@@ -239,23 +239,17 @@ describe("laika josla (BMW tipa vēsture)", () => {
 describe("2) PDF: km bojājuma kartītē blakus EUR", () => {
   const zone = lifecycleHtml(bmwBlocks());
 
-  // 18.12 (Nils, 01b-A): birka «Bojājums» aizstāj dublēto virsrakstu; summa ar etiķeti «Novērtējums», km zem tās.
-  const flagCard = (date: string) =>
-    zone
-      .split('<li class="pdf-life-item')
-      .slice(1)
-      .find((x) => x.includes(`>${date}<`) && x.includes('pdf-life-tag--') && x.includes(">Bojājums</span>")) ?? "";
-
   it("01.2023 - EUR diapazons un 223 500 km vienā kartītē", () => {
-    const c = flagCard("01.2023");
-    expect(c).toContain('pdf-life-val__lab">Novērtējums');
-    expect(c).toMatch(/<span class="pdf-life-km">223\s500\skm<\/span>/);
+    const c = card(zone, "01.2023", "Bojājumu ieraksts");
+    expect(c).toContain("pdf-life-kms");
+    expect(c).toContain("pdf-life-km--loss");
+    expect(c).toMatch(/<span class="pdf-life-km">223\s500 km<\/span>/);
   });
 
   it("05.2023 - tikai EUR (230 000 km ir savā kartītē ar avotiem)", () => {
-    const c = flagCard("05.2023");
-    expect(c).toContain('pdf-life-val__lab">Novērtējums');
-    expect(c).not.toContain("pdf-life-km");
+    const c = card(zone, "05.2023", "Bojājumu ieraksts");
+    expect(c).toContain("pdf-life-km--loss");
+    expect(c).not.toContain("pdf-life-kms");
     expect(zone).toMatch(/230\s000 km/);
   });
 

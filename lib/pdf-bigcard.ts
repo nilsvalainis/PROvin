@@ -61,7 +61,9 @@ export function pdfBigcardClass(tone: PdfBigcardTone = "ok"): string {
 
 /** Etiķetes saturs: bordo kartītei - birka (balti burti uz bordo), citādi teksts kā ir. `html` jau ir drošs HTML. */
 export function pdfBigcardLabelInner(html: string, tone: PdfBigcardTone): string {
-  return tone === "alert" ? `<span class="pdf-bigcard__tag">${html}</span>` : html;
+  // 18.12 (Nils): birku nav nekur - etiķete vienmēr parasts teksts; stāvokli nes tonis, rāmis un ikona.
+  void tone;
+  return html;
 }
 
 /**
@@ -137,7 +139,6 @@ export const PDF_BIGCARD_CSS = `
 .pdf-fact-bigcards{margin:0 0 10px;}
 .pdf-bigcard__sub{display:block;margin:4px 0 0;font-size:9px;color:#64748B;line-height:1.38;}
 .pdf-bigcard--none .pdf-bigcard__v{color:#86868b;font-weight:600;}
-.pdf-bigcard__tag{display:inline;padding:0;margin:0;background:none;color:inherit;}
 .pdf-bigcards{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));}
 .pdf-bigcards--3{grid-template-columns:repeat(3,minmax(0,1fr));}
 .pdf-bigcards--2{grid-template-columns:repeat(2,minmax(0,1fr));}

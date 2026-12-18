@@ -1000,7 +1000,7 @@ export function buildPdfTopSectionHtml(m: PdfTopModel): string {
     const px = pdfTopFitPx(num, W - (unit ? 28 : 0), 34, 22) ?? 22;
     const rb = m.odometer.rollback;
     const rbHtml = rb
-      ? `<p class="pdf-top6__odo-tag"><span class="pdf-bigcard__tag">${esc(pdfTopText("odoRollbackTag", lang))}</span></p><p class="pdf-top6__sub pdf-top6__odo-drop">${keepNumbers(
+      ? `<p class="pdf-top6__odo-tag">${esc(pdfTopText("odoRollbackTag", lang))}</p><p class="pdf-top6__sub pdf-top6__odo-drop">${keepNumbers(
           esc([`${pdfTopText("odoDrop", lang)} -${pdfTopGroupKm(rb.dropKm)} km`, rb.date].filter(Boolean).join(" · ")),
         )}</p>`
       : "";
@@ -1078,8 +1078,7 @@ export const PDF_TOP6_CSS = `
 .pdf-top6__sub{margin-top:6px!important;font-size:8.5px;color:var(--t6-mute);}
 /* 18.12 (Nils): reāla odometra manipulācija - skaitlis bordo (vienīgais krāsainais teksts), birka + kritums. */
 .pdf-top6__big--alert{color:var(--t6-risk);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.pdf-top6__odo-tag{margin-top:8px!important;font-size:7.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;line-height:1.3;white-space:nowrap;}
-.pdf-top6__odo-tag .pdf-bigcard__tag{display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(138,28,28,.12);color:#2a1f1d;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-top6__odo-tag{margin-top:6px!important;font-size:9px;font-weight:600;line-height:1.3;color:var(--t6-ink);white-space:nowrap;}
 .pdf-top6__odo-drop{margin-top:5px!important;}
 .pdf-top6__pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px;padding-top:12px;border-top:.5px solid var(--t6-hair);}
 .pdf-top6__pv{margin-top:4px!important;font-size:13px;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;}

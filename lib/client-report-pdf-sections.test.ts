@@ -1012,17 +1012,12 @@ describe("Vēstures kopsavilkums", () => {
       formatBytes: () => "0 B",
     });
     expect(html).toContain("Iespējama odometra pretruna");
-    // 18.12 (Nils, 01b-A): odometra pretruna - bordo birka, rāmis visapkārt, rombs uz laika līnijas.
-    expect(html).toContain("pdf-life-item--flag pdf-life-item--alert");
+    expect(html).toContain("pdf-life-item--alert");
     expect(html).toContain("pdf-life-card--alert");
-    expect(html).toContain('pdf-life-tag pdf-life-tag--alert">Iespējama odometra pretruna');
-    expect(html).toContain("pdf-life-dot pdf-life-dot--fill pdf-life-dot--alert");
-    expect(html).not.toContain("pdf-life-dot--dia");
     expect(html).toContain("pdf-mileage-history-row--anomaly");
     expect(html).toContain("pdf-num-warn--red");
-    expect(html).toContain(".pdf-life-card--alert{border-color:rgba(138,28,28,.45);}");
-    expect(html).toContain(".pdf-life-tag--alert{background:rgba(138,28,28,.12);}");
-    expect(html).not.toContain('class="pdf-life-alert-edge"');
+    expect(html).toMatch(/\.pdf-life-card--alert\{[^}]*background:#FFF1F2/);
+    expect(html).toContain("pdf-life-alert-edge");
     expect(html).not.toContain("pdf-life-alert-edge--end");
     expect(html).not.toMatch(/\.pdf-life-alert-edge--end/);
     expect(html).toMatch(/\.pdf-mileage-history-row--anomaly td\{[^}]*background:#F9F0EF/);
@@ -1328,8 +1323,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("-webkit-line-clamp:2");
     expect(html).toMatch(/@media print\{[\s\S]*pdf-life-card__more\{display:none/);
     expect(html).toContain("Cesija");
-    // 18.12 (01b-A): sludinājums ar cenu - birka «Pārdošanā» (dublētais virsraksts «Sludinājums» nav).
-    expect(html).toMatch(/Sludinājums|pdf-life-tag--sale">Pārdošanā/);
+    expect(html).toContain("Sludinājums");
   });
 
   it("renders hub incidents as the same hanging cards as other events", () => {
@@ -1352,14 +1346,14 @@ describe("Vēstures kopsavilkums", () => {
     const zoneStart = html.indexOf('pdf-lifecycle-zone" role="region"');
     const incidentsStart = html.indexOf(">BOJĀJUMU VĒSTURE<");
     const zone = html.slice(zoneStart, incidentsStart);
-    // 18.12 (Nils, 01b-A): 913 € < 1 000 € - oranža birka «Bojājums», summa ar etiķeti «Novērtējums», bez «!» ikonas.
-    expect(zone).toContain("pdf-life-item--flag pdf-life-item--warn");
+    // 18.12 (Nils): izskats kā līdz šim; 913 € < 1 000 € - tonis oranžs (agrāk vienmēr sarkans).
+    expect(zone).toContain("pdf-life-item--incident pdf-life-item--incident-warn");
     expect(zone).toContain("pdf-life-card__grid");
-    expect(zone).toContain('pdf-life-tag pdf-life-tag--warn">Bojājums');
-    expect(zone).toContain('pdf-life-val__lab">Novērtējums');
-    expect(zone).toContain("913 €");
-    expect(zone).not.toContain("pdf-warn-tri-ico");
+    expect(zone).toContain("pdf-life-km--loss");
+    expect(zone).toContain("pdf-num-warn--yellow");
+    expect(zone).toContain("pdf-warn-tri-ico--lg");
     expect(zone).not.toContain("pdf-num-warn--red");
+    expect(zone).toContain("Bojājumu ieraksts");
     expect(zone).toContain("Latvija");
     expect(zone).not.toContain("pdf-incident-card--hub");
     expect(zone).not.toContain("pdf-life-card--incident");

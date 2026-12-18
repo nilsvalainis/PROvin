@@ -949,163 +949,29 @@ function buildPdfLifeImportHtml(e: LifecycleEvent): string {
   </li>`;
 }
 
-/** 18.12 (Nils, makets 01b-A): laika joslas brīdinājuma kartīšu birkas un vērtību etiķetes (EN/RU/DE). */
-const PDF_LIFE_FLAG_TXT: Record<"damage" | "sale" | "estimate" | "diff" | "price" | "vs", Record<ClientReportLang, string>> = {
-  vs: { lv: "pret", en: "vs", ru: "против", de: "gegenüber" },
-  damage: { lv: "Bojājums", en: "Damage", ru: "Повреждение", de: "Schaden" },
-  sale: { lv: "Pārdošanā", en: "For sale", ru: "В продаже", de: "Zum Verkauf" },
-  estimate: { lv: "Novērtējums", en: "Estimate", ru: "Оценка ущерба", de: "Schätzung" },
-  diff: { lv: "Starpība", en: "Difference", ru: "Разница", de: "Differenz" },
-  price: { lv: "Cena", en: "Price", ru: "Цена", de: "Preis" },
-};
-
-export type PdfLifeFlagTier = "alert" | "warn" | "sale";
-
-/** Brīdinājuma kartīte (01b-A) - birka, tonis un vērtība; `null` - parasta kartīte. */
-export type PdfLifeFlag = {
-  tier: PdfLifeFlagTier;
-  tag: string;
-  /** Virsraksts paliek, ja nedublē birku. */
-  keepTitle: boolean;
-  valueLab: "estimate" | "diff" | "price" | null;
-  valueHtml: string;
-  sub: string;
-};
-
-/**
- * 18.12 (Nils, 01b-A): kuras laika joslas kartītes ir brīdinājumi. Bojājums - tonis pēc summas (līdz 1 000 € oranžs,
- * no 1 000 € bordo; bez summas oranžs); odometra pretruna - vienmēr bordo; citi «uzmanību» brīdinājumi - oranžs;
- * sludinājums ar cenu - kontūras birka «Pārdošanā».
- */
-export function pdfLifeFlagOf(e: LifecycleEvent, lang: ClientReportLang = "lv"): PdfLifeFlag | null {
-  const L = (k: keyof typeof PDF_LIFE_FLAG_TXT) => PDF_LIFE_FLAG_TXT[k][lang] ?? PDF_LIFE_FLAG_TXT[k].lv;
-  if (e.kind === "incident") {
-    const raw = e.incident?.displayAmount.trim() ?? "";
-    const amount = raw && raw !== "-" ? normalizeLossAmountEurDisplay(raw) || raw : "";
-    const odo = e.incidentOdometerOwned ? formatServiceWorkOdometer(e.odometer) : "";
-    return {
-      tier: (amount ? lossAmountTone(amount) : null) ?? "warn",
-      tag: L("damage"),
-      keepTitle: !/^bojājum/i.test(e.title.trim()),
-      valueLab: amount ? "estimate" : null,
-      valueHtml: amount ? escapeHtml(amount) : odo ? escapeHtml(odo) : "",
-      sub: amount ? odo : "",
-    };
-  }
-  if (e.kind === "anomaly") {
-    const odo = formatServiceWorkOdometer(e.odometer);
-    const drop = /·\s*(-[\d\s\u00a0]+)\s*km\s*$/.exec(e.detail.trim());
-    return {
-      tier: e.tone === "alert" ? "alert" : "warn",
-      tag: e.title,
-      keepTitle: false,
-      valueLab: drop ? "diff" : null,
-      valueHtml: drop ? `${escapeHtml(drop[1]!.trim())}<span class="pdf-life-val__unit"> km</span>` : odo ? escapeHtml(odo) : "",
-      sub: drop ? odo : "",
-    };
-  }
-  if (e.kind === "listed" && /\d/.test(e.detail) && /€|EUR/i.test(e.detail)) {
-    const delta = e.priceDelta ? e.priceDelta : 0;
-    const deltaHtml =
-      delta !== 0
-        ? ` <span class="pdf-life-price-delta ${delta > 0 ? "pdf-life-price-delta--up" : "pdf-life-price-delta--down"}">${escapeHtml(formatListingPriceDelta(delta))}</span>`
-        : "";
-    return {
-      tier: "sale",
-      tag: L("sale"),
-      keepTitle: !/^sludinājums$/i.test(e.title.trim()),
-      valueLab: "price",
-      valueHtml: `${escapeHtml(e.detail.trim())}${deltaHtml}`,
-      sub: formatServiceWorkOdometer(e.odometer),
-    };
-  }
-  return null;
-}
-
-/**
- * 01b-A: odometra krituma kartītē kreisajā pusē tikai salīdzinājums «pret 246 000 km · 20.04.2023, Vācija» -
- * starpība un rādījums pēc krituma jau ir labajā pusē (STARPĪBA). Nezināms formāts - teksts kā ir.
- */
-export function pdfLifeDropCompareText(detail: string, vs = "pret"): string {
-  const d = detail.trim();
-  const arrow = d.indexOf(" → ");
-  if (arrow <= 0 || !/·\s*-[\d\s\u00a0]+\s*km\s*$/.test(d)) return d;
-  const [km, ...rest] = d.slice(0, arrow).split(" · ").map((x) => x.trim()).filter(Boolean);
-  if (!km || !/\d/.test(km)) return d;
-  const date = rest.find((x) => /\d/.test(x)) ?? "";
-  const country = rest.find((x) => !/\d/.test(x)) ?? "";
-  const tail = [date, country].filter(Boolean).join(", ");
-  return `${vs} ${km}${tail ? ` · ${tail}` : ""}`;
-}
-
-/** 01b-A: sludinājuma kartītē valsts + avota nosaukums (ne tikai punkts). */
-function pdfLifeFlagSaleMetaHtml(e: LifecycleEvent): string {
-  const base = buildPdfLifeMetaHtml({ ...e, sources: [] });
-  const names = uniqueSourceLabels(e.sources)
-    .map((l) => pdfSourceTagHtml(l, "", MILEAGE_PDF_SOURCE_LEGEND[mileageSourceLabelToPdfKey(l)].full))
-    .join("");
-  if (!names) return base;
-  const srcHtml = `<span class="pdf-life-srcs">${names}</span>`;
-  return base ? base.replace(/<\/p>$/, `${srcHtml}</p>`) : `<p class="pdf-life-meta">${srcHtml}</p>`;
-}
-
-function buildPdfLifeFlagItemHtml(e: LifecycleEvent, f: PdfLifeFlag, lang: ClientReportLang): string {
-  const L = (k: keyof typeof PDF_LIFE_FLAG_TXT) => PDF_LIFE_FLAG_TXT[k][lang] ?? PDF_LIFE_FLAG_TXT[k].lv;
-  // Skaitļi («-48 000 km») nelūst pa vidu - tikai nedalāmas atstarpes, teksts tas pats.
-  const nb = (h: string) => h.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/(\d) km\b/g, "$1\u00a0km");
-  // Kompakti (Nils 18.12): birka virsraksta vietā tajā pašā rindā kā parastajām kartītēm; valsts + avoti blakus.
-  const kind = `<p class="pdf-life-card__kind pdf-life-card__kind--tag"><span class="pdf-life-tag pdf-life-tag--${f.tier}">${escapeHtml(f.tag)}</span>${
-    f.keepTitle ? `<span>${escapeHtml(e.title)}</span>` : ""
-  }</p>`;
-  let fact: string;
-  if (e.kind === "listed") {
-    fact = `<div class="pdf-life-card__fact">${pdfLifeFlagSaleMetaHtml(e)}</div>`;
-  } else if (e.kind === "anomaly") {
-    const cmp = pdfLifeDropCompareText(e.detail, L("vs"));
-    fact = `<div class="pdf-life-card__fact">${cmp ? `<p class="pdf-life-cmp" data-pdf-lint="off">${escapeHtml(cmp)}</p>` : ""}${buildPdfLifeMetaHtml(e)}</div>`;
-  } else {
-    fact = buildPdfLifeFactHtml(e);
-  }
-  const lab = f.valueLab ? `<span class="pdf-life-val__lab">${escapeHtml(L(f.valueLab))}</span>` : "";
-  const sub = f.sub
-    ? e.kind === "anomaly"
-      ? `<span class="pdf-life-val__sub">${escapeHtml(f.sub)}</span>`
-      : `<span class="pdf-life-km">${escapeHtml(f.sub)}</span>`
-    : "";
-  const val = f.valueHtml
-    ? `<div class="pdf-life-val${e.kind === "anomaly" ? " pdf-life-val--stack" : ""}"><span class="pdf-life-val__main">${lab}<span class="pdf-life-val__num">${f.valueHtml}</span></span>${sub}</div>`
-    : "";
-  // 18.12 (Nils izvēlējās A): tas pats aplītis kā parastajiem ierakstiem, pildīts tonī; pārdošanai grafīta kontūra.
-  const dot = `pdf-life-dot pdf-life-dot--fill pdf-life-dot--${f.tier}`;
-  return `<li class="pdf-life-item pdf-life-item--flag pdf-life-item--${f.tier}"${f.tier !== "sale" ? ' role="note"' : ""}>
-    ${buildPdfLifeDateHtml(e)}
-    <span class="pdf-life-rail" aria-hidden="true"><span class="${dot}"></span></span>
-    <article class="pdf-life-card pdf-life-card--flag pdf-life-card--${f.tier}">
-      <div class="pdf-life-card__grid">
-        ${kind}
-        ${nb(fact)}
-        ${nb(val)}
-      </div>
-      ${buildPdfLifeBodyHtml(e)}
-    </article>
-  </li>`;
-}
-
-function buildPdfLifeCardItemHtml(e: LifecycleEvent, dealerMakeHint = "", vin: string | null = null, lang: ClientReportLang = "lv"): string {
-  const flag = pdfLifeFlagOf(e, lang);
-  if (flag) return buildPdfLifeFlagItemHtml(e, flag, lang);
+function buildPdfLifeCardItemHtml(e: LifecycleEvent, dealerMakeHint = "", vin: string | null = null): string {
+  const isAnomaly = e.kind === "anomaly";
+  const isIncident = e.kind === "incident";
+  // 18.12 (Nils): bojājuma tonis pēc 1 000 € sliekšņa - zem tā oranžs, no tā (un bez summas) bordo; izskats kā līdz šim.
+  const incAmount = isIncident ? (e.incident?.displayAmount ?? "").trim() : "";
+  const incWarn = isIncident && incAmount !== "" && incAmount !== "-" && lossAmountTone(incAmount) === "warn";
   const dealerLogo =
     e.kind === "service" && (dealerMakeHint || vin) ? pdfDealerLogoDataUriPreferBrand(dealerMakeHint, vin) : null;
-  const titleIco = dealerLogo
-    ? `<span class="pdf-life-ico pdf-life-ico--brand" aria-hidden="true">${pdfBrandLogoImgHtml(dealerLogo, "life")}</span>`
-    : `<span class="pdf-life-ico" aria-hidden="true">${sectionIconPdfHtml(
-        // Valsts reģistrācija („Reģistrācija Latvijā”) - tā pati ikona, kas pirmajai reģistrācijai.
-        e.nationalRegistration ? LIFECYCLE_ICON_BY_KIND.first_registration : LIFECYCLE_ICON_BY_KIND[e.kind],
-      )}</span>`;
-  return `<li class="pdf-life-item pdf-life-item--${e.tone}">
+  const titleIco =
+    isAnomaly || isIncident
+      ? `<span class="pdf-data-alert-ico" aria-hidden="true">${pdfLossAmountAlertIconHtml(incWarn ? "yellow" : "red")}</span>`
+      : dealerLogo
+        ? `<span class="pdf-life-ico pdf-life-ico--brand" aria-hidden="true">${pdfBrandLogoImgHtml(dealerLogo, "life")}</span>`
+        : `<span class="pdf-life-ico" aria-hidden="true">${sectionIconPdfHtml(
+            // Valsts reģistrācija („Reģistrācija Latvijā”) - tā pati ikona, kas pirmajai reģistrācijai.
+            e.nationalRegistration ? LIFECYCLE_ICON_BY_KIND.first_registration : LIFECYCLE_ICON_BY_KIND[e.kind],
+          )}</span>`;
+  const itemTone = isIncident ? (incWarn ? "incident pdf-life-item--incident-warn" : "incident") : e.tone;
+  return `<li class="pdf-life-item pdf-life-item--${itemTone}"${isAnomaly ? ' role="alert"' : ""}>
     ${buildPdfLifeDateHtml(e)}
     ${buildPdfLifeRailHtml()}
-    <article class="pdf-life-card">
+    <article class="pdf-life-card${isAnomaly ? " pdf-life-card--alert" : ""}">
+      ${isAnomaly ? '<span class="pdf-life-alert-edge" aria-hidden="true"></span>' : ""}
       <div class="pdf-life-card__grid">
         <p class="pdf-life-card__kind">${titleIco}<span>${escapeHtml(e.title)}</span></p>
         ${buildPdfLifeFactHtml(e)}
@@ -1117,7 +983,7 @@ function buildPdfLifeCardItemHtml(e: LifecycleEvent, dealerMakeHint = "", vin: s
 }
 
 /** Vēstures kopsavilkums - gada joslas un kartītes pie hronoloģiskās sliedes. */
-export function buildPdfLifecycleTimelineHtml(p: ClientReportPayload, lang: ClientReportLang = "lv"): string {
+export function buildPdfLifecycleTimelineHtml(p: ClientReportPayload): string {
   const events = buildVehicleLifecycleEvents({
     csddForm: p.csddForm ?? null,
     autoRecordsBlock: p.autoRecordsBlock ?? null,
@@ -1148,7 +1014,7 @@ export function buildPdfLifecycleTimelineHtml(p: ClientReportPayload, lang: Clie
       items.push(buildPdfLifeImportHtml(e));
       continue;
     }
-    items.push(buildPdfLifeCardItemHtml(e, dealerMakeHint, p.vin ?? null, lang));
+    items.push(buildPdfLifeCardItemHtml(e, dealerMakeHint, p.vin ?? null));
   }
 
   const legend = buildPdfSourceLegendHtml(events.flatMap((e) => e.sources));
@@ -3686,54 +3552,44 @@ ${clientReportPageChromeCss(running)}
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-item{break-inside:avoid;page-break-inside:avoid;}
-      /* 18.12 (Nils «nav nocentrēts»): datums, marķieris un kartītes saturs vertikāli centrēti visām kartītēm. */
       .pdf-life-dot{
-        position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
+        position:absolute;left:50%;top:14px;width:9px;height:9px;margin-left:-4.5px;
         border-radius:999px;background:#fff;border:2px solid #93C5FD;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-item--warn .pdf-life-dot{border-color:#B45309;}
-      .pdf-life-item--alert .pdf-life-dot{border-color:#8A1C1C;}
-      /* 18.12 (Nils): brīdinājuma marķieris - variants A: tas pats aplītis, pildīts tonī (bez romba, bez «!»). */
-      .pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--alert{background:#8A1C1C;border-color:#8A1C1C;}
-      .pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--warn{background:#B45309;border-color:#B45309;}
-      .pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--sale{background:#fff;border-color:#374151;}
+      /* 18.12 (Nils): bojājums līdz 1 000 € - oranžs #B45309, virs un odometra pretruna - bordo #8A1C1C. */
+      .pdf-life-item--alert .pdf-life-dot,
+      .pdf-life-item--incident .pdf-life-dot{
+        background:#8A1C1C;border-color:#8A1C1C;
+      }
+      .pdf-life-item--incident-warn .pdf-life-dot{background:#B45309;border-color:#B45309;}
+      .pdf-life-card--alert{
+        position:relative;
+        background:#FFF1F2;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      }
+      /* 03.12 (Nils): kartītēm bez kreisās malas krāsu joslas. */
+      .pdf-life-alert-edge{display:none;}
+      .pdf-life-item--alert .pdf-life-date,
+      .pdf-life-item--incident .pdf-life-date,
+      .pdf-life-item--incident .pdf-life-card__kind,
+      .pdf-life-card--alert .pdf-life-card__kind{
+        color:#0f172a;
+      }
+      .pdf-life-item--alert .pdf-num-warn-digits{color:#0f172a!important;font-weight:700;}
       .pdf-life-date{
-        align-self:center;padding:6px 0;font-size:var(--pdf-fs-base);font-weight:600;color:#0f172a;white-space:nowrap;
+        padding:10px 0;font-size:var(--pdf-fs-base);font-weight:600;color:#0f172a;white-space:nowrap;
         font-variant-numeric:tabular-nums;line-height:1.3;text-align:right;
       }
       .pdf-life-card{
-        align-self:center;margin:4px 0;padding:8px 12px;border:1px solid #E9EDF3;border-radius:10px;background:#fff;
+        margin:4px 0;padding:8px 12px;border:1px solid #E9EDF3;border-radius:10px;background:#fff;
         min-width:0;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      /* 01b-A (kompakti, Nils 18.12): birka virsraksta vietā tajā pašā rindā; rāmis visapkārt birkas tonī (bez biezas kreisās malas). */
-      /* Tas pats tonētais gradients kā .pdf-bigcard--warn / --alert; pārdošanai neitrālais bigcard gradients + grafīta rāmis. */
-      .pdf-life-card--alert{border-color:rgba(138,28,28,.45);}
-      .pdf-life-card--warn{border-color:rgba(180,83,9,.45);}
-      .pdf-life-card--sale{border-color:#E2E6EC;}
-      .pdf-life-card__kind--tag{flex-wrap:wrap;gap:4px 8px;}
-      /* 18.12 (Nils «maigākas»): birka - viegls tonēts fons (12-14 %) un tumšs teksts, bez pildīta laukuma. */
-      .pdf-life-tag{
-        display:inline-block;max-width:100%;padding:2px 6px;border-radius:4px;
-        font-size:7.5px;font-weight:700;line-height:10px;letter-spacing:.1em;text-transform:uppercase;color:#2a1f1d;
-        -webkit-print-color-adjust:exact;print-color-adjust:exact;
-      }
-      .pdf-life-tag--alert{background:rgba(138,28,28,.12);}
-      .pdf-life-tag--warn{background:rgba(180,83,9,.14);}
-      .pdf-life-tag--sale{background:rgba(15,23,42,.06);color:#334155;}
-      .pdf-life-cmp{margin:0;font-size:var(--pdf-fs-table);color:#475569;line-height:1.35;}
-      .pdf-life-cmp + .pdf-life-meta{margin-top:2px;}
-      .pdf-life-val{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;white-space:nowrap;}
-      .pdf-life-val--stack{flex-direction:column;align-items:flex-end;gap:1px;}
-      .pdf-life-val__main{display:inline-flex;align-items:baseline;gap:7px;}
-      .pdf-life-val__lab{font-size:7.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:#64748b;}
-      .pdf-life-val__num{font-size:13px;font-weight:800;letter-spacing:-.01em;color:#0f172a;font-variant-numeric:tabular-nums;line-height:1.25;}
-      .pdf-life-val__unit{font-weight:600;}
-      .pdf-life-val__sub{font-size:9.5px;color:#64748b;font-variant-numeric:tabular-nums;line-height:1.2;}
       .pdf-life-card__grid{
         display:grid;grid-template-columns:minmax(7.5rem,10rem) minmax(0,1fr) auto;
-        gap:6px 14px;align-items:center;
+        gap:6px 14px;align-items:start;
       }
       .pdf-life-card__kind{
         margin:0;display:flex;align-items:center;gap:8px;font-size:var(--pdf-fs-base);font-weight:700;color:#0f172a;line-height:1.3;
@@ -5755,7 +5611,7 @@ function buildClientReportDocumentHtmlInner(args: ClientReportDocumentArgs): str
 
 
   if (!dealerOnly) {
-    const lifecycleHtml = buildPdfLifecycleTimelineHtml(pVisTimeline, lang);
+    const lifecycleHtml = buildPdfLifecycleTimelineHtml(pVisTimeline);
     if (lifecycleHtml) lines.push(lifecycleHtml);
 
     const tables = buildReportHistoryTablesHtml(rawPayload, incidentPhotoDataUrls);

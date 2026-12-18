@@ -9,8 +9,6 @@ import { emptyAutoRecordsBlock, emptyCsddFields, emptyTirgusFields } from "@/lib
 import {
   buildClientReportDocumentHtml,
   getClientReportPrintCss,
-  pdfLifeDropCompareText,
-  pdfLifeFlagOf,
   type ClientReportPayload,
 } from "@/lib/client-report-html";
 import { buildCsddOverviewPdfHtml } from "@/lib/csdd-bloki-pdf-html";
@@ -33,13 +31,13 @@ import {
 import type { LifecycleEvent } from "@/lib/vehicle-lifecycle-timeline";
 
 describe("kopīgā kartīte .pdf-bigcard", () => {
-  it("trīs stāvokļi: maigs gradients + 1 px rāmis tonī, ikona tonī; birka kartītē bez fona", () => {
+  it("trīs stāvokļi: maigs gradients + 1 px rāmis tonī, ikona tonī; bez birkām", () => {
     expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard--warn\{[^}]*border-color:rgba\(180,83,9,\.42\)/);
     expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard--alert\{[^}]*border-color:rgba\(138,28,28,\.42\)/);
     expect(PDF_BIGCARD_CSS).not.toMatch(/border:1\.25px/);
     expect(PDF_BIGCARD_CSS).toContain(".pdf-bigcard--warn .pdf-bigcard__ic{color:#B45309;}");
     expect(PDF_BIGCARD_CSS).toContain(".pdf-bigcard--alert .pdf-bigcard__ic{color:#8A1C1C;}");
-    expect(PDF_BIGCARD_CSS).toContain(".pdf-bigcard__tag{display:inline;padding:0;margin:0;background:none;color:inherit;}");
+    expect(PDF_BIGCARD_CSS).not.toContain("__tag");
     const ok = buildPdfBigcardHtml({ icon: "odo", labelHtml: "Odometrs", valueHtml: "Bez neatbilstībām" });
     const warn = buildPdfBigcardHtml({ tone: "warn", icon: "octa", labelHtml: "OCTA", valueHtml: "Nav spēkā" });
     const alert = buildPdfBigcardHtml({ tone: "alert", icon: "dmg", labelHtml: "Bojājumi", valueHtml: "3 ieraksti" });
@@ -47,7 +45,9 @@ describe("kopīgā kartīte .pdf-bigcard", () => {
     expect(ok).toContain('class="pdf-bigcard__ic"');
     expect(warn).toContain("pdf-bigcard pdf-bigcard--warn");
     expect(warn).not.toContain("pdf-bigcard__tag");
-    expect(alert).toContain('<span class="pdf-bigcard__tag">Bojājumi</span>');
+    expect(alert).toContain("pdf-bigcard pdf-bigcard--alert");
+    expect(alert).toContain('<p class="pdf-bigcard__lab">Bojājumi</p>');
+    expect(alert).not.toContain("__tag");
   });
 
   it("bez apaļā «!», bez sānu joslas, bez krāsaina teksta", () => {
@@ -117,11 +117,11 @@ describe("Galvenā informācija - 3 stāvokļi (toneOf vairs neapvieno warn un a
     expect(html).toContain('class="pdf-bigcard__ic"');
   });
 
-  it("bojājums virs 1 000 € - bordo kartīte ar birku", () => {
+  it("bojājums virs 1 000 € - bordo kartīte, bez birkas", () => {
     const cards = buildPdfTopKeyCards({ baseTiles: tiles("alert", "ok"), auctionsVisible: false, auctionsHaveData: false, lang: "lv" });
     const html = buildPdfTopSectionHtml(model(cards));
     expect(html).toMatch(/pdf-top6-card--incidents pdf-bigcard pdf-bigcard--alert"/);
-    expect(html).toContain('<span class="pdf-bigcard__tag">Bojājumi</span>');
+    expect(html).not.toContain("__tag");
   });
 
   it("odometra kritums: skaidrs - bordo, neskaidrs - oranžs", () => {
@@ -131,14 +131,15 @@ describe("Galvenā informācija - 3 stāvokļi (toneOf vairs neapvieno warn un a
     expect(unclear.find((c) => c.id === "mileage")!.tone).toBe("warn");
   });
 
-  it("vāks: skaidra korekcija - skaitlis bordo + birka + kritums; bez tās - kā līdz šim", () => {
+  it("vāks: skaidra korekcija - skaitlis bordo + parasts teksts + kritums; bez tās - kā līdz šim", () => {
     const cards = buildPdfTopKeyCards({ baseTiles: tiles("ok", "ok"), auctionsVisible: false, auctionsHaveData: false, lang: "lv" });
     const plain = buildPdfTopSectionHtml(model(cards, { value: "238 410 km", sub: "22.08.2024 · CSDD" }));
     expect(plain).not.toContain("pdf-top6__big--alert");
     expect(plain).not.toContain("Iespējama odometra korekcija");
     const rb = buildPdfTopSectionHtml(model(cards, { value: "238 410 km", sub: "22.08.2024 · CSDD", rollback: { dropKm: 64922, date: "22.08.2023" } }));
     expect(rb).toContain("pdf-top6__big pdf-top6__big--alert");
-    expect(rb).toContain('<span class="pdf-bigcard__tag">Iespējama odometra korekcija</span>');
+    expect(rb).toContain('<p class="pdf-top6__odo-tag">Iespējama odometra korekcija</p>');
+    expect(rb).not.toContain("__tag");
     expect(rb).toContain("Kritums -64 922 km · 22.08.2023");
     for (const [lang, tag, drop] of [
       ["en", "Possible odometer rollback", "Drop"],
@@ -209,62 +210,14 @@ describe("vāka odometrs: skaidra / neskaidra korekcija (Nils 18.12, konservatī
   });
 });
 
-describe("laika josla 01b-A", () => {
-  const ev = (o: Partial<LifecycleEvent>): LifecycleEvent =>
-    ({ kind: "service", date: "01.2023", time: 1, year: "2023", title: "", detail: "", country: "Vācija", odometer: "", sources: ["AutoDNA"], tone: "info", ...o }) as LifecycleEvent;
-  const inc = (amount: string) =>
-    ev({ kind: "incident", title: "Bojājumu ieraksts", tone: "alert", incident: { displayAmount: amount } as LifecycleEvent["incident"] });
-
-  it("bojājums: tonis pēc summas, birka aizstāj dublēto virsrakstu", () => {
-    expect(pdfLifeFlagOf(inc("800 - 900 €"))).toMatchObject({ tier: "warn", tag: "Bojājums", keepTitle: false, valueLab: "estimate" });
-    expect(pdfLifeFlagOf(inc("20 000 - 22 500 €"))).toMatchObject({ tier: "alert", tag: "Bojājums" });
-    expect(pdfLifeFlagOf(ev({ kind: "incident", title: "Negadījums", incident: { displayAmount: "" } as LifecycleEvent["incident"] }))).toMatchObject({
-      tier: "warn",
-      keepTitle: true,
-    });
-    expect(pdfLifeFlagOf(inc("800 €"), "en")?.tag).toBe("Damage");
-    expect(pdfLifeFlagOf(inc("800 €"), "de")?.tag).toBe("Schaden");
-  });
-
-  it("odometra pretruna vienmēr bordo ar starpību; sludinājums ar cenu - kontūras birka; serviss - parasta kartīte", () => {
-    const a = pdfLifeFlagOf(
-      ev({
-        kind: "anomaly",
-        title: "Iespējama odometra pretruna",
-        tone: "alert",
-        odometer: "215078",
-        detail: "230 000 km · Vācija · 05.2023 → 215 078 km · -14 922 km",
-      }),
-    );
-    expect(a).toMatchObject({ tier: "alert", tag: "Iespējama odometra pretruna", keepTitle: false, valueLab: "diff" });
-    expect(a!.valueHtml).toContain("-14 922");
-    expect(pdfLifeFlagOf(ev({ kind: "listed", title: "Sludinājums", detail: "18 900 €", odometer: "231000" }))).toMatchObject({
-      tier: "sale",
-      tag: "Pārdošanā",
-      keepTitle: false,
-      valueLab: "price",
-    });
-    expect(pdfLifeFlagOf(ev({ kind: "listed", title: "Izlikts pārdošanā", detail: "Sludinājuma izveides datums" }))).toBeNull();
-    expect(pdfLifeFlagOf(ev({ kind: "service", title: "Servisa apmeklējums" }))).toBeNull();
-  });
-
-  it("krituma kartītē kreisajā pusē tikai salīdzinājums - starpība netiek atkārtota", () => {
-    expect(pdfLifeDropCompareText("246 000 km · Vācija · 20.04.2023 → 198 000 km · -48 000 km")).toBe("pret 246 000 km · 20.04.2023, Vācija");
-    expect(pdfLifeDropCompareText("230 000 km · 01.05.2023 → 215 078 km · -14 922 km", "vs")).toBe("vs 230 000 km · 01.05.2023");
-    expect(pdfLifeDropCompareText("Atkārtota A → B → A vienā datumā.")).toBe("Atkārtota A → B → A vienā datumā.");
-  });
-
-  it("CSS: rombs ar kontūru un kodolu, rāmis visapkārt, datums un marķieris centrēti", () => {
+describe("laika josla - kā līdz šim, tikai tonis pēc sliekšņa", () => {
+  it("CSS: bez birkām un tonētiem rāmjiem; bojājums līdz 1 000 € oranžs, citādi bordo", () => {
     const css = getClientReportPrintCss();
-    // Rombi atcelti (Nils 18.12): variants A - tas pats aplītis, pildīts tonī.
-    expect(css).toContain(".pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--alert{background:#8A1C1C;border-color:#8A1C1C;}");
-    expect(css).not.toContain("rotate(45deg)");
-    expect(css).toContain(".pdf-life-card--alert{border-color:rgba(138,28,28,.45);}");
-    expect(css).toContain(".pdf-life-tag--alert{background:rgba(138,28,28,.12);}");
-    expect(css).not.toMatch(/\.pdf-life-tag--(alert|warn)\{background:#/);
-    expect(css).toContain(".pdf-life-card--warn{border-color:rgba(180,83,9,.45);}");
-    expect(css).toMatch(/\.pdf-life-date\{[^}]*align-self:center/);
-    expect(css).toMatch(/\.pdf-life-dot\{[^}]*top:50%/);
+    expect(css).not.toContain("pdf-life-tag");
+    expect(css).not.toContain("pdf-life-card--warn");
+    expect(css).toContain(".pdf-life-item--incident-warn .pdf-life-dot{background:#B45309;border-color:#B45309;}");
+    expect(css).toMatch(/\.pdf-life-item--incident \.pdf-life-dot\{\s*background:#8A1C1C/);
+    expect(css).toMatch(/\.pdf-life-card--alert\{[^}]*background:#FFF1F2/);
     expect(css).not.toMatch(/border-left:\s*[3-9]px solid #8A1C1C/);
     expect(css).not.toContain("#FF4D4D");
     expect(css).not.toContain("#FFC107");
@@ -342,9 +295,8 @@ describe("pilns dokuments", () => {
     expect(html).toContain(".pdf-bigcard{");
     expect(html).toMatch(/pdf-top6-card--incidents pdf-bigcard pdf-bigcard--alert"/);
     expect(html).toContain("pdf-mh-kpi pdf-bigcard");
-    expect(html).toContain('pdf-life-tag pdf-life-tag--alert">Bojājums');
-    // Sludinājums ar cenu - birka «Pārdošanā», kreisajā pusē avota nosaukums (ne tikai punkts).
-    const sale = html.split('<li class="pdf-life-item').find((x) => x.includes("pdf-life-tag--sale")) ?? "";
-    expect(sale).toContain("pdf-src-tag__name");
+    // Laika josla kā līdz šim: «Bojājumu ieraksts» ar trīsstūri; 20 000 € - bordo (ne oranžs).
+    expect(html).not.toContain("pdf-life-tag");
+    expect(html).toContain('class="pdf-life-item pdf-life-item--incident"');
   });
 });
