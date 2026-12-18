@@ -12,7 +12,7 @@ import {
   CLIENT_EMAIL_CONTACT_PHONE_DISPLAY,
   CLIENT_EMAIL_CONTACT_PHONE_TEL,
   CLIENT_EMAIL_CONTACT_SITE_LABEL,
-  CLIENT_EMAIL_CONTACT_SITE_URL,
+  clientEmailSiteUrl,
   CLIENT_EMAIL_CONTACT_VARIANT,
   CLIENT_EMAIL_CONTRACT_LINK_LABELS,
   CLIENT_EMAIL_CONTRACT_NOTE,
@@ -116,7 +116,11 @@ export function emailIconImg(name: EmailIconName, size = 20, alt = ""): string {
 }
 
 /** Datums DD.MM.YYYY Rīgas laikā. */
-export function formatEmailDate(d: Date = new Date()): string {
+export function formatEmailDate(d: Date = new Date(), lang: ClientReportLang = "lv"): string {
+  // EN klientam mēnesis vārdiem (nav jāmin, vai 03.12 ir 3. decembris vai 12. marts).
+  if (lang === "en") {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Riga", day: "numeric", month: "short", year: "numeric" }).format(d);
+  }
   const parts = new Intl.DateTimeFormat("lv-LV", {
     timeZone: "Europe/Riga",
     day: "2-digit",
@@ -254,10 +258,10 @@ export function emailAttachmentsRow(files: readonly EmailAttachmentCard[]): stri
 }
 
 /** Faila izmērs «1,4 MB» / «320 KB». */
-export function formatEmailFileSize(bytes: number | null | undefined): string {
+export function formatEmailFileSize(bytes: number | null | undefined, lang: ClientReportLang = "lv"): string {
   if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return "";
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", lang === "en" ? "." : ",")} MB`;
 }
 
 export type EmailOfferRowItem = {
@@ -377,14 +381,18 @@ function footerLink(href: string, label: string): string {
  * A - līnija + viena maza pelēka rinda «provin.lv · +371 29 502 039» (B2B - tikai tālrunis, bez «.LV»);
  * B - bez līnijas, rinda «info@provin.lv · +371 29 502 039» uzreiz zem paraksta.
  */
-export function emailFooterRows(b2b: boolean, variant: ClientEmailContactVariant = CLIENT_EMAIL_CONTACT_VARIANT): string {
+export function emailFooterRows(
+  b2b: boolean,
+  variant: ClientEmailContactVariant = CLIENT_EMAIL_CONTACT_VARIANT,
+  lang: ClientReportLang = "lv",
+): string {
   const phone = footerLink(`tel:${CLIENT_EMAIL_CONTACT_PHONE_TEL}`, CLIENT_EMAIL_CONTACT_PHONE_DISPLAY.replace(/ /g, "&nbsp;"));
   const lineStyle = `margin:0;font-family:${F};font-size:12px;line-height:18px;color:${C.mut};`;
   if (variant === "B") {
     const mail = footerLink(`mailto:${CLIENT_EMAIL_CONTACT_EMAIL}`, CLIENT_EMAIL_CONTACT_EMAIL);
     return `<tr><td class="m-pad" style="padding:6px 36px 28px;"><p class="c-mut" style="${lineStyle}">${mail} · ${phone}</p></td></tr>`;
   }
-  const items = b2b ? [phone] : [footerLink(CLIENT_EMAIL_CONTACT_SITE_URL, CLIENT_EMAIL_CONTACT_SITE_LABEL), phone];
+  const items = b2b ? [phone] : [footerLink(clientEmailSiteUrl(lang), CLIENT_EMAIL_CONTACT_SITE_LABEL), phone];
   return `<tr><td class="m-pad" style="padding:26px 36px 0;">${emailHr()}</td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="${lineStyle}">${items.join(" · ")}</p></td></tr>`;
 }
@@ -447,7 +455,7 @@ ${preheader}<table ${TABLE} width="100%" class="c-bg" bgcolor="${C.bg}" style="b
 <table ${TABLE} width="100%" class="c-card" bgcolor="${C.card}" style="max-width:600px;background-color:${C.card};border-radius:14px;">
 ${emailHeaderRow(b2b)}
 ${opts.rows}
-${opts.omitContacts ? `<tr><td style="padding:0 0 28px;"></td></tr>` : emailFooterRows(b2b)}
+${opts.omitContacts ? `<tr><td style="padding:0 0 28px;"></td></tr>` : emailFooterRows(b2b, CLIENT_EMAIL_CONTACT_VARIANT, lang)}
 </table>${opts.contractNote ? emailContractNoteHtml(lang) : ""}
 ${
     opts.humanSent
