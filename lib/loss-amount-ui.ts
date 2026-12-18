@@ -2,7 +2,7 @@
  * „Zaudējumu summa” lauku UI karodziņi (PDF + admin) — slieksnis 1000 EUR.
  */
 
-import { amountToIntRough } from "@/lib/claim-rows-parse";
+import { lossAmountMaxEur } from "@/lib/pdf-bigcard";
 import type { CsddFieldUiFlag } from "@/lib/csdd-ui-flags";
 
 /** >= šī summa (EUR, veseli) → sarkanais brīdinājums; zemāk → dzeltens. */
@@ -15,7 +15,8 @@ export const LOSS_AMOUNT_RED_THRESHOLD_EUR = 1000;
 export function getLossAmountUiFlag(raw: string): CsddFieldUiFlag {
   const t = raw.trim();
   if (!t) return "none";
-  const n = amountToIntRough(raw);
+  // 18.12: diapazons «800 - 900 €» - augšējā robeža (agrāk cipari salīmējās «800900» → vienmēr sarkans).
+  const n = lossAmountMaxEur(raw) ?? 0;
   if (n >= LOSS_AMOUNT_RED_THRESHOLD_EUR) return "red";
   return "yellow";
 }

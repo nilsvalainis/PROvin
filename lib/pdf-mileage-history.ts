@@ -258,7 +258,8 @@ export function buildPdfMileageDropItems(
 const LINE = "#2563eb";
 const GRID = "#eef1f5";
 const AXIS_TEXT = "#64748b";
-const RED = "#dc2626";
+/** 18.12 (Nils): brīdinājuma bordo. */
+const RED = "#8A1C1C";
 const MUTED = "#94a3b8";
 
 function niceStep(max: number): number {

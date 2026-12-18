@@ -2,6 +2,7 @@
  * OFICIĀLĀ DĪLERA DATI PDF: kopsavilkuma josla, vizīšu birkas, „Periods bez ierakstiem” marķieri
  * un lielo darbu karte. Tikai fakti, bez verdikta un bez EUR.
  */
+import { pdfBigcardClass, pdfBigcardIconHtml, type PdfBigcardIcon } from "@/lib/pdf-bigcard";
 import {
   extractDealerFactsFromServiceWorks,
   type DealerFact,
@@ -443,11 +444,13 @@ export function buildDealerVisitSummaryHtml(
     },
     { k: t("Kampaņas veiktas"), v: campaigns, missing: !summary.campaignsDone },
   ];
-  return `<div class="pdf-svc-summary" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
+  // 18.12 (Nils): servisa kopsavilkums - CSDD stila kartītes ar līniju ikonu (kopīgā .pdf-bigcard).
+  const icons: PdfBigcardIcon[] = ["svc", "cal", "cal", "odo", "cal", "cal", "recall"];
+  return `<div class="pdf-svc-summary pdf-svc-summary--cards" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
     ${cells
       .map(
-        (c) =>
-          `<div class="pdf-svc-summary__cell${c.missing ? " pdf-svc-summary__cell--nodata" : ""}"><span>${escapeHtml(c.k)}</span><b${c.compact ? ' class="pdf-svc-summary__v--compact"' : ""}>${escapeHtml(c.v)}</b>${c.sub ? `<i class="pdf-svc-summary__sub">${escapeHtml(c.sub)}</i>` : ""}</div>`,
+        (c, i) =>
+          `<div class="pdf-svc-summary__cell ${pdfBigcardClass("ok")}${c.missing ? " pdf-svc-summary__cell--nodata" : ""}">${pdfBigcardIconHtml(icons[i] ?? "list")}<span class="pdf-bigcard__lab">${escapeHtml(c.k)}</span><b${c.compact ? ' class="pdf-svc-summary__v--compact"' : ""}>${escapeHtml(c.v)}</b>${c.sub ? `<i class="pdf-svc-summary__sub">${escapeHtml(c.sub)}</i>` : ""}</div>`,
       )
       .join("")}
   </div>${lastRecordNoteHtml(summary, lang)}`;

@@ -276,12 +276,13 @@ describe("PDF palete (makets v3)", () => {
     const src = (await import("node:fs")).readFileSync(new URL("./client-report-html.ts", import.meta.url), "utf8");
     const css = src.slice(src.indexOf(".pdf-dealer-signals-card{"), src.indexOf(".pdf-dealer-signals-info{"));
     for (const hex of [
-      "#FDECEC;--sig-edge:#EBC3BF;--sig-ic:#B42318",
-      "#FFF4E5;--sig-edge:#F3D2A6;--sig-ic:#B45309",
+      // 18.12 (Nils): oranžs #B45309 / bordo #8A1C1C.
+      "#F9F0EF;--sig-edge:rgba(138,28,28,.35);--sig-ic:#8A1C1C",
+      "#FBF4EC;--sig-edge:rgba(180,83,9,.35);--sig-ic:#B45309",
       "#E8F1FC;--sig-edge:#D7E4F5;--sig-ic:#0061D2",
       "#EAF7EF;--sig-edge:#DCEFE1;--sig-ic:#15803D",
       "#F8FAFC;--sig-edge:#E2E8F0;--sig-ic:#475569",
-      ".pdf-dealer-chip--red{background:#FDECEC;border-color:#EBC3BF;}",
+      ".pdf-dealer-chip--red{background:#F9F0EF;border-color:rgba(138,28,28,.35);}",
       ".pdf-dealer-chip--blue{background:#E8F1FC;border-color:#D7E4F5;}",
       "text-transform:uppercase;color:#475569;",
     ]) {

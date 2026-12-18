@@ -74,6 +74,9 @@ import {
   shouldShowListedForSaleCriticalBanner,
 } from "@/lib/tirgus-listed-ui";
 
+import { lossAmountTone } from "@/lib/pdf-bigcard";
+import { LOSS_AMOUNT_RED_THRESHOLD_EUR } from "@/lib/loss-amount-ui";
+
 export type PdfSummaryTileTone = "ok" | "warn" | "alert" | "neutral";
 
 export type PdfSummaryTile = {
@@ -175,8 +178,17 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     label: "Bojājumu vēsture",
     value: formatUnifiedIncidentCountLabel(count, unifiedIncidentCountKind(agg.clusters)),
     note: noteParts.join(" · "),
-    tone: loss.found || count > 1 ? "alert" : "warn",
+    tone: incidentsTone(loss.found, agg.clusters.map((c) => c.displayAmount)),
   };
+}
+
+/**
+ * 18.12 (Nils): bojājumu kartītes tonis pēc summas - līdz 1 000 € oranžs («warn»), no 1 000 € bordo («alert»;
+ * LOSS_AMOUNT_RED_THRESHOLD_EUR). Pilnīgs zaudējums - vienmēr bordo. Bez summas - oranžs.
+ */
+export function incidentsTone(totalLoss: boolean, amounts: readonly string[]): "warn" | "alert" {
+  if (totalLoss) return "alert";
+  return amounts.some((a) => lossAmountTone(a, LOSS_AMOUNT_RED_THRESHOLD_EUR) === "alert") ? "alert" : "warn";
 }
 
 /** Kritums, no kura rāda «iepriekš …» (mazākas atšķirības - rādījumu precizitāte, nevis kritums). */
@@ -334,6 +346,63 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
     tone: rollback ? "alert" : listingBelow.length > 0 ? "warn" : "ok",
     readings: chartCount,
   };
+}
+
+/** Skaidrai korekcijai: kritums lielāks par šo (km). */
+export const PDF_ODOMETER_CLEAR_ROLLBACK_MIN_KM = 20000;
+
+/**
+ * Neatkarīgs ne-bojājumu odometra avots (reģistrs / TA / oficiālais dīleris / serviss). Vēstures agregatori
+ * (AutoDNA, carVertical, CARFAX - tur km bieži no bojājumu ierakstiem ar apaļiem skaitļiem), izsoles un sludinājumi
+ * neskaitās.
+ */
+export function isPdfIndependentOdometerSource(label: string): boolean {
+  const s = label.trim();
+  if (!s || /sludinājum|listing|autodna|carvertical|carfax|izsol|auction/i.test(s)) return false;
+  return /\bcsdd\b|dīler|dealer|oneauto|servis|reģistr|registr|mnt\.ee|lkf|traficom|nummerplade|car-?pass|histovec|vegvesen|dvsa|\bmot\b|\brsv\b|tehnisk|apskat|t[üu]v|dekra/i.test(s);
+}
+
+/**
+ * 18.12 (Nils): vāka «Pēdējais odometra rādījums» un ODOMETRS kartītes tonis. Tie paši aktīvie kritumi kā sadaļā
+ * «Nobraukuma vēsture» (`classifyOdometerAnomalies` → «rollback» pēc operatora labojumiem; ievades kļūdas, datuma
+ * precizitāte, sludinājuma km un noraidītie kritumi neskaitās). Atgriež lielāko kritumu vai `null`.
+ *
+ * `clear` - SKAIDRA korekcija (vāks bordo + birka): kritums > 20 000 km UN abus rādījumus (pirms un pēc krituma)
+ * apstiprina vismaz 2 neatkarīgi ne-bojājumu avoti (reģistrs / TA / dīleris / serviss). Kodā nav cita droša
+ * «skaidra / neskaidra» sadalījuma, tāpēc konservatīvi (Nils 18.12): citādi tikai oranža ODOMETRS kartīte, vāks melns.
+ */
+export function resolvePdfOdometerRollback(input: PdfSummaryInput): { dropKm: number; date: string; clear: boolean } | null {
+  const rows = prepareUnifiedMileageDisplayRows(
+    collectUnifiedMileageRows({
+      csddForm: input.csddForm ?? undefined,
+      autoRecordsBlock: input.autoRecordsBlock ?? undefined,
+      oneautoBlock: input.oneautoBlock ?? undefined,
+      ccVinBlock: input.ccVinBlock ?? null,
+      asvBlock: input.asvBlock ?? null,
+      manualVendorBlocks: input.manualVendorBlocks ?? undefined,
+      citiAvotiBlock: input.citiAvoti ?? null,
+      tirgusForm: input.tirgusForm ?? null,
+      listingUrl: input.listingUrl ?? null,
+    }),
+  );
+  if (rows.length < 2) return null;
+  const drops = pdfMileageSummaryFacts(rows, input.odometerAnomalyOverrides).model.drops;
+  if (drops.length === 0) return null;
+  const big = [...drops].sort((a, b) => b.dropKm - a.dropKm)[0]!;
+  if (!(big.dropKm > 0)) return null;
+  const labelsOf = (r: UnifiedMileageRow | undefined): string[] =>
+    !r ? [] : "sourceLabels" in r && Array.isArray((r as { sourceLabels?: string[] }).sourceLabels) ? (r as { sourceLabels: string[] }).sourceLabels : [r.sourceLabel];
+  const toRow = rows.find((r) => r.sourceOrder === big.sourceOrder);
+  const fromRow =
+    rows.find((r) => r !== toRow && parseOdometerKm(r.odometer) === big.fromKm && r.date === big.fromDate) ??
+    rows.find((r) => r !== toRow && parseOdometerKm(r.odometer) === big.fromKm);
+  const fromTrusted = labelsOf(fromRow).filter(isPdfIndependentOdometerSource);
+  const toTrusted = labelsOf(toRow).filter(isPdfIndependentOdometerSource);
+  const independent = new Set([...fromTrusted, ...toTrusted].map((l) => l.trim().toLowerCase()));
+  const clear = big.dropKm > PDF_ODOMETER_CLEAR_ROLLBACK_MIN_KM && fromTrusted.length > 0 && toTrusted.length > 0 && independent.size >= 2;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(big.toDate.trim());
+  const date = iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : big.toDate.trim();
+  return { dropKm: big.dropKm, date, clear };
 }
 
 /**

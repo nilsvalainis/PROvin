@@ -11,6 +11,7 @@ import {
   ownerMileageT,
   type ClientReportLang,
 } from "@/lib/client-report-i18n";
+import { pdfBigcardClass, PDF_BIGCARD_CSS } from "@/lib/pdf-bigcard";
 import { countryLabelToIso2, normalizeCountryName } from "@/lib/country-names-lv";
 import { pdfCountryFlagEmoji } from "@/lib/pdf-country-flags";
 import type { ClientManualVendorBlockPdf, CsddFormFields } from "@/lib/admin-source-blocks";
@@ -165,7 +166,7 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
         x.p.km == null
           ? ""
           : `<div class="pdf-own-kv"><span>${esc(ownerMileageT("mileage", lang))}</span><span><span class="pdf-own-km">${esc(ownerMileageKmLabel(x.p))}</span></span></div>`;
-      return `<div class="pdf-own-col${x.ab ? " pdf-own-col--ab" : ""}${x.p.current ? " pdf-own-col--cur" : ""}"><div class="pdf-own-fl">${x.flag}<span>${esc(x.label)}</span></div>
+      return `<div class="pdf-own-col ${pdfBigcardClass("ok")}${x.ab ? " pdf-own-col--ab" : ""}${x.p.current ? " pdf-own-col--cur" : ""}"><div class="pdf-own-fl">${x.flag}<span>${esc(x.label)}</span></div>
 <div class="pdf-own-lb"><i style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${x.color}"></i></div><div class="pdf-own-ly"><span>${startYear}</span><span>${esc(axisEndLabel)}</span></div>
 <div class="pdf-own-big">${esc(ownerMileageDurationLabel(x.p, lang))}</div><div class="pdf-own-per">${esc(ownerMileagePeriodLabel(x.p, lang))}</div>${kvHtml}</div>`;
     })
@@ -189,15 +190,15 @@ export const OWNER_MILEAGE_BLOCK_CSS = `
 .pdf-own-tiles b{display:block;font-size:16px;font-weight:750;letter-spacing:-.015em;margin-top:6px;line-height:1.2;color:#0f172a;}
 .pdf-own-cap{font-size:9.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#86868b;}
 .pdf-own-grid{display:grid;gap:8px;}
-.pdf-own-col{border:1px solid #E9EDF3;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0;background:#fff;padding:10px 11px;break-inside:avoid;}
-.pdf-own-col--ab{background:#F8FAFC;}
-.pdf-own-fl{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;line-height:1.25;min-width:0;}
+/* 18.12 (Nils): CSDD stila kartītes (rāmis, gradients - kopīgā .pdf-bigcard); josla paliek. */
+.pdf-own-col{overflow:hidden;display:flex;flex-direction:column;min-width:0;padding:11px 12px 10px;break-inside:avoid;}
+.pdf-own-fl{display:flex;align-items:center;gap:6px;font-size:8.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#64748B;line-height:1.25;min-width:0;}
 .pdf-own-fl > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pdf-own-col--ab .pdf-own-fl > span:last-child{white-space:normal;}
 .pdf-own-lb{height:6px;border-radius:999px;background:#EEF1F5;position:relative;overflow:hidden;margin:8px 0 4px;}
 .pdf-own-lb i{position:absolute;top:0;bottom:0;border-radius:999px;min-width:3px;display:block;}
 .pdf-own-ly{display:flex;justify-content:space-between;font-size:8.5px;color:#94a3b8;}
-.pdf-own-big{font-size:15px;font-weight:750;letter-spacing:-.015em;line-height:1.2;margin:9px 0 0;white-space:nowrap;}
+.pdf-own-big{font-size:15px;font-weight:800;letter-spacing:-.015em;line-height:1.2;margin:9px 0 0;white-space:nowrap;}
 .pdf-own-per{font-size:9.5px;color:#64748b;margin-top:3px;}
 .pdf-own-kv{display:block;font-size:10.5px;line-height:1.35;padding:5px 0 0;margin-top:8px;border-top:1px solid #F1F5F9;}
 .pdf-own-kv > span{display:block;}
@@ -242,7 +243,7 @@ export function buildCsddOwnerMileageBlockHtml(
 }
 
 /** Admin: tas pats bloks; telefonā kolonnas → kartītes (2 rindā), baneri viens zem otra. */
-export const OWNER_MILEAGE_BLOCK_ADMIN_CSS = `${OWNER_MILEAGE_BLOCK_CSS}
+export const OWNER_MILEAGE_BLOCK_ADMIN_CSS = `${PDF_BIGCARD_CSS}${OWNER_MILEAGE_BLOCK_CSS}
 .pdf-own--responsive{padding:14px 14px 12px;margin:8px 0;}
 @media (max-width:640px){
   .pdf-own--responsive .pdf-own-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}

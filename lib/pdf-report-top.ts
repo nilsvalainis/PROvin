@@ -17,6 +17,13 @@ import { PDF_DEALER_LOGO_DATA_URI } from "@/lib/pdf-source-brand-logo-data";
 import { pdfDealerBrandFileKey, pdfDealerBrandFileKeyFromVin } from "@/lib/pdf-source-brand-logos";
 import { PDF_SOURCE_LOGO_SVG, type PdfSourceLogoKey } from "@/lib/pdf-source-logo-svgs";
 import type { PdfSummaryTile } from "@/lib/pdf-report-summary";
+import {
+  pdfBigcardClass,
+  pdfBigcardIconForLabel,
+  pdfBigcardIconHtml,
+  pdfBigcardLabelInner,
+  type PdfBigcardIcon,
+} from "@/lib/pdf-bigcard";
 
 /**
  * Avotu logo tonis. `null` - oriģinālās zīmolu krāsas (Nila izvēle 24.11, noklusējums);
@@ -50,6 +57,13 @@ const TXT = {
   mileageRollback: { lv: "Nobraukuma kritums", en: "Mileage decrease", ru: "Снижение пробега", de: "Rückgang km-Stand" },
   mileageListingBelow: { lv: "Sludinājumā mazāk", en: "Lower in listing", ru: "В объявлении меньше", de: "Im Inserat weniger" },
   noData: { lv: "Nav datu", en: "No data", ru: "Нет данных", de: "Keine Daten" },
+  odoRollbackTag: {
+    lv: "Iespējama odometra korekcija",
+    en: "Possible odometer rollback",
+    ru: "Возможная корректировка одометра",
+    de: "Mögliche Tachomanipulation",
+  },
+  odoDrop: { lv: "Kritums", en: "Drop", ru: "Снижение", de: "Rückgang" },
   dealerName: { lv: "Dīleris", en: "Dealer", ru: "Дилер", de: "Händler" },
   odoListing: { lv: "sludinājumā {km}", en: "in listing {km}", ru: "в объявлении {km}", de: "im Inserat {km}" },
   auctionsNone: { lv: "Nav atrastas", en: "None found", ru: "Не найдены", de: "Keine gefunden" },
@@ -621,7 +635,8 @@ export function pdfTopPhotoCaption(photo: PdfTopPhoto, lang: Lang): string {
 // ---------------------------------------------------------------------------------------------
 // Kartītes
 
-export type PdfTopCardTone = "risk" | "none" | "plain";
+/** 18.12 (Nils): trīs stāvokļi - «plain» (kārtībā), «warn» (oranžs, uzmanību), «alert» (bordo); «none» - nav datu. */
+export type PdfTopCardTone = "warn" | "alert" | "none" | "plain";
 export type PdfTopCard = {
   id: string;
   label: string;
@@ -630,7 +645,23 @@ export type PdfTopCard = {
   tone: PdfTopCardTone;
   /** Markas logo pie etiķetes (tikai «Serviss», ja ir oficiālā dīlera ieraksti; Nils 25.11, makets A). */
   labelLogoUri?: string;
+  /** Līniju ikona augšējā labajā stūrī (noklusēti pēc id / etiķetes). */
+  icon?: PdfBigcardIcon;
 };
+
+const CARD_ICON_BY_ID: Record<string, PdfBigcardIcon> = {
+  incidents: "dmg",
+  mileage: "odo",
+  owners: "own",
+  auctions: "auc",
+  service: "svc",
+  listing: "tag",
+};
+
+/** Kartītes ikona: zināmām kartītēm pēc id, pārējām pēc etiķetes. */
+export function pdfTopCardIcon(c: Pick<PdfTopCard, "id" | "label" | "icon">): PdfBigcardIcon {
+  return c.icon ?? CARD_ICON_BY_ID[c.id] ?? pdfBigcardIconForLabel(c.label);
+}
 
 const DEFAULT_TILE_LABEL: Record<string, string> = {
   incidents: "Bojājumu vēsture",
@@ -645,7 +676,9 @@ function tileNote(t: PdfSummaryTile): string {
 }
 
 function toneOf(t: PdfSummaryTile, emptyIsNone: boolean): PdfTopCardTone {
-  if (t.tone === "alert" || t.tone === "warn") return "risk";
+  // 18.12 (Nils): «uzmanību» (oranžs) un nopietns (bordo) vairs netiek apvienoti.
+  if (t.tone === "alert") return "alert";
+  if (t.tone === "warn") return "warn";
   if (emptyIsNone && t.tone === "neutral") return "none";
   return "plain";
 }
@@ -664,6 +697,11 @@ export function buildPdfTopKeyCards(args: {
   auctionsHaveData: boolean;
   /** Markas logo (`pdfTopMakeLogoUri`) - kartītei «Serviss», ja tās datos ir oficiālā dīlera ieraksti. */
   serviceLogoUri?: string | null;
+  /**
+   * 18.12 (Nils): kritums ir SKAIDRA korekcija (`resolvePdfOdometerRollback().clear`) - ODOMETRS kartīte bordo;
+   * neskaidrs kritums - oranža («uzmanību»). Nav norādīts - kā kopsavilkuma kartītei.
+   */
+  mileageRollbackClear?: boolean;
   lang: Lang;
 }): PdfTopCard[] {
   const { lang } = args;
@@ -674,7 +712,7 @@ export function buildPdfTopKeyCards(args: {
   const out: PdfTopCard[] = [];
 
   const inc = byId.get("incidents");
-  if (inc) out.push({ id: "incidents", label: label(inc, "incidents"), value: inc.value, note: tileNote(inc), tone: toneOf(inc, false) });
+  if (inc) out.push({ id: "incidents", label: label(inc, "incidents"), value: inc.value, note: pdfTopShortNote(tileNote(inc)), tone: toneOf(inc, false) });
 
   const mil = byId.get("mileage");
   if (mil) {
@@ -686,16 +724,22 @@ export function buildPdfTopKeyCards(args: {
       const readings = mil.readings != null && mil.readings > 0 ? pdfTopReadingsLabel(mil.readings, lang) : "";
       const value =
         mil.tone === "alert" ? pdfTopText("mileageRollback", lang) : mil.tone === "warn" ? pdfTopText("mileageListingBelow", lang) : pdfTopText("mileageOk", lang);
+      // 18.12 (Nils): īsi - kritumam «Kritums -48 000 km» (bez «246 000 km (DE, 04.2023) → …»).
+      const dropKm = mil.tone === "alert" ? /^-\s*[\d\s\u00a0]+/.exec(mil.noteSegments?.[0] ?? mil.note ?? "")?.[0]?.trim() : undefined;
       const note =
-        mil.tone === "warn"
-          ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
-          : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · ");
-      out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mil.tone === "ok" ? "plain" : "risk" });
+        mil.tone === "alert" && dropKm
+          ? `${pdfTopText("odoDrop", lang)} ${dropKm} km`
+          : pdfTopShortNote(
+              mil.tone === "warn"
+                ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
+                : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · "),
+            );
+      out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mil.tone === "ok" ? "plain" : mil.tone === "alert" && args.mileageRollbackClear !== false ? "alert" : "warn" });
     }
   }
 
   const own = byId.get("owners");
-  if (own) out.push({ id: "owners", label: label(own, "owners"), value: own.value, note: tileNote(own), tone: toneOf(own, true) });
+  if (own) out.push({ id: "owners", label: label(own, "owners"), value: own.value, note: pdfTopShortNote(tileNote(own)), tone: toneOf(own, true) });
 
   if (args.auctionsVisible) {
     const auctions = collectPdfTopAuctions(args.ccVinBlock);
@@ -726,7 +770,15 @@ export function buildPdfTopKeyCards(args: {
 
 /** Papildu kartītes (brīdinājumi, sludinājums, manuālās) tajā pašā formātā. */
 export function pdfTopExtraCards(tiles: PdfSummaryTile[]): PdfTopCard[] {
-  return tiles.map((t) => ({ id: t.id, label: t.label, value: t.value, note: tileNote(t), tone: toneOf(t, false) }));
+  return tiles.map((t) => ({ id: t.id, label: t.label, value: t.value, note: pdfTopShortNote(tileNote(t)), tone: toneOf(t, false) }));
+}
+
+/**
+ * 18.12 (Nils): kartītes apakšrinda - viena īsa rinda, nevis viss skaidrojums («nevajag vienā kartītē izskaidrot visu»).
+ * Paliek pirmais posms līdz « · ».
+ */
+export function pdfTopShortNote(note: string): string {
+  return (note.split(" · ")[0] ?? "").trim();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -768,7 +820,16 @@ export type PdfTopModel = {
   specLine: string;
   photo: PdfTopPhoto | null;
   /** `none`: apstiprināta rādījuma nav - mierīgs «Nav datu» (sludinājuma km tikai `sub` ar atzīmi). */
-  odometer: { value: string; sub: string; none?: boolean } | null;
+  odometer: {
+    value: string;
+    sub: string;
+    none?: boolean;
+    /**
+     * 18.12 (Nils, «ĻOTI LABI»): REĀLA odometra manipulācija (aktīvs kritums pēc anomāliju klasifikācijas; ievades
+     * kļūdas un operatora noraidītie kritumi neskaitās) - skaitlis bordo, birka un «Kritums -X km · datums».
+     */
+    rollback?: { dropKm: number; date: string } | null;
+  } | null;
   age: string;
   firstReg: { date: string; sub: string } | null;
   cards: PdfTopCard[];
@@ -788,6 +849,11 @@ function keepNumbers(html: string): string {
   return html.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/(\d) (km|€|EUR)/g, "$1\u00a0$2");
 }
 
+/** 14922 -> «14 922» (nedalāma atstarpe). */
+export function pdfTopGroupKm(n: number): string {
+  return String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+}
+
 function fitStyle(px: number | null, fallbackPx: number): string {
   return px == null ? `font-size:${fallbackPx}px;white-space:normal` : `font-size:${px}px`;
 }
@@ -801,6 +867,8 @@ export function buildPdfTopBarHtml(m: Pick<PdfTopModel, "logoSvg" | "kindTitle" 
 /** Etiķetes logo: augstums px un atstarpe līdz tekstam (makets A). */
 const LABEL_LOGO_H = 13;
 const LABEL_LOGO_GAP = 6;
+/** Kartītes ikonas izmērs px (PDF_BIGCARD_CSS `.pdf-bigcard__ic`). */
+const CARD_ICON = 15;
 
 /** SVG data URI platuma/augstuma attiecība (no width/height vai viewBox); nezināma - 1. */
 export function pdfTopSvgAspect(uri: string): number {
@@ -825,6 +893,8 @@ function cardsHtml(rawCards: PdfTopCard[], lang: Lang): string {
   const { cols, cells } = pdfSymmetricGridPlacement(cards.length);
   const cardW = (CONTENT_W - CARD_GAP * (cols - 1)) / cols;
   const inner = cardW - CARD_PAD_X * 2 - 2;
+  /** Ikona augšējā labajā stūrī + atstarpe - etiķete tai neiet pāri. */
+  const iconRoom = CARD_ICON + 6;
   const maxV = cols >= 5 ? 12 : cols === 4 ? 13 : 14;
   // Viens vērtību izmērs visām kartītēm (vienots izskats); ja kāda neietilpst pat 8,5 px - tā drīkst lūzt.
   const fits = cards.map((c) => (c.value ? pdfTopFitPx(c.value, inner, maxV, 8.5) : maxV));
@@ -833,17 +903,22 @@ function cardsHtml(rawCards: PdfTopCard[], lang: Lang): string {
     .map((c, i) => {
       const cell = cells[i]!;
       const logoW = c.labelLogoUri ? Math.min(LABEL_LOGO_H * pdfTopSvgAspect(c.labelLogoUri), LABEL_LOGO_H * 2.5) : 0;
-      const labW = c.labelLogoUri ? inner - logoW - LABEL_LOGO_GAP : inner;
+      const tagRoom = c.tone === "alert" ? 12 : 0;
+      const labW = (c.labelLogoUri ? inner - logoW - LABEL_LOGO_GAP : inner) - iconRoom - tagRoom;
       const labPx = pdfTopFitPx(c.label, labW, 7.5, 6.25, { upper: true, tracking: 0.14 });
-      const vCls = c.tone === "risk" ? " s-alert" : c.tone === "none" ? " s-none" : "";
+      const vCls = c.tone === "alert" ? " s-alert" : c.tone === "warn" ? " s-warn" : c.tone === "none" ? " s-none" : "";
+      const bigTone = c.tone === "alert" ? "alert" : c.tone === "warn" ? "warn" : "ok";
+      const labInner = pdfBigcardLabelInner(esc(c.label), bigTone);
       const valueHtml = c.value
         ? `<p class="pdf-top6-card__v${vCls}" style="${fitStyle(fits[i] == null ? null : shared, 8.5)}">${esc(c.value)}</p>`
         : "";
-      const noteHtml = c.note ? `<p class="pdf-top6-card__sub">${keepNumbers(esc(c.note))}</p>` : "";
+      // 18.12 (Nils): viena īsa apakšrinda (izsolēm un servisam īsa jau pēc noklusējuma).
+      const note = c.id === "auctions" || c.id === "service" ? c.note : pdfTopShortNote(c.note);
+      const noteHtml = note ? `<p class="pdf-top6-card__sub">${keepNumbers(esc(note))}</p>` : "";
       const labelHtml = c.labelLogoUri
-        ? `<p class="pdf-top6__lab" style="display:flex;align-items:center;gap:${LABEL_LOGO_GAP}px;${fitStyle(labPx, 6.25)}"><img src="${esc(c.labelLogoUri)}" alt="" style="height:${LABEL_LOGO_H}px;width:auto;max-width:${LABEL_LOGO_H * 2.5}px;flex:none;margin:-2px 0" onerror="this.remove()">${esc(c.label)}</p>`
-        : `<p class="pdf-top6__lab" style="${fitStyle(labPx, 6.25)}">${esc(c.label)}</p>`;
-      return `<div class="pdf-top6-card pdf-top6-card--${esc(c.id.replace(/[^a-z0-9-]/gi, "-"))}" style="grid-row:${cell.row};grid-column:${cell.col} / span 2">${labelHtml}${valueHtml}${noteHtml}</div>`;
+        ? `<p class="pdf-top6__lab pdf-top6-card__lab" style="display:flex;align-items:center;gap:${LABEL_LOGO_GAP}px;${fitStyle(labPx, 6.25)}"><img src="${esc(c.labelLogoUri)}" alt="" style="height:${LABEL_LOGO_H}px;width:auto;max-width:${LABEL_LOGO_H * 2.5}px;flex:none;margin:-2px 0" onerror="this.remove()">${labInner}</p>`
+        : `<p class="pdf-top6__lab pdf-top6-card__lab" style="${fitStyle(labPx, 6.25)}">${labInner}</p>`;
+      return `<div class="pdf-top6-card pdf-top6-card--${esc(c.id.replace(/[^a-z0-9-]/gi, "-"))} ${pdfBigcardClass(bigTone)}" style="grid-row:${cell.row};grid-column:${cell.col} / span 2">${pdfBigcardIconHtml(pdfTopCardIcon(c))}${labelHtml}${valueHtml}${noteHtml}</div>`;
     })
     .join("");
   return `<div class="pdf-top6__kc"><p class="pdf-top6__hd">${esc(pdfTopText("keyInfo", lang))}</p><div class="pdf-top6__grid" style="grid-template-columns:repeat(${cols * 2},minmax(0,1fr))">${items}</div></div>`;
@@ -939,7 +1014,12 @@ export function buildPdfTopSectionHtml(m: PdfTopModel): string {
     const num = mm ? mm[1]! : m.odometer.value.trim();
     const unit = mm ? mm[2]! : "";
     const px = pdfTopFitPx(num, W - (unit ? 28 : 0), 34, 22) ?? 22;
-    odo = `<div class="pdf-top6__odo"><p class="pdf-top6__lab">${esc(pdfTopText("odometer", lang))}</p><p class="pdf-top6__big" style="font-size:${px}px">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ""}</p>${m.odometer.sub ? `<p class="pdf-top6__sub">${esc(m.odometer.sub)}</p>` : ""}</div>`;
+    const rb = m.odometer.rollback;
+    const rbHtml = rb
+      ? // 18.12 (Nils): viena īsa rinda zem nobraukuma - «Iespējama odometra korekcija · -48 000 km».
+        `<p class="pdf-top6__odo-tag">${keepNumbers(esc(`${pdfTopText("odoRollbackTag", lang)} · -${pdfTopGroupKm(rb.dropKm)} km`))}</p>`
+      : "";
+    odo = `<div class="pdf-top6__odo${rb ? " pdf-top6__odo--rollback" : ""}"><p class="pdf-top6__lab">${esc(pdfTopText("odometer", lang))}</p><p class="pdf-top6__big${rb ? " pdf-top6__big--alert" : ""}" style="font-size:${px}px">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ""}</p>${m.odometer.sub ? `<p class="pdf-top6__sub">${esc(m.odometer.sub)}</p>` : ""}${rbHtml}</div>`;
   }
   const pair = [
     m.age ? `<div><p class="pdf-top6__lab">${esc(pdfTopText("age", lang))}</p><p class="pdf-top6__pv">${esc(m.age)}</p></div>` : "",
@@ -984,7 +1064,7 @@ export function pdfTop6FitScriptBody(): string {
 
 /** Bloka stils (A4, px kā maketā; drukā melnbaltā lasāms - risks treknāks). */
 export const PDF_TOP6_CSS = `
-.pdf-top6{--t6-ink:#1d1d1f;--t6-ink2:#424245;--t6-mute:#86868b;--t6-hair:#c9c9ce;--t6-blue:#0061D2;--t6-risk:#B3261E;--t6-soft:#F5F5F7;
+.pdf-top6{--t6-ink:#1d1d1f;--t6-ink2:#424245;--t6-mute:#86868b;--t6-hair:#c9c9ce;--t6-blue:#0061D2;--t6-risk:#8A1C1C;--t6-soft:#F5F5F7;
   color:var(--t6-ink);font-family:Inter,sans-serif;font-size:10px;line-height:1.5;margin:0 0 28px;padding-right:2px;font-variant-numeric:tabular-nums;
   break-inside:avoid;page-break-inside:avoid;}
 .pdf-top6 p,.pdf-top6 h1{margin:0;}
@@ -1011,18 +1091,24 @@ export const PDF_TOP6_CSS = `
 .pdf-top6__big{margin-top:6px!important;font-weight:800;letter-spacing:-0.035em;line-height:1;color:var(--t6-ink);white-space:nowrap;}
 .pdf-top6__big small{font-size:.42em;font-weight:500;letter-spacing:0;color:var(--t6-mute);margin-left:4px;}
 .pdf-top6__sub{margin-top:6px!important;font-size:8.5px;color:var(--t6-mute);}
+/* 18.12 (Nils): reāla odometra manipulācija - skaitlis bordo (vienīgais krāsainais teksts), birka + kritums. */
+.pdf-top6__big--alert{color:var(--t6-risk);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-top6__odo-tag{margin-top:6px!important;font-size:9px;font-weight:600;line-height:1.3;color:var(--t6-ink);white-space:nowrap;}
+.pdf-top6__odo-drop{margin-top:5px!important;}
 .pdf-top6__pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px;padding-top:12px;border-top:.5px solid var(--t6-hair);}
 .pdf-top6__pv{margin-top:4px!important;font-size:13px;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;}
 .pdf-top6__pair .pdf-top6__sub{margin-top:2px!important;}
 .pdf-top6__kc{margin-top:28px;}
 .pdf-top6__kc>.pdf-top6__hd{margin-bottom:12px;}
 .pdf-top6__grid{display:grid;gap:10px;grid-auto-rows:1fr;}
-.pdf-top6-card{border:1px solid #D2D2D7;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.07);padding:13px 14px 12px;background:#fff;min-width:0;min-height:82px;display:flex;flex-direction:column;}
+/* 18.12 (Nils): CSDD stila kartīte - rāmis, gradients un ikona no kopīgās .pdf-bigcard (lib/pdf-bigcard.ts). */
+.pdf-top6-card{padding:13px 14px 12px;min-width:0;min-height:82px;display:flex;flex-direction:column;}
+.pdf-top6-card__lab{padding-right:${CARD_ICON + 6}px;}
+.pdf-top6 .pdf-bigcard--warn .pdf-top6__lab,.pdf-top6 .pdf-bigcard--alert .pdf-top6__lab{color:var(--t6-ink);}
 .pdf-top6-card__v{margin-top:7px!important;font-weight:700;letter-spacing:-0.015em;line-height:1.15;color:var(--t6-ink);white-space:nowrap;}
 .pdf-top6-card__sub{margin-top:auto!important;padding-top:6px;font-size:8.5px;color:var(--t6-mute);line-height:1.35;}
-/* 03.12 (Nils): bez krāsainiem burtiem - risks ar sarkanu punktu, teksts melns. */
-.pdf-top6 .s-alert{color:var(--t6-ink)!important;font-weight:800!important;}
-.pdf-top6 .s-alert::before{content:"";display:inline-block;width:7px;height:7px;border-radius:999px;background:var(--t6-risk);margin-right:6px;vertical-align:.15em;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+/* 03.12 (Nils): bez krāsainiem burtiem - teksts melns. 18.12: brīdinājumu nes kartītes tonis (bez punkta). */
+.pdf-top6 .s-alert,.pdf-top6 .s-warn{color:var(--t6-ink)!important;font-weight:800!important;}
 .pdf-top6 .s-none{color:var(--t6-mute)!important;}
 .pdf-top6__src{margin-top:30px;}
 .pdf-top6__shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:16px;row-gap:4px;margin-bottom:8px;}

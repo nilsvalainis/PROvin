@@ -315,7 +315,7 @@ describe("e.csdd bloki - klienta PDF", () => {
     // 1. lapas augšdaļā: e.csdd brīdinājumi aiz 5 galvenajām kartītēm; statusi (uzskaite, OCTA, nodoklis) - neitrāli (03.12).
     const grid = html.slice(html.indexOf('class="pdf-top6__grid"'));
     const cards = grid.split('class="pdf-top6-card ').slice(1);
-    expect(cards.slice(0, 5).map((c) => c.slice(0, c.indexOf('"')))).toEqual([
+    expect(cards.slice(0, 5).map((c) => c.slice(0, c.indexOf('"')).split(" ")[0])).toEqual([
       "pdf-top6-card--incidents",
       "pdf-top6-card--mileage",
       "pdf-top6-card--owners",
