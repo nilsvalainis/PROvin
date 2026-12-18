@@ -242,7 +242,7 @@ describe("vecums", () => {
     const from = Date.UTC(2020, 11, 9);
     const now = Date.UTC(2026, 10, 24);
     expect(pdfTopAgeLabel(from, now, "lv")).toBe("5 g. 11 mēn.");
-    expect(pdfTopAgeLabel(from, now, "en")).toBe("5 yrs 11 mos");
+    expect(pdfTopAgeLabel(from, now, "en")).toBe("5 yr 11 mo");
     expect(pdfTopAgeLabel(from, now, "ru")).toBe("5 г. 11 мес.");
     expect(pdfTopAgeLabel(from, now, "de")).toBe("5 J. 11 Mon.");
   });
@@ -388,7 +388,7 @@ describe("iPhone 25.11: tituls kolonnā, A4 priekšskatījums, reģistrācijas i
   });
 
   it.each([
-    ["en", "1 yrs 3 mos", "5 mos", "12 days"],
+    ["en", "1 yr 3 mo", "5 mo", "12 days"],
     ["ru", "1 г. 3 мес.", "5 мес.", "12 дн."],
     ["de", "1 J. 3 Mon.", "5 Mon.", "12 Tage"],
   ] as const)("ilguma tulkojums %s", (lang, ym, mo, d) => {

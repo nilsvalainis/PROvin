@@ -208,7 +208,7 @@ export function pdfTopAgeLabel(firstRegMs: number, nowMs: number, lang: Lang): s
   const m = months % 12;
   const U: Record<Lang, [string, string]> = {
     lv: ["g.", "mēn."],
-    en: ["yrs", "mos"],
+    en: ["yr", "mo"],
     ru: ["г.", "мес."],
     de: ["J.", "Mon."],
   };

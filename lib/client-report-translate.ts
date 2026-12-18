@@ -4,6 +4,7 @@ import { adminGenerateJsonText } from "@/lib/admin-ai-dispatch";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import type { TranslatableFieldMap } from "@/lib/client-report-translatable-fields";
 import type { ClientReportTargetLang } from "@/lib/client-report-i18n";
+import { normalizeEnglishLitreDecimals } from "@/lib/client-report-en-decimal";
 
 const REPORT_TRANSLATE_SYSTEM = (langName: string) => `You translate a Latvian vehicle-history report (PROVIN.LV) into ${langName} for the end customer who is buying a used car.
 
@@ -12,6 +13,7 @@ RULES:
 - Translate by MEANING and context, never word-for-word. Natural, professional, client-facing tone, as a native ${langName} speaker would write it.
 - Values may be full paragraphs OR short labels, table cells, country names, inspection grades and defect lines. Translate each value on its own. Leave no Latvian words in the value.
 - German or English workshop lines that are already not Latvian (OEM job names) stay unchanged.
+- Decimal separator: English uses a decimal point ("4,0 l" -> "4.0 l"); Russian and German keep the decimal comma. Otherwise:
 - NEVER change or convert: numbers, dates, mileage/km values, VIN, license plates, currency amounts (keep € symbol as-is), OEM/error/diagnostic codes.
 - NEVER invent facts, dates, figures, or sentences that are not present in the source text.
 - Keep brand, company and model names unchanged exactly as written (AutoDNA, CarVertical, CSDD, LTAB, Tesla, Audi, PROVIN, etc.).
@@ -86,7 +88,7 @@ export async function translateClientReportTexts(
   for (const [key] of entries) {
     const v = record[key];
     if (typeof v === "string" && v.trim()) {
-      out[key] = v;
+      out[key] = lang === "en" ? normalizeEnglishLitreDecimals(v) : v;
     } else {
       missingKeys.push(key);
     }

@@ -140,6 +140,9 @@ const TERMS: Record<string, Tr> = {
   Dīzelis: t("Diesel", "Дизель", "Diesel"),
   Benzīns: t("Petrol", "Бензин", "Benzin"),
   Elektroenerģija: t("Electricity", "Электроэнергия", "Elektrizität"),
+  // 18.12: tie paši nosaukumi kā dīlera tabulā (`translateFuelValue`), lai CSDD/vāks/dīleris EN sakrīt.
+  "Elektrība un benzīns": t("Electricity and petrol", "Электричество и бензин", "Strom und Benzin"),
+  "Elektrība un dīzelis": t("Electricity and diesel", "Электричество и дизель", "Strom und Diesel"),
   "Benzīns/gāze": t("Petrol/gas", "Бензин/газ", "Benzin/Gas"),
 
   // Dzīves laikjosla / izsoļu statuss (26.11: EN/RU/DE PDF palika «Izsole · Autobid»)
@@ -455,14 +458,14 @@ const RULES: Rule[] = [
   },
   {
     re: /^(\d+) (?:mēn\.?|mēneši|mēnesis|mēnešu|mo\.|мес\.|Mon\.)$/,
-    to: (m, l) => (l === "en" ? `${m[1]} mo.` : l === "de" ? `${m[1]} Mon.` : `${m[1]} мес.`),
+    to: (m, l) => (l === "en" ? `${m[1]} mo` : l === "de" ? `${m[1]} Mon.` : `${m[1]} мес.`),
   },
   {
     re: /^(\d+) g\.(?: (\d+) (?:mēn\.?|mo\.|мес\.|Mon\.))?$/,
     to: (m, l) => {
-      const y = l === "en" ? `${m[1]} ${m[1] === "1" ? "yr" : "yrs"}` : l === "de" ? `${m[1]} J.` : `${m[1]} г.`;
+      const y = l === "en" ? `${m[1]} yr` : l === "de" ? `${m[1]} J.` : `${m[1]} г.`;
       if (!m[2]) return y;
-      return `${y} ${l === "en" ? `${m[2]} mos` : l === "de" ? `${m[2]} Mon.` : `${m[2]} мес.`}`;
+      return `${y} ${l === "en" ? `${m[2]} mo` : l === "de" ? `${m[2]} Mon.` : `${m[2]} мес.`}`;
     },
   },
   { re: /^Pēdējais:? (\d{2}\.(?:\d{2}\.)?\d{4})$/, to: (m, l) => `${l === "en" ? "Latest" : l === "de" ? "Letzter" : "Последний"} ${m[1]}` },

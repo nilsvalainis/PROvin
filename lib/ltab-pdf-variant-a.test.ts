@@ -135,7 +135,7 @@ describe("LTAB PDF variants A: kartītes + tabula", () => {
 
   it("4 valodās: nav latviešu atlieku, PDF lints tīrs", () => {
     const expected = {
-      en: ["LTAB certificate as of 04.12.2026", "Incidents", "Loss amount", "Insured", "4 yrs 4 mos", "Since 02.08.2022", "Injured party", "At fault", "Role", "the driver of this car was not at fault."],
+      en: ["LTAB certificate as of 04.12.2026", "Incidents", "Loss amount", "Insured", "4 yr 4 mo", "Since 02.08.2022", "Injured party", "At fault", "Role", "the driver of this car was not at fault."],
       ru: ["Справка LTAB на 04.12.2026", "ДТП", "Сумма убытков", "Застрахован", "4 г. 4 мес.", "С 02.08.2022", "Потерпевший", "Виновник", "Роль", "водитель этого авто не был виновен."],
       de: ["LTAB-Bescheinigung vom 04.12.2026", "Unfälle", "Schadenssumme", "Versichert", "4 J. 4 Mon.", "Seit 02.08.2022", "Geschädigter", "Verursacher", "Rolle", "der Fahrer dieses Fahrzeugs war nicht schuld."],
     } as const;

@@ -158,7 +158,7 @@ const RULES: Rule[] = [
 function tenure(m: RegExpExecArray, lang: Target): string {
   const [all, lead = "", y, mo, trail = ""] = m;
   if (!y && !mo) return all ?? "";
-  const U: Record<Target, [string, string]> = { en: ["yrs", "mos"], ru: ["г.", "мес."], de: ["J.", "Mon."] };
+  const U: Record<Target, [string, string]> = { en: ["yr", "mo"], ru: ["г.", "мес."], de: ["J.", "Mon."] };
   const [yu, mu] = U[lang];
   const parts = [y ? `${y} ${yu}` : "", mo ? `${mo} ${mu}` : ""].filter(Boolean);
   return `${lead}${parts.join(" ")}${trail}`;

@@ -40,9 +40,11 @@ function displayDate(ms: number): string {
 function csddStatusSaysDeregistered(csdd: CsddFormFields, nowMs: number): { removed: boolean; allowedUntil: string } {
   try {
     const s = parseCsddRegistrySignals(csdd, nowMs).status;
-    return { removed: s.removedFromRegister || DEREGISTERED_STATUS_RE.test(s.text), allowedUntil: s.allowedUntil };
+    // 18.12 (Urus): CSDD statuss «Eksports» arī nozīmē, ka auto Latvijā vairs nav uzskaitē - īpašnieka posms
+    // un «Reģistrācija Latvijā» beidzas noņemšanas datumā, nevis «šodien» (bija «7 mēn. līdz šodienai»).
+    return { removed: s.removedFromRegister || s.exported || DEREGISTERED_STATUS_RE.test(s.text), allowedUntil: s.allowedUntil };
   } catch {
-    const removed = DEREGISTERED_STATUS_RE.test(csdd.registrationStatus ?? "");
+    const removed = DEREGISTERED_STATUS_RE.test(csdd.registrationStatus ?? "") || /^\s*eksport/i.test(csdd.registrationStatus ?? "");
     return { removed, allowedUntil: "" };
   }
 }
