@@ -1035,15 +1035,16 @@ function pdfTopKind(p: ClientReportPayload, lang: ClientReportLang): { kindTitle
 }
 
 /** Dzinējs / degviela vienā rindā: CSDD, citādi izsoļu arhīva tehniskie dati. */
-function pdfTopSpecLine(p: ClientReportPayload): string {
+function pdfTopSpecLine(p: ClientReportPayload, lang: ClientReportLang): string {
+  const dec = lang === "en" ? "." : ",";
   const f = p.csddForm;
   const parts: string[] = [];
   const fuel = (f?.fuelType ?? "").trim();
   if (fuel) parts.push(capitalizeFactValue(fuel));
   const cm3 = Number((f?.engineDisplacementCm3 ?? "").replace(/[^\d]/g, ""));
-  if (cm3 > 0) parts.push(`${(Math.round(cm3 / 100) / 10).toFixed(1).replace(".", ",")} l`);
+  if (cm3 > 0) parts.push(`${(Math.round(cm3 / 100) / 10).toFixed(1).replace(".", dec)} l`);
   const kw = (f?.enginePowerKw ?? "").trim();
-  if (/^\d+(?:[.,]\d+)?$/.test(kw)) parts.push(`${kw.replace(".", ",")} kW`);
+  if (/^\d+(?:[.,]\d+)?$/.test(kw)) parts.push(`${kw.replace(/[.,]/, dec)} kW`);
   if (parts.length > 0) return parts.join(" · ");
   const rows = auctionArchiveVehicleRows(p.ccVinBlock?.thecarapiRecords ?? []);
   const get = (k: string) => rows.find((r) => r.k === k && !r.missing)?.v.trim() ?? "";
@@ -1208,7 +1209,7 @@ function buildPdfTopHtml(args: {
     dateLabel: pdfTopDateLabel(args.now),
     makeModel,
     vin: p.vin ?? "",
-    specLine: pdfTopSpecLine(pVis),
+    specLine: pdfTopSpecLine(pVis, lang),
     photo: args.photo,
     odometer,
     age: first ? pdfTopAgeLabel(first.ms, args.now.getTime(), lang) : "",
