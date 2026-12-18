@@ -138,9 +138,9 @@ describe("Galvenā informācija - 3 stāvokļi (toneOf vairs neapvieno warn un a
     expect(plain).not.toContain("Iespējama odometra korekcija");
     const rb = buildPdfTopSectionHtml(model(cards, { value: "238 410 km", sub: "22.08.2024 · CSDD", rollback: { dropKm: 64922, date: "22.08.2023" } }));
     expect(rb).toContain("pdf-top6__big pdf-top6__big--alert");
-    expect(rb).toContain('<p class="pdf-top6__odo-tag">Iespējama odometra korekcija</p>');
+    expect(rb).toMatch(/pdf-top6__odo-tag">Iespējama odometra korekcija · -64\s922\skm<\/p>/);
     expect(rb).not.toContain("__tag");
-    expect(rb).toContain("Kritums -64 922 km · 22.08.2023");
+    expect(rb).not.toContain("22.08.2023");
     for (const [lang, tag, drop] of [
       ["en", "Possible odometer rollback", "Drop"],
       ["ru", "Возможная корректировка одометра", "Снижение"],
@@ -148,7 +148,8 @@ describe("Galvenā informācija - 3 stāvokļi (toneOf vairs neapvieno warn un a
     ] as const) {
       const h = buildPdfTopSectionHtml({ ...model(cards, { value: "238 410 km", sub: "", rollback: { dropKm: 64922, date: "22.08.2023" } }), lang });
       expect(h).toContain(tag);
-      expect(h).toContain(`${drop} -64`);
+      expect(h).toContain("· -64");
+      void drop;
     }
   });
 });
@@ -210,14 +211,16 @@ describe("vāka odometrs: skaidra / neskaidra korekcija (Nils 18.12, konservatī
   });
 });
 
-describe("laika josla - kā līdz šim, tikai tonis pēc sliekšņa", () => {
-  it("CSS: bez birkām un tonētiem rāmjiem; bojājums līdz 1 000 € oranžs, citādi bordo", () => {
+describe("laika josla V1 (Nils 18.12)", () => {
+  it("CSS: bez birkām; tonēts gradients + 1 px rāmis tonī; bojājums līdz 1 000 € oranžs, citādi bordo; centrēts", () => {
     const css = getClientReportPrintCss();
     expect(css).not.toContain("pdf-life-tag");
-    expect(css).not.toContain("pdf-life-card--warn");
+    expect(css).toContain(".pdf-life-card.pdf-life-card--warn{background:linear-gradient(180deg,#FBF0E4 0%,#FDF8F2 40%,#fff 78%);border-color:rgba(180,83,9,.42);}");
+    expect(css).toMatch(/\.pdf-life-card--alert \.pdf-life-km,[^{]*\{\s*background:none!important;border:0!important/);
+    expect(css).toMatch(/\.pdf-life-date\{[^}]*align-self:center/);
+    expect(css).toMatch(/\.pdf-life-dot\{[^}]*top:50%/);
     expect(css).toContain(".pdf-life-item--incident-warn .pdf-life-dot{background:#B45309;border-color:#B45309;}");
     expect(css).toMatch(/\.pdf-life-item--incident \.pdf-life-dot\{\s*background:#8A1C1C/);
-    expect(css).toMatch(/\.pdf-life-card--alert\{[^}]*background:#FFF1F2/);
     expect(css).not.toMatch(/border-left:\s*[3-9]px solid #8A1C1C/);
     expect(css).not.toContain("#FF4D4D");
     expect(css).not.toContain("#FFC107");
@@ -297,6 +300,8 @@ describe("pilns dokuments", () => {
     expect(html).toContain("pdf-mh-kpi pdf-bigcard");
     // Laika josla kā līdz šim: «Bojājumu ieraksts» ar trīsstūri; 20 000 € - bordo (ne oranžs).
     expect(html).not.toContain("pdf-life-tag");
-    expect(html).toContain('class="pdf-life-item pdf-life-item--incident"');
+    expect(html).toContain('class="pdf-life-item pdf-life-item--incident pdf-life-item--flag"');
+    expect(html).toContain('pdf-life-card pdf-life-card--alert');
+    expect(html).not.toContain("pdf-warn-tri-ico pdf-warn-tri-ico--lg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20L12 3z\" stroke=\"#FF4D4D\"");
   });
 });

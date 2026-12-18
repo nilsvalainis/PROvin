@@ -396,6 +396,7 @@ import {
   pdfBigcardIconForLabel,
   pdfBigcardIconHtml,
   pdfBigcardLabelInner,
+  pdfLineIconSvg,
 } from "@/lib/pdf-bigcard";
 import {
   ownerMileageReadingsFromUnifiedRows,
@@ -949,33 +950,74 @@ function buildPdfLifeImportHtml(e: LifecycleEvent): string {
   </li>`;
 }
 
+/** 18.12 (Nils, V1): laika joslā īsāks virsraksts - «Odometra pretruna» (vienā rindā). */
+const PDF_LIFE_ANOMALY_SHORT_TITLE = "Odometra pretruna";
+
+/** «… → 198 000 km · -48 000 km» → «-48 000 km» (starpība); nav - null. */
+function pdfLifeDropKm(detail: string): string | null {
+  const m = /·\s*(-[\d\s\u00a0]+)\s*km\s*$/.exec(detail.trim());
+  return m ? `${m[1]!.trim()} km` : null;
+}
+
 function buildPdfLifeCardItemHtml(e: LifecycleEvent, dealerMakeHint = "", vin: string | null = null): string {
   const isAnomaly = e.kind === "anomaly";
   const isIncident = e.kind === "incident";
-  // 18.12 (Nils): bojājuma tonis pēc 1 000 € sliekšņa - zem tā oranžs, no tā (un bez summas) bordo; izskats kā līdz šim.
+  // 18.12 (Nils): bojājuma tonis pēc 1 000 € sliekšņa - zem tā oranžs, no tā (un bez summas) bordo.
   const incAmount = isIncident ? (e.incident?.displayAmount ?? "").trim() : "";
   const incWarn = isIncident && incAmount !== "" && incAmount !== "-" && lossAmountTone(incAmount) === "warn";
+  const isSale = e.kind === "listed" && /\d/.test(e.detail) && /€|EUR/i.test(e.detail);
+  // 18.12 (Nils izvēlējās V1): brīdinājuma kartīte - maigs tonēts gradients + 1 px rāmis tonī + līniju ikona tonī
+  // (tā pati valoda kā lielajām kartītēm); bez birkām, bez trīsstūra. Sludinājums ar cenu - neitrāls gradients.
+  const tier: "alert" | "warn" | "sale" | null = isIncident
+    ? incWarn
+      ? "warn"
+      : "alert"
+    : isAnomaly
+      ? e.tone === "alert"
+        ? "alert"
+        : "warn"
+      : isSale
+        ? "sale"
+        : null;
   const dealerLogo =
     e.kind === "service" && (dealerMakeHint || vin) ? pdfDealerLogoDataUriPreferBrand(dealerMakeHint, vin) : null;
   const titleIco =
-    isAnomaly || isIncident
-      ? `<span class="pdf-data-alert-ico" aria-hidden="true">${pdfLossAmountAlertIconHtml(incWarn ? "yellow" : "red")}</span>`
+    tier === "alert" || tier === "warn"
+      ? `<span class="pdf-life-ico pdf-life-ico--line" aria-hidden="true">${pdfLineIconSvg(isIncident ? "dmg" : "odo")}</span>`
       : dealerLogo
         ? `<span class="pdf-life-ico pdf-life-ico--brand" aria-hidden="true">${pdfBrandLogoImgHtml(dealerLogo, "life")}</span>`
         : `<span class="pdf-life-ico" aria-hidden="true">${sectionIconPdfHtml(
             // Valsts reģistrācija („Reģistrācija Latvijā”) - tā pati ikona, kas pirmajai reģistrācijai.
             e.nationalRegistration ? LIFECYCLE_ICON_BY_KIND.first_registration : LIFECYCLE_ICON_BY_KIND[e.kind],
           )}</span>`;
+  const title = isAnomaly && e.title.trim() === "Iespējama odometra pretruna" ? PDF_LIFE_ANOMALY_SHORT_TITLE : e.title;
+  let fact = buildPdfLifeFactHtml(e);
+  let km = buildPdfLifeKmHtml(e);
+  const drop = isAnomaly ? pdfLifeDropKm(e.detail) : null;
+  if (isAnomaly && drop) {
+    // 18.12 (Nils): kartītē tikai virsraksts + valsts/punkti; labajā pusē starpība vienreiz (salīdzinājuma teksts nav).
+    fact = `<div class="pdf-life-card__fact">${buildPdfLifeMetaHtml(e)}</div>`;
+    km = `<span class="pdf-life-km pdf-life-km--drop"><span class="tabular">${escapeHtml(drop)}</span></span>`;
+  } else if (isSale) {
+    // Cena labajā pusē (trekna), nobraukums blakus pelēks.
+    const delta = e.priceDelta ? e.priceDelta : 0;
+    const deltaHtml =
+      delta !== 0
+        ? ` <span class="pdf-life-price-delta ${delta > 0 ? "pdf-life-price-delta--up" : "pdf-life-price-delta--down"}">${escapeHtml(formatListingPriceDelta(delta))}</span>`
+        : "";
+    const odo = formatServiceWorkOdometer(e.odometer);
+    fact = `<div class="pdf-life-card__fact">${buildPdfLifeMetaHtml(e)}</div>`;
+    km = `<span class="pdf-life-kms pdf-life-kms--row">${odo ? `<span class="pdf-life-km pdf-life-km--muted">${escapeHtml(odo)}</span>` : ""}<span class="pdf-life-km pdf-life-km--price">${escapeHtml(e.detail.trim())}${deltaHtml}</span></span>`;
+  }
   const itemTone = isIncident ? (incWarn ? "incident pdf-life-item--incident-warn" : "incident") : e.tone;
-  return `<li class="pdf-life-item pdf-life-item--${itemTone}"${isAnomaly ? ' role="alert"' : ""}>
+  return `<li class="pdf-life-item pdf-life-item--${itemTone}${tier === "alert" || tier === "warn" ? " pdf-life-item--flag" : ""}"${isAnomaly ? ' role="alert"' : ""}>
     ${buildPdfLifeDateHtml(e)}
     ${buildPdfLifeRailHtml()}
-    <article class="pdf-life-card${isAnomaly ? " pdf-life-card--alert" : ""}">
-      ${isAnomaly ? '<span class="pdf-life-alert-edge" aria-hidden="true"></span>' : ""}
+    <article class="pdf-life-card${tier ? ` pdf-life-card--${tier}` : ""}">
       <div class="pdf-life-card__grid">
-        <p class="pdf-life-card__kind">${titleIco}<span>${escapeHtml(e.title)}</span></p>
-        ${buildPdfLifeFactHtml(e)}
-        ${buildPdfLifeKmHtml(e)}
+        <p class="pdf-life-card__kind">${titleIco}<span>${escapeHtml(title)}</span></p>
+        ${fact}
+        ${km}
       </div>
       ${buildPdfLifeBodyHtml(e)}
     </article>
@@ -3552,8 +3594,9 @@ ${clientReportPageChromeCss(running)}
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-item{break-inside:avoid;page-break-inside:avoid;}
+      /* 18.12 (Nils «nav nocentrēts»): datums, aplītis un kartītes saturs vertikāli centrēti. */
       .pdf-life-dot{
-        position:absolute;left:50%;top:14px;width:9px;height:9px;margin-left:-4.5px;
+        position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
         border-radius:999px;background:#fff;border:2px solid #93C5FD;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
@@ -3564,13 +3607,23 @@ ${clientReportPageChromeCss(running)}
         background:#8A1C1C;border-color:#8A1C1C;
       }
       .pdf-life-item--incident-warn .pdf-life-dot{background:#B45309;border-color:#B45309;}
-      .pdf-life-card--alert{
-        position:relative;
-        background:#FFF1F2;
-        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      /* 18.12 (Nils, V1): brīdinājuma kartīte kā lielās kartītes - maigs gradients tonī, 1 px rāmis tonī, ikona tonī. */
+      .pdf-life-card.pdf-life-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);border-color:rgba(138,28,28,.42);}
+      .pdf-life-card.pdf-life-card--warn{background:linear-gradient(180deg,#FBF0E4 0%,#FDF8F2 40%,#fff 78%);border-color:rgba(180,83,9,.42);}
+      .pdf-life-card.pdf-life-card--sale{background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 40%,#fff 78%);}
+      .pdf-life-ico--line{width:15px;height:15px;color:#8A1C1C;}
+      .pdf-life-card--warn .pdf-life-ico--line{color:#B45309;}
+      .pdf-line-ico{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+      .pdf-life-item--flag.pdf-life-item--warn .pdf-life-dot{background:#B45309;border-color:#B45309;}
+      /* Tonētās kartītēs summa/km/cena bez balta fona un rāmja - teksts tieši uz kartītes (Nils 18.12). */
+      .pdf-life-card--alert .pdf-life-km,.pdf-life-card--warn .pdf-life-km,.pdf-life-card--sale .pdf-life-km{
+        background:none!important;border:0!important;padding:0!important;
       }
-      /* 03.12 (Nils): kartītēm bez kreisās malas krāsu joslas. */
-      .pdf-life-alert-edge{display:none;}
+      .pdf-life-card--alert .pdf-data-alert-ico,.pdf-life-card--warn .pdf-data-alert-ico{display:none!important;}
+      .pdf-life-card--alert .pdf-life-kms,.pdf-life-card--warn .pdf-life-kms,.pdf-life-kms--row{flex-direction:row!important;align-items:baseline!important;gap:12px!important;}
+      .pdf-life-km--drop{font-size:13px!important;font-weight:800;color:#0f172a;white-space:nowrap;font-variant-numeric:tabular-nums;}
+      .pdf-life-km--price{font-size:13px!important;font-weight:800;color:#0f172a;}
+      .pdf-life-km--muted,.pdf-life-card--alert .pdf-life-kms > .pdf-life-km:not(.pdf-life-km--loss),.pdf-life-card--warn .pdf-life-kms > .pdf-life-km:not(.pdf-life-km--loss){font-weight:500!important;color:#64748b!important;}
       .pdf-life-item--alert .pdf-life-date,
       .pdf-life-item--incident .pdf-life-date,
       .pdf-life-item--incident .pdf-life-card__kind,
@@ -3579,17 +3632,17 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-item--alert .pdf-num-warn-digits{color:#0f172a!important;font-weight:700;}
       .pdf-life-date{
-        padding:10px 0;font-size:var(--pdf-fs-base);font-weight:600;color:#0f172a;white-space:nowrap;
+        align-self:center;padding:6px 0;font-size:var(--pdf-fs-base);font-weight:600;color:#0f172a;white-space:nowrap;
         font-variant-numeric:tabular-nums;line-height:1.3;text-align:right;
       }
       .pdf-life-card{
-        margin:4px 0;padding:8px 12px;border:1px solid #E9EDF3;border-radius:10px;background:#fff;
+        align-self:center;margin:4px 0;padding:8px 12px;border:1px solid #E9EDF3;border-radius:10px;background:#fff;
         min-width:0;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-card__grid{
         display:grid;grid-template-columns:minmax(7.5rem,10rem) minmax(0,1fr) auto;
-        gap:6px 14px;align-items:start;
+        gap:6px 14px;align-items:center;
       }
       .pdf-life-card__kind{
         margin:0;display:flex;align-items:center;gap:8px;font-size:var(--pdf-fs-base);font-weight:700;color:#0f172a;line-height:1.3;

@@ -712,7 +712,7 @@ export function buildPdfTopKeyCards(args: {
   const out: PdfTopCard[] = [];
 
   const inc = byId.get("incidents");
-  if (inc) out.push({ id: "incidents", label: label(inc, "incidents"), value: inc.value, note: tileNote(inc), tone: toneOf(inc, false) });
+  if (inc) out.push({ id: "incidents", label: label(inc, "incidents"), value: inc.value, note: pdfTopShortNote(tileNote(inc)), tone: toneOf(inc, false) });
 
   const mil = byId.get("mileage");
   if (mil) {
@@ -724,16 +724,22 @@ export function buildPdfTopKeyCards(args: {
       const readings = mil.readings != null && mil.readings > 0 ? pdfTopReadingsLabel(mil.readings, lang) : "";
       const value =
         mil.tone === "alert" ? pdfTopText("mileageRollback", lang) : mil.tone === "warn" ? pdfTopText("mileageListingBelow", lang) : pdfTopText("mileageOk", lang);
+      // 18.12 (Nils): īsi - kritumam «Kritums -48 000 km» (bez «246 000 km (DE, 04.2023) → …»).
+      const dropKm = mil.tone === "alert" ? /^-\s*[\d\s\u00a0]+/.exec(mil.noteSegments?.[0] ?? mil.note ?? "")?.[0]?.trim() : undefined;
       const note =
-        mil.tone === "warn"
-          ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
-          : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · ");
+        mil.tone === "alert" && dropKm
+          ? `${pdfTopText("odoDrop", lang)} ${dropKm} km`
+          : pdfTopShortNote(
+              mil.tone === "warn"
+                ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
+                : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · "),
+            );
       out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mil.tone === "ok" ? "plain" : mil.tone === "alert" && args.mileageRollbackClear !== false ? "alert" : "warn" });
     }
   }
 
   const own = byId.get("owners");
-  if (own) out.push({ id: "owners", label: label(own, "owners"), value: own.value, note: tileNote(own), tone: toneOf(own, true) });
+  if (own) out.push({ id: "owners", label: label(own, "owners"), value: own.value, note: pdfTopShortNote(tileNote(own)), tone: toneOf(own, true) });
 
   if (args.auctionsVisible) {
     const auctions = collectPdfTopAuctions(args.ccVinBlock);
@@ -764,7 +770,15 @@ export function buildPdfTopKeyCards(args: {
 
 /** Papildu kartītes (brīdinājumi, sludinājums, manuālās) tajā pašā formātā. */
 export function pdfTopExtraCards(tiles: PdfSummaryTile[]): PdfTopCard[] {
-  return tiles.map((t) => ({ id: t.id, label: t.label, value: t.value, note: tileNote(t), tone: toneOf(t, false) }));
+  return tiles.map((t) => ({ id: t.id, label: t.label, value: t.value, note: pdfTopShortNote(tileNote(t)), tone: toneOf(t, false) }));
+}
+
+/**
+ * 18.12 (Nils): kartītes apakšrinda - viena īsa rinda, nevis viss skaidrojums («nevajag vienā kartītē izskaidrot visu»).
+ * Paliek pirmais posms līdz « · ».
+ */
+export function pdfTopShortNote(note: string): string {
+  return (note.split(" · ")[0] ?? "").trim();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -898,7 +912,9 @@ function cardsHtml(rawCards: PdfTopCard[], lang: Lang): string {
       const valueHtml = c.value
         ? `<p class="pdf-top6-card__v${vCls}" style="${fitStyle(fits[i] == null ? null : shared, 8.5)}">${esc(c.value)}</p>`
         : "";
-      const noteHtml = c.note ? `<p class="pdf-top6-card__sub">${keepNumbers(esc(c.note))}</p>` : "";
+      // 18.12 (Nils): viena īsa apakšrinda (izsolēm un servisam īsa jau pēc noklusējuma).
+      const note = c.id === "auctions" || c.id === "service" ? c.note : pdfTopShortNote(c.note);
+      const noteHtml = note ? `<p class="pdf-top6-card__sub">${keepNumbers(esc(note))}</p>` : "";
       const labelHtml = c.labelLogoUri
         ? `<p class="pdf-top6__lab pdf-top6-card__lab" style="display:flex;align-items:center;gap:${LABEL_LOGO_GAP}px;${fitStyle(labPx, 6.25)}"><img src="${esc(c.labelLogoUri)}" alt="" style="height:${LABEL_LOGO_H}px;width:auto;max-width:${LABEL_LOGO_H * 2.5}px;flex:none;margin:-2px 0" onerror="this.remove()">${labInner}</p>`
         : `<p class="pdf-top6__lab pdf-top6-card__lab" style="${fitStyle(labPx, 6.25)}">${labInner}</p>`;
@@ -1000,9 +1016,8 @@ export function buildPdfTopSectionHtml(m: PdfTopModel): string {
     const px = pdfTopFitPx(num, W - (unit ? 28 : 0), 34, 22) ?? 22;
     const rb = m.odometer.rollback;
     const rbHtml = rb
-      ? `<p class="pdf-top6__odo-tag">${esc(pdfTopText("odoRollbackTag", lang))}</p><p class="pdf-top6__sub pdf-top6__odo-drop">${keepNumbers(
-          esc([`${pdfTopText("odoDrop", lang)} -${pdfTopGroupKm(rb.dropKm)} km`, rb.date].filter(Boolean).join(" · ")),
-        )}</p>`
+      ? // 18.12 (Nils): viena īsa rinda zem nobraukuma - «Iespējama odometra korekcija · -48 000 km».
+        `<p class="pdf-top6__odo-tag">${keepNumbers(esc(`${pdfTopText("odoRollbackTag", lang)} · -${pdfTopGroupKm(rb.dropKm)} km`))}</p>`
       : "";
     odo = `<div class="pdf-top6__odo${rb ? " pdf-top6__odo--rollback" : ""}"><p class="pdf-top6__lab">${esc(pdfTopText("odometer", lang))}</p><p class="pdf-top6__big${rb ? " pdf-top6__big--alert" : ""}" style="font-size:${px}px">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ""}</p>${m.odometer.sub ? `<p class="pdf-top6__sub">${esc(m.odometer.sub)}</p>` : ""}${rbHtml}</div>`;
   }

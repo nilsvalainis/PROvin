@@ -1011,13 +1011,15 @@ describe("Vēstures kopsavilkums", () => {
       dateFmt: new Intl.DateTimeFormat("lv-LV"),
       formatBytes: () => "0 B",
     });
-    expect(html).toContain("Iespējama odometra pretruna");
+    // 18.12 (Nils, V1): laika joslā īsi «Odometra pretruna»; labajā pusē starpība, salīdzinājuma teksta nav.
+    expect(html).toContain(">Odometra pretruna<");
+    expect(html).toContain("pdf-life-km--drop");
     expect(html).toContain("pdf-life-item--alert");
     expect(html).toContain("pdf-life-card--alert");
     expect(html).toContain("pdf-mileage-history-row--anomaly");
     expect(html).toContain("pdf-num-warn--red");
-    expect(html).toMatch(/\.pdf-life-card--alert\{[^}]*background:#FFF1F2/);
-    expect(html).toContain("pdf-life-alert-edge");
+    expect(html).toContain(".pdf-life-card.pdf-life-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);border-color:rgba(138,28,28,.42);}");
+    expect(html).not.toContain('class="pdf-life-alert-edge"');
     expect(html).not.toContain("pdf-life-alert-edge--end");
     expect(html).not.toMatch(/\.pdf-life-alert-edge--end/);
     expect(html).toMatch(/\.pdf-mileage-history-row--anomaly td\{[^}]*background:#F9F0EF/);

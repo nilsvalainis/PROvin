@@ -48,6 +48,11 @@ export function isPdfBigcardIcon(s: string): s is PdfBigcardIcon {
   return Object.prototype.hasOwnProperty.call(ICON_PATHS, s);
 }
 
+/** Tikai SVG (laika joslas virsraksta ikonai) - tās pašas līniju ikonas kā lielajām kartītēm. */
+export function pdfLineIconSvg(icon: PdfBigcardIcon): string {
+  return `<svg class="pdf-line-ico" viewBox="0 0 24 24" focusable="false" aria-hidden="true">${ICON_PATHS[icon]}</svg>`;
+}
+
 /** Ikona kartītes augšējā labajā stūrī (tonis no kartītes klases). */
 export function pdfBigcardIconHtml(icon: PdfBigcardIcon | null | undefined): string {
   if (!icon) return "";

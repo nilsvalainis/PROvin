@@ -60,6 +60,7 @@ const TERMS: Record<string, Tr> = {
 
   // Laikjosla / nobraukums
   "Odometra ieraksts": t("Odometer record", "Запись одометра", "Kilometerstand-Eintrag"),
+  "Odometra pretruna": t("Odometer discrepancy", "Расхождение одометра", "Kilometerstand-Abweichung"),
   "Iespējama odometra pretruna": t("Possible odometer discrepancy", "Возможное расхождение одометра", "Mögliche Kilometerstand-Abweichung"),
   "Sludinājumā norādīts mazāks nobraukums": t(
     "Listing states lower mileage",

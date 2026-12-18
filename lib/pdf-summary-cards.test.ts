@@ -488,7 +488,8 @@ describe("sludinājuma vēstures kartīte", () => {
     expect(card).toContain("Sludinājuma vēsture");
     expect(card).toContain("47 dienas");
     expect(card).toContain("Publicēts: 01.08.2026");
-    expect(card).toMatch(/Cenas izmaiņa: -500[ \u00a0]€/);
+    // 18.12 (Nils): kartītē viena īsa apakšrinda - cenas izmaiņa paliek sludinājuma sadaļā.
+    expect(card.slice(0, card.indexOf("</div>"))).not.toContain("Cenas izmaiņa");
     expect(card.slice(0, card.indexOf("Publicēts"))).not.toContain("s-alert");
   });
 });
