@@ -1,5 +1,5 @@
 import type { DamageZoneId } from "@/lib/damage-zones";
-import { DAMAGE_VAN_TOP_DATA_URI } from "@/lib/van-top-svg";
+import { DAMAGE_VAN_TOP_DATA_URI, DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI } from "@/lib/van-top-svg";
 
 /** Paneļi, ko var iekrāsot atsevišķi — tikai ja avots nosauc detaļu. */
 export type DamagePanelId =
@@ -290,7 +290,7 @@ export function buildPanelDamageSilhouetteSvg(
   const style = opts?.mark ?? DAMAGE_MARK_STYLE;
   const carHref = opts?.carHref ?? "/brand/damage-car-top.jpg";
   const heading = opts?.heading ?? "north";
-  const isVan = carHref === DAMAGE_VAN_TOP_DATA_URI;
+  const isVan = carHref === DAMAGE_VAN_TOP_DATA_URI || carHref === DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI;
   const panels = PANEL_ORDER.filter((id) => new Set(marks.panels).has(id));
   const zones = ZONE_ORDER.filter((id) => new Set(marks.zones as Iterable<string>).has(id));
   const wash = [
@@ -307,8 +307,8 @@ export function buildPanelDamageSilhouetteSvg(
         <text x="90" y="264" text-anchor="middle">buferis</text>
       </g>`
     : "";
-  const body = `<rect x="0" y="0" width="180" height="270" fill="#ffffff"/>
-  <image href="${carHref}" xlink:href="${carHref}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
+  // 18.12 (Nils, 5A): bez baltā fona - siluets stāv uz kartītes toņa.
+  const body = `<image href="${carHref}" xlink:href="${carHref}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
   ${gridSvg()}
   ${wash}
   ${pins}

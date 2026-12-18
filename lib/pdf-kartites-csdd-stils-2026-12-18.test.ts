@@ -324,7 +324,7 @@ describe("komentāri B1 un bojājumu kartītes A (Nils 18.12)", () => {
   });
   it("CSS: komentārs bez zilā laukuma, bojājumu kartīte tonī, dīlera vāks neitrāls", () => {
     const css = getClientReportPrintCss();
-    expect(css).toContain("border-radius:12px;background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 60px,#fff 180px)");
+    expect(css).toContain("border-radius:12px;background:linear-gradient(180deg,#F4F6F9 0%,#F8F9FB 30%,#FCFDFD 65%,#fff 100%)");
     expect(css).toContain(".pdf-life-card.pdf-incident-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);border-color:rgba(138,28,28,.42);}");
     expect(css).toContain("background:linear-gradient(180deg,#F3F5F8 0%,#FAFBFC 70px,#fff 160px);border:1px solid #E3E8EF;");
     expect(css).not.toContain("background:linear-gradient(180deg,#E8F1FC 0%,#fff 72%)");

@@ -58,22 +58,24 @@ export function oilChangeIntervalPdfBlockCss(): string {
       .pdf-oil-int__dim{color:#94a3b8;}
       .pdf-oil-int__start{font-weight:700;color:#0f172a;}
       .pdf-oil-int__over{color:${PDF_OIL_OVER_TEXT_HEX};font-weight:700;}
-      /* Sistēmas piezīme (Nils 01.12): ne kartīte - bez fona un rāmja, tikai plāna augšējā līnija, mazs pelēks teksts. */
+      /* Sistēmas piezīme (Nils 01.12; 18.12 makets 2B): bez ārējā rāmja - virsraksts, ievads un trīs mazas neitrālas kartītes. */
       .pdf-oil-int__caution{
-        margin:12px 0 0;padding:7px 0 0;border:0;border-top:1px solid #E2E8F0;border-radius:0;background:none;
-        font-size:9px;line-height:1.45;color:#64748B;break-inside:avoid;page-break-inside:avoid;
+        margin:12px 0 10px;padding:0;border:0;background:none;
+        font-size:9px;line-height:1.45;color:#475569;break-inside:avoid;page-break-inside:avoid;
       }
       .pdf-oil-int__caution-title{
-        display:flex;align-items:center;gap:4px;margin:0 0 4px;
-        font-size:9.5px;font-weight:650;color:#64748B;letter-spacing:0;
+        display:block;margin:0 0 6px;font-size:8.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#475569;
       }
-      .pdf-oil-int__caution-icon{flex:none;width:10px;height:10px;color:#94A3B8;}
-      .pdf-oil-int__caution b{font-weight:650;color:#64748B;}
-      .pdf-oil-int__caution p{margin:0 0 3px;}
-      .pdf-oil-int__caution p:last-of-type{margin-bottom:0;}
-      .pdf-oil-int__caution ul{margin:0;padding:0 0 0 16px;}
-      .pdf-oil-int__caution li{margin:0 0 3px;}
-      .pdf-oil-int__caution li:last-child{margin:0;}
+      .pdf-oil-int__caution > p{margin:0 0 3px;font-size:9px;line-height:1.45;color:#475569;}
+      .pdf-oil-int__cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;}
+      .pdf-oil-int__cards--2{grid-template-columns:repeat(2,minmax(0,1fr));}
+      .pdf-oil-int__card{
+        padding:8px 10px;border:1px solid #E3E8EF;border-radius:10px;break-inside:avoid;
+        background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 38%,#fff 72%);
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      }
+      .pdf-oil-int__card b{display:block;margin:0 0 3px;font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#475569;}
+      .pdf-oil-int__card span{display:block;font-size:8.5px;line-height:1.42;color:#475569;}
       .pdf-oil-int__bw{position:relative;display:flex;align-items:center;height:14px;width:100%;}
       .pdf-oil-int__band{position:absolute;top:1px;bottom:1px;background:${PDF_OIL_OK_WASH_HEX};border-radius:4px;}
       .pdf-oil-int__tk{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:#0f172a;opacity:.5;z-index:3;}

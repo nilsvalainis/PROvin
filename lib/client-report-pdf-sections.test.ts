@@ -368,7 +368,7 @@ describe("PDF design system", () => {
     expect(autodnaZone).toContain("80 000 km");
     expect(autodnaZone).toContain("95 000 km");
     expect(autodnaZone).toContain("3 rādījumi");
-    expect(html).toContain(".pdf-src-mileage-spark-ghost");
+    expect(html).toContain(".pdf-src-mileage-spark-nodata");
     expect(html).toContain(".pdf-src-mileage-spark .pdf-svc-span");
   });
 
@@ -988,7 +988,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("pdf-life-rail");
     expect(html).not.toContain("pdf-life-tags");
     // 18.12 (Nils): gada josla - maigs neitrāls gradients.
-    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#EAEFF5/);
+    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#EDF1F6/);
     expect(html.indexOf(PDF_LIFECYCLE_TITLE)).toBeLessThan(html.indexOf("NOBRAUKUMA VĒSTURE"));
   });
 
@@ -2084,7 +2084,7 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(comment).toBeGreaterThan(-1);
     expect(note).toBeGreaterThan(comment);
     expect(doc.match(/class="pdf-oil-int__caution"/g)?.length).toBe(1);
-    expect(doc).toContain("pdf-oil-int__caution-icon");
+    expect(doc).toContain("pdf-oil-int__card");
   });
 
   it("counts Dzinēja eļļa from dealer works and original OneAuto timeline", () => {

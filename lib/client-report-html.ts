@@ -3601,9 +3601,9 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-list{margin:0;padding:0;list-style:none;}
       .pdf-life-year{
-        display:block;margin:8px 0 6px;padding:5px 12px;border-radius:8px;border:1px solid #E3E8EF;
-        /* 18.12 (Nils): gada josla - maigs neitrāls gradients kā sludinājuma kartītei. */
-        background:linear-gradient(180deg,#EAEFF5 0%,#F4F6F9 55%,#FAFBFC 100%);
+        display:block;margin:8px 0 6px;padding:5px 12px;border-radius:10px;border:1px solid #E3E8EF;
+        /* 18.12 (Nils, 3A): gada josla un kartītes galva vienā neitrālā gradienta saimē. */
+        background:linear-gradient(180deg,#EDF1F6 0%,#F5F7FA 60%,#FAFBFC 100%);
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-list > li:first-child.pdf-life-year{margin-top:0;}
@@ -3617,8 +3617,8 @@ ${clientReportPageChromeCss(running)}
         align-items:stretch;margin:0;
       }
       .pdf-life-rail{
-        position:relative;display:block;align-self:stretch;justify-self:center;width:2px;
-        background:#D7E4F5;
+        position:relative;display:block;align-self:stretch;justify-self:center;width:1px;
+        background:#D5DBE4;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-item{break-inside:avoid;page-break-inside:avoid;}
@@ -3627,6 +3627,10 @@ ${clientReportPageChromeCss(running)}
         position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
         border-radius:999px;background:#fff;border:2px solid #93C5FD;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      }
+      /* 18.12 (Nils, 3A): parastie aplīši pelēki un mazāki; bojājumu aplīši (oranžs/bordo) paliek kā bija. */
+      .pdf-life-item:not(.pdf-life-item--warn):not(.pdf-life-item--alert):not(.pdf-life-item--incident):not(.pdf-life-item--incident-warn):not(.pdf-life-item--flag) .pdf-life-dot{
+        width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border:1.5px solid #B8C1CD;
       }
       .pdf-life-item--warn .pdf-life-dot{border-color:#B45309;}
       /* 18.12 (Nils): bojājums līdz 1 000 € - oranžs #B45309, virs un odometra pretruna - bordo #8A1C1C. */
@@ -3756,7 +3760,7 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-break .pdf-life-rail{grid-column:2;}
       .pdf-life-rail--dash{
-        background:repeating-linear-gradient(to bottom,#D7E4F5 0,#D7E4F5 3px,transparent 3px,transparent 7px)!important;
+        background:repeating-linear-gradient(to bottom,#C9D1DC 0,#C9D1DC 3px,transparent 3px,transparent 7px)!important;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-break__chip{
@@ -4114,8 +4118,8 @@ ${clientReportPageChromeCss(running)}
       .pdf-incident-internal-note,
       .pdf-mileage-comment-note{
         margin:var(--pdf-gap-block) 0 0;padding:var(--pdf-pad-inner);border:1px solid var(--pdf-comment-line);
-        /* 18.12 (Nils, makets B1): balta kartīte, neitrāls gradients tikai augšā (bez zilā laukuma). */
-        border-radius:12px;background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 60px,#fff 180px);
+        /* 18.12 (Nils, makets B1 -> 1B): ļoti gaišs gradients pa visu kartes augstumu - nav šķautnes un melnbaltā drukā netraucē tekstu. */
+        border-radius:12px;background:linear-gradient(180deg,#F4F6F9 0%,#F8F9FB 30%,#FCFDFD 65%,#fff 100%);
         box-decoration-break:clone;-webkit-box-decoration-break:clone;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
@@ -4131,7 +4135,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-cmt-h{display:block;margin:0 0 6px;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#475569;line-height:1.35;break-after:avoid;}
       .pdf-cmt-lead{display:block;margin:0 0 var(--pdf-gap-block);}
       .pdf-report-comment-note.pdf-cmt-split-a{border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:0;margin-bottom:0;}
-      .provin-report-doc .pdf-report-comment-note.pdf-cmt-split-b{margin-top:0!important;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:var(--pdf-gap-block);background:#fff;}
+      .provin-report-doc .pdf-report-comment-note.pdf-cmt-split-b{margin-top:0!important;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:var(--pdf-gap-block);background:linear-gradient(180deg,#FBFCFD 0%,#fff 40%);}
       .pdf-report-comment-note-body br + strong,
       .pdf-incident-internal-note-body br + strong,
       .pdf-mileage-comment-note-body br + strong{
@@ -4444,8 +4448,8 @@ ${sourceDotColorCss()}
       .pdf-svc-span__pt i{display:block;margin-top:2px;font-style:normal;font-size:var(--pdf-fs-label);color:#64748b;}
       .pdf-svc-span__pt--end{text-align:right;}
       .pdf-svc-year{
-        margin:10px 0 6px;padding:5px 12px;border-radius:8px;border:1px solid #E3E8EF;
-        background:linear-gradient(180deg,#EAEFF5 0%,#F4F6F9 55%,#FAFBFC 100%);
+        margin:10px 0 6px;padding:5px 12px;border-radius:10px;border:1px solid #E3E8EF;
+        background:linear-gradient(180deg,#EDF1F6 0%,#F5F7FA 60%,#FAFBFC 100%);
         font-size:13px;font-weight:700;color:#0f172a;letter-spacing:0.04em;
         font-variant-numeric:tabular-nums;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
@@ -4497,12 +4501,12 @@ ${sourceDotColorCss()}
         white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.3;text-align:right;
       }
       .pdf-svc-rail{
-        position:relative;display:block;align-self:stretch;justify-self:center;width:2px;background:#D7E4F5;
+        position:relative;display:block;align-self:stretch;justify-self:center;width:1px;background:#D5DBE4;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-svc-dot{
-        position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
-        border-radius:999px;background:#fff;border:2px solid #93C5FD;
+        position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;
+        border-radius:999px;background:#fff;border:1.5px solid #B8C1CD;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-svc-box{
@@ -4542,17 +4546,18 @@ ${sourceDotColorCss()}
       .pdf-svc-tag--accessories{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
       .pdf-svc-km--nodata{color:#0f172a;}
       .pdf-svc-box--hl{
-        margin:var(--pdf-gap-row) 0;padding:0;border-radius:10px;overflow:hidden;border:1px solid #CBD5E1;
+        margin:var(--pdf-gap-row) 0;padding:0;border-radius:10px;overflow:hidden;border:1px solid #E3E8EF;
+        background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 38%,#fff 72%);
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-svc-box--accident{border-color:#EBC3BF;}
+      .pdf-svc-box--accident{border-color:rgba(138,28,28,.42);}
       .pdf-svc-box-in{padding:6px 12px;}
       .pdf-svc-hl{
         display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:4px 12px;
-        font-size:9.5px;line-height:1.3;background:#F1F5F9;color:#334155;border-bottom:1px solid #CBD5E1;
+        font-size:9.5px;line-height:1.3;background:transparent;color:#334155;border-bottom:.75px solid #E3E8EF;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-svc-box--accident .pdf-svc-hl{background:#FBEEED;color:#0f172a;border-bottom-color:#EBC3BF;}
+      .pdf-svc-box--accident .pdf-svc-hl{background:transparent;color:#0f172a;border-bottom-color:rgba(138,28,28,.25);}
       .pdf-svc-hl__item{display:inline-flex;align-items:center;gap:6px;}
       .pdf-svc-hl__item--accident{color:#0f172a;}
       .pdf-svc-hl__item--mechanical{color:#334155;}
@@ -4683,9 +4688,9 @@ ${sourceDotColorCss()}
       }
       .pdf-src-mileage-spark-svg{display:block;width:100%;max-width:none;height:auto;margin:0;}
       .pdf-src-mileage-spark-svg .pdf-src-mileage-spark-year{font-size:6px;}
-      .pdf-src-mileage-spark-ghost{
-        stroke:#94A3B8;stroke-width:1.6;opacity:0.28;fill:none;stroke-linecap:round;stroke-linejoin:round;
-      }
+      .pdf-src-mileage-spark-grid{stroke:#EEF1F5;stroke-width:1;}
+      .pdf-src-mileage-spark-axis{stroke:#B8C1CD;stroke-width:1;}
+      .pdf-src-mileage-spark-nodata{stroke:#94A3B8;stroke-width:1.4;stroke-dasharray:2.5 3.5;stroke-linecap:round;fill:none;}
       .pdf-src-mileage-spark-path{
         stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;
       }
@@ -4771,8 +4776,7 @@ ${sourceDotColorCss()}
       .pdf-incident-card .pdf-incident-kind-ico{display:inline-flex;width:15px;height:15px;}
       .pdf-incident-card .pdf-incident-kind-ico .pdf-line-ico{stroke:#8A1C1C;}
       .pdf-incident-card--warn .pdf-incident-kind-ico .pdf-line-ico{stroke:#B45309;}
-      /* Siluets nemainās (attēls ar baltu fonu) - tonētā kartītē tas stāv uz baltas noapaļotas plāksnītes. */
-      .pdf-incident-card--alert .pdf-incident-card__car,.pdf-incident-card--warn .pdf-incident-card__car{background:#fff!important;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px rgba(15,23,42,.06);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      /* 18.12 (Nils, 5A): siluets bez baltās plāksnes - bilde ir caurspīdīga un stāv uz kartītes toņa. */
       .pdf-incident-card__main{
         display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:6px 14px;align-items:center;
       }

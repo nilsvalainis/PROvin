@@ -337,7 +337,7 @@ describe("eļļas intervālu piezīme", () => {
     expect(business).not.toMatch(/Ieteikums|Rekomendācija|ieteicams|pirms pirkuma/i);
     expect(business).not.toContain("Mercedes");
     const audits = oilClaimCautionHtml({ makeModel: "Opel Vivaro" });
-    expect(audits).toContain("Ieteikums.");
+    expect(audits).toContain("Ieteikums");
     expect(audits).not.toMatch(/spēkrat/);
     expect(oilClaimCautionHtml({ makeModel: "Mercedes-Benz Vito" })).toContain("Mercedes-Benz „Apkope A”");
   });
