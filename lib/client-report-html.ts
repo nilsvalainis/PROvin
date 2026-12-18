@@ -1051,31 +1051,40 @@ function pdfLifeFlagSaleMetaHtml(e: LifecycleEvent): string {
 
 function buildPdfLifeFlagItemHtml(e: LifecycleEvent, f: PdfLifeFlag, lang: ClientReportLang): string {
   const L = (k: keyof typeof PDF_LIFE_FLAG_TXT) => PDF_LIFE_FLAG_TXT[k][lang] ?? PDF_LIFE_FLAG_TXT[k].lv;
-  const title = f.keepTitle ? `<p class="pdf-life-card__kind"><span>${escapeHtml(e.title)}</span></p>` : "";
-  // Sludinājuma cena jau ir vērtībā - faktu rindā to neatkārto (tikai valsts / avoti).
   // Skaitļi («-48 000 km») nelūst pa vidu - tikai nedalāmas atstarpes, teksts tas pats.
-  const fact = (
-    e.kind === "listed"
-      ? `<div class="pdf-life-card__fact">${pdfLifeFlagSaleMetaHtml(e)}</div>`
-      : e.kind === "anomaly"
-        ? buildPdfLifeFactHtml({ ...e, detail: pdfLifeDropCompareText(e.detail, L("vs")) })
-        : buildPdfLifeFactHtml(e)
-  )
-    .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
-    .replace(/(\d) km\b/g, "$1\u00a0km");
-  const val = f.valueHtml
-    ? `<div class="pdf-life-val">${f.valueLab ? `<span class="pdf-life-val__lab">${escapeHtml(L(f.valueLab))}</span>` : ""}<span class="pdf-life-val__num">${f.valueHtml}</span>${
-        f.sub ? `<span class="pdf-life-val__sub">${escapeHtml(f.sub)}</span>` : ""
-      }</div>`
+  const nb = (h: string) => h.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/(\d) km\b/g, "$1\u00a0km");
+  // Kompakti (Nils 18.12): birka virsraksta vietā tajā pašā rindā kā parastajām kartītēm; valsts + avoti blakus.
+  const kind = `<p class="pdf-life-card__kind pdf-life-card__kind--tag"><span class="pdf-life-tag pdf-life-tag--${f.tier}">${escapeHtml(f.tag)}</span>${
+    f.keepTitle ? `<span>${escapeHtml(e.title)}</span>` : ""
+  }</p>`;
+  let fact: string;
+  if (e.kind === "listed") {
+    fact = `<div class="pdf-life-card__fact">${pdfLifeFlagSaleMetaHtml(e)}</div>`;
+  } else if (e.kind === "anomaly") {
+    const cmp = pdfLifeDropCompareText(e.detail, L("vs"));
+    fact = `<div class="pdf-life-card__fact">${cmp ? `<p class="pdf-life-cmp" data-pdf-lint="off">${escapeHtml(cmp)}</p>` : ""}${buildPdfLifeMetaHtml(e)}</div>`;
+  } else {
+    fact = buildPdfLifeFactHtml(e);
+  }
+  const lab = f.valueLab ? `<span class="pdf-life-val__lab">${escapeHtml(L(f.valueLab))}</span>` : "";
+  const sub = f.sub
+    ? e.kind === "anomaly"
+      ? `<span class="pdf-life-val__sub">${escapeHtml(f.sub)}</span>`
+      : `<span class="pdf-life-km">${escapeHtml(f.sub)}</span>`
     : "";
+  const val = f.valueHtml
+    ? `<div class="pdf-life-val${e.kind === "anomaly" ? " pdf-life-val--stack" : ""}"><span class="pdf-life-val__main">${lab}<span class="pdf-life-val__num">${f.valueHtml}</span></span>${sub}</div>`
+    : "";
+  // 18.12 (Nils izvēlējās A): tas pats aplītis kā parastajiem ierakstiem, pildīts tonī; pārdošanai grafīta kontūra.
+  const dot = `pdf-life-dot pdf-life-dot--fill pdf-life-dot--${f.tier}`;
   return `<li class="pdf-life-item pdf-life-item--flag pdf-life-item--${f.tier}"${f.tier !== "sale" ? ' role="note"' : ""}>
     ${buildPdfLifeDateHtml(e)}
-    <span class="pdf-life-rail" aria-hidden="true"><span class="pdf-life-dot pdf-life-dot--dia pdf-life-dot--${f.tier}"></span></span>
+    <span class="pdf-life-rail" aria-hidden="true"><span class="${dot}"></span></span>
     <article class="pdf-life-card pdf-life-card--flag pdf-life-card--${f.tier}">
-      <p class="pdf-life-eb"><span class="pdf-life-tag pdf-life-tag--${f.tier}">${escapeHtml(f.tag)}</span></p>
-      <div class="pdf-life-card__grid pdf-life-card__grid--flag">
-        <div class="pdf-life-card__main">${title}${fact}</div>
-        ${val}
+      <div class="pdf-life-card__grid">
+        ${kind}
+        ${nb(fact)}
+        ${nb(val)}
       </div>
       ${buildPdfLifeBodyHtml(e)}
     </article>
@@ -3685,49 +3694,42 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-item--warn .pdf-life-dot{border-color:#B45309;}
       .pdf-life-item--alert .pdf-life-dot{border-color:#8A1C1C;}
-      /* 18.12 (Nils, makets 01b-A): brīdinājuma marķieris - rombs ar plānu kontūru un kodolu (nevis apaļš «!»). */
-      .pdf-life-dot.pdf-life-dot--dia{
-        width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:1px;border:1.25px solid #8A1C1C;background:#fff;
-        transform:rotate(45deg);box-shadow:0 0 0 2.5px #fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box;
-      }
-      .pdf-life-dot--dia::after{content:"";display:block;width:3.5px;height:3.5px;background:#8A1C1C;
-        -webkit-print-color-adjust:exact;print-color-adjust:exact;}
-      .pdf-life-dot.pdf-life-dot--warn{border-color:#B45309;}
-      .pdf-life-dot--warn::after{background:#B45309;}
-      .pdf-life-dot.pdf-life-dot--sale{border-color:#6B7280;}
-      .pdf-life-dot--sale::after{display:none;}
+      /* 18.12 (Nils): brīdinājuma marķieris - variants A: tas pats aplītis, pildīts tonī (bez romba, bez «!»). */
+      .pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--alert{background:#8A1C1C;border-color:#8A1C1C;}
+      .pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--warn{background:#B45309;border-color:#B45309;}
+      .pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--sale{background:#fff;border-color:#374151;}
       .pdf-life-date{
         align-self:center;padding:6px 0;font-size:var(--pdf-fs-base);font-weight:600;color:#0f172a;white-space:nowrap;
         font-variant-numeric:tabular-nums;line-height:1.3;text-align:right;
       }
-      /* 01b-A: birka ir vienīgais virsraksts; rāmis visapkārt birkas tonī (bez biezas kreisās malas). */
-      .pdf-life-card.pdf-life-card--flag{padding:9px 12px 10px;}
-      .pdf-life-card--alert{border:1.25px solid #8A1C1C;}
-      .pdf-life-card--warn{border:1.25px solid #B45309;}
-      .pdf-life-card--sale{border-color:#9AA0A8;}
-      .pdf-life-eb{margin:0 0 6px;line-height:1;}
-      .pdf-life-tag{
-        display:inline-block;max-width:100%;padding:2px 6px 2px 7px;border-radius:3px;
-        font-size:8px;font-weight:600;line-height:11px;letter-spacing:.15em;text-transform:uppercase;color:#fff;
-        -webkit-print-color-adjust:exact;print-color-adjust:exact;
-      }
-      .pdf-life-tag--alert{background:#8A1C1C;}
-      .pdf-life-tag--warn{background:#B45309;}
-      .pdf-life-tag--sale{background:#fff;color:#0f172a;border:1px solid #6B7280;padding:1px 6px;}
-      .pdf-life-card__grid--flag{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;}
-      .pdf-life-card__main{min-width:0;}
-      .pdf-life-card__main .pdf-life-card__kind{margin-bottom:2px;}
-      .pdf-life-val{display:flex;flex-direction:column;align-items:flex-end;text-align:right;min-width:0;}
-      .pdf-life-val__lab{font-size:8px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#64748b;line-height:1.3;}
-      .pdf-life-val__num{margin-top:2px;font-size:14px;font-weight:800;letter-spacing:-.01em;color:#0f172a;white-space:nowrap;
-        font-variant-numeric:tabular-nums;line-height:1.2;}
-      .pdf-life-val__unit{font-weight:600;}
-      .pdf-life-val__sub{margin-top:2px;font-size:10px;color:#64748b;white-space:nowrap;font-variant-numeric:tabular-nums;}
       .pdf-life-card{
         align-self:center;margin:4px 0;padding:8px 12px;border:1px solid #E9EDF3;border-radius:10px;background:#fff;
         min-width:0;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
+      /* 01b-A (kompakti, Nils 18.12): birka virsraksta vietā tajā pašā rindā; rāmis visapkārt birkas tonī (bez biezas kreisās malas). */
+      /* Tas pats tonētais gradients kā .pdf-bigcard--warn / --alert; pārdošanai neitrālais bigcard gradients + grafīta rāmis. */
+      .pdf-life-card--alert{border:1.25px solid #8A1C1C;background:linear-gradient(180deg,#F2DEDB 0%,#F9EFED 38%,#fff 74%);}
+      .pdf-life-card--warn{border:1.25px solid #B45309;background:linear-gradient(180deg,#F7E6D3 0%,#FBF3EA 38%,#fff 74%);}
+      .pdf-life-card--sale{border-color:#6B7280;background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 38%,#fff 72%);}
+      .pdf-life-card__kind--tag{flex-wrap:wrap;gap:4px 8px;}
+      .pdf-life-tag{
+        display:inline-block;max-width:100%;padding:2px 6px 2px 7px;border-radius:3px;
+        font-size:7.5px;font-weight:600;line-height:10px;letter-spacing:.13em;text-transform:uppercase;color:#fff;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      }
+      .pdf-life-tag--alert{background:#8A1C1C;}
+      .pdf-life-tag--warn{background:#B45309;}
+      .pdf-life-tag--sale{background:#fff;color:#0f172a;border:1px solid #6B7280;padding:1px 6px;}
+      .pdf-life-cmp{margin:0;font-size:var(--pdf-fs-table);color:#475569;line-height:1.35;}
+      .pdf-life-cmp + .pdf-life-meta{margin-top:2px;}
+      .pdf-life-val{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;white-space:nowrap;}
+      .pdf-life-val--stack{flex-direction:column;align-items:flex-end;gap:1px;}
+      .pdf-life-val__main{display:inline-flex;align-items:baseline;gap:7px;}
+      .pdf-life-val__lab{font-size:7.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:#64748b;}
+      .pdf-life-val__num{font-size:13px;font-weight:800;letter-spacing:-.01em;color:#0f172a;font-variant-numeric:tabular-nums;line-height:1.25;}
+      .pdf-life-val__unit{font-weight:600;}
+      .pdf-life-val__sub{font-size:9.5px;color:#64748b;font-variant-numeric:tabular-nums;line-height:1.2;}
       .pdf-life-card__grid{
         display:grid;grid-template-columns:minmax(7.5rem,10rem) minmax(0,1fr) auto;
         gap:6px 14px;align-items:center;

@@ -249,13 +249,13 @@ describe("2) PDF: km bojājuma kartītē blakus EUR", () => {
   it("01.2023 - EUR diapazons un 223 500 km vienā kartītē", () => {
     const c = flagCard("01.2023");
     expect(c).toContain('pdf-life-val__lab">Novērtējums');
-    expect(c).toMatch(/<span class="pdf-life-val__sub">223\s500 km<\/span>/);
+    expect(c).toMatch(/<span class="pdf-life-km">223\s500\skm<\/span>/);
   });
 
   it("05.2023 - tikai EUR (230 000 km ir savā kartītē ar avotiem)", () => {
     const c = flagCard("05.2023");
     expect(c).toContain('pdf-life-val__lab">Novērtējums');
-    expect(c).not.toContain("pdf-life-val__sub");
+    expect(c).not.toContain("pdf-life-km");
     expect(zone).toMatch(/230\s000 km/);
   });
 

@@ -255,9 +255,11 @@ describe("laika josla 01b-A", () => {
 
   it("CSS: rombs ar kontūru un kodolu, rāmis visapkārt, datums un marķieris centrēti", () => {
     const css = getClientReportPrintCss();
-    expect(css).toMatch(/\.pdf-life-dot\.pdf-life-dot--dia\{[^}]*transform:rotate\(45deg\)/);
-    expect(css).toContain(".pdf-life-card--alert{border:1.25px solid #8A1C1C;}");
-    expect(css).toContain(".pdf-life-card--warn{border:1.25px solid #B45309;}");
+    // Rombi atcelti (Nils 18.12): variants A - tas pats aplītis, pildīts tonī.
+    expect(css).toContain(".pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--alert{background:#8A1C1C;border-color:#8A1C1C;}");
+    expect(css).not.toContain("rotate(45deg)");
+    expect(css).toContain(".pdf-life-card--alert{border:1.25px solid #8A1C1C;background:linear-gradient(180deg,#F2DEDB 0%,#F9EFED 38%,#fff 74%);}");
+    expect(css).toContain(".pdf-life-card--warn{border:1.25px solid #B45309;background:linear-gradient(180deg,#F7E6D3 0%,#FBF3EA 38%,#fff 74%);}");
     expect(css).toMatch(/\.pdf-life-date\{[^}]*align-self:center/);
     expect(css).toMatch(/\.pdf-life-dot\{[^}]*top:50%/);
     expect(css).not.toMatch(/border-left:\s*[3-9]px solid #8A1C1C/);

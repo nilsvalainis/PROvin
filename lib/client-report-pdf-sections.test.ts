@@ -1016,10 +1016,11 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("pdf-life-item--flag pdf-life-item--alert");
     expect(html).toContain("pdf-life-card--alert");
     expect(html).toContain('pdf-life-tag pdf-life-tag--alert">Iespējama odometra pretruna');
-    expect(html).toContain("pdf-life-dot--dia pdf-life-dot--alert");
+    expect(html).toContain("pdf-life-dot pdf-life-dot--fill pdf-life-dot--alert");
+    expect(html).not.toContain("pdf-life-dot--dia");
     expect(html).toContain("pdf-mileage-history-row--anomaly");
     expect(html).toContain("pdf-num-warn--red");
-    expect(html).toMatch(/\.pdf-life-card--alert\{border:1\.25px solid #8A1C1C;\}/);
+    expect(html).toMatch(/\.pdf-life-card--alert\{border:1\.25px solid #8A1C1C;background:linear-gradient/);
     expect(html).not.toContain('class="pdf-life-alert-edge"');
     expect(html).not.toContain("pdf-life-alert-edge--end");
     expect(html).not.toMatch(/\.pdf-life-alert-edge--end/);
