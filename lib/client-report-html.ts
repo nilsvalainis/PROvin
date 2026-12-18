@@ -3709,18 +3709,19 @@ ${clientReportPageChromeCss(running)}
       }
       /* 01b-A (kompakti, Nils 18.12): birka virsraksta vietā tajā pašā rindā; rāmis visapkārt birkas tonī (bez biezas kreisās malas). */
       /* Tas pats tonētais gradients kā .pdf-bigcard--warn / --alert; pārdošanai neitrālais bigcard gradients + grafīta rāmis. */
-      .pdf-life-card--alert{border:1.25px solid #8A1C1C;background:linear-gradient(180deg,#F2DEDB 0%,#F9EFED 38%,#fff 74%);}
-      .pdf-life-card--warn{border:1.25px solid #B45309;background:linear-gradient(180deg,#F7E6D3 0%,#FBF3EA 38%,#fff 74%);}
-      .pdf-life-card--sale{border-color:#6B7280;background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 38%,#fff 72%);}
+      .pdf-life-card--alert{border-color:rgba(138,28,28,.45);}
+      .pdf-life-card--warn{border-color:rgba(180,83,9,.45);}
+      .pdf-life-card--sale{border-color:#E2E6EC;}
       .pdf-life-card__kind--tag{flex-wrap:wrap;gap:4px 8px;}
+      /* 18.12 (Nils «maigākas»): birka - viegls tonēts fons (12-14 %) un tumšs teksts, bez pildīta laukuma. */
       .pdf-life-tag{
-        display:inline-block;max-width:100%;padding:2px 6px 2px 7px;border-radius:3px;
-        font-size:7.5px;font-weight:600;line-height:10px;letter-spacing:.13em;text-transform:uppercase;color:#fff;
+        display:inline-block;max-width:100%;padding:2px 6px;border-radius:4px;
+        font-size:7.5px;font-weight:700;line-height:10px;letter-spacing:.1em;text-transform:uppercase;color:#2a1f1d;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-life-tag--alert{background:#8A1C1C;}
-      .pdf-life-tag--warn{background:#B45309;}
-      .pdf-life-tag--sale{background:#fff;color:#0f172a;border:1px solid #6B7280;padding:1px 6px;}
+      .pdf-life-tag--alert{background:rgba(138,28,28,.12);}
+      .pdf-life-tag--warn{background:rgba(180,83,9,.14);}
+      .pdf-life-tag--sale{background:rgba(15,23,42,.06);color:#334155;}
       .pdf-life-cmp{margin:0;font-size:var(--pdf-fs-table);color:#475569;line-height:1.35;}
       .pdf-life-cmp + .pdf-life-meta{margin-top:2px;}
       .pdf-life-val{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;white-space:nowrap;}

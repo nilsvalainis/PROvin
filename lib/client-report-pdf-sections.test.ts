@@ -1020,7 +1020,8 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).not.toContain("pdf-life-dot--dia");
     expect(html).toContain("pdf-mileage-history-row--anomaly");
     expect(html).toContain("pdf-num-warn--red");
-    expect(html).toMatch(/\.pdf-life-card--alert\{border:1\.25px solid #8A1C1C;background:linear-gradient/);
+    expect(html).toContain(".pdf-life-card--alert{border-color:rgba(138,28,28,.45);}");
+    expect(html).toContain(".pdf-life-tag--alert{background:rgba(138,28,28,.12);}");
     expect(html).not.toContain('class="pdf-life-alert-edge"');
     expect(html).not.toContain("pdf-life-alert-edge--end");
     expect(html).not.toMatch(/\.pdf-life-alert-edge--end/);

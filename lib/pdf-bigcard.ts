@@ -122,22 +122,22 @@ export const PDF_BIGCARD_CSS = `
 .pdf-bigcard{position:relative;min-width:0;box-shadow:none;border:1px solid #E3E8EF;border-radius:10px;
   background:linear-gradient(180deg,#EDF1F6 0%,#F7F9FB 38%,#fff 72%);
   -webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid;page-break-inside:avoid;}
-.pdf-bigcard--warn{background:linear-gradient(180deg,#F7E6D3 0%,#FBF3EA 38%,#fff 74%);border:1.25px solid rgba(180,83,9,.6);}
-.pdf-bigcard--alert{background:linear-gradient(180deg,#F2DEDB 0%,#F9EFED 38%,#fff 74%);border:1.25px solid rgba(138,28,28,.65);}
-.pdf-bigcard__ic{position:absolute;top:10px;right:10px;width:15px;height:15px;color:#94A3B8;display:block;line-height:0;}
+/* 18.12 (Nils «smagnēji»): brīdinājumu nes tikai maigs tonis + 1px rāmis + ikona tonī - bez birkas, bez biezas līnijas. */
+.pdf-bigcard--warn{background:linear-gradient(180deg,#FBF0E4 0%,#FDF8F2 40%,#fff 75%);border-color:rgba(180,83,9,.42);}
+.pdf-bigcard--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 75%);border-color:rgba(138,28,28,.42);}
+.pdf-bigcard__ic{position:absolute;top:10px;right:10px;width:15px;height:15px;color:#A7B1BE;display:block;line-height:0;}
 .pdf-bigcard__ic svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
 .pdf-bigcard--warn .pdf-bigcard__ic{color:#B45309;}
 .pdf-bigcard--alert .pdf-bigcard__ic{color:#8A1C1C;}
 .pdf-bigcard__lab{display:block;margin:0;padding-right:22px;font-size:8.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#64748B;line-height:1.35;}
-.pdf-bigcard--warn .pdf-bigcard__lab,.pdf-bigcard--alert .pdf-bigcard__lab{color:#0f172a;}
+.pdf-bigcard--warn .pdf-bigcard__lab,.pdf-bigcard--alert .pdf-bigcard__lab{color:#1f2937;}
 .pdf-bigcard__v{display:block;margin:5px 0 0;font-size:15px;font-weight:800;letter-spacing:-.015em;line-height:1.18;color:#0f172a;font-variant-numeric:tabular-nums;overflow-wrap:break-word;}
 .pdf-bigcard__v small,.pdf-bigcard__unit{font-size:.62em;font-weight:600;color:#64748B;letter-spacing:0;}
 .pdf-bigcard__v-long{display:block;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:0;}
 .pdf-fact-bigcards{margin:0 0 10px;}
 .pdf-bigcard__sub{display:block;margin:4px 0 0;font-size:9px;color:#64748B;line-height:1.38;}
 .pdf-bigcard--none .pdf-bigcard__v{color:#86868b;font-weight:600;}
-.pdf-bigcard__tag{display:inline-block;padding:1px 5px 1px 6px;margin:-1px 0;border-radius:3px;background:#8A1C1C;color:#fff;letter-spacing:.12em;
-  -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-bigcard__tag{display:inline;padding:0;margin:0;background:none;color:inherit;}
 .pdf-bigcards{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));}
 .pdf-bigcards--3{grid-template-columns:repeat(3,minmax(0,1fr));}
 .pdf-bigcards--2{grid-template-columns:repeat(2,minmax(0,1fr));}

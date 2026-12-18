@@ -33,12 +33,13 @@ import {
 import type { LifecycleEvent } from "@/lib/vehicle-lifecycle-timeline";
 
 describe("kopīgā kartīte .pdf-bigcard", () => {
-  it("trīs stāvokļi: gradients + 1,25 px rāmis tonī, ikona tonī; bordo etiķete - birka", () => {
-    expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard--warn\{[^}]*border:1\.25px solid rgba\(180,83,9,\.6\)/);
-    expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard--alert\{[^}]*border:1\.25px solid rgba\(138,28,28,\.65\)/);
+  it("trīs stāvokļi: maigs gradients + 1 px rāmis tonī, ikona tonī; birka kartītē bez fona", () => {
+    expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard--warn\{[^}]*border-color:rgba\(180,83,9,\.42\)/);
+    expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard--alert\{[^}]*border-color:rgba\(138,28,28,\.42\)/);
+    expect(PDF_BIGCARD_CSS).not.toMatch(/border:1\.25px/);
     expect(PDF_BIGCARD_CSS).toContain(".pdf-bigcard--warn .pdf-bigcard__ic{color:#B45309;}");
     expect(PDF_BIGCARD_CSS).toContain(".pdf-bigcard--alert .pdf-bigcard__ic{color:#8A1C1C;}");
-    expect(PDF_BIGCARD_CSS).toMatch(/\.pdf-bigcard__tag\{[^}]*background:#8A1C1C;color:#fff/);
+    expect(PDF_BIGCARD_CSS).toContain(".pdf-bigcard__tag{display:inline;padding:0;margin:0;background:none;color:inherit;}");
     const ok = buildPdfBigcardHtml({ icon: "odo", labelHtml: "Odometrs", valueHtml: "Bez neatbilstībām" });
     const warn = buildPdfBigcardHtml({ tone: "warn", icon: "octa", labelHtml: "OCTA", valueHtml: "Nav spēkā" });
     const alert = buildPdfBigcardHtml({ tone: "alert", icon: "dmg", labelHtml: "Bojājumi", valueHtml: "3 ieraksti" });
@@ -258,8 +259,10 @@ describe("laika josla 01b-A", () => {
     // Rombi atcelti (Nils 18.12): variants A - tas pats aplītis, pildīts tonī.
     expect(css).toContain(".pdf-life-dot.pdf-life-dot--fill.pdf-life-dot--alert{background:#8A1C1C;border-color:#8A1C1C;}");
     expect(css).not.toContain("rotate(45deg)");
-    expect(css).toContain(".pdf-life-card--alert{border:1.25px solid #8A1C1C;background:linear-gradient(180deg,#F2DEDB 0%,#F9EFED 38%,#fff 74%);}");
-    expect(css).toContain(".pdf-life-card--warn{border:1.25px solid #B45309;background:linear-gradient(180deg,#F7E6D3 0%,#FBF3EA 38%,#fff 74%);}");
+    expect(css).toContain(".pdf-life-card--alert{border-color:rgba(138,28,28,.45);}");
+    expect(css).toContain(".pdf-life-tag--alert{background:rgba(138,28,28,.12);}");
+    expect(css).not.toMatch(/\.pdf-life-tag--(alert|warn)\{background:#/);
+    expect(css).toContain(".pdf-life-card--warn{border-color:rgba(180,83,9,.45);}");
     expect(css).toMatch(/\.pdf-life-date\{[^}]*align-self:center/);
     expect(css).toMatch(/\.pdf-life-dot\{[^}]*top:50%/);
     expect(css).not.toMatch(/border-left:\s*[3-9]px solid #8A1C1C/);
