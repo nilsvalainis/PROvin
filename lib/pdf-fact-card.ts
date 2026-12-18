@@ -5,6 +5,7 @@
 import { isPdfEmptyPlaceholder } from "@/lib/pdf-odometer-display";
 import { buildPdfDataGridHtml } from "@/lib/pdf-data-grid";
 import { capitalizeFactValue } from "@/lib/vin-sources/translate-lv";
+import { buildPdfBigcardHtml, buildPdfBigcardsHtml, pdfBigcardIconForLabel } from "@/lib/pdf-bigcard";
 
 function escapeHtml(s: string): string {
   return s
@@ -152,15 +153,34 @@ export function buildPdfKvStackHtml(rows: readonly PdfKvRow[]): string {
   return kvTableHtml(rows);
 }
 
+/**
+ * 18.12 (Nils): avota «Ātrā pārbaude» - CSDD stila lielās kartītes ar līniju ikonu (kopīgā .pdf-bigcard).
+ * Saturs tas pats (etiķete + vērtība); garai vērtībai mazāks burts.
+ */
+export function buildPdfFactBigcardsHtml(rawRows: readonly PdfKvRow[]): string {
+  const rows = cleanPdfKvRows(rawRows);
+  if (rows.length === 0) return "";
+  const cards = rows.map((r) => {
+    const v = r.v.replace(/\s+/g, " ").trim();
+    const long = v.length > 22;
+    return buildPdfBigcardHtml({
+      icon: pdfBigcardIconForLabel(r.k),
+      labelHtml: escapeHtml(r.k),
+      valueHtml: long ? `<span class="pdf-bigcard__v-long">${escapeHtml(v)}</span>` : (r.vHtml ?? escapeHtml(v)),
+    });
+  });
+  return buildPdfBigcardsHtml(cards, "pdf-fact-bigcards");
+}
+
 export function buildPdfFactCardHtml(
   rows: { k: string; v: string }[],
   title = "Transportlīdzekļa informācija",
-  opts?: { columns?: 1 | 2 },
+  opts?: { columns?: 1 | 2; cards?: boolean },
 ): string {
   if (rows.length === 0) return "";
   const head = title.trim()
     ? `<p class="pdf-subhead">${escapeHtml(title.trim())}</p>`
     : "";
-  const body = opts?.columns === 1 ? buildPdfKvStackHtml(rows) : buildPdfKvPairHtml(rows);
+  const body = opts?.cards ? buildPdfFactBigcardsHtml(rows) : opts?.columns === 1 ? buildPdfKvStackHtml(rows) : buildPdfKvPairHtml(rows);
   return `${head}${body}`;
 }

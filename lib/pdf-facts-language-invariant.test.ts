@@ -132,7 +132,7 @@ function textOf(fragment: string): string {
 function topNumbers(html: string): Record<string, string[]> {
   const top = html.match(/<section class="pdf-top6"[\s\S]*?<\/section>/)?.[0] ?? "";
   const out: Record<string, string[]> = {};
-  const cardRe = /<div class="pdf-top6-card pdf-top6-card--([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/div>/g;
+  const cardRe = /<div class="pdf-top6-card pdf-top6-card--([a-z0-9-]+)[" ][^>]*>([\s\S]*?)<\/div>/g;
   for (const m of top.matchAll(cardRe)) {
     out[m[1]!] = textOf(m[2]!).match(/\d+/g) ?? [];
   }

@@ -843,14 +843,14 @@ function buildAuctionHistoryHtmlInner(input: AuctionHistoryInput, records: Theca
 export const AUCTION_HISTORY_CSS = `
 .ah{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
 .ah p{margin:0}
-.ah-red{color:#0f172a!important;background:#FCEBEA;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ah-red{color:#0f172a!important;background:#F9F0EF;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ah-gray{color:#0f172a!important}
 .ah-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;break-inside:avoid;page-break-inside:avoid}
 .ah-tiles--3{grid-template-columns:repeat(3,minmax(0,1fr))}.ah-tiles--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ah-tile{padding:12px 14px;border:1px solid var(--pdf-line);border-radius:10px;background:#fff;min-width:0;display:flex;flex-direction:column;gap:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ah-tile__label{display:flex;align-items:center;gap:7px;font:600 var(--pdf-fs-label)/1.3 Inter,sans-serif;color:#86868b;letter-spacing:.06em;text-transform:uppercase}
 .ah-tile__label svg{width:14px;height:14px;color:#0061D2;flex:none}
-.ah-tile--alert .ah-tile__label::after{content:"";width:7px;height:7px;border-radius:999px;background:#FF4D4D;margin-left:auto;flex:none}
+.ah-tile--alert .ah-tile__label::after{content:"";width:7px;height:7px;border-radius:999px;background:#8A1C1C;margin-left:auto;flex:none}
 .ah-tile__value{font:750 16px/1.15 Inter,sans-serif;white-space:nowrap;color:#0f172a;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .ah-tile__note{font:500 10px/1.4 Inter,sans-serif;color:#64748b}
 .ah-card{border:1px solid var(--pdf-line);border-radius:var(--pdf-radius-outer);background:#fff;padding:14px;display:flex;flex-direction:column;gap:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}

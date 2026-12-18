@@ -141,7 +141,7 @@ describe("galvenās kartītes", () => {
   it("5 kartītes maketa secībā, statuss vārdos, risks / nav datu toņi", () => {
     const cards = buildPdfTopKeyCards({ baseTiles: tiles, ccVinBlock: ccWithAuction(), auctionsVisible: true, auctionsHaveData: true, lang: "lv" });
     expect(cards.map((c) => [c.label, c.value, c.note, c.tone])).toEqual([
-      ["Bojājumi", "3 bojājumu ieraksti", "Jaunākais: 04.2026", "risk"],
+      ["Bojājumi", "3 bojājumu ieraksti", "Jaunākais: 04.2026", "alert"],
       ["Odometrs", "Bez neatbilstībām", "18 rādījumi", "plain"],
       ["Īpašnieki", "Nav ierakstu", "", "none"],
       ["Izsoles", "2 izsoles", "Openlane · 01.10.2026", "plain"],
@@ -178,7 +178,7 @@ describe("kartīte «Serviss» ar markas logo (Nils 25.11, makets A)", () => {
       totals: { paid: 0, pub: 0, other: 0 },
       wordmarkHtml: "",
     });
-  const card = (h: string) => h.match(/<div class="pdf-top6-card pdf-top6-card--service"[^]*?<\/div>/)?.[0] ?? "";
+  const card = (h: string) => h.match(/<div class="pdf-top6-card pdf-top6-card--service[" ][^]*?<\/div>/)?.[0] ?? "";
 
   it("BMW ar dīlera ierakstiem - logo ir etiķetē, teksts nelūst", () => {
     const uri = pdfTopMakeLogoUri("BMW 320d")!;
@@ -187,7 +187,7 @@ describe("kartīte «Serviss» ar markas logo (Nils 25.11, makets A)", () => {
       const cards = buildPdfTopKeyCards({ baseTiles: svc(15), auctionsVisible: false, auctionsHaveData: false, serviceLogoUri: uri, lang });
       expect(cards[0]!.labelLogoUri).toBe(uri);
       const c = card(html(cards));
-      expect(c).toMatch(/<p class="pdf-top6__lab" style="display:flex;align-items:center;gap:6px;font-size:7\.5px"><img src="data:image\/svg\+xml;base64,[^"]+" alt="" style="height:13px;width:auto/);
+      expect(c).toMatch(/<p class="pdf-top6__lab pdf-top6-card__lab" style="display:flex;align-items:center;gap:6px;font-size:7\.5px"><img src="data:image\/svg\+xml;base64,[^"]+" alt="" style="height:13px;width:auto/);
       expect(c).not.toContain("white-space:normal");
     }
   });

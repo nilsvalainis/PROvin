@@ -137,7 +137,8 @@ describe("laikposma sludinājumi nav valstu maiņa", () => {
       dateFmt: new Intl.DateTimeFormat("lv-LV"),
       formatBytes: () => "0 B",
     });
-    expect(html).toContain("Sludinājums");
+    // 18.12 (01b-A): sludinājums ar cenu - birka «Pārdošanā» aizstāj dublēto virsrakstu «Sludinājums».
+    expect(html).toMatch(/Sludinājums|pdf-life-tag--sale">Pārdošanā/);
     expect(html).toContain("Pārdošanai piedāvātas");
     expect(html).toContain("pdf-life-country--unverified");
     expect(html).not.toContain("(pēc sludinājuma, nav apstiprināts)");

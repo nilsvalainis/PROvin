@@ -85,7 +85,7 @@ describe("1) PDF grafiks: kritums lauž līkni (makets A), nav «punkts ārpus l
     expect(first![1]).toBeCloseTo(y2, 1);
     expect(second![1]).toBeLessThan(first![1]);
     // Vecā raustītā vertikālā svītra vairs nav.
-    expect(svg).not.toMatch(/stroke="#dc2626"[^>]*stroke-dasharray/);
+    expect(svg).not.toMatch(/stroke="#8A1C1C"[^>]*stroke-dasharray/);
   });
 
   it("BMW: līkne līdz 230 000, sarkans kritums, tad līkne turpinās no 215 078 (arī ar zemākiem rādījumiem pēc tam)", () => {

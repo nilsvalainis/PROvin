@@ -107,7 +107,7 @@ describe("2. garākais robs un «Kopš pēdējā ieraksta»", () => {
     const rows = [r("20.01.2015", "141431", "Apkope"), r("12.10.2015", "167866", "Eļļas maiņa")];
     expect(buildDealerVisitSummary(rows, null, null, NOW)?.monthsSinceLast).toBe(133);
     const html = buildDealerVisitSummaryHtml(rows, null, "lv", null, NOW);
-    expect(html).toContain("<span>Kopš pēdējā ieraksta</span><b>133 mēn.</b>");
+    expect(html).toContain('<span class="pdf-bigcard__lab">Kopš pēdējā ieraksta</span><b>133 mēn.</b>');
     expect(html.match(/pdf-svc-summary__cell/g)?.length).toBeGreaterThanOrEqual(8);
   });
 });
