@@ -236,7 +236,7 @@ function summaryDisplay(cents: number | null, defaultCents: number): string {
 export function b2bInvitePriceSummary(
   pricing: Pick<B2bInvitePricing, "walletPrices" | "prices">,
 ): B2bInvitePriceSummaryLine[] {
-  const wallet: B2bInvitePriceSummaryLine[] = (["business", "dealer_raw", "dealer_pro"] as const).map((id) => {
+  const wallet: B2bInvitePriceSummaryLine[] = (["business", "dealer_pro"] as const).map((id) => {
     const defaultCents = b2bInviteWalletDefaultCents(id);
     const cents = pricing.walletPrices[id];
     return {
