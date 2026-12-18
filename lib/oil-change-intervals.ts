@@ -50,16 +50,16 @@ export const OIL_CLAIM_CAUTION_TITLE = "Par apkopes datiem";
 export const OIL_CLAIM_CAUTION_TEXT = {
   sources:
     "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.",
-  missingLabel: "Trūkstošs ieraksts.",
+  missingLabel: "Trūkstošs ieraksts",
   missing:
     "Ja starp ierakstiem ir ilgāks laiks vai nobraukums, nekā paredz ražotājs, tas nepierāda, ka apkope nav veikta - tikai to, ka šajā datubāzē par to nav datu.",
-  generalLabel: "Vispārīgi ieraksti.",
+  generalLabel: "Vispārīgi ieraksti",
   general:
     "Ierakstus „apkope” vai „serviss” bez eļļas nosaukuma neskaitām kā eļļas maiņu, ja ražotāja plāns to neietver vai nav zināms.",
   generalPlannedMercedes:
     "Plānotās apkopes, kas vienmēr ietver eļļas maiņu (piem. Mercedes-Benz „Apkope A” / „Apkope B”), skaitām.",
   generalPlanned: "Plānotās apkopes, kas vienmēr ietver eļļas maiņu, skaitām.",
-  recommendationLabel: "Ieteikums.",
+  recommendationLabel: "Ieteikums",
   recommendation:
     "Salīdziniet ar servisa grāmatiņu un čekiem, un pirms pirkuma veiciet diagnostiku neatkarīgā servisā.",
 } as const;

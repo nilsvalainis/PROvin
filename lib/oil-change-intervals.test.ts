@@ -311,9 +311,9 @@ describe("buildOilChangeIntervalPdfHtml", () => {
     expect(html).toContain("autorizētie dīleri un lieli servisu tīkli");
     expect(html).toContain("Neatkarīgie servisi šos datus nesūta");
     expect(html).toContain("nepierāda, ka apkope nav veikta");
-    expect(html).toContain("Vispārīgi ieraksti.");
+    expect(html).toContain("Vispārīgi ieraksti");
     expect(html).toContain("„apkope” vai „serviss”");
-    expect(html).toContain("Trūkstošs ieraksts.");
+    expect(html).toContain("Trūkstošs ieraksts");
     expect(html).toContain("servisa grāmatiņu un čekiem");
     expect(html).toContain("pirms pirkuma veiciet diagnostiku");
     expect(html).not.toContain("CarVertical");
