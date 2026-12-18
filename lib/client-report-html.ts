@@ -3129,7 +3129,8 @@ function buildCitiAvotiAvotuSubsection(
     );
     if (!comments && !photosHtml) continue;
     const subheadLabel = section.label?.trim() || (total > 1 ? `Avots ${i + 1}` : "");
-    const body = `${photosHtml}${comments ? pdfAvotuCommentIsland(comments) : ""}`;
+    // 18.12 (Urus): sludinājuma teksts pirms tā bildēm - citādi teksts nonāca tikai aiz vairākām foto lapām.
+    const body = `${comments ? pdfAvotuCommentIsland(comments) : ""}${photosHtml}`;
     islands.push(subheadLabel ? `<p class="pdf-subhead">${escapeHtml(subheadLabel)}</p>${body}` : body);
   }
   if (islands.length === 0 && !sparkHtml) return "";

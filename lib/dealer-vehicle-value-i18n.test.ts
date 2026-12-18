@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLIENT_REPORT_LANGS } from "@/lib/client-report-i18n";
-import { translateDealerVehicleValue } from "@/lib/dealer-vehicle-value-i18n";
+import { translateDealerVehicleValue, translateFuelValue } from "@/lib/dealer-vehicle-value-i18n";
 
 const LONG_DASHES = /[\u2013\u2014]/;
 
@@ -89,5 +89,20 @@ describe("dīlera vērtību valoda (Nils 22.11: Saloon, Āda combination, PALLAD
     expect(translateDealerVehicleValue("transmission", "automatic (7-SPEED AUTOMATIC TRANSMISSION)", "lv")).toBe(
       "automātiskā (7 pakāpju)",
     );
+  });
+});
+
+describe("18.12 Urus EN PDF - tilpums un degviela", () => {
+  it("«4,0 l» EN ar punktu, LV/DE ar komatu, RU «л»", () => {
+    expect(translateDealerVehicleValue("displacement", "4,0 l", "en")).toBe("4.0 l");
+    expect(translateDealerVehicleValue("displacement", "4.0 l", "lv")).toBe("4,0 l");
+    expect(translateDealerVehicleValue("displacement", "4,0 l", "de")).toBe("4,0 l");
+    expect(translateDealerVehicleValue("displacement", "4,0 l", "ru")).toBe("4,0 л");
+  });
+
+  it("CSDD «Elektrība un benzīns» - tas pats nosaukums kā CSDD tabulā", () => {
+    expect(translateFuelValue("Elektrība un benzīns", "en")).toBe("electricity and petrol");
+    expect(translateFuelValue("Elektrība un benzīns", "lv")).toBe("elektrība un benzīns");
+    expect(translateFuelValue("PETROL/ELECTRIC", "en")).toBe("petrol/electric");
   });
 });

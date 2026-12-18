@@ -646,6 +646,9 @@ const FUEL_PART: Array<{ re: RegExp; out: LangMap }> = [
 
 /** Veselas frāzes, kas satur vairākus vārdus („Elhybrid diesel”), pirms dalīšanas pa daļām. */
 const FUEL_PHRASE: Array<{ re: RegExp; out: LangMap }> = [
+  // 18.12 (Urus): CSDD «Elektrība un benzīns» dīlera tabulā bija «Electric/petrol», CSDD tabulā un vākā «Electricity and petrol» - viens nosaukums visur.
+  { re: /^(?:elektrība|elektroenerģija|electricity|electric)\s+(?:un|and)\s+(?:benzīns|petrol)$/i, out: { lv: "elektrība un benzīns", en: "electricity and petrol", ru: "электричество и бензин", de: "Strom und Benzin" } },
+  { re: /^(?:elektrība|elektroenerģija|electricity|electric)\s+(?:un|and)\s+(?:dīzelis|dīzeļdegviela|diesel)$/i, out: { lv: "elektrība un dīzelis", en: "electricity and diesel", ru: "электричество и дизель", de: "Strom und Diesel" } },
   { re: /^(?:el)?hybrid[- ]diesel$|^diesel[- ]hybrid$|^(?:diesel|dīzelis)\/(?:hybrid|hibrīds)$/i, out: { lv: "dīzeļa hibrīds", en: "diesel hybrid", ru: "дизельный гибрид", de: "Diesel-Hybrid" } },
   { re: /^(?:el)?hybrid[- ](?:petrol|benzin)$|^(?:petrol|benzin)[- ]hybrid$/i, out: { lv: "benzīna hibrīds", en: "petrol hybrid", ru: "бензиновый гибрид", de: "Benzin-Hybrid" } },
   { re: /^(?:petrol|benzin|benzīns)\/(?:plug-?in hybrid(?: electric)?|phev)$/i, out: { lv: "benzīns/PHEV", en: "petrol/PHEV", ru: "бензин/PHEV", de: "Benzin/PHEV" } },
@@ -694,6 +697,11 @@ export function translateDealerVehicleValue(
   if (field === "displacement") {
     const cc = formatBareEngineDisplacement(t, lang);
     if (cc) return cc;
+    // 18.12 (Urus EN PDF): «4,0 l» EN atskaitē palika ar komatu - decimālzīme pēc valodas (EN punkts, citur komats).
+    if (/^\d+(?:[.,]\d+)?\s*l$/i.test(t)) {
+      const liters = displacementLiters(t, lang);
+      if (liters) return `${liters} ${lang === "ru" ? "л" : "l"}`;
+    }
   }
   if (KEEP_FIELDS.has(field as keyof OutvinVehicleInfo) && looksLikeCode(t.split(/\s+/)[0] ?? t)) {
     return t;
