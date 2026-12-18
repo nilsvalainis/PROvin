@@ -9,7 +9,7 @@ const LV_DIACRITIC = /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]/;
 
 /** Vārdi bez garumzīmēm, kas PDF paliek latviski (skaitļa formas, "nav ierakstu"). */
 const LV_PLAIN_WORD =
-  /\b(ieraksts|ieraksti|ierakstu|ierakstiem|diena|dienas|dienu|dienā|nav|latvija|latvijā|vācija|vācijā|benzīns|dīzelis|uzskaitē|nobraukums|nobraukuma|apskate|īpašnieks|īpašnieki|reģistrācija|vizīte|vizītes|pārbaudīts|pamatpārbaude|atkārtota|novērtējums|trūkumi|bojājumi|korozija|sludinājums|grafika|apdrošināts|transportlīdzeklis|numura|zīme|izlaiduma|laikā|modelis|jauda|degviela|interjers|aprikojums|periods|intervals|lauks|veids|izsole|izsoles)\b/i;
+  /\b(ieraksts|ieraksti|ierakstu|ierakstiem|diena|dienas|dienu|dienā|nav|latvija|latvijā|vācija|vācijā|benzīns|dīzelis|uzskaitē|nobraukums|nobraukuma|apskate|īpašnieks|īpašnieki|reģistrācija|vizīte|vizītes|pārbaudīts|pamatpārbaude|atkārtota|novērtējums|trūkumi|bojājumi|korozija|sludinājums|grafika|apdrošināts|transportlīdzeklis|numura|zīme|izlaiduma|laikā|modelis|jauda|degviela|interjers|aprikojums|periods|intervals|lauks|veids|izsole|izsoles|klienta|dokumenti|dokumentu)\b/i;
 
 /** LV vārdi, kas ir arī angliski («intervals», «periods») - jaukta mezgla pārbaudē tos neskaita. */
 const LV_EN_HOMOGRAPH = /\b(intervals|periods)\b/gi;

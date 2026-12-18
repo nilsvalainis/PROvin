@@ -39,4 +39,31 @@ describe("applyPaintGaugeStaticBlock", () => {
     expect(out).toContain("<strong>Virsbūves stāvoklis un krāsas biezums</strong>");
     expect(out).toContain("100 līdz 150");
   });
+
+  it("does not append a second block to an already translated EN text (18.12 Urus EN PDF)", () => {
+    const en =
+      "<strong>Wheels</strong><br>Check the rims.<br><br><strong>Body condition and paint thickness</strong><br>Check the body in person with a paint thickness gauge. Factory readings 100 to 150 µm.<br><br><strong>Next step</strong><br>Ask the dealer whether it has been completed.";
+    const out = applyPaintGaugeStaticBlock(en);
+    expect(out).toBe(en);
+    expect(out).not.toContain(PAINT_GAUGE_STATIC_HEADING);
+  });
+
+  it("keeps RU and DE translated blocks single", () => {
+    const ru = "<p><strong>Состояние кузова и толщина ЛКП</strong></p><p>Проверить толщиномером ЛКП.</p>";
+    expect(applyPaintGaugeStaticBlock(ru)).toBe(ru);
+    const de = "Karosseriezustand und Lackschichtdicke\nMit dem Lackschichtdickenmessgerät prüfen.";
+    expect(applyPaintGaugeStaticBlock(de)).toBe(de);
+  });
+
+  it("separates the static block from <br>-formatted HTML text", () => {
+    const out = applyPaintGaugeStaticBlock("<strong>Nākamais solis</strong><br>Pie dīlera noskaidrot, vai tas jau izpildīts.");
+    expect(out).toContain("izpildīts.<br><br><p><strong>Virsbūves stāvoklis un krāsas biezums</strong>");
+  });
+
+  it("keeps an LV field that already has the block in <br> format unchanged (single block)", () => {
+    const lv =
+      "<strong>Virsbūves stāvoklis un krāsas biezums</strong><br>Virsbūve jāpārbauda klātienē ar krāsas biezuma mērītāju. Ārējiem paneļiem rūpnīcas rādījums parasti ir ap 100 līdz 150 µm. Starpība no 50 līdz 150 µm.<br><br><strong>Diski</strong><br>Apskatīt.";
+    const out = applyPaintGaugeStaticBlock(lv);
+    expect(out.match(/Virsbūves stāvoklis un krāsas biezums/g)).toHaveLength(1);
+  });
 });
