@@ -872,10 +872,13 @@ function buildPdfLifeMetaHtml(e: LifecycleEvent): string {
 function buildPdfLifeKmHtml(e: LifecycleEvent): string {
   if (e.kind === "incident") {
     const raw = e.incident?.displayAmount.trim() ?? "";
-    if (!raw || raw === "-") return "";
-    const inner = formatIncidentLossAmountHtml(raw, { ico: "lg" });
-    if (!inner) return "";
-    return `<span class="pdf-life-km pdf-life-km--loss">${inner}</span>`;
+    const inner = raw && raw !== "-" ? formatIncidentLossAmountHtml(raw, { ico: "lg" }) : "";
+    const loss = inner ? `<span class="pdf-life-km pdf-life-km--loss">${inner}</span>` : "";
+    // 18.12 (Nils, BMW 530d): avota km blakus EUR diapazonam - redzams, ka ieraksts satur nobraukumu.
+    const odo = e.incidentOdometerOwned ? formatServiceWorkOdometer(e.odometer) : "";
+    const km = odo ? `<span class="pdf-life-km">${escapeHtml(odo)}</span>` : "";
+    if (loss && km) return `<span class="pdf-life-kms">${loss}${km}</span>`;
+    return loss || km;
   }
   const odo = formatServiceWorkOdometer(e.odometer);
   if (!odo) return "";
@@ -3617,6 +3620,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-life-km--loss{
         font-size:13px;padding:4px 9px;background:#F8FAFC;
       }
+      .pdf-life-kms{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
       .pdf-life-km--loss,
       .pdf-life-km--loss .pdf-num-warn,
       .pdf-life-km--loss .pdf-num-warn-digits{

@@ -18,6 +18,7 @@ import {
   type TirgusFormFields,
 } from "@/lib/admin-source-blocks";
 import { clientAuctionPlatformLabel } from "@/lib/auction-lot-cards-i18n";
+import { vendorTimelineAutoPdfRowKey, vendorTimelineRowIsDamageRecord } from "@/lib/carvertical-pdf-parse";
 import { readKfzAtStore } from "@/lib/kfzgutachten/apply-citi";
 import { KFZ_AT_COUNTRY_LV, KFZ_AT_SECTION_LABEL, kfzExactDateDdMmYyyy } from "@/lib/kfzgutachten/kfzgutachten";
 import { kfzOverallLv } from "@/lib/kfzgutachten/parse-gutachten";
@@ -178,6 +179,14 @@ export type LifecycleEvent = {
    * (nedrīkst «izšķīst» negadījuma kartītē, kas km nerāda).
    */
   odometerDropReference?: boolean;
+  /**
+   * 18.12 (Nils, BMW 530d): laikposma tabulas rinda, kas tikai atkārto citur jau redzamu faktu - «Fiksēts bojājums»
+   * (tā paša mēneša negadījuma kartīte) vai «Ziņots par odometra rādījumu» (tās pašas dienas un km kartīte).
+   * Tāda rinda pievieno tikai avota punktu esošajai kartītei, nevis otru kartīti.
+   */
+  vendorTimelineEcho?: "damage" | "odometer_report";
+  /** 18.12: negadījuma kartītes km ir no tā paša avota vai tās pašas dienas ieraksta - drīkst rādīt blakus EUR. */
+  incidentOdometerOwned?: boolean;
 };
 
 /** Valsts no sludinājuma vai laikposma tabulas - rāda, bet nešķērso robežu pret stipro ķēdi. */
@@ -787,6 +796,126 @@ function collectKfzAtInspectionEvents(citi: CitiAvotiBlockState | null): Lifecyc
   return out;
 }
 
+/** Laikposma rinda, kas ir tikai odometra rādījums (AutoDNA «Ziņots par odometra rādījumu»). */
+const VENDOR_ODOMETER_REPORT_RE =
+  /^(?:ziņots\s+par\s+odometra\s+rādījumu|odometra\s+rādījums|fiksēts\s+nobraukums|nobraukuma\s+(?:ieraksts|rādījums)|odometer\s+reading|mileage\s+(?:record|reading))\.?$/i;
+
+function lifecycleKmDigits(e: Pick<LifecycleEvent, "odometer">): string {
+  return e.odometer.replace(/\D/g, "");
+}
+
+function countriesCompatible(a: LifecycleEvent, b: LifecycleEvent): boolean {
+  const x = normalizeCountryNameLv(a.country) || a.country.trim();
+  const y = normalizeCountryNameLv(b.country) || b.country.trim();
+  return !x || !y || x === y;
+}
+
+/**
+ * 18.12 (Nils, BMW 530d): laikposma rindas, kas atkārto jau redzamu kartīti, kļūst par tās avota punktu.
+ * «Fiksēts bojājums» → tā paša mēneša negadījuma kartīte; «Ziņots par odometra rādījumu» → tās pašas dienas kartīte ar
+ * tiem pašiem km. Ja tādas kartītes nav, rinda paliek pati par sevi.
+ */
+function absorbVendorTimelineEchoes(events: LifecycleEvent[]): LifecycleEvent[] {
+  const dropped = new Set<LifecycleEvent>();
+  for (const e of events) {
+    if (!e.vendorTimelineEcho || e.time <= 0) continue;
+    const host = events.find((h) => {
+      if (h === e || dropped.has(h) || h.vendorTimelineEcho || h.time <= 0) return false;
+      if (e.vendorTimelineEcho === "damage") {
+        return h.kind === "incident" && monthKey(h.time) === monthKey(e.time) && countriesCompatible(h, e);
+      }
+      const km = lifecycleKmDigits(e);
+      return Boolean(km) && lifecycleKmDigits(h) === km && sameLifecycleDay(h, e) && countriesCompatible(h, e);
+    });
+    if (!host) continue;
+    for (const src of e.sources) if (!host.sources.includes(src)) host.sources.push(src);
+    if (!host.country && e.country) host.country = e.country;
+    dropped.add(e);
+  }
+  return dropped.size > 0 ? events.filter((e) => !dropped.has(e)) : events;
+}
+
+/** Nobraukuma rādījums, kas iesaistīts odometra kritumā (pats kritums vai rādījums, pret kuru tas aprēķināts). */
+type OdometerDropReading = { km: string; month: string };
+
+/**
+ * 18.12 (Nils, BMW 530d): tā pati loģika, ko «Nobraukuma kritums» bloks / grafiks ({@link analyzeUnifiedMileageAnomalies}) -
+ * katram kritumam rādījums pirms (salīdzinājuma punkts) un pēc (kritums).
+ */
+export function odometerDropInvolvedReadings(input: LifecycleInput): OdometerDropReading[] {
+  const rows = prepareUnifiedMileageDisplayRows(
+    collectUnifiedMileageRows({
+      csddForm: input.csddForm ?? undefined,
+      autoRecordsBlock: input.autoRecordsBlock ?? undefined,
+      oneautoBlock: input.oneautoBlock ?? undefined,
+      ccVinBlock: input.ccVinBlock ?? null,
+      asvBlock: input.asvBlock ?? null,
+      manualVendorBlocks: input.manualVendorBlocks ?? undefined,
+      citiAvotiBlock: input.citiAvoti ?? null,
+      tirgusForm: input.tirgusForm ?? null,
+      listingUrl: input.listingUrl ?? null,
+    }),
+  );
+  if (rows.length === 0) return [];
+  const { anomalyBySourceOrder, anomalyReferenceBySourceOrder } = analyzeUnifiedMileageAnomalies(rows);
+  const involved = new Set<number>();
+  for (const [order, anom] of anomalyBySourceOrder) {
+    if (!anom) continue;
+    involved.add(order);
+    const ref = anomalyReferenceBySourceOrder?.get(order);
+    if (ref) involved.add(ref.sourceOrder);
+  }
+  const out: OdometerDropReading[] = [];
+  for (const r of rows) {
+    if (!involved.has(r.sourceOrder)) continue;
+    const t = parseLifecycleTimeMs(r.date);
+    const km = String(r.odometer ?? "").replace(/\D/g, "");
+    if (t > 0 && km) out.push({ km, month: monthKey(t) });
+  }
+  return out;
+}
+
+/**
+ * Kuras nekad neaiztiktās laikposma rindas ({@link ClientManualVendorBlockPdf.pdfAutoTimelineCandidates}) rāda
+ * pēc noklusējuma: bojājumu ierakstus un rindas, kuru km un mēnesis sakrīt ar nobraukuma krituma rādījumu.
+ */
+export function vendorTimelineAutoPdfSelector(
+  input: LifecycleInput,
+): (row: { date: string; description: string; odometer?: string }) => boolean {
+  const hasKmCandidates = (input.manualVendorBlocks ?? []).some((b) =>
+    (b.pdfAutoTimelineCandidates ?? []).some((t) => /\d/.test(t.odometer ?? "")),
+  );
+  let drop: OdometerDropReading[] | null = null;
+  return (row) => {
+    if (vendorTimelineRowIsDamageRecord(row.description)) return true;
+    const km = (row.odometer ?? "").replace(/\D/g, "");
+    if (!km || !hasKmCandidates) return false;
+    const t = parseLifecycleTimeMs(row.date);
+    if (t <= 0) return false;
+    drop ??= odometerDropInvolvedReadings(input);
+    const month = monthKey(t);
+    return drop.some((d) => d.km === km && d.month === month);
+  };
+}
+
+/**
+ * 18.12: admin «Laikposma ieraksti» - kuras nekad neaiztiktās rindas PDF laika joslā rāda pēc noklusējuma
+ * (bloka nosaukums → rindu atslēgas, {@link vendorTimelineAutoPdfRowKey}). Tā pati izvēle, ko PDF.
+ */
+export function vendorTimelineAutoPdfKeysByBlock(input: LifecycleInput): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const autoPdf = vendorTimelineAutoPdfSelector(input);
+  for (const b of input.manualVendorBlocks ?? []) {
+    for (const t of b.pdfAutoTimelineCandidates ?? []) {
+      if (!autoPdf(t)) continue;
+      const set = out.get(b.title) ?? new Set<string>();
+      set.add(vendorTimelineAutoPdfRowKey(t));
+      out.set(b.title, set);
+    }
+  }
+  return out;
+}
+
 function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
   const out: LifecycleEvent[] = [];
   const csdd = input.csddForm;
@@ -923,11 +1052,14 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
 
   // Dīlera API prioritāte (03.12): vendora notikums, kas ir API vizīte (mēnesis + km ±50), ņem API valsti.
   const apiServiceEvents = dealerApiServiceEvents(dealer);
+  const autoPdf = vendorTimelineAutoPdfSelector(input);
   for (const b of input.manualVendorBlocks ?? []) {
     const informational = vendorTimelineIsInformational(b.title);
     const estonian = b.title === SOURCE_BLOCK_LABELS.mnt_ee || b.title === SOURCE_BLOCK_LABELS.lkf_ee;
-    for (const t of b.vehicleHistoryTimeline ?? []) {
-      if (t.includeInPdf === false) continue;
+    // 18.12 (Nils, BMW 530d): nekad neaiztiktas bojājumu / nobraukuma krituma rindas - PDF pēc noklusējuma.
+    const autoRows = (b.pdfAutoTimelineCandidates ?? []).filter(autoPdf);
+    for (const t of [...(b.vehicleHistoryTimeline ?? []), ...autoRows]) {
+      if (t.includeInPdf === false && !autoRows.includes(t)) continue;
       if (!t.date.trim() && !t.description.trim()) continue;
       // Vecajos melnrakstos Igaunijas notikumi var būt netulkoti („Majanduslikus mõttes hävinenud”).
       const translated = estonian
@@ -973,6 +1105,12 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
             /^\s*pirm/i.test(description) && Boolean(nationalFirstRegistrationLocative(description)),
         }),
       );
+      const echo = vendorTimelineRowIsDamageRecord(description)
+        ? "damage"
+        : VENDOR_ODOMETER_REPORT_RE.test(description.trim()) && /\d/.test(t.odometer ?? "")
+          ? "odometer_report"
+          : null;
+      if (echo) out[out.length - 1]!.vendorTimelineEcho = echo;
     }
   }
 
@@ -1445,7 +1583,13 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
       host.detail = [host.detail, o.detail].filter(Boolean).join(". ");
     }
     // CSDD TA jau ir piesaistīts tā paša datuma CSDD km - neaizstāt ar cita datuma mēneša rādījumu.
-    if (!host.odometer && o.odometer) host.odometer = o.odometer;
+    if (!host.odometer && o.odometer) {
+      host.odometer = o.odometer;
+      // 18.12 (Nils, BMW 530d): negadījuma kartītē km rāda tikai, ja rādījums ir no tā paša avota vai tās pašas dienas.
+      if (host.kind === "incident") {
+        host.incidentOdometerOwned = sameLifecycleDay(host, o) || o.sources.some((src) => host.sources.includes(src));
+      }
+    }
     // Reģistrs pats nezina pirmās reģistrācijas valsti (tjekbil „ārzemēs”) - tā paša reģistra km rindas
     // noklusētā valsts to nedrīkst izdomāt. Neatpazīta valsts („Nezināmā”) arī nav valsts.
     const firstRegCountryBlocked =
@@ -2187,7 +2331,7 @@ export function buildVehicleLifecycleEvents(input: LifecycleInput): LifecycleEve
   const facts = collectFactEvents(input);
   facts.push(...collectForeignOwnerChangeEvents(input, facts));
   const odo = mergeSameDateTypeCountryDisagreement(collectOdometerEvents(input));
-  const merged = mergeOdometerIntoFacts(facts, odo);
+  const merged = absorbVendorTimelineEchoes(mergeOdometerIntoFacts(facts, odo));
   const deduped = mergeSameDateTypeCountryDisagreement(dedupeSameEvents(mergeInspectionEvents(merged))).filter(
     (e) => e.time > 0,
   );

@@ -264,7 +264,7 @@ import {
   collectUnifiedMileageRows,
   prepareUnifiedMileageDisplayRows,
 } from "@/lib/unified-mileage";
-import { lifecycleDatedCountryRecords } from "@/lib/vehicle-lifecycle-timeline";
+import { lifecycleDatedCountryRecords, vendorTimelineAutoPdfKeysByBlock } from "@/lib/vehicle-lifecycle-timeline";
 import {
   odometerAnomalyOverridesSnapshotField,
   type OdometerAnomalyOverride,
@@ -583,6 +583,7 @@ import { collectClientReportTranslatableTexts } from "@/lib/client-report-transl
 import { applyFactCheckFixToField } from "@/lib/fact-check-suggested-fix";
 import type { FactCheckFlag, FactCheckResult } from "@/lib/unit-facts/types";
 import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
+import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
 
 /** Faktu lapas apstiprinātie kritumi PDF krituma blokam; kļūdas gadījumā null (PDF tad bez filtra, kā līdz šim). */
 function pdfConfirmedDropsOrNull(blocks: WorkspaceSourceBlocks): ConfirmedOdometerDrop[] | null {
@@ -1464,6 +1465,14 @@ export function OrderDetailWorkspace({
     () => applyPdfFieldToggles(blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values),
     [blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values],
   );
+  /** 18.12: laikposma rindas, ko PDF rāda pēc noklusējuma (bojājumi, nobraukuma krituma rādījumi) - admin ķekšiem. */
+  const autoPdfTimelineKeysByBlock = useMemo(() => {
+    try {
+      return vendorTimelineAutoPdfKeysByBlock(lifecycleInputFromWorkspaceBlocks(blocksForPdf));
+    } catch {
+      return new Map<string, Set<string>>();
+    }
+  }, [blocksForPdf]);
   /** Pretrunas starp avotiem (josla pie «Ģenerēt PDF», brīdinājums sūtīšanas dialogā). Rakstīšanu nebremzē. */
   const dSourceBlocks = useDeferredValue(ws.sourceBlocks);
   /** VIN SCAN v4 Austrija §57a: datums no blokiem, CSDD iepriekšējā valsts, jau ielasītās apskates. */
@@ -8465,6 +8474,7 @@ export function OrderDetailWorkspace({
             <div id="admin-order-block-autodna" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="autodna"
+                autoPdfTimelineKeys={autoPdfTimelineKeysByBlock.get(SOURCE_BLOCK_LABELS.autodna)}
                 onAutodnaPrecheck={onAutodnaPrecheck}
                 value={blocksDisplaySafe.autodna}
                 readOnly={false}
@@ -8485,6 +8495,7 @@ export function OrderDetailWorkspace({
             <div id="admin-order-block-carvertical" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="carvertical"
+                autoPdfTimelineKeys={autoPdfTimelineKeysByBlock.get(SOURCE_BLOCK_LABELS.carvertical)}
                 value={blocksDisplaySafe.carvertical}
                 readOnly={false}
                 onChange={(next) => updateSourceBlock("carvertical", next)}
@@ -8508,6 +8519,7 @@ export function OrderDetailWorkspace({
           <div id="admin-order-block-carfax" className="min-w-0 amx amx-src">
             <AdminCarfaxSourceBlock
               value={blocksDisplaySafe.carfax}
+              autoPdfTimelineKeys={autoPdfTimelineKeysByBlock.get(SOURCE_BLOCK_LABELS.carfax)}
               onChange={(next) => updateSourceBlock("carfax", next)}
               trafficFillLevel={traffic.carfax}
               sessionId={payload.sessionId}
@@ -8580,6 +8592,7 @@ export function OrderDetailWorkspace({
           <div id="admin-order-block-citi-avoti" className="min-w-0 amx amx-src">
             <AdminCitiAvotiSourceBlock
               value={blocksDisplaySafe.citi_avoti}
+              autoPdfTimelineKeysByTitle={autoPdfTimelineKeysByBlock}
               readOnly={false}
               onChange={(next) => updateSourceBlock("citi_avoti", next)}
               trafficFillLevel={traffic.citi_avoti}

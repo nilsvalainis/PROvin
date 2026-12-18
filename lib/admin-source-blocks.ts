@@ -18,6 +18,7 @@ import {
   carVerticalTimelineRowInPdf,
   normalizeCarVerticalTimelineRow,
   vendorTimelineRowDefaultInPdf,
+  vendorTimelineRowAutoPdfCandidate,
   type CarVerticalDamageDetailRow,
   type CarVerticalTimelineRow,
 } from "@/lib/carvertical-pdf-parse";
@@ -2170,6 +2171,7 @@ function toPdfCarfaxSourceEntry(bRaw: CarfaxBlockState): ClientManualVendorBlock
   const b = carfaxBlockForClient(bRaw);
   const timelineAll = (b.vehicleHistoryTimeline ?? []).filter(carVerticalTimelineRowHasData);
   const timeline = timelineAll.filter(carVerticalTimelineRowInPdf);
+  const autoCandidates = timelineAll.filter(vendorTimelineRowAutoPdfCandidate);
   const listingCountryHints = listingCountryHintsFromTimeline(timelineAll);
   const ownerChangeHints = timelineAll
     .filter((r) => r.date.trim() && VENDOR_REGISTERED_RE.test(r.description.trim()))
@@ -2186,6 +2188,7 @@ function toPdfCarfaxSourceEntry(bRaw: CarfaxBlockState): ClientManualVendorBlock
     ...(facts.statusRecords ? { statusRecords: facts.statusRecords } : {}),
     ...(facts.autoNotes ? { autoNotes: facts.autoNotes } : {}),
     ...(timeline.length > 0 ? { vehicleHistoryTimeline: timeline } : {}),
+    ...(autoCandidates.length > 0 ? { pdfAutoTimelineCandidates: autoCandidates } : {}),
     ...(listingCountryHints.length > 0 ? { listingCountryHints } : {}),
     ...(ownerChangeHints.length > 0 ? { ownerChangeHints } : {}),
     ...((b.damageDetails ?? []).length > 0 ? { damageDetails: b.damageDetails } : {}),
@@ -2284,6 +2287,12 @@ export type ClientManualVendorBlockPdf = {
    * īpašnieka beigām (`resolveLatviaDeregistration`). Netiek drukātas.
    */
   deregistrationHints?: Array<{ date: string; country: string; description: string; details?: string }>;
+  /**
+   * 18.12 (Nils, BMW 530d): izslēgtas, bet nekad ar roku neaiztiktas laikposma rindas (bojājumu ieraksti, rindas ar km).
+   * Laika josla tās rāda pēc noklusējuma - bojājumus vienmēr, km rindas tikai, ja tās ir nobraukuma krituma
+   * rādījums vai tā salīdzinājuma punkts. Citur (AI, tabulas) netiek lietotas.
+   */
+  pdfAutoTimelineCandidates?: CarVerticalTimelineRow[];
   damageDetails?: CarVerticalDamageDetailRow[];
   /** AutoDNA «Iepriekšējie meklējumi» kartīte. */
   previousSearches?: AutodnaPreviousSearch[];
@@ -2355,8 +2364,10 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
             description: r.description,
             ...(r.details ? { details: r.details } : {}),
           }));
+        const autoCandidates = (b.vehicleHistoryTimeline ?? []).filter(vendorTimelineRowAutoPdfCandidate);
         return {
           ...(timeline.length > 0 ? { vehicleHistoryTimeline: timeline } : {}),
+          ...(autoCandidates.length > 0 ? { pdfAutoTimelineCandidates: autoCandidates } : {}),
           ...(listingCountryHints.length > 0 ? { listingCountryHints } : {}),
           ...(ownerChangeHints.length > 0 ? { ownerChangeHints } : {}),
           ...(deregistrationHints.length > 0 ? { deregistrationHints } : {}),
@@ -2436,8 +2447,10 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
       ...(() => {
         const timeline = (citi.vehicleHistoryTimeline ?? []).filter(carVerticalTimelineRowInPdf);
         const listingCountryHints = listingCountryHintsFromTimeline(citi.vehicleHistoryTimeline);
+        const autoCandidates = (citi.vehicleHistoryTimeline ?? []).filter(vendorTimelineRowAutoPdfCandidate);
         return {
           ...(timeline.length > 0 ? { vehicleHistoryTimeline: timeline } : {}),
+          ...(autoCandidates.length > 0 ? { pdfAutoTimelineCandidates: autoCandidates } : {}),
           ...(listingCountryHints.length > 0 ? { listingCountryHints } : {}),
         };
       })(),
