@@ -53,7 +53,7 @@ import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import { ADMIN_SOURCE_DATA_TABLE_CLASS } from "@/lib/admin-source-data-table";
 import { formatAutoRecordsDateForOutput, sortAutoRecordsDescending } from "@/lib/auto-records-paste-parse";
 import { carfaxComponentLv, carfaxOwnerStats, formatCarfaxOwnerCount, type CarfaxReport } from "@/lib/carfax-report";
-import type { CarVerticalTimelineRow } from "@/lib/carvertical-pdf-parse";
+import { vendorTimelineAutoPdfRowKey, type CarVerticalTimelineRow } from "@/lib/carvertical-pdf-parse";
 import type { SourceBlockPhotoGroup } from "@/lib/source-block-photo-types";
 
 type Props = {
@@ -70,6 +70,8 @@ type Props = {
   applyPatchedBlocks?: (patched: Partial<WorkspaceSourceBlocks>, changedKeys: CopilotSourceKey[]) => void;
   photosPersistenceEnabled?: boolean;
   onPhotoGroupsStructuralCommit?: (next: SourceBlockPhotoGroup[]) => void;
+  /** 18.12: vēstures rindas, ko PDF rāda pēc noklusējuma (bojājumi, nobraukuma krituma rādījumi). */
+  autoPdfTimelineKeys?: ReadonlySet<string>;
 };
 
 const STATUS_CLASS: Record<string, string> = {
@@ -584,18 +586,23 @@ function CarfaxHistoryTable({
   value,
   onChange,
   editable,
+  autoPdfTimelineKeys,
 }: {
   value: CarfaxBlockState;
   onChange: (next: CarfaxBlockState) => void;
   editable: boolean;
+  autoPdfTimelineKeys?: ReadonlySet<string>;
 }) {
+  const rowOn = (r: CarVerticalTimelineRow) =>
+    r.includeInPdf !== false ||
+    (r.pdfManual !== true && Boolean(autoPdfTimelineKeys?.has(vendorTimelineAutoPdfRowKey(r))));
   const rows = (value.vehicleHistoryTimeline ?? []).filter((r) => r.date.trim() || r.description.trim());
   if (rows.length === 0) return null;
   const toggle = (row: CarVerticalTimelineRow) =>
     onChange({
       ...value,
       vehicleHistoryTimeline: (value.vehicleHistoryTimeline ?? []).map((r) =>
-        r === row ? { ...r, includeInPdf: r.includeInPdf === false } : r,
+        r === row ? { ...r, includeInPdf: !rowOn(r), pdfManual: true } : r,
       ),
     });
   return (
@@ -616,7 +623,7 @@ function CarfaxHistoryTable({
                 <td className={cell}>
                   <input
                     type="checkbox"
-                    checked={r.includeInPdf !== false}
+                    checked={rowOn(r)}
                     disabled={!editable}
                     onChange={() => toggle(r)}
                     aria-label={`CARFAX vēstures rinda ${r.date} klienta PDF`}
@@ -706,6 +713,7 @@ export function AdminCarfaxSourceBlock({
   applyPatchedBlocks,
   photosPersistenceEnabled = false,
   onPhotoGroupsStructuralCommit,
+  autoPdfTimelineKeys,
 }: Props) {
   const block: CarfaxBlockState = value && typeof value === "object" ? value : emptyCarfaxBlock();
   const report = block.report;
@@ -766,7 +774,7 @@ export function AdminCarfaxSourceBlock({
           ) : null}
           {!report ? <CarfaxIncidentRows value={block} onChange={onChange} editable={editable} /> : null}
           <CarfaxMileageTable value={block} onChange={onChange} editable={editable} />
-          <CarfaxHistoryTable value={block} onChange={onChange} editable={editable} />
+          <CarfaxHistoryTable value={block} onChange={onChange} editable={editable} autoPdfTimelineKeys={autoPdfTimelineKeys} />
         </div>
 
         <div className={`mt-auto w-full min-w-0 shrink-0 pt-2 ${trafficFillLevel ? "px-2 pb-2" : ""}`}>

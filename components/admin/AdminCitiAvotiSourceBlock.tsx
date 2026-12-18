@@ -7,6 +7,7 @@ import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeade
 import type { AdminAiSourceCommentSlot } from "@/components/admin/AdminSourceCommentField";
 import {
   citiAvotiSectionLabel,
+  citiAvotiSectionPdfTitle,
   emptyCitiAvotiBlock,
   emptyCitiAvotiSection,
   freezeCitiSectionPdfIds,
@@ -60,6 +61,8 @@ type Props = {
   ) => void;
   /** Pasūtījuma VIN - kfzgutachten.at (Austrijas §57a apskates) panelim. */
   orderVin?: string;
+  /** 18.12: PDF noklusējumā ieslēgtās laikposma rindas pēc PDF bloka nosaukuma (sk. `vendorTimelineAutoPdfKeysByBlock`). */
+  autoPdfTimelineKeysByTitle?: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 function sectionFromVendor(
@@ -89,6 +92,7 @@ export function AdminCitiAvotiSourceBlock({
   getSourceBlocks,
   applyPatchedBlocks,
   orderVin,
+  autoPdfTimelineKeysByTitle,
 }: Props) {
   const sections = (value.sections ?? []).length > 0 ? value.sections! : [emptyCitiAvotiSection()];
   const total = sections.length;
@@ -278,6 +282,7 @@ export function AdminCitiAvotiSourceBlock({
                   sessionId={sessionId}
                   aiComment={aiComment?.(index)}
                   onChange={(vendor) => updateSection(index, sectionFromVendor(section, vendor))}
+                  autoPdfTimelineKeys={autoPdfTimelineKeysByTitle?.get(citiAvotiSectionPdfTitle(section, index, total))}
                   photosPersistenceEnabled={photosPersistenceEnabled}
                   onPhotoGroupsStructuralCommit={
                     onPhotoGroupsStructuralCommit

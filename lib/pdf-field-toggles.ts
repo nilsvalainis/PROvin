@@ -73,7 +73,7 @@ export function pdfRowSig(row: unknown): string {
   const o = row as Record<string, unknown>;
   const parts: string[] = [];
   for (const k of Object.keys(o).sort()) {
-    if (k === "includeInPdf" || k === "pdfHidden") continue;
+    if (k === "includeInPdf" || k === "pdfHidden" || k === "pdfManual") continue;
     const v = o[k];
     if (v == null || v === "") continue;
     if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {

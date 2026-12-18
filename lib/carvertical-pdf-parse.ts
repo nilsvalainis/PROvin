@@ -40,6 +40,12 @@ export type CarVerticalTimelineRow = {
   details?: string;
   /** Operatora izvēle: rādīt PDF laikposma joslā. Ielasīšanas noklusējums: false. */
   includeInPdf?: boolean;
+  /**
+   * 18.12: operators pats mainījis «PDF» ķeksi (ieslēdza vai izslēdza). Bez šī karoga rinda skaitās «nekad neaiztikta» -
+   * tad bojājumu ieraksti un nobraukuma krituma rādījumi PDF laikposmā tiek rādīti pēc noklusējuma
+   * (sk. {@link vendorTimelineRowAutoPdfCandidate}). Ar roku izslēgta rinda paliek izslēgta.
+   */
+  pdfManual?: boolean;
 };
 
 /** Tehniskās apskates rinda (LV «apskate», DK «toldsyn/syn», AT «§57a», DE «Hauptuntersuchung»). */
@@ -51,6 +57,28 @@ const TIMELINE_INSPECTION_RE = /apskat|toldsyn|periodisk syn|registreringssyn|§
  */
 export function vendorTimelineRowDefaultInPdf(description: string): boolean {
   return TIMELINE_INSPECTION_RE.test(description);
+}
+
+/** Laikposma rinda par bojājumu / negadījumu («Fiksēts bojājums», «Negadījums»), ne apskate. */
+const TIMELINE_DAMAGE_RE = /negadīj|bojāj/i;
+
+export function vendorTimelineRowIsDamageRecord(description: string): boolean {
+  return TIMELINE_DAMAGE_RE.test(description) && !TIMELINE_INSPECTION_RE.test(description);
+}
+
+/**
+ * 18.12 (Nils, BMW 530d): izslēgta, bet nekad ar roku neaiztikta rinda, ko PDF laikposms var ieslēgt pēc noklusējuma -
+ * bojājuma ieraksts vai rinda ar km (to, vai km iesaistīts nobraukuma kritumā, izlemj laika josla).
+ */
+export function vendorTimelineRowAutoPdfCandidate(r: CarVerticalTimelineRow): boolean {
+  if (r.includeInPdf !== false || r.pdfManual === true) return false;
+  if (!carVerticalTimelineRowHasData(r)) return false;
+  return vendorTimelineRowIsDamageRecord(r.description) || /\d/.test(r.odometer ?? "");
+}
+
+/** Laikposma rindas atslēga (datums | km | apraksts) - admin skats atpazīst PDF noklusējumā ieslēgtās rindas. */
+export function vendorTimelineAutoPdfRowKey(r: { date: string; description: string; odometer?: string }): string {
+  return `${r.date.trim()}|${(r.odometer ?? "").replace(/\D/g, "")}|${r.description.replace(/\s+/g, " ").trim().toLowerCase()}`;
 }
 
 export function emptyCarVerticalTimelineRow(): CarVerticalTimelineRow {
@@ -78,6 +106,7 @@ export function normalizeCarVerticalTimelineRow(raw: unknown): CarVerticalTimeli
     ...(location ? { location } : {}),
     ...(details ? { details } : {}),
     includeInPdf: x.includeInPdf === true,
+    ...(x.pdfManual === true ? { pdfManual: true } : {}),
   };
 }
 
