@@ -1,12 +1,32 @@
 import { NextResponse } from "next/server";
 
+import { getClientIpFromRequest } from "@/lib/client-ip";
 import { requestEcsddPaidSmsLink, verifyEcsddPaidApiToken } from "@/lib/ecsdd-paid";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { autoSmsTakeable } from "@/lib/ecsdd-paid-logic";
 import { readAutoSms, writeAutoSms } from "@/lib/ecsdd-paid-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+const ECSDD_PAID_SMS_MAX_PER_WINDOW = 60;
+const ECSDD_PAID_SMS_WINDOW_MS = 10 * 60 * 1000;
+
+async function ecsddPaidSmsRateLimited(req: Request): Promise<NextResponse | null> {
+  const rl = await checkRateLimit(
+    `ecsdd-paid-sms:${getClientIpFromRequest(req)}`,
+    ECSDD_PAID_SMS_MAX_PER_WINDOW,
+    ECSDD_PAID_SMS_WINDOW_MS,
+  );
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    );
+  }
+  return null;
+}
 
 /**
  * Ārējam izsaucējam (iPhone Īsceļi), `Authorization: Bearer <ECSDD_PAID_API_TOKEN>` (bez env - izslēgts, 401):
@@ -24,6 +44,9 @@ async function handle(req: Request, query: string, login: boolean) {
 }
 
 export async function GET(req: Request) {
+  const limited = await ecsddPaidSmsRateLimited(req);
+  if (limited) return limited;
+
   const sp = new URL(req.url).searchParams;
   if (!sp.get("query")) {
     if (!verifyEcsddPaidApiToken(req.headers.get("authorization"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -37,6 +60,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const limited = await ecsddPaidSmsRateLimited(req);
+  if (limited) return limited;
+
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

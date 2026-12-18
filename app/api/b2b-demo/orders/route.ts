@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { b2bDemoErrorResponse, requireB2bDemoActor } from "@/lib/b2b-demo-api";
+import { checkB2bDemoWriteRateLimit } from "@/lib/b2b-demo-write-rate-limit";
 import { parseB2bDemoOrderListQuery } from "@/lib/b2b-demo-order-list";
 import { b2bDemoOrderInputFromBody } from "@/lib/b2b-demo-orders";
 import { addB2bDemoTenantOrder, listB2bDemoTenantOrderPage } from "@/lib/b2b-demo-store";
@@ -27,6 +28,13 @@ export async function POST(req: Request) {
   if (!gate.ok) return gate.response;
   if (!canWriteB2bDemoOrders(gate.actor.session.role)) {
     return NextResponse.json({ error: "Nav tiesību veidot pasūtījumus." }, { status: 403 });
+  }
+  const writeRl = await checkB2bDemoWriteRateLimit(gate.actor.session);
+  if (!writeRl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(writeRl.retryAfterSec) } },
+    );
   }
   let body: Record<string, unknown>;
   try {

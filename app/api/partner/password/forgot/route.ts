@@ -29,6 +29,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  const emailKey = email.trim().toLowerCase().slice(0, 200);
+  if (emailKey) {
+    const emailLimited = await checkRateLimit(
+      `partner-password-forgot-email:${emailKey}`,
+      8,
+      FORGOT_WINDOW_MS,
+    );
+    if (!emailLimited.ok) {
+      return NextResponse.json(
+        { ok: true },
+        { status: 200, headers: { "Retry-After": String(emailLimited.retryAfterSec) } },
+      );
+    }
+  }
+
   const issued = await requestB2bPartnerPasswordReset(email);
   if (issued) {
     await dispatchPartnerPasswordResetEmail({

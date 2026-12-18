@@ -3,6 +3,8 @@
  *
  * Ja iestatīts Upstash Redis REST (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`)
  * vai Vercel KV (`KV_REST_API_URL` + `KV_REST_API_TOKEN`), skaitītājs ir kopīgs (fiksēts logs).
+ * Produkcijā augsta riska publiskajiem POST ieteicams konfigurēt Redis/KV, lai limits
+ * būtu kopīgs visām instancēm (checkout, CSDD, partneru pasūtījumi u.c.).
  * Bez tiem vai kļūdas gadījumā paliek atmiņas ierobežotājs (`rate-limit-memory`), tāpēc
  * Redis kļūme nekad neaptur pieprasījumus.
  */
