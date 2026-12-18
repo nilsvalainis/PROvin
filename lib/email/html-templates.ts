@@ -142,7 +142,7 @@ function attachmentCards(
 ): EmailAttachmentCard[] {
   const list = files.map((f) => ({ name: f.filename.trim(), bytes: f.bytes })).filter((f) => f.name);
   const card = (f: { name: string; bytes?: number | null }): EmailAttachmentCard => {
-    const size = formatEmailFileSize(f.bytes);
+    const size = formatEmailFileSize(f.bytes, lang);
     const isPdf = /\.pdf$/i.test(f.name);
     return { name: f.name, meta: [isPdf ? "PDF" : "", size].filter(Boolean).join(" · ") || null };
   };
@@ -180,7 +180,7 @@ export function paymentConfirmationHtml(opts: {
       eyebrow: STATUS_PAYMENT_EYEBROW[lang],
       title: c.title,
       vin: vin || null,
-      date: opts.date ?? formatEmailDate(),
+      date: opts.date ?? formatEmailDate(new Date(), lang),
     }),
     emailFactsRow([{ value: opts.amountLine, label: c.amountLabel }]),
     extra.length > 0
@@ -610,7 +610,7 @@ export function auditCompletedEmailHtml(opts: {
       title: STATUS_REPORT_READY[lang],
       car: opts.car,
       vin: vin || null,
-      date: opts.date ?? formatEmailDate(),
+      date: opts.date ?? formatEmailDate(new Date(), lang),
     }),
     emailFactsRow(opts.facts ?? []),
     emailRow(
@@ -1056,7 +1056,7 @@ function isDealerReadyPlain(ctx: OperatorEmailContext | null | undefined): boole
 function operatorStatusRow(ctx: OperatorEmailContext, lang: ClientReportLang): string {
   const kind = ctx.productKind ?? "dealer";
   const vin = vinForCard(ctx.vin);
-  const date = ctx.date ?? formatEmailDate();
+  const date = ctx.date ?? formatEmailDate(new Date(), lang);
   if (isDealerReadyPlain(ctx)) {
     const c = DEALER_READY_STATUS[lang];
     return emailStatusPlainRow({
