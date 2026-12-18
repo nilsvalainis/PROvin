@@ -10,6 +10,7 @@ import {
   attachB2bWalletPurchaseOrder,
   applyB2bWalletTopup,
   b2bWalletDiscountPct,
+  B2B_WALLET_PRICED_PRODUCT_IDS,
   b2bWalletInitialReportLangByProduct,
   b2bWalletProductReportLangMode,
   b2bWalletProductRequiresReportLang,
@@ -173,12 +174,48 @@ describe("b2b wallet prices", () => {
       reason: "below_min",
       minCents: 6999,
     });
-    expect(validateB2bWalletPriceInput({ dealer_raw: "11,98" })).toMatchObject({ ok: false, product: "dealer_raw", reason: "below_min" });
-    expect(validateB2bWalletPriceInput({ dealer_raw: "abc" })).toMatchObject({ ok: false, reason: "invalid" });
-    expect(validateB2bWalletPriceInput({ business: "69,99", dealer_raw: "11.99 €", dealer_pro: "" })).toEqual({
+    expect(validateB2bWalletPriceInput({ dealer_pro: "14,98" })).toMatchObject({ ok: false, product: "dealer_pro", reason: "below_min" });
+    expect(validateB2bWalletPriceInput({ dealer_pro: "abc" })).toMatchObject({ ok: false, reason: "invalid" });
+    expect(validateB2bWalletPriceInput({ business: "69,99", dealer_pro: "" })).toEqual({
       ok: true,
-      prices: { business: 6999, dealer_raw: 1199, dealer_pro: null },
+      prices: { business: 6999, dealer_raw: null, dealer_pro: null },
     });
+  });
+
+  it("ignores any RAW price input (inactive, no price)", () => {
+    expect(validateB2bWalletPriceInput({ dealer_raw: "11,99" })).toEqual({
+      ok: true,
+      prices: { business: null, dealer_raw: null, dealer_pro: null },
+    });
+    expect(validateB2bWalletPriceInput({ dealer_raw: "abc" })).toMatchObject({ ok: true });
+    expect(parseB2bWalletPrices({ dealer_raw: 1599 }).dealer_raw).toBeNull();
+    expect(B2B_WALLET_PRICED_PRODUCT_IDS).toEqual(["business", "dealer_pro"]);
+    expect(resolveB2bWalletPrice("dealer_raw", { business: null, dealer_raw: 1599, dealer_pro: null }).priceCents).toBe(1999);
+  });
+
+  it("allows an individual price above the catalog price without a discount", () => {
+    const stored = parseB2bWalletPrices({ business: 7999 });
+    expect(stored.business).toBe(7999);
+    expect(resolveB2bWalletPrice("business", stored)).toEqual({
+      product: "business",
+      priceCents: 7999,
+      defaultCents: 6999,
+      discountPct: 0,
+    });
+    expect(validateB2bWalletPriceInput({ business: "79,99" })).toEqual({
+      ok: true,
+      prices: { business: 7999, dealer_raw: null, dealer_pro: null },
+    });
+    // maks: lētākā cena un pietiekamība izmanto to pašu cenu
+    expect(cheapestB2bWalletPriceCents(stored, ["dealer_pro", "dealer_raw"])).toBe(7999);
+    expect(canAffordCheapestB2bWalletProduct(7998, stored, ["dealer_pro", "dealer_raw"])).toBe(false);
+    expect(canAffordCheapestB2bWalletProduct(7999, stored, ["dealer_pro", "dealer_raw"])).toBe(true);
+  });
+
+  it("supports individual Dealer PRO price 17,99 (min 14,99)", () => {
+    const stored = parseB2bWalletPrices({ dealer_pro: 1799 });
+    expect(resolveB2bWalletPrice("dealer_pro", stored)).toMatchObject({ priceCents: 1799, defaultCents: 2499, discountPct: 28 });
+    expect(validateB2bWalletPriceInput({ dealer_pro: "17,99" })).toMatchObject({ ok: true });
   });
 
   it("locks the default and minimum catalog prices", () => {
@@ -205,10 +242,9 @@ describe("b2b wallet prices", () => {
 
   it("keeps stored partner prices and badges them against the new defaults", () => {
     const stored = parseB2bWalletPrices({ business: 7199, dealer_raw: 1599, dealer_pro: 1999 });
-    expect(stored).toEqual({ business: 7199, dealer_raw: 1599, dealer_pro: 1999 });
-    expect(resolveB2bWalletPrice("dealer_raw", stored)).toMatchObject({ priceCents: 1599, defaultCents: 1999, discountPct: 20 });
+    expect(stored).toEqual({ business: 7199, dealer_raw: null, dealer_pro: 1999 });
+    expect(resolveB2bWalletPrice("dealer_raw", stored)).toMatchObject({ priceCents: 1999, defaultCents: 1999, discountPct: 0 });
     expect(resolveB2bWalletPrice("dealer_pro", stored)).toMatchObject({ priceCents: 1999, defaultCents: 2499, discountPct: 20 });
-    expect(resolveB2bWalletPrice("dealer_raw", { business: null, dealer_raw: 1199, dealer_pro: null }).discountPct).toBe(40);
     expect(resolveB2bWalletPrice("dealer_pro", { business: null, dealer_raw: null, dealer_pro: 1499 }).discountPct).toBe(40);
   });
 
@@ -230,6 +266,8 @@ describe("b2b wallet prices", () => {
     expect(canAffordCheapestB2bWalletProduct(0, null)).toBe(false);
     expect(canAffordCheapestB2bWalletProduct(12000, null)).toBe(true);
     expect(canAffordCheapestB2bWalletProduct(1199, { business: null, dealer_raw: 1199, dealer_pro: null })).toBe(false);
+    // RAW cena nekad nenosaka pietiekamību
+    expect(cheapestB2bWalletPriceCents({ business: null, dealer_raw: 1199, dealer_pro: null })).toBe(2499);
   });
 
   it("formats euro amounts with a comma and ASCII minus", () => {
@@ -299,11 +337,11 @@ describe("b2b wallet prices", () => {
   });
 });
 
-describe("Business 69,99 € visur (Nils 18.11)", () => {
-  it("saglabāta individuālā cena virs kataloga netiek iekasēta", () => {
+describe("Individuāla cena virs kataloga (Nils 18.12)", () => {
+  it("saglabāta individuālā cena virs kataloga tiek iekasēta, bez atlaides", () => {
     const stored = parseB2bWalletPrices({ business: 7199, dealer_raw: null, dealer_pro: 2999 });
-    expect(resolveB2bWalletPrice("business", stored)).toMatchObject({ priceCents: 6999, discountPct: 0 });
-    expect(resolveB2bWalletPrice("dealer_pro", stored)).toMatchObject({ priceCents: 2499, discountPct: 0 });
+    expect(resolveB2bWalletPrice("business", stored)).toMatchObject({ priceCents: 7199, discountPct: 0 });
+    expect(resolveB2bWalletPrice("dealer_pro", stored)).toMatchObject({ priceCents: 2999, discountPct: 0 });
   });
 
   it("Business nevar iestatīt zem 69,99 €", () => {

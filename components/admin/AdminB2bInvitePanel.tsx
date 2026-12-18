@@ -11,7 +11,7 @@ import {
   b2bInvitePriceSummary,
   type B2bInvitePricing,
 } from "@/lib/b2b-partner-invite";
-import { B2B_WALLET_PRODUCT_IDS, B2B_WALLET_PRODUCTS, formatB2bWalletEuro } from "@/lib/b2b-wallet";
+import { B2B_WALLET_PRICED_PRODUCT_IDS, B2B_WALLET_PRODUCTS, formatB2bWalletEuro } from "@/lib/b2b-wallet";
 
 type InviteRow = {
   token: string;
@@ -92,8 +92,8 @@ export function AdminB2bInvitePanel() {
 
       <div className="mt-5 border-t border-slate-200/80 pt-5">
         <h3 className="text-sm font-semibold text-slate-800">Individuālās cenas</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {B2B_WALLET_PRODUCT_IDS.map((product) => {
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {B2B_WALLET_PRICED_PRODUCT_IDS.map((product) => {
             const spec = B2B_WALLET_PRODUCTS[product];
             return (
               <label key={product} className="block min-w-0" data-amx-price-row>
@@ -120,8 +120,8 @@ export function AdminB2bInvitePanel() {
           })}
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-500" data-amx-hint>
-          Ja lauks ir tukšs, piemēro noklusējuma cenu, ko jaunam partnerim piešķir automātiski. Cenas paliek ielūgumā,
-          ne saitē. Partneris tās reģistrācijā neredz un nevar mainīt.
+          Ja lauks ir tukšs, piemēro noklusējuma cenu, ko jaunam partnerim piešķir automātiski. Individuālā cena drīkst būt arī augstāka. Cenas paliek ielūgumā,
+          ne saitē. Partneris tās reģistrācijā neredz un nevar mainīt. Dīlera dati (RAW) - Drīzumā, bez cenas.
         </p>
       </div>
 

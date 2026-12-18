@@ -88,6 +88,14 @@ export function isB2bWalletProductInactive(product: B2bWalletProductId): boolean
   return product === "dealer_raw";
 }
 
+/**
+ * RAW dīlera dati ir neaktīvi un bez cenas (Nils 18.12): cenu nerāda, neievada un jaunām izmaiņām neglabā.
+ * Admina cenu formās un ielūgumā tiek rādīti tikai šie produkti.
+ */
+export const B2B_WALLET_PRICED_PRODUCT_IDS: readonly B2bWalletProductId[] = B2B_WALLET_PRODUCT_IDS.filter(
+  (id) => !isB2bWalletProductInactive(id),
+);
+
 /** Individuālās cenas (centi). `null` = noklusējuma cena. */
 export type B2bWalletPriceOverrides = Record<B2bWalletProductId, number | null>;
 
@@ -96,6 +104,7 @@ export function emptyB2bWalletPrices(): B2bWalletPriceOverrides {
 }
 
 function parseOverrideCents(raw: unknown, product: B2bWalletProductId): number | null {
+  if (isB2bWalletProductInactive(product)) return null;
   if (typeof raw !== "number" || !Number.isFinite(raw)) return null;
   const n = Math.round(raw);
   if (n < B2B_WALLET_PRODUCTS[product].minCents || n > 1_000_000) return null;
@@ -131,9 +140,12 @@ export function resolveB2bWalletPrice(
 ): B2bWalletResolvedPrice {
   const spec = B2B_WALLET_PRODUCTS[product];
   const override = overrides?.[product] ?? null;
-  // Individuālā cena ir atlaide: nekad augstāka par kataloga cenu (Business 69,99 € visiem, Nils 18.11).
+  // Individuālā cena drīkst būt arī augstāka par kataloga cenu (Nils 18.12). Atlaide tiek rādīta tikai, ja zemāka.
+  // RAW cenu ignorējam (neaktīvs, bez cenas).
   const priceCents =
-    override != null && override >= spec.minCents ? Math.min(override, spec.defaultCents) : spec.defaultCents;
+    override != null && override >= spec.minCents && !isB2bWalletProductInactive(product)
+      ? override
+      : spec.defaultCents;
   return {
     product,
     priceCents,
@@ -216,6 +228,8 @@ export function validateB2bWalletPriceInput(
   const prices = emptyB2bWalletPrices();
   for (const product of B2B_WALLET_PRODUCT_IDS) {
     const spec = B2B_WALLET_PRODUCTS[product];
+    // RAW: bez cenas, ievadi ignorējam.
+    if (isB2bWalletProductInactive(product)) continue;
     const value = raw[product];
     let cents: number | null | "invalid";
     if (value == null) cents = null;
