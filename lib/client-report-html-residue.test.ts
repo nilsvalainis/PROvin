@@ -55,3 +55,10 @@ describe("collect and apply html text translations", () => {
     expect(out).not.toContain("\u2014");
   });
 });
+
+describe("«Klienta dokumenti» bez garumzīmēm (18.12 Urus EN)", () => {
+  it("is detected as Latvian for the AI residue pass", () => {
+    expect(htmlTextNeedsTranslation("Klienta dokumenti")).toBe(true);
+    expect(htmlTextNeedsTranslation("Customer documents")).toBe(false);
+  });
+});

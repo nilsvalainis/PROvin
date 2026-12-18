@@ -126,3 +126,13 @@ describe("PASŪTĪJUMA DATI bloks (AUDITS EN/RU, Nils 19.11)", () => {
     expect(CLIENT_REPORT_DE.Klients).toBe("Kunde");
   });
 });
+
+describe("«Klienta dokumenti» sadaļas nosaukums (18.12 Urus EN)", () => {
+  it("translates the other-sources label deterministically", () => {
+    const html = '<div class="pdf-src-card-title">Klienta dokumenti</div><h3>Klienta dokumenti</h3>';
+    const en = applyClientReportStaticTranslations(html, "en");
+    expect(en).not.toContain("Klienta dokumenti");
+    expect(en.match(/Customer documents/g)).toHaveLength(2);
+    expect(applyClientReportStaticTranslations(html, "de")).toContain("Kundendokumente");
+  });
+});
