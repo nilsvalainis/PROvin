@@ -391,6 +391,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   Klients: { en: "Client", ru: "Клиент" },
   "Vārds, uzvārds": { en: "Name", ru: "Имя, фамилия" },
   "Klienta komentārs": { en: "Client comment", ru: "Комментарий клиента" },
+  // 18.12 (Urus EN): «Citi avoti» sadaļas nosaukums bez garumzīmēm - AI atlieku gājiens to neatpazina kā LV.
+  "Klienta dokumenti": { en: "Customer documents", ru: "Документы клиента" },
   Reģistrēts: { en: "Registered", ru: "Зарегистрирован" },
   "Virsbūves stāvoklis un krāsas biezums": { en: "Body condition and paint thickness", ru: "Состояние кузова и толщина ЛКП" },
   "Digitālie dati var neuzrādīt krāsotus elementus, ja darbi veikti neatkarīgā servisā vai mēģinot noslēpt sīkus defektus. Virsbūve jāpārbauda klātienē ar krāsas biezuma mērītāju. Ārējiem paneļiem rūpnīcas rādījums parasti ir ap 100 līdz 150 µm. Visiem paneļiem jābūt ar līdzīgiem mērījumiem. Starpība no 50 līdz 150 µm starp blakus esošajiem elementiem var norādīt uz kosmētisku pārkrāsošanu. Iekšējās ailes un konstrukcijas elementi parasti uzrāda aptuveni uz pusi mazāku mikronu skaitu, kas ir normāli un liecina par rūpnīcas krāsojumu, nevis remonta pēdām.":
@@ -892,6 +894,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Klients: "Kunde",
   "Vārds, uzvārds": "Name",
   "Klienta komentārs": "Kundenkommentar",
+  "Klienta dokumenti": "Kundendokumente",
   Reģistrēts: "Zugelassen",
   "Virsbūves stāvoklis un krāsas biezums": "Karosseriezustand und Lackschichtdicke",
   "Digitālie dati var neuzrādīt krāsotus elementus, ja darbi veikti neatkarīgā servisā vai mēģinot noslēpt sīkus defektus. Virsbūve jāpārbauda klātienē ar krāsas biezuma mērītāju. Ārējiem paneļiem rūpnīcas rādījums parasti ir ap 100 līdz 150 µm. Visiem paneļiem jābūt ar līdzīgiem mērījumiem. Starpība no 50 līdz 150 µm starp blakus esošajiem elementiem var norādīt uz kosmētisku pārkrāsošanu. Iekšējās ailes un konstrukcijas elementi parasti uzrāda aptuveni uz pusi mazāku mikronu skaitu, kas ir normāli un liecina par rūpnīcas krāsojumu, nevis remonta pēdām.":

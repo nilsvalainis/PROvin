@@ -15,6 +15,17 @@ const PAINT_HEADING_RE = /virsbūves\s+stāvoklis\s+un\s+krāsas\s+biezums/i;
 const PAINT_LECTURE_RE =
   /krāsas\s+biezuma\s+mērītāj|100\s+līdz\s+150\s*(?:µm|μm|mikron)|50\s+līdz\s+150\s*(?:µm|μm|mikron)|iekšējās\s+ailes/i;
 
+/**
+ * Jau iztulkots krāsas bloks (EN/RU/DE). EN/RU/DE PDF ceļā lauks tiek iztulkots ar AI PIRMS renderēšanas;
+ * ja LV laukā bloks jau bija, tulkojumā LV virsraksta vairs nav un bez šīs pārbaudes tika pielikts
+ * otrs (LV -> vārdnīcas) bloks - 18.12 Urus EN PDF krāsas mērītāja bloks divreiz.
+ */
+const PAINT_TRANSLATED_RE =
+  /body\s+condition\s+and\s+paint\s+thickness|paint\s+thickness\s+gauge|толщин\S*\s+ЛКП|толщиномер|Lackschichtdicke/i;
+
+/** HTML beidzas ar teksta rindu (<br> formāts), nevis bloka elementu - statiskajam blokam vajag atdalītāju. */
+const ENDS_WITH_BLOCK_RE = /<\/(?:p|div|ul|ol|h[1-6]|table|blockquote)>\s*$/i;
+
 function isHtml(text: string): boolean {
   return /<[a-z][\s\S]*>/i.test(text);
 }
@@ -22,6 +33,7 @@ function isHtml(text: string): boolean {
 /** Noņem iepriekšējo krāsas lekciju (dažādi mikronu diapazoni) un ieliek vienu kanonu. */
 export function applyPaintGaugeStaticBlock(text: string): string {
   const raw = text ?? "";
+  if (!PAINT_HEADING_RE.test(raw) && PAINT_TRANSLATED_RE.test(raw)) return raw.trim();
   if (isHtml(raw)) {
     let html = raw;
     html = html.replace(
@@ -36,7 +48,10 @@ export function applyPaintGaugeStaticBlock(text: string): string {
     if (PAINT_HEADING_RE.test(trimmed) && PAINT_LECTURE_RE.test(trimmed) && /100 līdz 150/.test(trimmed) && /50 līdz 150/.test(trimmed)) {
       return trimmed;
     }
-    return trimmed ? `${trimmed}${PAINT_GAUGE_STATIC_HTML}` : PAINT_GAUGE_STATIC_HTML;
+    if (!trimmed) return PAINT_GAUGE_STATIC_HTML;
+    // «...izpildīts.Virsbūves stāvoklis» (17.12 Urus): <br> formāta tekstam bloks pielipa bez atstarpes.
+    const sep = ENDS_WITH_BLOCK_RE.test(trimmed) ? "" : "<br><br>";
+    return `${trimmed}${sep}${PAINT_GAUGE_STATIC_HTML}`;
   }
 
   const lines = raw.split(/\n/);
