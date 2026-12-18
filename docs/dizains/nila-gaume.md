@@ -26,3 +26,6 @@ Formāts: `YYYY-MM-DD | jā/nē | kur | ko tieši | kāpēc (Nila vārdiem, ja i
 2026-11-20 | nē→labot | PD aprīkojuma tabula | gari angļu teksti etiķešu kolonnā, krāsas tabula dublējas ar bildi | īsas LV etiķetes, tikai bilde
 2026-11-20 | nē | IRISS pasūtījuma formas makets (A/B/C) | krāsu gamma (zaļš/dzeltens/pelēks statusi, oranžs akcents) | «krāsu gamma galīgi nepatīk» - taisām 3 paletes
 2026-11-20 | nē | IRISS pasūtījums | «AI stila pogas ar krāsainajiem burtiem» | pogas plakanas: galvenā tumša ar baltu tekstu, sekundārā gaiša ar tumšu tekstu; nekāda krāsaina teksta pogām
+2026-12-18 | nē | Laikposma brīdinājumu ieraksti (15 varianti: pildīti sarkani trīsstūri, oktogoni, kapsulas, krāsaini fona laukumi, birkas) | «lētuma piegarša, prasti, primitīvi, bērnešķīgi» | premium = atturība: tipogrāfija, plānas līnijas, viens dziļš tonis tikai marķierī
+2026-12-18 | jā (pamats) | Laikposms 01 «Redakcionāla piezīme» | plāns rāmis + small-caps etiķete + atvērts marķieris | trūkst brīdinājuma rakstura, īpaši melnbaltā - pastiprināt; vienā valodā arī citas brīdinājuma sadaļas
+2026-12-18 | LIKUMS | Biezas/bold kreisās malas (border-left akcenti, sānu joslas, šrafēta josla gar malu) | Nilam nepatīk (arī 19.11) | NEKAD nelietot; brīdinājumu rāda ar rāmi visapkārt, etiķeti, simbolu, marķieri

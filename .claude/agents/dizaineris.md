@@ -28,6 +28,8 @@ Tu esi PROVIN dizainers.
 
 ## Noteikumi
 
+- LIKUMS (Nils 18.12): NEKAD biezas/bold kreisās malas (border-left akcenti, sānu joslas, šrafēta josla gar malu). Brīdinājumu rāda ar plānu rāmi visapkārt, etiķeti, smalku simbolu vai marķieri. Premium = atturība, bez pildītiem krāsainiem laukumiem un «ceļa zīmēm» (sk. docs/dizains/nila-gaume.md).
+
 - Ievēro `CLAUDE.md`.
 - PRO tēma pārraksta `span` krāsu un `button` stilus; vajadzības gadījumā lieto inline stilu.
 - Ekrānuzņēmumus saglabā `.playwright-mcp/` (ir `.gitignore`).
