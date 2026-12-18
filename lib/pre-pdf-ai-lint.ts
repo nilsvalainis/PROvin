@@ -4,7 +4,24 @@
  * pārbaude ir deterministiska un notiek uz gala teksta, ko redzēs klients.
  * Katram laukam ne vairāk kā viens karodziņš par struktūru (bez trokšņa).
  */
-import { ADMIN_SUMMARY_SECTION_RISK_HEADING, ADMIN_SUMMARY_SECTION_SUMMARY_HEADING } from "@/lib/admin-workspace-field-labels";
+import {
+  ADMIN_SOURCES_COMPARISON_LABEL,
+  ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
+  ADMIN_SUMMARY_SECTION_RISK_HEADING,
+  ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
+} from "@/lib/admin-workspace-field-labels";
+import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
+import { findRiskSectionViolations } from "@/lib/dealer-wording-guard";
+import {
+  findEurAmountSentences,
+  findExpertWordSentences,
+  findKmRangeSentences,
+  findOilSkippedClaims,
+  findSourceCountClaims,
+  lawSentencesOf,
+} from "@/lib/law-text-guards";
+import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
@@ -37,6 +54,78 @@ function firstMatchQuote(text: string, re: RegExp): string {
   const start = Math.max(0, m.index - 25);
   const end = Math.min(text.length, m.index + m[0].length + 25);
   return `${start > 0 ? "…" : ""}${text.slice(start, end).replace(/\s+/g, " ").trim()}${end < text.length ? "…" : ""}`;
+}
+
+/** Lauki, kur eļļas intervāla teksts ir likumīgs (dīlera eļļas / servisa / komentāru lauki). */
+const OIL_FIELD_LABELS = new Set(["Eļļas maiņas intervāli", "Servisa vēsture", SOURCE_BLOCK_LABELS.auto_records]);
+/** Sintēzes lauki: bez remonta EUR summām un (riski, apskate) bez km diapazoniem kaitēm. */
+const SYNTHESIS_LABELS = new Set([
+  ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
+  ADMIN_SUMMARY_SECTION_RISK_HEADING,
+  ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
+]);
+const KM_RANGE_LABELS = new Set([ADMIN_SUMMARY_SECTION_RISK_HEADING, ADMIN_SUMMARY_SECTION_INSPECTION_HEADING]);
+/** Koda secinājuma teikums («būtiski šķēršļi … netika konstatēti») nav verdikts (Nils 07.12). */
+const CLOSING_SENTENCE_RE = /šķēršļi\s+(?:automašīnas\s+)?iegādei/iu;
+
+/**
+ * 18.12 (Nils: «visiem likumiem ir jāstrādā labi»): Nila satura likumi pirms PDF - arī ar roku labotos laukos.
+ * Tekstu NEmaina (manuālo lauku aizsardzība) - tikai brīdinājums ar citātu; operators izlemj.
+ */
+export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | undefined): FactCheckFlag[] {
+  const flags: FactCheckFlag[] = [];
+  for (const f of fields ?? []) {
+    const text = (f.text ?? "").trim();
+    if (!text || f.label === ADMIN_SOURCES_COMPARISON_LABEL) continue;
+    const first = (xs: readonly string[]) => (xs[0] ?? "").slice(0, 160);
+    const push = (id: string, message: string, quote: string) => {
+      if (quote) flags.push(lintFlag(id, `Laukā „${f.label}”: ${message}`, f.label, quote));
+    };
+
+    push("law_eksperts", "vārds «eksperts» - klienta tekstā nelieto.", first(findExpertWordSentences(text)));
+    const verdictSentence = lawSentencesOf(text).find((s) => !CLOSING_SENTENCE_RE.test(s) && findPurchaseVerdictHits(s).length > 0);
+    if (verdictSentence) {
+      push("law_purchase_verdict", "pirkuma verdikts - PROVIN dod ieteikumus, lēmumu pieņem klients (Nils 25.11).", verdictSentence.slice(0, 160));
+    }
+    push("law_source_count", "avotu skaits - klienta tekstā neraksta (Nils 25.11).", first(findSourceCountClaims(text)));
+    if (!OIL_FIELD_LABELS.has(f.label)) {
+      push(
+        "law_oil_skipped",
+        "«eļļas maiņa nav veikta / izlaista» - pārsniegts intervāls nenozīmē, ka maiņa nav veikta (Nils 26.11).",
+        first(findOilSkippedClaims(text)),
+      );
+    }
+    if (oilTextClaimsExceeded(text) && !oilNotSkippedNotePresent(text)) {
+      push(
+        "law_oil_note_missing",
+        "pārsniegts eļļas intervāls bez piebildes «Tas nenozīmē, ka eļļas maiņa nav veikta …» (Nils 26.11).",
+        "pārsniegts intervāls",
+      );
+    }
+    if (SYNTHESIS_LABELS.has(f.label)) {
+      push("law_repair_eur", "EUR summa - remonta / detaļu summas atskaitē neraksta (4.2).", first(findEurAmountSentences(text)));
+    }
+    if (KM_RANGE_LABELS.has(f.label)) {
+      push(
+        "law_km_range",
+        "km diapazons kaites skaidrojumā - «šajā nobraukuma posmā var parādīties …» (Nils 17.12).",
+        first(findKmRangeSentences(text)),
+      );
+    }
+    // 16.12: «nav atrodams / nav fiksēts» par servisa vēsturi risku sadaļā. Klātienes darbības vārdus («iesakām pārbaudīt»)
+    // pirms PDF NEkarogo - tos izgriež ģenerēšanas sargs, ar roku ierakstīts ieteikums risku laukā ir pieļauts (17.12 tests).
+    if (f.label === ADMIN_SUMMARY_SECTION_RISK_HEADING) {
+      const hit = findRiskSectionViolations(text).find((h) => h.id === "record_absence");
+      if (hit) {
+        push(
+          "law_risk_only",
+          "«nav atrodams / nav fiksēts» par servisa vēsturi risku sadaļā - dīlera datus min tikai, ja ieraksts ir (Nils 16.12).",
+          hit.sentence.slice(0, 160),
+        );
+      }
+    }
+  }
+  return flags;
 }
 
 export function checkAiCommentLint(
@@ -105,5 +194,6 @@ export function checkAiCommentLint(
       }
     }
   }
+  flags.push(...checkLawLint(fields));
   return flags;
 }
