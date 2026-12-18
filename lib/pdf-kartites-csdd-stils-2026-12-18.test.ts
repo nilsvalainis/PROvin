@@ -5,10 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { emptyAutoRecordsBlock, emptyCsddFields } from "@/lib/admin-source-blocks";
+import { emptyAutoRecordsBlock, emptyCsddFields, emptyTirgusFields } from "@/lib/admin-source-blocks";
 import {
   buildClientReportDocumentHtml,
   getClientReportPrintCss,
+  pdfLifeDropCompareText,
   pdfLifeFlagOf,
   type ClientReportPayload,
 } from "@/lib/client-report-html";
@@ -246,6 +247,12 @@ describe("laika josla 01b-A", () => {
     expect(pdfLifeFlagOf(ev({ kind: "service", title: "Servisa apmeklējums" }))).toBeNull();
   });
 
+  it("krituma kartītē kreisajā pusē tikai salīdzinājums - starpība netiek atkārtota", () => {
+    expect(pdfLifeDropCompareText("246 000 km · Vācija · 20.04.2023 → 198 000 km · -48 000 km")).toBe("pret 246 000 km · 20.04.2023, Vācija");
+    expect(pdfLifeDropCompareText("230 000 km · 01.05.2023 → 215 078 km · -14 922 km", "vs")).toBe("vs 230 000 km · 01.05.2023");
+    expect(pdfLifeDropCompareText("Atkārtota A → B → A vienā datumā.")).toBe("Atkārtota A → B → A vienā datumā.");
+  });
+
   it("CSS: rombs ar kontūru un kodolu, rāmis visapkārt, datums un marķieris centrēti", () => {
     const css = getClientReportPrintCss();
     expect(css).toMatch(/\.pdf-life-dot\.pdf-life-dot--dia\{[^}]*transform:rotate\(45deg\)/);
@@ -312,6 +319,7 @@ describe("pilns dokuments", () => {
             { date: "22.08.2024", odometer: "238410", country: "Latvija" },
           ],
         },
+        tirgusForm: { ...emptyTirgusFields(), priceHistory: [{ date: "10.07.2023", price: 18900, mileage: 231000, year: null, delta: 0 }] },
         manualVendorBlocks: [
           {
             title: "carVertical",
@@ -330,5 +338,8 @@ describe("pilns dokuments", () => {
     expect(html).toMatch(/pdf-top6-card--incidents pdf-bigcard pdf-bigcard--alert"/);
     expect(html).toContain("pdf-mh-kpi pdf-bigcard");
     expect(html).toContain('pdf-life-tag pdf-life-tag--alert">Bojājums');
+    // Sludinājums ar cenu - birka «Pārdošanā», kreisajā pusē avota nosaukums (ne tikai punkts).
+    const sale = html.split('<li class="pdf-life-item').find((x) => x.includes("pdf-life-tag--sale")) ?? "";
+    expect(sale).toContain("pdf-src-tag__name");
   });
 });

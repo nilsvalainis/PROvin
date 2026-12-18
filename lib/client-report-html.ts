@@ -950,7 +950,8 @@ function buildPdfLifeImportHtml(e: LifecycleEvent): string {
 }
 
 /** 18.12 (Nils, makets 01b-A): laika joslas brīdinājuma kartīšu birkas un vērtību etiķetes (EN/RU/DE). */
-const PDF_LIFE_FLAG_TXT: Record<"damage" | "sale" | "estimate" | "diff" | "price", Record<ClientReportLang, string>> = {
+const PDF_LIFE_FLAG_TXT: Record<"damage" | "sale" | "estimate" | "diff" | "price" | "vs", Record<ClientReportLang, string>> = {
+  vs: { lv: "pret", en: "vs", ru: "против", de: "gegenüber" },
   damage: { lv: "Bojājums", en: "Damage", ru: "Повреждение", de: "Schaden" },
   sale: { lv: "Pārdošanā", en: "For sale", ru: "В продаже", de: "Zum Verkauf" },
   estimate: { lv: "Novērtējums", en: "Estimate", ru: "Оценка ущерба", de: "Schätzung" },
@@ -1021,12 +1022,45 @@ export function pdfLifeFlagOf(e: LifecycleEvent, lang: ClientReportLang = "lv"):
   return null;
 }
 
+/**
+ * 01b-A: odometra krituma kartītē kreisajā pusē tikai salīdzinājums «pret 246 000 km · 20.04.2023, Vācija» -
+ * starpība un rādījums pēc krituma jau ir labajā pusē (STARPĪBA). Nezināms formāts - teksts kā ir.
+ */
+export function pdfLifeDropCompareText(detail: string, vs = "pret"): string {
+  const d = detail.trim();
+  const arrow = d.indexOf(" → ");
+  if (arrow <= 0 || !/·\s*-[\d\s\u00a0]+\s*km\s*$/.test(d)) return d;
+  const [km, ...rest] = d.slice(0, arrow).split(" · ").map((x) => x.trim()).filter(Boolean);
+  if (!km || !/\d/.test(km)) return d;
+  const date = rest.find((x) => /\d/.test(x)) ?? "";
+  const country = rest.find((x) => !/\d/.test(x)) ?? "";
+  const tail = [date, country].filter(Boolean).join(", ");
+  return `${vs} ${km}${tail ? ` · ${tail}` : ""}`;
+}
+
+/** 01b-A: sludinājuma kartītē valsts + avota nosaukums (ne tikai punkts). */
+function pdfLifeFlagSaleMetaHtml(e: LifecycleEvent): string {
+  const base = buildPdfLifeMetaHtml({ ...e, sources: [] });
+  const names = uniqueSourceLabels(e.sources)
+    .map((l) => pdfSourceTagHtml(l, "", MILEAGE_PDF_SOURCE_LEGEND[mileageSourceLabelToPdfKey(l)].full))
+    .join("");
+  if (!names) return base;
+  const srcHtml = `<span class="pdf-life-srcs">${names}</span>`;
+  return base ? base.replace(/<\/p>$/, `${srcHtml}</p>`) : `<p class="pdf-life-meta">${srcHtml}</p>`;
+}
+
 function buildPdfLifeFlagItemHtml(e: LifecycleEvent, f: PdfLifeFlag, lang: ClientReportLang): string {
   const L = (k: keyof typeof PDF_LIFE_FLAG_TXT) => PDF_LIFE_FLAG_TXT[k][lang] ?? PDF_LIFE_FLAG_TXT[k].lv;
   const title = f.keepTitle ? `<p class="pdf-life-card__kind"><span>${escapeHtml(e.title)}</span></p>` : "";
   // Sludinājuma cena jau ir vērtībā - faktu rindā to neatkārto (tikai valsts / avoti).
   // Skaitļi («-48 000 km») nelūst pa vidu - tikai nedalāmas atstarpes, teksts tas pats.
-  const fact = (e.kind === "listed" ? `<div class="pdf-life-card__fact">${buildPdfLifeMetaHtml(e)}</div>` : buildPdfLifeFactHtml(e))
+  const fact = (
+    e.kind === "listed"
+      ? `<div class="pdf-life-card__fact">${pdfLifeFlagSaleMetaHtml(e)}</div>`
+      : e.kind === "anomaly"
+        ? buildPdfLifeFactHtml({ ...e, detail: pdfLifeDropCompareText(e.detail, L("vs")) })
+        : buildPdfLifeFactHtml(e)
+  )
     .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
     .replace(/(\d) km\b/g, "$1\u00a0km");
   const val = f.valueHtml
