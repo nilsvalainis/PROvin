@@ -295,5 +295,8 @@
  *   intervāli km/mēn., ražotāja intervāls ar avotu, pārsniegumi. Eļļas lauka autors vairs neredz savu veco
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
+ * - 2026-12-18.0 - Nobraukuma tempa anomālijas (BMW 530d): kods aprēķina periodus ar neparasti mazu / lielu tempu
+ *   (lib/mileage-rate-anomalies.ts), situācijas karte un faktu lapa tos rāda kā «OBLIGĀTI pieminēt» (kanonā nav -
+ *   prompta griesti); nekad «mierīgs / normāls lietošanas posms». Kanonisko teikumu ieliek kods, faktu pārbaude pirms PDF brīdina.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.7";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-18.0";

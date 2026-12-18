@@ -59,16 +59,25 @@ import {
 } from "@/lib/odometer-correction-estimate";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { REPORT_CLOSING_TEXT, applyReportOpeningSentence } from "@/lib/report-closing-sentence";
-import { buildMileageRateSegments, formatMileageRateBlock } from "@/lib/mileage-rate-segments";
+import { buildMileageRateSegments, formatMileageRateBlock, formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
 import { checkSummaryShape } from "@/lib/summary-shape";
 import { summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
 import { checkTimingDriveText, lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timing-drive";
 import { CSDD_REMOVED_NOT_EXPORT_FACT_LV } from "@/lib/csdd-registry-signals";
 import { dealerKbOldestYear, type DealerKbMake } from "@/lib/dealer-coverage-kb";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
-import { SITUATION_MAP_HEADER, buildSituationMap } from "@/lib/ai-situation-map";
+import { SITUATION_MAP_HEADER, SITUATION_MAP_MAX_CHARS, buildSituationMap } from "@/lib/ai-situation-map";
 import { buildAiCommentGenerationContext, buildAiOrderContextText, type AiOrderContextInput } from "@/lib/admin-ai-order-context";
-import { CANONICAL_FACTS_HEADER } from "@/lib/canonical-facts-sheet";
+import { CANONICAL_FACTS_HEADER, buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import {
+  detectMileageRateAnomalies,
+  enforceMileageRateAnomalyText,
+  mileageRateAnomalySentenceLv,
+} from "@/lib/mileage-rate-anomalies";
+import { checkCommentContradictions } from "@/lib/comment-contradiction-check";
+import { suggestFactCheckFix } from "@/lib/fact-check-suggested-fix";
+import { postprocessSummaryText } from "@/lib/summary-postprocess";
+import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 
 /** Visi klienta lauku prompti, kas iekļauj kopīgo kanonu (field-agent + expert core). */
 const SHARED_CANON_PROMPTS: Record<string, string> = {
@@ -102,7 +111,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.7");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-18.0");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -472,3 +481,193 @@ describe("critic sargi likumiem bez AI sarga (17.12, 3. daļa)", () => {
  * avotu nosaukumi «Ieteicams piedāvāt» tekstos - deterministiski, sk. lib/quick-eval-auto-core.test.ts (QUICK_EVAL_SOURCE_NAME_RE);
  * bez krāsainiem burtiem - dizaina likums, AI tekstu neskar (eļļas promptā «do not write colour words»).
  */
+
+// -------------------------------------------------------------------------------------------
+// 18.12 (Nils, BMW 530d): tempa anomālijas - deterministiska noteikšana, ne prompti
+// -------------------------------------------------------------------------------------------
+
+/** Izdomāts BMW 530d (tie paši skaitļi kā prod gadījumā, bez VIN / personas datiem). */
+const BMW_530D_READINGS = [
+  { date: "15.06.2018", km: 70000 },
+  { date: "15.06.2019", km: 97000 },
+  { date: "15.06.2020", km: 124000 },
+  { date: "15.06.2021", km: 129000 },
+  { date: "15.06.2022", km: 133900 },
+  { date: "15.06.2023", km: 155000 },
+  { date: "15.06.2024", km: 176000 },
+];
+
+function bmw530dBlocks() {
+  const b = createDefaultSourceBlocks();
+  b.csdd = {
+    ...b.csdd,
+    makeModel: "BMW 530D",
+    firstRegistration: "10.03.2016",
+    mileageHistory: BMW_530D_READINGS.map((r) => ({ date: r.date, odometer: String(r.km), country: "Latvija" })),
+  } as typeof b.csdd;
+  return b;
+}
+
+const BMW_CALM_COMMENT =
+  "Nobraukuma vēsture ir loģiska un augoša. No 2020. līdz 2022. gadam bija mierīgs lietošanas posms. Pēdējais rādījums 15.06.2024 ir 176 000 km.";
+
+describe("tempa anomālijas (18.12, BMW 530d) - kods aprēķina, AI tikai noformē", () => {
+  it("BMW: 06.2020-06.2022 tikai 9 900 km (ap 5 000 km gadā) pret 27 000 pirms un 21 000 pēc", () => {
+    const [a, ...rest] = detectMileageRateAnomalies(BMW_530D_READINGS, { firstRegDate: "10.03.2016" });
+    expect(rest).toHaveLength(0);
+    expect(a).toMatchObject({
+      kind: "low",
+      fromLabel: "06.2020",
+      toLabel: "06.2022",
+      km: 9900,
+      ratePerYear: 5000,
+      beforeRatePerYear: 27000,
+      afterRatePerYear: 21000,
+    });
+    const s = mileageRateAnomalySentenceLv(a!);
+    expect(s).toContain("No 06.2020 līdz 06.2022 nobraukums pieaudzis tikai par 9 900 km divos gados (ap 5 000 km gadā)");
+    expect(s).toContain("neparasti maz");
+    expect(s).toContain("2020-2021 pārvietošanās ierobežojumi");
+    expect(s).not.toMatch(/mierīg|visticamāk|—|–/);
+    for (const part of s.split(/(?<=\.)\s+(?=[A-ZĀČĒĢĪĶĻŅŠŪŽ])/u)) expect(isCodeProtectedSentence(part), part).toBe(true);
+  });
+
+  it("BMW: faktu lapa + situācijas karte «OBLIGĀTI pieminēt»", () => {
+    const input = { vin: null, sourceBlocks: bmw530dBlocks() };
+    const facts = buildCanonicalFacts(input);
+    expect(facts.mileageRateAnomalies).toHaveLength(1);
+    expect(facts.sheet).toContain("NOBRAUKUMA TEMPA ANOMĀLIJAS");
+    const map = buildSituationMap(input, { facts });
+    expect(map.text).toContain("OBLIGĀTI pieminēt");
+    expect(map.text).toContain("mazs nobraukums 06.2020-06.2022: 9 900 km, ap 5 000 km gadā");
+    expect(map.text.length).toBeLessThanOrEqual(SITUATION_MAP_MAX_CHARS);
+    // Vidējā «intensitāte līdzīga» anomāliju noslēpj - ar anomāliju vērtējuma nav.
+    expect(formatRateSummarySentenceLv(facts.mileageRates, { hasRateAnomaly: true })).not.toMatch(/līdzīga/);
+  });
+
+  it("BMW: «mierīgs lietošanas posms» -> ārā, kanons iekšā (nobraukuma lauks); idempotents", () => {
+    const [a] = detectMileageRateAnomalies(BMW_530D_READINGS, { firstRegDate: "10.03.2016" });
+    const out = enforceMileageRateAnomalyText(BMW_CALM_COMMENT, [a!]);
+    expect(out).not.toMatch(/mierīgs lietošanas posms/);
+    expect(out).toContain(mileageRateAnomalySentenceLv(a!));
+    expect(out).toContain("Pēdējais rādījums 15.06.2024 ir 176 000 km.");
+    expect(enforceMileageRateAnomalyText(out, [a!])).toBe(out);
+    // Modelis pats pareizi pieminējis - teksts netiek mainīts.
+    const ok = "No 2020. līdz 2022. gadam nobraukums pieauga tikai par 9 900 km - tas ir neparasti maz.";
+    expect(enforceMileageRateAnomalyText(ok, [a!])).toBe(ok);
+  });
+
+  it("BMW: kopsavilkums (AUDITS un B2B) - kanons 2. rindkopā; manuāli labots lauks - teksts netiek mainīts", () => {
+    const [a] = detectMileageRateAnomalies(BMW_530D_READINGS, { firstRegDate: "10.03.2016" });
+    const opening = REPORT_CLOSING_TEXT.clear_with_recommendations;
+    const text = `${opening}\n\nAuto reģistrēts 2016. gadā. Nobraukums pieaug vienmērīgi.`;
+    for (const variant of ["PRIVĀTS", "B2B"] as const) {
+      const out = postprocessSummaryText(text, { variant, rateAnomalies: [a!] });
+      expect(out.split("\n\n")[0]).toBe(opening);
+      expect(out).toContain("No 06.2020 līdz 06.2022 nobraukums pieaudzis tikai par 9 900 km");
+      expect(out).not.toMatch(/pieaug vienmērīgi/);
+    }
+    const manual = postprocessSummaryText(text, { variant: "PRIVĀTS", rateAnomalies: [a!], manualPlain: text });
+    expect(manual).not.toContain("No 06.2020 līdz 06.2022");
+  });
+
+  it("BMW: faktu pārbaude pirms PDF - «Nav pieminēts: mazs nobraukums 06.2020-06.2022» un «mierīgs» kā kļūda", () => {
+    const facts = buildCanonicalFacts({ vin: null, sourceBlocks: bmw530dBlocks() });
+    const calm = checkCommentContradictions({ text: BMW_CALM_COMMENT, field: "mileage", facts }).filter(
+      (f) => f.kind === "rate_anomaly_omitted",
+    );
+    expect(calm).toHaveLength(1);
+    expect(calm[0]!.level).toBe("E");
+    expect(calm[0]!.message).toMatch(/^Nosaukts par mierīgu/);
+    expect(suggestFactCheckFix(calm[0]!)?.mode).toBe("replace");
+    const silent = checkCommentContradictions({ text: "Pēdējais rādījums 176 000 km.", field: "summary", facts }).filter(
+      (f) => f.kind === "rate_anomaly_omitted",
+    );
+    expect(silent[0]!.message).toMatch(/^Nav pieminēts: mazs nobraukums 06\.2020-06\.2022/);
+    expect(suggestFactCheckFix(silent[0]!)?.preview).toContain("No 06.2020 līdz 06.2022");
+    const good = enforceMileageRateAnomalyText(BMW_CALM_COMMENT, facts.mileageRateAnomalies!);
+    expect(checkCommentContradictions({ text: good, field: "mileage", facts }).filter((f) => f.kind === "rate_anomaly_omitted")).toHaveLength(0);
+    // Citi lauki (piem. avota komentārs) - netiek prasīts.
+    expect(checkCommentContradictions({ text: "Pēdējais rādījums 176 000 km.", field: "inspection", facts }).filter((f) => f.kind === "rate_anomaly_omitted")).toHaveLength(0);
+  });
+
+  it("Opel Vivaro: kritums 148 053 -> 90 409 km nonāk situācijas kartē «OBLIGĀTI pieminēt»; viltus tempa trauksmes nav", () => {
+    const b = createDefaultSourceBlocks();
+    b.csdd = { ...b.csdd, makeModel: "OPEL VIVARO", firstRegistration: "14.06.2011" };
+    b.autodna = {
+      ...b.autodna,
+      serviceHistory: [
+        { date: "14.03.2014", odometer: "48411", country: "Vācija" },
+        { date: "19.05.2015", odometer: "72276", country: "Vācija" },
+        { date: "28.10.2016", odometer: "107314", country: "Vācija" },
+        { date: "12.01.2018", odometer: "133309", country: "Vācija" },
+        { date: "08.08.2018", odometer: "148053", country: "Vācija" },
+        { date: "20.03.2020", odometer: "90409", country: "Vācija" },
+        { date: "16.03.2022", odometer: "214553", country: "Vācija" },
+        { date: "10.04.2024", odometer: "254062", country: "Vācija" },
+      ],
+    } as typeof b.autodna;
+    const input = { vin: null, sourceBlocks: b };
+    const facts = buildCanonicalFacts(input);
+    expect((facts.odometerLowReadings ?? []).length + facts.rollbacks.length).toBeGreaterThan(0);
+    const map = buildSituationMap(input, { facts });
+    expect(map.text).toContain("OBLIGĀTI pieminēt");
+    expect(map.text).toMatch(/90 409 km/);
+    expect(map.text.length).toBeLessThanOrEqual(SITUATION_MAP_MAX_CHARS);
+    expect(facts.mileageRateAnomalies ?? []).toHaveLength(0);
+  });
+
+  it("normāls auto (12 000-18 000 km gadā svārstības) - nav viltus trauksmes", () => {
+    const readings = [
+      { date: "01.05.2015", km: 15000 },
+      { date: "01.05.2016", km: 29000 },
+      { date: "01.05.2017", km: 41000 },
+      { date: "01.05.2018", km: 59000 },
+      { date: "01.05.2019", km: 73000 },
+      { date: "01.05.2020", km: 85000 },
+      { date: "01.05.2021", km: 97500 },
+      { date: "01.05.2022", km: 113000 },
+      { date: "01.05.2023", km: 128000 },
+    ];
+    expect(detectMileageRateAnomalies(readings, { firstRegDate: "01.05.2014" })).toEqual([]);
+    const map = buildSituationMap({
+      vin: null,
+      sourceBlocks: (() => {
+        const b = createDefaultSourceBlocks();
+        b.csdd = {
+          ...b.csdd,
+          firstRegistration: "01.05.2014",
+          mileageHistory: readings.map((r) => ({ date: r.date, odometer: String(r.km), country: "Latvija" })),
+        } as typeof b.csdd;
+        return b;
+      })(),
+    });
+    expect(map.text).not.toContain("OBLIGĀTI pieminēt");
+  });
+
+  it("jauns auto (2 gadi) un mazs pirmais posms no 1. reģistrācijas - nav trauksmes", () => {
+    expect(
+      detectMileageRateAnomalies(
+        [
+          { date: "01.03.2025", km: 1500 },
+          { date: "01.09.2025", km: 9000 },
+          { date: "01.06.2026", km: 30000 },
+        ],
+        { firstRegDate: "01.09.2024" },
+      ),
+    ).toEqual([]);
+    // Vecāks auto: pirmie 2 gadi dīlera / mazs nobraukums - nav anomālija.
+    expect(
+      detectMileageRateAnomalies(
+        [
+          { date: "01.03.2018", km: 3000 },
+          { date: "01.03.2019", km: 23000 },
+          { date: "01.03.2020", km: 43000 },
+          { date: "01.03.2021", km: 62000 },
+          { date: "01.03.2022", km: 83000 },
+        ],
+        { firstRegDate: "01.03.2016" },
+      ),
+    ).toEqual([]);
+  });
+});

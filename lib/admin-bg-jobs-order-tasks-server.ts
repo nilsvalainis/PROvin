@@ -380,7 +380,7 @@ export const aiFieldHandler: BgJobHandler = {
     } else if (field === "mileage") {
       const { generateMileageCommentWithAi } = await import("@/lib/admin-ai-mileage-comment");
       try {
-        text = (await generateMileageCommentWithAi(context)).trim();
+        text = (await generateMileageCommentWithAi(context, { manualField: augmentManual })).trim();
       } catch (e) {
         if (e instanceof Error && e.message === "empty_mileage_data") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.mileage);
         throw e;

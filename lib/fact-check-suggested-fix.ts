@@ -32,6 +32,14 @@ export function suggestFactCheckFix(flag: FactCheckFlag): FactCheckSuggestedFix 
   if (flag.kind === "rollback_omitted") {
     return { preview: rollbackMentionFromMessage(flag.message), mode: "append" };
   }
+  if (flag.kind === "rate_anomaly_omitted") {
+    const canon = flag.message.match(/Ieteicamais teikums: «([^»]+)»/)?.[1]?.trim();
+    if (canon) {
+      return /^Nosaukts par mierīgu/.test(flag.message) && flag.sentence.trim()
+        ? { preview: dash(canon), mode: "replace", find: flag.sentence.trim(), replace: canon }
+        : { preview: dash(canon), mode: "append" };
+    }
+  }
   if (flag.kind === "rollback_minimised") {
     return {
       preview: dash("Kritums datos nav neliela nobīde - tas ir odometra kritums, kas jāpārbauda."),
@@ -162,6 +170,8 @@ export function factCheckActionLine(flag: FactCheckFlag): string {
       return "Pievieno teikumu par odometra kritumu.";
     case "rollback_minimised":
       return "Precizē, ka kritums nav neliela nobīde.";
+    case "rate_anomaly_omitted":
+      return "Pievieno teikumu par neparasto nobraukuma tempu šajā periodā.";
     case "owner_count":
     case "owner_changes":
       return "Labo skaitli pēc kanoniskās lapas.";
