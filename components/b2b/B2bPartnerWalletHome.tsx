@@ -167,7 +167,7 @@ function ProductCard({
   const copy = B2B_WALLET_PRODUCT_COPY[product];
   const price = view.prices[product];
   const affordable = view.balanceCents >= price.priceCents;
-  const refundable = B2B_WALLET_PRODUCTS[product].refundOnNoData;
+  const refundable = B2B_WALLET_PRODUCTS[product].refundOnNoData && !isB2bWalletProductInactive(product);
   const inactive = isB2bWalletProductInactive(product);
   const showsLang = b2bWalletProductShowsReportLang(product);
   const langMissing = showsLang && !reportLang;
@@ -222,32 +222,36 @@ function ProductCard({
       ) : null}
 
       <div className="mt-auto pt-6">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          {price.discountPct > 0 ? (
-            <>
-              <span
-                className="text-[0.9rem] text-zinc-500 line-through"
-                aria-label={t("walletOldPriceAria", { amount: formatB2bWalletEuro(price.defaultCents) })}
-              >
-                {formatB2bWalletEuro(price.defaultCents)}
-              </span>
-              <span className="text-[1.5rem] font-extrabold leading-none tracking-[-0.02em] text-white">
-                {formatB2bWalletEuro(price.priceCents)}
-              </span>
-              <span
-                className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[0.66rem] font-bold text-emerald-300"
-                aria-label={t("walletDiscountAria", { pct: price.discountPct })}
-              >
-                -{price.discountPct}%
-              </span>
-            </>
-          ) : (
-            <span className="text-[1.5rem] font-extrabold leading-none tracking-[-0.02em] text-white">
-              {formatB2bWalletEuro(price.priceCents)}
-            </span>
-          )}
-        </div>
-        <p className="mt-1.5 text-[0.7rem] leading-snug text-zinc-500">{t("walletDeductNote")}</p>
+        {inactive ? null : (
+          <>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              {price.discountPct > 0 ? (
+                <>
+                  <span
+                    className="text-[0.9rem] text-zinc-500 line-through"
+                    aria-label={t("walletOldPriceAria", { amount: formatB2bWalletEuro(price.defaultCents) })}
+                  >
+                    {formatB2bWalletEuro(price.defaultCents)}
+                  </span>
+                  <span className="text-[1.5rem] font-extrabold leading-none tracking-[-0.02em] text-white">
+                    {formatB2bWalletEuro(price.priceCents)}
+                  </span>
+                  <span
+                    className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[0.66rem] font-bold text-emerald-300"
+                    aria-label={t("walletDiscountAria", { pct: price.discountPct })}
+                  >
+                    -{price.discountPct}%
+                  </span>
+                </>
+              ) : (
+                <span className="text-[1.5rem] font-extrabold leading-none tracking-[-0.02em] text-white">
+                  {formatB2bWalletEuro(price.priceCents)}
+                </span>
+              )}
+            </div>
+            <p className="mt-1.5 text-[0.7rem] leading-snug text-zinc-500">{t("walletDeductNote")}</p>
+          </>
+        )}
         <SampleLink product={product} reportLang={reportLang} />
         <p
           className={`mt-3 flex h-[18px] items-center gap-1.5 overflow-hidden whitespace-nowrap text-[0.7rem] leading-[18px] text-zinc-400${refundable ? "" : " invisible"}`}

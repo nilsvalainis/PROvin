@@ -87,6 +87,10 @@ describe("partner portal hides admin-hidden wallet cards", () => {
     expect(raw).toContain('data-wallet-inactive="true"');
     expect(raw).toContain("opacity-50");
     expect(raw).toContain('aria-disabled="true"');
+    expect(raw).not.toContain("19,99");
+    expect(raw).not.toContain("€");
+    expect(raw).not.toContain("%");
+    expect(raw).not.toContain(t.walletDeductNote);
     expect(raw).not.toContain(t.walletBuy);
     expect(raw).not.toContain(t.walletInsufficient);
     expect(pro).toContain(t.walletReportLangPlaceholder);
@@ -165,17 +169,23 @@ describe("partner portal wallet card prices", () => {
   it("shows the default catalog prices without a discount badge", () => {
     const html = render([]);
     expect(html).toContain("69,99 €");
-    expect(html).toContain("19,99 €");
+    expect(html).not.toContain("19,99 €");
     expect(html).toContain("24,99 €");
     expect(html).not.toContain("15,99 €");
     expect(html).not.toMatch(/-\d+%/);
   });
 
-  it("badges a stored partner price against the new default", () => {
+  it("badges a stored partner price against the new default; RAW price never shown", () => {
     const html = render([], { business: null, dealer_raw: 1599, dealer_pro: 1999 });
-    expect(html).toContain("15,99 €");
-    expect(html).toContain('aria-label="Iepriekšējā cena 19,99 €"');
+    expect(html).not.toContain("15,99 €");
     expect(html).toContain('aria-label="Iepriekšējā cena 24,99 €"');
-    expect(html.match(/-20%/g)).toHaveLength(2);
+    expect(html.match(/-20%/g)).toHaveLength(1);
+  });
+
+  it("shows an individual Business price above the catalog without old price or badge", () => {
+    const html = render([], { business: 7999, dealer_raw: null, dealer_pro: null });
+    expect(html).toContain("79,99 €");
+    expect(html).not.toContain("Iepriekšējā cena 69,99 €");
+    expect(html).not.toMatch(/-\d+%/);
   });
 });

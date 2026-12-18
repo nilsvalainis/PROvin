@@ -5,6 +5,7 @@ import { ADMIN_B2B_BTN, ADMIN_B2B_BTN_SOLID, AdminB2bActionLabel } from "@/compo
 import { ADMIN_PARTNER_INPUT_CLASS, ADMIN_PARTNER_LABEL_CLASS } from "@/lib/admin-b2b-partner-form";
 import {
   B2B_WALLET_PRODUCT_IDS,
+  B2B_WALLET_PRICED_PRODUCT_IDS,
   B2B_WALLET_PRODUCTS,
   formatB2bWalletEuro,
   type B2bWalletPriceOverrides,
@@ -218,8 +219,8 @@ export function AdminB2bPartnerWallet({
 
       <div className="mt-6 border-t border-slate-200/80 pt-5">
         <h3 className="text-sm font-semibold text-slate-800">Individuālās cenas</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {B2B_WALLET_PRODUCT_IDS.map((product) => {
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {B2B_WALLET_PRICED_PRODUCT_IDS.map((product) => {
             const spec = B2B_WALLET_PRODUCTS[product];
             return (
               <label key={product} className="block min-w-0">
@@ -243,7 +244,7 @@ export function AdminB2bPartnerWallet({
           })}
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          Ja lauks ir tukšs, piemēro noklusējuma cenu, ko jaunam partnerim piešķir automātiski. Katra pirkuma cenu
+          Dīlera dati (RAW) ir neaktīvi (Drīzumā), bez cenas. Individuālā cena drīkst būt arī augstāka par noklusējumu. Ja lauks ir tukšs, piemēro noklusējuma cenu, ko jaunam partnerim piešķir automātiski. Katra pirkuma cenu
           noskaita no partnera atlikuma.
         </p>
         {priceError ? <p className="mt-3 text-sm text-red-600">{priceError}</p> : null}

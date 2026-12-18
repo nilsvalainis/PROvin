@@ -110,10 +110,17 @@ describe("B2B invite pricing validation", () => {
       reason: "below_min",
       minCents: 6999,
     });
-    expect(validateB2bInvitePricingInput({ walletPrices: { dealer_raw: "abc" } })).toMatchObject({
+    expect(validateB2bInvitePricingInput({ walletPrices: { dealer_pro: "abc" } })).toMatchObject({
       ok: false,
-      field: "dealer_raw",
+      field: "dealer_pro",
       reason: "invalid",
+    });
+    // RAW: neaktīvs, bez cenas - ievadi ignorē
+    expect(validateB2bInvitePricingInput({ walletPrices: { dealer_raw: "abc" } })).toMatchObject({ ok: true });
+    // Business virs kataloga cenas drīkst
+    expect(validateB2bInvitePricingInput({ walletPrices: { business: "79,99" } })).toMatchObject({
+      ok: true,
+      pricing: { walletPrices: { business: 7999, dealer_raw: null, dealer_pro: null } },
     });
     const below = validateB2bInvitePricingInput({ walletPrices: { dealer_pro: "14,98" } });
     expect(below.ok).toBe(false);
@@ -174,7 +181,7 @@ describe("B2B invite price security", () => {
       prices: emptyB2bInvitePricing().prices,
     });
     expect(lines.find((line) => line.id === "business")?.display).toBe("69,99 €");
-    expect(lines.find((line) => line.id === "dealer_raw")?.display).toBe("noklusējums (19,99 €)");
+    expect(lines.find((line) => line.id === "dealer_raw")).toBeUndefined();
     expect(lines.find((line) => line.id === "business1")?.display).toBe("noklusējums (69,99 €)");
   });
 });
