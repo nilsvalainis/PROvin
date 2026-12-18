@@ -13,6 +13,12 @@ import {
   type CanonicalFacts,
 } from "@/lib/canonical-facts-sheet";
 import { formatForensicsInt } from "@/lib/admin-ai-mileage-forensics";
+import {
+  mileageRateAnomalySentenceLv,
+  mileageRateAnomalyShortLv,
+  sentenceCallsRateAnomalyCalm,
+  textMentionsRateAnomaly,
+} from "@/lib/mileage-rate-anomalies";
 import { odometerCorrectionKms } from "@/lib/odometer-correction-estimate";
 import { CSDD_RESTRICTIONS_NOT_CHECKED_LINE } from "@/lib/csdd-registry-signals";
 import { extractCampaignCodes, splitSentences } from "@/lib/unit-facts/check";
@@ -28,6 +34,7 @@ import {
   findDrivetrainContradictions,
 } from "@/lib/registry-drivetrain";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
+import { findExportClaimsWithoutEvidence } from "@/lib/law-text-guards";
 import { isFactCheckExemptSentence, isHypotheticalNegationSentence } from "@/lib/fact-check-context";
 import {
   DEALER_RECORDS_MISSING_SHEET_LINE,
@@ -589,6 +596,30 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       });
     }
   }
+  // 1b) 18.12 (Nils, BMW 530d): tempa anomālija (aprēķināta kodā) jāpiemin nobraukumā un kopsavilkumā; «mierīgs /
+  // normāls lietošanas posms» par to ir kļūda. Pirms PDF rāda «Nav pieminēts: mazs nobraukums 06.2020-06.2022».
+  if (field === "mileage" || field === "summary") {
+    for (const a of facts.mileageRateAnomalies ?? []) {
+      const calm = sentences.find((s) => sentenceCallsRateAnomalyCalm(s, a));
+      if (calm) {
+        push({
+          id: `rate_anomaly_calm_${a.fromLabel}_${a.toLabel}`,
+          kind: "rate_anomaly_omitted",
+          level: "E",
+          message: `Nosaukts par mierīgu / normālu: ${mileageRateAnomalyShortLv(a)}. Šim auto tas ir neparasti. Ieteicamais teikums: «${mileageRateAnomalySentenceLv(a)}»`,
+          sentence: calm,
+        });
+      } else if (!textMentionsRateAnomaly(text, a)) {
+        push({
+          id: `rate_anomaly_omitted_${a.fromLabel}_${a.toLabel}`,
+          kind: "rate_anomaly_omitted",
+          level: "E",
+          message: `Nav pieminēts: ${mileageRateAnomalyShortLv(a)}. Ieteicamais teikums: «${mileageRateAnomalySentenceLv(a)}»`,
+          sentence: firstMatchingSentence(sentences, /nobrauk|km\s+gadā|temp/i) || sentences[0]!,
+        });
+      }
+    }
+  }
   if (
     isMileageRelatedCommentField(field) &&
     facts.maxRollbackDropKm >= LARGE_ODOMETER_DROP_KM &&
@@ -951,6 +982,16 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       level: "W",
       message: `Pirkuma verdikts „${hit.match}” - PROVIN dod ieteikumus, lēmumu pieņem klients.`,
       sentence: sentences.find((x) => x.toLowerCase().includes(needle)) ?? hit.match,
+    });
+  }
+
+  // 5d) 09.12 (Nils): «noņemts no uzskaites» nav «izvests» - «izvests / eksportēts» tikai, ja avots to saka.
+  for (const bad of findExportClaimsWithoutEvidence(text, facts.sourceHaystack)) {
+    push({
+      id: "deregistered_as_export",
+      kind: "unsourced",
+      message: "Avotos nav eksporta ieraksta - raksti «noņemts no uzskaites», ne «izvests / eksportēts» (Nils 09.12).",
+      sentence: bad,
     });
   }
 

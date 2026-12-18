@@ -149,6 +149,11 @@ import {
   formatMileageRateBlock,
   type MileageRateSegmentsResult,
 } from "@/lib/mileage-rate-segments";
+import {
+  detectMileageRateAnomalies,
+  formatMileageRateAnomalyBlock,
+  type MileageRateAnomaly,
+} from "@/lib/mileage-rate-anomalies";
 
 export const CANONICAL_FACTS_HEADER = "KANONISKIE FAKTI";
 export const CANONICAL_FACTS_INSTRUCTION =
@@ -322,6 +327,11 @@ export type CanonicalFacts = {
    * robu aizpilda ar aprēķinu; modelis skaitļus nepārrēķina.
    */
   mileageRates?: MileageRateSegmentsResult;
+  /**
+   * 18.12 (Nils, BMW 530d): tempa anomālijas - periodi ≥ 12 mēn. ar neparasti mazu / lielu tempu pret kaimiņiem.
+   * OBLIGĀTI pieminēt nobraukuma komentārā un kopsavilkumā (pēcapstrāde + faktu pārbaude).
+   */
+  mileageRateAnomalies?: MileageRateAnomaly[];
   /** CSDD rādījums bez datuma (nereģistrēts auto); nav krituma aprēķinā. */
   csddUndatedOdometer: CsddUndatedOdometer | null;
   odometerAnomaly: boolean;
@@ -919,6 +929,21 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
         },
       },
     ),
+    mileageRateAnomalies: detectMileageRateAnomalies(
+      mileageRows.flatMap((r) => {
+        const km = parseOdometerKm(r.odometer);
+        return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r) ? [{ date: r.date.trim(), km }] : [];
+      }),
+      {
+        firstRegDate: firstReg.date || blocks.auto_records?.outvinReport?.vehicleInfo?.firstRegistration?.trim() || "",
+        excludeKeys: new Set([
+          ...suspectedEntryErrors.map((e) => `${e.km}|${e.date.trim()}`),
+          ...odometerLowReadings.filter((l) => l.kind === "isolated_low").map((l) => `${l.km}|${l.date}`),
+          ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),
+        ]),
+        events: incidents.filter((r) => r.date.trim()).map((r) => ({ date: r.date.trim(), label: "negadījums" })),
+      },
+    ),
     rollbacks,
     suspectedEntryErrors,
     odometerLowReadings,
@@ -1227,7 +1252,9 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   const equipment = equipLines.length > 0 ? `\n${[EQUIPMENT_FACTS_SHEET_TITLE, ...equipLines].join("\n")}` : "";
   // 17.12 (Golf etalons): nobraukuma tempi ārpus budžeta (īsi) - kopsavilkums un nobraukums robu aizpilda ar aprēķinu.
   const ratesBlock = facts.mileageRates ? formatMileageRateBlock(facts.mileageRates) : "";
-  const rates = ratesBlock ? `\n${ratesBlock}` : "";
+  // 18.12 (BMW 530d): tempa anomālijas - obligāti pieminēt.
+  const anomalyBlock = formatMileageRateAnomalyBlock(facts.mileageRateAnomalies ?? []);
+  const rates = [ratesBlock, anomalyBlock].filter(Boolean).map((b) => `\n${b}`).join("");
   const closed = `${clipSheet(body)}${rates}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
   return closed;
 }

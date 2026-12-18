@@ -7,6 +7,7 @@
  * - tempu teikums (mileage-rate-segments.ts);
  * - sadales piedziņas teikums (unit-facts/timing-drive.ts);
  * - odometra anomālijas teksts (odometer-isolated-low.ts);
+ * - tempa anomālijas teksts (mileage-rate-anomalies.ts, 18.12);
  * - atsaukumu un dīlera ieraksta kanoniskie teikumi.
  *
  * Tīrs fails (klients + serveris).
@@ -34,6 +35,8 @@ const PATTERNS: readonly RegExp[] = [
   /^Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt/u,
   /^Ieteicams pieprasīt servisa dokumentus par periodu/u,
   /^Ieteicams pieprasīt servisa un apskašu dokumentus par periodu/u,
+  /^No \d{2}\.\d{4} līdz \d{2}\.\d{4} nobraukums pieaudzis (?:tikai )?par [\d ]+ km/u,
+  /^Iespējamie skaidrojumi: /u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,
   /^Pēc dīlera datiem \d{1,2}\.\d{1,2}\.\d{4}(?: ar nobraukumu [\d ]+ km)? pie šī mezgla jau veikts darbs\.$/u,
 ];

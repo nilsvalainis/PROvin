@@ -418,7 +418,10 @@ export const RATE_SIMILAR_MAX_DIFF = 0.25;
  *   intensitāte visā periodā līdzīga.» (starpība < 25 % - līdzīga).
  * "" - ja tempu nav.
  */
-export function formatRateSummarySentenceLv(result: MileageRateSegmentsResult | null | undefined): string {
+export function formatRateSummarySentenceLv(
+  result: MileageRateSegmentsResult | null | undefined,
+  opts: { hasRateAnomaly?: boolean } = {},
+): string {
   if (!result || result.hasDrop) return "";
   const countries = new Set((result.countryRates ?? []).map((c) => c.country));
   if (result.crossCountryDrops?.length || countries.size > 1) return formatCountryRatesSentenceLv(result);
@@ -435,5 +438,8 @@ export function formatRateSummarySentenceLv(result: MileageRateSegmentsResult | 
   const verdict =
     diff < RATE_SIMILAR_MAX_DIFF ? "intensitāte visā periodā līdzīga" : r2 > r1 ? "intensitāte pieaugusi" : "intensitāte samazinājusies";
   const year = first!.toLabel.slice(-4);
-  return `Līdz ${year}. gadam ap ${formatKmInt(roundRatePerYear(r1))} km gadā, pēc tam ap ${formatKmInt(roundRatePerYear(r2))} km gadā - ${verdict}.`;
+  const base = `Līdz ${year}. gadam ap ${formatKmInt(roundRatePerYear(r1))} km gadā, pēc tam ap ${formatKmInt(roundRatePerYear(r2))} km gadā`;
+  // 18.12 (BMW 530d): ja ir tempa anomālija (vidējais to noslēpj), «līdzīga» ir maldinoši - tikai skaitļi.
+  if (opts.hasRateAnomaly && diff < RATE_SIMILAR_MAX_DIFF) return `${base} vidēji.`;
+  return `${base} - ${verdict}.`;
 }

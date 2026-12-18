@@ -16,6 +16,7 @@ import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/deal
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
 import { enforceOdometerLowReadingText } from "@/lib/odometer-isolated-low";
+import { enforceMileageRateAnomalyText } from "@/lib/mileage-rate-anomalies";
 
 /** 17.12 (Vivaro): odometra anomālija -> kanonisks teksts; «manipulāciju pazīmju nav» ārā. */
 export function applyOdometerLowReadingGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
@@ -39,7 +40,26 @@ export function applyMileageSourceDateGuard(text: string, input: Pick<AiOrderCon
   }
 }
 
-export async function generateMileageCommentWithAi(input: AiOrderContextInput): Promise<string> {
+/**
+ * 18.12 (Nils, BMW 530d): tempa anomālija (piem. 06.2020-06.2022 tikai ap 5 000 km gadā pret 27 000 / 21 000)
+ * jāpiemin; ja modelis to izlaida vai nosauca par «mierīgu lietošanu» - kods ieliek kanonisko teikumu.
+ */
+export function applyMileageRateAnomalyGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
+  try {
+    const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
+    return enforceMileageRateAnomalyText(text, facts.mileageRateAnomalies ?? [], { insertParagraph: 0 });
+  } catch {
+    return text;
+  }
+}
+
+export async function generateMileageCommentWithAi(
+  input: AiOrderContextInput,
+  opts: {
+    /** Lauks labots ar roku (papildināšanas režīms) - kanonu neieliek, brīdinājumu rāda faktu pārbaude pirms PDF. */
+    manualField?: boolean;
+  } = {},
+): Promise<string> {
   if (!orderHasMileageDataForAi(input.sourceBlocks)) {
     throw new Error("empty_mileage_data");
   }
@@ -76,7 +96,8 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     temperature: 0.35,
   });
   // 16.12 (Nils): «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams».
-  const guarded = applyOdometerLowReadingGuard(softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input)), input);
+  const lowGuarded = applyOdometerLowReadingGuard(softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input)), input);
+  const guarded = opts.manualField ? lowGuarded : applyMileageRateAnomalyGuard(lowGuarded, input);
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);

@@ -35,6 +35,17 @@ import { estimateAiUsd } from "@/lib/ai-usage";
 import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
 import { findRiskKmRangePhrases, suggestKmRangeSentence } from "@/lib/risk-km-range-guard";
 import { findingTouchesProtected } from "@/lib/code-protected-sentences";
+import {
+  EXPERT_WORD_RE,
+  EXPORT_CLAIM_RE,
+  findOilSkippedClaims,
+  SOURCE_COUNT_RE,
+  evidenceHasExport,
+  findEurAmountSentences,
+  rewriteExportClaimSentence,
+} from "@/lib/law-text-guards";
+import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
+import { OIL_NOT_SKIPPED_NOTE, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { USD_TO_EUR_RATE } from "@/lib/currency-eur-convert";
 import {
   FLASH_MAX_REVIEW_MAX_FINDINGS,
@@ -58,6 +69,13 @@ export type CriticContext = {
 
 /** Lauki, kuros eļļas intervāla piebilde ir likumīga (eļļas un dīlera servisa lauki). */
 const OIL_FIELD_IDS = new Set(["dealer_oil", "dealer_service", "dealer_comments"]);
+/** Sintēzes lauki: tajos nav remonta EUR summu (negadījumu laukā apdrošināšanas EUR drīkst). */
+const SYNTHESIS_FIELD_IDS = new Set(["summary", "technical_risks", "inspection"]);
+
+/** Koda secinājuma teikums («būtiski šķēršļi … netika konstatēti») nav verdikts (Nils 07.12). */
+function isClosing(s: string): boolean {
+  return /šķēršļi\s+(?:automašīnas\s+)?iegādei/iu.test(s);
+}
 const RISK_FIELD_IDS = new Set(["technical_risks"]);
 /** 17.12 (Nils): lauki, kuros kaišu skaidrojumos nav tipiskā nobraukuma diapazonu. */
 const KM_RANGE_FIELD_IDS = new Set(["technical_risks", "inspection"]);
@@ -97,14 +115,6 @@ const SELLER_DOC_ASK_RE =
   /(?:lūdz|lūg|pieprasī|pajautā|jautā|vaicā)\p{L}*[^.!?\n]{0,60}?pārdevēj\p{L}*|pārdevēj\p{L}*[^.!?\n]{0,40}?(?:jālūdz|jāpieprasa|uzrād\p{L}*|iesniedz\p{L}*)/iu;
 const SELLER_DOC_OBJECT_RE = /servisa\s+grāmatiņ|dokument|rēķin|apliecīb/iu;
 const SELLER_DOC_SOFT_RE = /ja\s+(?:tād\p{L}*\s+)?(?:ir|tie\s+ir)|pieejam\p{L}*/iu;
-
-const EXPORT_CLAIM_RE = /(?<!\p{L})(?:izvest[sa]?|eksportēt[sa]?)(?!\p{L})(?:\s+no\s+Latvijas)?/iu;
-const EXPORT_EVIDENCE_RE = /eksport|export|izvest|utført|utförd/iu;
-
-const SOURCE_COUNT_RE = /(?<![\p{L}\p{N}])~?\s?\d{2,3}\s+(?:dažād\p{L}*\s+)?(?:avot\p{L}*|datu\s+avot\p{L}*)/iu;
-
-const OIL_SKIPPED_RE =
-  /eļļ\p{L}*\s+maiņ\p{L}*[^!?\n]{0,40}?(?:nav\s+veikt\p{L}*|izlaist\p{L}*|nav\s+mainīt\p{L}*|nav\s+notikus\p{L}*)|eļļ\p{L}*[^.!?\n]{0,20}?nav\s+mainīt\p{L}*/iu;
 
 function sentencesOf(text: string): string[] {
   const out: string[] = [];
@@ -197,6 +207,28 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
   }
 
   const sentences = sentencesOf(text);
+  const exportInEvidence = evidenceHasExport(evidence);
+  if (SYNTHESIS_FIELD_IDS.has(field.id)) {
+    for (const s of findEurAmountSentences(text)) {
+      add({
+        fieldId: field.id,
+        kind: "likums",
+        reason: "Remonta / detaļu EUR summas kopsavilkumā, riskos un apskatē neraksta (4.2).",
+        find: s,
+        replace: "",
+      });
+    }
+  }
+  if (OIL_FIELD_IDS.has(field.id) && oilTextClaimsExceeded(text) && !oilNotSkippedNotePresent(text)) {
+    const s0 = sentences.find((x) => oilTextClaimsExceeded(x)) ?? "";
+    add({
+      fieldId: field.id,
+      kind: "likums",
+      reason: "Pārsniegts eļļas intervāls bez piebildes «Tas nenozīmē, ka eļļas maiņa nav veikta …» (Nils 26.11).",
+      find: s0,
+      replace: `${s0} ${OIL_NOT_SKIPPED_NOTE.lv}`,
+    });
+  }
   const seen = new Map<string, number>();
   const numberCount = new Map<string, number>();
   for (const s of sentences) {
@@ -241,16 +273,25 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         replace: text.includes(INTERMEDIARY_REPLACEMENT_SENTENCE) ? "" : INTERMEDIARY_REPLACEMENT_SENTENCE,
       });
     }
-    if (EXPORT_CLAIM_RE.test(s) && !EXPORT_EVIDENCE_RE.test(evidence)) {
+    if (EXPORT_CLAIM_RE.test(s) && !exportInEvidence) {
       add({
         fieldId: field.id,
         kind: "fakts",
         reason: "Avotos nav eksporta ieraksta - «noņemts no uzskaites» nav «izvests» (Nils 09.12).",
         find: s,
-        replace: s
-          .replace(/(?<!\p{L})izvesta(?:\s+no\s+Latvijas)?(?!\p{L})/giu, "noņemta no uzskaites")
-          .replace(/(?<!\p{L})(?:izvests|eksportēts)(?:\s+no\s+Latvijas)?(?!\p{L})/giu, "noņemts no uzskaites")
-          .replace(/(?<!\p{L})eksportēta(?:\s+no\s+Latvijas)?(?!\p{L})/giu, "noņemta no uzskaites"),
+        replace: rewriteExportClaimSentence(s),
+      });
+    }
+    if (EXPERT_WORD_RE.test(s)) {
+      add({ fieldId: field.id, kind: "likums", reason: "Vārdu «eksperts» klienta tekstā nelieto.", find: s, replace: "" });
+    }
+    if (!isClosing(s) && findPurchaseVerdictHits(s).length > 0) {
+      add({
+        fieldId: field.id,
+        kind: "verdikts",
+        reason: "Pirkuma verdikts - PROVIN dod ieteikumus, lēmumu pieņem klients (Nils 25.11).",
+        find: s,
+        replace: "",
       });
     }
     if (SOURCE_COUNT_RE.test(s)) {
@@ -262,7 +303,7 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         replace: "",
       });
     }
-    if (!OIL_FIELD_IDS.has(field.id) && OIL_SKIPPED_RE.test(s)) {
+    if (!OIL_FIELD_IDS.has(field.id) && findOilSkippedClaims(s).length > 0) {
       add({
         fieldId: field.id,
         kind: "likums",

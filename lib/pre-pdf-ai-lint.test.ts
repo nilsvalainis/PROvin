@@ -58,3 +58,56 @@ describe("C12 sadales piedziņa pirms PDF (17.12, D)", () => {
     expect(flags.some((f) => f.id === "c12_timing_drive" && f.level === "E")).toBe(true);
   });
 });
+
+describe("Nila likumi pirms PDF - arī ar roku labotos laukos (18.12, tikai brīdinājums)", () => {
+  const law = (fields: { label: string; text: string }[]) =>
+    checkAiCommentLint(fields, ok)
+      .map((f) => f.id)
+      .filter((id) => id.startsWith("law_"));
+
+  it("«eksperts» jebkurā klienta laukā; iekšējā avotu salīdzinājumā nē", () => {
+    expect(law([{ label: "CSDD", text: "Eksperta vērtējumā auto ir kārtībā." }])).toEqual(["law_eksperts"]);
+    expect(law([{ label: "AVOTU SALĪDZINĀJUMS (iekšējs - nav PDF)", text: "Eksperta piezīme." }])).toEqual([]);
+  });
+
+  it("pirkuma verdikts - karogs; koda secinājuma teikums «būtiski šķēršļi … netika konstatēti» - nē", () => {
+    expect(law([{ label: "Kopsavilkums", text: "Auto iesakām iegādāties." }])).toEqual(["law_purchase_verdict"]);
+    expect(law([{ label: "Kopsavilkums", text: goodSummary }])).toEqual([]);
+  });
+
+  it("avotu skaits («31 avots») - karogs", () => {
+    expect(law([{ label: "Kopsavilkums", text: "Pārbaudīti 31 avoti." }])).toEqual(["law_source_count"]);
+  });
+
+  it("«eļļas maiņa nav veikta» kopsavilkumā - karogs; eļļas laukā nē; kanoniskā piebilde nav apgalvojums", () => {
+    expect(law([{ label: "Kopsavilkums", text: "Eļļas maiņa nav veikta kopš 2021. gada." }])).toEqual(["law_oil_skipped"]);
+    expect(law([{ label: "Eļļas maiņas intervāli", text: "Eļļas maiņa nav veikta kopš 2021. gada." }])).toEqual([]);
+    expect(
+      law([{ label: "Kopsavilkums", text: "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā." }]),
+    ).toEqual([]);
+  });
+
+  it("pārsniegts eļļas intervāls bez piebildes (ar roku pārrakstīts eļļas lauks) - karogs; ar piebildi - nē", () => {
+    const bad = "Intervāls 2019-2021 pārsniedz ražotāja normu 30 000 km.";
+    expect(law([{ label: "Eļļas maiņas intervāli", text: bad }])).toEqual(["law_oil_note_missing"]);
+    const good = `${bad}\n\nTas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.`;
+    expect(law([{ label: "Eļļas maiņas intervāli", text: good }])).toEqual([]);
+  });
+
+  it("remonta EUR summa riskos / kopsavilkumā - karogs; negadījumu / avota laukā (apdrošināšana) nē", () => {
+    expect(law([{ label: "Risku analīze", text: "Turbīnas nomaiņa izmaksā ap 2 500 €." }])).toEqual(["law_repair_eur"]);
+    expect(law([{ label: "AutoDNA", text: "Apdrošināšanas izmaksa 2 500 €." }])).toEqual([]);
+  });
+
+  it("km diapazons kaitei riskos / apskatē - karogs; dīlera ieraksta km («pie 140 000 km») nē", () => {
+    expect(law([{ label: "Risku analīze", text: "Ķēde stiepjas pie 150 000-200 000 km." }])).toEqual(["law_km_range"]);
+    expect(law([{ label: "Risku analīze", text: "Sajūgs mainīts 2021. gadā pie 140 000 km." }])).toEqual([]);
+  });
+
+  it("risku sadaļā «servisa vēsturē nav atrodams» - karogs; ar roku «iesakām pārbaudīt» - nē (16.12 / 17.12)", () => {
+    expect(law([{ label: "Risku analīze", text: "DPF aizsērēšana. Iesakām pārbaudīt DPF." }])).toEqual([]);
+    expect(law([{ label: "Risku analīze", text: "DSG mehatronika. Servisa vēsturē eļļas maiņa kārbā nav atrodama." }])).toEqual([
+      "law_risk_only",
+    ]);
+  });
+});

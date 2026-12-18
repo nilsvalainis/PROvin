@@ -123,8 +123,11 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
     const ctx = {
       variant,
       nextStep: nextStep.steps[0] ?? null,
-      rateSentence: formatRateSummarySentenceLv(facts.mileageRates),
+      rateSentence: formatRateSummarySentenceLv(facts.mileageRates, {
+        hasRateAnomaly: (facts.mileageRateAnomalies ?? []).length > 0,
+      }),
       odometerLowReadings: facts.odometerLowReadings,
+      rateAnomalies: facts.mileageRateAnomalies,
       ...(manualBase ? { manualPlain: manualBase } : {}),
     };
     // 17.12 (6. kārta): papildināšanas režīmā manuālos faktus pārbauda pirms garuma saīsināšanas - cietie griesti
