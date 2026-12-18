@@ -28,6 +28,7 @@ import {
   findDrivetrainContradictions,
 } from "@/lib/registry-drivetrain";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
+import { findExportClaimsWithoutEvidence } from "@/lib/law-text-guards";
 import { isFactCheckExemptSentence, isHypotheticalNegationSentence } from "@/lib/fact-check-context";
 import {
   DEALER_RECORDS_MISSING_SHEET_LINE,
@@ -951,6 +952,16 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       level: "W",
       message: `Pirkuma verdikts „${hit.match}” - PROVIN dod ieteikumus, lēmumu pieņem klients.`,
       sentence: sentences.find((x) => x.toLowerCase().includes(needle)) ?? hit.match,
+    });
+  }
+
+  // 5d) 09.12 (Nils): «noņemts no uzskaites» nav «izvests» - «izvests / eksportēts» tikai, ja avots to saka.
+  for (const bad of findExportClaimsWithoutEvidence(text, facts.sourceHaystack)) {
+    push({
+      id: "deregistered_as_export",
+      kind: "unsourced",
+      message: "Avotos nav eksporta ieraksta - raksti «noņemts no uzskaites», ne «izvests / eksportēts» (Nils 09.12).",
+      sentence: bad,
     });
   }
 

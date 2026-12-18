@@ -426,6 +426,32 @@ describe("critic sargi likumiem bez AI sarga (17.12, 3. daļa)", () => {
     expect(run("technical_risks", "Stiprās puses\nUzticams dzinējs.\n\nDSG\nRisks pēc 120 000 km.")[0]?.kind).toBe("likums");
   });
 
+  it("18.12: «izvests» tiek ķerts arī, ja faktu lapā ir instrukcija «nerakstīt «izvests» / «eksports»» (agrāk sargs izslēdzās)", () => {
+    const evidenceText = `- Reģistrācijas statuss: noņemts no uzskaites. ${CSDD_REMOVED_NOT_EXPORT_FACT_LV}`;
+    const f = run("summary", "Auto izvests no Latvijas 2019. gadā.", { evidenceText, intermediary: false });
+    expect(f[0]?.replace).toBe("Auto noņemts no uzskaites 2019. gadā.");
+  });
+
+  it("18.12: ekspertlauku pēcfiltrs «izvests» bez eksporta avotos pārraksta automātiski", () => {
+    const sourceText = `CSDD: noņemts no uzskaites 12.03.2019. ${CSDD_REMOVED_NOT_EXPORT_FACT_LV}`;
+    expect(applyExpertFieldGuards("Auto 2019. gadā izvests no Latvijas.", { sourceText })).toBe(
+      "Auto 2019. gadā noņemts no uzskaites.",
+    );
+  });
+
+  it("18.12: «eksperts», pirkuma verdikts, remonta EUR sintēzes laukā -> ieteikumi; secinājuma teikums paliek", () => {
+    expect(run("summary", "Eksperta vērtējumā auto ir kārtībā.")[0]?.kind).toBe("likums");
+    expect(run("summary", "Auto iesakām iegādāties.")[0]?.kind).toBe("verdikts");
+    expect(run("summary", REPORT_CLOSING_TEXT.clear)).toEqual([]);
+    expect(run("technical_risks", "Turbīnas nomaiņa izmaksā ap 2 500 €.")[0]?.kind).toBe("likums");
+    expect(run("incidents", "Apdrošināšanas izmaksa 2 500 €.")).toEqual([]);
+  });
+
+  it("18.12: eļļas laukā pārsniegums bez piebildes -> ieteikums pievienot kanonisko piebildi", () => {
+    const f = run("dealer_oil", "Intervāls 2019-2021 pārsniedz ražotāja normu.");
+    expect(f[0]?.replace).toContain("Tas nenozīmē, ka eļļas maiņa nav veikta");
+  });
+
   it("STARPNIEKU ĶĒDE: «pajautājiet pārdevējam» par vēsturi -> situācija (tikai starpniekam)", () => {
     const t = "Pajautājiet pārdevējam par 2020. gada remontu.";
     expect(run("inspection", t, { ...ctx, intermediary: true })[0]?.kind).toBe("situacija");

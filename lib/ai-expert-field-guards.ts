@@ -9,7 +9,8 @@
  * - «kalibrēšana» bez avota (avotos nav kalibrēšanas / vējstikla maiņas) -> izmet;
  * - teikumi, kas runā pretī ielādētajai kārbai (S-AI1) -> izmet;
  * - dīlera ierakstu nav, bet teksts runā par «dīlera datiem» (Nils 02.12) -> izmet (ieteikums paliek);
- * - kategorisks «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams» (Nils 16.12).
+ * - kategorisks «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams» (Nils 16.12);
+ * - «izvests / eksportēts» bez eksporta avotos -> «noņemts no uzskaites» (Nils 09.12, ja `sourceText` zināms).
  */
 import { splitIntoSentences } from "@/lib/lv-sentences";
 import { stripUnauthorizedEuroAmounts } from "@/lib/source-summary-comment-format";
@@ -21,6 +22,7 @@ import {
 import { findDealerDataMentions, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { detectIntermediaryImport, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
+import { rewriteExportClaimsWithoutEvidence } from "@/lib/law-text-guards";
 
 const B = String.raw`(?<![\p{L}\p{N}])`;
 const L = String.raw`\p{L}*`;
@@ -116,6 +118,8 @@ export function applyExpertFieldGuards(text: string, opts: ExpertFieldGuardOptio
   if (opts.gearbox) out = stripGearboxContradictions(out, opts.gearbox);
   if (opts.dealerDataMissing) out = stripDealerDataMentions(out);
   out = softenDealerAbsenceWording(out);
+  // 09.12 (Nils): «izvests / eksportēts» bez eksporta avotos -> «noņemts no uzskaites» (tikai, ja avotu teksts zināms).
+  out = rewriteExportClaimsWithoutEvidence(out, opts.sourceText);
   // 17.12 (Nils): starpnieku ķēdē «pajautājiet pārdevējam par 2014. gada remontu» -> fiziska pārbaude + dokumenti.
   return rewriteSellerHistoryAsks(out, opts.intermediaryImport ?? detectIntermediaryImport(opts.sourceText));
 }
