@@ -80,6 +80,11 @@ export function hasWithdrawalWaiverAck(metadata: Record<string, string> | null |
 
 export const CLIENT_EMAIL_CONTACT_SITE_LABEL = "provin.lv";
 export const CLIENT_EMAIL_CONTACT_SITE_URL = "https://www.provin.lv/lv";
+
+/** Mājaslapas saite kājenē klienta valodā (EN klientam - /en, nevis /lv). */
+export function clientEmailSiteUrl(lang: ClientReportLang): string {
+  return `https://www.provin.lv/${lang}`;
+}
 export const CLIENT_EMAIL_CONTACT_PHONE_DISPLAY = "+371 29 502 039";
 export const CLIENT_EMAIL_CONTACT_PHONE_TEL = "+37129502039";
 export const CLIENT_EMAIL_CONTACT_EMAIL = "info@provin.lv";
