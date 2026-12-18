@@ -987,7 +987,8 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain('<span class="pdf-life-srcs">');
     expect(html).toContain("pdf-life-rail");
     expect(html).not.toContain("pdf-life-tags");
-    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:#E8F1FC/);
+    // 18.12 (Nils): gada josla - maigs neitrāls gradients.
+    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#EAEFF5/);
     expect(html.indexOf(PDF_LIFECYCLE_TITLE)).toBeLessThan(html.indexOf("NOBRAUKUMA VĒSTURE"));
   });
 

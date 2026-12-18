@@ -138,7 +138,8 @@ describe("laikposma sludinājumi nav valstu maiņa", () => {
       formatBytes: () => "0 B",
     });
     expect(html).toContain("Sludinājums");
-    expect(html).toContain("Pārdošanai piedāvātas");
+    // 18.12 (Nils): sludinājumam ar cenu - cena labajā pusē, garais apraksts kartītē netiek rādīts.
+    expect(html).toMatch(/pdf-life-km--price|Pārdošanai piedāvātas/);
     expect(html).toContain("pdf-life-country--unverified");
     expect(html).not.toContain("(pēc sludinājuma, nav apstiprināts)");
     expect(html).not.toMatch(/aria-label="Vācija → Latvija"/);

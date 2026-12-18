@@ -305,3 +305,12 @@ describe("pilns dokuments", () => {
     expect(html).not.toContain("pdf-warn-tri-ico pdf-warn-tri-ico--lg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M12 3 2 20h20L12 3z\" stroke=\"#FF4D4D\"");
   });
 });
+
+describe("sludinājuma cena laika joslā (Nils 18.12, reālā BMW atskaite)", () => {
+  it("cena no garā apraksta, apraksts netiek rādīts", async () => {
+    const { pdfLifeListingPrice } = await import("@/lib/client-report-html");
+    expect(pdfLifeListingPrice("Pārdošanai piedāvātas automašīnas (20630 EUR)")).toBe("20 630 €");
+    expect(pdfLifeListingPrice("18 900 €")).toBe("18 900 €");
+    expect(pdfLifeListingPrice("Izlikts pārdošanā")).toBeNull();
+  });
+});
