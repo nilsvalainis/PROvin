@@ -305,15 +305,17 @@ describe("buildSourceMileageSparkHtml", () => {
     expect(buildSourceMileageSparkHtml([], "csdd")).toBe("");
   });
 
-  it("draws a ghost unified curve and a source path in AutoDNA blue", () => {
+  it("draws grid, axis, points and a dashed no-data curve plus a source path in AutoDNA blue (Nils 18.12, 4A)", () => {
     const html = buildSourceMileageSparkHtml([dnaEarly, dnaMid, dnaLate, csddLate], "autodna");
     expect(html).toContain("pdf-src-mileage-spark");
     expect(html).toContain('data-src-spark="autodna"');
-    expect(html).toContain("pdf-src-mileage-spark-ghost");
+    expect(html).toContain("pdf-src-mileage-spark-nodata");
     expect(html).toContain("pdf-src-mileage-spark-fill");
     expect(html).toContain('class="pdf-src-mileage-spark-path"');
     expect(html).toContain('stroke="#1E3A8A"');
-    expect(html).not.toContain("pdf-src-mileage-spark-grid");
+    expect(html).toContain("pdf-src-mileage-spark-grid");
+    expect(html).toContain("pdf-src-mileage-spark-axis");
+    expect(html).toContain("pdf-src-mileage-spark-pt");
     expect(html).not.toContain("pdf-mileage-chart-rollback");
     expect(html).not.toContain("Nobraukums");
   });

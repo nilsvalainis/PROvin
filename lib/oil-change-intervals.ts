@@ -41,8 +41,8 @@ export const PDF_OIL_HATCH_CSS =
   "repeating-linear-gradient(-55deg,#F3F4F6 0 3px,#C5CBD3 3px 4px)";
 
 /**
- * Sistēmas piezīme zem dīlera komentāriem (Nils 01.12): mazs pelēks teksts ar «i», bez kartītes,
- * lai klientam neliekas, ka tas ir vēl viens komentāra lauks.
+ * Sistēmas piezīme zem dīlera komentāriem (Nils 01.12; 18.12 jaunais stils): virsraksts + ievads + trīs mazas kartītes,
+ * bez komentāra rāmja, lai klientam neliekas, ka tas ir vēl viens komentāra lauks.
  */
 export const OIL_CLAIM_CAUTION_TITLE = "Par apkopes datiem";
 
@@ -80,25 +80,20 @@ export type OilClaimCautionOpts = {
 
 const MERCEDES_MAKE_RE = /mercedes|\bbenz\b|\bmb\b/i;
 
-/** Neliela «i» ikona (aplis + i), pelēka; bez teksta mezgla - tulkotājs to neaiztiek. */
-const OIL_CLAIM_CAUTION_ICON_SVG =
-  '<svg class="pdf-oil-int__caution-icon" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="7.25" y="7" width="1.5" height="4.6" rx=".6" fill="currentColor"/><circle cx="8" cy="4.8" r=".95" fill="currentColor"/></svg>';
-
 export function oilClaimCautionHtml(opts: OilClaimCautionOpts = {}): string {
   const T = OIL_CLAIM_CAUTION_TEXT;
   const p = (html: string) => `<p>${html}</p>`;
-  const b = (label: string, body: string) =>
-    p(`<b>${escapeHtml(label)}</b> ${escapeHtml(body)}`);
+  // 18.12 (Nils, makets 2B): ievads kā teksts, trīs punkti kā mazas neitrālas kartītes (kā «Galvenā informācija»).
+  const card = (label: string, body: string) =>
+    `<div class="pdf-oil-int__card"><b>${escapeHtml(label)}</b><span>${escapeHtml(body)}</span></div>`;
   const mercedes = MERCEDES_MAKE_RE.test(opts.makeModel ?? "");
   const general = `${T.general} ${mercedes ? T.generalPlannedMercedes : T.generalPlanned}`;
-  const recommendation = opts.omitRecommendation ? "" : b(T.recommendationLabel, T.recommendation);
+  const recommendation = opts.omitRecommendation ? "" : card(T.recommendationLabel, T.recommendation);
   return `<aside class="pdf-oil-int__caution" role="note">
-    <p class="pdf-oil-int__caution-title">${OIL_CLAIM_CAUTION_ICON_SVG}<span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
+    <p class="pdf-oil-int__caution-title"><span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
     ${opts.includeSourceNote ? p(escapeHtml(DEALER_DATA_SOURCE_NOTE_PDF)) : ""}
     ${p(escapeHtml(T.sources))}
-    ${b(T.missingLabel, T.missing)}
-    ${b(T.generalLabel, general)}
-    ${recommendation}
+    <div class="pdf-oil-int__cards${opts.omitRecommendation ? " pdf-oil-int__cards--2" : ""}">${card(T.missingLabel, T.missing)}${card(T.generalLabel, general)}${recommendation}</div>
   </aside>`;
 }
 
@@ -108,7 +103,7 @@ export function oilClaimCautionHtml(opts: OilClaimCautionOpts = {}): string {
  */
 export function dealerDataSourceNotePdfHtml(): string {
   return `<aside class="pdf-oil-int__caution" role="note">
-    <p class="pdf-oil-int__caution-title">${OIL_CLAIM_CAUTION_ICON_SVG}<span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
+    <p class="pdf-oil-int__caution-title"><span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
     <p>${escapeHtml(DEALER_DATA_SOURCE_NOTE_PDF)}</p>
   </aside>`;
 }

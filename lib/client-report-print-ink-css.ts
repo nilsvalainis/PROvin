@@ -65,10 +65,15 @@ export function clientReportPrintInkCss(): string {
       ${root} .provin-report-doc [style*="#475569"]{
         color:#334155;
       }
-      ${root} .provin-report-doc .pdf-life-rail{background:#94A3B8;}
-      ${root} .provin-report-doc .pdf-src-mileage-spark-ghost{
-        stroke:#64748B;opacity:0.4;
+      ${root} .provin-report-doc .pdf-life-rail,
+      ${root} .provin-report-doc .pdf-svc-rail{background:#94A3B8;}
+      ${root} .provin-report-doc .pdf-life-rail--dash{
+        background:repeating-linear-gradient(to bottom,#94A3B8 0,#94A3B8 3px,transparent 3px,transparent 7px)!important;
       }
+      ${root} .provin-report-doc .pdf-svc-dot{border-color:#94A3B8;}
+      ${root} .provin-report-doc .pdf-src-mileage-spark-grid{stroke:#CBD5E1;}
+      ${root} .provin-report-doc .pdf-src-mileage-spark-axis{stroke:#94A3B8;}
+      ${root} .provin-report-doc .pdf-src-mileage-spark-nodata{stroke:#64748B;}
       ${root} .provin-report-doc .pdf-csdd-ta-warn--gray{color:#1e293b;}
   `;
 }

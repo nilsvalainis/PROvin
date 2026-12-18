@@ -457,14 +457,11 @@ export function buildSourceMileageSparkHtml(
   };
   const yOf = (km: number) => padT + plotH - ((km - kmMin) / (kmMax - kmMin)) * plotH;
 
-  // Nils 27.11: pelēkā kopējā līkne tikai šī avota datu periodā. Ar 1 rādījumu (vai visiem vienā datumā)
-  // līkni nezīmē vispār - tikai punktu; līkne nekad neiet uz periodu, kurā šim avotam nav datu.
+  // Nils 27.11: ar 1 rādījumu (vai visiem vienā datumā) līkni nezīmē vispār - tikai punktu.
+  // 18.12 (4A): periodā, kur šim avotam nav datu, citu avotu kopējā līkne ir tikai raustīta (nav avota dati).
   const mineTMin = mine[0]!.time;
   const mineTMax = mine[mine.length - 1]!.time;
-  const ghostSeries = mineTMax > mineTMin ? series.filter((s) => s.time >= mineTMin && s.time <= mineTMax) : [];
-  const allPts = ghostSeries.map((s) => ({ x: xOf(s.time), y: yOf(s.km) }));
   const minePts = mine.map((s) => ({ x: xOf(s.time), y: yOf(s.km) }));
-  const ghostD = allPts.length >= 2 ? monotoneCubicSvgPath(allPts) : "";
   const singleMoment = mineTMax === mineTMin;
   const mineD = singleMoment ? "" : monotoneCubicSvgPath(minePts);
   const fadeId = `pdfSrcSparkFade-${sourceKey}`;
@@ -484,9 +481,6 @@ export function buildSourceMileageSparkHtml(
     )
     .join("");
 
-  const ghostPath = ghostD
-    ? `<path class="pdf-src-mileage-spark-ghost" fill="none" d="${ghostD}" />`
-    : "";
   const fillPath = fillD ? `<path class="pdf-src-mileage-spark-fill" d="${fillD}" fill="url(#${fadeId})" />` : "";
   const sourcePath =
     singleMoment
@@ -494,6 +488,32 @@ export function buildSourceMileageSparkHtml(
       : mineD
         ? `<path class="pdf-src-mileage-spark-path" fill="none" stroke="${color}" d="${mineD}" />`
         : "";
+  // 18.12 (Nils, 4A): grafiks saprotams visā garumā - bāzes līnija ar gadu iezīmēm, blāvs režģis, punkti mērījumos
+  // un citu avotu kopējā līkne raustīta tikai periodā, kur šim avotam nav datu (nevis tukša vieta).
+  const base = H - padB;
+  const gridV = yearCandidates
+    .map(
+      (c) =>
+        `<line class="pdf-src-mileage-spark-grid" x1="${c.x.toFixed(1)}" x2="${c.x.toFixed(1)}" y1="${padT}" y2="${base}"/><line class="pdf-src-mileage-spark-axis" x1="${c.x.toFixed(1)}" x2="${c.x.toFixed(1)}" y1="${base}" y2="${base + 3}"/>`,
+    )
+    .join("");
+  const gridH = [0.33, 0.66]
+    .map((k) => `<line class="pdf-src-mileage-spark-grid" x1="${padL}" x2="${W - padR}" y1="${(padT + plotH * k).toFixed(1)}" y2="${(padT + plotH * k).toFixed(1)}"/>`)
+    .join("");
+  const axisLine = `<line class="pdf-src-mileage-spark-axis" x1="${padL}" x2="${W - padR}" y1="${base}" y2="${base}"/>`;
+  const fullPts = series.map((q) => ({ x: xOf(q.time), y: yOf(q.km) }));
+  const fullD = fullPts.length >= 2 ? monotoneCubicSvgPath(fullPts) : "";
+  const xa = xOf(mineTMin);
+  const xb = xOf(mineTMax);
+  const noDataClip = `<clipPath id="${fadeId}-nd"><rect x="${padL}" y="0" width="${Math.max(0, xa - padL).toFixed(1)}" height="${H}"/><rect x="${xb.toFixed(1)}" y="0" width="${Math.max(0, W - padR - xb).toFixed(1)}" height="${H}"/></clipPath>`;
+  const noDataPath = fullD
+    ? `<path class="pdf-src-mileage-spark-nodata" d="${fullD}" clip-path="url(#${fadeId}-nd)" fill="none"/>`
+    : "";
+  const dots = singleMoment
+    ? ""
+    : minePts
+        .map((q) => `<circle class="pdf-src-mileage-spark-pt" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="2.3" fill="#fff" stroke="${color}" stroke-width="1.4"/>`)
+        .join("");
   return `<div class="pdf-src-mileage-spark" data-src-spark="${sourceKey}">
 <svg class="pdf-src-mileage-spark-svg" data-pdf-chart-points="${mine.length}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nobraukuma līkne: ${escChartText(sourceKey)}">
   <defs>
@@ -502,9 +522,12 @@ export function buildSourceMileageSparkHtml(
       <stop offset="1" stop-color="${color}" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  ${ghostPath}
+  ${noDataPath ? `<defs>${noDataClip}</defs>` : ""}
+  ${gridV}${gridH}${axisLine}
+  ${noDataPath}
   ${fillPath}
   ${sourcePath}
+  ${dots}
   ${yearLabels}
 </svg>
 ${mileageSeriesSpanHtml(mine)}

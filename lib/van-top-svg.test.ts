@@ -4,11 +4,12 @@ import { buildPaintMapSvg } from "@/lib/paint-map-svg";
 import {
   auctionRecordsLookLikeVan,
   DAMAGE_VAN_TOP_DATA_URI,
+  DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI,
   isVanVehicle,
   vehicleTopDataUri,
   withVehicleSilhouette,
 } from "@/lib/van-top-svg";
-import { damageCarTopDataUri } from "@/lib/damage-car-top-uri";
+import { damageCarTopDataUri, damageCarTopTransparentDataUri } from "@/lib/damage-car-top-uri";
 
 describe("furgona siluets (03.12, variants B)", () => {
   it("atpazīst furgonus pēc kategorijas, CSDD veida un modeļa", () => {
@@ -33,8 +34,11 @@ describe("furgona siluets (03.12, variants B)", () => {
     expect(vehicleTopDataUri(false)).toBe(damageCarTopDataUri());
     const car = buildDamageZoneSilhouetteSvg(["front"], "t1");
     const van = withVehicleSilhouette(true, () => buildDamageZoneSilhouetteSvg(["front"], "t1"));
-    expect(car).toContain(damageCarTopDataUri());
-    expect(van).toContain(DAMAGE_VAN_TOP_DATA_URI);
+    // 18.12 (5A): bojājumu siluets lieto caurspīdīgo variantu (bez baltā fona), lakas karte - esošo.
+    expect(car).toContain(damageCarTopTransparentDataUri());
+    expect(car).not.toContain('fill="#ffffff"/>\n  <image');
+    expect(van).toContain(DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI);
+    expect(DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI).not.toBe(DAMAGE_VAN_TOP_DATA_URI);
     expect(van).toContain('viewBox="0 0 180 270"');
     const paint = withVehicleSilhouette(true, () => buildPaintMapSvg([]));
     expect(paint).toContain(DAMAGE_VAN_TOP_DATA_URI);

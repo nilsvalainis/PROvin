@@ -300,7 +300,7 @@ describe("buildOilChangeIntervalPdfHtml", () => {
     expect(html).toContain("pdf-oil-int__cov");
     expect(html).toContain("pdf-oil-int__caution");
     expect(html).toContain("Par apkopes datiem");
-    expect(html).toContain("pdf-oil-int__caution-icon");
+    expect(html).toContain("pdf-oil-int__card");
     // PDF atskaitē piezīmi liek zem dīlera komentāriem - tabulas HTML bez tās.
     const noNote = buildOilChangeIntervalPdfHtml(
       buildOilChangeIntervalSeries([row("03.04.2016", "31400", "Eļļas maiņa"), row("12.03.2018", "61200", "Eļļas maiņa")]),
