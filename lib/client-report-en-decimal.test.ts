@@ -15,6 +15,17 @@ describe("normalizeEnglishLitreDecimals (18.12 Urus EN PDF)", () => {
     expect(normalizeEnglishLitreDecimals("2026, 4 l")).toBe("2026, 4 l");
     expect(normalizeEnglishLitreDecimals("rate 429,00 €")).toBe("rate 429,00 €");
     expect(normalizeEnglishLitreDecimals("4,0 lines")).toBe("4,0 lines");
-    expect(normalizeEnglishLitreDecimals("1,5 kWh")).toBe("1,5 kWh");
+  });
+});
+
+describe("EN decimālpunkts - papildu gadījumi (18.12)", () => {
+  it("kW/kWh un &nbsp; pirms vienības", () => {
+    expect(normalizeEnglishLitreDecimals("11,5 kW")).toBe("11.5 kW");
+    expect(normalizeEnglishLitreDecimals("1,5 kWh")).toBe("1.5 kWh");
+    expect(normalizeEnglishLitreDecimals("<td>4,0&nbsp;l</td>")).toBe("<td>4.0&nbsp;l</td>");
+  });
+  it("cenas, intervāli un datumi nemainās", () => {
+    const s = "20 000 - 22 500 €, 12,03.2026, VIN WVWZZZ1,0, 3,99 €";
+    expect(normalizeEnglishLitreDecimals(s)).toBe(s);
   });
 });

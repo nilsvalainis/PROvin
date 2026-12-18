@@ -443,3 +443,13 @@ describe("markas logo - derīgs SVG katrai markai (26.11 Peugeot salauzta ikona)
     expect(d.name).toBe("Peugeot");
   });
 });
+
+describe("vāka dzinēja rinda - EN decimālpunkts (18.12)", () => {
+  const csdd = { ...emptyCsddFields(), makeModel: "Lamborghini Urus", fuelType: "Elektrība un benzīns", engineDisplacementCm3: "3996", enginePowerKw: "456" };
+  it("EN: «4.0 l», LV: «4,0 l»", () => {
+    const en = doc({ csddForm: csdd }, "en");
+    expect(en).toContain("4.0 l");
+    expect(en).not.toContain("4,0 l");
+    expect(doc({ csddForm: csdd }, "lv")).toContain("4,0 l");
+  });
+});
