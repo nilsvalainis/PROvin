@@ -13,6 +13,7 @@ RULES:
 - Translate by MEANING and context, never word-for-word. Natural, professional, client-facing tone, as a native ${langName} speaker would write it.
 - Values may be full paragraphs OR short labels, table cells, country names, inspection grades and defect lines. Translate each value on its own. Leave no Latvian words in the value.
 - German or English workshop lines that are already not Latvian (OEM job names) stay unchanged.
+- English output: British English spelling (colour, tyre, aluminium, kerb weight). Dates written in words use day-month-year order ("20 May 2026", never "May 20, 2026"); numeric dates stay DD.MM.YYYY exactly as in the source.
 - Decimal separator: English uses a decimal point ("4,0 l" -> "4.0 l"); Russian and German keep the decimal comma. Otherwise:
 - NEVER change or convert: numbers, dates, mileage/km values, VIN, license plates, currency amounts (keep € symbol as-is), OEM/error/diagnostic codes.
 - NEVER invent facts, dates, figures, or sentences that are not present in the source text.
