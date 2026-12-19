@@ -138,7 +138,12 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   const topup = order.variant === "b2b_topup";
   const legal = getCompanyLegal();
   const brand = getCompanyPublicBrand();
-  const line = topup ? { title: B2B_TOPUP_INVOICE.serviceLine, sub: "" } : buildInvoiceServiceLineParts(order);
+  const manual = order.manual;
+  const line = topup
+    ? { title: B2B_TOPUP_INVOICE.serviceLine, sub: "" }
+    : manual
+      ? { title: manual.title, sub: manual.sub }
+      : buildInvoiceServiceLineParts(order);
   const pvnFooter = topup ? getB2bTopupInvoicePvnNote() : getInvoicePvnFooterText();
   const money = formatMoneyEur(order.amountTotal, order.currency);
   const vin = order.vin?.trim() || "-";
@@ -150,7 +155,7 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
     timeStyle: "short",
     timeZone: "Europe/Riga",
   });
-  const invoiceDate = dateFmt.format(new Date(order.created * 1000));
+  const invoiceDate = manual ? manual.dateText : dateFmt.format(new Date(order.created * 1000));
 
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
@@ -189,7 +194,7 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   drawLabel(ctx, "Datums", colX[1], ctx.y - 17);
   ctx.page.drawText(invoiceDate, { x: colX[1], y: ctx.y - 31, size: 9.5, font, color: INK });
   drawLabel(ctx, "Maksājums", colX[2], ctx.y - 17);
-  ctx.page.drawText(invoicePaymentStatusText(), { x: colX[2], y: ctx.y - 31, size: 9.5, font, color: INK });
+  ctx.page.drawText(manual ? manual.paymentText : invoicePaymentStatusText(), { x: colX[2], y: ctx.y - 31, size: 9.5, font, color: INK });
   ctx.y -= 44;
   hline(ctx, margin, right, ctx.y, LINE);
   ctx.y -= 4;
@@ -206,13 +211,13 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
     ? [b2bTopupInvoiceProviderLine(), ...b2bTopupInvoiceSellerExtraLines()]
     : ([
         brand,
-        legal.legalName || null,
-        legal.regNo ? `Reģ. Nr.: ${legal.regNo}` : null,
-        legal.legalAddress || null,
+        (manual ? manual.sellerName : legal.legalName) || null,
+        manual ? (manual.sellerReg ? `Reģ. Nr.: ${manual.sellerReg}` : null) : legal.regNo ? `Reģ. Nr.: ${legal.regNo}` : null,
+        (manual ? manual.sellerAddress : legal.legalAddress) || null,
         invoiceSellerVatLine(order),
       ].filter(Boolean) as string[]);
   const clientLines: string[] = buyerLines.length ? [...buyerLines] : ["-"];
-  if (!topup) clientLines.push(`Transportlīdzekļa VIN: ${vin}`);
+  if (!topup && !manual) clientLines.push(`Transportlīdzekļa VIN: ${vin}`);
   const colW = contentW / 2 - 20;
   const clientX = margin + contentW / 2 + 20;
   const wrapped = (lines: string[]) => lines.flatMap((l) => wrapText(l, font, 9.5, colW));
@@ -277,13 +282,26 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   drawRight(ctx, money, right, ctx.y - 1, 20, fontBold);
   ctx.y -= 28;
 
+  /* Manuālam rēķinam: apmaksas rekvizīti (tā pati tipogrāfija kā sniedzējam/klientam). */
+  if (manual && manual.bankLines.length) {
+    ctx.y -= 6;
+    drawLabel(ctx, "Apmaksas rekvizīti", margin, ctx.y);
+    let by = ctx.y - 14;
+    for (const l of manual.bankLines.flatMap((x) => wrapText(x, font, 9.5, contentW))) {
+      ctx.page.drawText(l, { x: margin, y: by, size: 9.5, font, color: INK });
+      by -= lineHeight(9.5);
+    }
+    ctx.y = by - 10;
+  }
+
   /* Kājene: juridiskā piezīme un kontakti. */
   ensureSpace(ctx, 80);
   if (topup) {
     ctx.y -= 6;
     drawParagraph(ctx, pvnFooter, 8, MUTED);
   } else {
-    const footLines = wrapText(pvnFooter, font, 7.5, contentW);
+    const footText = manual ? `${pvnFooter} Rēķins sagatavots elektroniski un ir derīgs bez paraksta.` : pvnFooter;
+    const footLines = wrapText(footText, font, 7.5, contentW);
     const footH = footLines.length * lineHeight(7.5) + 34;
     const footTop = Math.min(ctx.y - 16, margin + footH);
     let fy = footTop;

@@ -35,6 +35,22 @@ export type InvoiceOrderPayload = {
   checkoutLine?: string | null;
   /** IRISS maka papildināšana: bez VIN, bez PVN rindām. */
   variant?: "b2b_topup";
+  /**
+   * Admina «Rēķini» sadaļas manuāls rēķins (vēl neapmaksāts): savs datums, termiņš, apraksts un
+   * bankas rekvizīti; PDF tas pats PROVIN dizains kā klientiem pēc apmaksas (Nils 19.12).
+   */
+  manual?: ManualInvoiceExtras;
+};
+
+export type ManualInvoiceExtras = {
+  dateText: string;
+  paymentText: string;
+  title: string;
+  sub: string;
+  sellerName: string;
+  sellerReg: string;
+  sellerAddress: string;
+  bankLines: string[];
 };
 
 export function toInvoiceOrderPayload(

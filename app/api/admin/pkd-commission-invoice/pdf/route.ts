@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { buildPkdCommissionInvoicePdfBytes, type PkdCommissionInvoiceInput } from "@/lib/pkd-commission-invoice-pdf";
+import { type PkdCommissionInvoiceInput } from "@/lib/pkd-commission-invoice-pdf";
+import { buildInvoicePdfBytes } from "@/lib/invoice-pdf";
+import { pkdInputToProvinInvoicePayload } from "@/lib/pkd-invoice-provin-payload";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -76,7 +78,10 @@ export async function POST(req: Request) {
 
   let bytes: Uint8Array;
   try {
-    bytes = await buildPkdCommissionInvoicePdfBytes(input);
+    // 19.12 (Nils): tas pats PROVIN rēķina dizains, ko klienti saņem pēc apmaksas.
+    const payload = pkdInputToProvinInvoicePayload(input);
+    if (!payload) return NextResponse.json({ error: "invalid_amount" }, { status: 400 });
+    bytes = await buildInvoicePdfBytes(payload);
   } catch (e) {
     console.error("[api/admin/pkd-commission-invoice/pdf]", e);
     return NextResponse.json({ error: "pdf_generation_failed" }, { status: 500 });
