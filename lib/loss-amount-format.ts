@@ -1,6 +1,7 @@
 /**
  * Vienots „Zaudējumu summa” attēlojums — EUR summas formatēšana; citādi saglabā brīvu tekstu.
  */
+import { convertAmountTextToEur, detectCurrencyCode } from "@/lib/currency-eur-convert";
 import { amountToIntRough } from "@/lib/claim-rows-parse";
 import type { LtabIncidentRow } from "@/lib/admin-source-blocks";
 import {
@@ -144,6 +145,15 @@ export function normalizeLossAmountEurDisplay(raw: string): string {
     return parts.join("; ");
   }
 
+  // Ne-EUR valūta (CZK u.c.): nekad nepiekārtot „€” - pārrēķins ar ECB vai teksts nemainīts.
+  if (/\d/.test(trimmed)) {
+    const cur = detectCurrencyCode(trimmed);
+    if (cur && cur !== "EUR") {
+      const conv = convertAmountTextToEur(trimmed);
+      return conv && !conv.rateMissing ? conv.display : trimmed;
+    }
+  }
+
   const qualified = parseQualifiedLossAmount(trimmed);
   if (qualified) return formatQualifiedLossAmount(qualified.word, qualified.bounds.lo, qualified.bounds.hi);
 
@@ -196,6 +206,9 @@ export function roundLossAmountEurDisplayToTens(raw: string): string {
   if (segments.length > 1) {
     return segments.map(roundLossAmountEurDisplayToTens).join("; ");
   }
+
+  const nonEurCur = /\d/.test(trimmed) ? detectCurrencyCode(trimmed) : "";
+  if (nonEurCur && nonEurCur !== "EUR") return trimmed;
 
   const qualified = parseQualifiedLossAmount(trimmed);
   if (qualified) {
