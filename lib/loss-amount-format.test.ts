@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setEcbDailyRatesForTests } from "@/lib/currency-eur-convert";
 import {
   normalizeLossAmountEurDisplay,
   parseLossAmountEurBounds,
@@ -113,5 +114,24 @@ describe("aptuvenas summas ar >, <, ~ prefiksu", () => {
   it("brīvu tekstu, kas sākas ar līdzīgu vārdu, neaiztiek", () => {
     expect(normalizeLossAmountEurDisplay("apstrīdēts")).toBe("apstrīdēts");
     expect(normalizeLossAmountEurDisplay("ap")).toBe("ap");
+  });
+});
+
+describe("ne-EUR valūta neizzūd saglabājot", () => {
+  it("CZK summa netiek pārvērsta par € bez pārrēķina", () => {
+    setEcbDailyRatesForTests(null);
+    const out = normalizeLossAmountEurDisplay("42 500 - 47 500 CZK");
+    expect(out).toContain("CZK");
+    expect(out).not.toContain("€");
+    expect(roundLossAmountEurDisplayToTens("42 500 - 47 500 CZK")).toContain("CZK");
+  });
+
+  it("CZK ar ECB kursu -> EUR", () => {
+    setEcbDailyRatesForTests({ date: "2026-12-18", rates: { CZK: 25 } });
+    try {
+      expect(normalizeLossAmountEurDisplay("50 000 CZK")).toBe("2 000 €");
+    } finally {
+      setEcbDailyRatesForTests(null);
+    }
   });
 });

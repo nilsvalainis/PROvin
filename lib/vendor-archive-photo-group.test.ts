@@ -5,6 +5,7 @@ import { resolvePdfTopPhoto } from "@/lib/pdf-report-top";
 import { normalizeListingHistoryPhotoGroups } from "@/lib/source-block-photo-types";
 import {
   dhashDistance,
+  isFutureArchiveDate,
   isDuplicateDhash,
   mergeVendorArchivePhotoGroups,
   parseVendorArchiveGroupMeta,
@@ -109,5 +110,16 @@ describe("vendor-archive-photo-group", () => {
       sourceBlockPhotoDataUrls: urls,
     });
     expect(shown).toMatchObject({ where: "CarVertical · 07.2020", date: "" });
+  });
+});
+
+describe("isFutureArchiveDate", () => {
+  const now = new Date("2026-12-19T10:00:00Z");
+  it("nākotne pret šodienu", () => {
+    expect(isFutureArchiveDate("11.01.2027", now)).toBe(true);
+    expect(isFutureArchiveDate("01.2027", now)).toBe(true);
+    expect(isFutureArchiveDate("19.12.2026", now)).toBe(false);
+    expect(isFutureArchiveDate("12.2026", now)).toBe(false);
+    expect(isFutureArchiveDate("07.2020", now)).toBe(false);
   });
 });
