@@ -45,7 +45,8 @@ function mileageKmValue(mileage: OutvinHistoryEvent["mileage"]): string {
 }
 
 function rowKey(r: AutoRecordsServiceRow): string {
-  return `${formatAutoRecordsDateForOutput(r.date)}|${r.odometer}|${r.country}`;
+  // Valsts atslēgā nav: tas pats datums + km ar un bez valsts ir viens ieraksts (CarVertical dublikāti).
+  return `${formatAutoRecordsDateForOutput(r.date)}|${r.odometer.replace(/\D/g, "")}`;
 }
 
 function isEventLike(obj: unknown): obj is OutvinHistoryEvent {
@@ -132,14 +133,20 @@ export function mapOutvinHistoryPayloadToServiceRows(payload: unknown): AutoReco
 
 /** Apvieno vairāku Outvin atbilžu rindas bez dublikātiem. */
 export function mergeOutvinServiceRows(batches: AutoRecordsServiceRow[][]): AutoRecordsServiceRow[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const out: AutoRecordsServiceRow[] = [];
   for (const batch of batches) {
     for (const r of batch) {
       if (!autoRecordsRowHasData(r)) continue;
       const key = rowKey(r);
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const at = seen.get(key);
+      if (at !== undefined) {
+        // Dublikāts: ja pirmajam nav valsts, bet šim ir - papildina.
+        const first = out[at]!;
+        if (!first.country.trim() && r.country.trim()) out[at] = { ...first, country: r.country };
+        continue;
+      }
+      seen.set(key, out.length);
       out.push(r);
     }
   }

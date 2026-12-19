@@ -18,7 +18,7 @@ import { pathToFileURL } from "url";
 import { PDFDocument, PDFName, PDFRawStream, PDFRef } from "pdf-lib";
 import sharp, { type ChannelStats } from "sharp";
 
-import type { VendorArchiveSource } from "@/lib/vendor-archive-photo-group";
+import { isFutureArchiveDate, type VendorArchiveSource } from "@/lib/vendor-archive-photo-group";
 
 export const ARCHIVE_PHOTO_MAX_BYTES = 320 * 1024;
 const ARCHIVE_PHOTO_MAX_SIDE = 1600;
@@ -50,14 +50,25 @@ export function normArchiveText(s: string): string {
 const MONTH_DATE_RE = /^(0[1-9]|1[0-2])\.((?:19|20)\d{2})\.?$/;
 const DAY_DATE_RE = /^(0[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])\.((?:19|20)\d{2})\.?$/;
 
-/** «07.2020.» -> «07.2020», «12.11.2024» -> «12.11.2024»; cits - null. */
-export function parseArchiveGroupDate(raw: string): string | null {
+/**
+ * «07.2020.» -> «07.2020», «12.11.2024» -> «12.11.2024»; arī «2024-11-12», «12/11/2024», «1.2.2024».
+ * Nākotnes datums (parsēšanas kļūda) un cits formāts -> null.
+ */
+export function parseArchiveGroupDate(raw: string, now: Date = new Date()): string | null {
   const t = raw.trim();
-  if (MONTH_DATE_RE.test(t) || DAY_DATE_RE.test(t)) return t.replace(/\.$/, "");
+  const ok = (d: string) => (isFutureArchiveDate(d, now) ? null : d);
+  if (MONTH_DATE_RE.test(t) || DAY_DATE_RE.test(t)) return ok(t.replace(/\.$/, ""));
+  const iso = /^((?:19|20)\d{2})-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?(?:[T\s].*)?$/.exec(t);
+  if (iso) return ok(iso[3] ? `${iso[3]}.${iso[2]}.${iso[1]}` : `${iso[2]}.${iso[1]}`);
+  // Dienas.mēneši.gads (LV/EU kārtība; ASV MM/DD netiek minēts - nākotnes rezultātu noraida).
+  const loose = /^(\d{1,2})[./](\d{1,2})[./]((?:19|20)\d{2})\.?$/.exec(t);
+  if (loose && Number(loose[1]) >= 1 && Number(loose[1]) <= 31 && Number(loose[2]) >= 1 && Number(loose[2]) <= 12) {
+    return ok(`${loose[1]!.padStart(2, "0")}.${loose[2]!.padStart(2, "0")}.${loose[3]}`);
+  }
   // «12.11.2024 · mobile.de» - datums rindas sākumā, īss paraksts aiz tā.
   if (t.length <= 40) {
     const head = /^(\d{2}\.\d{2}\.\d{4}|\d{2}\.\d{4})\.?(?=\s|$)/.exec(t)?.[1];
-    if (head && (MONTH_DATE_RE.test(head) || DAY_DATE_RE.test(head))) return head;
+    if (head && (MONTH_DATE_RE.test(head) || DAY_DATE_RE.test(head))) return ok(head);
   }
   return null;
 }

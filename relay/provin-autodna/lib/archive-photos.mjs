@@ -50,15 +50,36 @@ export function looksLikeImageUrl(raw, keyHint = "") {
 
 const pad = (n) => String(n).padStart(2, "0");
 
+/** `DD.MM.YYYY` / `MM.YYYY` kas ir nākotnē pret `now` - parsēšanas kļūda (piem. 11.01.2027), jānoraida. */
+function isFutureLabel(label, now) {
+  const m3 = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(label);
+  const m2 = /^(\d{2})\.(\d{4})$/.exec(label);
+  const y = now.getUTCFullYear();
+  const mo = now.getUTCMonth() + 1;
+  const d = now.getUTCDate();
+  if (m3) return Number(m3[3]) * 10000 + Number(m3[2]) * 100 + Number(m3[1]) > y * 10000 + mo * 100 + d + 1;
+  if (m2) return Number(m2[2]) * 100 + Number(m2[1]) > y * 100 + mo;
+  return false;
+}
+
 /**
  * Datums grupai: `month` -> «07.2020» (CarVertical), `day` -> «15.07.2020» (AutoDNA).
- * Pieņem ISO, «YYYY-MM», «DD.MM.YYYY», «MM.YYYY»; cits -> "".
+ * Pieņem ISO, «YYYY-MM», «DD.MM.YYYY», «D/M/YYYY», «MM.YYYY»; cits -> "". Nākotnes datums -> "".
  */
-export function archiveDateLabel(raw, style = "month") {
+export function archiveDateLabel(raw, style = "month", now = new Date()) {
+  const label = archiveDateLabelRaw(raw, style);
+  return label && isFutureLabel(label, now) ? "" : label;
+}
+
+function archiveDateLabelRaw(raw, style) {
   const t = String(raw ?? "").trim();
   if (!t) return "";
-  let m = /^(\d{2})\.(\d{2})\.(\d{4})\.?$/.exec(t);
-  if (m) return style === "day" ? `${m[1]}.${m[2]}.${m[3]}` : `${m[2]}.${m[3]}`;
+  let m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})\.?$/.exec(t);
+  if (m && Number(m[1]) >= 1 && Number(m[1]) <= 31 && Number(m[2]) >= 1 && Number(m[2]) <= 12) {
+    const dd = pad(Number(m[1]));
+    const mm = pad(Number(m[2]));
+    return style === "day" ? `${dd}.${mm}.${m[3]}` : `${mm}.${m[3]}`;
+  }
   m = /^(\d{2})\.(\d{4})\.?$/.exec(t);
   if (m) return `${m[1]}.${m[2]}`;
   m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(t);

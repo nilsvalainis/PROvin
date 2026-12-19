@@ -40,8 +40,38 @@ export function isVendorArchiveSource(v: unknown): v is VendorArchiveSource {
   return typeof v === "string" && (VENDOR_ARCHIVE_SOURCES as readonly string[]).includes(v);
 }
 
+/** Šodienas datums Europe/Riga: [gads, mēnesis, diena]. */
+function rigaToday(now: Date): [number, number, number] {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Riga",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const num = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return [num("year"), num("month"), num("day")];
+}
+
+/**
+ * «DD.MM.YYYY» vai «MM.YYYY», kas ir nākotnē (pret šodienu Rīgā) - datuma parsēšanas kļūda (piem. 11.01.2027
+ * 2026. gada decembrī). Mēneša datums nākotnē tikai, ja mēnesis vēlāks par pašreizējo.
+ */
+export function isFutureArchiveDate(date: string, now: Date = new Date()): boolean {
+  const t = date.trim().replace(/\.$/, "");
+  const [ty, tm, td] = rigaToday(now);
+  const day = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t);
+  if (day) {
+    const key = Number(day[3]) * 10000 + Number(day[2]) * 100 + Number(day[1]);
+    return key > ty * 10000 + tm * 100 + td;
+  }
+  const month = /^(\d{1,2})\.(\d{4})$/.exec(t);
+  if (month) return Number(month[2]) * 100 + Number(month[1]) > ty * 100 + tm;
+  return false;
+}
+
 function cleanDate(raw: unknown): string {
-  return typeof raw === "string" ? raw.trim().replace(/\.$/, "").slice(0, 20) : "";
+  const d = typeof raw === "string" ? raw.trim().replace(/\.$/, "").slice(0, 20) : "";
+  return d && isFutureArchiveDate(d) ? "" : d;
 }
 
 /** Normalizē meta; `photoIds` - atstāj hash tikai grupā esošām bildēm. */

@@ -263,7 +263,9 @@ describe("applyCopilotActions", () => {
     expect(result.sourceBlocks.cc_vin.mileage.some((r) => r.odometer === "27000")).toBe(true);
     const hit = result.sourceBlocks.cc_vin.damages.find((r) => r.date === "01.06.2016");
     expect(hit?.region).toBe("Vācija");
-    expect(hit?.amount).toMatch(/1\s*360/);
+    // 19.12: USD summu pārrēķina uz EUR (agrāk «1 360 USD» kļuva par «1 360 €»).
+    expect(hit?.amount).toMatch(/€/);
+    expect(hit?.amount).not.toMatch(/1\s*360\s*€/);
     expect(hit?.description).toBe("Negadījums");
     expect(result.sourceBlocks.cc_vin.aiContextRaw).toContain("dd7bb9b04cf7c69986ecf08414bef70c");
   });

@@ -53,12 +53,12 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
 
 type AnyGroup = {
   photos: { id: string }[];
-  archive?: { source?: string; via?: string; hashes?: Record<string, string> };
+  archive?: { source?: string; via?: string; date?: string; hashes?: Record<string, string> };
 };
 
 type PhotoStore = "tirgus" | "cc_vin";
 /** Zināma bilde: hash + kur tā glabājas; `upgradable` - tā paša avota PDF sīktēls (releja bilde to var aizstāt). */
-type KnownPhoto = { hash: string; store: PhotoStore; id: string; upgradable: boolean };
+type KnownPhoto = { hash: string; store: PhotoStore; id: string; upgradable: boolean; date?: string };
 
 /** Zināmie dHash: no grupu meta, citādi nolasa JPEG (līdz limitam). */
 async function collectHashes(
@@ -68,21 +68,22 @@ async function collectHashes(
   read: (id: string) => Promise<Buffer | null>,
 ): Promise<KnownPhoto[]> {
   const known: KnownPhoto[] = [];
-  const toRead: { id: string; upgradable: boolean }[] = [];
+  const toRead: { id: string; upgradable: boolean; date?: string }[] = [];
   for (const g of groups) {
     const upgradable = g.archive?.source === source && g.archive.via !== "relay";
+    const date = g.archive?.source === source && g.archive.date ? g.archive.date : undefined;
     for (const p of g.photos) {
       const h = g.archive?.hashes?.[p.id];
-      if (h) known.push({ hash: h, store, id: p.id, upgradable });
-      else if (toRead.length < EXISTING_HASH_READ_LIMIT) toRead.push({ id: p.id, upgradable });
+      if (h) known.push({ hash: h, store, id: p.id, upgradable, date });
+      else if (toRead.length < EXISTING_HASH_READ_LIMIT) toRead.push({ id: p.id, upgradable, date });
     }
   }
-  const read2 = await mapPool(toRead, 6, async (x) => {
+  const read2 = await mapPool(toRead, 6, async (x): Promise<KnownPhoto | null> => {
     const buf = await read(x.id);
     const hash = buf ? await dhashImage(buf) : null;
-    return hash ? { hash, store, id: x.id, upgradable: x.upgradable } : null;
+    return hash ? { hash, store, id: x.id, upgradable: x.upgradable, date: x.date } : null;
   });
-  return [...known, ...read2.filter((h): h is KnownPhoto => h != null)];
+  return [...known, ...read2.filter((h): h is KnownPhoto => h !== null)];
 }
 
 async function imageWidth(buf: Buffer | null): Promise<number> {
@@ -135,7 +136,19 @@ export async function importVendorArchiveGroups(args: {
   const upgradedIds = new Set<string>();
   const incoming: ArchiveIncomingGroup[] = [];
   for (const g of args.groups) {
-    const inc: ArchiveIncomingGroup = { source, date: g.date, via, ...(g.expected ? { expected: g.expected } : {}), photos: [] };
+    // Grupa bez datuma (relejs to neatpazina): datumu ņem no tā paša avota esošās grupas, kurā ir tā pati bilde (dHash).
+    let groupDate = g.date;
+    if (!groupDate) {
+      for (const photo of g.photos) {
+        const h = await dhashImage(photo.jpeg);
+        const known = h ? seen.find((k) => k.date && dhashDistance(h, k.hash) <= ARCHIVE_DHASH_DUP_MAX_DISTANCE) : undefined;
+        if (known?.date) {
+          groupDate = known.date;
+          break;
+        }
+      }
+    }
+    const inc: ArchiveIncomingGroup = { source, date: groupDate, via, ...(g.expected ? { expected: g.expected } : {}), photos: [] };
     for (const photo of g.photos) {
       const hash = await dhashImage(photo.jpeg);
       if (!hash) continue;
