@@ -856,7 +856,8 @@ describe("Vēstures kopsavilkums", () => {
       payload: minimalPayload({
         manualVendorBlocks: [
           {
-            title: "CITI AVOTI - Francijas reģistri (HistoVec)",
+            // Neoficiāla «Citi avoti» sadaļa (Histovec kopš 19.12 ir oficiāls reģistrs - sk. lifecycle testus).
+            title: "CITI AVOTI - Avots 1",
             mileageRows: [
               { date: "10.01.2020", odometer: "12000", country: "Vācija" },
               { date: "01.08.2022", odometer: "48000", country: "Vācija" },

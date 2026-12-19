@@ -154,17 +154,18 @@ describe("laikposma ieraksti ir informatīvi, nobraukums/negadījumi paliek stip
   it("atzīst AutoDNA / CarVertical / Citi avoti un neatzīst reģistra hronoloģiju", () => {
     expect(vendorTimelineIsInformational(SOURCE_BLOCK_LABELS.autodna)).toBe(true);
     expect(vendorTimelineIsInformational(SOURCE_BLOCK_LABELS.carvertical)).toBe(true);
-    expect(vendorTimelineIsInformational("CITI AVOTI - Francijas reģistri (HistoVec)")).toBe(true);
+    expect(vendorTimelineIsInformational("CITI AVOTI - Avots 1")).toBe(true);
+    expect(vendorTimelineIsInformational("CITI AVOTI - Francijas reģistri (HistoVec)")).toBe(false);
     expect(vendorTimelineIsInformational(SOURCE_BLOCK_LABELS.tjekbil)).toBe(false);
     expect(vendorTimelineIsInformational(SOURCE_BLOCK_LABELS.finnik)).toBe(false);
     expect(vendorTimelineIsInformational(SOURCE_BLOCK_LABELS.traficom_fi)).toBe(false);
   });
 
-  it("HistoVec Cesija un citas laikposma rindas nerada Francija↔Vācija maiņas", () => {
+  it("Citi avoti laikposma rindas (Cesija u.c.) nerada Francija↔Vācija maiņas", () => {
     const events = buildVehicleLifecycleEvents({
       manualVendorBlocks: [
         {
-          title: "CITI AVOTI - Francijas reģistri (HistoVec)",
+          title: "CITI AVOTI - Avots 1",
           mileageRows: [
             { date: "10.01.2020", odometer: "12000", country: "Vācija" },
             { date: "01.08.2022", odometer: "48000", country: "Vācija" },
@@ -355,5 +356,95 @@ describe("gari laikposma teksti", () => {
     expect(listed?.title).toBe("Sludinājums");
     expect(listed?.detail).toMatch(/18 900/);
     expect(listed?.body).toBeFalsy();
+  });
+});
+
+describe("Histovec (Francijas SIV) ir oficiāls reģistrs laika joslā", () => {
+  const HV = "CITI AVOTI - Histovec (Francija)";
+  const fr = (date: string, description: string) => ({ date, country: "Francija", description, includeInPdf: true });
+  const histovec = () => ({
+    title: HV,
+    mileageRows: [
+      { date: "15.01.2019", odometer: "122366", country: "Francija" },
+      { date: "17.05.2023", odometer: "150095", country: "Francija" },
+      { date: "02.06.2023", odometer: "150260", country: "Francija" },
+    ],
+    incidentRows: [],
+    comments: "",
+    vehicleHistoryTimeline: [
+      fr("06.04.2011", "Pirmā reģistrācija"),
+      fr("12.09.2011", "Īpašnieka maiņa"),
+      fr("08.10.2012", "Īpašnieka maiņa"),
+      fr("31.07.2013", "Īpašnieka maiņa"),
+      fr("15.01.2019", "Tehniskā apskate: izturēta"),
+      fr("16.01.2019", "Īpašnieka maiņa"),
+      fr("17.05.2023", "Tehniskā apskate: nenokārtota - būtiski defekti"),
+      fr("02.06.2023", "Tehniskā apskate: atkārtotā - izturēta"),
+    ],
+  });
+  // Agregatori: „Reģistrēts” 01.2019 (tikai mēnesis) un AutoDNA tās pašas dienas reģistrācija.
+  const aggregators = () => [
+    {
+      title: SOURCE_BLOCK_LABELS.carvertical,
+      mileageRows: [],
+      incidentRows: [],
+      comments: "",
+      ownerChangeHints: [{ date: "01.01.2019", country: "Francija", description: "Reģistrēts" }],
+    },
+    {
+      title: SOURCE_BLOCK_LABELS.autodna,
+      mileageRows: [],
+      incidentRows: [],
+      comments: "",
+      ownerChangeHints: [{ date: "16.01.2019", country: "Francija", description: "Transportlīdzeklis reģistrēts" }],
+    },
+  ];
+  const build = () => buildVehicleLifecycleEvents({ manualVendorBlocks: [histovec(), ...aggregators()] });
+
+  it("rāda visas reģistra īpašnieku maiņas, arī agregatora „Reģistrēts” mēnesī", () => {
+    const owners = build().filter((e) => e.kind === "owner_change");
+    expect(owners.map((e) => e.date)).toEqual(["12.09.2011", "08.10.2012", "31.07.2013", "16.01.2019"]);
+    for (const o of owners) {
+      expect(o.country).toBe("Francija");
+      expect(o.timelineInformational).toBeFalsy();
+    }
+  });
+
+  it("tās pašas dienas odometra rādījums pievienojas apskatei, nevis dublējas", () => {
+    const events = build();
+    for (const [date, km] of [
+      ["15.01.2019", "122366"],
+      ["17.05.2023", "150095"],
+      ["02.06.2023", "150260"],
+    ] as const) {
+      const sameDay = events.filter((e) => e.date === date);
+      expect(sameDay.filter((e) => e.kind === "odometer")).toHaveLength(0);
+      const insp = sameDay.find((e) => e.kind === "inspection");
+      expect(insp?.odometer?.replace(/\D/g, "")).toBe(km);
+    }
+  });
+
+  it("nenokārtota apskate ir brīdinājuma tonī, izturētā - neitrālā", () => {
+    const events = build();
+    expect(events.find((e) => e.kind === "inspection" && e.date === "17.05.2023")?.tone).toBe("warn");
+    expect(events.find((e) => e.kind === "inspection" && e.date === "02.06.2023")?.tone).toBe("info");
+  });
+
+  it("agregatora „Reģistrēts” joprojām aizsedz tikai agregatora īpašnieka maiņu tajā mēnesī", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [
+        {
+          title: SOURCE_BLOCK_LABELS.autodna,
+          mileageRows: [],
+          incidentRows: [],
+          comments: "",
+          ownerChangeHints: [{ date: "05.03.2018", country: "Vācija", description: "Transportlīdzeklis reģistrēts" }],
+          vehicleHistoryTimeline: [
+            { date: "20.03.2018", country: "Vācija", description: "Īpašnieka maiņa", includeInPdf: true },
+          ],
+        },
+      ],
+    });
+    expect(events.filter((e) => e.kind === "owner_change")).toHaveLength(0);
   });
 });

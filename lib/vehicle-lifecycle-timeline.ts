@@ -206,8 +206,9 @@ export function lifecycleEventKnownCountryIso(
 /**
  * 26.11 (Nils, BMW X5): «Citi avoti» sadaļa ar oficiālu valsts reģistru (Austrijas §57a apskates /
  * kfzgutachten.at) ir reģistra ieraksti ar valsti, ne informatīva laikposma rinda.
+ * 19.12 (Tiguan): Histovec (Francijas SIV reģistrs) - tāpat oficiāls reģistrs.
  */
-const OFFICIAL_REGISTRY_SECTION_TITLE_RE = /§\s*57\s*a|kfzgutachten/i;
+const OFFICIAL_REGISTRY_SECTION_TITLE_RE = /§\s*57\s*a|kfzgutachten|histovec/i;
 
 /**
  * „Laikposma ieraksti” (AutoDNA, CarVertical, Citi avoti) ir informatīvi.
@@ -1292,15 +1293,18 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
   const lvStartRaw = (csdd?.firstRegistrationLatvia?.trim() || firstLvOwner?.date || "").trim();
   const lvStartMs = lvStartRaw ? parseLifecycleTimeMs(lvStartRaw) : 0;
 
-  const registeredMonths = new Set<string>();
-  const markRegistered = (country: string, ms: number) => {
+  // Vērtība: vai reģistrācijas atzīmi devis oficiāls reģistrs (true) vai tikai agregators (AutoDNA/CarVertical).
+  // 19.12 (Tiguan): agregatora „Reģistrēts 01.2019” neaizsedz reģistra īpašnieka maiņu ar precīzu datumu 16.01.2019.
+  const registeredMonths = new Map<string, boolean>();
+  const markRegistered = (country: string, ms: number, official: boolean) => {
     if (ms <= 0) return;
-    registeredMonths.add(`${countryLabelToIso2(country) ?? "*"}|${monthKey(ms)}`);
+    const key = `${countryLabelToIso2(country) ?? "*"}|${monthKey(ms)}`;
+    registeredMonths.set(key, registeredMonths.get(key) === true || official);
   };
   for (const f of facts) {
-    if (f.kind === "first_registration" || f.nationalRegistration) markRegistered(f.country, f.time);
+    if (f.kind === "first_registration" || f.nationalRegistration) markRegistered(f.country, f.time, !f.timelineInformational);
   }
-  if (csdd?.firstRegistration?.trim()) markRegistered("", parseLifecycleTimeMs(csdd.firstRegistration));
+  if (csdd?.firstRegistration?.trim()) markRegistered("", parseLifecycleTimeMs(csdd.firstRegistration), true);
 
   const registry: OwnerChangeCandidate[] = [];
   const vendor: OwnerChangeCandidate[] = [];
@@ -1332,13 +1336,13 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
     };
     // „Reģistrēts” rindas arī ar izslēgtu ķeksi - tikai reģistrācijas mēneša noteikšanai (nerāda).
     for (const h of b.ownerChangeHints ?? []) {
-      if (VENDOR_REGISTERED_RE.test(h.description.trim())) markRegistered(h.country, parseLifecycleTimeMs(h.date));
+      if (VENDOR_REGISTERED_RE.test(h.description.trim())) markRegistered(h.country, parseLifecycleTimeMs(h.date), !informational);
     }
     for (const t of b.vehicleHistoryTimeline ?? []) {
       const raw = estonian ? capitalizeRegistryEvent(translateTextLv(t.description, "et")) || t.description : t.description;
       const description = stripRegistryPersonNames(raw).trim();
       if (VENDOR_REGISTERED_RE.test(description)) {
-        markRegistered(t.country || defaultCountry, parseLifecycleTimeMs(t.date));
+        markRegistered(t.country || defaultCountry, parseLifecycleTimeMs(t.date), !informational);
         continue;
       }
       // Admin ķeksis „iekļaut PDF” izslēgts → īpašnieka maiņu nerāda (Nils 21.11, A).
@@ -1390,7 +1394,8 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
     if (!c.registry && registryIsos.has(c.iso)) continue;
     if (!c.registry && lvStartMs > 0 && monthStartMs(c.time) >= monthStartMs(lvStartMs)) continue;
     const mk = monthKey(c.time);
-    if (registeredMonths.has(`${c.iso}|${mk}`) || registeredMonths.has(`*|${mk}`)) continue;
+    const regMark = [registeredMonths.get(`${c.iso}|${mk}`), registeredMonths.get(`*|${mk}`)];
+    if (c.registry ? regMark.includes(true) : regMark.some((v) => v !== undefined)) continue;
     const host =
       kept.find((k) => k.iso === c.iso && eventDayKeyFromMs(k.time) === eventDayKeyFromMs(c.time)) ??
       kept.find((k) => k.iso === c.iso && monthKey(k.time) === mk && (k.monthPrecision || c.monthPrecision));
