@@ -7,6 +7,7 @@ import { formatSourceDatePreservingMonth } from "@/lib/auto-records-paste-parse"
 import type { CarVerticalDamageDetailRow } from "@/lib/carvertical-pdf-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import { extractGroupListFromBlock, extractZoneListFromBlock } from "@/lib/damage-zones";
+import { convertAmountTextToEur } from "@/lib/currency-eur-convert";
 import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
 import { stripAutodnaPageNoise } from "@/lib/autodna-page-noise";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
@@ -24,7 +25,17 @@ function clipAutodnaCountry(raw: string): string {
 
 /** Viens negadījums: datums (MM.YYYY) … Summa … EUR … Valsts … */
 const AUTODNA_DAMAGE_EVENT_RE =
-  /(\d{1,2})\.(\d{4})[\s\S]{0,200}?zaudējumu\s+apjoms[\s\S]{0,450}?Summa\s+([\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*EUR[\s\S]{0,180}?Valsts\s+([^\n]{2,80})/gi;
+  /(\d{1,2})\.(\d{4})[\s\S]{0,200}?zaudējumu\s+apjoms[\s\S]{0,450}?Summa\s+([\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*(EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD|HUF|RON|Kč)[\s\S]{0,180}?Valsts\s+([^\n]{2,80})/gi;
+
+/**
+ * Summa + valūta → EUR attēlojums. Ne-EUR summa (piem. CZK) nekad netiek rādīta ar „€” bez pārrēķina:
+ * ar ECB kursu - EUR; bez kursa - oriģinālā valūta ar atzīmi.
+ */
+function autodnaLossDisplay(sumRaw: string, currency: string): string {
+  const cur = /^k[čc]$/i.test(currency) ? "CZK" : currency.toUpperCase();
+  if (cur === "EUR") return normalizeLossAmountEurDisplay(`${sumRaw} EUR`);
+  return convertAmountTextToEur(`${sumRaw} ${cur}`)?.display ?? "";
+}
 
 const EVENT_START_RE = /(\d{1,2})\.(\d{4})[\s\S]{0,600}?zaudējumu\s+apjoms/gi;
 
@@ -88,11 +99,11 @@ export function parseAutodnaDamageEvents(raw: string): LtabIncidentRow[] {
     const month = m[1] ?? "";
     const year = m[2] ?? "";
     const sumRaw = (m[3] ?? "").replace(/\u00a0/g, " ").trim();
-    const countryRaw = clipAutodnaCountry((m[4] ?? "").replace(/\s+/g, " ").trim());
+    const countryRaw = clipAutodnaCountry((m[5] ?? "").replace(/\s+/g, " ").trim());
     if (!month || !year || !sumRaw) continue;
 
     const csngDate = monthYearToDateDisplay(month, year);
-    const lossAmount = normalizeLossAmountEurDisplay(`${sumRaw} EUR`);
+    const lossAmount = autodnaLossDisplay(sumRaw, m[4] ?? "EUR");
     if (!lossAmount) continue;
 
     rows.push({
@@ -119,12 +130,12 @@ export function parseAutodnaDamageDetails(raw: string): CarVerticalDamageDetailR
     const start = starts[i]!;
     const end = starts[i + 1]?.index ?? text.length;
     const block = text.slice(start.index, end);
-    const sumM = block.match(/Summa\s+([\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*EUR/i);
+    const sumM = block.match(/Summa\s+([\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*(EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD|HUF|RON|Kč)/i);
     const countryM = block.match(
       /Valsts\s+([^\n]{2,80})/i,
     );
     const sumRaw = (sumM?.[1] ?? "").replace(/\u00a0/g, " ").trim();
-    const lossAmount = sumRaw ? normalizeLossAmountEurDisplay(`${sumRaw} EUR`) : "";
+    const lossAmount = sumRaw ? autodnaLossDisplay(sumRaw, sumM?.[2] ?? "EUR") : "";
     const countryRaw = clipAutodnaCountry((countryM?.[1] ?? "").replace(/\s+/g, " ").trim());
     const damagedSides = extractZoneListFromBlock(block);
     const damageGroups = extractGroupListFromBlock(block);

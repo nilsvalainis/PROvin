@@ -105,6 +105,17 @@ async function autodnaPdf(): Promise<Uint8Array> {
 }
 
 describe("vendor-archive-photos-pdf", () => {
+  it("nākotnes datumu noraida, citus formātus pieņem", () => {
+    const now = new Date("2026-12-19T10:00:00Z");
+    expect(parseArchiveGroupDate("11.01.2027", now)).toBeNull();
+    expect(parseArchiveGroupDate("01.2027", now)).toBeNull();
+    expect(parseArchiveGroupDate("2027-01-11", now)).toBeNull();
+    expect(parseArchiveGroupDate("12.2026", now)).toBe("12.2026");
+    expect(parseArchiveGroupDate("2024-11-12T08:00:00Z", now)).toBe("12.11.2024");
+    expect(parseArchiveGroupDate("12/11/2024", now)).toBe("12.11.2024");
+    expect(parseArchiveGroupDate("1.2.2024", now)).toBe("01.02.2024");
+  });
+
   it("datumu un teksta normalizācija", () => {
     expect(parseArchiveGroupDate("07.2020.")).toBe("07.2020");
     expect(parseArchiveGroupDate("12.11.2024")).toBe("12.11.2024");

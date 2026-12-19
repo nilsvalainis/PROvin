@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setEcbDailyRatesForTests } from "@/lib/currency-eur-convert";
 import { parseAutodnaDamageDetails, parseAutodnaDamageEvents } from "@/lib/autodna-damage-parse";
 
 describe("parseAutodnaDamageEvents", () => {
@@ -94,5 +95,38 @@ Bojājumu zona
     expect(details[0]?.damagedSides).toMatch(/Aizmugure/i);
     expect(details[0]?.damagedSides).toMatch(/Kreisais sāns/i);
     expect(details[0]?.damageGroups).toMatch(/apgaismoj/i);
+  });
+});
+
+describe("AutoDNA zaudējumi citā valūtā (CZK)", () => {
+  const raw = `
+04.2024
+Transportlīdzekļa zaudējumu apjoms
+Summa 42 500 - 47 500 CZK
+Valsts Čehija
+Rezultāts VIRSBŪVES BOJĀJUMS
+Bojājumu zona
+- Priekšpuse
+`;
+
+  it("CZK ar ECB kursu rāda EUR pārrēķinu, nevis kronu skaitli ar €", () => {
+    setEcbDailyRatesForTests({ date: "2026-12-18", rates: { CZK: 24.4 } });
+    try {
+      const rows = parseAutodnaDamageEvents(raw);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.lossAmount).toBe("1 740 - 1 950 €");
+      const details = parseAutodnaDamageDetails(raw);
+      expect(details[0]!.lossAmount).toBe("1 740 - 1 950 €");
+    } finally {
+      setEcbDailyRatesForTests(null);
+    }
+  });
+
+  it("bez ECB kursa nekad nerāda CZK skaitli ar € zīmi", () => {
+    setEcbDailyRatesForTests(null);
+    const rows = parseAutodnaDamageEvents(raw);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.lossAmount).toContain("CZK");
+    expect(rows[0]!.lossAmount).not.toContain("€");
   });
 });
