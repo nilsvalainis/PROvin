@@ -78,12 +78,12 @@ async function collectHashes(
       else if (toRead.length < EXISTING_HASH_READ_LIMIT) toRead.push({ id: p.id, upgradable, date });
     }
   }
-  const read2 = await mapPool(toRead, 6, async (x) => {
+  const read2 = await mapPool(toRead, 6, async (x): Promise<KnownPhoto | null> => {
     const buf = await read(x.id);
     const hash = buf ? await dhashImage(buf) : null;
     return hash ? { hash, store, id: x.id, upgradable: x.upgradable, date: x.date } : null;
   });
-  return [...known, ...read2.filter((h): h is KnownPhoto => h != null)];
+  return [...known, ...read2.filter((h): h is KnownPhoto => h !== null)];
 }
 
 async function imageWidth(buf: Buffer | null): Promise<number> {
