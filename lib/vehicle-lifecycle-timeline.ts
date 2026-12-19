@@ -1542,6 +1542,35 @@ function sameLifecycleDay(a: LifecycleEvent, b: LifecycleEvent): boolean {
   return Boolean(ka) && ka === kb;
 }
 
+/** Precīzs dienas datums (DD.MM.YYYY), ne carVertical mēneša precizitāte („01.06.2025” = 06.2025). */
+function lifecycleEventHasExactDay(e: LifecycleEvent): boolean {
+  if (!/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(e.date.trim())) return false;
+  return !(e.sources.length > 0 && e.sources.every(isCarVerticalSource));
+}
+
+/**
+ * 19.12 (Nils, A; Tiguan 02.06.2025): informatīvai kartītei (AutoDNA / carVertical apskate u.c.) tās pašas dienas
+ * odometra rādījums pievienojas tikai stingri: abiem precīza diena, tas pats km (±1) un tā pati valsts, ja abiem ir.
+ * Jebkura atšķirība - abi paliek atsevišķi (cits km tajā pašā dienā var liecināt par kļūdu vai manipulāciju).
+ * Tikai laika joslas attēlojums - nobraukuma tabula un grafiks rādījumu saglabā.
+ */
+function informationalHostMatchesReading(host: LifecycleEvent, odo: LifecycleEvent): boolean {
+  // Tikai apskate / serviss: AutoDNA «Ziņots par odometra rādījumu» u.c. atbalss rindas apstrādā `absorbVendorTimelineEchoes`.
+  if (host.kind !== "inspection" && host.kind !== "service") return false;
+  if (odo.kind !== "odometer" || odo.odometerDropReference) return false;
+  if (!lifecycleEventHasExactDay(host) || !lifecycleEventHasExactDay(odo)) return false;
+  if (host.date.trim() !== odo.date.trim() || !sameLifecycleDay(host, odo)) return false;
+  const hk = Number.parseInt(host.odometer.replace(/\D/g, ""), 10);
+  const ok = Number.parseInt(odo.odometer.replace(/\D/g, ""), 10);
+  if (!Number.isFinite(hk) || !Number.isFinite(ok) || Math.abs(hk - ok) > 1) return false;
+  if (host.country.trim() && odo.country.trim()) {
+    const hi = countryLabelToIso2(host.country);
+    const oi = countryLabelToIso2(odo.country);
+    if (!hi || !oi || hi !== oi) return false;
+  }
+  return true;
+}
+
 function odometerHostOwnsReading(host: LifecycleEvent, odo: LifecycleEvent): boolean {
   if (host.kind === "odometer") return false;
   // 17.12: krituma salīdzinājuma rādījums paliek redzams - negadījuma kartīte km nerāda, cits km to aizsegtu.
@@ -1553,7 +1582,8 @@ function odometerHostOwnsReading(host: LifecycleEvent, odo: LifecycleEvent): boo
   if (lifecycleCountryIsSoft(odo)) {
     return host.kind === "listed" && sameLifecycleDay(host, odo) && listingSourcesCompatible(host, odo);
   }
-  if (host.kind === "listed" || host.timelineInformational) return false;
+  if (host.kind === "listed") return false;
+  if (host.timelineInformational) return informationalHostMatchesReading(host, odo);
   // Īpašnieka maiņai km tikai no tās pašas dienas - mēneša tuvākais rādījums nav maiņas brīža km.
   if (host.kind === "owner_change") return sameLifecycleDay(host, odo);
   if (sameLifecycleDay(host, odo)) return true;
@@ -1582,6 +1612,11 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
       monthHosts.find((h) => odometerHostOwnsReading(h, o));
     if (o.kind === "anomaly" || !host) {
       kept.push(o);
+      continue;
+    }
+    // Informatīvā kartīte: tikai avota punkts (km un valsts jau sakrīt) - svars un valsts ķēde nemainās.
+    if (host.timelineInformational) {
+      for (const s of o.sources) if (!host.sources.includes(s)) host.sources.push(s);
       continue;
     }
     if (o.detail && !host.detail.includes(o.detail)) {

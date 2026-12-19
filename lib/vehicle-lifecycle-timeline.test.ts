@@ -448,3 +448,66 @@ describe("Histovec (Francijas SIV) ir oficiāls reģistrs laika joslā", () => {
     expect(events.filter((e) => e.kind === "owner_change")).toHaveLength(0);
   });
 });
+
+describe("tās pašas dienas odometrs pie informatīvas apskates (stingri)", () => {
+  const inspection = (km: string, country = "Lietuva", date = "02.06.2025") => ({
+    title: SOURCE_BLOCK_LABELS.autodna,
+    mileageRows: [] as { date: string; odometer: string; country: string }[],
+    incidentRows: [],
+    comments: "",
+    vehicleHistoryTimeline: [{ date, country, description: "Tehniskā apskate: izgāja", odometer: km, includeInPdf: true }],
+  });
+  const reading = (title: string, date: string, odometer: string, country = "Lietuva") => ({
+    title,
+    mileageRows: [{ date, odometer, country }],
+    incidentRows: [],
+    comments: "",
+  });
+  const odo = (events: ReturnType<typeof buildVehicleLifecycleEvents>) => events.filter((e) => e.kind === "odometer");
+
+  it("tā pati diena, tas pats km un valsts - viens ieraksts, avotu punkti apvienoti", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [inspection("177533"), reading(SOURCE_BLOCK_LABELS.oneauto, "02.06.2025", "177533")],
+    });
+    expect(odo(events)).toHaveLength(0);
+    const insp = events.find((e) => e.kind === "inspection")!;
+    expect(insp.sources).toEqual(expect.arrayContaining([SOURCE_BLOCK_LABELS.autodna, SOURCE_BLOCK_LABELS.oneauto]));
+    expect(insp.timelineInformational).toBe(true);
+  });
+
+  it("±1 km uzskata par to pašu rādījumu", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [inspection("177533"), reading(SOURCE_BLOCK_LABELS.autodna, "02.06.2025", "177534")],
+    });
+    expect(odo(events)).toHaveLength(0);
+  });
+
+  it("tā pati diena, cits km - abi paliek", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [inspection("177533"), reading(SOURCE_BLOCK_LABELS.autodna, "02.06.2025", "175000")],
+    });
+    expect(odo(events)).toHaveLength(1);
+    expect(odo(events)[0]!.odometer.replace(/\D/g, "")).toBe("175000");
+  });
+
+  it("mēnesis pret dienu - neapvieno", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [inspection("177533"), reading(SOURCE_BLOCK_LABELS.carvertical, "06.2025", "177533")],
+    });
+    expect(odo(events)).toHaveLength(1);
+  });
+
+  it("cita valsts - neapvieno", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [inspection("177533"), reading(SOURCE_BLOCK_LABELS.autodna, "02.06.2025", "177533", "Polija")],
+    });
+    expect(odo(events)).toHaveLength(1);
+  });
+
+  it("cita diena tajā pašā mēnesī - neapvieno", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [inspection("177533"), reading(SOURCE_BLOCK_LABELS.autodna, "05.06.2025", "177533")],
+    });
+    expect(odo(events)).toHaveLength(1);
+  });
+});
