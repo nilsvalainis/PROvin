@@ -157,6 +157,34 @@ describe("provin-aggregate-case-rules", () => {
     expect(tdi?.body).toMatch(/termostata stāstu uz šo motoru NEDRĪKST kopēt/i);
   });
 
+  it("VW 2.0 TDI paka: EA189 risku secība un apskates punkti, EA189 ≠ EA288", () => {
+    const blocks = mergeSourceBlocksWithDefaults({
+      csdd: {
+        makeModel: "Volkswagen Tiguan",
+        fuelType: "Dīzeļdegviela",
+        firstRegistration: "06.04.2011",
+        engineDisplacementCm3: "1968",
+        enginePowerKw: "103",
+        emissionStandard: "Euro 5",
+      },
+    });
+    const fp = extractVehicleReportFingerprint(blocks, { vin: null });
+    fp.engineCode = "CFFB";
+    const tdi = selectAggregateCasePacks(fp).find((p) => p.id === "vag_2_0_tdi_dsg");
+    expect(tdi).toBeDefined();
+    const body = tdi!.body;
+    const order = ["Eļļas spiediens", "Zobsiksna, spriegotājs", "**DSG**", "Degvielas sistēma", "EGR / DPF", "Turbokompresors", "Pilnpiedziņa", "Virsbūve"];
+    const idx = order.map((k) => body.indexOf(k));
+    expect(idx.every((i) => i >= 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    expect(body).toMatch(/manometru/);
+    expect(body).toMatch(/kvēpu masa/);
+    expect(body).toMatch(/NEPĀRNES/);
+    const ea189 = body.slice(body.indexOf("**EA189 riski"), body.indexOf("**Zobsiksna:**"));
+    expect(ea189.length).toBeGreaterThan(500);
+    expect(ea189).not.toMatch(/€|\bEUR\b|[—–]/);
+  });
+
   it("selects OM654 pack and excludes OM642/OM651 diesel pack", () => {
     const blocks = mergeSourceBlocksWithDefaults({
       csdd: {

@@ -203,7 +203,22 @@ export const PROVIN_AGGREGATE_CASE_PACKS: AggregateCasePack[] = [
     },
     body: `${PACK_BODY_HEADER}
 
-**Nošķir paaudzi (kods / gads / AdBlue):** (a) **EA189** (~2008–2015, tipiski ~103–130 kW, bieži bez AdBlue) — zobsiksna, DPF/EGR pilsētā, dažiem agrīnajiem eļļas sūkņa piedziņas ass; (b) **EA288 / evo** (piem. DTPA 150 kW, 1968 cm³) — arī **zobsiksna** (ne ķēde), bieži AdBlue/SCR. 3.0 V6 plastmasas termostata stāstu uz šo motoru NEDRĪKST kopēt.
+**Nošķir paaudzi (kods / gads / AdBlue):** (a) **EA189** (~2008-2015, tipiski ~103-130 kW, bieži bez AdBlue) - zobsiksna, DPF/EGR pilsētā, eļļas sūkņa piedziņas ass versijām ar balansvārpstu moduli; (b) **EA288 / evo** (piem. DTPA 150 kW, 1968 cm³) - arī **zobsiksna** (ne ķēde), bieži AdBlue/SCR. 3.0 V6 plastmasas termostata stāstu uz šo motoru NEDRĪKST kopēt.
+
+**EA189 ≠ EA288:** turpmāk sadaļā «EA189 riski» rakstītais attiecas TIKAI uz EA189 2.0 TDI common rail (piem. CFFB, CBAB, CBDB, CFHC, CFGB, CLCB, CJAA). Uz EA288 (piem. DFGA, CUNA, DTPA, CRLB) to NEPĀRNES - EA288 riskus raksti tikai no pārbaudītiem faktiem par EA288.
+
+**EA189 riski - secība pēc iespējamā finansiālā zaudējuma (raksti tikai tos, kas attiecas uz šo auto):**
+1. **Eļļas spiediens / eļļas sūkņa piedziņa balansvārpstu modulī** - versijām ar balansvārpstu moduli īsa sešstūra ass var noapaļoties, eļļas spiediens pazūd pēkšņi (īsa lampiņas uzmirgošana vai bez brīdinājuma), dzinējs var tikt bojāts dažu sekunžu laikā. Ja nav droši zināms, vai konkrētajam dzinējam ir modulis, raksti nosacīti («šīs paaudzes dzinējiem ar balansvārpstu moduli»), neapgalvo.
+2. **Zobsiksna, spriegotājs, ūdens sūknis** - siksna darbina arī augstspiediena degvielas sūkni. Ražotāja intervāli dažādos apkopes plānos atšķiras, tāpēc nobraukums vien neparāda maiņu; galvenais risks ir **nedokumentēta maiņa + siksnas vecums gados**. Pārrāvums vai pārlēciens = smagi dzinēja bojājumi.
+3. **DSG** (ja ir) - DQ500 (7 pak., slapjais divsajūgs): jutīga pret eļļas un filtra maiņas regularitāti; mehatronikas spiediena sensori un vārsti, ilgākā laikā sajūgu paketes nodilums. Konkrētu eļļas maiņas km intervālu NERAKSTI (oficiāls avots nav apstiprināts).
+4. **Degvielas sistēma** - iesmidzinātāju nodilums un iekšējas noplūdes (nevienmērīga tukšgaita, grūtāks aukstais starts, kvēpi, biežāka DPF piesērēšana); augstspiediena sūkņa bojājums var izkaisīt metāla skaidas pa visu sistēmu līdz iesmidzinātājiem.
+5. **EGR / DPF / ieplūde** - EGR vārsta aizkvēpšana, ieplūdes kolektora vārstu un to piedziņas traucējumi, EGR dzesētāja nehermētiskums; DPF ātrāk piepildās īsos braucienos vai pārtrauktās reģenerācijās. Pēc emisiju programmatūras atjauninājuma kampaņas ziņots par biežākām EGR kļūmēm.
+6. **Turbokompresors un divmasu spararats** - mainīgās ģeometrijas mehānisma nodilums/aizkvēpšana, pūtes šļūteņu un starpdzesētāja noplūdes; divmasu spararata klaboņa un vibrācijas.
+7. **Pilnpiedziņa** (ja ir 4MOTION/quattro ar 4. paaudzes Haldex) - sūkņa un filtra aizsērēšana, aizmugure pārstāj vilkt, ko ikdienā var ilgi nepamanīt; ar vecumu iespējamas leņķa pārvada sūces un kardānvārpstas starpbalsta nolietojums.
+8. **Virsbūve** - tikai modelim raksturīgais (piem. Tiguan I panorāmas jumta drenāžas -> ūdens salonā, mitrums, elektronikas kļūmes) un pasūtījuma bojājumu sekas.
+Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, risku tekstā tās nedublē. Ražotāja kampaņas min tikai ar precīzu piemērojamību (modelis + dzinējs + ražošanas periods) un piebildi, ka izpildi nosaka pēc VIN.
+
+**EA189 apskates plāna punkti (ja attiecas):** eļļas spiediena brīdinājums aukstā startā un pēc ilgāka brauciena tukšgaitā; servisā faktiskā eļļas spiediena mērījums ar manometru; dokumenti par balansvārpstu moduļa vai eļļas sūkņa piedziņas ass nomaiņu. Diagnostikā papildus kļūdu kodiem: DSG sajūgu adaptācijas vērtības un spiediena sensoru rādījumi, iesmidzinātāju korekcijas vērtības, prasītais un faktiskais degvielas spiediens, DPF kvēpu masa un pēdējās reģenerācijas dati, ieplūdes kolektora vārstu kļūdas; dokumenti par DSG eļļas un filtra maiņu. Pilnpiedziņai: Haldex sajūga sūkņa darbība un kļūdu atmiņa; pacēlājā leņķa pārvada, aizmugurējā reduktora un Haldex zonas sūces, kardānvārpstas starpbalsts.
 
 **Zobsiksna:** ja dīlera Veiktie darbi vai komentāros siksna jau fiksēta (datums + km), to kā „jāmaina” NERAKSTI. Ja NAV fiksēta — **nepierādīts**, jālūdz dokumenti; >30k km / >24 mēn. bez oficiāla ieraksta = darbs var būt ārpus dīlera. Neraksti „neatliekamu obligātu” maiņu tikai no odometra.
 
