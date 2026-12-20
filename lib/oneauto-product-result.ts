@@ -22,9 +22,14 @@ export function classifyOneautoError(status: number, bodyText: string): string {
   if (oneautoPayloadIsNoData(null, bodyText)) return "no_data";
   if (oneautoPayloadIsApiUnavailable(null, bodyText)) return "api_unavailable";
   if (status === 402 || /insufficient|balance|credit|quota/.test(t)) return "insufficient_balance";
-  if (status === 400 || /invalid.?vin|vin/.test(t)) return "invalid_vin";
-  if (status === 401 || status === 403) return "unauthorized_upstream";
+  // 5xx ir pārejoša servera kļūme (arī ja teksts min «OutVIN»), nekad «nederīgs VIN».
   if (status >= 500) return "upstream_error";
+  // «invalid_vin» tikai 400 vai skaidrs teksts. Vārds «OutVIN» (avots) nav VIN kļūda.
+  const tNoOutvin = t.replace(/outvin/g, "");
+  if (status === 400 || /invalid.?vin|vin\b.{0,30}(invalid|not (valid|supported|recognized))/.test(tNoOutvin)) {
+    return "invalid_vin";
+  }
+  if (status === 401 || status === 403) return "unauthorized_upstream";
   return bodyText.trim().slice(0, 240) || `http_${status}`;
 }
 
