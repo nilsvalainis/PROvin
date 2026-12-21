@@ -2145,7 +2145,7 @@ function addDerivedEvents(
       // reģistrācijas valsts» ir stiprāks pierādījums pārejai uz Latviju («Francija → Latvija», ne «Vācija → Latvija»).
       // Ja iepriekšējā valsts ķēdē jau bijusi (ASV reģistrācija -> bojājumi LT/DE -> LV), ķēde paliek kā ir.
       const prevFromRecordsOnly =
-        Boolean(fromIso) && prevCountryRecordOnly && fromIso !== previousIso && !chainIsos.has(previousIso);
+        Boolean(fromIso) && prevCountryRecordOnly && fromIso !== previousIso && !chainIsos.has(previousIso ?? "");
       if ((!fromIso || prevFromRecordsOnly) && !seededCsddPrevious && previousIso && previousIso !== "LV" && csddLv) {
         fromCountry = previousCountryNorm;
         fromIso = previousIso;
