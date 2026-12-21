@@ -278,7 +278,9 @@ async function collectEvents(
         const y = H - (tr[5] ?? 0);
         texts.push({ kind: "text", page: p, y, x: tr[4] ?? 0, raw: it.str.trim(), norm: normArchiveText(it.str), size, margin: y < H * 0.05 || y > H * 0.95 });
       }
-      const startHere = !started ? texts.find((t) => isSectionStart(source, t.norm)) : undefined;
+      // Sekcijas sākums var parādīties vairākkārt (piem. 2. lpp. satura rādītāja flīze «Arhīva fotogrāfijas» un īstā virsraksta lapa) -
+      // katru reizi pārbīda sākumu uz jaunāko, lai 8 lapu logs un virsraksta izmērs atbilst īstajai sekcijai.
+      const startHere = texts.find((t) => isSectionStart(source, t.norm));
       if (!started && !startHere) {
         page.cleanup();
         continue;
@@ -363,8 +365,15 @@ function groupEvents(
       const total = /(\d{1,3})\s+(?:fotografij|photos)/.exec(ev.norm);
       if (total && groups.length === 0 && totalExpected == null) totalExpected = Number(total[1]);
       if (isSectionStart(source, ev.norm) || isIgnorableText(ev.norm)) continue;
-      // Nākamās sadaļas virsraksts -> foto sadaļa beigusies.
-      if (startSize > 0 && ev.size >= startSize * 0.85 && groups.length > 0) break;
+      // Nākamās sadaļas virsraksts -> foto sadaļa beigusies. Ja līdz šim nav neviena grupa ar bildēm, iepriekšējais «sākums» bija
+      // viltus (satura rādītājs, datums bez bildēm) - atmet un gaida īsto virsrakstu.
+      if (startSize > 0 && ev.size >= startSize * 0.85 && groups.length > 0) {
+        if (groups.some((g) => g.images.length > 0)) break;
+        groups.length = 0;
+        cur = null;
+        started = false;
+        pendingCountLabel = false;
+      }
       continue;
     }
     if (started && cur) cur.images.push(ev.objId);

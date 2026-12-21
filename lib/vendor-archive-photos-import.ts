@@ -17,6 +17,7 @@ import { CC_VIN_MAX_PHOTOS, makeCcVinPhotoGroupId, syncCcVinPhotoGroupsAndFlat, 
 import sharp from "sharp";
 
 import { dhashImage } from "@/lib/photo-dhash";
+import { grayThumb, isIdenticalPhoto, type GrayThumb } from "@/lib/photo-identity";
 import {
   LISTING_HISTORY_MAX_PHOTOS,
   makeSourceBlockPhotoGroupId,
@@ -58,7 +59,7 @@ type AnyGroup = {
 
 type PhotoStore = "tirgus" | "cc_vin";
 /** Zināma bilde: hash + kur tā glabājas; `upgradable` - tā paša avota PDF sīktēls (releja bilde to var aizstāt). */
-type KnownPhoto = { hash: string; store: PhotoStore; id: string; upgradable: boolean; date?: string };
+type KnownPhoto = { hash: string; store: PhotoStore; id: string; upgradable: boolean; date?: string; src?: string };
 
 /** Zināmie dHash: no grupu meta, citādi nolasa JPEG (līdz limitam). */
 async function collectHashes(
@@ -68,20 +69,20 @@ async function collectHashes(
   read: (id: string) => Promise<Buffer | null>,
 ): Promise<KnownPhoto[]> {
   const known: KnownPhoto[] = [];
-  const toRead: { id: string; upgradable: boolean; date?: string }[] = [];
+  const toRead: { id: string; upgradable: boolean; date?: string; src?: string }[] = [];
   for (const g of groups) {
     const upgradable = g.archive?.source === source && g.archive.via !== "relay";
     const date = g.archive?.source === source && g.archive.date ? g.archive.date : undefined;
     for (const p of g.photos) {
       const h = g.archive?.hashes?.[p.id];
-      if (h) known.push({ hash: h, store, id: p.id, upgradable, date });
-      else if (toRead.length < EXISTING_HASH_READ_LIMIT) toRead.push({ id: p.id, upgradable, date });
+      if (h) known.push({ hash: h, store, id: p.id, upgradable, date, src: g.archive?.source });
+      else if (toRead.length < EXISTING_HASH_READ_LIMIT) toRead.push({ id: p.id, upgradable, date, src: g.archive?.source });
     }
   }
   const read2 = await mapPool(toRead, 6, async (x): Promise<KnownPhoto | null> => {
     const buf = await read(x.id);
     const hash = buf ? await dhashImage(buf) : null;
-    return hash ? { hash, store, id: x.id, upgradable: x.upgradable, date: x.date } : null;
+    return hash ? { hash, store, id: x.id, upgradable: x.upgradable, date: x.date, src: x.src } : null;
   });
   return [...known, ...read2.filter((h): h is KnownPhoto => h !== null)];
 }
@@ -129,34 +130,102 @@ export async function importVendorArchiveGroups(args: {
     ...(await collectHashes(tirgusGroups, "tirgus", source, (id) => readSourceBlockPhotoJpeg(sessionId, id))),
     ...(await collectHashes(ccGroups, "cc_vin", source, (id) => readCcVinPhotoJpeg(sessionId, id))),
   ];
-  let capacity = LISTING_HISTORY_MAX_PHOTOS - tirgusGroups.reduce((n, g) => n + g.photos.length, 0);
+  const readKnown = (k: KnownPhoto) => (k.store === "tirgus" ? readSourceBlockPhotoJpeg(sessionId, k.id) : readCcVinPhotoJpeg(sessionId, k.id));
+  const thumbCache = new Map<string, GrayThumb | null>();
+  const knownThumb = async (k: KnownPhoto): Promise<GrayThumb | null> => {
+    const key = `${k.store}:${k.id}`;
+    if (!thumbCache.has(key)) {
+      const buf = await readKnown(k);
+      thumbCache.set(key, buf ? await grayThumb(buf) : null);
+    }
+    return thumbCache.get(key) ?? null;
+  };
+  /** Pilnībā identiska bilde (dHash UN korelācija); šaubu gadījumā undefined = bilde paliek. */
+  const findIdentical = async (thumb: GrayThumb | null, hash: string, pool: KnownPhoto[], ignore?: Set<string>): Promise<KnownPhoto | undefined> => {
+    if (!thumb) return undefined;
+    for (const k of pool) {
+      if (ignore?.has(k.id)) continue;
+      // apgriezts PDF sīktēls (cits proporcijas) - tikai PDF ceļā vai tā paša avota PDF sīktēlam, ko aizstāj releja bilde
+      const allowCrop = via === "pdf" || k.upgradable;
+      if (!allowCrop && dhashDistance(hash, k.hash) > ARCHIVE_DHASH_DUP_MAX_DISTANCE) continue;
+      const kt = await knownThumb(k);
+      if (kt && isIdenticalPhoto(thumb, kt, { allowCrop })) return k;
+    }
+    return undefined;
+  };
+  // 1. fāze (tikai lasa): katrai ienākošajai bildei - hash, sīktēls, identiskā esošā bilde.
+  type Prepared = { photo: ExtractedArchiveGroup["photos"][number]; hash: string | null; thumb: GrayThumb | null; match?: KnownPhoto };
+  const prepared: Prepared[][] = [];
+  for (const g of args.groups) {
+    const row: Prepared[] = [];
+    for (const photo of g.photos) {
+      const hash = await dhashImage(photo.jpeg);
+      const thumb = hash ? await grayThumb(photo.jpeg) : null;
+      row.push({ photo, hash, thumb, match: hash ? await findIdentical(thumb, hash, seen) : undefined });
+    }
+    prepared.push(row);
+  }
+  // 2. fāze: komplektu likums (21.12). Cita avota esošais komplekts E, ienākošais I. Ja VISAS E bildes ir identiskas kādai I bildei
+  // un I ir vairāk (vai vienāds skaits, bet augstāka izšķirtspēja) - paliek I komplekts, E identiskās tiek noņemtas.
+  // Ja katram ir arī unikālas bildes - paliek abi (unikālu nezaudē), identiskās izlaiž.
+  const removeIds = new Set<string>();
+  const otherSources = new Set(seen.filter((k) => k.store === "tirgus" && k.src && k.src !== source).map((k) => k.src!));
+  const allPrepared = prepared.flat();
+  for (const os of otherSources) {
+    const E = seen.filter((k) => k.store === "tirgus" && k.src === os);
+    const matchedE = new Set(allPrepared.filter((p) => p.match && p.match.src === os).map((p) => p.match!.id));
+    if (!E.length || matchedE.size !== E.length) continue;
+    const incomingMatchedCount = allPrepared.filter((p) => p.match && p.match.src === os).length;
+    const extras = allPrepared.length - incomingMatchedCount;
+    let take = extras > 0;
+    if (!take && allPrepared.length === E.length) {
+      const avgNew = allPrepared.reduce((n, p) => n + p.photo.width, 0) / Math.max(1, allPrepared.length);
+      const olds = await Promise.all(E.map(async (k) => (await imageWidth(await readKnown(k))) || 0));
+      const avgOld = olds.reduce((n, w) => n + w, 0) / Math.max(1, olds.length);
+      take = avgNew > avgOld * 1.15;
+    }
+    if (take) for (const k of E) removeIds.add(k.id);
+  }
+  let capacity = LISTING_HISTORY_MAX_PHOTOS - tirgusGroups.reduce((n, g) => n + g.photos.length, 0) + removeIds.size;
   let duplicates = 0;
   let overLimit = 0;
   let upgraded = 0;
   const upgradedIds = new Set<string>();
   const incoming: ArchiveIncomingGroup[] = [];
-  for (const g of args.groups) {
-    // Grupa bez datuma (relejs to neatpazina): datumu ņem no tā paša avota esošās grupas, kurā ir tā pati bilde (dHash).
+  const addedThumbs: { k: KnownPhoto; thumb: GrayThumb | null }[] = [];
+  for (let gi = 0; gi < args.groups.length; gi++) {
+    const g = args.groups[gi]!;
+    // Grupa bez datuma (relejs to neatpazina): datumu ņem no tā paša avota esošās grupas, kurā ir tā pati bilde.
     let groupDate = g.date;
     if (!groupDate) {
-      for (const photo of g.photos) {
-        const h = await dhashImage(photo.jpeg);
-        const known = h ? seen.find((k) => k.date && dhashDistance(h, k.hash) <= ARCHIVE_DHASH_DUP_MAX_DISTANCE) : undefined;
-        if (known?.date) {
-          groupDate = known.date;
+      for (const p of prepared[gi]!) {
+        if (p.match?.date && !removeIds.has(p.match.id)) {
+          groupDate = p.match.date;
           break;
         }
       }
     }
     const inc: ArchiveIncomingGroup = { source, date: groupDate, via, ...(g.expected ? { expected: g.expected } : {}), photos: [] };
-    for (const photo of g.photos) {
-      const hash = await dhashImage(photo.jpeg);
+    for (const p of prepared[gi]!) {
+      const { photo, hash, thumb } = p;
       if (!hash) continue;
-      const match = seen.find((k) => dhashDistance(hash, k.hash) <= ARCHIVE_DHASH_DUP_MAX_DISTANCE);
+      let match = p.match && !removeIds.has(p.match.id) ? p.match : undefined;
+      if (!match && p.match && removeIds.has(p.match.id)) {
+        // noņemamā cita avota kopija neskaitās - pārbauda tikai pret pārējām (arī jau pievienotajām šajā importā)
+        match = await findIdentical(thumb, hash, seen, removeIds);
+      }
+      if (!match) {
+        for (const a of addedThumbs) {
+          if (thumb && a.thumb && isIdenticalPhoto(thumb, a.thumb, { allowCrop: via === "pdf" })) {
+            match = a.k;
+            break;
+          }
+        }
+      }
       if (match) {
         // 2. fāze: tā paša avota PDF sīktēlu aizstāj ar releja pilno bildi (tas pats id - grupas un PDF nemainās).
-        if (via === "relay" && match.upgradable && !upgradedIds.has(match.id)) {
-          const old = match.store === "tirgus" ? await readSourceBlockPhotoJpeg(sessionId, match.id) : await readCcVinPhotoJpeg(sessionId, match.id);
+        if (via === "relay" && match.upgradable && !upgradedIds.has(match.id) && !removeIds.has(match.id)) {
+          const old = await readKnown(match);
           if (photo.width > (await imageWidth(old)) * 1.15) {
             if (match.store === "tirgus") await writeSourceBlockPhotoJpeg(sessionId, match.id, photo.jpeg);
             else await writeCcVinPhotoJpeg(sessionId, match.id, photo.jpeg);
@@ -174,7 +243,9 @@ export async function importVendorArchiveGroups(args: {
       }
       const id = makeSourceBlockPhotoId();
       await writeSourceBlockPhotoJpeg(sessionId, id, photo.jpeg);
-      seen.push({ hash, store: "tirgus", id, upgradable: false });
+      const k: KnownPhoto = { hash, store: "tirgus", id, upgradable: false, src: source };
+      seen.push(k);
+      addedThumbs.push({ k, thumb });
       capacity--;
       inc.photos.push({ id, hash });
     }
@@ -185,12 +256,28 @@ export async function importVendorArchiveGroups(args: {
   if (duplicates) notes.push(`${duplicates} dublikāti izlaisti.`);
   if (overLimit) notes.push(`${overLimit} foto neielikti - sasniegts ${LISTING_HISTORY_MAX_PHOTOS} foto griests.`);
   // Tirgus grupas, kurās bildes aizstātas -> «pilnas bildes» (tikai meta; id paliek).
+  const pruned = removeIds.size
+    ? tirgusGroups
+        .map((g) =>
+          g.photos.some((p) => removeIds.has(p.id))
+            ? {
+                ...g,
+                photos: g.photos.filter((p) => !removeIds.has(p.id)),
+                ...(g.archive
+                  ? { archive: { ...g.archive, ...(g.archive.hashes ? { hashes: Object.fromEntries(Object.entries(g.archive.hashes).filter(([id]) => !removeIds.has(id))) } : {}) } }
+                  : {}),
+              }
+            : g,
+        )
+        .filter((g) => g.photos.length > 0)
+    : tirgusGroups;
+  if (removeIds.size) notes.push(`${removeIds.size} cita avota identiskas bildes aizstātas ar pilnāku komplektu.`);
   const baseGroups = upgradedIds.size
-    ? tirgusGroups.map((g) =>
+    ? pruned.map((g) =>
         g.archive && g.photos.some((p) => upgradedIds.has(p.id)) ? { ...g, archive: { ...g.archive, via: "relay" as const } } : g,
       )
-    : tirgusGroups;
-  const metaChanged = baseGroups !== tirgusGroups && baseGroups.some((g, i) => g !== tirgusGroups[i]);
+    : pruned;
+  const metaChanged = removeIds.size > 0 || upgradedIds.size > 0;
   if (!incoming.length) {
     if (!metaChanged) return { tirgus, added: 0, duplicates, overLimit, upgraded, extracted, notes, changed: false };
     const syncedMeta = syncSourceBlockPhotoGroupsAndFlat(baseGroups, LISTING_HISTORY_MAX_PHOTOS);

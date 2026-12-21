@@ -167,4 +167,25 @@ describe("vendor-archive-photos-pdf", () => {
     expect(res.groups).toEqual([]);
     expect(res.notes[0]).toMatch(/nav atrasta/);
   });
+
+  it("AutoDNA: satura rādītāja flīze un datums bez bildēm neizjauc īsto sekciju (X3 gadījums)", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const p1 = doc.addPage([595, 842]);
+    text(p1, font, "Arhiva fotografijas", 30, 60, 10); // navigācijas flīze
+    text(p1, font, "Ierakstu skaits: 13", 30, 80, 9);
+    const p2 = doc.addPage([595, 842]);
+    text(p2, font, "Transportlidzekla vesture", 30, 50, 11);
+    text(p2, font, "13.09.2020", 30, 80, 10); // datums bez bildēm
+    text(p2, font, "Transportlidzekla nonemsana no uzskaites", 30, 110, 11);
+    const p3 = doc.addPage([595, 842]);
+    text(p3, font, "Transportlidzekla arhiva fotografijas", 30, 60, 16);
+    text(p3, font, "11.01.2020", 30, 90, 10);
+    text(p3, font, "Fotografijas 4", 30, 105, 9);
+    const c = await collage([[31, 32], [33], [34]]);
+    const m = await sharp(c).metadata();
+    await drawJpeg(doc, p3, c, 30, 120, 520, (520 * m.height!) / m.width!);
+    const res = await extractVendorArchivePhotos("autodna", await doc.save());
+    expect(res.groups.map((g) => [g.date, g.expected, g.photos.length])).toEqual([["11.01.2020", 4, 4]]);
+  });
 });
