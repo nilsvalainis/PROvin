@@ -600,7 +600,7 @@ const LIFECYCLE_EXPORT_EVENT_RE = /eksport|\bexport/i;
  * 04.12 (Audi RS6 SE→NL): noņemšana no uzskaites / satiksmes ir izbraukšana vai pauze, ne rezidences pierādījums -
  * tās pašas dienas «noņemts no uzskaites Zviedrijā» pēc «īpašnieks Nīderlandē» radīja viltus SE → NL → SE.
  */
-const LIFECYCLE_DEREGISTRATION_EVENT_RE = /noņem\p{L}*\s+no\s+(?:uzskaites|satiksmes)|\bderegist|avregistr|avställ/iu;
+const LIFECYCLE_DEREGISTRATION_EVENT_RE = /noņem\p{L}*\s+no\s+(?:uzskaites|satiksmes|reģistra)|\bderegist|avregistr|avställ/iu;
 
 /** Stipra rezidence: atpazīstama valsts, ne sludinājums un ne laikposma tabula. */
 /**
@@ -2098,6 +2098,9 @@ function addDerivedEvents(
   let prevIso = "";
   let prevResidence: LifecycleEvent | null = null;
   let seededCsddPrevious = false;
+  /** Pašreizējā ķēdes valsts pierādīta tikai ar fiksētiem ierakstiem (serviss, laikposma rinda), ne reģistrāciju. */
+  let prevCountryRecordOnly = false;
+  const chainIsos = new Set<string>();
   // Pēdējā pāreja un tās izcelsme - īsai «uzturēšanās» noteikšanai (A → B fiksēts ieraksts → A).
   let lastTransition: LifecycleEvent | null = null;
   let lastTransitionFromIso = "";
@@ -2137,7 +2140,13 @@ function addDerivedEvents(
       // 04.12: CSDD «iepriekšējās reģistrācijas valsts» ir reģistra pierādījums - sēklo arī pirmo CSDD Latvijas
       // ierakstu (īpašnieka maiņa, apskate), ja pirmās reģistrācijas kartītei valsts nav zināma.
       const csddLv = csddFirstRegistrationInLatvia(e) || (e.sources.includes("CSDD") && nextIso === "LV");
-      if (!fromIso && !seededCsddPrevious && previousIso && previousIso !== "LV" && csddLv) {
+      // 21.12 (Nils, BMW X3 WBAWY31070L601260): auto reģistrēts Francijā, bet apkalpots dīlera servisā Vācijā.
+      // Ja ķēdes pēdējā valsts nāk tikai no fiksētiem ierakstiem (serviss, laikposma rinda), CSDD «iepriekšējās
+      // reģistrācijas valsts» ir stiprāks pierādījums pārejai uz Latviju («Francija → Latvija», ne «Vācija → Latvija»).
+      // Ja iepriekšējā valsts ķēdē jau bijusi (ASV reģistrācija -> bojājumi LT/DE -> LV), ķēde paliek kā ir.
+      const prevFromRecordsOnly =
+        Boolean(fromIso) && prevCountryRecordOnly && fromIso !== previousIso && !chainIsos.has(previousIso);
+      if ((!fromIso || prevFromRecordsOnly) && !seededCsddPrevious && previousIso && previousIso !== "LV" && csddLv) {
         fromCountry = previousCountryNorm;
         fromIso = previousIso;
         seededCsddPrevious = true;
@@ -2189,6 +2198,9 @@ function addDerivedEvents(
       }
       // 04.12 (Nils, PDF audits): «Nav zināma → <valsts>» klientam nerāda nekad - bez pierādītas sākuma valsts
       // pārejas nav, ir tikai galamērķa valsts posms.
+      chainIsos.add(nextIso);
+      if (nextIso !== prevIso) prevCountryRecordOnly = record;
+      else if (!record) prevCountryRecordOnly = false;
       prevCountry = normalizeCountryNameLv(e.country) || e.country;
       prevIso = nextIso;
       prevResidence = e;
@@ -2382,7 +2394,40 @@ export function buildVehicleLifecycleEvents(input: LifecycleInput): LifecycleEve
   const resolved = resolveFirstRegistration(deduped, previousRegistrationCountry);
   softenUnregisteredCountryClaims(resolved, input);
   for (const e of resolved) collapseCountryOnlyDetail(e);
-  return collapseSameDayCountryTransitions(addDerivedEvents(sortAscending(resolved), previousRegistrationCountry));
+  return collapseSameDayCountryTransitions(
+    absorbForeignDeregistrationIntoLatviaTransition(addDerivedEvents(sortAscending(resolved), previousRegistrationCountry)),
+  );
+}
+
+const FOREIGN_DEREGISTRATION_ABSORB_MS = 30 * DAY_MS;
+
+/**
+ * 21.12 (Nils, BMW X3): laikposma rinda «Automašīnas noņemšana no reģistra - Francija» dažas dienas pēc
+ * reģistrācijas Latvijā ir tās pašas pārejas daļa (iepriekšējā valsts noņem no uzskaites). Atsevišķa kartīte ar
+ * Francijas karogu pēc Latvijas izskatās pēc atpakaļceļa - tāpēc avots pievienojas pārejai «Francija → Latvija».
+ */
+function absorbForeignDeregistrationIntoLatviaTransition(events: LifecycleEvent[]): LifecycleEvent[] {
+  const transitions = events.filter(
+    (e) => e.kind === "import" && countryLabelToIso2(e.country) === "LV" && countryLabelToIso2(e.fromCountry ?? ""),
+  );
+  if (transitions.length === 0) return events;
+  const drop = new Set<LifecycleEvent>();
+  for (const e of events) {
+    if (e.kind === "import" || e.time <= 0) continue;
+    if (!LIFECYCLE_DEREGISTRATION_EVENT_RE.test(`${e.title} ${e.detail} ${e.body ?? ""}`) &&
+      !LIFECYCLE_EXPORT_EVENT_RE.test(`${e.title} ${e.detail} ${e.body ?? ""}`)) continue;
+    const iso = countryLabelToIso2(e.country);
+    if (!iso || iso === "LV") continue;
+    const host = transitions.find(
+      (t) =>
+        countryLabelToIso2(t.fromCountry ?? "") === iso &&
+        Math.abs(e.time - t.time) <= FOREIGN_DEREGISTRATION_ABSORB_MS,
+    );
+    if (!host) continue;
+    drop.add(e);
+    for (const src of e.sources) if (!host.sources.includes(src)) host.sources.push(src);
+  }
+  return drop.size > 0 ? events.filter((e) => !drop.has(e)) : events;
 }
 
 export type VehicleFirstRegistrationSummary = {

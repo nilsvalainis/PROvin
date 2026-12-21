@@ -589,8 +589,16 @@ export function dealerEquipmentItemsFromLines(
   const out: DealerEquipmentItem[] = [];
   lines.forEach((l, line) => {
     if (!(l.code ?? "").trim() && !(l.description ?? "").trim()) return;
-    const code = l.code.trim().replace(/^S0?(?=[0-9][0-9A-Z]{2}$)/, "");
-    const [first = "", ...rest] = splitEquipmentText(l.description);
+    let code = l.code.trim().replace(/^S0?(?=[0-9][0-9A-Z]{2}$)/, "");
+    let description = l.description ?? "";
+    // 21.12 (BMW X3): «S01CC Automatic Start/Stop» sadalīts kā kods «S01» + «CCAutomatic…» - kods ir «1CC».
+    const split = /^S0([0-9])$/.exec(l.code.trim());
+    const tail = split ? /^([0-9A-Z]{2})(?=\p{Lu}\p{Ll})/u.exec(description.trim()) : null;
+    if (split && tail) {
+      code = `${split[1]}${tail[1]}`;
+      description = description.trim().slice(2);
+    }
+    const [first = "", ...rest] = splitEquipmentText(description);
     const highlight = equipmentHighlightFor(highlights, l.code, l.description);
     out.push({ code, description: first, line, ...(highlight ? { highlight } : {}) });
     for (const d of rest) out.push({ code: "", description: d, line });
