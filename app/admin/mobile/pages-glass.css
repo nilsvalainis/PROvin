@@ -6,6 +6,9 @@
  */
 
 @media (max-width: 767px) {
+  .admin-m:has([data-pro-back-row]) {
+    --pro-back-row-h: calc(44px + max(10px, env(safe-area-inset-top, 0px)));
+  }
   /* ---- Lapas virsma + iOS telefona mainīgie -> stikls (lapas, kas jau lieto --am-*, pāriet pašas) ---- */
   .amx-pg {
     --am-s1: var(--amx-glass);
@@ -27,7 +30,10 @@
     --separator: var(--amx-hair);
     --color-apple-text: var(--amx-tx);
     --color-provin-muted: var(--amx-mut);
-    min-height: 100dvh;
+    /* Fons līdz ekrāna apakšai aiz cilņu joslas; īsa lapa neritinās tukšumā. */
+    min-height: calc(100dvh - var(--pro-back-row-h, 0px));
+    margin-bottom: calc(-1 * var(--admin-tabbar-h, 0px));
+    padding-bottom: calc(var(--admin-tabbar-h, 0px) + 16px);
     color: var(--amx-tx);
     background:
       radial-gradient(120% 60% at 0% 0%, var(--amx-w1) 0%, transparent 60%),

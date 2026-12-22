@@ -1,6 +1,7 @@
 "use client";
 
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { translateRegistryForeignTextsForPdf } from "@/lib/registry-foreign-text-client";
 import {
@@ -4947,7 +4948,7 @@ export function OrderDetailWorkspace({
         setNotifyLastSentTo(null);
       }, 6000);
     } catch (e) {
-      setNotifyErr(e instanceof Error ? e.message : "Tīkla kļūda");
+      setNotifyErr(adminErrorLv(e, "Tīkla kļūda"));
       setNotifyPhase("error");
     }
   }, [
@@ -5832,7 +5833,7 @@ export function OrderDetailWorkspace({
         );
       } catch (e) {
         alert(
-          `Tulkošana neizdevās (${e instanceof Error ? e.message : "kļūda"}). Atskaite tiks atvērta latviski.`,
+          `Tulkošana neizdevās (${adminErrorLv(e, "kļūda")}). Atskaite tiks atvērta latviski.`,
         );
       }
       // 28.11 (Nils 2): tulkojums nedrīkst mainīt km / datumus / skaitus - brīdinājumi panelī «PDF teksti», PDF netiek bloķēts.
@@ -5927,7 +5928,7 @@ export function OrderDetailWorkspace({
         }
       } catch (e) {
         alert(
-          `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,
+          `Daļa atskaites palika latviski (${adminErrorLv(e, "kļūda")}).`,
         );
       }
       // 04.12: AI atlieku tulkojums var atdot etiķeti ar mazo burtu / garo defisi - tā pati tīrīšana kā LV.
@@ -5972,7 +5973,7 @@ export function OrderDetailWorkspace({
         bumpPdf(100);
         opts.onServerPdf?.({ pdfPathname: "", htmlPathname, downloadUrl: "", filename: printFileTitle, bytes: 0, ms: 0, fontsReady: false });
       } catch (e) {
-        opts.onServerPdf?.(null, `Atskaites HTML neizdevās augšupielādēt: ${e instanceof Error ? e.message : "kļūda"}`);
+        opts.onServerPdf?.(null, `Atskaites HTML neizdevās augšupielādēt: ${adminErrorLv(e, "kļūda")}`);
       }
       return;
     }
@@ -5982,7 +5983,7 @@ export function OrderDetailWorkspace({
         bumpPdf(100);
         opts.onServerPdf?.(r);
       } catch (e) {
-        opts.onServerPdf?.(null, `Servera PDF neizdevās: ${e instanceof Error ? e.message : "kļūda"}`);
+        opts.onServerPdf?.(null, `Servera PDF neizdevās: ${adminErrorLv(e, "kļūda")}`);
       }
       return;
     }
@@ -6131,7 +6132,7 @@ export function OrderDetailWorkspace({
             setReportPreview((cur) => (cur ? { busy: false, html: data.html!, error: null } : cur));
           } catch (e) {
             setReportPreview((cur) =>
-              cur ? { busy: false, html: null, error: `Priekšskats neizdevās (${e instanceof Error ? e.message : "kļūda"}).` } : cur,
+              cur ? { busy: false, html: null, error: `Priekšskats neizdevās (${adminErrorLv(e, "kļūda")}).` } : cur,
             );
           }
         })();
@@ -8233,7 +8234,7 @@ export function OrderDetailWorkspace({
               nākamajā rindā, nevis saspiežas līdz punktiem bez nosaukumiem. */}
           {/* QA 03.12: kopš labās ikonu joslas atstarpes (02.12) 1440 px ekrānā soļi palika rindā ar pogām un
               nosaukumi tika nogriezti («DATU…», «KOPSA»). xl+ garantējam platumu, kurā visi nosaukumi ietilpst. */}
-          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[34rem] xl:min-w-[56rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
+          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[min(34rem,100%)] xl:min-w-[56rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
             {([1, 2] as const).map((row) => {
               const cols = row === 1 ? "grid-cols-7" : "grid-cols-8";
               return (

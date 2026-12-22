@@ -242,7 +242,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
             {tcCacheLabel ? <p className="mt-1 text-[12px] text-[var(--color-apple-text)]">{tcCacheLabel}</p> : null}
             <button
               type="button"
-              className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50"
+              className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold max-md:min-h-11 disabled:opacity-50"
               disabled={props.thecarapi.busy || props.busy || !props.thecarapi.enabled}
               onClick={() => {
                 if (!props.thecarapi?.enabled) return;
@@ -266,7 +266,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
             {props.thecarapi.enabled ? (
               <button
                 type="button"
-                className="ml-2 mt-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50"
+                className="ml-2 mt-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold max-md:min-h-11 disabled:opacity-50"
                 disabled={props.thecarapi.busy || props.busy}
                 onClick={() => {
                   if (!props.thecarapi?.enabled) return;
@@ -390,7 +390,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded-lg bg-[var(--color-apple-text)] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-[var(--color-apple-text)] px-3 py-1.5 text-[12px] font-semibold max-md:min-h-11 text-white disabled:opacity-50"
               disabled={busy || !props.onRun}
               onClick={props.onRun}
             >
@@ -399,7 +399,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
             {props.onDeleteLedger ? (
               <button
                 type="button"
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50"
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12px] font-semibold max-md:min-h-11 disabled:opacity-50"
                 disabled={busy}
                 onClick={props.onDeleteLedger}
               >

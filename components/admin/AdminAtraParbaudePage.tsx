@@ -1,6 +1,7 @@
 "use client";
 
 import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminVinHandoffBinder } from "@/components/admin/AdminVinHandoffBinder";
@@ -465,7 +466,7 @@ export function AdminAtraParbaudePage({
       remember(vin, { orderId });
       router.push(`/admin/orders/${encodeURIComponent(orderId)}`);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : "Tīkla kļūda");
+      setCreateError(adminErrorLv(e, "Tīkla kļūda"));
     } finally {
       setCreating(false);
     }

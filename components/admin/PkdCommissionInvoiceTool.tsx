@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useCallback, useState } from "react";
 import { openGeneratedFileUrl } from "@/lib/admin-open-window";
 
@@ -124,7 +125,7 @@ export function PkdCommissionInvoiceTool({ invoiceId, initialData, issuerEnvMiss
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        setErr(typeof j.error === "string" ? j.error : `Kļūda ${r.status}`);
+        setErr(adminErrorLv(j.error, "Neizdevās saglabāt rēķinu."));
         return false;
       }
       setOkMsg("Rēķins saglabāts.");
@@ -151,7 +152,7 @@ export function PkdCommissionInvoiceTool({ invoiceId, initialData, issuerEnvMiss
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        setErr(typeof j.error === "string" ? j.error : `Kļūda ${r.status}`);
+        setErr(adminErrorLv(j.error, "Neizdevās ģenerēt PDF."));
         return;
       }
       const blob = await r.blob();

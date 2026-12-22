@@ -26,7 +26,7 @@ export default async function AdminB2bStatistikaPage() {
   const rows = accumulateB2bWalletStats(wallets);
 
   return (
-    <div className="w-full max-w-none">
+    <div className="w-full max-w-none max-md:px-4">
       <AdminDashboardHeaderWithMenu>
         <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">B2B</p>
         <h1 className="mt-1 text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
@@ -36,7 +36,7 @@ export default async function AdminB2bStatistikaPage() {
           Ieņēmumi, pasūtījumu skaits un datu-nav īpatsvars pa partneri, produktu un mēnesi.
         </p>
         <p className="mt-2 text-[13px]">
-          <Link href="/admin/partneri" className="font-medium text-[var(--color-provin-accent)] hover:underline">
+          <Link href="/admin/partneri" className="font-medium text-[var(--color-provin-accent)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
             Atpakaļ uz partneriem
           </Link>
         </p>

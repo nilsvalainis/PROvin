@@ -11,7 +11,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 describe("apakšējās joslas žetona kontrasts", () => {
   it("tēmas teksta pārkrāsošana izslēdz .am-badge (bez specifiskuma maiņas)", () => {
     expect(read("app/admin/admin-mobile.css")).toMatch(
-      /\.admin-ios-theme \.admin-m :is\(p, span[^)]*\):not\(:where\(\.am-badge\)\) \{\s*color: inherit;/,
+      /\.admin-ios-theme \.admin-m :is\(p, span[^)]*\):not\(:where\(\.am-badge, [^{]*\)\) \{\s*color: inherit;/,
     );
     expect(read("app/admin/admin-ios-theme.css")).toMatch(
       /:is\(p, span[^)]*\):not\(:where\(\.am-badge(?:, \.am-[a-z-]+)*(?:, [^{]*?text-white[^{]*?)?\)\) \{\s*color: var\(--admin-ios-force-ink, #000000\);/,

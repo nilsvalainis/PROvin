@@ -226,13 +226,18 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
     </div>
   );
 
+  const [recheckState, setRecheckState] = useState<"" | "busy" | "error">("");
   const recheckAuto = async () => {
+    setRecheckState("busy");
     try {
-      await fetch("/api/admin/ecsdd/paid/auto-status", {
+      const res = await fetch("/api/admin/ecsdd/paid/auto-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId, action: "recheck" }),
       });
+      setRecheckState(res.ok ? "" : "error");
+    } catch {
+      setRecheckState("error");
     } finally {
       void loadAuto();
     }
@@ -453,8 +458,8 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
               </span>
             ) : null}
             {autoInfo.job.state === "awaiting_payment" || autoInfo.job.state === "needs_login" ? (
-              <button type="button" className="ml-2 text-slate-500 underline" onClick={() => void recheckAuto()}>
-                Pārbaudīt vēlreiz
+              <button type="button" className="ml-2 text-slate-500 underline max-md:min-h-11 disabled:opacity-50" disabled={recheckState === "busy"} onClick={() => void recheckAuto()}>
+                {recheckState === "busy" ? "Pārbauda…" : recheckState === "error" ? "Neizdevās, pārbaudīt vēlreiz" : "Pārbaudīt vēlreiz"}
               </button>
             ) : null}
           </span>

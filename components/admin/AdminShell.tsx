@@ -22,6 +22,8 @@ import {
   ADMIN_MOBILE_TABBAR_H_CSS,
   IRISS_MOBILE_TABBAR_H_CSS,
   adminMobilePullToRefreshEnabled,
+  isAdminDetailPath,
+  proMobileBackFallback,
   proMobileNeedsBack,
 } from "@/lib/admin-mobile-shell";
 import { adminChromeDataset, type AdminWorkspaceId } from "@/lib/admin-chrome-attrs";
@@ -42,7 +44,7 @@ type Props = {
 export function AdminShell({ children, notice, workspace = "pro" }: Props) {
   const pathname = usePathname() ?? "";
   const isProWorkspace = workspace === "pro";
-  const isDetailScreen = /^\/admin\/(?:iriss\/pasutijumi|orders|konsultacijas|commission-invoice|partneri)\/[^/]+$/.test(pathname);
+  const isDetailScreen = isAdminDetailPath(pathname);
   const pullToRefresh = adminMobilePullToRefreshEnabled(pathname);
   /** Detaļu lapām ar savu apakšējo joslu mobilajā cilņu joslu nerādām. */
   const hideTabBar = isDetailScreen || /^\/admin\/atras-vertesanas\/[^/]+$/.test(pathname);
@@ -88,7 +90,7 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
               pullToRefresh={pullToRefresh}
               notice={notice}
             >
-              {showProBack ? <AdminMobileBackRow /> : null}
+              {showProBack ? <AdminMobileBackRow fallbackHref={proMobileBackFallback(pathname)} /> : null}
               {children}
             </AdminShellMainWithMobilePull>
           </AdminAuditDeadlineTickProvider>

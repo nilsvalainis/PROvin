@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 import { AdminDealerPhotos, type DealerPhotosUpdater } from "@/components/admin/AdminDealerPhotos";
 import type { DealerPhotoGallery } from "@/lib/dealer-photos";
@@ -382,7 +383,7 @@ export function AdminAutoRecordsSourceBlock({
       });
       if (changed) onChange({ ...latest, serviceWorks: rows });
     } catch (e) {
-      setTranslateError(`Tulkojums neizdevās (${e instanceof Error ? e.message : "tīkla kļūda"}).`);
+      setTranslateError(`Tulkojums neizdevās (${adminErrorLv(e, "tīkla kļūda")}).`);
     } finally {
       bulkBusyRef.current = false;
       setBulkTranslateBusy(false);

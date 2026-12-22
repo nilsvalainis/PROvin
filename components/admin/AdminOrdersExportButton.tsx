@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useCallback, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 
@@ -56,7 +57,7 @@ export function AdminOrdersExportButton({ variant = "toolbar" }: { variant?: "to
       setPhase("idle");
     } catch (e) {
       setPhase("error");
-      setErrMsg(e instanceof Error ? e.message : String(e));
+      setErrMsg(adminErrorLv(e, "Neizdevās eksportēt."));
     }
   }, []);
 

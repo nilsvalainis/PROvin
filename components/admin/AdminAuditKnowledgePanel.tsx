@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useCallback, useEffect, useState } from "react";
 
 type LearningsSummary = {
@@ -83,7 +84,7 @@ export function AdminAuditKnowledgePanel() {
       });
       setNotice("Statuss atjaunināts.");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās ielādēt statusu");
+      setErr(adminErrorLv(e, "Neizdevās ielādēt statusu"));
     } finally {
       setBusy(null);
     }
@@ -110,7 +111,7 @@ export function AdminAuditKnowledgePanel() {
         }.`,
       );
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Backfill neizdevās");
+      setErr(adminErrorLv(e, "Backfill neizdevās"));
     } finally {
       setBusy(null);
     }
@@ -130,7 +131,7 @@ export function AdminAuditKnowledgePanel() {
       else await loadStatus();
       setNotice(`Apstiprināts: ${data.key ?? key}.`);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Apstiprināšana neizdevās");
+      setErr(adminErrorLv(e, "Apstiprināšana neizdevās"));
     } finally {
       setBusy(null);
     }
@@ -147,7 +148,7 @@ export function AdminAuditKnowledgePanel() {
         `Promote gatavs: ${data.candidateCount ?? 0} kandidāti (${data.markdownChars ?? 0} rakstzīmes).`,
       );
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Promote neizdevās");
+      setErr(adminErrorLv(e, "Promote neizdevās"));
     } finally {
       setBusy(null);
     }

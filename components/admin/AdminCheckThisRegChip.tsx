@@ -21,6 +21,7 @@ export function AdminCheckThisRegChip({ sessionId }: { sessionId: string }) {
   const [chip, setChip] = useState<Chip | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     const onChange = (e: Event) => {
@@ -50,6 +51,7 @@ export function AdminCheckThisRegChip({ sessionId }: { sessionId: string }) {
   }, [sessionId, reloadKey]);
   const restore = async () => {
     setBusy(true);
+    setFailed(false);
     try {
       const r = await fetch("/api/admin/dealer-data/checkthisreg", {
         method: "POST",
@@ -60,9 +62,11 @@ export function AdminCheckThisRegChip({ sessionId }: { sessionId: string }) {
       if (r.ok) {
         setDismissed(false);
         window.dispatchEvent(new CustomEvent(CTR_TASK_CHANGED_EVENT, { detail: { sessionId, from: "chip" } }));
+      } else {
+        setFailed(true);
       }
     } catch {
-      /* paliek kā ir */
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -76,7 +80,7 @@ export function AdminCheckThisRegChip({ sessionId }: { sessionId: string }) {
       className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 max-md:min-h-11 max-md:px-3 max-md:text-[13px]"
       data-ctr-restore
     >
-      CheckThisReg nav vajadzīgs · atjaunot
+      CheckThisReg nav vajadzīgs · {failed ? "neizdevās atjaunot" : "atjaunot"}
     </button>
   ) : null;
   if (!chip) return restoreBtn;
