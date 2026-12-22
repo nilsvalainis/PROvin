@@ -42,10 +42,10 @@ export function WaybillPapersView({ papers, nowMs, onSaved }: { papers: WaybillP
           <ul className="m-0 mt-2 grid list-none gap-2 p-0">
             {alerts.map((a) => (
               <li key={a.key} className="flex gap-2.5">
-                <span aria-hidden className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${a.severe ? "bg-[#8A1C1C]" : "bg-[#B45309]"}`} />
+                <span aria-hidden className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${a.severe ? "bg-[var(--iriss-bad)]" : "bg-[var(--iriss-warn)]"}`} />
                 <span className="min-w-0">
                   <b className="font-semibold">{a.title}</b>
-                  <span className="block text-[#5e636e]">{a.text}</span>
+                  <span className="block text-[var(--iriss-ink-2)]">{a.text}</span>
                 </span>
               </li>
             ))}
@@ -104,7 +104,7 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
             OCTA: {p?.octaUntil ? `līdz ${lvDay(p.octaUntil)}` : "nav ievadīts"}
             {p?.octaPolicy ? ` · ${p.octaPolicy}` : ""}
           </span>
-          <span className="block text-[#5e636e]">
+          <span className="block text-[var(--iriss-ink-2)]">
             CSDD: {p?.csddUntil ? `līdz ${lvDay(p.csddUntil)} (nolasīts ${formatRigaDateTimeComma(p.csddReadAt)})` : "nav zināms"}
           </span>
         </div>
