@@ -18,8 +18,12 @@ function clip(s: string, max: number): string {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
+/** Safety Gate nezina VIN - tas nav pierādījums, ka ŠIM auto atsaukumu nav. */
+export const SAFETY_GATE_TAG = "modeļa līmenis, ne šis VIN";
+
 /** Ko šis avots vispār pārbauda - lai «ieraksta nav» būtu pierādījums tieši šai tēmai (NICB = zādzības + total loss). */
 function topicTag(i: VinScanIndicator): string {
+  if (i.id === "eu_safety_gate") return SAFETY_GATE_TAG;
   if (i.id === "nicb") return "zādzības un total loss pārbaude";
   try {
     const category = vinScanCatalogItem(i.id).category;

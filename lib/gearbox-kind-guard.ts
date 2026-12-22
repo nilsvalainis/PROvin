@@ -26,6 +26,8 @@ export type CanonicalGearbox = {
   evidence: GearboxEvidence[];
   /** Avoti runā pretī viens otram (manuālā pret automātu) - sargs neaktīvs. */
   conflict: boolean;
+  /** 22.12: dīlera API «Manual», ko atspēko VIN aprīkojums vai modelis bez manuālās kārbas. */
+  overridden?: { raw: string; reason: string };
 };
 
 /** Vārda robežas latviešu burtiem (\b JS strādā tikai ar ASCII). */
@@ -121,6 +123,49 @@ function contextEvidence(text: string, source: string): GearboxEvidence[] {
   return out;
 }
 
+/** Aprīkojuma opcija, kas pati ir automātiskā kārba (ne «automatic climate control», ne «Without automatic transmission»). */
+const EQUIPMENT_AUTOMATIC_RE =
+  /(?:automati\p{L}*|automāt\p{L}*)[\s-]*(?:\p{L}+[\s-]+)?(?:transmission|gearbox|getriebe|ātrumkārb\p{L}*|pārnesumkārb\p{L}*)|automatikgetriebe|(?<![\p{L}\p{N}])(?:steptronic|tiptronic|multitronic|s[\s-]?tronic|dsg|pdk|powershift|geartronic|[79]g[\s-]?(?:tronic|dct)|doppelkupplung\p{L}*|dual[\s-]?clutch)(?![\p{L}\p{N}])/iu;
+const EQUIPMENT_NEGATIVE_RE = /(?<!\p{L})(?:without|w\/o|ohne|bez|nav|deletion|omission|entfall)(?!\p{L})/iu;
+
+/**
+ * Modeļi, kam manuālās kārbas nav bijis nevienā versijā (sākot ar gadu). Tikai droši zināmi - šaubu gadījumā nav sarakstā.
+ */
+const NO_MANUAL_MODELS: readonly { re: RegExp; from: number; label: string }[] = [
+  { re: /BMW.*(?<![\p{L}\p{N}])X7(?![\p{L}\p{N}])/iu, from: 2018, label: "BMW X7" },
+  { re: /BMW.*(?<![\p{L}\p{N}])X[56](?![\p{L}\p{N}])/iu, from: 2014, label: "BMW X5 / X6" },
+  { re: /(?<![\p{L}\p{N}])GL[ES](?![\p{L}])/u, from: 2015, label: "Mercedes-Benz GLE / GLS" },
+  { re: /(?<![\p{L}\p{N}])Q8(?![\p{L}\p{N}])/u, from: 2018, label: "Audi Q8" },
+  { re: /AUDI.*(?<![\p{L}\p{N}])Q7(?![\p{L}\p{N}])/iu, from: 2016, label: "Audi Q7" },
+  { re: /Touareg/iu, from: 2011, label: "VW Touareg" },
+  { re: /Macan/iu, from: 2014, label: "Porsche Macan" },
+  { re: /XC\s?90/iu, from: 2016, label: "Volvo XC90" },
+  { re: /Range\s*Rover\s*Sport/iu, from: 2014, label: "Range Rover Sport" },
+  { re: /(?<!\p{L})Prius(?!\p{L})/iu, from: 1997, label: "Toyota Prius" },
+];
+
+function yearOf(raw: string | null | undefined): number | null {
+  const m = /(?:19|20)\d{2}/.exec(raw ?? "");
+  return m ? Number(m[0]) : null;
+}
+
+/** Kāpēc dīlera «Manual» nevar būt patiess; null - nav pierādījuma (tad dīlerim tic). */
+function manualDisproof(blocks: WorkspaceSourceBlocks, vin: string): string | null {
+  const ar = blocks.auto_records;
+  const bundle = getAutoRecordsOutvinBundle(ar, vin);
+  const equipment = [...(ar.outvinReport?.equipment ?? []), ...(bundle.equipment ?? [])];
+  const automatic = equipment.find((e) => {
+    const text = e.description ?? "";
+    return EQUIPMENT_AUTOMATIC_RE.test(text) && !EQUIPMENT_NEGATIVE_RE.test(text) && !MANUAL_RE.test(text);
+  });
+  if (automatic) return `aprīkojumā «${automatic.description.replace(/\s+/g, " ").trim().slice(0, 80)}»`;
+  const vi = ar.outvinReport?.vehicleInfo ?? bundle.vehicleInfo;
+  const model = [blocks.csdd.makeModel, vi?.model, vi?.modelSeries].filter(Boolean).join(" ");
+  const year = yearOf(blocks.csdd.firstRegistration) ?? yearOf(blocks.csdd.modelYear);
+  const hit = NO_MANUAL_MODELS.find((m) => m.re.test(model) && year != null && year >= m.from);
+  return hit ? `${hit.label} ar manuālo kārbu netika ražots` : null;
+}
+
 export function resolveCanonicalGearbox(input: {
   sourceBlocks?: WorkspaceSourceBlocks | null;
   vin?: string | null;
@@ -149,13 +194,30 @@ export function resolveCanonicalGearbox(input: {
   }
   if (input.contextText) evidence.push(...contextEvidence(input.contextText, "konteksts"));
 
+  // 22.12: dīlera API dažreiz raksta «Manual» arī automātam. Ja VIN aprīkojums vai modelis to atspēko, šo vērtību (arī tās
+  // atkārtojumu kontekstā) neņem; citu avotu «manuālā» paliek un dod parasto pretrunu.
+  let overridden: CanonicalGearbox["overridden"];
+  const dealerManual = evidence.find((e) => e.source.startsWith("dīleris") && e.kind === "manual");
+  if (dealerManual && input.sourceBlocks) {
+    const reason = manualDisproof(mergeSourceBlocksWithDefaults(input.sourceBlocks), input.vin ?? "");
+    if (reason) {
+      const raw = dealerManual.raw.toLowerCase();
+      const kept = evidence.filter(
+        (e) => !(e.kind === "manual" && (e.source.startsWith("dīleris") || (e.source === "konteksts" && e.raw.toLowerCase().includes(raw)))),
+      );
+      const sub = classifyGearboxRaw(reason);
+      evidence.splice(0, evidence.length, ...kept, { source: "dīlera dati", raw: reason, kind: gearboxFamily(sub) === "automatic" ? sub : "automatic" });
+      overridden = { raw: dealerManual.raw, reason };
+    }
+  }
+
   const families = new Set(evidence.map((e) => gearboxFamily(e.kind)));
   families.delete("unknown");
   if (families.size === 0) {
     return { kind: "unknown", family: "unknown", labelLv: "", evidence, conflict: false };
   }
   if (families.size > 1) {
-    return { kind: "unknown", family: "unknown", labelLv: "", evidence, conflict: true };
+    return { kind: "unknown", family: "unknown", labelLv: "", evidence, conflict: true, ...(overridden ? { overridden } : {}) };
   }
   const family = [...families][0] as GearboxFamily;
   let kind: GearboxKind = family === "manual" ? "manual" : "automatic";
@@ -163,7 +225,7 @@ export function resolveCanonicalGearbox(input: {
     const sub = new Set(evidence.map((e) => e.kind).filter((k) => k === "dct" || k === "torque_converter"));
     if (sub.size === 1) kind = [...sub][0]!;
   }
-  return { kind, family, labelLv: KIND_LABEL_LV[kind], evidence, conflict: false };
+  return { kind, family, labelLv: KIND_LABEL_LV[kind], evidence, conflict: false, ...(overridden ? { overridden } : {}) };
 }
 
 /** Promptam: kārbas patiesība + ko nedrīkst rakstīt. Tukšs, ja kārba nav viennozīmīga. */
@@ -171,6 +233,9 @@ export function gearboxPromptBlock(gb: CanonicalGearbox): string {
   if (gb.kind === "unknown") return "";
   const src = [...new Set(gb.evidence.map((e) => `${e.source}: ${e.raw}`))].slice(0, 4).join("; ");
   const lines = ["IELĀDĒTĀ ĀTRUMKĀRBA (nerunā pretī):", `- Kārba: ${gb.labelLv}${src ? ` (${src})` : ""}`];
+  if (gb.overridden) {
+    lines.push(`- Dīlera datos ierakstīts «${gb.overridden.raw}» - tas ir kļūdains (${gb.overridden.reason}). Sajūga pedāli, sajūga disku un manuālo kārbu NEMIN.`);
+  }
   if (gb.kind === "manual") {
     lines.push(
       "- Šim auto ir MANUĀLĀ kārba. AIZLIEGTS rakstīt par DSG, S tronic, divsajūgu / dubultsajūgu, mehatroniku, DQ/DL kārbām, Tiptronic, hidrotransformatoru, ATF vai automāta pārslēgšanos - arī ne lai to noliegtu.",

@@ -1101,6 +1101,8 @@ export type AutoRecordsBlockState = {
    * Pārraksta automātisko svarīgāko opciju izvēli PDF (lib/pdf-equipment-groups.ts).
    */
   equipmentHighlights?: import("@/lib/pdf-equipment-groups").EquipmentHighlightMap;
+  /** 22.12: aprīkojuma nosaukumu tulkojumi šim PDF (no keša / AI). Tikai PDF ievadē - melnrakstā nesaglabā. */
+  equipmentTranslations?: Record<string, string>;
 };
 
 export type { OutvinDataBundle } from "@/lib/outvin-data-bundle";

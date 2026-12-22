@@ -36,7 +36,8 @@ function localDir(): string | null {
   return dir && process.env.VERCEL !== "1" ? dir : null;
 }
 
-async function readText(r: string): Promise<string | null> {
+/** Privāts Blob / lokāls disks - to pašu ceļu lieto arī aprīkojuma nosaukumu kešs. */
+export async function readPrivateDraftText(r: string): Promise<string | null> {
   const blob = getOrderDraftBlobConfig();
   if (blob) {
     try {
@@ -55,7 +56,7 @@ async function readText(r: string): Promise<string | null> {
   }
 }
 
-async function writeText(r: string, body: string): Promise<boolean> {
+export async function writePrivateDraftText(r: string, body: string): Promise<boolean> {
   const blob = getOrderDraftBlobConfig();
   const dir = localDir();
   if (!blob && !dir) return false;
@@ -92,7 +93,7 @@ async function writeText(r: string, body: string): Promise<boolean> {
 
 export async function readAuctionTextTranslations(sessionId: string): Promise<AuctionTextTranslationsDoc> {
   if (!isSafeOrderDraftSessionId(sessionId)) return emptyAuctionTextTranslationsDoc();
-  const raw = await readText(rel(sessionId));
+  const raw = await readPrivateDraftText(rel(sessionId));
   if (!raw) return emptyAuctionTextTranslationsDoc();
   try {
     return parseAuctionTextTranslationsDoc(JSON.parse(raw));
@@ -104,7 +105,7 @@ export async function readAuctionTextTranslations(sessionId: string): Promise<Au
 /** Pilna pārrakstīšana (admin labojums / dzēšana). */
 export async function writeAuctionTextTranslations(sessionId: string, doc: AuctionTextTranslationsDoc): Promise<boolean> {
   if (!isSafeOrderDraftSessionId(sessionId)) return false;
-  return writeText(rel(sessionId), JSON.stringify(parseAuctionTextTranslationsDoc(doc)));
+  return writePrivateDraftText(rel(sessionId), JSON.stringify(parseAuctionTextTranslationsDoc(doc)));
 }
 
 /**

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import {
   classifyGearboxRaw,
   decodeGearboxLabelLv,
@@ -99,5 +100,45 @@ describe("kārbas pretrunu filtrs", () => {
   it("hidrotransformatora automātam izmet sajūga diska / pedāļa teikumus", () => {
     const text = "Pārbaudiet sajūga disku nodilumu. ATF eļļas maiņa ir svarīga.";
     expect(stripGearboxContradictions(text, tc)).toBe("ATF eļļas maiņa ir svarīga.");
+  });
+});
+
+describe("22.12: dīlera «Manual», ko atspēko aprīkojums vai modelis", () => {
+  const order = (over: { makeModel?: string; firstRegistration?: string; transmission?: string; equipment?: string[] }) => {
+    const b = createDefaultSourceBlocks();
+    b.csdd = { ...b.csdd, makeModel: over.makeModel ?? "BMW 520D", firstRegistration: over.firstRegistration ?? "2017-03-01" };
+    b.auto_records = {
+      ...b.auto_records,
+      outvinReport: {
+        vehicleInfo: { model: "", transmission: over.transmission ?? "Manual" },
+        equipment: (over.equipment ?? []).map((description) => ({ code: "", description })),
+      } as unknown as typeof b.auto_records.outvinReport,
+    };
+    return b;
+  };
+
+  it("aprīkojumā automātiskā kārba -> automāts, arī ja «Manual» atkārtojas AI kontekstā; sajūgs izmests", () => {
+    const gb = resolveCanonicalGearbox({ sourceBlocks: order({ equipment: ["Sport automatic transmission Steptronic"] }), contextText: "Transmission: Manual" });
+    expect(gb).toMatchObject({ kind: "torque_converter", conflict: false });
+    expect(gb.overridden?.raw).toBe("Manual");
+    expect(gearboxPromptBlock(gb)).toContain("tas ir kļūdains");
+    expect(stripGearboxContradictions("Jāpārbauda sajūga pedālis. Virsbūve kārtībā.", gb)).toBe("Virsbūve kārtībā.");
+  });
+
+  it("modelim manuālās kārbas nav; vecāks gads vai cits modelis - dīlerim tic", () => {
+    expect(resolveCanonicalGearbox({ sourceBlocks: order({ makeModel: "BMW X5", firstRegistration: "2019-05-01" }) }).family).toBe("automatic");
+    expect(resolveCanonicalGearbox({ sourceBlocks: order({ makeModel: "BMW X5", firstRegistration: "2003-05-01" }) }).kind).toBe("manual");
+    expect(resolveCanonicalGearbox({ sourceBlocks: order({}) }).kind).toBe("manual");
+  });
+
+  it("«automatic climate control», «Without automatic transmission» nav automātiskā kārba", () => {
+    for (const e of ["Automatic climate control", "Without automatic transmission", "Automatic Start/Stop", "Automātiskie tālās gaismas lukturi"]) {
+      expect(resolveCanonicalGearbox({ sourceBlocks: order({ equipment: [e] }) }).kind, e).toBe("manual");
+    }
+  });
+
+  it("cits avots neatkarīgi saka «manuālā» - pretruna, sargs neaktīvs", () => {
+    const gb = resolveCanonicalGearbox({ sourceBlocks: order({ equipment: ["Automatic transmission"] }), contextText: "Ātrumkārbas veids\nMANUĀLS" });
+    expect(gb.conflict).toBe(true);
   });
 });

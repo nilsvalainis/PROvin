@@ -578,11 +578,10 @@ export const aiFieldHandler: BgJobHandler = {
       const { buildFlashMaxReviewSourceEvidence } = await import("@/lib/flash-max-review-evidence");
       const { timingCheckContextFromOrder } = await import("@/lib/tech-risk-verify");
       const { oilOemUnknownFromFacts } = await import("@/lib/law-order-guards");
-      const { vinScanEvidenceText } = await import("@/lib/vin-scan-evidence");
       const facts = buildCanonicalFacts(context);
       const situation = buildSituationMap(context, { facts });
       criticNotes = criticNotesForField(text, criticFieldIdForAiField(field, input.blockKey, input.targetField), {
-        evidenceText: [situation.text, facts.sheet, buildFlashMaxReviewSourceEvidence(sourceBlocks), vinScanEvidenceText(draft?.vinScan)].join("\n"),
+        evidenceText: [situation.text, facts.sheet, buildFlashMaxReviewSourceEvidence(sourceBlocks, { vinScan: draft?.vinScan })].join("\n"),
         intermediary: situation.intermediaryImport,
         oilOemUnknown: oilOemUnknownFromFacts(facts),
         odometer: facts,

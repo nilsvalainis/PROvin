@@ -34,6 +34,7 @@ import {
 import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
 import { findMarketNumberMismatches } from "@/lib/market-facts";
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
+import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill } from "@/lib/service-standstill";
 import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
@@ -218,6 +219,11 @@ export function checkOrderLawLint(
         push(f.label, "law_market_numbers", `${what}.`, m.sentence);
       }
     }
+  }
+
+  if (order.printed.risks && order.printed.inspection) {
+    const dup = findRiskInspectionDuplicates(textOf(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING), textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING))[0];
+    if (dup) push(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, "law_risk_inspection_duplicate", "tas pats teikums jau ir laukā „Risku analīze”.", dup);
   }
 
   if (order.clientKind === "b2b") {

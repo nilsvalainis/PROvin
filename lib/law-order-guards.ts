@@ -14,6 +14,7 @@ import { lawSentencesOf } from "@/lib/law-text-guards";
 import { splitIntoSentences } from "@/lib/lv-sentences";
 import { odometerCorrectionKms, odometerCorrectionProvisional } from "@/lib/odometer-correction-estimate";
 import { OIL_NOT_SKIPPED_NOTE, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { SAFETY_GATE_TAG } from "@/lib/vin-scan-evidence";
 import { checkSummaryShape, summaryParagraphs } from "@/lib/summary-shape";
 import { splitRiskSections, wordPrefixSet, prefixes } from "@/lib/tech-risk-text-postprocess";
 
@@ -189,12 +190,17 @@ export type UncheckedNegativeClaim = { topic: NegativeCheckTopic; sentence: stri
 export function findUncheckedNegativeClaims(text: string, evidence: string | null | undefined): UncheckedNegativeClaim[] {
   if (!text || evidence == null) return [];
   // Faktu lapas rinda «… kodi datos: nav fiksētu kodu» pati satur «Atsaukumi» - tā nav pārbaude.
-  const ev = evidence.replace(/^.*Atsaukumi \/ kampaņu kodi datos: nav fiksētu kodu.*$/gmu, " ");
+  const ev = evidence
+    .split("\n")
+    .filter((line) => !/Atsaukumi \/ kampaņu kodi datos: nav fiksētu kodu/u.test(line) && !line.includes(SAFETY_GATE_TAG))
+    .join("\n");
   const out: UncheckedNegativeClaim[] = [];
   for (const sentence of lawSentencesOf(text)) {
     if (!NEGATION_RE.test(sentence) || NOT_CHECKED_RE.test(sentence) || isHypotheticalNegationSentence(sentence)) continue;
     for (const topic of NEGATIVE_CHECK_TOPICS) {
       if (!topic.claim.test(sentence) || topic.evidence.test(ev)) continue;
+      // «Šim modelim brīdinājumu / atsaukumu nav» - modeļa līmeņa apgalvojums, ne par šo VIN.
+      if (topic.id === "recall" && /model[iļ]\p{L}*/iu.test(sentence)) continue;
       // Noliegumam jābūt tajā pašā teikuma daļā, kur tēma («Norakstīts 2019. gadā, bet ķīlas nav» - nē).
       const clause = sentence.split(/[;:]|,\s+(?:bet|taču|tomēr|savukārt|kas|kurš|kura)\s/iu).find((c) => topic.claim.test(c)) ?? "";
       if (NEGATION_RE.test(clause)) out.push({ topic, sentence });

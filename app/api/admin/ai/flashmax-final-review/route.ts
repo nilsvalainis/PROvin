@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { mergeSourceBlocksFromBody, parseAiOrderContextFromBody } from "@/lib/admin-ai-api-body";
+import { readOrderDraftUncached } from "@/lib/admin-order-draft-store";
 import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
 import { withAiUsageOnJsonResponse } from "@/lib/admin-ai-route-response";
@@ -45,12 +46,15 @@ export async function POST(req: Request) {
     );
   }
 
+  // 22.12: pārbaude redz arī VIN SCAN / Safety Gate faktus; melnraksta lasīšanas kļūda pārbaudi neaptur.
+  const draft = await readOrderDraftUncached(context.sessionId).catch(() => null);
+
   return withAiUsageOnJsonResponse(async () => {
     const result = await runFlashMaxFinalReview({
       fields,
       facts: context,
       // 01.12 (A8/A11): pārbaude redz visus avotus (aprīkojums, sludinājums, CSDD), ne tikai faktu lapu.
-      sourceEvidence: buildFlashMaxReviewSourceEvidence(sourceBlocks),
+      sourceEvidence: buildFlashMaxReviewSourceEvidence(sourceBlocks, { vinScan: draft?.vinScan }),
       otherComments: buildFlashMaxReviewOtherComments(sourceBlocks, new Set(fields.map((f) => f.id))),
       budget: createAiRequestBudget(AI_ROUTE_BUDGET_MS.text),
     });
