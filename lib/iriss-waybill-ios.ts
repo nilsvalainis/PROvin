@@ -273,3 +273,15 @@ export function searchMatches(text: string, q: string): boolean {
     .filter(Boolean)
     .every((w) => t.includes(w));
 }
+
+/** Šai numurzīmei pavadzīmi automātika neraksta (classifyWaybillForAuto), tāpēc to nekad nepiedāvā pirmo. */
+export const MANUAL_ONLY_PLATE = "B192-7";
+
+/** Jaunas pavadzīmes noklusējuma numurzīme: brīva ĪRISS zīme, citādi tā, kam atlicis vismazāk. */
+export function defaultIosPlate(rings: readonly Pick<PlateRing, "plate" | "state" | "minutes">[], blocked: (plate: string) => boolean): string {
+  const own = rings.filter((r) => r.plate !== MANUAL_ONLY_PLATE && !blocked(r.plate));
+  const free = own.find((r) => r.state === "free");
+  if (free) return free.plate;
+  const busy = own.filter((r) => r.state === "busy").sort((a, b) => a.minutes - b.minutes)[0];
+  return busy?.plate ?? own[0]?.plate ?? "B193-7";
+}

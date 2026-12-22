@@ -3,6 +3,7 @@ import {
   buildTodo,
   canTryLoginOnce,
   checkCooldownLeft,
+  defaultIosPlate,
   jobSteps,
   plateBlockedByUnknown,
   plateRings,
@@ -103,5 +104,19 @@ describe("soļi un tiesības", () => {
   it("meklēšana ignorē diakritiku un secību", () => {
     expect(searchMatches("Škoda Octavia Combi", "octavia skoda")).toBe(true);
     expect(searchMatches("Škoda Octavia", "audi")).toBe(false);
+  });
+});
+
+describe("defaultIosPlate", () => {
+  const none = () => false;
+  const ring = (plate: string, state: "free" | "busy" | "issuing", minutes = 0) => ({ plate, state, minutes });
+  it("B192-7 nepiedāvā pirmo arī tad, ja tikai tā ir brīva", () => {
+    expect(defaultIosPlate([ring("B193-7", "busy", 2400), ring("B762-7", "busy", 2040), ring("B192-7", "free")], none)).toBe("B762-7");
+  });
+  it("brīva ĪRISS zīme ir pirmā", () => {
+    expect(defaultIosPlate([ring("B193-7", "busy", 10), ring("B762-7", "free"), ring("B192-7", "free")], none)).toBe("B762-7");
+  });
+  it("zīmi ar nezināmu rezultātu izlaiž", () => {
+    expect(defaultIosPlate([ring("B193-7", "free"), ring("B762-7", "busy", 60)], (p) => p === "B193-7")).toBe("B762-7");
   });
 });
