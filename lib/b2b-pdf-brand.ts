@@ -9,7 +9,6 @@ export const B2B_CLIENT_ACCENT_HEX = "#0061D2";
 export function isB2bInternationalClientReport(args: {
   notes?: string | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
 }): boolean {
   return isPartnerHighlightAdminOrder(args);
 }

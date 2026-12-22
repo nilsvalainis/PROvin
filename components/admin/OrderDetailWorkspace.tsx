@@ -238,7 +238,7 @@ import { filterPdfRows, pdfFieldOn, setPdfFieldToggle, setPdfFieldValue } from "
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import { AdminPhoneSectionCollapse } from "@/components/admin/AdminPhoneSectionCollapse";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
-import { isPartnerHighlightAdminOrder, isPartnerOrderNotes } from "@/lib/b2b-partner-orders";
+import { isPartnerHighlightAdminOrder } from "@/lib/b2b-partner-orders";
 import { ReportRecipientMismatchError } from "@/lib/report-recipient-guard";
 import { isB2bInternationalClientReport } from "@/lib/b2b-pdf-brand";
 import { parseB2bWalletOrderMarks } from "@/lib/b2b-wallet";
@@ -404,7 +404,7 @@ import { parseOrderClientMarks } from "@/lib/order-client-marks";
 import { dealerExtraFileMime } from "@/lib/dealer-send-extra-files";
 import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder } from "@/lib/admin-customer-identity";
 import { AdminAuditSendDialog, type AuditSendInput } from "@/components/admin/AdminAuditSendDialog";
-import { auditSendInitialLang, isAuditSendB2b } from "@/lib/audits-send-message";
+import { auditSendInitialLang, auditSendOrderKind, isAuditSendB2b } from "@/lib/audits-send-message";
 import { AdminOrderStickyActionRail } from "@/components/admin/AdminOrderStickyActionRail";
 import type { AdminAiSourceCommentSlot } from "@/components/admin/AdminSourceCommentField";
 import {
@@ -4053,7 +4053,6 @@ export function OrderDetailWorkspace({
         checkoutLine: payload.checkoutLine,
         amountTotalCents: payload.amountTotal,
         partnerId: payload.partnerId,
-        partnerCompanyName: payload.partnerCompanyName,
         notes: payload.notes,
       });
 
@@ -4153,7 +4152,6 @@ export function OrderDetailWorkspace({
         checkoutLine: payload.checkoutLine,
         amountTotalCents: payload.amountTotal,
         partnerId: payload.partnerId,
-        partnerCompanyName: payload.partnerCompanyName,
         notes: payload.notes,
       });
       const mergedBannerInclude = mergeProvinBannerPdfInclude(chosen.pdfBannerInclude);
@@ -4194,7 +4192,6 @@ export function OrderDetailWorkspace({
         checkoutLine: payload.checkoutLine,
         amountTotalCents: payload.amountTotal,
         partnerId: payload.partnerId,
-        partnerCompanyName: payload.partnerCompanyName,
         notes: payload.notes,
       });
       onPdfVisibilityChange(mergedVisibility);
@@ -4419,7 +4416,6 @@ export function OrderDetailWorkspace({
       checkoutLine: payload.checkoutLine,
       amountTotalCents: payload.amountTotal,
       partnerId: payload.partnerId,
-      partnerCompanyName: payload.partnerCompanyName,
       notes: payload.notes,
     });
     setWs({ ...EMPTY_WORKSPACE, sourceBlocks: emptyBlocks });
@@ -6286,7 +6282,6 @@ export function OrderDetailWorkspace({
   const b2bClientOrder = isB2bInternationalClientReport({
     notes: payload.notes,
     partnerId: payload.partnerId,
-    partnerCompanyName: payload.partnerCompanyName,
   });
   const pdfLangLock = pdfLangUnlocked ? null : partnerReportLang;
   const clientLangControl = useMemo<AdminClientLangControl>(
@@ -6372,7 +6367,7 @@ export function OrderDetailWorkspace({
               <Send className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden />
               Nosūtīt klientam
             </button>
-            {payload.partnerCompanyName || payload.partnerId || isPartnerOrderNotes(payload.notes) ? (
+            {isPartnerHighlightAdminOrder({ partnerId: payload.partnerId, notes: payload.notes }) ? (
               <AdminPartnerArchivePdfButton sessionId={payload.sessionId} />
             ) : null}
             {partnerReportLang ? (
@@ -6682,9 +6677,7 @@ export function OrderDetailWorkspace({
     amountTotalCents: payload.amountTotal,
   })
     ? "dealer"
-    : b2bClientOrder
-      ? "business"
-      : "audits";
+    : auditSendOrderKind({ partner: b2bClientOrder, checkoutLine: payload.checkoutLine });
   /**
    * Jaunā AUDITS sūtīšanas forma (Nils 27.11, makets «A A A»): AUDITS un BUSINESS pasūtījumos.
    * Dīlera dati, MINI un ASV vēsture - vecais logs; «Vecā forma» saite jaunajā formā 2 nedēļas.
@@ -6695,7 +6688,6 @@ export function OrderDetailWorkspace({
     !isMiniHighlightAdminOrder({ checkoutLine: payload.checkoutLine, amountTotalCents: payload.amountTotal });
   const auditSendRecipientRole: SendReportRecipientRole = isPartnerHighlightAdminOrder({
     partnerId: payload.partnerId,
-    partnerCompanyName: payload.partnerCompanyName,
     notes: payload.notes,
   })
     ? "partner"
@@ -6703,7 +6695,6 @@ export function OrderDetailWorkspace({
   const auditSendB2b = isAuditSendB2b({
     notes: payload.notes,
     partnerId: payload.partnerId,
-    partnerCompanyName: payload.partnerCompanyName,
     isDemo: payload.isDemo,
     recipientRole: auditSendRecipientRole,
   });
@@ -7521,7 +7512,6 @@ export function OrderDetailWorkspace({
         recipientRole={
           isPartnerHighlightAdminOrder({
             partnerId: payload.partnerId,
-            partnerCompanyName: payload.partnerCompanyName,
             notes: payload.notes,
           })
             ? "partner"

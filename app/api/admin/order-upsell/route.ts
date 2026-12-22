@@ -53,7 +53,6 @@ async function loadContext(sessionId: string) {
   /** B2B partnera pasūtījums: dīlera dati -> AUDITS kopā 69,99 €. */
   const b2b = isPartnerHighlightAdminOrder({
     partnerId: order.partnerId,
-    partnerCompanyName: order.companyName,
     notes: order.notes,
   });
   const snapshot = {

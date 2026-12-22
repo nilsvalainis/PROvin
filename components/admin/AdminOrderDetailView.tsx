@@ -259,7 +259,6 @@ export function AdminOrderDetailView({
       checkoutLine: order.checkoutLine,
       amountTotalCents: order.amountTotal,
       partnerId: order.partnerId,
-      partnerCompanyName: order.partnerCompanyName,
       notes: order.notes,
     }),
   );
@@ -508,7 +507,6 @@ export function AdminOrderDetailView({
     fulfillment: order.fulfillment,
     checkoutLine: order.checkoutLine,
     vin: mergedVin,
-    partnerCompanyName: order.partnerCompanyName,
     partnerId: order.partnerId,
     notes: mergedNotes,
   });

@@ -429,7 +429,6 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   const notifyB2bClient = isB2bInternationalClientReport({
     notes: order.notes,
     partnerId: order.partnerId,
-    partnerCompanyName: order.companyName,
   });
   // AUDITS forma: B2B diskrētais režīms arī PROVIN paraugiem (isDemo) un, ja logs saņēmēju atzīmē kā partneri.
   const auditB2b = auditSendInput

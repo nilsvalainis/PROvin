@@ -9,7 +9,7 @@ import { isSafeOrderDraftSessionId, readOrderDraft } from "@/lib/admin-order-dra
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { canNotifyClientOrder } from "@/lib/admin-notify-client-eligibility";
 import { buildProvinDilerisPdfFilename } from "@/lib/audit-report-pdf-filename";
-import { parsePartnerCompanyFromNotes, parsePartnerIdFromNotes } from "@/lib/b2b-partner-orders";
+import { parsePartnerIdFromNotes } from "@/lib/b2b-partner-orders";
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
 import { isB2bDealerReadyEmailOrder } from "@/lib/dealer-data-client-email";
 import { trySendDealerDataOperatorEmail, type ReportReadyMailAttachment } from "@/lib/email/send-transactional";
@@ -117,7 +117,6 @@ export async function POST(req: Request) {
   const b2bClient = isB2bDealerReadyEmailOrder({
     notes: mergedNotes,
     partnerId: order.partnerId || parsePartnerIdFromNotes(mergedNotes),
-    partnerCompanyName: parsePartnerCompanyFromNotes(mergedNotes) || order.companyName,
   });
 
   const extras = await loadReportEmailExtras({ sessionId, productKind: "dealer", lang, text, draft }).catch(() => null);

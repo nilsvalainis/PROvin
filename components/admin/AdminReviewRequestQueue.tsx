@@ -89,7 +89,7 @@ export function AdminReviewRequestQueue({
   const candidates = useMemo(
     () =>
       reviewQueueCandidateRows(orders, Date.now(), (o) =>
-        isPartnerHighlightAdminOrder({ partnerId: o.partnerId, partnerCompanyName: o.partnerCompanyName, notes: o.notes }),
+        isPartnerHighlightAdminOrder({ partnerId: o.partnerId, notes: o.notes }),
       ).slice(0, 300),
     [orders],
   );

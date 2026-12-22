@@ -117,7 +117,6 @@ async function isAuctionArchiveB2bOrder(sessionId: string): Promise<boolean> {
   ]);
   return isPartnerHighlightAdminOrder({
     partnerId: order?.partnerId,
-    partnerCompanyName: order?.companyName,
     notes: draft?.orderEdits?.notes || order?.notes,
   });
 }

@@ -29,7 +29,7 @@ import {
 import { auctionArchiveSummaryFor, loadAuctionArchiveOrderContext } from "@/lib/auction-archive-offer-service";
 import { readAuctionArchivePdf, readAuctionArchiveReport, updateAuctionArchiveReport } from "@/lib/auction-archive-offer-store";
 import { buildAuctionArchivePdf } from "@/lib/auction-archive-pdf";
-import { parsePartnerCompanyFromNotes, parsePartnerIdFromNotes } from "@/lib/b2b-partner-orders";
+import { parsePartnerIdFromNotes } from "@/lib/b2b-partner-orders";
 import { isB2bDealerReadyEmailOrder } from "@/lib/dealer-data-client-email";
 import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/dealer-send-recipient";
 import { trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
@@ -183,7 +183,6 @@ export async function POST(req: Request) {
     const b2bClient = isB2bDealerReadyEmailOrder({
       notes,
       partnerId: order.partnerId || parsePartnerIdFromNotes(notes),
-      partnerCompanyName: parsePartnerCompanyFromNotes(notes) || order.companyName,
     });
     const sent = await trySendDealerDataOperatorEmail({
       to,
