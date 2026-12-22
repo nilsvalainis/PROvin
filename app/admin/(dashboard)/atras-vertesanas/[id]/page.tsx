@@ -273,16 +273,16 @@ export default async function QuickEvalDetailPage({
   const pill = STATUS_PILL[peek.status] ?? STATUS_PILL.new!;
 
   return (
-    <div className="w-full max-w-none pb-24 md:pb-6 lg:pr-[4.75rem]">
+    <div className="w-full max-w-none pb-24 max-md:px-4 max-md:pt-[max(4px,env(safe-area-inset-top))] md:pb-6 lg:pr-[4.75rem]">
       <AdminDashboardHeaderWithMenu>
         <p className="text-[11px] text-[var(--color-provin-muted)]">
-          <Link href="/admin/atras-vertesanas" className="text-[var(--color-provin-accent)] hover:underline">
+          <Link href="/admin/atras-vertesanas" className="text-[var(--color-provin-accent)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:text-[13px]">
             ← Ātrie vērtējumi
           </Link>
           {queue.length > 1 && idx >= 0 ? (
             <span className="ml-3">
               {prev ? (
-                <Link href={`/admin/atras-vertesanas/${encodeURIComponent(prev.id)}`} className="hover:underline">
+                <Link href={`/admin/atras-vertesanas/${encodeURIComponent(prev.id)}`} className="hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:text-[13px]">
                   ‹ iepriekšējais
                 </Link>
               ) : null}
@@ -290,7 +290,7 @@ export default async function QuickEvalDetailPage({
                 {idx + 1}/{queue.length}
               </span>
               {next ? (
-                <Link href={`/admin/atras-vertesanas/${encodeURIComponent(next.id)}`} className="hover:underline">
+                <Link href={`/admin/atras-vertesanas/${encodeURIComponent(next.id)}`} className="hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:text-[13px]">
                   nākamais ›
                 </Link>
               ) : null}
@@ -357,7 +357,7 @@ export default async function QuickEvalDetailPage({
           </div>
         </div>
         <details className="mt-2 text-[12px]">
-          <summary className="cursor-pointer text-[11px] font-semibold text-[var(--color-provin-muted)]">✎ Labot kontaktus</summary>
+          <summary className="cursor-pointer text-[11px] max-md:min-h-11 max-md:py-3 max-md:text-[13px] font-semibold text-[var(--color-provin-muted)]">✎ Labot kontaktus</summary>
           <form action={saveQuickEvalContact} className="mt-2 grid gap-1.5 sm:max-w-xl sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <input type="hidden" name="id" value={peek.id} />
             <input type="hidden" name="back" value={back} />

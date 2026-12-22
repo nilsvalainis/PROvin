@@ -1,5 +1,7 @@
 "use client";
 
+import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,20 +19,25 @@ import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
 const FACT_TONE = { ok: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700" } as const;
 
 const btn =
-  "inline-flex items-center justify-center rounded-[9px] border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-[9px] border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50 max-md:min-h-11 disabled:opacity-50";
 const btnSm =
-  "inline-flex items-center rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex items-center rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50 max-md:min-h-11 disabled:opacity-50";
 const btnPri =
   "inline-flex items-center justify-center rounded-[9px] border border-[var(--color-provin-accent)] bg-[var(--color-provin-accent)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[var(--color-provin-accent-hover)] disabled:opacity-50";
 
 async function postAction(peekId: string, body: Record<string, unknown>) {
-  const res = await fetch("/api/admin/quick-evals", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ peekId, ...body }),
-  });
-  const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  return { ok: res.ok, j };
+  try {
+    const res = await fetch("/api/admin/quick-evals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ peekId, ...body }),
+    });
+    const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: res.ok, j };
+  } catch (e) {
+    // Bez tīkla: poga atgriežas parastā stāvoklī, nevis paliek «Ielasa…».
+    return { ok: false, j: { error: e instanceof Error ? e.message : "" } as Record<string, unknown> };
+  }
 }
 
 function copiedText(j: Record<string, unknown>): string {
@@ -104,7 +111,7 @@ export function AdminQuickEvalExportMenu({
                       onClick={async () => {
                         setBusy(c.id);
                         const r = await postAction(peekId, { action: "export", sessionId: c.id });
-                        setMsg(r.ok ? copiedText(r.j) : `Kļūda: ${String(r.j.error ?? "")}`);
+                        setMsg(r.ok ? copiedText(r.j) : adminErrorLv(r.j.error, "Neizdevās pārnest datus."));
                         setBusy(null);
                         router.refresh();
                       }}
@@ -138,7 +145,7 @@ export function AdminQuickEvalVinBar({ peekId, entries }: { peekId: string; entr
         onReuse={async (fromId) => {
           setBusy(fromId);
           const r = await postAction(peekId, { action: "reuse", fromId });
-          setMsg(r.ok ? copiedText(r.j) : `Kļūda: ${String(r.j.error ?? "")}`);
+          setMsg(r.ok ? copiedText(r.j) : adminErrorLv(r.j.error, "Neizdevās pārnest datus."));
           setBusy(null);
           router.refresh();
         }}
@@ -292,10 +299,16 @@ function QeCard({ c }: { c: GridCard }) {
 function EmptyRowItem({ r, peekId }: { r: EmptyRow; peekId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const run = async (body: Record<string, unknown>) => {
     setBusy(true);
-    await postAction(peekId, body);
+    setErr(null);
+    const r = await postAction(peekId, body);
     setBusy(false);
+    if (!r.ok) {
+      setErr(adminErrorLv(r.j.error, "Neizdevās. Mēģini vēlreiz."));
+      return;
+    }
     router.refresh();
   };
   return (
@@ -323,6 +336,11 @@ function EmptyRowItem({ r, peekId }: { r: EmptyRow; peekId: string }) {
         <button type="button" disabled={busy} className={btnSm} onClick={() => void run({ action: "refresh", only: r.retry })}>
           {busy ? "Ielasa…" : "Mēģināt vēlreiz"}
         </button>
+      ) : null}
+      {err ? (
+        <span role="alert" className="w-full text-[12px] text-[#1d1d1f]">
+          {err}
+        </span>
       ) : null}
     </li>
   );
@@ -457,41 +475,46 @@ export function AdminQuickEvalSourceGrid({
 export function AdminQuickEvalRefreshAll({ peekId }: { peekId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   return (
-    <button
-      type="button"
-      className={btn}
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        await postAction(peekId, { action: "refresh" });
-        setBusy(false);
-        router.refresh();
-      }}
-    >
-      {busy ? "Ielasa visus avotus…" : "Atjaunot visus avotus"}
-    </button>
+    <>
+      <button
+        type="button"
+        className={btn}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setErr(null);
+          const r = await postAction(peekId, { action: "refresh" });
+          setBusy(false);
+          if (r.ok) router.refresh();
+          else setErr(adminErrorLv(r.j.error, "Avotus neizdevās atjaunot."));
+        }}
+      >
+        {busy ? "Ielasa visus avotus…" : "Atjaunot visus avotus"}
+      </button>
+      {err ? (
+        <span role="alert" className="text-[12px] text-[#1d1d1f]">
+          {err}
+        </span>
+      ) : null}
+    </>
   );
 }
 
 export function AdminCopyVinButton({ vin }: { vin: string }) {
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"" | "ok" | "error">("");
   return (
     <button
       type="button"
       className={btn}
       disabled={!vin}
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(vin);
-          setDone(true);
-          window.setTimeout(() => setDone(false), 1200);
-        } catch {
-          /* ignore */
-        }
+        setDone((await copyTextToClipboard(vin)) ? "ok" : "error");
+        window.setTimeout(() => setDone(""), 1500);
       }}
     >
-      {done ? "Nokopēts ✓" : "Kopēt VIN"}
+      {done === "ok" ? "Nokopēts ✓" : done === "error" ? "Neizdevās nokopēt" : "Kopēt VIN"}
     </button>
   );
 }

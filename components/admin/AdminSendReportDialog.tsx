@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import type { DealerSignalsAuditLink } from "@/lib/dealer-signals";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -172,7 +173,7 @@ export function AdminSendReportDialog({
       setPrepared(p);
       setPhase("ready");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās sagatavot PDF");
+      setErr(adminErrorLv(e, "Neizdevās sagatavot PDF"));
       setPhase("idle");
     }
   };
@@ -200,7 +201,7 @@ export function AdminSendReportDialog({
       if (e instanceof ReportRecipientMismatchError) {
         setMismatch({ stored: e.stored, requested: e.requested });
       } else {
-        setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt");
+        setErr(adminErrorLv(e, "Neizdevās nosūtīt"));
       }
       setPhase("ready");
     }

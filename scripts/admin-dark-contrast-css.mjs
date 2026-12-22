@@ -25,7 +25,7 @@ for (const h of ["slate", "zinc", "gray", "neutral", "stone"]) {
   for (const s of [50, 100, 200]) grays.push(...alphas(`bg-${h}-${s}`, [30, 40, 50, 60, 70, 80, 90, 95]));
 }
 grays.push(
-  ...["f2f2f7", "f2f2f4", "f5f5f7", "fafafa", "e9e9ee", "ececf3", "F8FAFC", "f8fafc", "F4F6F9", "f4f6f9", "f9fafb", "f3f4f6", "e5e5ea", "eef0f3", "f1f5f9", "fff", "ffffff", "FFFFFF"].map(
+  ...["f2f2f7", "f2f2f4", "f5f5f7", "fafafa", "e9e9ee", "ececf3", "F8FAFC", "f8fafc", "F4F6F9", "f4f6f9", "f9fafb", "f3f4f6", "e5e5ea", "eef0f3", "f1f5f9", "fff", "ffffff", "FFFFFF", "f0f0f3", "f7f7f9", "e6e8ee", "e8eaf0"].map(
     (x) => `bg-[#${x}]`,
   ),
   "bg-[var(--admin-ios-bg)]",
@@ -49,7 +49,7 @@ const hues = {
   violet: [["violet", "purple"], "rgba(167, 139, 250, 0.18)", "#c9b8ff"],
 };
 const hexBg = {
-  red: ["fff5f5", "FFF5F5", "fef2f2", "fff1f2", "fee2e2"],
+  red: ["fff5f5", "FFF5F5", "fef2f2", "fff1f2", "fee2e2", "fde4e1"],
   amber: ["fffbeb", "FFFBEB", "fff7ed", "fef3c7"],
   green: ["f0fdf4", "ecfdf3", "ecfdf5", "dcfce7"],
   blue: ["EEF2FF", "eef2ff", "eef4ff", "e8eefc", "dbeafe", "eff6ff", "e8f2fc"],
@@ -186,7 +186,13 @@ out.push(`${first ? HEADER : `\n/* ${NOTE} */`}
   /* Blāvi elementi tumšajā zem 4,5:1: cilnes skaitlis (opacity-70), «i» ikona (opacity-50). */
   ${P} [role="tab"] [class~="opacity-70"] { opacity: 0.9 !important; }
   ${P} .admin-info-tip > summary { opacity: 0.85 !important; }
-  /* Neapmaksātās rindas: 0,55 necaurspīdīgums tumšajā par blāvu. */
+${first ? `  /* Peldošā cilņu josla: gaišais stikls tumšajā bija pelēks ar neredzamām ikonām. */
+  ${P} .am-capsule { background: rgba(44, 44, 46, 0.86); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.5); }
+  /* «+» (Jauns pasūtījums): tumša poga kļūst pelēka, tāpēc zīme balta, nevis melna. */
+  ${P} [data-pro-create] button { color: #ffffff !important; }
+  ${P} .am-capsule .admin-nav-link { color: #c7c7cc; }
+  ${P} .am-capsule .admin-nav-link[aria-current="page"] { color: #ffffff; background: rgba(255, 255, 255, 0.14); }
+` : ""}  /* Neapmaksātās rindas: 0,55 necaurspīdīgums tumšajā par blāvu. */
   ${P} .amx-list > li[class*="opacity-[0.55]"] { opacity: 0.75 !important; }
 
   /* Gaiši foni - tumša virsma. */

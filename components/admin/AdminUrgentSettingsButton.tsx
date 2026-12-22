@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { Timer, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import { AdminBodyPortal } from "@/components/admin/AdminBodyPortal";
@@ -55,7 +56,7 @@ export function AdminUrgentSettingsButton() {
       setLimitText(String(data.settings.auditDailyLimit));
       setAuditsToday(typeof data.auditsToday === "number" ? data.auditsToday : null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Neizdevās ielādēt.");
+      setError(adminErrorLv(e, "Neizdevās ielādēt."));
     } finally {
       setLoading(false);
     }
@@ -80,7 +81,7 @@ export function AdminUrgentSettingsButton() {
       setSettings(data.settings);
       setSaved(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Neizdevās saglabāt.");
+      setError(adminErrorLv(e, "Neizdevās saglabāt."));
     } finally {
       setSaving(false);
     }

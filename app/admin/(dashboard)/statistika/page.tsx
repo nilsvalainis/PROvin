@@ -187,7 +187,7 @@ export default async function AdminStatistikaPage({
       </section>
 
       <p className="mt-5 text-[13px]">
-        <Link href="/admin/pretrunu-statistika" className="font-medium text-[var(--color-provin-accent)] hover:underline">
+        <Link href="/admin/pretrunu-statistika" className="inline-flex items-center font-medium max-md:min-h-11 text-[var(--color-provin-accent)] hover:underline">
           Pretrunu statistika
         </Link>
       </p>

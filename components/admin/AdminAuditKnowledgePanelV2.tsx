@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useCallback, useEffect, useState } from "react";
 import type { KnowledgeAggregateRow, KnowledgeItem } from "@/lib/admin-audit-knowledge-items-types";
 
@@ -68,7 +69,7 @@ export function AdminAuditKnowledgePanelV2() {
       await loadList(tab === "queue" ? "candidate" : tab === "rejected" ? "rejected" : "all", selected ?? undefined);
       setNotice("Statuss atjaunināts.");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās ielādēt");
+      setErr(adminErrorLv(e, "Neizdevās ielādēt"));
     } finally {
       setBusy(null);
     }
@@ -93,7 +94,7 @@ export function AdminAuditKnowledgePanelV2() {
         `Nolasītas vecās atskaites: apskatīti ${data.scanned ?? "?"}, ierakstīti ${data.recorded ?? "?"}, izlaisti ${data.skipped ?? "?"}.`,
       );
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Nolasīšana neizdevās");
+      setErr(adminErrorLv(e, "Nolasīšana neizdevās"));
     } finally {
       setBusy(null);
     }
@@ -110,7 +111,7 @@ export function AdminAuditKnowledgePanelV2() {
       await loadList(tab === "queue" ? "candidate" : tab === "rejected" ? "rejected" : "all", selected ?? undefined);
       setNotice(action === "approve" ? "Apstiprināts." : action === "reject" ? "Noraidīts." : "Dzēsts (mīkstā dzēšana).");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Darbība neizdevās");
+      setErr(adminErrorLv(e, "Darbība neizdevās"));
     } finally {
       setBusy(null);
     }
@@ -125,7 +126,7 @@ export function AdminAuditKnowledgePanelV2() {
       await loadList(tab === "queue" ? "candidate" : "all", selected ?? undefined);
       setNotice("Labots.");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Labošana neizdevās");
+      setErr(adminErrorLv(e, "Labošana neizdevās"));
     } finally {
       setBusy(null);
     }

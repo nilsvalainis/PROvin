@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
@@ -31,7 +32,7 @@ export function AdminCreateManualOrderButton({ compact = false }: { compact?: bo
       }
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Tīkla kļūda");
+      setError(adminErrorLv(e, "Tīkla kļūda"));
     } finally {
       setCreating(false);
     }

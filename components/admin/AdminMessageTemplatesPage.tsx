@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSaveButton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -164,11 +165,13 @@ export function AdminMessageTemplatesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Kļūda");
+        setErr(Array.isArray(data.details) ? data.details.join(" ") : adminErrorLv(data.error, "Kļūda"));
         return;
       }
       setStatus("Saglabāts");
       await load();
+    } catch (e) {
+      setErr(adminErrorLv(e, "Neizdevās saglabāt."));
     } finally {
       setBusy(false);
     }
@@ -179,14 +182,21 @@ export function AdminMessageTemplatesPage() {
     setBusy(true);
     setErr(null);
     try {
-      await fetch(`/api/admin/message-templates/${encodeURIComponent(selected.id)}/reset`, {
+      const res = await fetch(`/api/admin/message-templates/${encodeURIComponent(selected.id)}/reset`, {
         method: "POST",
         credentials: "include",
       });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setErr(adminErrorLv(data.error, "Noklusējumu neizdevās atjaunot."));
+        return;
+      }
       setStatus("Atjaunots noklusējums");
       await load();
       setSubject(selected.subject ?? "");
       setBody(selected.body);
+    } catch (e) {
+      setErr(adminErrorLv(e, "Noklusējumu neizdevās atjaunot."));
     } finally {
       setBusy(false);
     }
@@ -203,11 +213,13 @@ export function AdminMessageTemplatesPage() {
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Atjaunošana neizdevās");
+        setErr(Array.isArray(data.details) ? data.details.join(" ") : adminErrorLv(data.error, "Atjaunošana neizdevās"));
         return;
       }
       setStatus("Versija atjaunota");
       await load();
+    } catch (e) {
+      setErr(adminErrorLv(e, "Atjaunošana neizdevās"));
     } finally {
       setBusy(false);
     }
@@ -231,10 +243,12 @@ export function AdminMessageTemplatesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(data.error ?? "Tests neizdevās");
+        setErr(adminErrorLv(data.error, "Tests neizdevās"));
         return;
       }
       setStatus(`Tests nosūtīts uz ${data.to ?? "admin e-pastu"}`);
+    } catch (e) {
+      setErr(adminErrorLv(e, "Tests neizdevās"));
     } finally {
       setBusy(false);
     }
@@ -260,7 +274,7 @@ export function AdminMessageTemplatesPage() {
               setChannel(c.key);
               setSelectedId(null);
             }}
-            className={`rounded-full border px-3.5 py-2 text-[13px] font-medium transition ${
+            className={`rounded-full border px-3.5 py-2 text-[13px] max-md:min-h-11 font-medium transition ${
               channel === c.key
                 ? "border-[#1d1d1f] bg-[#1d1d1f] text-white"
                 : "border-[#e5e5ea] bg-white text-[#3a3a3c] hover:bg-[#f5f5f7]"
@@ -274,7 +288,7 @@ export function AdminMessageTemplatesPage() {
         ))}
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-[290px_1fr_400px]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[250px_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[290px_minmax(0,1fr)_400px]">
         <div className="rounded-[14px] border border-[#e5e5ea] bg-white p-4">
           {groups.map(([group, items]) => (
             <div key={group} className="mb-3">
@@ -287,7 +301,7 @@ export function AdminMessageTemplatesPage() {
                     type="button"
                     onClick={() => setSelectedId(it.id)}
                     data-amx-keep
-                    className={`mb-0.5 flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] ${
+                    className={`mb-0.5 flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] max-md:min-h-11 ${
                       on ? "bg-[#f2f2f7] font-semibold" : "hover:bg-[#f9f9fb]"
                     }`}
                   >
@@ -314,8 +328,9 @@ export function AdminMessageTemplatesPage() {
             <>
               {selected.subject != null ? (
                 <>
-                  <label className="text-[12px] text-[#8e8e93]">Temats</label>
+                  <label htmlFor="message-template-subject" className="text-[12px] text-[#8e8e93]">Temats</label>
                   <input
+                    id="message-template-subject"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     className="mb-3 mt-1 w-full rounded-[10px] border border-[#d2d2d7] bg-[#fbfbfd] px-3 py-2.5 text-[14px]"
@@ -450,7 +465,7 @@ export function AdminMessageTemplatesPage() {
             </div>
           ) : null}
           {selected?.channel === "whatsapp" || selected?.channel === "email" ? (
-            <div className="mt-3 rounded-xl bg-[#efeae2] p-3">
+            <div className="mt-3 rounded-xl bg-[#efeae2] p-3 text-[#1d1d1f] [color-scheme:light]">
               <p className="mb-2 text-[12px] text-[#8e8e93]">WhatsApp teksts</p>
               <div className="ml-auto max-w-[92%] whitespace-pre-wrap rounded-[10px] bg-[#dcf8c6] p-3 text-[12.5px] leading-relaxed">
                 {previewRendered?.text ?? preview?.text ?? ""}

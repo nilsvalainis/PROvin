@@ -654,11 +654,11 @@ export function ConsultationDetailWorkspace({
   return (
     <div className="mx-auto w-full min-w-0 max-w-[min(76.8rem,calc(100vw-1.25rem))] space-y-0 pb-16">
       <nav
-        className="sticky top-0 z-30 -mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm"
+        className="z-30 -mx-1 md:sticky md:top-0 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm"
         aria-label="Konsultācijas sadaļas"
       >
         <div className={`mx-auto flex w-full min-w-0 flex-wrap items-center gap-2 ${ADMIN_CONTENT_MAX}`}>
-          <div className="flex min-w-0 flex-1 flex-wrap items-stretch gap-1 sm:gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-stretch gap-1 max-md:grid max-md:basis-full max-md:grid-cols-4 sm:gap-1.5">
             {consultationStepsUi.map(({ label, Icon }, idx) => {
               const lvl = consultationStepLevels[idx] ?? "empty";
               const active = consultationStep === idx;
@@ -667,7 +667,7 @@ export function ConsultationDetailWorkspace({
                   key={label}
                   type="button"
                   onClick={() => goStep(idx)}
-                  className={`flex min-w-0 max-w-[7.5rem] flex-1 flex-col items-center gap-0.5 rounded-lg border px-1 py-1 text-center transition sm:max-w-none sm:flex-row sm:justify-start sm:gap-1.5 sm:px-2 ${
+                  className={`flex min-w-0 max-w-[7.5rem] flex-1 flex-col max-md:max-w-none items-center gap-0.5 rounded-lg border px-1 py-1 text-center transition sm:max-w-none sm:flex-row sm:justify-start sm:gap-1.5 sm:px-2 ${
                     active
                       ? "border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/35"
                       : "border-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
@@ -691,7 +691,7 @@ export function ConsultationDetailWorkspace({
               );
             })}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 max-md:w-full max-md:justify-end">
             <AdminWhatsAppPdfSendButton
               phone={payload.customerPhone}
               templateId="wa.select_consultation"
@@ -700,7 +700,7 @@ export function ConsultationDetailWorkspace({
             <button
               type="button"
               onClick={() => void openPdf()}
-              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-emerald-800/40 bg-[#22C55E] px-3 py-2 text-[11px] font-semibold tracking-tight text-white shadow-sm transition hover:bg-[#16a34a]"
+              className="inline-flex min-h-9 max-md:min-h-11 shrink-0 items-center justify-center rounded-lg border border-emerald-800/40 bg-[#22C55E] px-3 py-2 text-[11px] font-semibold tracking-tight text-white shadow-sm transition hover:bg-[#16a34a]"
             >
               Ģenerēt PDF
             </button>

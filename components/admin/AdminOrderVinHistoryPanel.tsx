@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useEffect, useState } from "react";
 import { AdminVinHistoryList } from "@/components/admin/AdminVinHistoryList";
 import type { VinHistoryEntry } from "@/lib/vin-history";
@@ -57,7 +58,7 @@ export function AdminOrderVinHistoryPanel({
       });
       const j = (await res.json().catch(() => ({}))) as { copied?: string[]; conflicts?: string[]; error?: string };
       if (!res.ok) {
-        setMsg(`Kļūda: ${j.error ?? res.status}`);
+        setMsg(adminErrorLv(j.error, "Neizdevās pārnest datus."));
         return;
       }
       const conflicts = j.conflicts ?? [];
@@ -66,6 +67,8 @@ export function AdminOrderVinHistoryPanel({
       );
       // Darba zona jāpārlādē no servera, citādi automātiskā saglabāšana pārrakstītu jaunos datus.
       setTimeout(() => window.location.reload(), 900);
+    } catch (e) {
+      setMsg(adminErrorLv(e, "Neizdevās pārnest datus."));
     } finally {
       setBusyId(null);
     }

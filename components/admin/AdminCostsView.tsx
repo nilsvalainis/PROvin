@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -154,7 +155,7 @@ function CostEditForm({ row, month, onSaved }: { row: CostSourceView; month: str
             }
             onSaved();
           })
-          .catch((e: unknown) => setErr(e instanceof Error ? e.message : "save_failed"))
+          .catch((e: unknown) => setErr(adminErrorLv(e, "Neizdevās saglabāt.")))
           .finally(() => setBusy(false));
       }}
     >
