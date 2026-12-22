@@ -7,6 +7,7 @@ import { buildAtraFacts, type AtraFactRow, type AtraFacts } from "@/lib/atra-par
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { EcsddAutoStatus } from "@/lib/ecsdd-auto-types";
 import type { LtabAutoStatus } from "@/lib/ltab-auto-types";
+import type { VinScanBrowserCheck } from "@/lib/vin-scan/types";
 import { buildVinScanResultCard } from "@/lib/vin-scan/result-fields";
 import { formatVinScanScannedAt } from "@/lib/vin-scan/summary";
 import {
@@ -33,6 +34,8 @@ export type VinScanV4Row = AtraFactRow & {
   scannedAt?: string;
   /** Pārlūka importa piezīme u.c. (rāda kļūdu sarakstā). */
   note?: string;
+  /** Viena klikšķa pārlūka pārbaudes rezultāts. */
+  browserCheck?: VinScanBrowserCheck;
 };
 
 export type VinScanV4SmartId = {
@@ -1016,7 +1019,7 @@ export function AdminVinScanV4({
               const n = kfzRow
                 ? { status: kfzState.status, detail: kfzState.detail, error: false, risk: kfzState.risk }
                 : vinScanV4Notice(r);
-              const href = kfzRow ? kfzState.url : n.error || /saitē/.test(n.detail) ? r.openUrl : "";
+              const href = kfzRow ? kfzState.url : n.error || r.browserCheck === "manual" || /saitē/.test(n.detail) ? r.openUrl : "";
               return (
                 <div
                   key={r.id}

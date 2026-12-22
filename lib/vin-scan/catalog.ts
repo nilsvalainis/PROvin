@@ -756,6 +756,11 @@ export const VIN_SCAN_BROWSER_CATALOG: readonly VinScanCatalogItem[] = VIN_SCAN_
 /** Minimālā Tampermonkey versija VIN SCAN dziļajām saitēm, aizpildei, pārlūka HTML ielādei un kfzgutachten.at sarakstam (1.27). */
 export const VIN_SCAN_USERSCRIPT_MIN = { major: 1, minor: 27 } as const;
 
+/** Skripts, kas prot atvērt avotus pēc kārtas un nodot «ir / nav / ar roku» (pasūtījuma «Pārbaudīt pārlūkā»). */
+export const VIN_SCAN_CHAIN_SCRIPT_MIN = "1.29.0";
+/** `<html>` atribūts: kura VIN pasūtījuma kartīte ir atvērta un saņems pārbaudes rezultātus. */
+export const VIN_SCAN_CHAIN_ATTR = "data-provin-scan-chain";
+
 export function vinScanUserscriptMeetsMin(raw: string): boolean {
   const parts = raw.split(".").map((n) => Number.parseInt(n, 10));
   const major = parts[0] ?? 0;

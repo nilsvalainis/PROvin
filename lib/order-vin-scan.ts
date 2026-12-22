@@ -236,6 +236,9 @@ export function parseVinScanIndicator(raw: unknown): VinScanIndicator | null {
     inspections: Array.isArray(o.inspections)
       ? o.inspections.map(asInspection).filter((row): row is VinScanInspection => Boolean(row)).slice(0, 40)
       : undefined,
+    ...(o.browserCheck === "found" || o.browserCheck === "none" || o.browserCheck === "manual"
+      ? { browserCheck: o.browserCheck }
+      : {}),
   };
 }
 

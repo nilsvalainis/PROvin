@@ -31,6 +31,13 @@ import {
   type AdminMobileVinScanState,
 } from "@/lib/admin-mobile-ds";
 import { ORDER_VIN_SCAN_STUCK_MS } from "@/lib/order-vin-scan-run-decision";
+import { compareProvinUserscriptVersions, readProvinUserscriptVersion } from "@/lib/provin-userscript-presence";
+import {
+  browserCheckTallyLine,
+  orderBrowserCheckQueue,
+  tallyBrowserChecks,
+} from "@/lib/order-vin-scan-browser-check";
+import { VIN_SCAN_CHAIN_ATTR, VIN_SCAN_CHAIN_SCRIPT_MIN, vinScanCatalogItem } from "@/lib/vin-scan/catalog";
 import { browserImportRowNote, parseVinScanBrowserEventDetail } from "@/lib/vin-scan/browser-fetch";
 import {
   buildOrderVinScanSummary,
@@ -210,7 +217,26 @@ export function AdminOrderVinScanCard({
     };
   }, [sessionId, record?.status, record?.at, adoptRecord]);
 
+  /** «Pārbaudīt pārlūkā»: avoti, kas atvērti pēc kārtas, un cik jau atbildējuši. */
+  const [check, setCheck] = useState<{ ids: string[]; done: string[] } | null>(null);
+  const [checkHint, setCheckHint] = useState("");
   useEffect(() => {
+    setCheck(null);
+    setCheckHint("");
+  }, [vin]);
+  // Skripts rezultātus nodod tikai kartītei, kas tos saglabās (arī pēc lapas pārlādes pārbaudes vidū).
+  useEffect(() => {
+    const root = document.documentElement;
+    const mine = vin.trim().toUpperCase();
+    root.setAttribute(VIN_SCAN_CHAIN_ATTR, mine);
+    return () => {
+      if (root.getAttribute(VIN_SCAN_CHAIN_ATTR) === mine) root.removeAttribute(VIN_SCAN_CHAIN_ATTR);
+    };
+  }, [vin]);
+
+  useEffect(() => {
+    // Pārbaudes rezultāti jāsaglabā pa vienam: katrs POST pārraksta visu ieraksta avotu sarakstu.
+    let queue: Promise<void> = Promise.resolve();
     const onResult = (ev: Event) => {
       const d = parseVinScanBrowserEventDetail((ev as CustomEvent).detail);
       if (!d || d.vin !== vin.trim().toUpperCase()) return;
@@ -218,7 +244,7 @@ export function AdminOrderVinScanCard({
       const sourceId = d.id;
       const noteFor = (text: string) =>
         setImportNotes((prev) => (prev[sourceId] === text ? prev : { ...prev, [sourceId]: text }));
-      void fetch("/api/admin/order-vin-scan", {
+      const send = () => fetch("/api/admin/order-vin-scan", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -226,6 +252,7 @@ export function AdminOrderVinScanCard({
           sessionId,
           vin,
           browserResult: {
+            ...(d.check ? { check: true } : {}),
             id: d.id,
             status: d.status,
             summary: d.summary,
@@ -254,11 +281,73 @@ export function AdminOrderVinScanCard({
           const next = parseOrderVinScanRecord(json?.vinScan);
           if (next) adoptRecord(next);
         })
-        .catch(() => noteFor("Importēšana neizdevās"));
+        .catch(() => noteFor("Importēšana neizdevās"))
+        .finally(() => {
+          if (!d.check) return;
+          setCheck((cur) => (cur && !cur.done.includes(sourceId) ? { ...cur, done: [...cur.done, sourceId] } : cur));
+        });
+      queue = queue.then(send, send);
     };
     document.addEventListener("provin-vin-scan-result", onResult);
     return () => document.removeEventListener("provin-vin-scan-result", onResult);
   }, [sessionId, vin, adoptRecord]);
+
+  const checkRunning = Boolean(check && check.done.length < check.ids.length);
+  const checkQueue = useMemo(
+    () => (record && record.status !== "running" ? orderBrowserCheckQueue(vin, record.indicators) : []),
+    [record, vin],
+  );
+  const checkLine = useMemo(() => browserCheckTallyLine(tallyBrowserChecks(record?.indicators ?? [])), [record]);
+
+  const startBrowserCheck = () => {
+    const first = checkQueue[0];
+    if (!first) return;
+    const version = readProvinUserscriptVersion();
+    if (!version || compareProvinUserscriptVersions(version, VIN_SCAN_CHAIN_SCRIPT_MIN) < 0) {
+      setCheckHint(
+        version
+          ? `Vajag PROVIN skriptu ${VIN_SCAN_CHAIN_SCRIPT_MIN} vai jaunāku (tagad ${version})`
+          : "PROVIN skripts šajā pārlūkā nav aktīvs",
+      );
+      return;
+    }
+    setCheckHint("");
+    setCheck({ ids: checkQueue, done: [] });
+    document.dispatchEvent(new CustomEvent("provin-vin-scan-browser", { detail: { vin, sources: checkQueue, chain: true } }));
+    // Viena cilne: nākamos avotus tajā atver pats skripts, kad iepriekšējais ir atbildējis.
+    window.open(vinScanCatalogItem(first).openUrl(vin.trim().toUpperCase()), "provin-vin-scan");
+  };
+  const stopBrowserCheck = () => {
+    document.dispatchEvent(new CustomEvent("provin-vin-scan-stop"));
+    setCheck(null);
+  };
+  const checkControls =
+    checkRunning || checkQueue.length || checkLine || checkHint ? (
+      <>
+        {checkRunning ? (
+          <button type="button" className={BTN} onClick={stopBrowserCheck}>
+            Apturēt pārbaudi
+          </button>
+        ) : checkQueue.length ? (
+          <button
+            type="button"
+            className={BTN}
+            disabled={busy}
+            title="Atver bezmaksas avotus vienā cilnē pēc kārtas. Captcha aizpildi pats, rezultātu nolasa skripts."
+            onClick={startBrowserCheck}
+          >
+            Pārbaudīt pārlūkā ({checkQueue.length})
+          </button>
+        ) : null}
+        {checkRunning && check ? (
+          <span role="status">
+            pārlūkā pārbaudīti {check.done.length} no {check.ids.length}
+          </span>
+        ) : null}
+        {checkLine ? <span data-browser-check-line>{checkLine}</span> : null}
+        {checkHint ? <span className="text-red-700">{checkHint}</span> : null}
+      </>
+    ) : null;
 
   const summary = useMemo(() => buildOrderVinScanSummary(record), [record]);
   // VIN SCAN v4: tā pati komponente kā Ātrajā pārbaudē (pasūtījuma ieraksta rindas + pasūtījuma pogas).
@@ -386,6 +475,7 @@ export function AdminOrderVinScanCard({
       <button type="button" className={BTN} disabled={busy || !vin.trim()} onClick={() => void startScan()}>
         Skenēt vēlreiz
       </button>
+      {checkControls}
       {summary ? (
         <>
           <span className="flex flex-wrap items-center gap-1">
@@ -492,6 +582,7 @@ export function AdminOrderVinScanCard({
                 <button type="button" className={BTN} disabled={busy || !vin.trim()} onClick={() => void startScan()}>
                   Skenēt vēlreiz
                 </button>
+                {checkControls}
                 {summary ? (
                   <span className="ml-auto flex flex-wrap items-center gap-1.5">
                     <Counter state="found" count={summary.found} label="atrasta info" />

@@ -8,6 +8,7 @@ import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { isPlaceholderVin, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { ORDER_VIN_SCAN_BROWSER_IMPORT_IDS, parseOrderVinScanRecord } from "@/lib/order-vin-scan";
 import { applyBrowserArchiveHtml } from "@/lib/order-vin-scan-browser-html";
+import { applyOrderBrowserCheck } from "@/lib/order-vin-scan-browser-check";
 import { trackVinScanBrowserImport } from "@/lib/vin-scan/monitor-store";
 import { upsertOrderDraftVinScan } from "@/lib/admin-order-draft-store";
 import { hasAnyVinScanPlate, parseVinScanPlates } from "@/lib/vin-scan/plates";
@@ -70,6 +71,32 @@ export async function POST(req: Request) {
           html,
         });
         return NextResponse.json({ error: "invalid_browser_result" }, { status: 400 });
+      }
+      if (br.check === true) {
+        // Viena klikšķa pārbaude: katrs avots beidzas ar «ir» / «nav» / «jāpārbauda ar roku».
+        const checked = applyOrderBrowserCheck({
+          record: existing,
+          id,
+          vin,
+          status: typeof br.status === "string" ? br.status : "",
+          summary: typeof br.summary === "string" ? br.summary : "",
+          html,
+          pageUrl,
+          httpStatus,
+        });
+        if (!checked.ok) return NextResponse.json({ error: "invalid_browser_result" }, { status: 400 });
+        const saved = await upsertOrderDraftVinScan(sessionId, checked.record);
+        if (!saved.ok) return NextResponse.json({ error: saved.error }, { status: 500 });
+        trackVinScanBrowserImport({
+          route: "order-vin-scan",
+          event: checked.check === "manual" ? "import_rejected" : "import_saved",
+          ...(checked.check === "manual" ? { error: "manual_check" } : {}),
+          id,
+          httpStatus,
+          pageUrl,
+          html,
+        });
+        return NextResponse.json({ ok: true, vinScan: checked.record });
       }
       if (html.trim()) {
         const applied = applyBrowserArchiveHtml({ record: existing, id, html, pageUrl, vin, httpStatus });

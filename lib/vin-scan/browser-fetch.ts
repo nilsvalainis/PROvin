@@ -120,6 +120,8 @@ export type VinScanBrowserEventDetail = {
   html: string;
   pageUrl: string;
   httpStatus?: number;
+  /** Rezultāts no viena klikšķa pārbaudes rindas: arī «nezināms» bez HTML ir atbilde (jāpārbauda ar roku). */
+  check?: true;
 };
 
 /** `provin-vin-scan-result` no Tampermonkey: HTML vai jau found/none. */
@@ -131,7 +133,8 @@ export function parseVinScanBrowserEventDetail(raw: unknown): VinScanBrowserEven
   if (!id || !vin) return null;
   const html = typeof d.html === "string" ? d.html : "";
   const status = typeof d.status === "string" ? d.status : "";
-  if (!html.trim() && status !== "found" && status !== "none") return null;
+  const check = d.check === true;
+  if (!check && !html.trim() && status !== "found" && status !== "none") return null;
   const pageUrl =
     (typeof d.pageUrl === "string" && d.pageUrl.trim()) ||
     (typeof d.finalUrl === "string" && d.finalUrl.trim()) ||
@@ -144,5 +147,6 @@ export function parseVinScanBrowserEventDetail(raw: unknown): VinScanBrowserEven
     html,
     pageUrl,
     ...(typeof d.httpStatus === "number" && Number.isFinite(d.httpStatus) ? { httpStatus: d.httpStatus } : {}),
+    ...(check ? { check: true as const } : {}),
   };
 }

@@ -105,3 +105,17 @@ describe("pasūtījuma VIN SCAN kartīte", () => {
     expect(src.match(/force: true/g)).toHaveLength(1);
   });
 });
+
+describe("viena klikšķa pārbaude pārlūkā", () => {
+  it("poga rāda, cik bezmaksas avotiem vēl nav atbildes; bez skenējuma pogas nav", () => {
+    // carfax_eu, nicb (nav ASV VIN - izlaists), bid_cars jau «nav» -> paliek stat.vin, plc, BidFax, Poctra, checkcar, CARFAX.
+    expect(renderText(card(record))).toContain("Pārbaudīt pārlūkā (6)");
+    expect(renderText(card(null))).not.toContain("Pārbaudīt pārlūkā");
+    expect(renderText(card({ ...record, status: "running" }))).not.toContain("Pārbaudīt pārlūkā");
+  });
+
+  it("saglabātie rezultāti redzami arī pēc lapas pārlādes", () => {
+    const rows = record.indicators.map((r) => (r.id === "bid_cars" ? { ...r, browserCheck: "none" as const } : r.id === "carfax_eu" ? { ...r, browserCheck: "manual" as const } : r));
+    expect(renderText(card({ ...record, indicators: rows }))).toContain("nav ierakstu 1 · jāpārbauda ar roku 1");
+  });
+});

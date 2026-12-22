@@ -97,6 +97,9 @@ export type VinScanFlags = {
   finlandLinkSource?: string;
 };
 
+/** found - ir ieraksti, none - nav ierakstu, manual - jāpārbauda ar roku. */
+export type VinScanBrowserCheck = "found" | "none" | "manual";
+
 export type VinScanIndicator = {
   id: VinScanSourceId;
   label: string;
@@ -119,6 +122,8 @@ export type VinScanIndicator = {
   scannedAt?: string;
   /** Avots izlaists, jo pēc kārtas daudz kļūdu (circuit breaker). Netiek ierakstīts avotu veselībā. */
   breakerOpen?: boolean;
+  /** Pasūtījuma «Pārbaudīt pārlūkā» rezultāts šim avotam (paliek pēc lapas pārlādes). */
+  browserCheck?: VinScanBrowserCheck;
 };
 
 export type VinScanParse = {
