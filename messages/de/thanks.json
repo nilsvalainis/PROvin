@@ -25,6 +25,8 @@
         "title": "Telefonische Beratung",
         "note": "bei Bedarf"
       }
-    ]
+    ],
+    "unpaidTitle": "Hier ist keine Zahlung zu sehen.",
+    "unpaidBody": "Prüfe dein E-Mail-Postfach oder schreib uns."
   }
 }

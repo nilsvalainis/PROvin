@@ -58,6 +58,7 @@
       "step1Both": "Please enter a valid VIN or licence plate number.",
       "vin": "Please enter a valid VIN (17 characters) or licence plate number (3-6 characters).",
       "vinLength": "The VIN must be 17 characters long. Please check it.",
+      "vinLetters": "A VIN never contains the letters I, O or Q.",
       "vinCheckDigit": "The check digit (9th character) does not match ISO 3779. This is normal for European cars; you can still order.",
       "required": "This field is required.",
       "url": "Please enter a valid listing URL.",

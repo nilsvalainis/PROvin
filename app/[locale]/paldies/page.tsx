@@ -56,38 +56,49 @@ export default async function ThanksPage({ searchParams, params }: Props) {
     getPaidValueEur: async () => paidValue,
   });
 
+  const paid = paidValue != null;
+
   return (
     <div className={`home-page-canvas-root ${productHeroStyles.demoRoot} ${tp5Styles.homePageCanvas}`}>
       <div className="demo-design-dir flex min-h-0 min-w-0 flex-col bg-transparent text-zinc-100">
         <div className={styles.wrap}>
-          <svg className={styles.check} viewBox="0 0 80 80" aria-hidden>
-            <circle cx="40" cy="40" r="36" />
-            <path d="M24 41l11 11 21-23" />
-          </svg>
-          <h1 className={styles.title}>{t("title")}</h1>
-          <p className={styles.lead}>{t("body")}</p>
-          <ol className={styles.steps}>
-            {steps.map((step, j) => (
-              <li key={step.title} className={styles.step} style={{ ["--j" as string]: j }}>
-                <i className={styles.dot} aria-hidden>
-                  {j === 0 ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  ) : null}
-                </i>
-                <b className={styles.stepTitle}>{step.title}</b>
-                {step.note ? <span className={styles.stepNote}>{step.note}</span> : null}
-              </li>
-            ))}
-          </ol>
-          {sid && (
-            <p className={styles.session}>
-              {t("sessionLabel")} {sid}
-            </p>
+          {paid ? (
+            <>
+            <svg className={styles.check} viewBox="0 0 80 80" aria-hidden>
+              <circle cx="40" cy="40" r="36" />
+              <path d="M24 41l11 11 21-23" />
+            </svg>
+            <h1 className={styles.title}>{t("title")}</h1>
+            <p className={styles.lead}>{t("body")}</p>
+            <ol className={styles.steps}>
+              {steps.map((step, j) => (
+                <li key={step.title} className={styles.step} style={{ ["--j" as string]: j }}>
+                  <i className={styles.dot} aria-hidden>
+                    {j === 0 ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    ) : null}
+                  </i>
+                  <b className={styles.stepTitle}>{step.title}</b>
+                  {step.note ? <span className={styles.stepNote}>{step.note}</span> : null}
+                </li>
+              ))}
+            </ol>
+            {sid && (
+              <p className={styles.session}>
+                {t("sessionLabel")} {sid}
+              </p>
+            )}
+            </>
+          ) : (
+            <>
+              <h1 className={styles.title}>{t("unpaidTitle")}</h1>
+              <p className={styles.lead}>{t("unpaidBody")}</p>
+            </>
           )}
           <div className={styles.actions}>
-            {sid && (
+            {sid && paid && (
               // PDF lejupielāde (API), ne lapas navigācija.
               // eslint-disable-next-line @next/next/no-html-link-for-pages
               <a href="/api/invoice/download" className={`${styles.btnSolid} provin-press`}>

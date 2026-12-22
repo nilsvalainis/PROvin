@@ -74,7 +74,13 @@ export function isValidVinOrPlate(v: string): boolean {
   return isValidVin(v) || isValidPlateNumber(v);
 }
 
-export type VinOrPlateErrorKind = "empty" | "vinLength" | "vin";
+export type VinOrPlateErrorKind = "empty" | "vinLength" | "vinLetters" | "vin";
+
+/** 17 zīmes, bet ir I, O vai Q (VIN alfabētā to nav). */
+export function hasForbiddenVinLetters(v: string): boolean {
+  const n = normalizeVin(v);
+  return n.length === 17 && /^[A-Z0-9]{17}$/.test(n) && /[IOQ]/.test(n);
+}
 
 /** Klienta VIN lauka kļūdas veids pēc normalizācijas (12-16 = vinLength). */
 export function getVinOrPlateErrorKind(v: string): VinOrPlateErrorKind | null {
@@ -82,17 +88,19 @@ export function getVinOrPlateErrorKind(v: string): VinOrPlateErrorKind | null {
   if (!n) return "empty";
   if (isValidVinOrPlate(n)) return null;
   if (isIncompleteVinLength(n)) return "vinLength";
+  if (hasForbiddenVinLetters(n)) return "vinLetters";
   return "vin";
 }
 
 export function vinOrPlateErrorMessage(
   v: string,
-  messages: { empty?: string; vinLength: string; vin: string },
+  messages: { empty?: string; vinLength: string; vinLetters?: string; vin: string },
 ): string | null {
   const kind = getVinOrPlateErrorKind(v);
   if (kind === null) return null;
   if (kind === "empty") return messages.empty ?? messages.vin;
   if (kind === "vinLength") return messages.vinLength;
+  if (kind === "vinLetters") return messages.vinLetters ?? messages.vin;
   return messages.vin;
 }
 
@@ -167,7 +175,7 @@ export function isValidOrderPhone(s: string): boolean {
   return digits.length >= 8 && digits.length <= 15;
 }
 
-export type OrderFieldErrorKey = "vin" | "vinLength" | "listing" | "email" | "phone";
+export type OrderFieldErrorKey = "vin" | "vinLength" | "vinLetters" | "listing" | "email" | "phone";
 
 export type OrderContactFieldErrors = {
   email?: string;
@@ -209,6 +217,7 @@ export function validateOrderFields(input: {
   const vinKind = getVinOrPlateErrorKind(input.vin);
   if (vinKind === "empty" || vinKind === "vin") return "vin";
   if (vinKind === "vinLength") return "vinLength";
+  if (vinKind === "vinLetters") return "vinLetters";
   const listingTrim = input.listingUrl.trim();
   if (listingTrim && !isPlausibleListingUrl(listingTrim)) return "listing";
   if (!input.email.trim() || !isValidOrderEmail(input.email)) return "email";

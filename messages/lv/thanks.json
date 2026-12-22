@@ -25,6 +25,8 @@
         "title": "Konsultācija pa tālruni",
         "note": "ja nepieciešams"
       }
-    ]
+    ],
+    "unpaidTitle": "Maksājumu šeit neredzam.",
+    "unpaidBody": "Pārbaudi e-pastu vai raksti mums."
   }
 }

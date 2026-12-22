@@ -198,21 +198,25 @@ const TP5_INLINE_FIELD_MESSAGES = {
     listingUrl: "Saitei jābūt pilnai adresei uz konkrētu sludinājumu.",
     vin: "Ievadi derīgu VIN kodu vai valsts numurzīmi (3-6 zīmes).",
     vinLength: "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru",
+    vinLetters: "VIN kodā nav burtu I, O un Q.",
   },
   en: {
     listingUrl: "Please enter the full link to a specific listing.",
     vin: "Enter a valid VIN or licence plate number (3-6 characters).",
     vinLength: "VIN must be 17 characters, check the VIN number",
+    vinLetters: "A VIN never contains the letters I, O or Q.",
   },
   de: {
     listingUrl: "Bitte den vollständigen Link zu einem konkreten Inserat eingeben.",
     vin: "Bitte eine gültige VIN oder ein Kennzeichen eingeben (3-6 Zeichen).",
     vinLength: "Die VIN muss 17 Zeichen haben, prüfen Sie die VIN-Nummer",
+    vinLetters: "Eine VIN enthält nie die Buchstaben I, O oder Q.",
   },
   ru: {
     listingUrl: "Введите полную ссылку на конкретное объявление.",
     vin: "Введите корректный VIN или госномер (3-6 символов).",
     vinLength: "VIN должен содержать 17 символов. Проверьте VIN.",
+    vinLetters: "В VIN не бывает букв I, O и Q.",
   },
 } as const;
 
@@ -233,6 +237,7 @@ export function validateTp5InlineFields(
   const vinMsg = vinOrPlateErrorMessage(vin, {
     vin: messages.vin,
     vinLength: messages.vinLength,
+    vinLetters: messages.vinLetters,
   });
   if (vinMsg) errors.vin = vinMsg;
 

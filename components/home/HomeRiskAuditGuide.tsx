@@ -120,6 +120,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
     const vinMsg = vinOrPlateErrorMessage(vinCode, {
       vin: t("errors.vin"),
       vinLength: t("errors.vinLength"),
+      vinLetters: t("errors.vinLetters"),
     });
     if (vinMsg) {
       setFormError(vinMsg);

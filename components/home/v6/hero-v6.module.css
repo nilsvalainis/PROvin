@@ -146,6 +146,7 @@
 }
 .options {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .option {
@@ -802,12 +803,13 @@
   .card .option em.rPrice {
     font-size: 17px;
   }
-  /* Rinda paliek 2 teksta rindās arī RU/DE 390 px. */
+  /* Šaurā ekrānā (320-390 px) teksts drīkst pāriet nākamajā rindā, citādi rinda un cena iziet ārpus kartītes. */
   .rSub,
   .rRefund {
     gap: 5px;
     font-size: 12px;
-    white-space: nowrap;
+    min-width: 0;
+    white-space: normal;
   }
   .rRefund svg {
     width: 12px;
