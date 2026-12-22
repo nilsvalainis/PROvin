@@ -116,6 +116,7 @@ import {
   formatServiceWorkOdometer,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
+import { parsePowerKw } from "@/lib/fact-check-extra-facts";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
 import {
   isDealerDataOnlyProduct,
@@ -872,8 +873,14 @@ function buildPdfLifeMetaHtml(e: LifecycleEvent): string {
   const flag = countryShown
     ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(countryShown)}</span><span>${escapeHtml(place)}</span>${unverifiedNote}</span>`
     : "";
-  const dots = e.sources.map((s) => pdfSourceDotHtml(s)).join("");
-  const srcsWrap = e.sources.length > 4 ? " pdf-life-srcs--wrap" : "";
+  // Divas etiķetes ar vienu punktu («Tirgus dati» un «ss.lv») - viens punkts, ne divi vienādi.
+  const dotKeys = new Set<string>();
+  const dotSources = e.sources.filter((s) => {
+    const key = mileageSourceLabelToPdfKey(s);
+    return !dotKeys.has(key) && Boolean(dotKeys.add(key));
+  });
+  const dots = dotSources.map((s) => pdfSourceDotHtml(s)).join("");
+  const srcsWrap = dotSources.length > 4 ? " pdf-life-srcs--wrap" : "";
   const srcHtml = dots ? `<span class="pdf-life-srcs${srcsWrap}">${dots}</span>` : "";
   // 18.12 (Nils): bojājuma ierakstam avota km pelēks blakus valstij («Vācija · 223 500 km»), labajā pusē tikai summa.
   const incKm =
@@ -1109,6 +1116,15 @@ function pdfTopKind(p: ClientReportPayload, lang: ClientReportLang): { kindTitle
 }
 
 /** Dzinējs / degviela vienā rindā: CSDD, citādi izsoļu arhīva tehniskie dati. */
+/** Noapaļojums starp avotiem (zs -> kW) nav atšķirība; tā pati robeža kā faktu pārbaudē. */
+const POWER_KW_TOLERANCE = 3;
+const POWER_DEALER_SOURCE: Record<ClientReportLang, string> = {
+  lv: "dīlera dati",
+  en: "dealer data",
+  ru: "данные дилера",
+  de: "Händlerdaten",
+};
+
 function pdfTopSpecLine(p: ClientReportPayload, lang: ClientReportLang): string {
   const dec = lang === "en" ? "." : ",";
   const f = p.csddForm;
@@ -1118,7 +1134,13 @@ function pdfTopSpecLine(p: ClientReportPayload, lang: ClientReportLang): string 
   const cm3 = Number((f?.engineDisplacementCm3 ?? "").replace(/[^\d]/g, ""));
   if (cm3 > 0) parts.push(`${(Math.round(cm3 / 100) / 10).toFixed(1).replace(".", dec)} l`);
   const kw = (f?.enginePowerKw ?? "").trim();
-  if (/^\d+(?:[.,]\d+)?$/.test(kw)) parts.push(`${kw.replace(/[.,]/, dec)} kW`);
+  if (/^\d+(?:[.,]\d+)?$/.test(kw)) {
+    // 22.12: CSDD un dīlera jauda atšķiras (240 pret 250 kW) - rāda abas ar avotu, ne izvēlas vienu.
+    const dealerKw = parsePowerKw(getAutoRecordsOutvinBundle(resolvedDealerBlock(p)).vehicleInfo.power, false);
+    const own = `${kw.replace(/[.,]/, dec)} kW`;
+    const differs = dealerKw != null && Math.abs(dealerKw - Number(kw.replace(",", "."))) > POWER_KW_TOLERANCE;
+    parts.push(differs ? `${own} (CSDD) / ${String(dealerKw).replace(".", dec)} kW (${POWER_DEALER_SOURCE[lang]})` : own);
+  }
   if (parts.length > 0) return parts.join(" · ");
   const rows = auctionArchiveVehicleRows(p.ccVinBlock?.thecarapiRecords ?? []);
   const get = (k: string) => rows.find((r) => r.k === k && !r.missing)?.v.trim() ?? "";
@@ -2446,11 +2468,13 @@ function buildAutoRecordsServiceWorksTableHtml(
     majorMarksForRow?: DealerServiceVisitsPdfOpts["majorMarksForRow"];
     termMake?: DealerServiceVisitsPdfOpts["termMake"];
     termBev?: boolean;
+    factsRows?: AutoRecordsServiceWorkRow[];
   },
 ): string {
   const body = buildDealerServiceVisitsHtml(rows, {
     termMake: extra?.termMake,
     termBev: extra?.termBev,
+    factsRows: extra?.factsRows,
     omitSpan,
     condenseRecords: extra?.condenseRecords,
     extraMileageRows: extra?.extraMileageRows,
@@ -2585,6 +2609,11 @@ function buildAutoRecordsAvotuSubsection(
   vin?: string | null,
   /** 28.11: dīlera PDF signālu žetoni vāka kartītē (tukšs - nerāda). */
   heroSignalsHtml = "",
+  /**
+   * 22.12: dīlera bloks pirms AI tulkojuma. Eļļas maiņas, lielos darbus un vizīšu veidu nosaka no LV teksta -
+   * krievu PDF citādi pazuda «Eļļas maiņas intervāli», un garantijas darbs kļuva par «Ремонт».
+   */
+  factsBlock: AutoRecordsBlockState | null = null,
 ): string {
   if (!vis.auto_records) return "";
   if ((!b || !autoRecordsBlockHasContent(b)) && !sparkHtml) return "";
@@ -2593,6 +2622,7 @@ function buildAutoRecordsAvotuSubsection(
     return `<div class="pdf-unified-mileage-zone pdf-surface-card ${sourceZoneClass(SOURCE_BLOCK_LABELS.auto_records)}" role="region">${head}<div class="pdf-source-section-body">${sparkHtml}</div></div>`;
   }
 
+  const fb = factsBlock ?? b;
   const rawBundle = getAutoRecordsOutvinBundle(b);
   // Vienotais modeļa nosaukums (`resolveVehicleDisplayName`) arī tabulā un vākā; pretrunīgā sērija netiek rādīta.
   // 24.11: ražošanas datums nevar būt vēlāks par agrāko dīlera / servisa ierakstu.
@@ -2618,7 +2648,7 @@ function buildAutoRecordsAvotuSubsection(
       buildOutvinDealerEquipmentPdfHtml(b.outvinReport, equipmentOpts).trim()
     : "";
   const dealerFacts = extractDealerFactsFromServiceWorks(
-    b.serviceWorks ?? [],
+    fb.serviceWorks ?? [],
     b.oneautoIngest?.serviceTimelineOriginal,
   );
   // Nils 09.12 (makets #p3): vizīšu kopsavilkums apvienots ar nobraukuma kartiņu vākā; ja kartiņas nav - vecais režģis.
@@ -2626,7 +2656,7 @@ function buildAutoRecordsAvotuSubsection(
   const coverHtml = buildDealerSectionCoverHtml({
     renderSpan: (info) => {
       const merged = buildDealerVisitSummaryCardHtml(
-        b.serviceWorks ?? [],
+        fb.serviceWorks ?? [],
         info,
         dealerFacts,
         lang,
@@ -2637,7 +2667,7 @@ function buildAutoRecordsAvotuSubsection(
     },
     vehicle: resolveDealerCoverVehicle(bundle.vehicleInfo, displayReport?.vehicleInfo),
     makeModel,
-    serviceWorks: b.serviceWorks ?? [],
+    serviceWorks: fb.serviceWorks ?? [],
     mileageRows: b.serviceHistory ?? [],
     maskDemoVin,
     lang,
@@ -2650,16 +2680,17 @@ function buildAutoRecordsAvotuSubsection(
     extraMileageRows: condenseRecords ? [] : dealerExtraMileageRows(b),
     lang,
     countryEvidence,
+    factsRows: fb.serviceWorks ?? [],
     majorMarksForRow: dealerVisitMajorMarker(dealerFacts, dealerMajorWorkOverrides),
     termMake: serviceTermMakeOf({
       ...(toyotaOilHintsFromBlock(b) ?? {}),
       descriptions: [...(toyotaOilHintsFromBlock(b)?.descriptions ?? []), makeModel],
     }),
-    termBev: oilBlockIsBev(b, { fuel: [bevHints?.fuel], engineCodes: [bevHints?.engineCode], models: [makeModel] }),
+    termBev: oilBlockIsBev(fb, { fuel: [bevHints?.fuel], engineCodes: [bevHints?.engineCode], models: [makeModel] }),
   });
   const summaryHtml = summaryMergedIntoCover
     ? ""
-    : buildDealerVisitSummaryHtml(b.serviceWorks ?? [], dealerFacts, lang, dealerMajorWorkOverrides);
+    : buildDealerVisitSummaryHtml(fb.serviceWorks ?? [], dealerFacts, lang, dealerMajorWorkOverrides);
   const majorHtml = buildDealerMajorWorksHtml(dealerFacts, lang, dealerMajorWorkOverrides);
   const serviceHistoryNotes = (b.serviceHistoryNotes ?? "").trim();
   const serviceHistoryBox = serviceHistoryNotes
@@ -2667,20 +2698,20 @@ function buildAutoRecordsAvotuSubsection(
     : "";
   // Nils 26.11.2026: pārsniegts OEM intervāls -> vienmēr piebilde (arī manuāli rediģētam tekstam).
   // Nils 27.11.2026: elektroauto (BEV) - bez eļļas maiņas rindkopām, bez eļļas tabulas.
-  const isBev = oilBlockIsBev(b, {
+  const isBev = oilBlockIsBev(fb, {
     fuel: [bevHints?.fuel],
     engineCodes: [bevHints?.engineCode],
     models: [makeModel],
   });
   const oilChangeIntervalNotes = oilIntervalNotesWithRequiredNotes(
-    b,
+    fb,
     (b.oilChangeIntervalNotes ?? "").trim(),
     lang,
     isBev ? { bev: true, engineCode: bevHints?.engineCode } : { nowMs: Date.now() },
   );
   const showOilInterval = vis.autoRecordsOilInterval !== false;
   const oilTableHtml = showOilInterval && !isBev
-    ? buildOilChangeIntervalPdfHtml(buildOilIntervalSeriesForBlock(b, { current: currentMileage ?? null }), {
+    ? buildOilChangeIntervalPdfHtml(buildOilIntervalSeriesForBlock(fb, { current: currentMileage ?? null }), {
         // Dīlera datu / Business PDF: tikai fakti, bez ieteikumiem (ieteikumi ir AUDITS).
         omitRecommendation:
           productScope?.pdfReportKind === "dealer" || productScope?.pdfReportKind === "business",
@@ -3307,6 +3338,7 @@ function buildAvotuDatiSectionHtml(
     { fuel: p.csddForm?.fuelType ?? null },
     p.vin ?? null,
     opts.extra ? "" : buildDealerSignalsHeroChipsHtml(p, lang),
+    p.factsSource ? resolvedDealerBlock(p.factsSource) : null,
   );
   const ccVin = buildCcVinAvotuSubsection(
     p.ccVinBlock ?? null,
@@ -3570,7 +3602,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-sec-head,.pdf-subhead,.pdf-life-year,.pdf-svc-year,.pdf-csdd-ta-year-heading,.pdf-incident-dmg__lab{
         break-after:avoid;page-break-after:avoid;
       }
-      .pdf-keep-head{break-inside:avoid;page-break-inside:avoid;}
+      .pdf-sec-head,.pdf-keep-head{break-inside:avoid;page-break-inside:avoid;}
       .pdf-keep-head--dealer + .pdf-source-section-body{margin-top:var(--pdf-gap-block);}
       .pdf-sec-head + .pdf-unified-mileage-zone__body > :first-child,
       .pdf-sec-head + .pdf-unified-incidents-zone__body > :first-child,
@@ -4125,7 +4157,7 @@ ${clientReportPageChromeCss(running)}
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-report-comment-note .pdf-subhead{margin:0 0 0.35em;break-after:avoid;}
-      .pdf-cmt-p{margin:0;break-inside:avoid;page-break-inside:avoid;orphans:3;widows:3;}
+      .pdf-cmt-p{margin:0;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid;orphans:3;widows:3;}
       .pdf-cmt-p + .pdf-cmt-p{margin-top:var(--pdf-gap-block);}
       .pdf-cmt-p + .pdf-cmt-p:has(> .pdf-cmt-h){margin-top:12px;padding-top:12px;border-top:.75px solid #E3E8EF;}
       .pdf-report-comment-note-body{line-height:1.6;}
@@ -4794,7 +4826,7 @@ ${sourceDotColorCss()}
       .pdf-incident-card__meta .pdf-life-country{display:inline-flex;align-items:center;gap:4px;}
       .pdf-incident-dmg{margin:5px 0 0;display:grid;gap:2px;}
       .pdf-incident-dmg__row{
-        display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;margin:0;font-size:10.5px;line-height:1.4;color:#0f172a;
+        display:grid;grid-template-columns:minmax(62px,min-content) minmax(0,1fr);gap:8px;margin:0;font-size:10.5px;line-height:1.4;color:#0f172a;
       }
       .pdf-incident-dmg__lab{
         font-size:8.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748B;padding-top:2px;
