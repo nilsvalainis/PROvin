@@ -22,6 +22,7 @@ import {
   type CarVerticalDamageDetailRow,
   type CarVerticalTimelineRow,
 } from "@/lib/carvertical-pdf-parse";
+import { mergeCarfaxDamageDetails, mergeCarfaxDamageTimeline, mergeCarfaxIncidentRows } from "@/lib/carfax-damage-merge";
 import {
   isVendorTimelineListingRecord,
   VENDOR_TIMELINE_LISTING_AI_NOTE,
@@ -2146,7 +2147,18 @@ export function carfaxBlockToPlainText(b: CarfaxBlockState | null | undefined): 
  * salauztās rindas, pareiza īpašnieku numerācija (sk. `repairCarfaxReport`). Saglabātās rindas ar neskartu tekstu
  * (operatora labojumi) paliek; vecās CARFAX atvasinātās rindas tiek nomainītas ar jaunajām. Admin skatā dati nemainās.
  */
-export function carfaxBlockForClient(b: CarfaxBlockState): CarfaxBlockState {
+export function carfaxBlockForClient(raw: CarfaxBlockState): CarfaxBlockState {
+  const b = carfaxBlockWithRepairedReports(raw);
+  // 22.12: EU un ASV PDF no pasta - tas pats bojājums klienta PDF vienreiz (glabātais pasūtījums nemainās).
+  return {
+    ...b,
+    ...(b.incidents ? { incidents: mergeCarfaxIncidentRows(b.incidents) } : {}),
+    ...(b.damageDetails ? { damageDetails: mergeCarfaxDamageDetails(b.damageDetails) } : {}),
+    ...(b.vehicleHistoryTimeline ? { vehicleHistoryTimeline: mergeCarfaxDamageTimeline(b.vehicleHistoryTimeline) } : {}),
+  };
+}
+
+function carfaxBlockWithRepairedReports(b: CarfaxBlockState): CarfaxBlockState {
   const rawReport = b.report && carfaxReportHasContent(b.report) ? b.report : null;
   const rawUs = b.usReport && carfaxReportHasContent(b.usReport) ? b.usReport : null;
   if (!rawReport && !rawUs) return b;
