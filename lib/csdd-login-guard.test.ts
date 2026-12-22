@@ -280,11 +280,11 @@ describe("CSDD lapas nolasīšana", () => {
 
   it("sanitizePageText: noslēpumi, e-pasts, personas dati un kontrolsummas izņemti, kļūda paliek", () => {
     const s = sanitizePageText(
-      `Lietotāja vārds vai parole nav pareiza | Vārds: JĀNIS | a@b.lv | 010190-12345 | ${"ab12".repeat(8)} | X${SECRET_PASS}X | ${encodeURIComponent(SECRET_PASS)}`,
+      `Lietotāja vārds vai parole nav pareiza | Vārds: JĀNIS | testa.adrese@example.com | 010190-12345 | ${"ab12".repeat(8)} | X${SECRET_PASS}X | ${encodeURIComponent(SECRET_PASS)}`,
       [SECRET_USER, SECRET_PASS],
     );
     expect(s).toContain("Lietotāja vārds vai parole nav pareiza");
-    for (const bad of ["JĀNIS", "a@b.lv", "010190", "ab12", "Slepena"]) expect(s).not.toContain(bad);
+    for (const bad of ["JĀNIS", "testa.adrese@example.com", "010190", "ab12", "Slepena"]) expect(s).not.toContain(bad);
   });
 });
 
