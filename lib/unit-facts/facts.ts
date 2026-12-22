@@ -9,6 +9,20 @@ import type { UnitFact } from "@/lib/unit-facts/types";
 const GEARBOX = ["kārb", "transmisij", "tiptronic", "gearbox", "\\b0C8\\b", "\\b09D\\b", "\\b0D5\\b"];
 const CHAIN = ["ķēd", "chain"];
 
+/** EA189 2.0 TDI common rail: tie paši kodi kā vag_ea189_20cr_timing_belt (20.12, Tiguan WVGZZZ5NZBW101074 analīze). 1.6/1.2 TDI un EA288 izslēgti. */
+const EA189_20CR_CODES = "\\b(CBDB|CBAB|CFFB|CFHC|CBBB|CFGB|CLCB|CJAA)\\b";
+const EA189_20CR: UnitFact["appliesTo"] = {
+  anyOf: ["EA189", EA189_20CR_CODES],
+  andAnyOf: [EA189_20CR_CODES, "2[.,]0\\s*TDI", "\\b1968\\b"],
+  noneOf: [
+    "EA288",
+    "\\b(CRLB|CRBC|CUNA|DFGA|DFFA|DFSF|DTUA|DPCA|DCXA|DETA|DFBA|DFHA|DTPA)\\b",
+    "\\bCAY[A-E]\\b",
+    "\\bCFW[AB]\\b",
+  ],
+};
+const HALDEX4_AWD = ["4\\s?MOTION", "quattro", "4x4", "pilnpiedziņ", "Haldex", "\\b1X1\\b"];
+
 export const UNIT_FACTS: readonly UnitFact[] = [
   // ── Audi Q7 kārbas (IRISS 17.10: Q7 4L ar CRCA ir Aisin, ne ZF) ──────────────────────
   {
@@ -1017,5 +1031,412 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     ],
     note: "Vieglajām (Focus/Kuga/Mondeo 2.0 EcoBlue) nav apstiprināts.",
     addedAt: "2026-10-17",
+  },
+
+  // ── EA189 2.0 TDI CR paaudze un saistītie agregāti (20.12.2026, Tiguan WVGZZZ5NZBW101074) ──
+  // Avoti pārbaudīti 19.12.2026 (riski-priekslikums.md (d)). Bez EUR, bez nobraukuma diapazoniem.
+  {
+    id: "vag_ea189_20cr_oil_pump_hex_shaft",
+    unitKind: "engine",
+    codes: ["EA189", "2.0 TDI CR", "balansvārpstu modulis"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs paaudzes 2.0 TDI dzinējiem ar balansvārpstu moduli eļļas sūkni darbina īsa sešstūra ass, kuras šķautnes ar laiku var noapaļoties; tad sūknis apstājas un eļļas spiediens pazūd pēkšņi - bieži tikai ar īsu eļļas spiediena lampiņas uzmirgošanu vai bez brīdinājuma, un dzinējs var tikt bojāts dažu sekunžu laikā. Ne visām šīs saimes versijām ir balansvārpstu modulis; konkrētajam dzinējam to apstiprina pēc dzinēja koda un detaļu kataloga.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "VinKodex: CFGC - eļļas sūkņa sešstūra ass, pirmā pazīme īsa lampiņas uzmirgošana; attiecas arī uz CR EA189",
+        url: "https://vinkodex.com/engine/cfgc",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "TorqueCars: 2.0 TDI common problems - eļļas sūkņa piedziņa saglabājusies arī CR dzinējos (retāk nekā PD)",
+        url: "https://www.torquecars.com/volkswagen/2-0tdi-common-problems-and-issues.php",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Briskoda forums: Oil pump failure TDI 2.0 - useful info",
+        url: "https://www.briskoda.net/forums/topic/239615-oil-pump-failure-tdi-20-useful-info/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "MM-HP: 2.0 TDI oil pressure solution finder (komerciāls; CFFB tipisko kodu sarakstā, Tiguan 5N balansvārpstu moduļa grupā)",
+        url: "https://mm-hp.de/en/lp/2-0-tdi-oil-pressure-solution-finder/",
+        accessed: "2026-12-19",
+        note: "Lapā minēta arī EA189 versija ar siksnas piedziņas eļļas sūkni - CFFB modulis NAV droši apstiprināts.",
+      },
+    ],
+    appliesTo: EA189_20CR,
+    note: "CFFB nav apstiprināts kā kods ar balansvārpstu moduli (vājš, komerciāls avots), tāpēc formulējums nosacīts un `codes` CFFB nav.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_ea189_20cr_hp_pump_debris",
+    unitKind: "engine",
+    codes: ["EA189", "CP4.1", "03L130755"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs paaudzes 2.0 TDI common rail dzinējiem ir CP4.1 tipa augstspiediena degvielas sūknis, ko darbina zobsiksna. Ja sūknis bojājas, metāla skaidas var piesārņot visu degvielas sistēmu līdz pat iesmidzinātājiem, un tad remonts aptver visu sistēmu.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Winparts: High pressure pump CR CP4S1 R40-20 S (CFFB, Tiguan 5N)",
+        url: "https://www.winparts.co.uk/engine-parts-accessories/fuelsystem/fuel-pump/c721/high-pressure-pump-cr-cp4s1-r40-20-s-bosch/p750041.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Skoda-parts: 03L130755AB high pressure pump TDI",
+        url: "https://www.skoda-parts.com/spare-part/03l130755ab-high-pressure-pump-tdi-bosch-25772.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "supplier",
+        title: "ECS Tuning / Febi: 03L130755R - sūkņa piedziņa no zobsiksnas, skaidu piesārņojums sistēmā",
+        url: "https://www.ecstuning.com/b-febi-parts/high-pressure-fuel-pump/03l130755r~feb/",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: EA189_20CR,
+    note: "Detaļas ražotājs Bosch (faktu bāzei; klienta tekstā zīmolu nevajag). Skaidu piesārņojuma apgalvojums - viens piegādātāja avots.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_ea189_20cr_injectors",
+    unitKind: "engine",
+    codes: ["EA189", "2.0 TDI CR"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs paaudzes 2.0 TDI common rail dzinējiem ar lielu nobraukumu var parādīties iesmidzinātāju nodilums un iekšējas noplūdes - nevienmērīga darbība tukšgaitā, grūtāks aukstais starts, kvēpi un biežāka DPF piesērēšana.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Gebrauchtwagenberater: VW Tiguan I (5N) Schwachstellen - iesmidzinātāji, EGR, DPF, turbo, divmasu spararats",
+        url: "https://gebrauchtwagenberater.de/vw-tiguan-i-5n-schwachstellen-kaufberatung/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Pasūtījuma technicalRiskMap code_known_issues (gaga.ba, remanufacturedinjector.com), status verified",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: EA189_20CR,
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_ea189_20cr_egr_dpf_intake",
+    unitKind: "engine",
+    codes: ["EA189", "2.0 TDI CR", "EGR", "DPF", "P2015"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs paaudzes 2.0 TDI common rail dzinējiem raksturīga EGR vārsta aizkvēpšana un ieplūdes sistēmas piesārņošanās ar nosēdumiem, kas var traucēt ieplūdes kolektora vārstu un to piedziņas darbību; iespējams arī EGR dzesētāja nehermētiskums ar dzesēšanas šķidruma zudumu un avārijas režīmu. DPF piepildās ātrāk, ja auto daudz brauc īsus braucienus vai reģenerācijas tiek pārtrauktas. Šos dzinējus skāra ražotāja emisiju programmatūras atjauninājuma kampaņa, un pēc tās ziņots par biežākām EGR kļūmēm.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Gebrauchtwagenberater: VW Tiguan I (5N) - EGR problēmas saistībā ar emisiju programmatūru, EGR/DPF",
+        url: "https://gebrauchtwagenberater.de/vw-tiguan-i-5n-schwachstellen-kaufberatung/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Rechtecheck: VW Aktion 23R7 (Tiguan EA189)",
+        url: "https://rechtecheck.de/news/vw-aktion-23r7/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Motor-Talk: Fehlercode P2015 bei 2.0 TDI CommonRail (ieplūdes kolektora vārsti)",
+        url: "https://www.motor-talk.de/forum/fehlercode-p2015-bei-2-0tdi-commonrail-cbab-t5107494.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Pasūtījuma technicalRiskMap code_known_issues (selectedworld.com, carwiki.de - EGR dzesētājs/DPF), status verified",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: EA189_20CR,
+    note: "2.0 TDI EA189 kampaņā tikai programmatūra (plūsmas taisngriezis bija 1.6 TDI) - sk. vag_ea189_nox_action_23q7.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_ea189_20cr_vnt_turbo_dmf",
+    unitKind: "engine",
+    codes: ["EA189", "2.0 TDI CR", "VNT", "divmasu spararats"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs paaudzes 2.0 TDI common rail dzinējiem mainīgās ģeometrijas turbokompresoram ar laiku nodilst vai aizkvēpst ģeometrijas mehānisms, bet pūtes šļūtenēs un starpdzesētāja savienojumos rodas noplūdes - sekas ir nepietiekama pūte un jaudas ierobežojums. Divmasu spararats ir nolietojuma mezgls: klaboņa un vibrācijas, īpaši aukstā startā un lēnā paātrinājumā.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Gebrauchtwagenberater: VW Tiguan I (5N) - turbo, divmasu spararats",
+        url: "https://gebrauchtwagenberater.de/vw-tiguan-i-5n-schwachstellen-kaufberatung/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Pasūtījuma technicalRiskMap risks #7 (selectedworld, gebrauchtwagenberater/ea189), status verified",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: EA189_20CR,
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_dq500_wet_dsg_known_issues",
+    unitKind: "gearbox",
+    codes: ["DQ500", "0BH"],
+    topic: "known_issue",
+    statementLv:
+      "VW DQ500 (7 pakāpju DSG ar slapjo divsajūgu, lielam griezes momentam) ir jutīga pret eļļas un filtra maiņas regularitāti: novecojusi eļļa maina sajūgu berzes īpašības un piesārņo mehatroniku - raustīšanās uzsākot kustību, aizkavēta pārslēgšanās, pārnesumu zudums vai avārijas režīms. Tipiskās kaites ir mehatronikas spiediena sensori un vārsti, ilgākā laikā sajūgu paketes nodilums. Oficiāls eļļas maiņas intervāls šajā faktu bāzē nav apstiprināts.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "KFZ Dietrich: VW/Audi DSG DQ500 nass 7-Gang - Service, Probleme (sensori, adaptācijas vērtības, eļļas ietekme)",
+        url: "https://kfz-dietrich.com/blog/vw-audi-dsg-dq500-nass-7-gang-service-probleme/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Gebrauchtwagenberater: VW Tiguan I (5N) - DSG raustīšanās, sajūgu nodilums",
+        url: "https://gebrauchtwagenberater.de/vw-tiguan-i-5n-schwachstellen-kaufberatung/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Car Mechanics 16.02.2024: 2011 Tiguan 2.0 TDI - 0BH DQ500",
+        url: "https://gb.readly.com/magazines/car-mechanics/2024-02-16/65c9b12626489e03df3f0008",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Pasūtījuma technicalRiskMap risks #2 (ecutesting.com, eco-torque.co.uk - mehatronika)",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: { anyOf: ["DQ500", "\\b0BH\\b"] },
+    note: "60 000 km eļļas intervāls minēts tikai forumos/servisa blogā (motor-talk, kfz-dietrich quellen) - nav oficiāls, tāpēc statementLv skaitļa nav (oem-eljas-intervals-tikai-ja-drosi).",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vw_tiguan_5n_haldex4",
+    unitKind: "vehicle",
+    codes: ["Tiguan 5N", "Haldex Gen4", "02D598574"],
+    topic: "known_issue",
+    statementLv:
+      "VW Tiguan I (5N) 4MOTION līdz 2013. gadam ir 4. paaudzes Haldex sajūgs. Tā tipiskā kaite ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem: aizmugurējie riteņi pārstāj saņemt piedziņu un auto faktiski brauc ar priekšpiedziņu, ko ikdienā var ilgi nepamanīt.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Gebrauchtwagenberater: Tiguan 5N - Haldex Gen4 līdz 10.2013, sūkņa traucējumi no eļļas nosēdumiem, griežas tikai priekšējie riteņi",
+        url: "https://gebrauchtwagenberater.de/vw-tiguan-i-5n-schwachstellen-kaufberatung/",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "JCR Leeds: How to service Haldex Generation 4 (Tiguan 2008-2014 sarakstā; sajūga tests uz rullīšu stenda)",
+        url: "https://www.jcr-leeds.com/how-to-service-haldex-generation-4-full-guide/",
+        accessed: "2026-12-20",
+      },
+      {
+        kind: "supplier",
+        title: "Darkside Developments: Genuine Haldex pre-charge pump Gen4 (filtra aizsērēšana -> sūkņa bojājums)",
+        url: "https://www.darksidedevelopments.co.uk/products/genuine-haldex-pre-charge-pump-generation-4-gen4.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "supplier",
+        title: "Vierol: Haldex coupling",
+        url: "https://blog.vierol-shop.de/en/haldex-coupling/",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: {
+      anyOf: ["Tiguan"],
+      andAnyOf: HALDEX4_AWD,
+      noneOf: ["Allspace", "\\bAD1\\b", "\\bBW2\\b", "Tiguan\\s+(II|2)\\b(?![.,]\\d)"],
+      years: [2008, 2013],
+    },
+    note: "Avoti nesakrīt par beigām (10.2013 pret 2014) - gadu robeža konservatīva 2013.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_haldex4_2008_2012_platforms",
+    unitKind: "vehicle",
+    codes: ["Haldex Gen4", "Golf VI 4MOTION", "Audi A3 8P quattro", "Audi TT 8J quattro"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs platformas pilnpiedziņas versijām 2008-2012 ir 4. paaudzes Haldex sajūgs; tā tipiskā kaite ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem, pēc kā aizmugurējie riteņi pārstāj saņemt piedziņu, ko ikdienā var ilgi nepamanīt.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "JCR Leeds: Haldex Gen4 saraksts - Golf Mk6 5K 4Motion/Golf R 2008-2012, Audi A3/S3 8P 2009-2012, TT 8J 2008-2012",
+        url: "https://www.jcr-leeds.com/how-to-service-haldex-generation-4-full-guide/",
+        accessed: "2026-12-20",
+      },
+      {
+        kind: "supplier",
+        title: "Darkside Developments: Genuine Haldex pre-charge pump Gen4",
+        url: "https://www.darksidedevelopments.co.uk/products/genuine-haldex-pre-charge-pump-generation-4-gen4.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "supplier",
+        title: "Vierol: Haldex coupling",
+        url: "https://blog.vierol-shop.de/en/haldex-coupling/",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: {
+      anyOf: ["\\bGolf\\b", "Audi\\s+(A3|S3|TT)"],
+      andAnyOf: HALDEX4_AWD,
+      noneOf: ["\\b5G\\b", "\\bCD1\\b", "Golf\\s+(VII|7|VIII|8)\\b(?![.,]\\d)", "\\b8V\\b", "\\b8Y\\b", "\\b8S\\b", "\\bFV\\b"],
+      years: [2008, 2012],
+    },
+    note: "Platformu saraksts - viens avots (JCR Leeds); kaites mehānisms - 3 avoti.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_haldex4_2009_2013_platforms",
+    unitKind: "vehicle",
+    codes: ["Haldex Gen4", "Passat B7", "Passat CC", "Sharan 7N", "Alhambra 7N", "Caddy 2K", "Superb 3T", "Yeti", "Octavia 1Z 4x4", "Q3", "Altea Freetrack"],
+    topic: "known_issue",
+    statementLv:
+      "Šīs platformas pilnpiedziņas versijām līdz 2013. gadam ir 4. paaudzes Haldex sajūgs; tā tipiskā kaite ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem, pēc kā aizmugurējie riteņi pārstāj saņemt piedziņu, ko ikdienā var ilgi nepamanīt.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "JCR Leeds: Haldex Gen4 saraksts - Passat/CC B7 2010-2015, Sharan 7N 2011-2015, Alhambra 7N 2011-2013, Caddy 2K 2010-2015, Superb 3T 2008-2014, Yeti 2009-2014, Octavia 1Z 4x4 2009-2013, Q3 2011-2013, Altea XL Freetrack 2010-2015",
+        url: "https://www.jcr-leeds.com/how-to-service-haldex-generation-4-full-guide/",
+        accessed: "2026-12-20",
+      },
+      {
+        kind: "supplier",
+        title: "Darkside Developments: Genuine Haldex pre-charge pump Gen4",
+        url: "https://www.darksidedevelopments.co.uk/products/genuine-haldex-pre-charge-pump-generation-4-gen4.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "supplier",
+        title: "Vierol: Haldex coupling",
+        url: "https://blog.vierol-shop.de/en/haldex-coupling/",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: {
+      anyOf: ["\\bPassat\\b", "\\bSharan\\b", "\\bAlhambra\\b", "\\bCaddy\\b", "\\bSuperb\\b", "\\bYeti\\b", "\\bOctavia\\b", "Audi\\s+(RS\\s?)?Q3", "Freetrack"],
+      andAnyOf: HALDEX4_AWD,
+      noneOf: ["\\b3G\\b", "\\bB8\\b", "\\b3V\\b", "\\b5E\\b", "\\bF3\\b", "Caddy\\s+(V|5)\\b(?![.,]\\d)"],
+      years: [2009, 2013],
+    },
+    note: "Gadu robeža konservatīva (2013), jo vēlākie gadi dažām platformām jau 5. paaudze. Transporter T5 apzināti nav (avotā ar zvaigznīti). Platformu saraksts - viens avots.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vag_haldex4_angle_drive_centre_bearing",
+    unitKind: "vehicle",
+    codes: ["Haldex Gen4", "leņķa pārvads", "kardāna starpbalsts"],
+    topic: "known_issue",
+    statementLv:
+      "Šķērsmotora pilnpiedziņas auto ar vecumu iespējamas leņķa pārvada sūces un kardānvārpstas starpbalsta nolietojums, kas izpaužas kā dūkoņa vai vibrācijas.",
+    status: "draft",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Motor-Talk: Defektes Winkelgetriebe Allrad (atsevišķs gadījums)",
+        url: "https://www.motor-talk.de/forum/defektes-winkelgetriebe-allrad-t5932591.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Motor-Talk: Mittellager Kardanwelle (atsevišķs gadījums)",
+        url: "https://www.motor-talk.de/forum/mittellager-kardanwelle-t6296126.html",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: { anyOf: ["Tiguan"], andAnyOf: HALDEX4_AWD },
+    note: "Tikai foruma atsevišķi gadījumi - draft, promptā nenonāk.",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vw_tiguan_5n_panorama_drains",
+    unitKind: "vehicle",
+    codes: ["Tiguan 5N", "3FU"],
+    topic: "known_issue",
+    statementLv:
+      "VW Tiguan I (5N) ar panorāmas jumtu: aizsērējušas jumta drenāžas novada ūdeni salonā - kājvietās, zem paklājiem vai bagāžniekā, kur atrodas elektroinstalācijas savienojumi; ilgstošs mitrums rada pelējumu, grīdas koroziju un grūti atrodamas elektronikas kļūmes. Ar vecumu nolietojas arī jumta vadotnes un mehānisms.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "Carwiki: VW Tiguan Wasser im Fußraum / Kofferraum",
+        url: "https://carwiki.de/vw-tiguan-wasser-fussraum-kofferraum",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Motor-Talk: Tiguan innen nass",
+        url: "https://www.motor-talk.de/forum/tiguan-innen-nass-t6114880.html",
+        accessed: "2026-12-19",
+      },
+      {
+        kind: "specialist",
+        title: "Motor-Talk: Wasserabläufe Panoramadach",
+        url: "https://www.motor-talk.de/forum/wasserablaeufe-panoramadach-t6638339.html",
+        accessed: "2026-12-19",
+      },
+    ],
+    appliesTo: {
+      anyOf: ["Tiguan"],
+      andAnyOf: ["\\b3FU\\b", "panorām", "Panorama"],
+      noneOf: ["Allspace", "\\bAD1\\b", "\\bBW2\\b", "Tiguan\\s+(II|2)\\b(?![.,]\\d)"],
+      years: [2007, 2016],
+    },
+    note: "Vadotņu tīrīšana/eļļošana arī carVertical apkopes plānā (pasūtījums WVGZZZ5NZBW101074).",
+    addedAt: "2026-12-20",
+  },
+  {
+    id: "vw_tiguan_20tdi_recall_27f9_starter",
+    unitKind: "recall",
+    codes: ["27F9"],
+    topic: "recall_scope",
+    statementLv:
+      "VW kampaņa 27F9: Tiguan 2.0 TDI, ražoti 2011. gada martā-jūnijā - startera ievilcējrelejs pēc iedarbināšanas var palikt ieslēgts, starteris pārkarst un rodas aizdegšanās risks. Piederību un izpildi nosaka tikai pēc VIN.",
+    status: "verified",
+    sources: [
+      {
+        kind: "specialist",
+        title: "heise Autos: Rückruf für VW-Diesel-Modelle wegen Brandgefahr (27F9, Baumonate März-Juni 2011, Magnetschalter am Starter)",
+        url: "https://heise.de/autos/artikel/Rueckruf-fuer-VW-Diesel-Modelle-wegen-Brandgefahr-3959573.html",
+        accessed: "2026-12-20",
+      },
+      {
+        kind: "specialist",
+        title: "Autohaus.de Rückrufe: VW Tiguan 2,0 TDI, März bis Juni 2011 (publ. 03.2018)",
+        url: "https://www.autohaus.de/automarken/rueckrufe/suche?carModel=1337453",
+        accessed: "2026-12-20",
+        note: "Saraksts apstiprina modeli un periodu, kods un defekts tur nav.",
+      },
+    ],
+    appliesTo: {
+      anyOf: ["Tiguan"],
+      andAnyOf: ["2[.,]0\\s*TDI", "\\b1968\\b", "EA189", EA189_20CR_CODES],
+      years: [2011, 2011],
+    },
+    note: "heise min arī citus modeļus (Golf, Touran, Passat u.c. 1.6/2.0 TDI) tajā pašā periodā - otra avota nav, tāpēc nav pievienoti. Degvielas cauruļu un drošības spilvenu kampaņas Tiguan 5N: tikai viens avots bez precīzas piemērojamības - nav pievienotas.",
+    addedAt: "2026-12-20",
   },
 ];
