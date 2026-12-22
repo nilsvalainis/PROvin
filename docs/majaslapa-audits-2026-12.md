@@ -66,7 +66,7 @@ Svars: **A** kavē pasūtīt vai rada juridisku risku; **B** mazina uzticību va
 | C1 | Kontrasts | Pelēkais `#71717b` uz melna ir 4,0-4,3:1 (vajag 4,5:1), pelēkais virsraksts «Par PROVIN» 2,7:1. axe to atrod 9 no 10 skatiem. | Gaišāks sekundārais pelēks. | S |
 | C2 | Pieskāriena mērķi | Zem 44 px: VIN/numurzīmes slēdzis (33), pakalpojumu cilnes (33), «Partneriem» (34), «Lasīt visu» (13), kājenes saites (20). | Vismaz 44 px augsts pieskāriena laukums. | S |
 | C3 | Pasūtīšanas josla telefonā | Peld pāri saturam un aizsedz tekstu. Ved uz to pašu kartīti. | Izņemt, ja VIN lauks ir pirmajā ekrānā, vai atstāt tikai garajās lapās. | S |
-| C4 | Atkārtošanās | «VIN koda pārbaude un auto vēstures pārbaude» ir divās sadaļās un vairākās lapās. Sākumlapa telefonā ir ap 8800 px gara. | SEO skaidrojumu atstāt `/vin-koda-parbaude`, sākumā viena saite. Maketi telefonā ir ap 5000-5700 px. | S |
+| C4 | Atkārtošanās | «VIN koda pārbaude un auto vēstures pārbaude» ir divās sadaļās un vairākās lapās. Sākumlapa telefonā ir ap 8800 px gara. | SEO skaidrojumu atstāt `/vin-koda-parbaude`, sākumā viena saite. Maketi telefonā ir ap 4800-6300 px. | S |
 | C5 | Ātrums | Lighthouse 87. LCP 2,0 s, CLS 0, TBT 420 ms. Lielākie faili: Google skripts 172 KB, fona tekstūra 142 KB. | Izņemt fona tekstūru un kartes punktus, samazināt sākumlapas CSS. Jaunie virzieni to izdara paši. | S |
 | C6 | SEO | Pamati kārtībā: `canonical`, `hreflang`, vietnes karte, FAQ un cenu dati ir. Vecās adreses pāradresē pareizi. | Maketu H1 saglabāt atslēgvārdus. Struktūras datu aprakstos izņemt avotu skaitu. | S |
 
@@ -91,7 +91,17 @@ Svars: **A** kavē pasūtīt vai rada juridisku risku; **B** mazina uzticību va
 
 Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN solis tajos strādā (piemēram, `WVWZZZ3CZJE123456`). Apmaksas poga nekur neved. Visos izmantots viens publiskā parauga gadījums ar anonimizētiem datiem un īstas Google atsauksmes (dažas saīsinātas). Logo forma nav mainīta. Avotu un partneru nosaukumu, sticky galvenes un krāsaina teksta nav; izņēmums ir logo un C maketā ievietotais atskaites fragments, kura dizains nav aiztikts.
 
-**Kopīgais (Nila norāde 22.12 par premium dizainu):** viena vai divas burtu ģimenes, gandrīz melns, balts un viens zils akcents, 1 px līnijas, vienoti atstatumi starp sadaļām (128 px datorā, 80 px telefonā). Nav gradientu, ēnu, stikla efektu, ikonu rindu un emocijzīmju. Vienīgā kustība ir līknes un pildspalvas līnijas uzzīmēšanās vienu reizi; ar ieslēgtu `prefers-reduced-motion` tās nav. Tumšā režīma nav nevienā maketā, tas būtu atsevišķs lēmums.
+**Kopīgais (Nila norāde 22.12 par premium dizainu):** viena vai divas burtu ģimenes, gandrīz melns, balts un viens zils akcents, 1 px līnijas, vienoti atstatumi starp sadaļām (128 px datorā, 80 px telefonā). Nav gradientu, ēnu, stikla efektu, ikonu rindu un emocijzīmju. Tumšā režīma nav nevienā maketā, tas būtu atsevišķs lēmums.
+
+**Kustība (Nila precizējums 22.12).** Katram virzienam ir viens paraksta efekts, kas nāk no paša produkta, un dažas klusas mikrokustības: poga viegli piespiežas, cena uz pogas pārritinās, mainot paketi, otrais formas solis atveras, saišu pasvītrojums atkāpjas.
+
+| | Paraksta efekts | Attēls |
+|---|---|---|
+| A | Līkne zīmējas līdzi ritināšanai, un skaitītājs rāda tikai īstus ierakstus. Pēc 529 000 km tas apstājas ar «Ierakstu nav», tad turpina no 196 158 km. | [3 kadri](maketi/majaslapa-2026-12/attels/efekts-a.webp) |
+| B | Pēc 17. zīmes VIN burti no rūtiņām aizlido uz savām rindām un kļūst par ražotāju, šifru, modeļa gadu un sērijas numuru. | [3 kadri](maketi/majaslapa-2026-12/attels/efekts-b.webp) |
+| C | Pildspalva pasvītro sludinājuma rindu, aizvelk līniju un uzraksta piezīmi. Cena pa to laiku aiziet uz 6 990 € un atpakaļ. | [3 kadri](maketi/majaslapa-2026-12/attels/efekts-c.webp) |
+
+Bez papildu bibliotēkām (1-3 KB koda katrā). Mērījums 390 px platumā ar 4x palēninātu procesoru: vidēji 16,4-16,7 ms kadrā (60 kadri sekundē), sliktākais 20,1 ms, bez garām aizturēm. VIN lauku un pogu neviens efekts neaiztur. Ar `prefers-reduced-motion` viss saturs redzams uzreiz. Lietotas tikai funkcijas, kas pēc specifikācijas ir iOS 16.4, bet **īstā iPhone un Safari tas nav pārbaudīts**. B maketā ražotāju saraksts ir īss paraugs; ieviešot jāņem esošais VIN dekoders.
 
 [Kļūdu stāvokļi telefonā](maketi/majaslapa-2026-12/attels/maketi-kludas.webp): nepareiza saite, tukšs e-pasts, neatzīmēta piekrišana. Kļūda ir pie sava lauka, izcelta ar rāmi un treknu tekstu, fokuss pāriet uz pirmo.
 
@@ -102,7 +112,8 @@ Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN 
 - **Doma:** nobraukuma līkne ar kritumu ir pirmais, ko klients redz, un tā pati līkne izstāsta auto dzīvi pa posmiem.
 - **Tipogrāfija:** tikai Inter, lieli skaitļi.
 - **Krāsas:** gandrīz melns pirmajā skatā, gaišs pārējais, zila tikai poga un logo.
-- **Režģis:** līkne pilnā platumā, zem tās rindas «līknes posms, laiks, skaidrojums».
+- **Režģis:** līkne pilnā platumā, stāsta sadaļā līkne stāv uz vietas, un blakus mainās četri posmi.
+- **Garums:** stāsta sadaļa ir gara, jo līkne zīmējas ritinot; telefonā lapa ir ap 6300 px.
 - **Paliek:** Inter, tumšais sākums, zilā krāsa, logo.
 - **Pret:** atkarīgs no viena spēcīga gadījuma. Logo zilais tumšajā fonā ir gaišāks nekā gaišajā, tāpat kā tagad.
 
