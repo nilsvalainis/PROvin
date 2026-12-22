@@ -184,7 +184,7 @@ export function marketFactsPromptBlock(f: MarketFacts): string {
  */
 const DAYS_ON_SALE_RE =
   /(?<=(?<!\p{L})pārdošanā\s+(?:(?:ir|jau|ap|aptuveni|kopumā)\s+){0,2})(\d{1,4})(?=\s+dien(?:a|as|u)(?!\p{L}))|(?<!\d)(\d{1,4})(?=\s+dien(?:a|as)\s+(?:ir\s+|jau\s+)?pārdošanā(?!\p{L}))/giu;
-const NOT_THIS_CAR_RE = /vidēj\p{L}*|līdzīg\p{L}*|parasti|tipisk\p{L}*|cit[iua]\p{L}*\s+(?:auto|sludināj)|konkur/iu;
+const NOT_THIS_CAR_RE = /vidēj\p{L}*|līdzīg\p{L}*|parasti|tipisk\p{L}*|cit[iua]\p{L}*\s+(?:auto|sludināj)|konkur|(?<!\p{L})(?:bija|bijis|iepriekš|agrāk)(?!\p{L})|(?<!\d)(?:19|20)\d{2}\.?\s*gad/iu;
 const EUR = String.raw`(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d{3,6})\s?(?:€|EUR|eiro)`;
 /** «cena samazināta par 1 500 €», «cenas kritums 1 500 €». «Samazināta līdz 8 390 €» ir jaunā cena, ne izmaiņa. */
 const PRICE_CHANGE_RE = new RegExp(

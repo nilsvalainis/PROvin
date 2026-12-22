@@ -5276,6 +5276,8 @@ export function OrderDetailWorkspace({
   const pdfFamilyBusy = (prefix: string) =>
     pdfJob && (pdfJob.key === prefix || pdfJob.key.startsWith(`${prefix}-`)) ? `${pdfJob.pct}%` : null;
 
+  /** PDF būves laikā pati cilne saglabāja dīlera darbu tulkojumu - sūtīšanas svaigumu mēra no šī brīža. */
+  const reportBasisAfterOwnSaveRef = useRef<ReportBasis | null>(null);
   const openPrintReport = async (opts?: {
     printInk?: boolean;
     dealerOnly?: boolean;
@@ -5466,6 +5468,8 @@ export function OrderDetailWorkspace({
     ) {
       const arNow = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).auto_records;
       if (countUntranslatedDealerWorkRows(arNow.serviceWorks ?? []) > 0) {
+        const wsBefore = JSON.stringify(wsPersistRef.current);
+        const mergesBefore = serverMergeCountRef.current;
         try {
           const res = await fetch("/api/admin/ai/oneauto-translate", {
             method: "POST",
@@ -5484,9 +5488,17 @@ export function OrderDetailWorkspace({
           };
           if (Array.isArray(body.serviceWorks)) {
             lvServiceWorks = body.serviceWorks;
+            // Ja tulkošanas laikā kaut kas labots, PDF tā nesatur - tad svaigumu neatjauno.
+            const untouched = JSON.stringify(wsPersistRef.current) === wsBefore;
             updateSourceBlock("auto_records", { ...arNow, serviceWorks: body.serviceWorks });
             if (orderDraftPersistenceEnabled) {
-              await persistFullWorkspaceRef("dealer-works-lv", { showFlash: false });
+              const saved = await persistFullWorkspaceRef("dealer-works-lv", { showFlash: false });
+              if (saved && untouched && opts?.serverPdf) {
+                const server = await fetchServerReportState(payload.sessionId);
+                if (serverMergeCountRef.current === mergesBefore && server.revision === workspaceRevisionRef.current) {
+                  reportBasisAfterOwnSaveRef.current = reportBasisFromServer(server);
+                }
+              }
             }
           }
           if (body.warning) console.warn("[dealer-works-lv]", body.warning);
@@ -6854,7 +6866,8 @@ export function OrderDetailWorkspace({
     },
   ): Promise<SendReportPrepared> => {
     if (pdfBusyRef.current) throw new Error("PDF jau tiek veidots - pagaidi.");
-    const basis = await requireFreshTabForReport();
+    const startBasis = await requireFreshTabForReport();
+    reportBasisAfterOwnSaveRef.current = null;
     const mergesAtStart = serverMergeCountRef.current;
     let offerLink: DealerSignalsAuditLink | null = null;
     if (prepOpts?.forSend && kind === "dealer" && dealerSignalsSectionOn(dealerSignalsNow())) {
@@ -6883,7 +6896,10 @@ export function OrderDetailWorkspace({
         onServerPdf: (r: ServerReportPdfResult | null, err?: string) => {
           settled = true;
           if (serverMergeCountRef.current !== mergesAtStart) reject(new StaleReportError());
-          else if (r)
+          else if (r) {
+            const ownSave = reportBasisAfterOwnSaveRef.current;
+            // Tikai paša tulkojuma saglabāšana: pasūtījuma lauki tiem jābūt tādiem kā sākumā.
+            const basis = startBasis && ownSave && ownSave.edits === startBasis.edits ? ownSave : startBasis;
             resolve({
               ...(basis ? { basis } : {}),
               pdfPathname: r.pdfPathname,
@@ -6895,7 +6911,7 @@ export function OrderDetailWorkspace({
                 ? { dealerSignalsAuditLink: dealerSignalsPdfLinkRef.current }
                 : {}),
             });
-          else reject(new Error(err || "PDF netika izveidots."));
+          } else reject(new Error(err || "PDF netika izveidots."));
         },
       };
       void openPrintReport(opts)

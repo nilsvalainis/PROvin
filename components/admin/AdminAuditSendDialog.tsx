@@ -331,12 +331,22 @@ export function AdminAuditSendDialog(props: Props) {
     if (blocked) return;
     setErr(null);
     if (channel === "whatsapp") {
+      // Abi logi jāatver klikšķa brīdī: pēc `await` Safari tos bloķē, bet sūtījums tiktu atzīmēts kā nosūtīts.
+      // Telefonā otru logu var neatvērt, tāpēc tur svarīgākais (WhatsApp) ir pirmais.
+      const phone = typeof window !== "undefined" && window.matchMedia(ADMIN_MOBILE_MQ).matches;
+      const waFirst = phone ? openWindowSyncThen() : null;
+      const pdfWin = openWindowSyncThen();
+      const waWin = waFirst ?? openWindowSyncThen();
+      pdfWin.writeHtml(PDF_PREPARING_HTML);
+      let opened = false;
       setBusy("pdf");
       try {
         if (pdfFresh) await ensureFresh?.(pdfFresh.p);
         const p = pdfFresh?.p ?? (await doPrepare());
-        window.open(p.downloadUrl, "_blank", "noopener,noreferrer");
-        window.open(dealerSendWhatsappUrl(customerPhoneDigits, text.trim()), "_blank", "noopener,noreferrer");
+        pdfWin.navigate(p.downloadUrl);
+        if (waWin.window) waWin.window.opener = null;
+        waWin.navigate(dealerSendWhatsappUrl(customerPhoneDigits, text.trim()));
+        opened = true;
         setBusy("send");
         await recordWhatsapp({ situation, lang, b2b, review: !b2b && reviewAsk, kind, pdf: p.filename });
         let completed = false;
@@ -360,6 +370,10 @@ export function AdminAuditSendDialog(props: Props) {
         });
         if (completed) setUndoLeft(UNDO_SECONDS);
       } catch (e) {
+        if (!opened) {
+          pdfWin.close();
+          waWin.close();
+        }
         setErr(adminErrorLv(e, "PDF netika izveidots."));
       } finally {
         setBusy(null);

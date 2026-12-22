@@ -179,3 +179,12 @@ describe("pieslēgšana pasūtījumā", () => {
     expect(back.indexOf("flushWorkspaceServerPatch")).toBeLessThan(back.indexOf("router.push(ADMIN_ORDERS_LIST_HREF)"));
   });
 });
+
+it("WhatsApp: abi logi atveras klikšķa brīdī (pirms pirmā await), kļūdā aizveras", () => {
+  const w = src("components/admin/AdminAuditSendDialog.tsx");
+  const send = w.slice(w.indexOf("const sendNow = async"), w.indexOf("const extraFiles = extraItems.map"));
+  const firstAwait = send.indexOf("await ensureFresh");
+  expect(send.lastIndexOf("openWindowSyncThen()")).toBeLessThan(firstAwait);
+  expect(send).not.toContain("window.open(");
+  expect(send).toMatch(/if \(!opened\) \{\s*pdfWin\.close\(\);\s*waWin\.close\(\);/);
+});

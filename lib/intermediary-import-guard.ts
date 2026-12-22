@@ -115,7 +115,8 @@ export function splitSellerAsk(sentence: string): { before: string; after: strin
   const start = sep ? sep.index : 0;
   const tailAt = s.indexOf("; ", at);
   const ask = s.slice(start, tailAt < 0 ? undefined : tailAt);
-  if (ASK_CARRIES_FACT_RE.test(ask)) return null;
+  // Gads PIRMS lūguma tajā pašā daļā ir fakts («Auto 2019. gadā bijis negadījumā un ieteicams pajautāt …»).
+  if (ASK_CARRIES_FACT_RE.test(ask) || /(?<!\d)(?:19|20)\d{2}(?!\d)/.test(s.slice(start, at))) return null;
   let before = s.slice(0, start).trim().replace(/^Tā\s+kā\s+/iu, "");
   if (!before || DEPENDENT_LEAD_RE.test(before)) {
     if (ASK_CARRIES_FACT_RE.test(before) || /\d{4}/.test(before)) return null;
