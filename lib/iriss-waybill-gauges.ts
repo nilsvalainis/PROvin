@@ -1,5 +1,5 @@
 import { waybillCountdownStatus, type WaybillCountdownStatus } from "@/lib/iriss-pavadzimes-countdown";
-import { displayDealerPlate, waybillPlateOccupancy, type IrissDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
+import { displayDealerPlate, sameWaybill, waybillPlateOccupancy, type IrissDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
 
 /** Viena pavadzīme nekad nav garāka par 48 h, tāpēc aplis vienmēr ir 48 h skalā. */
 export const WAYBILL_MAX_HOURS = 48;
@@ -90,7 +90,7 @@ function gaugeFromPlate(state: WaybillPlateState, rows: readonly WaybillGaugeRow
   const leftMs = Number.isFinite(until) ? Math.max(0, until - now.getTime()) : 0;
   const no = cur.number.trim().toUpperCase();
   const row =
-    (no ? rows.find((r) => (r.number ?? "").trim().toUpperCase() === no && r.id) : undefined) ??
+    (no ? rows.find((r) => r.id && sameWaybill({ plate: r.plate, number: r.number ?? "" }, { plate: state.plate, number: no })) : undefined) ??
     rows.find((r) => r.id && displayDealerPlate(r.plate) === state.plate && r.validUntil === cur.validUntil);
   return {
     plate: state.plate,

@@ -1,5 +1,5 @@
 import type { CsddModelChoice, CsddOption, WaybillAddress, WaybillOffice } from "@/lib/iriss-csdd-catalog";
-import { parseCsddRepresentative, parseWaybillAddress, parseWaybillOffice } from "@/scripts/iriss-ttr/csdd-address-core.mjs";
+import { parseAddressQuestion, parseCsddRepresentative, parseWaybillAddress, parseWaybillOffice } from "@/scripts/iriss-ttr/csdd-address-core.mjs";
 import { parseCsddModelChoice, parseModelQuestion } from "@/scripts/iriss-ttr/csdd-models-core.mjs";
 
 export const WAYBILL_REQUEST_STATUSES = ["queued", "in_progress", "issued", "error", "cancelled"] as const;
@@ -178,6 +178,8 @@ export type WaybillRequest = {
    * pieprasījums iet rindā vēlreiz. make null - jāizvēlas arī marka; candidates drīkst būt tukšs.
    */
   modelQuestion?: WaybillModelQuestion;
+  /** Tāpat par ar roku rakstītu ielu, kas CSDD kokā nav viennozīmīga (action choose_address). candidates drīkst būt tukšs. */
+  addressQuestion?: { candidates: CsddOption[] };
 };
 
 export type WaybillModelQuestion = { make: CsddOption | null; candidates: CsddModelChoice[] };
@@ -277,7 +279,7 @@ export function parseWaybillRequest(raw: unknown): WaybillRequest | null {
     handoffAt: str(o.handoffAt, 40),
     clientRequestId: parseWaybillClientRequestId(o.clientRequestId),
     ...parseSelection(o),
-    ...(status === "error" ? modelQuestionField(o.modelQuestion) : {}),
+    ...(status === "error" ? { ...modelQuestionField(o.modelQuestion), ...(o.addressQuestion ? modelQuestionField({ kind: "address", ...(o.addressQuestion as object) }) : {}) } : {}),
   };
 }
 
@@ -290,7 +292,9 @@ function parseSelection(o: Record<string, unknown>): Pick<WaybillRequest, "csddM
 }
 
 /** Worker `choice` vai saglabātais jautājums -> pieprasījuma lauks. */
-export function modelQuestionField(raw: unknown): Pick<WaybillRequest, "modelQuestion"> {
+export function modelQuestionField(raw: unknown): Pick<WaybillRequest, "modelQuestion" | "addressQuestion"> {
+  const a = parseAddressQuestion(raw);
+  if (a) return { addressQuestion: { candidates: a.candidates } };
   const q = parseModelQuestion(raw && typeof raw === "object" ? { kind: "model", ...raw } : null);
   return q ? { modelQuestion: { make: q.make, candidates: q.candidates } } : {};
 }
@@ -452,11 +456,12 @@ export function inProgressIsStale(req: WaybillRequest, nowMs = Date.now()): bool
 
 /**
  * "Atcelt" (07.11, B762): jebkurā stāvoklī pirms "Izdota" - Gaida, pie automātikas vai pie Aivara.
- * Izdotas, kļūdainas un jau atceltas neaiztiek. Ja darbs jau bija sākts un CSDD paspēja saglabāt, rezultāts
+ * Izdotas un jau atceltas neaiztiek. Ja darbs jau bija sākts un CSDD paspēja saglabāt, rezultāts
  * tomēr tiek ierakstīts kā Izdota (sk. appendWaybillRequestEvent) - patiesība nepazūd.
  */
 export function waybillRequestCancellable(req: Pick<WaybillRequest, "status">): boolean {
-  return req.status === "queued" || req.status === "in_progress";
+  // «Kļūda» (dežūra): to var atkārtot automātiski, tāpēc pirms pavadzīmes ar roku pieprasījumam jābūt atceļamam.
+  return req.status === "queued" || req.status === "in_progress" || req.status === "error";
 }
 
 /** Atcelšanas loga teksts: gaidošam - vienkārši; sāktam - godīgi, ka CSDD varbūt jau saglabāja. */

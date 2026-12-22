@@ -164,14 +164,49 @@ describe("worker formā atrod, ka modelis nav drošs (katalogā markas vēl nav)
   });
 });
 
+describe("iela, kas CSDD kokā nav viennozīmīga", () => {
+  it("jautājums -> izvēle tikai no kandidātiem -> tas pats darbs ar koka mezglu, vecā aizstāšana paliek", async () => {
+    h.busyNo = "P02812";
+    await catalogPost(post({ ...CATALOG, addresses: [{ id: "700", parentId: "", name: "LIEPĀJA", sel: true }] }, true));
+    const res = await create(post({ ...body, csddModel: { makeId: "2", modelId: "21" }, address: { kavId: "700", street: "Kungu", houseNo: "1" }, csddOfficeId: "", confirmBusy: true, confirmWaybillNo: "P02812" }));
+    expect(res.status).toBe(200);
+    const id = queue()[0].id;
+    const choice = { kind: "address", candidates: [{ id: "9006", name: "KUNGU IELA" }, { id: "9007", name: "KUNGU LAUKUMS" }] };
+    await resultPost(post({ ok: false, by: "auto", outcome: "not_created", errorReason: "iela nav viennozīmīga", choice }, true), ctx(id));
+    expect(queue()[0]).toMatchObject({ status: "error", addressQuestion: { candidates: choice.candidates } });
+    expect((await act(post({ action: "choose_address", kavId: "1" }), ctx(id))).status).toBe(409);
+    expect((await act(post({ action: "choose_address", kavId: "9006" }), ctx(id))).status).toBe(200);
+    const r = queue()[0];
+    expect(r).toMatchObject({ status: "queued", routeFrom: "LIEPĀJA, KUNGU IELA 1", address: { kavId: "9006", path: ["LIEPĀJA", "KUNGU IELA"], houseNo: "1" }, replaceWaybillNo: "P02812" });
+    expect(r.address).not.toHaveProperty("street");
+    expect(r.addressQuestion).toBeUndefined();
+  });
+});
+
 describe("katalogs formai", () => {
   it("markas, modeļi, adreses, modeļa atrašana", async () => {
-    expect(await get("")).toMatchObject({ ready: true, makes: [{ name: "BMW", read: true }, { name: "ZIL", read: false }], offices: [{ id: "24" }], defaults: { csddOfficeId: "24", validHours: 48 } });
+    expect(await get("")).toMatchObject({ ready: true, makes: [{ name: "BMW", read: true }], offices: [{ id: "24" }], defaults: { csddOfficeId: "24", validHours: 48 } });
+    expect(await get("?makes=zi")).toMatchObject({ makes: [{ name: "ZIL", read: false }] });
     expect(await get("?makeId=2&q=x40")).toMatchObject({ read: true, models: [] });
     expect(await get("?makeId=2&q=xdrive")).toMatchObject({ models: [{ id: "21" }] });
     expect(await get("?address=brivibas")).toMatchObject({ addresses: [{ kavId: "601", text: "RĪGA, BRĪVĪBAS GATVE" }] });
     expect(await get("?parentId=")).toMatchObject({ addresses: [{ kavId: "600", hasChildren: true }] });
     expect(await get("?model=Zil%20130")).toMatchObject({ status: "unknown" });
+  });
+
+  it("5493 markas (kā CSDD 22.12): pēdējās neizkrīt; virs griestiem - kļūda, vecais katalogs paliek", async () => {
+    const makes = Array.from({ length: 5490 }, (_, i) => ({ id: String(i + 100), name: `${String(i).padStart(4, "0")} DRAZA` }));
+    const big = { ...CATALOG, makes: [...makes, ...["VOLVO", "VW", "YAMAHA"].map((name, i) => ({ id: String(9000 + i), name }))], models: { "9000": [{ id: "1", name: "V60" }] } };
+    expect(await (await catalogPost(post(big, true))).json()).toMatchObject({ makes: 5493 });
+    expect(await get("?model=Volvo%20V60%202.0%20D4%20Summum")).toMatchObject({ status: "sure", choice: { make: "VOLVO", model: "V60" } });
+    expect((await get("")).makes).toEqual([{ id: "9000", name: "VOLVO", read: true }]);
+    const over = { ...big, makes: Array.from({ length: 10_001 }, (_, i) => ({ id: String(i + 1), name: `M${i}` })) };
+    for (const [bad, error] of [[over, "too_many_makes"], [{ ...big, models: { "9000": over.makes } }, "too_many_models"]] as const) {
+      const res = await catalogPost(post(bad, true));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error });
+    }
+    expect(await get("?model=Volvo%20V60")).toMatchObject({ status: "sure" });
   });
 
   it("nolasījumu drīkst sūtīt tikai ar tokenu; daļējs nolasījums iepriekšējo papildina", async () => {

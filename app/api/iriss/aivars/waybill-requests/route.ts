@@ -11,6 +11,7 @@ import {
   plateTakenByOtherRequest,
 } from "@/lib/iriss-waybill-auto";
 import { autoWaybillLiveNow, busyWaybillPlatesNow } from "@/lib/iriss-waybill-auto-server";
+import { readCsddJob } from "@/lib/iriss-csdd-job-store";
 import { pendingWaybillRequests } from "@/lib/iriss-waybill-requests";
 import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 import { noteWaybillWorkerHeartbeat, readTtrControlDoc } from "@/lib/iriss-ttr-control-store";
@@ -56,9 +57,10 @@ export async function GET(req: Request) {
   const scopeAuto = params.get("scope") === "auto";
   const nowMs = Date.now();
   // Worker: vadības dokuments vajadzīgs gan sirdspukstam, gan pollMs (lapa atvērta) - nolasa vienreiz, paralēli rindai.
-  const [doc, control] = await Promise.all([
+  const [doc, control, csddJob] = await Promise.all([
     readWaybillRequestsDoc(),
     scopeAuto ? readTtrControlDoc().catch((): TtrControlDoc | null => null) : Promise.resolve(null),
+    scopeAuto ? readCsddJob(nowMs).catch(() => null) : Promise.resolve(null),
   ]);
   if (scopeAuto && params.has("live")) {
     const live = params.get("live") === "1";
@@ -121,6 +123,8 @@ export async function GET(req: Request) {
       stopRequests: scopeAuto ? [] : stops.map(toAivarsStopWaybillAction),
       ...(wantKnown && known ? { knownWaybills: known } : {}),
       ...(pollMs ? { pollMs } : {}),
+      // Portāla «Pārbaudīt CSDD» vai vienreizēja pieslēgšanās atļauja; worker to paņem ar POST csdd-job claim.
+      ...(csddJob?.status === "queued" ? { csddJob: { id: csddJob.id, kind: csddJob.kind, account: csddJob.account, expiresAt: csddJob.expiresAt } } : {}),
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

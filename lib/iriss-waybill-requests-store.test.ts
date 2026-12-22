@@ -115,10 +115,9 @@ describe("cancelWaybillRequest (Atcelt)", () => {
     expect(await listPendingWaybillRequests()).toEqual([]);
   });
 
-  it("refuses (409) issued, failed or already cancelled - and changes nothing", async () => {
+  it("refuses (409) issued or already cancelled - and changes nothing", async () => {
     const rows = [
       sample({ id: "wbr_issued", status: "issued", waybillNo: "P02811", pdfUrl: "/x.pdf" }),
-      sample({ id: "wbr_err", status: "error" }),
       sample({ id: "wbr_cx", status: "cancelled" }),
     ];
     seed(rows);

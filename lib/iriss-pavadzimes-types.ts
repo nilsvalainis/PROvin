@@ -29,6 +29,8 @@ export type IrissPavadzimeRecord = {
   updatedAt: string;
   /** Dropbox `Arhīvs/` (vai fails vairs nav Dropbox). Ieraksts paliek sarakstā. */
   archived?: boolean;
+  /** Ievadīta ar roku bez PDF (lib/iriss-waybill-manual.ts). Pazūd, kad pienāk PDF. */
+  manual?: true;
 };
 
 /** active = derīga; expired = termiņš beidzies; interrupted = pārtraukta (tam pašam nr. izdota jaunāka pirms termiņa). */

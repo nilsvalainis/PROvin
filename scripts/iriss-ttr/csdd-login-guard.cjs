@@ -266,7 +266,10 @@ function createLoginGuard({ env = process.env, service = "", log = () => {}, now
     });
   }
 
-  /** TIKAI cilvēka komanda (csdd-login-ctl.mjs): atļauj tieši vienu mēģinājumu vienam kontam. */
+  /**
+   * TIKAI cilvēka lēmums: csdd-login-ctl.mjs vai Nila spiediens portālā (vienreizēja atļauja, csdd-portal-job.mjs).
+   * Atļauj tieši vienu mēģinājumu vienam kontam.
+   */
   function allowOnce(account) {
     accountOf(account);
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -281,6 +284,16 @@ function createLoginGuard({ env = process.env, service = "", log = () => {}, now
       }
       if (st && st.status === "attempting" && attemptRunning(st)) throw new Error(`${account}: šobrīd notiek pieslēgšanās, pagaidi`);
       write(account, { status: "once", at: iso() });
+    });
+  }
+
+  /** Atļautais mēģinājums netika izmantots (piem. VPN): atjauno tieši iepriekšējo apturēšanu, lai to neizlieto cits darbs. */
+  function revokeOnce(account, previous) {
+    return withLock(account, () => {
+      if (read(account).status !== "once") return false;
+      if (!validState(previous, account) || previous.status !== "stopped") writeStopped(account, { kind: "manual" });
+      else write(account, previous);
+      return true;
     });
   }
 
@@ -302,7 +315,7 @@ function createLoginGuard({ env = process.env, service = "", log = () => {}, now
     return withLock(account, () => writeStopped(account, { kind: "manual" }));
   }
 
-  return { dir, read, check, assertAllowed, begin, finish, stopExpired, allowOnce, stop };
+  return { dir, read, check, assertAllowed, begin, finish, stopExpired, allowOnce, revokeOnce, stop };
 }
 
 // ---------------------------------------------------------------- piekļuves avots

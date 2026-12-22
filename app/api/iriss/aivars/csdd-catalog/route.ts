@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseCsddCatalog } from "@/lib/iriss-csdd-catalog";
+import { catalogProblem, parseCsddCatalog } from "@/lib/iriss-csdd-catalog";
 import { saveCsddCatalog } from "@/lib/iriss-csdd-catalog-store";
 import { irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
 
@@ -25,7 +25,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400, ...NO_STORE });
   }
   const next = parseCsddCatalog(raw);
-  if (!next.makes.length || !next.offices.length || !next.readAt) return NextResponse.json({ error: "invalid_catalog" }, { status: 400, ...NO_STORE });
+  // Nepilnu vai pārāk lielu sarakstu nepieņem: vecais katalogs paliek, kāds bija.
+  const problem = catalogProblem(raw, next);
+  if (problem) return NextResponse.json({ error: problem }, { status: 400, ...NO_STORE });
   const saved = await saveCsddCatalog(next);
   return NextResponse.json(
     { ok: true, makes: saved.makes.length, makesWithModels: Object.keys(saved.models).length, offices: saved.offices.length, addresses: saved.addresses.length },

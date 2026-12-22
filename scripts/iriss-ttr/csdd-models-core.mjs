@@ -115,6 +115,9 @@ function isSubsequence(needle, hay) {
   return i === needle.length;
 }
 
+/** Ja uzrakstīts tikai saimes nosaukums («BMW iX»), rāda visu saimi, nevis trīs nejaušus. */
+const FAMILY_LIMIT = 8;
+
 /** Līdzīgākie modeļi cilvēka izvēlei. Nekad netiek izmantots automātiskai izrakstīšanai. */
 function similarModels(opts, tokens, mk, limit = 3) {
   const first = compactName(tokens[0]);
@@ -123,6 +126,11 @@ function similarModels(opts, tokens, mk, limit = 3) {
   const cls = isMercedes(mk) ? /^([A-Z]{1,3})\d/.exec(first)?.[1] : "";
   const families = [...series, ...(cls ? [`${cls}KLASSE`, `${cls}CLASS`, `${cls}KLASE`] : [])];
   const typed = [...new Set([compactName(tokens.join("")), compactName(tokens.slice(0, 2).join("")), first])].filter((q) => q.length >= 2);
+  // «iX» ir IX XDRIVE40 un IX M60, nevis IX3.
+  const family = opts.filter((o) => compactName(words(o.name)[0]) === first && words(o.name).length > 1);
+  if (tokens.length === 1 && family.length && !opts.some((o) => compactName(o.name) === first)) {
+    return [...family].sort((a, b) => a.name.localeCompare(b.name)).slice(0, FAMILY_LIMIT);
+  }
   const score = (name) => {
     const b = compactName(name);
     let best = families.includes(b) ? 60 : 0;
@@ -148,6 +156,30 @@ function similarModels(opts, tokens, mk, limit = 3) {
 }
 
 /**
+ * «E350 CDI T 4MATIC AVANTGARDE» -> E350 4MATIC: vienīgais modelis, kura VISI vārdi ir uzrakstīti (tādā secībā) un kas ietver visus
+ * uzrakstītos vārdus, kuri šai saimei sarakstā vispār ir. Ja kāds uzrakstīts vārds paliek pāri un sarakstā ar to ir cits šīs saimes
+ * modelis, vai pāri paliek nepazīstams vārds - null (jautā). Modelis ar neuzrakstītu vārdu (BLUETEC) nekad nav izvēle.
+ */
+function coveringModel(opts, tokens, mk) {
+  const typed = tokens.map(compactName).filter(Boolean);
+  if (typed.length < 2) return null;
+  const list = opts.map((o) => ({ o, w: modelWords(o.name, mk).map(compactName).filter(Boolean) })).filter((x) => x.w[0] === typed[0]);
+  const inOrder = (w) => {
+    let i = 0;
+    for (const t of typed) if (t === w[i]) i += 1;
+    return i === w.length;
+  };
+  const subsets = list.filter((x) => inOrder(x.w));
+  const most = Math.max(0, ...subsets.map((x) => x.w.length));
+  const best = subsets.filter((x) => x.w.length === most);
+  if (most < 2 || best.length !== 1) return null;
+  const rest = tokens.filter((t) => !best[0].w.includes(compactName(t)));
+  if (!rest.every((t) => isTrim(t, mk))) return null;
+  const left = new Set(rest.map(compactName));
+  return list.some((x) => x.w.some((w) => left.has(w))) ? null : best[0].o;
+}
+
+/**
  * Modelis vienas markas sarakstā.
  * @param {CsddOption[]} models
  * @returns {{ status: "sure" | "choose" | "none", model: CsddOption | null, candidates: CsddOption[], how: string }}
@@ -157,7 +189,7 @@ export function matchCsddModel(models, makeName, rest) {
   // Sarakstos ir arī ieraksti «-».
   const opts = uniqueById(models.filter((o) => o.id && compactName(o.name)));
   const none = { status: /** @type {const} */ ("none"), model: null, candidates: [], how: "" };
-  const choose = (/** @type {CsddOption[]} */ list, how) => ({ status: /** @type {const} */ ("choose"), model: null, candidates: uniqueById(list).slice(0, 3), how });
+  const choose = (/** @type {CsddOption[]} */ list, how) => ({ status: /** @type {const} */ ("choose"), model: null, candidates: uniqueById(list).slice(0, how === "similar" ? FAMILY_LIMIT : 3), how });
   const sure = (model, how) => ({ status: /** @type {const} */ ("sure"), model, candidates: [], how });
   const named = (c) => opts.filter((o) => compactName(o.name) === c);
 
@@ -168,17 +200,27 @@ export function matchCsddModel(models, makeName, rest) {
   if (exact.length > 1) return choose(exact, "duplicate");
 
   const all = modelWords(rest, mk);
-  const tokens = all.filter((t) => !isEngineOrYear(t, mk));
+  // Tilpums vai gads parasti nav nosaukumā, bet dažreiz ir («3.0 CS», «ALPINA B3 3.0»): tad to nenomet.
+  const inName = all.some((t, i) => isEngineOrYear(t, mk) && named(compactName(all.slice(0, i + 1).join(""))).length + named(compactName(all.slice(0, i + 2).join(""))).length > 0);
+  const tokens = inName ? all : all.filter((t) => !isEngineOrYear(t, mk));
+  const covered = coveringModel(opts, all, mk);
+  if (covered) return sure(covered, "trimmed");
   for (let k = tokens.length; k >= 1; k--) {
     const hits = named(compactName(tokens.slice(0, k).join("")));
     if (!hits.length) continue;
     if (hits.length > 1) return choose(hits, "duplicate");
     const dropped = tokens.slice(k);
-    const droppedSet = new Set(dropped.map(compactName));
+    // Arī nomestais dzinēja kods: «V60 T6 Twin Engine» sarakstā ir atsevišķi no «V60».
+    const droppedSet = new Set([...dropped, ...all.filter((t) => !tokens.includes(t))].map(compactName));
     const base = words(hits[0].name);
+    const typed = new Set(all.map(compactName));
     const rivals = opts.filter((o) => {
+      if (o.id === hits[0].id) return false;
       const w = words(o.name);
-      return o.id !== hits[0].id && base.every((b, i) => w[i] === b) && w.slice(base.length).some((x) => droppedSet.has(compactName(x)));
+      if (base.every((b, i) => w[i] === b) && w.slice(base.length).some((x) => droppedSet.has(compactName(x)))) return true;
+      // «E350 CDI T 4MATIC», ja sarakstā ir gan E350 CDI, gan E350 4MATIC: abi pilnībā uzrakstīti.
+      const m = modelWords(o.name, mk).map(compactName).filter(Boolean);
+      return m[0] === compactName(all[0]) && m.every((x) => typed.has(x)) && m.some((x) => droppedSet.has(x));
     });
     if (dropped.every((t) => isTrim(t, mk)) && !rivals.length) return sure(hits[0], dropped.length ? "trimmed" : "exact");
     return choose([...rivals.slice(0, 2), hits[0], ...similarModels(opts, tokens, mk)], "partial");
@@ -261,6 +303,6 @@ export function parseModelQuestion(raw) {
   if (!raw || typeof raw !== "object" || raw.kind !== "model") return null;
   const id = String(raw.make?.id ?? "").trim();
   const name = String(raw.make?.name ?? "").trim();
-  const candidates = (Array.isArray(raw.candidates) ? raw.candidates : []).map(parseCsddModelChoice).filter((c) => c !== null).slice(0, 3);
+  const candidates = (Array.isArray(raw.candidates) ? raw.candidates : []).map(parseCsddModelChoice).filter((c) => c !== null).slice(0, FAMILY_LIMIT);
   return { kind: "model", make: ID_RE.test(id) && NAME_RE.test(name) ? { id, name } : null, candidates };
 }

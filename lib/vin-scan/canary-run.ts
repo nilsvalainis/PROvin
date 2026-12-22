@@ -45,7 +45,11 @@ function skippedBatch(batch: VinScanCanaryBatch, status: string, summary: string
   return out;
 }
 
-async function runBatch(
+/**
+ * 22.12: canary vienmēr lasa avotu no jauna (`noCache`). Releju (mnt.ee u.c.) 24 h kešs citādi
+ * katru otro nakti atdeva iepriekšējās nakts atbildi (ieraksts 03:31, cron 03:30) - viltus «zaļš».
+ */
+export async function runBatch(
   batch: VinScanCanaryBatch,
   deadlineMs: number,
   skip: ReadonlySet<string>,
@@ -63,7 +67,7 @@ async function runBatch(
   }
   const started = Date.now();
   try {
-    const rows = await runVinScan({ vin: batch.vin, sourceIds: checks.map((c) => c.id), ignoreBreaker: true });
+    const rows = await runVinScan({ vin: batch.vin, sourceIds: checks.map((c) => c.id), ignoreBreaker: true, noCache: true });
     const byId = new Map(rows.map((r) => [r.id, r]));
     for (const c of checks) {
       const row = byId.get(c.id);

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { matchWaybillModel, searchCsddAddresses } from "@/lib/iriss-csdd-catalog";
+import { listCsddMakes, matchWaybillModel, searchCsddAddresses } from "@/lib/iriss-csdd-catalog";
 import { readCsddCatalog, readCsddLearned } from "@/lib/iriss-csdd-catalog-store";
 import { DEFAULT_WAYBILL_ROUTE_FROM, DEFAULT_WAYBILL_VALID_HOURS } from "@/lib/iriss-waybill-create";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
@@ -13,8 +13,9 @@ const Q_MAX = 120;
 
 /**
  * Pavadzīmju formas izvēlnes no saglabātā CSDD kataloga (uz CSDD neviens pieprasījums neiet):
- * - bez parametriem: markas, CSDD nodaļas, pārstāvji (tikai ĪRISS numuriem), noklusējumi, ready;
+ * - bez parametriem: nolasītās markas (biežākās pirmās), CSDD nodaļas, pārstāvji (tikai ĪRISS numuriem), noklusējumi, ready;
  * - ?model=<teksts>[&vin=]: { status: sure|choose|none, choice, candidates, make } vai status "unknown" (nav nolasīts);
+ * - ?makes=<teksts>: visas CSDD markas, kas atbilst (nolasītās pirmās);
  * - ?makeId=<id>[&q=]: šīs markas modeļi;
  * - ?address=<teksts> vai ?parentId=<kavId|tukšs>: adreses.
  */
@@ -29,6 +30,7 @@ export async function GET(req: Request) {
       const match = matchWaybillModel(catalog, await readCsddLearned(), { text: get("model") ?? "", vin: (get("vin") ?? "").toUpperCase() });
       return NextResponse.json({ ok: true, ...(match ?? { status: "unknown", choice: null, candidates: [], make: null }) }, NO_STORE);
     }
+    if (params.has("makes")) return NextResponse.json({ ok: true, makes: listCsddMakes(catalog, get("makes")) }, NO_STORE);
     if (params.has("makeId")) {
       const list = catalog.models[get("makeId") ?? ""];
       const q = compactName(get("q"));
@@ -43,7 +45,7 @@ export async function GET(req: Request) {
         ok: true,
         ready: catalog.makes.length > 0,
         readAt: catalog.readAt,
-        makes: catalog.makes.map((m) => ({ ...m, read: Boolean(catalog.models[m.id]) })),
+        makes: listCsddMakes(catalog),
         offices: catalog.offices,
         representatives: catalog.representatives,
         defaults: { routeFrom: `${DEFAULT_WAYBILL_ROUTE_FROM} 75`, csddOfficeId: "24", validHours: DEFAULT_WAYBILL_VALID_HOURS },

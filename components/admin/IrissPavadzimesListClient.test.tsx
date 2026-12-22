@@ -38,71 +38,56 @@ function page(isAdmin = true) {
   );
 }
 
-describe("Pavadzīmju lapa v2", () => {
-  it("nav 'Pievienot PDF' ne telefonā, ne datorā; nav PDF augšupielādes lauka", () => {
+describe("Pavadzīmju lapa, iOS izkārtojums", () => {
+  it("nav PDF augšupielādes lauka sākumā", () => {
     const html = renderHtml(page());
     expect(renderText(page())).not.toContain("Pievienot PDF");
     expect(html).not.toContain('type="file"');
-    expect(html).not.toContain("Izvēlēties PDF");
   });
 
-  it("telefona sākumā arhīvs ir tikai maza saite pašā apakšā aiz VPN pogas", () => {
+  it("sākumā ir gredzeni, jauna pavadzīme, CSDD pārbaude un roku ieraksts; Arhīvs ar skaitli un Kalendārs", () => {
     const text = renderText(page());
-    const vpn = text.indexOf("Man vajag VPN");
-    const archive = text.indexOf("Arhīvs (2) ›");
-    expect(vpn).toBeGreaterThan(-1);
-    expect(archive).toBeGreaterThan(vpn);
-    // "Vēl" sadaļā vairs nav Arhīva un PDF, tikai Kalendārs.
-    const more = text.slice(text.indexOf("Vēl"), vpn);
-    expect(more).toContain("Kalendārs");
-    expect(more).not.toContain("Arhīvs");
+    expect(text).toContain("Jauna pavadzīme");
+    expect(text).toContain("Pārbaudīt CSDD");
+    expect(text).toContain("Pievienot ar roku izrakstītu");
+    expect(text).toContain("Kalendārs");
+    expect(text).toContain("Arhīvs");
+    expect(text).toContain("OCTA un apliecības");
   });
 
-  it("darbinieks neredz VPN / servera vadību un paziņojumu slēdzi, arhīva saite paliek", () => {
-    const text = renderText(page(false));
-    expect(text).not.toContain("Man vajag VPN");
-    expect(text).not.toContain("VPN");
-    expect(text).toContain("Arhīvs (2) ›");
+  it("administrators redz VPN un paziņojumu slēdzi, darbinieks nē", () => {
+    expect(renderText(page(true))).toContain("Man vajag VPN");
+    const staff = renderText(page(false));
+    expect(staff).not.toContain("Man vajag VPN");
+    expect(staff).not.toContain("VPN");
+  });
+
+  it("nekur nav vārda «Anulēt»", () => {
+    expect(renderText(page())).not.toMatch(/anul/i);
   });
 });
 
-describe("Saruna C: ikona, badge, nav pastāvīgās slejas", () => {
-  it("header has Saruna icon, no overlay until opened, no right column grid", () => {
+describe("Saruna: ikona un badge", () => {
+  it("galvenē ir Saruna, pārklājums nav atvērts", () => {
     const html = renderHtml(page());
     expect(html).toContain('aria-label="Saruna"');
-    expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('data-saruna-overlay="open"');
-    expect(html).not.toContain("xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]");
-    expect(html).toContain("grid grid-cols-[minmax(0,1fr)]");
   });
 
-  it("shows red unread badge for a fresh waybill", () => {
+  it("jaunai pavadzīmei parādās nelasīto skaits", () => {
     const issuedAt = new Date().toISOString();
     const html = renderHtml(
       <IrissPavadzimesListClient
         isAdmin
         initial={{
-          rows: [
-            {
-              ...rowBase,
-              id: "wb_now",
-              number: "P02819",
-              issuedAt,
-              validUntil: "2026-11-01T10:00:00.000Z",
-              validityTone: "ok",
-              lifecycle: "active",
-              fileName: "PV-1042.pdf",
-            },
-          ] as never,
+          rows: [{ ...rowBase, id: "wb_now", number: "P02819", issuedAt, validUntil: "2026-11-01T10:00:00.000Z", validityTone: "ok", lifecycle: "active", fileName: "PV-1042.pdf" }] as never,
           pendingParse: 0,
           dropboxConfigured: true,
           dropboxError: null,
         }}
       />,
     );
-    expect(html).toContain('data-saruna-badge="1"');
-    expect(html).toContain("#FF3B30");
-    expect(html).not.toContain('data-saruna-overlay="open"');
+    expect(html).toContain("Saruna, nelasītas: 1");
   });
 });
 
@@ -115,24 +100,5 @@ describe("VPN kontrole", () => {
     const inline = renderHtml(<IrissVpnControl />);
     expect(inline).not.toContain("VPN un serveris");
     expect(renderText(<IrissVpnControl />)).toContain("Man vajag VPN");
-  });
-});
-
-describe("IRISS waybill tabs", () => {
-  const empty = (
-    <IrissPavadzimesListClient initial={{ rows: [], pendingParse: 0, dropboxConfigured: true, dropboxError: null }} />
-  );
-
-  it("skaitlis ir atsevišķā žetonā, nevis pielipis nosaukumam (no 'Visas253')", () => {
-    const html = renderHtml(empty);
-    expect(html).toMatch(/>Aktīvās<span class="iriss-chip__n">0<\/span>/);
-    expect(html).toMatch(/>Arhīvs<span class="iriss-chip__n">0<\/span>/);
-  });
-
-  it("datorā filtri ir Aktīvās, Kalendārs, Arhīvs; Aktīvās izvēlēts", () => {
-    const html = renderHtml(empty);
-    expect(html).toMatch(/aria-pressed="true">Aktīvās/);
-    expect(html).toContain(">Kalendārs</button>");
-    expect(html).not.toMatch(/>Visas</);
   });
 });

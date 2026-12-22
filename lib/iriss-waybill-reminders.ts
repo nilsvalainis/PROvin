@@ -9,6 +9,7 @@ import { dueWaybillAlertPushes } from "@/lib/iriss-waybill-alerts";
 import { readWaybillPapers } from "@/lib/iriss-waybill-alerts-store";
 import { dueWaybillReminders, dueWaybillStuckHandoffs } from "@/lib/iriss-waybill-push";
 import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
+import { runDutyNotify } from "@/lib/iriss-waybill-duty-store";
 
 const SCOPE = "iriss-waybill-reminders";
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
@@ -81,6 +82,9 @@ export async function runWaybillReminders(nowMs = Date.now()) {
 
   // Rezerve: apturēta CSDD konta ziņa, ko neizdevās nosūtīt, kad worker to paziņoja.
   const csddAlerts = await retryCsddAccountAlerts().catch(() => 0);
+
+  // Dežūra: serveris klusē vai Nils 20 min nav reaģējis -> otrais cilvēks. Izslēgta dežūra - neko.
+  await runDutyNotify(null, nowMs).catch((err) => console.error("[iriss-dezura] cron_failed", err instanceof Error ? err.message : "error"));
 
   return {
     ok: true as const,
