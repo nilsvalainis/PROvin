@@ -11,6 +11,7 @@ import { readOfferSourcePhoto } from "@/lib/iriss-offer-source";
 import { readIrissOfferAttachmentBytes, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
 import { irissPdAuto1MaxPhotoUrl } from "@/lib/iriss-piedavajumi-import";
 import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
+import { fetchPublicUrl } from "@/lib/public-url-fetch";
 import type { IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -31,12 +32,15 @@ export function isFetchableIrissPdPhotoUrl(raw: string): boolean {
 async function fetchPhoto(url: string): Promise<{ bytes: Buffer; type: string } | null> {
   if (!isFetchableIrissPdPhotoUrl(url)) return null;
   try {
-    const res = await fetch(url, {
-      cache: "no-store",
-      redirect: "follow",
-      signal: AbortSignal.timeout(15_000),
-      headers: { Accept: "image/jpeg,image/webp,image/png,image/*;q=0.8" },
-    });
+    const res = await fetchPublicUrl(
+      url,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+        headers: { Accept: "image/jpeg,image/webp,image/png,image/*;q=0.8" },
+      },
+      { allow: isFetchableIrissPdPhotoUrl },
+    );
     const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
     if (!res.ok || !/^image\/(jpeg|png|webp|gif|avif)$/.test(type)) return null;
     const len = Number(res.headers.get("content-length") ?? "0");

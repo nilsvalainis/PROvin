@@ -4,6 +4,7 @@ import { autoparksActor, autoparksFileHiddenForActor, autoparksHidesSumFiles } f
 import { autoparksTemporaryLink, readAutoparksThumbnail } from "@/lib/iriss-autoparks-files";
 import { findAutoparksFile, patchAutoparksFile, readAutoparksFileBytes, softDeleteAutoparksFile } from "@/lib/iriss-autoparks-store";
 import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
+import { storedFileHeaders } from "@/lib/safe-file-headers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,8 +47,7 @@ export async function GET(req: Request, ctx: Ctx) {
   return new NextResponse(new Uint8Array(found.bytes), {
     headers: {
       ...irissLogisticsScopeHeader(),
-      "Content-Type": found.contentType || "application/octet-stream",
-      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      ...storedFileHeaders({ contentType: found.contentType, fileName: name, download }),
       "Cache-Control": "private, no-store",
     },
   });

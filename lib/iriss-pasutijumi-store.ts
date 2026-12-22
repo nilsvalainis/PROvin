@@ -63,6 +63,8 @@ import {
   type IrissPasutijumsListStatus,
   type IrissPasutijumsRecord,
 } from "@/lib/iriss-pasutijumi-types";
+import { isIrissOfferStoragePath, isOwnIrissOfferStoragePath } from "@/lib/iriss-offer-storage-path";
+import { fetchPublicUrl } from "@/lib/public-url-fetch";
 
 const DEFAULT_RELATIVE_DIR = ".data/iriss-pasutijumi";
 const BLOB_PREFIX = "iriss-pasutijumi/";
@@ -868,6 +870,7 @@ async function putOfferBytes(
   bytes: Buffer,
   contentType: string,
 ): Promise<{ path: string; url?: string } | null> {
+  if (!isIrissOfferStoragePath(pathname)) return null;
   try {
     if (r.kind === "blob") {
       const putRes = await put(pathname, bytes, {
@@ -903,9 +906,8 @@ async function fetchRemoteOfferImage(url: string): Promise<{ bytes: Buffer; mime
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), 20_000);
   try {
-    const res = await fetch(url, {
+    const res = await fetchPublicUrl(url, {
       signal: ac.signal,
-      redirect: "follow",
       headers: { Accept: "image/*,*/*;q=0.8" },
     });
     if (!res.ok) return null;
@@ -966,7 +968,9 @@ async function persistOneOfferImage(
   if (att.dataUrl) {
     const parsed = parseDataUrlPayload(att.dataUrl);
     if (!parsed) return att;
-    const pathname = att.blobPath || fullOfferImagePath(r, orderId, offerId, att.id);
+    const pathname = isOwnIrissOfferStoragePath(att.blobPath, orderId)
+      ? att.blobPath
+      : fullOfferImagePath(r, orderId, offerId, att.id);
     const stored = await putOfferBytes(r, pathname, parsed.bytes, parsed.mimeType || att.mimeType || "application/octet-stream");
     if (!stored) return att;
     next = attachmentAfterBlobPut(att, stored.path, stored.url);
@@ -1074,7 +1078,7 @@ async function hydrateOneOfferImage(
   r: Extract<ResolvedStorage, { kind: "blob" | "fs" }>,
   att: IrissOfferAttachment,
 ): Promise<IrissOfferAttachment> {
-  if (att.dataUrl || !att.blobPath) return att;
+  if (att.dataUrl || !isIrissOfferStoragePath(att.blobPath)) return att;
   try {
     if (r.kind === "blob") {
       const res = await get(att.blobPath, { access: "private", token: r.token, useCache: false });
@@ -1099,7 +1103,7 @@ export async function readIrissOfferAttachmentBytes(
   if (fromData && fromData.bytes.length > 0) {
     return { mimeType: fromData.mimeType || att.mimeType || "application/octet-stream", bytes: fromData.bytes };
   }
-  if (!att.blobPath || att.blobPath.includes("..")) return null;
+  if (!isIrissOfferStoragePath(att.blobPath)) return null;
   const r = resolveStorage();
   if (r.kind === "disabled") return null;
   try {

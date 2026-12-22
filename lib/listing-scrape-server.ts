@@ -11,6 +11,7 @@ import {
   type ListingMarketSnapshot,
 } from "@/lib/listing-scrape";
 import { isMobileDeAkamaiHost, MOBILE_DE_DIRECT_FETCH_NOTE } from "@/lib/marketplace/mobile-de-guard";
+import { fetchPublicUrl, isPublicHttpUrl } from "@/lib/public-url-fetch";
 
 async function fetchListingPageHtml(listingUrl: string): Promise<
   | { ok: true; html: string; url: string; host: string }
@@ -43,7 +44,7 @@ async function fetchListingPageHtml(listingUrl: string): Promise<
     };
   }
 
-  if (!isAllowedListingScrapeHost(u.hostname)) {
+  if (!isAllowedListingScrapeHost(u.hostname) || !isPublicHttpUrl(url)) {
     return {
       ok: false,
       snapshot: failedListingSnapshot({
@@ -57,8 +58,7 @@ async function fetchListingPageHtml(listingUrl: string): Promise<
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 14_000);
   try {
-    const res = await fetch(url, {
-      redirect: "follow",
+    const res = await fetchPublicUrl(url, {
       signal: ctrl.signal,
       headers: {
         "User-Agent":

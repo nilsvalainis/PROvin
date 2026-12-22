@@ -18,6 +18,7 @@ import {
   type ListingVinPhotoInput,
 } from "@/lib/iriss-listings-vin-from-photos";
 import { isPlaceholderVin } from "@/lib/order-field-validation";
+import { fetchPublicUrl } from "@/lib/public-url-fetch";
 
 export { LISTING_VIN_OCR_MAX_PHOTOS };
 
@@ -45,12 +46,15 @@ async function prepareImage(buf: Buffer): Promise<Buffer> {
 async function fetchPhoto(url: string): Promise<Buffer | null> {
   if (!isAllowedListingPhotoUrl(url)) return null;
   try {
-    const res = await fetch(url, {
-      cache: "no-store",
-      redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      headers: /img-pa\.auto1|auto1/i.test(url) ? { Referer: "https://provin.lv/" } : /openlane/i.test(url) ? { Referer: "" } : undefined,
-    });
+    const res = await fetchPublicUrl(
+      url,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: /img-pa\.auto1|auto1/i.test(url) ? { Referer: "https://provin.lv/" } : /openlane/i.test(url) ? { Referer: "" } : undefined,
+      },
+      { allow: isAllowedListingPhotoUrl },
+    );
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 400 || buf.length > MAX_IMAGE_BYTES) return null;
