@@ -204,8 +204,8 @@ describe("honest status (cancel, test mode, expiry)", () => {
     for (const status of ["issued", "error", "cancelled"] as const) {
       expect(waybillRequestCancellable(q({ status }))).toBe(false);
     }
-    expect(waybillCancelConfirmText(q())).toBe("Aivars un automātika to vairs neizrakstīs.");
-    expect(waybillCancelConfirmText(q({ status: "in_progress", pickedBy: "aivars" }))).toContain("Darbu jau sāka Aivars");
+    expect(waybillCancelConfirmText(q())).toBe("Automātika to vairs neizrakstīs.");
+    expect(waybillCancelConfirmText(q({ status: "in_progress", pickedBy: "aivars" }))).toContain("Darbu jau sāka cits cilvēks");
     expect(waybillCancelConfirmText(q({ status: "in_progress", pickedBy: "auto" }))).toContain("Darbu jau sāka automātika");
   });
 
@@ -238,22 +238,24 @@ describe("honest status (cancel, test mode, expiry)", () => {
     const test = { mode: "test" as const, isStandard: () => true };
     const live = { mode: "live" as const, isStandard: () => true };
     expect(waybillAivarsReply(q(), [], nowMs, test)).toMatchObject({
-      text: "Automātika testa režīmā - pavadzīmi izraksta Aivars ar roku",
+      text: "Automātika nestrādā - pavadzīme pati netiks izrakstīta. Jāizraksta cilvēkam CSDD.",
+      statusLabel: "Vajag cilvēku",
       autoMode: "test",
       autoStandard: true,
     });
-    // j16: pirmās 2 min - "Rindā automātikai"; pēc tam skaidri "nesāka, nodots Aivaram" (nekad kluss Gaida).
+    // j16: pirmās 2 min - "Rindā automātikai"; pēc tam skaidri "nesāka" (nekad kluss Gaida).
     const fresh = q({ createdAt: "2026-10-23T12:29:00.000Z", updatedAt: "2026-10-23T12:29:00.000Z" });
     expect(waybillAivarsReply(fresh, [], nowMs, live).text).toBe("Rindā automātikai. Sāks pēc brīža.");
     expect(waybillAivarsReply(q(), [], nowMs, live).text).toBe(
-      "Automātika 2 min laikā darbu nesāka (CSDD savienojums vai serveris nav pieejams). Nodots Aivaram.",
+      "Automātika 2 min laikā darbu nesāka (CSDD savienojums vai serveris nav pieejams). Ja steidzami - izraksti CSDD ar roku un šo atcel.",
     );
     // Automātikas ziņa (updatedAt) taimeri neatliek.
     expect(waybillAivarsReply(q({ updatedAt: "2026-10-23T12:29:50.000Z" }), [], nowMs, live).text).toContain("nesāka");
     // Nestandarta: iemesls redzams.
     const notAuto = { mode: "live" as const, isStandard: () => false, reasonFor: () => "numurs aizņemts" };
     expect(waybillAivarsReply(fresh, [], nowMs, notAuto)).toMatchObject({
-      text: "Automātikai neder (numurs aizņemts). Izraksta Aivars.",
+      text: "Automātika to nedara (numurs aizņemts). Jāizdara cilvēkam CSDD, tad šo pieprasījumu atcel.",
+      statusLabel: "Vajag cilvēku",
       autoStandard: false,
       autoReason: "numurs aizņemts",
     });
@@ -262,9 +264,9 @@ describe("honest status (cancel, test mode, expiry)", () => {
       expired: true,
     });
     expect(waybillAivarsReply(q({ status: "cancelled" }), [], nowMs)).toMatchObject({ statusLabel: "Atcelts", text: "Atcelts." });
-    expect(waybillAivarsReply(q({ kind: "stop", stopWaybillNo: "P02819", status: "queued", lastReplyText: "Saņemts. Pārtrauc CSDD (Aivars)." }), [], nowMs)).toMatchObject({
+    expect(waybillAivarsReply(q({ kind: "stop", stopWaybillNo: "P02819", status: "queued", lastReplyText: "Saņemts. Rindā: pārtraukt CSDD." }), [], nowMs)).toMatchObject({
       statusLabel: "Gaida",
-      text: "Saņemts. Pārtrauc CSDD (Aivars).",
+      text: "Saņemts. Rindā: pārtraukt CSDD.",
     });
     expect(waybillAivarsReply(q({ kind: "stop", status: "issued", lastReplyText: "Pārtraukta CSDD." }), [], nowMs).statusLabel).toBe("Pārtraukta");
     expect(waybillAivarsReply(q({ status: "in_progress", pickedAt: "2026-10-23T12:29:00.000Z", stage: "saving" }), [], nowMs)).toMatchObject({
@@ -278,7 +280,7 @@ describe("honest status (cancel, test mode, expiry)", () => {
     ).toBe("Automātika nav ziņojusi 9 min (pēdējais solis: Saglabā CSDD). Iespējams, pavadzīme CSDD jau ir - pārbaudi, pirms atkārto.");
     expect(
       waybillAivarsReply(q({ status: "in_progress", pickedAt: "2026-10-23T12:20:00.000Z", stage: "vpn", stageAt: "2026-10-23T12:25:00.000Z" }), [], nowMs).text,
-    ).toBe("Automātika nav ziņojusi 5 min (pēdējais solis: Gaida CSDD savienojumu (VPN)). Pavadzīme vēl nav saglabāta; ja steidzami, raksti Aivaram.");
+    ).toBe("Automātika nav ziņojusi 5 min (pēdējais solis: Gaida CSDD savienojumu (VPN)). Pavadzīme vēl nav saglabāta.");
   });
 
   it("parses cancelled status and worker stage; unknown stage is dropped", () => {

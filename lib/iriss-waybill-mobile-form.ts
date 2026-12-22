@@ -390,11 +390,11 @@ export const WAYBILL_STOP_STATUS_LABEL: Record<WaybillRequestStatus, string> = {
   cancelled: "Atcelts",
 };
 
-export function waybillStopProgress(status: WaybillRequestStatus, waybillNo: string): WaybillMobileProgress {
+export function waybillStopProgress(status: WaybillRequestStatus, waybillNo: string, errorReason = ""): WaybillMobileProgress {
   const no = waybillNo.trim();
   if (status === "issued") return { step: 3, pct: 100, text: `Pārtraukta CSDD${no ? ` · ${no}` : ""}` };
-  if (status === "in_progress") return { step: 2, pct: 50, text: `Aivars pārtrauc pavadzīmi${no ? ` ${no}` : ""} CSDD...` };
-  if (status === "error") return { step: 2, pct: 50, text: `Neizdevās pārtraukt${no ? ` ${no}` : ""}. Pārbaudi CSDD.` };
+  if (status === "in_progress") return { step: 2, pct: 50, text: `Pārtrauc pavadzīmi${no ? ` ${no}` : ""} CSDD...` };
+  if (status === "error") return { step: 2, pct: 50, text: errorReason.trim() || `Neizdevās pārtraukt${no ? ` ${no}` : ""}. Pārbaudi CSDD.` };
   if (status === "cancelled") return { step: 1, pct: 0, text: "Atcelts." };
   return { step: 1, pct: 10, text: `Rindā: pārtraukt${no ? ` ${no}` : ""}.` };
 }
@@ -405,7 +405,7 @@ export function waybillMobileProgress(
   nowMs = Date.now(),
   auto: { autoMode?: WaybillAutoMode; autoStandard?: boolean; autoReason?: string } = {},
 ): WaybillMobileProgress {
-  // «Pārrakstīt»: vispirms Aivars CSDD «Pārtraukt» veco, tad šis atkal rindā.
+  // «Pārrakstīt»: vispirms CSDD «Pārtraukt» veco, tad šis atkal rindā.
   if (request.waitStopId) return { step: 1, pct: 10, text: WAYBILL_RESUBMIT_WAIT_LINE(request.waitStopWaybillNo || "") };
   if (request.status === "issued") {
     const until = formatRigaDateTimeComma(request.validUntil);
@@ -414,7 +414,10 @@ export function waybillMobileProgress(
   }
   if (request.status === "error") {
     const reason = request.errorReason.trim();
-    const text = waybillErrorNeedsCheck(reason)
+    // Worker teksti (22.12) paši pasaka, kas noticis un kas jādara.
+    const text = /^(NAV ZINĀMS|STEIDZAMI)/.test(reason)
+      ? reason
+      : waybillErrorNeedsCheck(reason)
       ? "Iespējams, pavadzīme CSDD jau ir izveidota. Pārbaudi, pirms atkārto."
       : `Neizdevās${reason ? `: ${reason.replace(/[.\s]+$/, "")}` : ""}. Spied "Atkārtot".`;
     return { step: request.pickedAt ? 2 : 1, pct: request.pickedAt ? 66 : 33, text };
@@ -428,7 +431,7 @@ export function waybillMobileProgress(
     // 07.11: Aivars ar roku soļus neziņo - pēc 5 min bez ziņām godīgi pasaka un ļauj atcelt / atkārtot.
     const quiet = waybillNoProgressMinutes(request, nowMs);
     if (quiet != null) return { step: 2, pct: 40, text: waybillNoProgressText(quiet) };
-    return { step: 2, pct: 40, text: "Aivars veido pavadzīmi CSDD..." };
+    return { step: 2, pct: 40, text: "Pavadzīmi veido CSDD..." };
   }
   const honest = waybillQueuedText({
     expired: waybillPendingExpired(request, nowMs),
@@ -438,9 +441,9 @@ export function waybillMobileProgress(
   if (honest) return { step: 1, pct: 10, text: honest };
   const waited = sinceMs(request.updatedAt || request.createdAt, nowMs);
   if (waited > WAYBILL_MOBILE_LONG_WAIT_MS) {
-    return { step: 1, pct: 10, text: 'Gaida ilgāk nekā parasti. Ja steidzami, spied "Atkārtot" vai raksti Aivaram.' };
+    return { step: 1, pct: 10, text: 'Gaida ilgāk nekā parasti. Ja steidzami, izraksti CSDD ar roku un šo atcel.' };
   }
-  return { step: 1, pct: 10, text: "Rindā. Aivars sāks pēc brīža." };
+  return { step: 1, pct: 10, text: "Rindā. Vēl nav sākts." };
 }
 
 /**
@@ -542,7 +545,7 @@ export function waybillMobileRequestRows(
       // «Pārtraukt» darbs (kind=stop) nav jauna pavadzīme: savi vārdi, bez «Izrakstīta» un PDF.
       const isStop = request.kind === "stop";
       const quietMinutes = waybillNoProgressMinutes({ ...request, status }, nowMs);
-      const stopProgress = isStop ? waybillStopProgress(status, request.stopWaybillNo || waybillNo) : null;
+      const stopProgress = isStop ? waybillStopProgress(status, request.stopWaybillNo || waybillNo, request.errorReason) : null;
       const progress = stopProgress
         ? quietMinutes != null
           ? { ...stopProgress, text: waybillNoProgressText(quietMinutes, "stop") }

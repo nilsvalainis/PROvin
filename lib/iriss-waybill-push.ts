@@ -22,6 +22,11 @@ export function waybillErrorNeedsCheck(errorReason: string): boolean {
   return /pārbaudi csdd/i.test(errorReason);
 }
 
+/** Vecā pavadzīme pārtraukta, jaunās nav: auto šobrīd bez derīgas pavadzīmes (worker teksts). */
+export function waybillErrorUrgent(errorReason: string): boolean {
+  return /^STEIDZAMI:/.test(errorReason.trim());
+}
+
 /** Pieprasītāja ierīces (tā pati atslēga kā adminPushUserKey). */
 export function waybillPushUserKey(createdBy: string): string {
   return createdBy === "env-admin" ? "admin" : `staff:${createdBy}`;
@@ -47,6 +52,7 @@ export function waybillPushIsMaybeSaved(
   after: Pick<WaybillRequest, "status" | "errorReason">,
 ): boolean {
   if (after.status === "issued" && before.status === "cancelled") return true;
+  if (after.status === "error" && before.status !== "error" && waybillErrorUrgent(after.errorReason)) return true;
   return after.status === "error" && before.status !== "error" && waybillErrorNeedsCheck(after.errorReason.trim().slice(0, 120));
 }
 
@@ -97,6 +103,13 @@ export function waybillPushMessage(
   }
   if (changed("error")) {
     const reason = after.errorReason.trim().slice(0, 120);
+    if (waybillErrorUrgent(reason)) {
+      return { ...base, title: "STEIDZAMI: auto bez pavadzīmes", body: `${head}: ${after.errorReason.trim().replace(/^STEIDZAMI:\s*/, "").slice(0, 160)}` };
+    }
+    if (/ir pārtraukta\. pārbaudi csdd/i.test(reason)) {
+      return { ...base, title: "Pārbaudi pavadzīmi", body: `${head}: ${reason}` };
+    }
+    if (after.kind === "stop") return { ...base, title: "Pavadzīme nav pārtraukta", body: `${head}${reason ? `: ${reason}` : ""}` };
     if (waybillErrorNeedsCheck(reason)) {
       return { ...base, title: "Pārbaudi pavadzīmi", body: `${head}: iespējams, CSDD jau ir izveidota. Pārbaudi, pirms atkārto.` };
     }
@@ -107,6 +120,24 @@ export function waybillPushMessage(
     };
   }
   return null;
+}
+
+/** Rindā, bet automātika to nedara (22.12): jāizdara cilvēkam CSDD. Pieprasītājam un Nilam. */
+export function waybillNeedsHumanMessage(r: Pick<WaybillRequest, "id" | "vehicle" | "kind" | "stopWaybillNo">, reason: string): AdminPushMessage {
+  const plate = displayDealerPlate(r.vehicle.plate) || r.vehicle.plate;
+  const head = [r.kind === "stop" ? (r.stopWaybillNo ?? "") : r.vehicle.brandModel.trim() || "Auto", plate].filter(Boolean).join(" · ");
+  return {
+    url: WAYBILL_PUSH_URL,
+    tag: `waybill-${r.id}`,
+    audience: "iriss",
+    title: r.kind === "stop" ? "Pavadzīme jāpārtrauc ar roku" : "Pavadzīme jāizraksta ar roku",
+    body: `${head}: automātika to nedara (${reason}). Izdari CSDD, tad pieprasījumu atcel.`,
+  };
+}
+
+/** Viena paziņojuma atslēga uz mēģinājumu (cron un tūlītējais paziņojums lieto to pašu). */
+export function waybillNeedsHumanKey(r: Pick<WaybillRequest, "id" | "attempts" | "status" | "pickedAt"> & Partial<Pick<WaybillRequest, "handoffAt">>): string {
+  return r.status === "in_progress" ? `handoff:${r.id}:${r.pickedAt}` : `handoff:${r.id}:${r.attempts}${r.handoffAt ? `:${r.handoffAt}` : ""}`;
 }
 
 /** PN-SOON: atlikušas 24 h vai mazāk (tikai pavadzīmēm, kas izdotas ilgāk par 24 h - citādi ziņa nāktu uzreiz). */
@@ -192,7 +223,7 @@ export function dueWaybillReminders(
       const since = Date.parse(r.updatedAt || r.createdAt);
       if (Number.isFinite(since) && nowMs - since > WAYBILL_PUSH_LONG_WAIT_MS) {
         // Atkārtots pieprasījums (jauns mēģinājums) var ziņot vēlreiz.
-        push("longwait", `longwait:${r.id}:${r.attempts}`, "Pavadzīme vēl gaida", `${car} · ${plate}: Aivars vēl nav sācis. Atver, lai atkārtotu.`);
+        push("longwait", `longwait:${r.id}:${r.attempts}`, "Pavadzīme vēl gaida", `${car} · ${plate}: darbs vēl nav sākts. Atver un pārbaudi statusu.`);
       }
     }
   }
@@ -202,8 +233,8 @@ export function dueWaybillReminders(
 /**
  * j31: droša rezerve ("iestrēga gaidīšanā"). Pie izveides automātikas standarta darbus Aivars neredz uzreiz -
  * sagaida, ka worker tos paņems ~2 min laikā (AUTO_WAYBILL_GRACE_MS). Ja worker to nedara (piem. nestrādā konkrētam
- * kontekstam) vai nokrīt darba vidū (pieprasījums paliek "Izveido" bez virzības), neviens Aivaru vairs nepamodina -
- * pavadzīme var palikt neizrakstīta. Cron (ik 15 min) tāpēc meklē šādus gadījumus un pamodina Aivaru ar roku.
+ * kontekstam) vai nokrīt darba vidū (pieprasījums paliek "Izveido" bez virzības), neviens to neuzzina -
+ * pavadzīme var palikt neizrakstīta. Cron (ik 15 min) tāpēc meklē šādus gadījumus un paziņo cilvēkam (22.12; agrāk Aivaram).
  * Sūta vienreiz uz gadījumu (jauns mēģinājums vai jauns "paņemts darbā" laiks drīkst ziņot atkal).
  */
 export type WaybillStuckHandoff = { key: string; requestId: string };
@@ -219,12 +250,12 @@ export function dueWaybillStuckHandoffs(
     if (r.status === "queued" && !r.pickedAt && !waybillPendingExpired(r, nowMs)) {
       const since = Date.parse(r.createdAt);
       if (!Number.isFinite(since) || nowMs - since <= AUTO_WAYBILL_GRACE_MS) continue;
-      const key = `handoff:${r.id}:${r.attempts}${r.handoffAt ? `:${r.handoffAt}` : ""}`;
+      const key = waybillNeedsHumanKey(r);
       if (!sent[key]) out.push({ key, requestId: r.id });
       continue;
     }
     if (r.status === "in_progress" && inProgressIsStale(r, nowMs)) {
-      const key = `handoff:${r.id}:${r.pickedAt}`;
+      const key = waybillNeedsHumanKey(r);
       if (!sent[key]) out.push({ key, requestId: r.id });
     }
   }

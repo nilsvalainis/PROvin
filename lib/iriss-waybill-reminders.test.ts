@@ -81,7 +81,7 @@ describe("pavadzīmju push atgādinājumi (PN-SOON, PN-EXPIRED, PN-LONGWAIT)", (
     expect(dueWaybillReminders([q], {}, at("2026-10-23T10:14:00.000Z"))).toEqual([]);
     const [wait] = dueWaybillReminders([q], {}, at("2026-10-23T10:16:00.000Z"));
     expect(wait).toMatchObject({ kind: "longwait", key: "longwait:wbr_a:1" });
-    expect(wait?.message).toMatchObject({ title: "Pavadzīme vēl gaida", body: "BMW 216d · B193-7: Aivars vēl nav sācis. Atver, lai atkārtotu." });
+    expect(wait?.message).toMatchObject({ title: "Pavadzīme vēl gaida", body: "BMW 216d · B193-7: darbs vēl nav sākts. Atver un pārbaudi statusu." });
     expect(dueWaybillReminders([q], { "longwait:wbr_a:1": "x" }, at("2026-10-23T10:30:00.000Z"))).toEqual([]);
     expect(dueWaybillReminders([{ ...q, attempts: 2 }], { "longwait:wbr_a:1": "x" }, at("2026-10-23T10:30:00.000Z"))[0]?.key).toBe("longwait:wbr_a:2");
     expect(dueWaybillReminders([{ ...q, validUntil: "2026-10-23T10:10:00.000Z" }], {}, at("2026-10-23T10:30:00.000Z"))).toEqual([]);

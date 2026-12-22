@@ -40,23 +40,25 @@ export function isWaybillWorkerStage(value: unknown): value is WaybillWorkerStag
   return typeof value === "string" && (WAYBILL_WORKER_STAGES as readonly string[]).includes(value);
 }
 
+/** Rindā, bet automātika to nedara: neviens cits to pats neizdarīs. */
+export const WAYBILL_NEEDS_HUMAN_LABEL = "Vajag cilvēku";
 export const WAYBILL_EXPIRED_PENDING_TEXT = "Termiņš beidzies - atcel un izveido jaunu";
-export const WAYBILL_AUTO_TEST_MODE_TEXT = "Automātika testa režīmā - pavadzīmi izraksta Aivars ar roku";
+export const WAYBILL_AUTO_TEST_MODE_TEXT = "Automātika nestrādā - pavadzīme pati netiks izrakstīta. Jāizraksta cilvēkam CSDD.";
 export const WAYBILL_AUTO_QUEUED_TEXT = "Rindā automātikai. Sāks pēc brīža.";
 /**
  * j16 (Nils 23.10: nekad kluss "Gaida"): ja automātika 2 min laikā darbu nav paņēmusi, UI to saka skaidri.
- * Tajā pašā brīdī darbs kļūst redzams Aivaram (AUTO_WAYBILL_GRACE_MS lib/iriss-waybill-auto.ts).
+ * 22.12: Aivara vairs nav; ja automātika darbu neņem, to dara cilvēks, un Nilam ar pieprasītāju aiziet paziņojums.
  */
 export const WAYBILL_AUTO_CLAIM_TIMEOUT_MS = 2 * 60 * 1000;
 export const WAYBILL_AUTO_NOT_CLAIMED_TEXT =
-  "Automātika 2 min laikā darbu nesāka (CSDD savienojums vai serveris nav pieejams). Nodots Aivaram.";
+  "Automātika 2 min laikā darbu nesāka (CSDD savienojums vai serveris nav pieejams). Ja steidzami - izraksti CSDD ar roku un šo atcel.";
 /** Darbā, bet automātika nav ziņojusi jaunu soli tik ilgi (garākais solis CSDD ir ~3 min). */
 export const WAYBILL_AUTO_STUCK_MS = 4 * 60 * 1000;
 
-/** Nestandarta darbs (iemesls no klasifikācijas) - teksts, kāpēc to izraksta Aivars. */
+/** Nestandarta darbs (iemesls no klasifikācijas) - teksts, kāpēc tas jādara cilvēkam. */
 export function waybillNotAutoText(reason: string): string {
   const r = reason.trim();
-  return r ? `Automātikai neder (${r}). Izraksta Aivars.` : "";
+  return r ? `Automātika to nedara (${r}). Jāizdara cilvēkam CSDD, tad šo pieprasījumu atcel.` : "";
 }
 
 /** Automātika darbā, bet nav ziņojusi ilgāk par WAYBILL_AUTO_STUCK_MS: godīgs teksts (bez datu maiņas). */
@@ -68,7 +70,7 @@ export function waybillStuckStageText(stage: WaybillWorkerStage, stageAt: string
   const afterSave = stage === "saving" || stage === "pdf";
   return afterSave
     ? `Automātika nav ziņojusi ${min} min (pēdējais solis: ${step}). Iespējams, pavadzīme CSDD jau ir - pārbaudi, pirms atkārto.`
-    : `Automātika nav ziņojusi ${min} min (pēdējais solis: ${step}). Pavadzīme vēl nav saglabāta; ja steidzami, raksti Aivaram.`;
+    : `Automātika nav ziņojusi ${min} min (pēdējais solis: ${step}). Pavadzīme vēl nav saglabāta.`;
 }
 export const WAYBILL_CANCELLED_TEXT = "Atcelts.";
 
@@ -319,18 +321,20 @@ export function parseWaybillClientRequestId(value: unknown): string {
 }
 
 /**
- * j47: automātikas neveiksmīgs rezultāts (`result ok:false, by:"auto"`) nedrīkst klusi palikt "Kļūda" - pavadzīme
- * nav izrakstīta un Aivars par to neuzzina. Visu nododam Aivaram, IZŅEMOT "numurs CSDD aizņemts" (tur jāizlemj
- * lietotājam: nosūtīt vēlreiz un apstiprināt anulēšanu). checkCsddFirst: ja nav droši zināms, ka CSDD pavadzīme
- * NAV izveidota (kļūda Saglabāt laikā/pēc), Aivars vispirms pārbauda CSDD, lai neizrakstītu dublikātu.
+ * Automātikas neveiksmes veids (22.12, worker lauks `outcome`):
+ * - not_created: pierādīts, ka nekas nav izveidots (un vecā paliek spēkā) - drīkst «Atkārtot»;
+ * - unknown: pavadzīme var būt izveidota vai pārtraukta - neatkārto, cilvēks pārbauda CSDD;
+ * - stopped_not_created: vecā pārtraukta, jaunās nav - steidzami; drīkst «Atkārtot» kā parastu jaunu.
+ * Vecs worker bez `outcome`: «nav» tikai, ja tā tieši rakstīts; viss cits ir nezināms.
  */
-export function autoFailureHandoff(errorReason: string): { handoff: boolean; checkCsddFirst: boolean } {
-  const text = errorReason.trim();
-  if (/CSDD aizņem/i.test(text)) return { handoff: false, checkCsddFirst: false };
-  return { handoff: true, checkCsddFirst: !/NAV izveidota/.test(text) };
+export type WaybillFailureOutcome = "not_created" | "unknown" | "stopped_not_created";
+export function autoFailureOutcome(outcome: unknown, errorReason: string): WaybillFailureOutcome {
+  if (outcome === "not_created" || outcome === "unknown" || outcome === "stopped_not_created") return outcome;
+  return /NAV izveidota|CSDD aizņem/i.test(errorReason) ? "not_created" : "unknown";
 }
 
-export const WAYBILL_HANDOFF_TEXT = "Nodots Aivaram - izraksta ar roku.";
+export const WAYBILL_RETRY_CHECK_CSDD_TEXT =
+  "Šo atkārtot nedrīkst: nav zināms, vai CSDD jau ir pavadzīme. Pārbaudi CSDD; ja tās nav, izveido jaunu pieprasījumu.";
 
 export function parseWaybillRequestEvent(raw: unknown): WaybillRequestEvent | null {
   if (!raw || typeof raw !== "object") return null;
@@ -427,9 +431,9 @@ export function waybillRequestCancellable(req: Pick<WaybillRequest, "status">): 
 export function waybillCancelConfirmText(req: Pick<WaybillRequest, "status" | "pickedBy" | "kind">): string {
   const stop = req.kind === "stop";
   if (req.status !== "in_progress") {
-    return stop ? "Aivars šo pavadzīmi CSDD nepārtrauks." : "Aivars un automātika to vairs neizrakstīs.";
+    return stop ? "Pavadzīme CSDD netiks pārtraukta." : "Automātika to vairs neizrakstīs.";
   }
-  const who = req.pickedBy === "auto" ? "automātika" : "Aivars";
+  const who = req.pickedBy === "auto" ? "automātika" : "cits cilvēks";
   return stop
     ? `Darbu jau sāka ${who}. Ja CSDD pavadzīme jau pārtraukta, to redzēsi kā Pārtraukta.`
     : `Darbu jau sāka ${who}. Ja CSDD pavadzīmi jau paspēja saglabāt, tā parādīsies kā Izdota - tad to var pārtraukt.`;
@@ -721,11 +725,11 @@ export function waybillAivarsReply(
   const last =
     [...mine].reverse().find((event) => AIVARS_REPLY_KINDS.has(event.kind)) ?? mine[mine.length - 1] ?? null;
   const stale = isStaleWaybillRequest(request, nowMs);
-  const queuedFallback = request.status === "queued" ? "Gaida Aivaru." : "";
+  const queuedFallback = request.status === "queued" ? "Rindā. Vēl nav sākts." : "";
   const expired = waybillPendingExpired(request, nowMs);
   const autoStandard = request.status === "queued" && auto ? auto.isStandard(request) : undefined;
   const autoReason = request.status === "queued" && auto?.reasonFor && autoStandard === false ? auto.reasonFor(request) : "";
-  // j47: automātikas nodots darbs - rāda, kāpēc nodots un ka izraksta Aivars (nevis vispārīgu "neder").
+  // j47: automātikas atdots darbs - rāda, kāpēc (nevis vispārīgu "neder").
   const handedText = request.status === "queued" && request.handoffAt && !expired ? request.lastReplyText : "";
   const queuedHonest = handedText
     ? handedText
@@ -746,6 +750,8 @@ export function waybillAivarsReply(
       : waybillDisplayText(
           (queuedHonest || stageText || quietText || request.lastReplyText || last?.text || request.errorReason || queuedFallback).trim(),
         );
+  const needsHuman = request.status === "queued" && !expired && Boolean(auto) && (auto?.mode === "test" || autoStandard === false);
+  const waitingLabel = needsHuman ? WAYBILL_NEEDS_HUMAN_LABEL : WAYBILL_REQUEST_STATUS_LABEL[request.status];
   return {
     requestId: request.id,
     status: request.status,
@@ -756,8 +762,8 @@ export function waybillAivarsReply(
           ? "Pārtraukta"
           : request.status === "in_progress"
             ? "Pārtrauc"
-            : WAYBILL_REQUEST_STATUS_LABEL[request.status]
-        : WAYBILL_REQUEST_STATUS_LABEL[request.status],
+            : waitingLabel
+        : waitingLabel,
     text,
     waybillNo: request.waybillNo || last?.waybillNo || "",
     pdfUrl: request.pdfUrl || last?.pdfUrl || "",

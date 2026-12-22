@@ -1,9 +1,9 @@
 import { NextResponse, after } from "next/server";
 import { irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
-import { toAivarsCreateWaybillAction, toAivarsWaybillAction } from "@/lib/iriss-waybill-create";
+import { toAivarsWaybillAction } from "@/lib/iriss-waybill-create";
 import { isWaybillStopRequest } from "@/lib/iriss-waybill-stop";
-import { completeWaybillRequest, handAutoFailureToAivars, readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
-import { autoFailureHandoff, plateBusyActiveWaybillNo } from "@/lib/iriss-waybill-requests";
+import { completeWaybillRequest, readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
+import { autoFailureOutcome, plateBusyActiveWaybillNo } from "@/lib/iriss-waybill-requests";
 import { wakeAivars } from "@/lib/iriss-aivars-wake";
 import { uploadIrissPavadzime } from "@/lib/iriss-pavadzimes-store";
 import { ensureWaybillRequestInDropbox } from "@/lib/iriss-waybill-dropbox";
@@ -35,6 +35,7 @@ export async function POST(req: Request, ctx: Ctx) {
     validUntil?: unknown;
     validTo?: unknown;
     activeWaybillNo?: unknown;
+    outcome?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -75,21 +76,6 @@ export async function POST(req: Request, ctx: Ctx) {
   const validFrom = typeof body.validFrom === "string" ? body.validFrom : undefined;
   const validUntilRaw = body.validUntil ?? body.validTo;
   const validUntil = typeof validUntilRaw === "string" ? validUntilRaw : undefined;
-  // j47: automātikas neveiksme nedrīkst palikt klusa "Kļūda" - pavadzīme nav izrakstīta, Aivars par to nezina.
-  // Nododam Aivaram (atpakaļ rindā, neautomātisks) un pamodinām. Izņēmums: "numurs CSDD aizņemts" - lemj lietotājs.
-  if (!ok && by === "auto") {
-    const decision = autoFailureHandoff(errorReason);
-    if (decision.handoff) {
-      const handed = await handAutoFailureToAivars({ id, reason: errorReason, checkCsddFirst: decision.checkCsddFirst });
-      if (handed) {
-        after(() => wakeAivars(handed.id));
-        return NextResponse.json(
-          { ok: true, request: toAivarsCreateWaybillAction(handed), status: handed.status, handedToAivars: true },
-          { headers: { "Cache-Control": "private, no-store" } },
-        );
-      }
-    }
-  }
   const waitingBefore = current && isWaybillStopRequest(current)
     ? (await readWaybillRequestsDoc()).requests.filter((row) => row.waitStopId === current.id).map((row) => row.id)
     : [];
@@ -102,11 +88,13 @@ export async function POST(req: Request, ctx: Ctx) {
     by,
     validFrom,
     validUntil,
+    // 22.12: automātikas kļūda paliek «Kļūda» ar godīgu tekstu; pieprasītājs (un pie nezināma / steidzama - Nils) saņem ziņu.
+    outcome: !ok && by === "auto" ? autoFailureOutcome(body.outcome, errorReason) : undefined,
     // «Numurs CSDD aizņemts»: aktīvā pavadzīme pieprasījumā -> UI «Pārrakstīt (pārtraukt P0xxxx un izrakstīt jaunu)».
     activeWaybillNo: ok ? "" : plateBusyActiveWaybillNo({ activeWaybillNo: body.activeWaybillNo, errorReason }),
   });
   if (!request) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  // «Pārrakstīt»: «Pārtraukt» izdots -> gaidošais pieprasījums atkal rindā; pamodina Aivaru/automātiku tam.
+  // «Pārrakstīt»: «Pārtraukt» izdots -> gaidošais pieprasījums atkal rindā; ja automātika to neņems - paziņo cilvēkam.
   if (isWaybillStopRequest(request) && request.status === "issued") {
     const requeued = (await readWaybillRequestsDoc()).requests.filter(
       (row) => waitingBefore.includes(row.id) && row.status === "queued",

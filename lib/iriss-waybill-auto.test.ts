@@ -78,11 +78,23 @@ describe("classifyWaybillForAuto", () => {
     });
   });
 
-  it("a stop-only job is never standard (Aivars CSDD Pārtraukt, worker does not claim)", () => {
-    expect(classifyWaybillForAuto(req({ kind: "stop", stopWaybillNo: "P02819", autoDisabled: true }), free)).toEqual({
+  it("22.12: «Pārtraukt» ir automātikai (flow stop), ja aizstāšana ieslēgta; B192-7, vecs vai cits darbs ar numuru - cilvēkam", () => {
+    const stop = (over: Partial<WaybillRequest> = {}) => req({ kind: "stop", stopWaybillNo: "P02819", plateBusyAtCreate: true, ...over });
+    const on = { ...free, plateBusyNow: true, replaceEnabled: true };
+    expect(classifyWaybillForAuto(stop(), on)).toEqual({ standard: true, plate: "B193-7", company: "iriss", ctx: "ctx1", flow: "stop" });
+    expect(classifyWaybillForAuto(stop(), { ...on, replaceEnabled: false }).standard).toBe(false);
+    expect(classifyWaybillForAuto(stop({ autoDisabled: true }), on).standard).toBe(false);
+    expect(classifyWaybillForAuto(stop({ stopWaybillNo: "" }), on).standard).toBe(false);
+    expect(classifyWaybillForAuto(stop({ vehicle: { brandModel: "Audi A4", vin: "", plate: "B1927", orderId: "" } }), on)).toEqual({
       standard: false,
-      reason: "pārtraukt",
+      reason: "B192 - tikai ar roku",
     });
+    // Pati izdotā pavadzīme numuram «Pārtraukt» nebloķē; darbā esošs cits pieprasījums - jā.
+    const until = new Date(Date.now() + 3_600_000).toISOString();
+    const issued = req({ id: "wbr_i", status: "issued", waybillNo: "P02819", validUntil: until });
+    const working = req({ id: "wbr_w", status: "in_progress", pickedAt: new Date().toISOString() });
+    expect(plateTakenByOtherRequest([issued], stop({ id: "wbr_s" }))).toBe(false);
+    expect(plateTakenByOtherRequest([issued, working], stop({ id: "wbr_s" }))).toBe(true);
   });
 
   it("a busy plate is never standard (confirmBusy at create or busy now)", () => {
@@ -201,12 +213,14 @@ describe("classifyWaybillForAuto", () => {
     ).toEqual({ standard: false, reason: "numurs jau citā darbā" });
   });
 
-  it("leaves own routes, invalid hours, retries, cancelled and released jobs to Aivars", () => {
+  it("leaves own routes, invalid hours, unclear, cancelled and released jobs to a human", () => {
     expect(classifyWaybillForAuto(req({ validHours: 0 }), free).standard).toBe(false);
     expect(classifyWaybillForAuto(req({ validHours: 3000 }), free).standard).toBe(false);
     expect(classifyWaybillForAuto(req({ routeTo: "Rīga, Brīvības 1" }), free).standard).toBe(false);
     expect(classifyWaybillForAuto(req({ routeFrom: "Talsi, Lielā iela 5" }), free).standard).toBe(false);
-    expect(classifyWaybillForAuto(req({ attempts: 2 }), free).standard).toBe(false);
+    // «Atkārtot» automātika ņem; ja nav zināms, vai CSDD kas izveidots - nekad.
+    expect(classifyWaybillForAuto(req({ attempts: 2 }), free).standard).toBe(true);
+    expect(classifyWaybillForAuto(req({ attempts: 2, handoffCheckCsdd: true }), free)).toEqual({ standard: false, reason: "vispirms jāpārbauda CSDD" });
     expect(classifyWaybillForAuto(req({ autoDisabled: true }), free).standard).toBe(false);
     expect(classifyWaybillForAuto(req({ status: "cancelled" }), free).standard).toBe(false);
     expect(classifyWaybillForAuto(req({ status: "in_progress" }), free).standard).toBe(false);

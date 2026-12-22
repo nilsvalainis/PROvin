@@ -192,7 +192,7 @@ export function IrissWaybillGauges({
         const label = g.busy
           ? `${g.plate}, ${g.brandModel || "auto"}, atlikušas ${left.value} ${left.unit}`
           : g.status === "issuing"
-            ? `${g.plate}, ${g.manual ? "izraksta Aivars ar roku" : "izdod pavadzīmi"}${g.brandModel ? `, ${g.brandModel}` : ""}`
+            ? `${g.plate}, ${g.manual ? "jāizraksta cilvēkam" : "izdod pavadzīmi"}${g.brandModel ? `, ${g.brandModel}` : ""}`
             : `${g.plate}, brīvs`;
         const inner = (
           <>
@@ -220,7 +220,7 @@ export function IrissWaybillGauges({
                     <small>{left.unit}</small>
                   </>
                 ) : g.status === "issuing" ? (
-                  g.manual ? "Aivars" : "izdod..."
+                  g.manual ? "ar roku" : "izdod..."
                 ) : (
                   "brīvs"
                 )}
@@ -335,7 +335,7 @@ export function IrissWaybillGauges({
 
 function cardStatus(g: WaybillGauge): { tone: IrissStatusTone; text: string } {
   if (g.busy) return { tone: g.status === "expired" ? "bad" : g.status === "soon" ? "warn" : "info", text: "aizņemts" };
-  if (g.status === "issuing") return { tone: "info", text: g.manual ? "izraksta Aivars" : "izdod..." };
+  if (g.status === "issuing") return { tone: "info", text: g.manual ? "jāizraksta ar roku" : "izdod..." };
   return { tone: "ok", text: "brīvs" };
 }
 
@@ -415,7 +415,7 @@ export function WaybillPlateCards({
                 <div className={styles.pcardInfo}>
                   <p className={styles.pcardCar}>{g.status === "issuing" ? g.brandModel || "Pieprasījums" : "Nav pavadzīmes"}</p>
                   <p className={styles.pcardMeta}>
-                    {g.status === "issuing" ? "Pieprasījums pie Aivara" : "Gatavs jaunai pavadzīmei"}
+                    {g.status === "issuing" ? "Pieprasījums rindā" : "Gatavs jaunai pavadzīmei"}
                   </p>
                 </div>
                 <span className={styles.pcardTime} aria-hidden />

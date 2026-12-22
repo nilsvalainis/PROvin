@@ -27,6 +27,19 @@ export type TtrWaybillUi = {
   pageSeenAt: string;
 };
 
+/**
+ * CSDD pieslēgšanās drošinātājs apturēja kontu (22.12, scripts/iriss-ttr/csdd-login-guard.cjs). Worker to ziņo, līdz serveris
+ * apstiprina; Nilam ziņa aiziet vienreiz uz katru apturēšanu (konts + laiks). notifiedAt tukšs = vēl nav nosūtīts.
+ */
+export type CsddAccountAlert = {
+  account: "IRISS" | "DZA";
+  kind: string;
+  at: string;
+  /** CSDD redzamais teksts; noslēpumus izņem serveris (sanitizePageText) pirms ierakstīšanas. */
+  text: string;
+  notifiedAt: string;
+};
+
 export type TtrControlDoc = {
   version: 1;
   updatedAt: string;
@@ -35,6 +48,7 @@ export type TtrControlDoc = {
   server: TtrServerReport;
   worker: TtrWorkerHeartbeat;
   ui: TtrWaybillUi;
+  csddAlerts: CsddAccountAlert[];
 };
 
 /** Serveris ziņo vismaz reizi 5 min; pēc 10 min stāvoklis ir "nav zināms". */
@@ -56,6 +70,7 @@ export function emptyTtrControlDoc(): TtrControlDoc {
     server: emptyTtrServerReport(),
     worker: { live: false, seenAt: "" },
     ui: { pageSeenAt: "" },
+    csddAlerts: [],
   };
 }
 
@@ -90,6 +105,43 @@ export function parseTtrControlDoc(raw: unknown): TtrControlDoc {
     server: parseTtrServerReport(o.server) ?? emptyTtrServerReport(),
     worker: parseTtrWorkerHeartbeat(o.worker),
     ui: parseTtrWaybillUi(o.ui),
+    csddAlerts: Array.isArray(o.csddAlerts) ? o.csddAlerts.map(parseCsddAccountAlert).filter((a): a is CsddAccountAlert => Boolean(a)) : [],
+  };
+}
+
+const CSDD_STOP_KIND_TEXT: Record<string, string> = {
+  rejected: "CSDD noraidīja pieslēgšanos",
+  password_change: "CSDD prasa paroles maiņu",
+  unexpected_page: "pēc pieslēgšanās atvērās neparedzēta lapa",
+  unclear: "pieslēgšanās rezultāts nav zināms",
+};
+const CSDD_ACCOUNT_NAME = { IRISS: "SIA ĪRISS", DZA: "SIA Dzintarzeme Auto" } as const;
+
+export function parseCsddAccountAlert(raw: unknown): CsddAccountAlert | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const at = isoOrEmpty(o.at);
+  if ((o.account !== "IRISS" && o.account !== "DZA") || !at) return null;
+  const kind = typeof o.kind === "string" && o.kind in CSDD_STOP_KIND_TEXT ? o.kind : "unclear";
+  const text = typeof o.text === "string" ? o.text.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : "";
+  return { account: o.account, kind, at, text, notifiedAt: isoOrEmpty(o.notifiedAt) };
+}
+
+/** Jauna apturēšana nomaina tā paša konta iepriekšējo; tā pati (konts + laiks) saglabā nosūtīšanas atzīmi. */
+export function applyCsddAccountAlert(doc: TtrControlDoc, alert: CsddAccountAlert): TtrControlDoc {
+  const same = doc.csddAlerts.find((a) => a.account === alert.account && a.at === alert.at);
+  const next = { ...alert, notifiedAt: alert.notifiedAt || same?.notifiedAt || "" };
+  return { ...doc, csddAlerts: [...doc.csddAlerts.filter((a) => a.account !== alert.account), next] };
+}
+
+export function csddAccountAlertMessage(alert: CsddAccountAlert): { title: string; body: string } {
+  const todo =
+    alert.kind === "password_change"
+      ? "Nomaini paroli CSDD un pasaki, lai to ieraksta serverī."
+      : "Pieslēdzies CSDD pats pārlūkā: vai konts nav bloķēts un parole der. Tad pasaki, lai atļauj vienu mēģinājumu.";
+  return {
+    title: `CSDD konts apturēts: ${CSDD_ACCOUNT_NAME[alert.account]}`,
+    body: `${CSDD_STOP_KIND_TEXT[alert.kind]}${alert.text ? `: «${alert.text}»` : ""}. Šim kontam pavadzīmes netiek izrakstītas, automātika vairs nepieslēdzas. ${todo}`,
   };
 }
 
