@@ -345,11 +345,12 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
       body: JSON.stringify(form),
     }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { id?: string } | null;
-    setBusy(false);
     if (!res?.ok || !data?.id) {
+      setBusy(false);
       setError(res?.status === 400 ? "Ievadi marku, modeli vai VIN" : res?.status === 409 ? "Ceļā tikai ar Loģistikas ierakstu (VIN)" : "Neizdevās saglabāt");
       return;
     }
+    // Poga paliek bloķēta, līdz atveras kabinets - citādi otrs pieskāriens izveido to pašu auto vēlreiz.
     router.push(`${BASE}/${encodeURIComponent(data.id)}`);
   }
 

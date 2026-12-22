@@ -290,7 +290,7 @@ export function AutoparksV2Serviss({ carId }: CabinetPaneProps) {
         <ServissProblemSheet
           title={problemSheet.id ? "Labot problēmu" : "Jauna problēma"}
           initialText={problemSheet.text}
-          onSave={(text, photos) => void saveProblem(text, photos)}
+          onSave={(text, photos) => saveProblem(text, photos)}
           onClose={() => setProblemSheet(null)}
         />
       ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { irissErrorLv } from "@/lib/iriss-error-lv";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -186,7 +187,7 @@ export function PiedavajumiList({
       await deleteIrissPdRequest(row.id);
       router.refresh();
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : "Neizdevās dzēst.");
+      setDeleteError(irissErrorLv(e, "Neizdevās dzēst."));
     } finally {
       setDeleteBusy(false);
     }

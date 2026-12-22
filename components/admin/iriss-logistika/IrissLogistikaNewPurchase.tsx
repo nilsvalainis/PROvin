@@ -5,6 +5,7 @@ import type { LogisticsAuction, LogisticsOrder, LogisticsPoint } from "@/lib/iri
 import { LOGISTICS_AUCTIONS } from "@/lib/iriss-logistics-types";
 import { formatLogisticsEur, formatLogisticsKm } from "@/lib/iriss-logistics-types";
 import { useSearchParams } from "next/navigation";
+import { logisticsPurchaseNumbers } from "@/lib/iriss-logistics-purchase-form";
 import { irissLogistikaPurchasePrefill } from "@/lib/iriss-listing-card-actions";
 
 type Parsed = {
@@ -145,8 +146,25 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
     }
   }
 
+  /** Pēc saglabāšanas logs paliek ielādēts (tikai paslēpts) - nākamajam auto tam jābūt tukšam un aktīvam. */
+  function resetForm() {
+    setBusy(false);
+    setSource("private");
+    setAuction("cits");
+    setParsed(null);
+    for (const clear of [setLink, setMake, setModel, setVin, setPrice, setKm, setAddress, setGeoNotice, setErr]) clear("");
+    setLat(null);
+    setLng(null);
+    setGeocodeStatus("pending");
+  }
+
   async function save() {
     if (busy) return;
+    const numbers = logisticsPurchaseNumbers(price, km);
+    if (!numbers.ok) {
+      setErr(numbers.message);
+      return;
+    }
     setBusy(true);
     setErr("");
     try {
@@ -163,8 +181,8 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
           model,
           vin,
           title: [make, model].filter(Boolean).join(" "),
-          priceEur: price ? Number.parseFloat(price.replace(",", ".")) : null,
-          mileageKm: km ? Number.parseInt(km.replace(/\s/g, ""), 10) : null,
+          priceEur: numbers.priceEur,
+          mileageKm: numbers.mileageKm,
           pickupAddress: address,
           pickupLat: lat,
           pickupLng: lng,
@@ -187,13 +205,14 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
           toAutoparks: true,
         }),
       });
-      const body = (await res.json()) as { ok?: boolean; order?: LogisticsOrder; error?: string };
+      const body = (await res.json()) as { ok?: boolean; order?: LogisticsOrder; message?: string };
       if (!res.ok || !body.order) {
-        setErr(body.error || "Neizdevās saglabāt.");
+        setErr(body.message || "Neizdevās saglabāt.");
         setBusy(false);
         return;
       }
       setPrefillClosedFor(prefillKey);
+      resetForm();
       onCreated(body.order);
     } catch {
       setErr("Neizdevās saglabāt.");

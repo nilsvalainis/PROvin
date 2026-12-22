@@ -1355,12 +1355,14 @@ export function IrissOrderRoom({
           </>
         }
         mobileBelowTitle={
-          <div className="flex h-8 items-center gap-2">
-            <label className="inline-flex min-w-0 items-center">
+          // Šaurā telefonā statuss agrāk saruka un «Nemeklē» uzdrukājās tam virsū - tagad liekais pāriet otrā rindā.
+          <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+            <label className="inline-flex shrink-0 items-center">
               <span className="sr-only">Statuss</span>
               <IrissOrderStageSelect stage={orderStage} onChange={onSetStage} />
             </label>
             <IrissSearchSwitch on={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} className="!min-h-8" />
+            <div className="flex min-w-0 flex-1 basis-60 items-center gap-2">
             <span className="min-w-0 truncate text-[13px] text-[var(--am-ink2)]">{clientName || refLabel}</span>
             <div className="ml-auto flex shrink-0 items-center gap-1">
               <button
@@ -1394,6 +1396,7 @@ export function IrissOrderRoom({
                 <Mail className="h-4 w-4" aria-hidden />
               </button>
               ) : null}
+            </div>
             </div>
           </div>
         }

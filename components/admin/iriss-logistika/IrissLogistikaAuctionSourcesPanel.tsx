@@ -234,7 +234,7 @@ export function IrissLogistikaAuctionSourcesPanel({ initialSources, compact }: P
             type="button"
             onClick={() => void addSource()}
             disabled={busyId === "new"}
-            className="h-9 rounded-lg bg-[var(--ink,#111)] px-3 text-[12.5px] font-semibold text-white"
+            className="h-9 rounded-lg bg-[var(--ink,#111)] px-3 text-[12.5px] font-semibold text-[var(--onink,#fff)]"
           >
             Pievienot
           </button>

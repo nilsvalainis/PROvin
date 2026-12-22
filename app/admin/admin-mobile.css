@@ -173,10 +173,10 @@
   }
 
   /*
-   * :not(:where(...)) - 0 specifiskuma. Žetonam sava krāsa (agrāk mantoja pelēko cilnes tekstu); PRO tumšai pillei ar
-   * `text-white` arī (22.12: «Ir» komentāru skatā bija melns uz melna).
+   * :not(:where(...)) - 0 specifiskuma. Žetonam sava krāsa (agrāk mantoja pelēko cilnes tekstu); Tumšai pillei ar
+   * `text-white` arī (22.12: «Ir» komentāru skatā un IRISS «Nav interneta» josla bija melns uz melna).
    */
-  .admin-ios-theme .admin-m :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd, a):not(:where(.am-badge, .admin-m[data-section="pro"] span[class~="text-white"])) {
+  .admin-ios-theme .admin-m :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd, a):not(:where(.am-badge, span[class~="text-white"])) {
     color: inherit;
   }
 
@@ -712,7 +712,8 @@
   }
 
   /* IRISS kartītes darbību josla («Līgums | Piedāvājums | Saglabāt»): necaurspīdīgs fons līdz ekrāna malai,
-     saturam apakšā vieta joslas augstumā, lai «Saglabāt» neuzliekas pāri pēdējiem laukiem. */
+     saturam apakšā vieta joslas augstumā, lai «Saglabāt» neuzliekas pāri pēdējiem laukiem.
+     Arī tumšajā gaiša: pasūtījuma forma ir gaišs bloks, uz melnas joslas «Saglabāt» nebija redzama (audits 22.12). */
   .admin-m.admin-m[data-section="iriss"] .iriss-action-dock {
     left: 0 !important;
     right: 0 !important;
@@ -720,10 +721,6 @@
     padding: 8px var(--admin-tab-side, 16px) max(12px, env(safe-area-inset-bottom, 0px));
     background: #e9ecf1;
     box-shadow: 0 -0.5px 0 rgba(17, 24, 39, 0.12);
-  }
-  .admin-m.admin-m[data-section="iriss"][data-theme="dark"] .iriss-action-dock {
-    background: #060607;
-    box-shadow: 0 -0.5px 0 rgba(255, 255, 255, 0.12);
   }
   .admin-m.admin-m[data-section="iriss"]:has(.iriss-action-dock) {
     padding-bottom: calc(50px + 8px + max(12px, env(safe-area-inset-bottom, 0px)) + 24px) !important;

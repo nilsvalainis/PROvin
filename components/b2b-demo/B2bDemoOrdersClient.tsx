@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AdminChangeHistoryButton } from "@/components/admin/AdminChangeHistoryButton";
 import { StatusFilterChip, StatusFilterChipRow } from "@/components/shared/StatusFilterChips";
 import { SharedOrderCriteriaForm } from "@/components/shared/SharedOrderCriteriaForm";
+import { useB2bDemoUnsavedGuard } from "@/components/b2b-demo/useB2bDemoUnsavedGuard";
 import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
+import { b2bDemoOrderIsDirty, b2bDemoOrderPayload } from "@/lib/b2b-demo-order-payload";
 import { irissListBudgetText } from "@/lib/iriss-pasutijumi-list-view";
 import {
   B2B_DEMO_DEAL_DETAIL_OPTIONS,
@@ -64,15 +66,20 @@ export function B2bDemoOrdersList({ initial }: { initial: B2bDemoOrderListPage }
   const [page, setPage] = useState(initial);
   const [status, setStatus] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   async function load(nextPage: number, nextStatus: string) {
     setLoading(true);
+    setLoadError(false);
     try {
       const qs = new URLSearchParams({ page: String(nextPage), limit: String(initial.limit || 30) });
       if (nextStatus) qs.set("status", nextStatus);
       const res = await fetch(`/api/b2b-demo/orders?${qs}`, { credentials: "include" });
       const data = (await res.json()) as B2bDemoOrderListPage & { error?: string };
       if (res.ok && Array.isArray(data.rows)) setPage(data);
+      else setLoadError(true);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -106,6 +113,7 @@ export function B2bDemoOrdersList({ initial }: { initial: B2bDemoOrderListPage }
           />
         ))}
       </StatusFilterChipRow>
+      {loadError ? <p className="text-sm text-red-600" role="alert">Sarakstu neizdevās ielādēt. Mēģini vēlreiz.</p> : null}
       {page.rows.length === 0 ? (
         <p className="text-sm text-slate-500">Šim dīlerim vēl nav pasūtījumu. Citu tenantu dati šeit nav redzami.</p>
       ) : (
@@ -205,7 +213,9 @@ export function B2bDemoOrderForm({
   mode: "create" | "edit";
 }) {
   const router = useRouter();
-  const [order, setOrder] = useState<B2bDemoOrder>(initial ?? emptyOrder());
+  const [order, setOrder] = useState<B2bDemoOrder>(() => initial ?? emptyOrder());
+  const [savedOrder, setSavedOrder] = useState<B2bDemoOrder>(order);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [openOffer, setOpenOffer] = useState<string | null>(initial?.offers[0]?.offerId ?? null);
@@ -214,46 +224,15 @@ export function B2bDemoOrderForm({
     setOrder((prev) => ({ ...prev, [key]: value }));
   }
 
-  const payload = useMemo(
-    () => ({
-      clientFirstName: order.clientFirstName,
-      clientLastName: order.clientLastName,
-      clientName: `${order.clientFirstName} ${order.clientLastName}`.trim() || order.clientName,
-      phone: order.phone,
-      email: order.email,
-      orderDate: order.orderDate,
-      brandModel: order.brandModel,
-      vin: order.vin,
-      productionYears: order.productionYears,
-      totalBudget: order.totalBudget,
-      engineType: order.engineType,
-      transmission: order.transmission,
-      bodyType: order.bodyType,
-      driveType: order.driveType,
-      seatCount: order.seatCount,
-      maxMileage: order.maxMileage,
-      preferredColors: order.preferredColors,
-      nonPreferredColors: order.nonPreferredColors,
-      interiorFinish: order.interiorFinish,
-      dealLeasingOrCredit: order.dealLeasingOrCredit,
-      dealClientFinancing100: order.dealClientFinancing100,
-      dealClientFinancing20: order.dealClientFinancing20,
-      dealVat21Required: order.dealVat21Required,
-      dealServiceStartDeposit: order.dealServiceStartDeposit,
-      dealEkki: order.dealEkki,
-      equipmentRequired: order.equipmentRequired,
-      equipmentDesired: order.equipmentDesired,
-      note: order.note,
-      status: order.status,
-      offers: order.offers,
-    }),
-    [order],
-  );
+  const dirty = b2bDemoOrderIsDirty(order, savedOrder);
+  useB2bDemoUnsavedGuard(dirty && !loading);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSaved(false);
     setLoading(true);
+    let opening = false;
     try {
       const url =
         mode === "create" ? "/api/b2b-demo/orders" : `/api/b2b-demo/orders/${encodeURIComponent(initial!.orderId)}`;
@@ -261,7 +240,7 @@ export function B2bDemoOrderForm({
         method: mode === "create" ? "POST" : "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(b2bDemoOrderPayload(order)),
       });
       const data = (await res.json()) as { error?: string; order?: B2bDemoOrder };
       if (!res.ok || !data.order) {
@@ -269,12 +248,19 @@ export function B2bDemoOrderForm({
         return;
       }
       setOrder(data.order);
-      router.push(`${B2B_DEMO_APP_PREFIX}/pasutijumi/${data.order.orderId}`);
+      setSavedOrder(data.order);
+      if (mode === "create") {
+        // Poga paliek bloķēta, līdz atveras jaunais pasūtījums - citādi otrs klikšķis izveido dublikātu.
+        opening = true;
+        router.push(`${B2B_DEMO_APP_PREFIX}/pasutijumi/${data.order.orderId}`);
+      } else {
+        setSaved(true);
+      }
       router.refresh();
     } catch {
       setError("Tīkla kļūda.");
     } finally {
-      setLoading(false);
+      if (!opening) setLoading(false);
     }
   }
 
@@ -384,6 +370,7 @@ export function B2bDemoOrderForm({
               onChange={(patchOffer) => updateOffer(offer.offerId, patchOffer)}
               onRemove={() => removeOffer(offer.offerId)}
               orderId={initial.orderId}
+              stored={savedOrder.offers.some((o) => o.offerId === offer.offerId)}
             />
           ))}
         </section>
@@ -391,7 +378,8 @@ export function B2bDemoOrderForm({
         <p className="text-sm text-slate-500">Piedāvājuma PDF pieejams pēc saglabāšanas, no šī dīlera iestatījumiem.</p>
       )}
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
+      {saved && !dirty ? <p className="text-sm text-emerald-700" role="status">Saglabāts.</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={loading} className="rounded-xl bg-[#F26522] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
           {loading ? "Saglabā…" : "Saglabāt"}
@@ -414,6 +402,7 @@ export function B2bDemoOrderForm({
                 const record = body.record;
                 if (!record) return;
                 setOrder((prev) => ({ ...prev, ...(record as B2bDemoOrder) }));
+                setSavedOrder((prev) => ({ ...prev, ...(record as B2bDemoOrder) }));
               }}
             />
           </>
@@ -431,6 +420,7 @@ function OfferEditor({
   onChange,
   onRemove,
   orderId,
+  stored,
 }: {
   offer: B2bDemoOffer;
   index: number;
@@ -439,6 +429,8 @@ function OfferEditor({
   onChange: (patch: Partial<B2bDemoOffer>) => void;
   onRemove: () => void;
   orderId: string;
+  /** Tikko pievienotam piedāvājumam serverī vēl nav ieraksta - PDF saite atvērtu tikai kļūdas JSON. */
+  stored: boolean;
 }) {
   return (
     <div className="rounded-xl border border-slate-200 p-3">
@@ -447,14 +439,20 @@ function OfferEditor({
           {offer.title || `Piedāvājums ${index + 1}`}
         </button>
         <div className="flex gap-2">
-          <a
-            href={`/api/b2b-demo/orders/${encodeURIComponent(orderId)}/offer/${encodeURIComponent(offer.offerId)}/pdf?view=1`}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-lg border border-slate-200 px-2 py-1 text-[12px] font-semibold"
-          >
-            PDF
-          </a>
+          {stored ? (
+            <a
+              href={`/api/b2b-demo/orders/${encodeURIComponent(orderId)}/offer/${encodeURIComponent(offer.offerId)}/pdf?view=1`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg border border-slate-200 px-2 py-1 text-[12px] font-semibold"
+            >
+              PDF
+            </a>
+          ) : (
+            <button type="button" disabled title="Vispirms saglabā pasūtījumu" className="rounded-lg border border-slate-200 px-2 py-1 text-[12px] font-semibold opacity-40">
+              PDF
+            </button>
+          )}
           <button type="button" onClick={onRemove} className="rounded-lg border border-red-200 px-2 py-1 text-[12px] font-semibold text-red-700">
             Dzēst
           </button>

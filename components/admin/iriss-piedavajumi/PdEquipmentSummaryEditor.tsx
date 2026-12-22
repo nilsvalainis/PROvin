@@ -1,5 +1,6 @@
 "use client";
 
+import { irissErrorLv } from "@/lib/iriss-error-lv";
 import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -74,7 +75,7 @@ export function PdEquipmentSummaryEditor({
       if (!data.ok || !data.record) throw new Error(data.message || "Neizdevās sagatavot kopsavilkumu.");
       onRecord(data.record);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās.");
+      setErr(irissErrorLv(e, "Neizdevās."));
     } finally {
       setBusy(false);
     }

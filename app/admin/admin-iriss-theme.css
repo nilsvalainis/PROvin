@@ -5,6 +5,14 @@
  * Fons: 3 statiski radiālie gradienti uz --bg-base. Attachment scroll, bez fona animācijas.
  */
 
+/*
+ * Tikai gaišie bloki (Autoparks, Piedāvājumi, kravu plāns, auto kabinets Loģistikā, pasūtījuma forma):
+ * to fons kodā ir balts, tāpēc tumšajā režīmā tiem paliek gaišie tokeni - citādi teksts bija balts uz balta (audits 22.12). :where = bloka paša krāsas uzvar.
+ */
+:where(
+  .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"])
+    :is(.ap2, .pdv, .iriss-log-cargo-card, .iriss-log-cab-overlay, [data-iriss-order-room="1"], [class~="bg-[#f4f5f7]"])
+),
 .admin-m[data-section="iriss"] {
   --bg-base: #e9ecf1;
   --g1: rgba(150, 170, 220, 0.36);
@@ -108,8 +116,11 @@
   --color-apple-blue: var(--acc);
   --color-apple-blue-hover: var(--acc);
 
-  color: var(--ink);
   color-scheme: light;
+}
+
+.admin-m[data-section="iriss"] {
+  color: var(--ink);
   background-color: var(--bg-base);
   background-image:
     radial-gradient(640px 420px at 12% 0%, var(--g1), transparent 70%),
@@ -274,10 +285,81 @@ body:has(.admin-m[data-section="iriss"][data-admin-theme="dark"]) {
   background-color: transparent !important;
 }
 
-.admin-m[data-section="iriss"][data-theme="dark"] .bg-white,
-.admin-m[data-section="iriss"][data-admin-theme="dark"] .bg-white {
+:where(
+  .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"])
+    :is(.ap2, .pdv, .iriss-log-cargo-card, .iriss-log-cab-overlay, [data-iriss-order-room="1"], [class~="bg-[#f4f5f7]"])
+) {
+  --admin-field-border: 1px solid var(--hair);
+  --admin-field-bg: var(--s1);
+  --admin-field-ink: var(--ink);
+  color: var(--ink);
+}
+
+.admin-m[data-section="iriss"][data-theme="dark"] .bg-white:not(:where(.ap2 *, .pdv *, .iriss-log-cargo-card *, .iriss-log-cab-overlay *, [data-iriss-order-room="1"] *, [class~="bg-[#f4f5f7]"] *)),
+.admin-m[data-section="iriss"][data-admin-theme="dark"] .bg-white:not(:where(.ap2 *, .pdv *, .iriss-log-cargo-card *, .iriss-log-cab-overlay *, [data-iriss-order-room="1"] *, [class~="bg-[#f4f5f7]"] *)) {
   background-color: var(--s1) !important;
   color: var(--ink);
+}
+
+/* Gaišs fons ierakstīts tieši klasē (čipi, brīdinājumi): tumšajā arī teksts paliek tumšs. */
+:where(
+  .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"])
+    :is(span, p, button):is(
+      [class*="bg-[#f5f5f7]" i],
+      [class*="bg-[#f8fafc]" i],
+      [class*="bg-[#f4f6f9]" i],
+      [class*="bg-[#f3f4f6]" i],
+      [class*="bg-[#f2f2f5]" i],
+      [class*="bg-[#f2f2f7]" i],
+      [class*="bg-[#f8faff]" i],
+      [class*="bg-[#fafafa]" i],
+      [class*="bg-[#fef3f2]" i],
+      [class*="bg-[#fff7d6]" i],
+      [class*="bg-[#fef3c7]" i],
+      [class*="bg-[#fffbeb]" i],
+      [class*="bg-[#fff4e5]" i],
+      [class*="bg-[#fee2e2]" i],
+      [class*="bg-[#fdecea]" i],
+      [class*="bg-[#eef2ff]" i],
+      [class*="bg-[#eef3fd]" i],
+      [class*="bg-[#eef2f6]" i],
+      [class*="bg-[#eef4ff]" i],
+      [class*="bg-[#ecfdf3]" i],
+      [class*="bg-[#ececf3]" i],
+      [class*="bg-[#e8f2fc]" i],
+      [class*="bg-[#e7f7ec]" i],
+      [class*="bg-[#dbeafe]" i],
+      [class*="bg-[#dcfce7]" i],
+      [class*="bg-[#d7dde6]" i],
+      [class*="_12%,white)]"],
+      .iriss-spec-calc-note,
+      .iriss-internal-badge
+    ):not([class*="hover:bg-[#"])
+) {
+  --ink: #0b0c10;
+  --ink2: #5e636e;
+  --ink3: #63686f;
+  --iriss-ink: #1c1c1e;
+  --iriss-ink-2: #4a4a4f;
+  color: var(--ink);
+}
+
+/* Klasē ierakstīts tumšs teksts uz tumšas kartītes: seko tēmas tekstam; gaišā blokā --ink jau ir tumšs. */
+.admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"])
+  :is([class*="text-[#111]"], [class*="text-[#1d1d1f]"], h2[class*="text-[#3a3a3c]"]) {
+  color: var(--ink);
+}
+
+@media (min-width: 1024px) {
+  .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"]) .iriss-log-map-toolbar .iriss-log-trip-seg button:not(.on) {
+    color: var(--ink);
+  }
+}
+
+/* Saites-pogas «Jauns radars», «Atvērt lietotājus»: fons ir --btn-dark-bg abos režīmos, tāpēc teksts gaišs arī tumšajā
+   (mobile/link-contrast.css lika --chip-active-fg, kas tumšajā ir melns). */
+.admin-ios-theme .admin-m[data-section="iriss"] a[class*="bg-[var(--chip-active-bg)]"] {
+  color: var(--btn-dark-fg, #fff) !important;
 }
 
 .iriss-proj {
@@ -396,6 +478,44 @@ body:has(.admin-m[data-section="iriss"][data-admin-theme="dark"]) {
 
   .admin-m[data-section="iriss"] :is(input, textarea, select):focus {
     scroll-margin-bottom: calc(var(--admin-tab-bottom) + 80px);
+  }
+}
+
+@media (max-width: 767px) {
+  /* admin-mobile.css tekstam uzliek `color: inherit` - gaišajam žetonam tumšajā krāsa jāuzliek tieši. */
+  .admin-ios-theme .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"])
+      :is(span, p, button):is(
+        [class*="bg-[#f5f5f7]" i],
+        [class*="bg-[#f8fafc]" i],
+        [class*="bg-[#f4f6f9]" i],
+        [class*="bg-[#f3f4f6]" i],
+        [class*="bg-[#f2f2f5]" i],
+        [class*="bg-[#f2f2f7]" i],
+        [class*="bg-[#f8faff]" i],
+        [class*="bg-[#fafafa]" i],
+        [class*="bg-[#fef3f2]" i],
+        [class*="bg-[#fff7d6]" i],
+        [class*="bg-[#fef3c7]" i],
+        [class*="bg-[#fffbeb]" i],
+        [class*="bg-[#fff4e5]" i],
+        [class*="bg-[#fee2e2]" i],
+        [class*="bg-[#fdecea]" i],
+        [class*="bg-[#eef2ff]" i],
+        [class*="bg-[#eef3fd]" i],
+        [class*="bg-[#eef2f6]" i],
+        [class*="bg-[#eef4ff]" i],
+        [class*="bg-[#ecfdf3]" i],
+        [class*="bg-[#ececf3]" i],
+        [class*="bg-[#e8f2fc]" i],
+        [class*="bg-[#e7f7ec]" i],
+        [class*="bg-[#dbeafe]" i],
+        [class*="bg-[#dcfce7]" i],
+        [class*="bg-[#d7dde6]" i],
+        [class*="_12%,white)]"],
+        .iriss-spec-calc-note,
+        .iriss-internal-badge
+      ):not([class*="hover:bg-[#"]) {
+    color: var(--ink);
   }
 }
 
