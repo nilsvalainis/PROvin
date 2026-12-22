@@ -45,9 +45,7 @@ export function AdminAuditSlaOrderBanner({
       role="status"
     >
       {overdue
-        ? label === "Termiņš beidzies"
-          ? `${hours} termiņš beidzies.`
-          : `${hours} termiņš: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`
+        ? `${hours} termiņš: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`
         : `${hours} termiņš: atlikušas ${label}.`}
     </p>
   );

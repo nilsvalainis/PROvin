@@ -1,7 +1,7 @@
 import {
   formatAuditDeadlineRemaining,
   isAdminOrderInactive,
-  orderPreparationWindowMs,
+  orderDeadlineAnchor,
   type OrderDeadlineProduct,
 } from "@/lib/admin-audit-deadline";
 
@@ -11,7 +11,7 @@ import {
  * un nav pilnībā atmaksāts / zaudēts strīds (isAdminOrderInactive).
  */
 export function countAdminActiveOrders(
-  rows: ({ created: number; deadlineFromUnix?: number | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean } & OrderDeadlineProduct)[],
+  rows: ({ created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean } & OrderDeadlineProduct)[],
   nowMs: number,
 ): { activeCount: number; overdueCount: number; urgentCount: number } {
   let activeCount = 0;
@@ -21,7 +21,8 @@ export function countAdminActiveOrders(
     if (isAdminOrderInactive(r)) continue;
     activeCount++;
     // Tieši tā pati funkcija un sākuma laiks kā tabulas termiņa šūnā (piepirkumam — apmaksas brīdis).
-    const status = formatAuditDeadlineRemaining(r.deadlineFromUnix ?? r.created, nowMs, orderPreparationWindowMs(r)).status;
+    const { startUnix, windowMs } = orderDeadlineAnchor(r);
+    const status = formatAuditDeadlineRemaining(startUnix, nowMs, windowMs).status;
     if (status === "overdue") overdueCount++;
     else if (status === "urgent") urgentCount++;
   }

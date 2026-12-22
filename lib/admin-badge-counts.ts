@@ -53,6 +53,7 @@ export async function loadAdminBadgeCounts(): Promise<AdminBadgeCounts> {
       deadlineFromUnix: overlay?.paidAtUnix,
       auditComplete: Boolean(done.get(o.id)),
       isB2bPack: isB2bPackAdminOrder(o),
+      urgentDeadlineIso: o.urgent?.deadlineIso ?? null,
       fullyReversed: adminOrderFullyReversed(o),
       checkoutLine: overlay?.targetLine ?? o.checkoutLine,
       amountTotalCents: overlay?.targetCents ?? o.amountTotal,

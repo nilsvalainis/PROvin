@@ -1,4 +1,4 @@
-import type { AuditDeadlineStatus } from "@/lib/admin-audit-deadline";
+import { formatOverdueLabel, type AuditDeadlineStatus } from "@/lib/admin-audit-deadline";
 import { formatAdminMobileHoursLabel } from "@/lib/admin-mobile-ds";
 
 /** Ātrais vērtējums — atbildes SLA 24 h no iesūtīšanas. */
@@ -28,11 +28,7 @@ export function formatListingPeekDeadlineRemaining(
   if (createdMs == null) return null;
   const remainingMs = createdMs + LISTING_PEEK_REPLY_DEADLINE_MS - nowMs;
   if (remainingMs <= 0) {
-    const overdueH = Math.ceil(Math.abs(remainingMs) / (60 * 60 * 1000));
-    return {
-      label: overdueH <= 1 ? "Termiņš beidzies" : `Kavējas ${overdueH} h`,
-      status: "overdue",
-    };
+    return { label: formatOverdueLabel(-remainingMs), status: "overdue" };
   }
   const totalMin = Math.floor(remainingMs / 60_000);
   const h = Math.floor(totalMin / 60);

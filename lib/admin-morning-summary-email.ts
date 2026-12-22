@@ -1,5 +1,5 @@
 import { formatLvCalendarDay, rigaClockHour } from "@/lib/admin-riga-calendar";
-import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
+import { morningOverdueItems, type MorningQueueItem, type MorningSummary } from "@/lib/admin-morning-summary";
 import { formatAdminCostPercent, formatAdminCostUsd, shortCostLabel, type CostAlert } from "@/lib/admin-costs";
 import { morningSummaryEmailHtml } from "@/lib/email/html-templates";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -60,7 +60,7 @@ function costAlertLine(row: CostAlert): string {
 export function buildMorningSummaryEmailSubject(summary: MorningSummary, nowMs: number): string {
   const dateLabel = formatLvCalendarDay(nowMs);
   if (summary.counts.overdue > 0) {
-    return `PROVIN: rīta kopsavilkums, ${dateLabel}, ${summary.counts.overdue} kavēti`;
+    return `PROVIN: rīta kopsavilkums, ${dateLabel}, ${summary.counts.overdue} nokavēti`;
   }
   return `PROVIN: rīta kopsavilkums, ${dateLabel}`;
 }
@@ -77,7 +77,7 @@ export function buildMorningSummaryEmailText(
     "",
     `Atvērti: ${counts.open}`,
     `Steidzami: ${counts.urgent}`,
-    `Kavēti: ${counts.overdue}`,
+    `Nokavēti: ${counts.overdue}`,
     `Atvērtie auditi: ${counts.openAudits} · ātrie vērtējumi: ${counts.openPeeks} · jauni pēdējās 24 h: ${counts.newPeeksLast24h}`,
   ];
 
@@ -93,15 +93,19 @@ export function buildMorningSummaryEmailText(
     }
   };
 
-  pushSection("Kavētie auditi (48 h, dīleri 24 h)", summary.overdueAudits);
+  // Nokavētos rāda visus, katru rītu, kamēr nav pabeigti - bez saraksta griestiem.
+  const overdue = morningOverdueItems(summary);
+  if (overdue.length > 0) {
+    lines.push("", `Nokavētie (${overdue.length})`, ...overdue.map(itemLine).map((row) => `${row.title}: ${row.detail}`));
+  }
   pushSection("Šodienas termiņi", summary.dueTodayAudits);
   pushSection("Jauni ātrie vērtējumi (24 h)", summary.newPeeksLast24h);
 
   if (
-    summary.overdueAudits.length + summary.dueTodayAudits.length + summary.newPeeksLast24h.length ===
+    overdue.length + summary.dueTodayAudits.length + summary.newPeeksLast24h.length ===
     0
   ) {
-    lines.push("", "Kavētu auditu nav, un pēdējās 24 h nav jaunu vērtējumu.");
+    lines.push("", "Nokavētu pasūtījumu nav, un pēdējās 24 h nav jaunu vērtējumu.");
   }
 
   if (summary.offsiteBackupLine) lines.push("", summary.offsiteBackupLine);
@@ -146,7 +150,7 @@ export function buildMorningSummaryEmail(
     openAudits: summary.counts.openAudits,
     openPeeks: summary.counts.openPeeks,
     newPeeksLast24h: summary.counts.newPeeksLast24h,
-    overdueAudits: capLines(summary.overdueAudits),
+    overdueItems: morningOverdueItems(summary).map(itemLine),
     dueTodayAudits: capLines(summary.dueTodayAudits),
     newPeeks: capLines(summary.newPeeksLast24h),
     failingSources: (summary.failingSources ?? []).slice(0, MORNING_SUMMARY_EMAIL_LIST_CAP).map((row) => ({

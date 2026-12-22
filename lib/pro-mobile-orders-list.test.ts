@@ -11,10 +11,10 @@ describe("PRO order card deadline tag", () => {
   const created = 1_760_000_000;
   const due = auditDeadlineMs(created);
 
-  it("says Kavē in hours, then days from 48 h, never negative hours", () => {
-    expect(formatAdminMobileDeadlineTag(created, { nowMs: due + 5 * HOUR })).toEqual({ label: "Kavē 5 h", tone: "overdue" });
-    expect(formatAdminMobileDeadlineTag(created, { nowMs: due + 3625 * HOUR })).toEqual({ label: "Kavē 151 d", tone: "overdue" });
-    expect(formatAdminMobileDeadlineTag(created, { nowMs: due + 30 * 60_000 }).label).toBe("Kavē 1 h");
+  it("says Nokavēts in hours, then days from 48 h, never negative hours", () => {
+    expect(formatAdminMobileDeadlineTag(created, { nowMs: due + 5 * HOUR })).toEqual({ label: "Nokavēts 5 h", tone: "overdue" });
+    expect(formatAdminMobileDeadlineTag(created, { nowMs: due + 3625 * HOUR })).toEqual({ label: "Nokavēts 151 d", tone: "overdue" });
+    expect(formatAdminMobileDeadlineTag(created, { nowMs: due + 30 * 60_000 }).label).toBe("Nokavēts 1 h");
   });
 
   it("says Atlikušas before the deadline and Gatavs when complete", () => {
