@@ -29,7 +29,7 @@ Bez `ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB=1` cron atbild `persisted: false` un rakst
 
 Snapshot satur **tikai JSON** (pasūtījumi, indeksi, rēķinu skaitītājs, upsell, partneru kredīti, IRISS). Nav: rēķinu PDF, foto, avotu PDF.
 
-**Svarīgi:** snapshot glabājas tajā pašā Blob store. Ja pazūd Vercel projekts / Blob store, pazūd arī nakts backup. Ārpus Vercel kopija ir tikai tā, ko lejupielādē no Mac:
+**Svarīgi:** snapshot glabājas tajā pašā Blob store. Ja pazūd Vercel projekts / Blob store, pazūd arī nakts backup. Ārpus Vercel ir nedēļas šifrētā kopija Dropbox (pēc noklusējuma izslēgta, sk. `docs/areja-rezerves-kopija.md`) un tas, ko lejupielādē no Mac:
 
 ```
 npm run admin:backup-full   # .data/admin-full-backups/<timestamp>/ (Dropbox), ietver bināros failus un nakts snapshotus

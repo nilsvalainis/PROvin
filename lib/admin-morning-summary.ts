@@ -95,6 +95,8 @@ export type MorningSummary = {
   dealerShadowLine?: string | null;
   /** «VIN SCAN: N/M avoti strādā; sabrukuši: …» un pārlūka avotu problēmas (7 d). */
   vinScanLines?: string[];
+  /** Ārējā rezerves kopija: tikai, ja neizdevās vai ir vecāka par 9 dienām. */
+  offsiteBackupLine?: string | null;
 };
 
 function peekHost(url: string | undefined): string {

@@ -166,4 +166,14 @@ describe("admin-morning-summary-email", () => {
     expectCleanCopy(mail.text);
     expectCleanCopy(mail.html);
   });
+
+  it("ārējās rezerves kopijas brīdinājumu rāda tikai, ja tas ir", () => {
+    const summary = buildMorningSummary([], [], NOW);
+    const line = "Ārējā rezerves kopija (Dropbox) ir vecāka par 9 dienām.";
+    const warned = buildMorningSummaryEmail({ ...summary, offsiteBackupLine: line }, { pageUrl: PAGE, nowMs: NOW });
+    expect(warned.text).toContain(line);
+    expect(warned.html).toContain(line);
+    const quiet = buildMorningSummaryEmail(summary, { pageUrl: PAGE, nowMs: NOW });
+    expect(quiet.text + quiet.html).not.toContain("rezerves kopija");
+  });
 });
