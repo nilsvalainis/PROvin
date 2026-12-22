@@ -333,6 +333,7 @@ describe("stop.js (aizstāšana 20.11): «Pārtraukt» vecajai, nekad «Anulēt�
   const stopDriver = (stopWaybill = vi.fn(async (_q: unknown) => ({ ok: true, statusBefore: "Derīgs", statusAfter: "Pārtraukts" }))) => ({
     ...mockDriver(),
     stopWaybill,
+    preflightNew: vi.fn(async (_i: unknown) => {}),
     annulWaybill: vi.fn(async () => {
       throw new Error("annul nedrīkst");
     }),
@@ -361,7 +362,9 @@ describe("stop.js (aizstāšana 20.11): «Pārtraukt» vecajai, nekad «Anulēt�
       }),
     );
     const input = parseJobInput({ ...stopInput(), jobId: "wbr_hung" });
-    expect((await runStop({ input, ledger, driver: hung })).ok).toBe(false);
+    const first = await runStop({ input, ledger, driver: hung });
+    expect(first.ok).toBe(false);
+    expect(first).not.toHaveProperty("nothingStopped");
     expect(await runStop({ input, ledger, driver: hung })).toMatchObject({ ok: false, error: expect.stringContaining("jau sākta") });
     expect(hung.stopWaybill).toHaveBeenCalledTimes(1);
   });
@@ -418,5 +421,37 @@ describe("stop.js (aizstāšana 20.11): «Pārtraukt» vecajai, nekad «Anulēt�
     const ledger = createLedger(dir);
     await runStop({ input: parseJobInput(stopInput()), ledger, driver: stopDriver() });
     expect(ledger.recentSameplate("wbr_other", "B193-7")).toBeNull();
+  });
+
+  it("22.12: jaunajai kaut kā trūkst -> vecā paliek spēkā, vēlāk drīkst mēģināt vēlreiz; poga «Pārtraukt» jauno nepārbauda", async () => {
+    const ledger = createLedger(dir);
+    const driver = stopDriver();
+    driver.preflightNew.mockRejectedValueOnce(new Error("modelis nav atrasts: SUMMUM"));
+    const input = parseJobInput(stopInput());
+    expect(await runStop({ input, ledger, driver })).toEqual({ ok: false, nothingStopped: true, error: "modelis nav atrasts: SUMMUM" });
+    expect(driver.stopWaybill).not.toHaveBeenCalled();
+    expect((await runStop({ input, ledger, driver })).ok).toBe(true);
+    const only = stopDriver();
+    expect((await runStop({ input: parseJobInput({ ...stopInput(), jobId: "wbr_only", stopOnly: true }), ledger, driver: only })).ok).toBe(true);
+    expect(only.preflightNew).not.toHaveBeenCalled();
+    // Vecs draiveris bez pārbaudes: aizstāšana nenotiek.
+    const old = { ...stopDriver(), preflightNew: undefined };
+    expect(await runStop({ input: parseJobInput({ ...stopInput(), jobId: "wbr_old" }), ledger, driver: old })).toMatchObject({ ok: false, nothingStopped: true });
+    expect(old.stopWaybill).not.toHaveBeenCalled();
+  });
+
+  it("22.12 (05.12 gadījums): tikko izrakstīto pavadzīmi pārtrauc un aizstāj 30 min laikā - sargs vairs nebloķē; cita - bloķē PIRMS pārtraukšanas", async () => {
+    const ledger = createLedger(dir);
+    ledger.beginSave("wbr_prev", { plate: "B193-7" });
+    ledger.markSaved("wbr_prev", { waybillNo: "P02812" });
+    const other = stopDriver();
+    expect(await runStop({ input: parseJobInput({ ...stopInput("P02800"), jobId: "wbr_x" }), ledger, driver: other })).toMatchObject({
+      nothingStopped: true,
+      error: expect.stringContaining("P02812"),
+    });
+    expect(other.stopWaybill).not.toHaveBeenCalled();
+    const input = parseJobInput(stopInput());
+    expect((await runStop({ input, ledger, driver: stopDriver() })).ok).toBe(true);
+    expect((await runSave({ input, ledger, driver: mockDriver() })).ok).toBe(true);
   });
 });

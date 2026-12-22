@@ -268,7 +268,6 @@ function deps(over: Record<string, unknown> = {}) {
       claim: vi.fn(async () => true),
       event: vi.fn(async () => {}),
       result: vi.fn(async () => {}),
-      release: vi.fn(async () => {}),
       plates: vi.fn(async () => {}),
     },
     vpnLease: vi.fn(async () => {}),
@@ -369,14 +368,14 @@ describe("waybill worker (scripts/iriss-ttr)", () => {
 
   it("releases the VPN lease also when the job fails (before and after save)", async () => {
     const before = deps({ vpnLease: vi.fn(async () => { throw new Error("vpn_lease_409"); }) });
-    expect((await processJob(autoJob(), before)).outcome).toBe("released");
+    expect((await processJob(autoJob(), before)).outcome).toBe("not_created");
     expect(before.vpnRelease).toHaveBeenCalledTimes(1);
     const after = deps({
       runScript: vi.fn(async (step: string) =>
         step === "fill" ? { ok: true, fields: { plate: "B1937", validHours: 48 } } : { ok: false, error: "timeout" },
       ),
     });
-    expect((await processJob(autoJob(), after)).outcome).toBe("error_after_save");
+    expect((await processJob(autoJob(), after)).outcome).toBe("unknown");
     expect(after.vpnRelease).toHaveBeenCalledTimes(1);
   });
 
@@ -391,13 +390,12 @@ describe("waybill worker (scripts/iriss-ttr)", () => {
     expect(res.timings?.totalSec).toBeGreaterThan(0);
   });
 
-  it("fails before save -> release to Aivars, no save", async () => {
+  it("fails before save -> honest 'not created' result, no save", async () => {
     const d = deps({ runScript: vi.fn(async () => ({ ok: true, fields: { plate: "B762-7", validHours: 48 } })) });
     const res = await processJob(autoJob(), d);
-    expect(res.outcome).toBe("released");
+    expect(res.outcome).toBe("not_created");
     expect(scriptCalls(d)).toHaveLength(1);
-    expect(d.api.release).toHaveBeenCalled();
-    expect(d.api.result).not.toHaveBeenCalled();
+    expect(d.api.result).toHaveBeenCalledWith("wbr_abc123", expect.objectContaining({ ok: false, outcome: "not_created", errorReason: expect.stringContaining("NAV izveidota: lauki nesakrīt") }));
   });
 
   it("fails during save -> error result for a human, no release or retry", async () => {
@@ -407,9 +405,12 @@ describe("waybill worker (scripts/iriss-ttr)", () => {
       ),
     });
     const res = await processJob(autoJob(), d);
-    expect(res.outcome).toBe("error_after_save");
-    expect(d.api.release).not.toHaveBeenCalled();
-    expect(d.api.result).toHaveBeenCalledWith("wbr_abc123", expect.objectContaining({ ok: false }));
+    expect(res.outcome).toBe("unknown");
+    const body = (d.api.result.mock.calls[0] as unknown[])[1] as { outcome: string; errorReason: string };
+    expect(body.outcome).toBe("unknown");
+    expect(body.errorReason).toMatch(/^NAV ZINĀMS, vai pavadzīme ir izveidota\. Pārbaudi CSDD, vai numuram B193-7/);
+    expect(body.errorReason).not.toContain("NAV izveidota");
+    expect(d.runScript.mock.calls.filter((c) => c[0] === "save")).toHaveLength(1);
   });
 
   it("dry-run never claims and never touches the VPN", async () => {
@@ -522,12 +523,12 @@ describe("j10: aizņemts numurs pēc CSDD reģistra, anulēt un izveidot jaunu",
     expect(d.vpnRelease).toHaveBeenCalledTimes(1);
   });
 
-  it("CSDD statusu nevar nolasīt -> darbs Aivaram pirms formas (nekas netiek saglabāts)", async () => {
+  it("CSDD statusu nevar nolasīt -> kļūda pirms formas (nekas netiek saglabāts)", async () => {
     const d = deps({ sync: () => ({ ok: false, error: "saraksts tukšs", platesChecked: ["B193-7", "B762-7"] }) });
     const res = await processJob(autoJob(), d);
-    expect(res.outcome).toBe("released");
+    expect(res.outcome).toBe("not_created");
     expect(scriptCalls(d)).toEqual([]);
-    expect(d.api.release).toHaveBeenCalledWith("wbr_abc123", expect.stringContaining("CSDD numura statusu nevarēja nolasīt"));
+    expect(d.api.result).toHaveBeenCalledWith("wbr_abc123", expect.objectContaining({ errorReason: expect.stringContaining("CSDD numura statusu nevarēja nolasīt") }));
     const snap = (d.api.plates.mock.calls[0] as unknown[])[0] as { plates: { ok: boolean }[] };
     expect(snap.plates.every((p) => p.ok === false)).toBe(true);
   });
@@ -615,31 +616,45 @@ describe("j10: aizņemts numurs pēc CSDD reģistra, anulēt un izveidot jaunu",
     expect(scriptCalls(two)).toEqual([]);
   });
 
-  it("Pārtraukt neizdodas -> apstājas: jauno NEizraksta (nav fill/save), Aivaram ar skaidru iemeslu", async () => {
+  it("Pārtraukt neizdodas -> apstājas: jauno NEizraksta (nav fill/save); droši nepārtraukta vai nezināms", async () => {
     const d = deps({
       replaceStopEnabled: true,
       sync: busySync(["P02812"]),
-      runScript: async (step: string) => (step === "stop" ? { ok: false, error: "P02812 nav uz B193-7 - neko nepārtraucu" } : { ok: true }),
+      runScript: async (step: string) => (step === "stop" ? { ok: false, nothingStopped: true, error: "modelis nav atrasts: SUMMUM" } : { ok: true }),
     });
     const res = await processJob(replaceJob(), d);
-    expect(res.outcome).toBe("released");
+    expect(res.outcome).toBe("not_created");
     expect(scriptCalls(d).map((c) => c[0])).toEqual(["stop"]);
-    const reason = (d.api.release.mock.calls[0] as unknown[])[1] as string;
-    expect(reason).toContain("Aizstāšana apturēta: jaunā NAV izrakstīta");
-    expect(reason).toContain("P02812 pārtraukt neizdevās");
-    expect(d.api.result).not.toHaveBeenCalled();
+    expect(d.api.result).toHaveBeenCalledWith("wbr_abc123", {
+      ok: false,
+      outcome: "not_created",
+      by: "auto",
+      errorReason: "Pavadzīme NAV izveidota: modelis nav atrasts: SUMMUM. Vecā P02812 paliek spēkā.",
+    });
+    // Bez nothingStopped (taimauts, sabojāta atbilde): nav zināms, vai vecā pārtraukta.
+    const lost = deps({
+      replaceStopEnabled: true,
+      sync: busySync(["P02812"]),
+      runScript: async () => {
+        throw new Error("step_timeout:stop");
+      },
+    });
+    expect((await processJob(replaceJob(), lost)).outcome).toBe("unknown");
+    expect(scriptCalls(lost).map((c) => c[0])).toEqual(["stop"]);
+    expect((lost.api.result.mock.calls[0] as unknown[])[1]).toMatchObject({ outcome: "unknown", errorReason: expect.stringMatching(/^NAV ZINĀMS, vai P02812 ir pārtraukta\. Pārbaudi CSDD\. Jaunā pavadzīme NAV izveidota\./) });
   });
 
-  it("pēc Pārtraukt CSDD vecā joprojām aktīva vai statusu nevar nolasīt -> jauno NEizraksta, Aivaram", async () => {
+  it("pēc Pārtraukt CSDD vecā joprojām aktīva vai statusu nevar nolasīt -> jauno NEizraksta, STEIDZAMI", async () => {
     const still = deps({
       replaceStopEnabled: true,
       sync: busySync(["P02812"]),
       runScript: async (step: string) => (step === "stop" ? { ok: true, waybillNo: "P02812" } : { ok: true }),
     });
-    expect((await processJob(replaceJob(), still)).outcome).toBe("released");
+    expect((await processJob(replaceJob(), still)).outcome).toBe("stopped_not_created");
     expect(scriptCalls(still).map((c) => c[0])).toEqual(["stop"]);
-    expect((still.api.release.mock.calls[0] as unknown[])[1]).toContain("pēc pārtraukšanas numurs joprojām aizņemts (P02812)");
-    expect((still.api.release.mock.calls[0] as unknown[])[1]).toContain("Iepriekšējā P02812 pārtraukta, jauno izraksta Aivars");
+    const body = (still.api.result.mock.calls[0] as unknown[])[1] as { errorReason: string };
+    expect(body.errorReason).toContain("pēc pārtraukšanas numurs joprojām aizņemts (P02812)");
+    expect(body.errorReason).toMatch(/^STEIDZAMI: P02812 ir pārtraukta, jaunā NAV izveidota/);
 
     let n = 0;
     const unreadable = deps({
@@ -647,7 +662,7 @@ describe("j10: aizņemts numurs pēc CSDD reģistra, anulēt un izveidot jaunu",
       sync: (input: unknown) => (n++ === 0 ? busySync(["P02812"])(input) : { ok: false, error: "timeout", platesChecked: ["B193-7", "B762-7"] }),
       runScript: async (step: string) => (step === "stop" ? { ok: true, waybillNo: "P02812" } : { ok: true }),
     });
-    expect((await processJob(replaceJob(), unreadable)).outcome).toBe("released");
+    expect((await processJob(replaceJob(), unreadable)).outcome).toBe("stopped_not_created");
     expect(scriptCalls(unreadable).map((c) => c[0])).toEqual(["stop"]);
 
     // stop.js atgriež citu numuru -> nav pārliecības.
@@ -656,7 +671,7 @@ describe("j10: aizņemts numurs pēc CSDD reģistra, anulēt un izveidot jaunu",
       sync: busySync(["P02812"]),
       runScript: async (step: string) => (step === "stop" ? { ok: true, waybillNo: "P02813" } : { ok: true }),
     });
-    expect((await processJob(replaceJob(), other)).outcome).toBe("released");
+    expect((await processJob(replaceJob(), other)).outcome).toBe("unknown");
     expect(scriptCalls(other).map((c) => c[0])).toEqual(["stop"]);
   });
 
@@ -690,7 +705,7 @@ describe("j10: aizņemts numurs pēc CSDD reģistra, anulēt un izveidot jaunu",
       runScript: async (step: string) =>
         step === "fill"
           ? { ok: true, fields: { plate: "B1937", validHours: 48 } }
-          : { ok: false, notCreated: true, error: "CSDD pavadzīmi nesaglabāja: numura zīme B193-7 jau tiek izmantota" },
+          : { ok: false, outcome: "not_created", error: "CSDD pavadzīmi nesaglabāja: numura zīme B193-7 jau tiek izmantota" },
     });
     const res = await processJob(autoJob(), d);
     expect(res.outcome).toBe("not_created");
@@ -745,12 +760,12 @@ describe("j13: CSDD sync pēc katra darba rezultāta (pirms VPN atlaišanas)", (
       if (step === "sync") return freeSync(input);
       return step === "fill" ? { ok: true, fields: { plate: "B1937", validHours: 48 } } : { ok: false, error: "timeout" };
     });
-    expect((await processJob(autoJob(), d)).outcome).toBe("error_after_save");
+    expect((await processJob(autoJob(), d)).outcome).toBe("unknown");
     expect(order).toEqual(["sync", "fill", "save", "sync", "release"]);
     expect(d.api.plates).toHaveBeenCalledTimes(2);
 
     const before = deps({ runScript: vi.fn(async () => ({ ok: false, error: "forma" })) });
-    expect((await processJob(autoJob(), before)).outcome).toBe("released");
+    expect((await processJob(autoJob(), before)).outcome).toBe("not_created");
     expect(before.runScript.mock.calls.map((c) => c[0])).toEqual(["sync", "fill", "sync"]);
   });
 
@@ -759,7 +774,7 @@ describe("j13: CSDD sync pēc katra darba rezultāta (pirms VPN atlaišanas)", (
     expect((await processJob(autoJob(), busy)).outcome).toBe("plate_busy");
     expect(busy.runScript.mock.calls.map((c) => c[0])).toEqual(["sync"]);
     const noVpn = deps({ vpnLease: vi.fn(async () => { throw new Error("vpn_lease_409"); }) });
-    expect((await processJob(autoJob(), noVpn)).outcome).toBe("released");
+    expect((await processJob(autoJob(), noVpn)).outcome).toBe("not_created");
     expect(noVpn.runScript).not.toHaveBeenCalled();
   });
 });

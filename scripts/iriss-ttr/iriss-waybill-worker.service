@@ -8,8 +8,10 @@ Type=simple
 EnvironmentFile=/etc/iriss-ttr/env
 WorkingDirectory=/root/iriss-ttr
 ExecStart=/usr/bin/node /root/iriss-ttr/ctl/waybill-worker.mjs
-Restart=on-failure
+# always: 17.12 worker beidzās ar kodu 0 un stāvēja 38 h. Pēc restarta darbs CSDD netiek atkārtots (recoverJobs).
+Restart=always
 RestartSec=10
+TimeoutStopSec=100
 
 [Install]
 WantedBy=multi-user.target

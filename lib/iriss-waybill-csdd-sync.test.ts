@@ -67,6 +67,8 @@ describe("CSDD pavadzīmes kartīte (kā Aivara lookup)", () => {
     });
     expect(parseWaybillDetail(card, "P02813")).toBeNull();
     expect(parseWaybillDetail("Nekas nav atrasts", "P02812")).toBeNull();
+    // Meklēšanas lapa: ierakstītais numurs laukā, bet kartītes nav.
+    expect(parseWaybillDetail("Pavadzīmes numurs  P02978 \nNumura zīme\nStatuss\nMeklēt", "P02978")).toBeNull();
   });
 
   it("23.10 pārbaude serverī: numurzīme ir <input> vērtība (p1Card), laiks aiz 'plkst.' -> B193-7 līdz 07:35, nevis 23:59", () => {
@@ -164,9 +166,14 @@ describe("CSDD sinhronizācija: saraksti + secīgi numuri (arī ar roku izrakst�
     };
     const input = { plate: "B193-7", vin: "WBA2E31000P791726", validHours: 1 };
     const found = await findNewWaybillAfterSave({ input, beforeMax: "P02812", lookup: async (no: string) => parseWaybillDetail(saved[no] ?? "", no), nowMs: NOW });
-    expect(found).toEqual({ found: true, waybillNo: "P02813" });
-    const none = await findNewWaybillAfterSave({ input, beforeMax: "P02812", lookup: async () => null, nowMs: NOW });
-    expect(none).toEqual({ found: false, checked: true });
+    expect(found).toEqual({ outcome: "created", waybillNo: "P02813" });
+    const known = parseWaybillDetail("Pavadzīmes numurs: P02812\nStatuss: Beidzies\nB762-7", "P02812");
+    const lookupKnown = async (no: string) => (no === "P02812" ? known : null);
+    const none = (over: object) => findNewWaybillAfterSave({ input, beforeMax: "P02812", refused: true, lookup: lookupKnown, nowMs: NOW, ...over });
+    expect(await none({})).toEqual({ outcome: "not_created" });
+    // «Neatrada» vien neko nepierāda: bez CSDD atteikuma vai, ja meklēšana neatrod arī zināmo numuru.
+    expect(await none({ refused: false })).toEqual({ outcome: "unknown" });
+    expect(await none({ lookup: async () => null })).toEqual({ outcome: "unknown" });
     // Jauna pavadzīme uz šī numura, bet cits VIN -> nevar droši pateikt (cilvēkam).
     const other = await findNewWaybillAfterSave({
       input: { ...input, vin: "WBA00000000000000" },
@@ -174,8 +181,8 @@ describe("CSDD sinhronizācija: saraksti + secīgi numuri (arī ar roku izrakst�
       lookup: async (no: string) => parseWaybillDetail(saved[no] ?? "", no),
       nowMs: NOW,
     });
-    expect(other).toEqual({ found: false, checked: false });
-    expect(await findNewWaybillAfterSave({ input, beforeMax: "", lookup: async () => null, nowMs: NOW })).toEqual({ found: false, checked: false });
+    expect(other).toEqual({ outcome: "unknown" });
+    expect(await none({ beforeMax: "" })).toEqual({ outcome: "unknown" });
   });
 
   it("worker momentuzņēmums Vercel: tikai numurs, derīgums, auto (bez VIN); kļūda - bez aktīvajām", () => {

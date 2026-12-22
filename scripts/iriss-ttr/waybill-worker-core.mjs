@@ -3,6 +3,8 @@
 // izņemot aizstāšanu (Nils 20.11, A): stop.js - TIKAI ja (1) lietotājs apstiprināja aizstāt tieši šo pavadzīmi
 // (serveris: auto.replace + replaceWaybillNo), (2) tā ir zināma šīs firmas numuriem un (3) CSDD šim numuram ir tieši šī
 // viena aktīva pavadzīme. Vispirms «Pārtraukt» vecajai, pārbaude CSDD, ka tā vairs nav aktīva, tikai tad jaunā.
+// Poga «Pārtraukt» (22.12, action stop_waybill): tas pats stop.js tikai lietotāja apstiprinātajai pavadzīmei, bez jaunas.
+// Neskaidrs rezultāts pēc Saglabāt vai «Pārtraukt» = darbs apstājas, automātiski nekad neatkārto (22.12).
 // annul.js aizstāšanā netiek lietots nekad (arī ar IRISS_WAYBILL_ANNUL_LIVE=1). Citi skripti tiek atteikti pirms spawn.
 
 import { isCsddSyncWindow } from "./csdd-sync-schedule.mjs";
@@ -92,6 +94,7 @@ function normName(s) {
  * Plūsmas: "tradeAct" (pieņemts auto, VIN + pārstāvis, bez maršruta) vai "new" (noklusējuma maršruts). Laiks 1..48 h (CSDD max).
  */
 export function localStandardCheck(job, nowMs = Date.now(), opts = {}) {
+  if (job?.action === "stop_waybill") return localStopCheck(job, opts);
   if (!job || job.action !== "create_waybill") return { ok: false, reason: "nav create_waybill" };
   if (!job.auto || job.auto.standard !== true) return { ok: false, reason: "serveris: nestandarta" };
   const replace = job.auto.replace;
@@ -132,6 +135,33 @@ export function localStandardCheck(job, nowMs = Date.now(), opts = {}) {
   if (job.auto.flow !== "new") return { ok: false, reason: "plūsma nesakrīt" };
   if (job.routeFrom !== ROUTE_FROM || job.routeTo !== ROUTE_TO) return { ok: false, reason: "cits maršruts" };
   return { ok: true, company, flow: "new" };
+}
+
+/** Poga «Pārtraukt»: numurs, numurzīme un servera klasifikācija. Ka tā ir īstā pavadzīme uz šīs zīmes, pārbauda stop.js CSDD. */
+function localStopCheck(job, opts) {
+  if (job.auto?.standard !== true || job.auto.flow !== "stop") return { ok: false, reason: "serveris: nestandarta" };
+  if (opts.replaceStopEnabled !== true) return { ok: false, reason: "pārtraukšana izslēgta" };
+  if (!WAYBILL_NO_RE.test(String(job.waybillNo || "").toUpperCase())) return { ok: false, reason: "nav pārtraucamās pavadzīmes numura" };
+  const plate = compact(job.vehicle?.plate);
+  if (plate === "B1927") return { ok: false, reason: "B192 - tikai ar roku" };
+  if (!PLATES[plate] || compact(job.auto.plate) !== plate) return { ok: false, reason: "numurs nesakrīt" };
+  return { ok: true, company: PLATES[plate], flow: "stop" };
+}
+
+/** stop.js ievade pogai «Pārtraukt» (derīgums un auto šim solim nav vajadzīgi, bet ievades formāts ir kopīgs). */
+function stopOnlyInput(job, nowMs) {
+  return {
+    jobId: job.id,
+    plate: job.vehicle.plate,
+    brandModel: job.vehicle.brandModel || "-",
+    ctx: job.auto.ctx,
+    validFrom: new Date(nowMs).toISOString(),
+    validUntil: new Date(nowMs + 3_600_000).toISOString(),
+    validHours: 1,
+    flow: "new",
+    stopOnly: true,
+    replaceWaybillNo: String(job.waybillNo).toUpperCase(),
+  };
 }
 
 /** Ko skripts saņem (bez komentāra teksta: tas nav vajadzīgs standarta darbam). */
@@ -228,10 +258,9 @@ export function replaceStopEnabled(raw) {
   return !(v === "0" || v === "false" || v === "no");
 }
 
-/** IRISS_CSDD_SYNC_PERIODIC: periodiskā (dienas) sinhronizācija ieslēgta pēc noklusējuma; "0" - izslēgta. */
+/** IRISS_CSDD_SYNC_PERIODIC: periodiskā sinhronizācija noklusējumā IZSLĒGTA (22.12: >90% CSDD pieslēgšanos); "1" - ieslēdz. */
 export function csddPeriodicSyncEnabled(raw) {
-  const v = String(raw ?? "").trim().toLowerCase();
-  return !(v === "0" || v === "false" || v === "no");
+  return String(raw ?? "").trim() === "1";
 }
 
 /**
@@ -268,42 +297,141 @@ export async function periodicPlateSync(deps, known = {}) {
   return { outcome: allBlocked ? "suspended" : "synced", plates: snapshot.plates };
 }
 
+/** Rezultāts serverim, kad jaunās pavadzīmes nav vai tas nav zināms. `outcome` - mašīnai, `errorReason` - cilvēkam. */
+const sentence = (s) => `${String(s || "kļūda").trim().replace(/[.\s]+$/, "")}.`;
+const failure = (outcome, errorReason, extra = {}) => ({ ok: false, outcome, errorReason: errorReason.slice(0, 480), by: "auto", ...extra });
+
+/** Kas cilvēkam jāpārbauda pēc neskaidra «Saglabāt». seen: numuram CSDD tagad derīgie numuri; null - nav nolasīts. */
+function unknownSaveText({ plate, brandModel, reason, seen }) {
+  const now =
+    seen == null
+      ? ""
+      : seen.length
+        ? ` CSDD numuram tagad ir derīga ${seen.join(", ")} - visticamāk tā ir šī.`
+        : " Pārbaudot tūlīt pēc tam, CSDD derīgu pavadzīmi nerādīja, bet tas nav pierādījums.";
+  return (
+    `NAV ZINĀMS, vai pavadzīme ir izveidota. Pārbaudi CSDD, vai numuram ${displayPlate(plate)} ir derīga pavadzīme${brandModel ? ` (${brandModel})` : ""}. ` +
+    `Ja ir - jaunu neveido, ja nav - izveido jaunu pieprasījumu. Automātika neatkārto.${now} Iemesls: ${sentence(reason)}`
+  );
+}
+
+function stoppedNotCreatedText({ plate, replaceNo, reason }) {
+  return (
+    `STEIDZAMI: ${replaceNo} ir pārtraukta, jaunā NAV izveidota - numuram ${displayPlate(plate)} šobrīd nav derīgas pavadzīmes. ` +
+    `Spied «Atkārtot» vai izraksti CSDD ar roku. Iemesls: ${sentence(reason)}`
+  );
+}
+
+function unknownStopText({ no, reason, withNew }) {
+  return `NAV ZINĀMS, vai ${no} ir pārtraukta. Pārbaudi CSDD.${withNew ? " Jaunā pavadzīme NAV izveidota." : ""} Automātika neatkārto. Iemesls: ${sentence(reason)}`;
+}
+
 /**
- * Viena darba apstrāde. deps: { api, vpnStatus, vpnLease, vpnRelease, runScript, readPdfBase64, now, log, dryRun, replaceStopEnabled }.
+ * Paņemts darbs, kura rezultāts serverim nav nosūtīts (worker avarēja vai tika pārstartēts): ko drīkst apgalvot, zinot tikai
+ * diskā ierakstīto. CSDD nepieslēdzas un neko neatkārto.
+ */
+export function recoveredResult(rec, ledger) {
+  const reason = "serviss apstājās darba vidū";
+  const plate = rec.plate;
+  const save = ledger.read(rec.id);
+  const stop = ledger.readStop(rec.id);
+  if (rec.stopNo) {
+    if (stop?.done) return { ok: true, waybillNo: rec.stopNo, by: "auto" };
+    if (stop?.started) return failure("unknown", unknownStopText({ no: rec.stopNo, reason }));
+    return failure("not_created", `${rec.stopNo} NAV pārtraukta: ${sentence(reason)} Spied «Atkārtot».`);
+  }
+  if (save?.state === "saved" && save.waybillNo) return { ok: true, waybillNo: save.waybillNo, pdfPath: save.pdfPath || "", by: "auto" };
+  if (save?.state === "saving" && save.clicked) return failure("unknown", unknownSaveText({ plate, brandModel: rec.brandModel, reason, seen: null }));
+  // Saglabāt nav spiests (ieraksts diskā ir pirms klikšķa): atbrīvo, lai cilvēks drīkst spiest «Atkārtot».
+  if (save?.state === "saving") ledger.abortSave(rec.id, reason);
+  if (stop?.done) return failure("stopped_not_created", stoppedNotCreatedText({ plate, replaceNo: rec.replaceNo, reason }));
+  if (stop?.started) return failure("unknown", unknownStopText({ no: rec.replaceNo, reason, withNew: true }));
+  return failure("not_created", `Pavadzīme NAV izveidota: ${sentence(reason)}${rec.replaceNo ? ` Vecā ${rec.replaceNo} paliek spēkā.` : ""} Spied «Atkārtot».`);
+}
+
+/** Rezultāts serverim ar PDF. PDF nav nolasāms -> numuru sūta tāpat (pavadzīme CSDD ir). */
+async function sendResult(id, body, deps) {
+  const { pdfPath = "", ...rest } = body;
+  const pdfBase64 = pdfPath ? await deps.readPdfBase64(pdfPath).catch(() => "") : "";
+  await deps.api.result(id, body.ok ? { ...rest, pdfBase64 } : rest);
+}
+
+/**
+ * Pēc restarta un ik minūti: nosūta rezultātus, ko serveris nav apstiprinājis. deps: { journal, api: {status, result}, readPdfBase64, log }.
+ * Darbu, ko serverī jau pabeidza vai pārņēma cilvēks, ar kļūdu nepārraksta; izdotu pavadzīmi ziņo vienmēr (patiesība).
+ */
+export async function recoverJobs(deps) {
+  let left = 0;
+  for (const rec of deps.journal.openJobs()) {
+    try {
+      const server = await deps.api.status(rec.id);
+      const body = rec.result || recoveredResult(rec, deps.journal);
+      const held = server?.status === "in_progress" && server.pickedBy === "auto";
+      if (server && server.status !== "issued" && (body.ok || held)) {
+        await sendResult(rec.id, body, deps);
+        deps.log("job_recovered", { id: rec.id, ok: body.ok, outcome: body.outcome || "", waybillNo: body.waybillNo || "" });
+      }
+      deps.journal.markJobSent(rec.id);
+    } catch (err) {
+      left += 1;
+      deps.log("job_recover_failed", { id: rec.id, err: err instanceof Error ? err.message : "error" });
+    }
+  }
+  return left;
+}
+
+/**
+ * Viena darba apstrāde. deps: { api, vpnStatus, vpnLease, vpnRelease, runScript, readPdfBase64, now, log, dryRun, replaceStopEnabled, journal? }.
  * UI redz reālos soļus: claim (serveris: "claimed") -> stage vpn -> checking -> [annulling] -> filling -> saving -> pdf -> result.
  * - checking: numura statuss no CSDD (sync.js, arī ar roku izrakstītās) tieši pirms darba; momentuzņēmums uz Vercel.
  *   Aizņemts un nav apstiprināta aizstāšana -> result ok:false ar skaidru tekstu (jaunā nav izveidota).
  * - annulling (UI: «Pārtrauc iepriekšējo pavadzīmi CSDD»): tikai auto.replace + replaceStopEnabled + CSDD aizņem tieši
- *   apstiprinātā pavadzīme -> stop.js («Pārtraukt», nekad annul.js / «Anulēt») -> sync: vecā vairs nav aktīva -> jaunā.
- *   Pārtraukt neizdodas vai pēc tā numurs nav pārbaudīti brīvs -> jauno NEizraksta, darbs Aivaram ar iemeslu.
- * - pēc rezultāta (izdota, kļūda, arī pēc pārtraukšanas): vēlreiz sync, ja darbs CSDD kaut ko darīja (stop/fill/save) -
- *   UI uzreiz redz patieso numura stāvokli. Tas notiek pirms VPN release.
- * Kļūda pirms Saglabāt -> event + release Aivaram (serveris viņu pamodina).
- * Kļūda Saglabāt laikā vai pēc -> result ok:false; ja CSDD sarakstā pārbaudīts, ka pavadzīme nav izveidota - to arī saka.
+ *   apstiprinātā pavadzīme -> stop.js (vispirms atrod visu jaunajai, tad «Pārtraukt», nekad annul.js / «Anulēt») -> sync -> jaunā.
+ * - pēc rezultāta: vēlreiz sync, ja darbs CSDD kaut ko darīja - UI uzreiz redz patieso numura stāvokli. Pirms VPN release.
+ * Rezultāti (22.12), katrs pabeidz darbu un neko automātiski neatkārto:
+ *   issued | not_created (pierādīts) | unknown (var būt izveidota vai pārtraukta) | stopped_not_created (vecā pārtraukta, jaunās nav).
+ * journal (createLedger): rezultāts ir diskā pirms sūtīšanas; ja serveris neatbild vai worker avarē, to nosūta recoverJobs.
  * VPN lease vienmēr tiek atbrīvots (finally).
  */
 export async function processJob(job, deps) {
   const marks = { created: Date.parse(job.createdAt) };
   // annulEnabled processJob nelieto nekad: aizstāšana vienmēr ir «Pārtraukt» (stop.js).
   const check = localStandardCheck(job, deps.now(), { replaceStopEnabled: deps.replaceStopEnabled === true });
-  // j16: nekad kluss "Gaida" - ja automātika darbu neņem, pieprasījumā paliek iemesls (darbs paliek rindā Aivaram).
+  // j16: nekad kluss "Gaida" - ja automātika darbu neņem, pieprasījumā paliek iemesls.
   const tellQueued = (text) => deps.api.event(job.id, { kind: "message", text, by: "auto" }).catch(() => {});
   if (!check.ok) {
     deps.log("skip_nonstandard", { id: job.id, reason: check.reason });
-    if (!deps.dryRun) await tellQueued(`Automātika darbu neņēma (${check.reason}). Izraksta Aivars.`);
+    if (!deps.dryRun) await tellQueued(`Automātika darbu neņēma (${check.reason}). Jāizdara cilvēkam CSDD.`);
     return { outcome: "skipped", reason: check.reason };
   }
   if (deps.dryRun) {
     deps.log("dry_run_would_process", { id: job.id, plate: job.vehicle.plate, flow: check.flow });
     return { outcome: "dry_run" };
   }
+  const stopNo = check.flow === "stop" ? String(job.waybillNo).toUpperCase() : "";
+  const replaceNo = job.auto.replace ? String(job.auto.replace.waybillNo).toUpperCase() : "";
+  const plate = String(job.vehicle.plate || "").toUpperCase();
+  const { brandModel = "" } = job.vehicle;
+  const startJournal = () => deps.journal?.startJob(job.id, { plate, brandModel, replaceNo, stopNo });
+  /** Rezultāts: vispirms diskā, tad serverim. Neizdevās nosūtīt -> paliek recoverJobs (nekad nemet kļūdu). */
+  const finish = async (body) => {
+    deps.journal?.setJobResult(job.id, body);
+    try {
+      await sendResult(job.id, body, deps);
+      deps.journal?.markJobSent(job.id);
+    } catch (err) {
+      deps.log("result_pending", { id: job.id, err: err instanceof Error ? err.message : "error" });
+    }
+  };
   /** CSDD konts apturēts (csdd-login-guard.cjs): skaidrs iemesls pieprasītājam; "" - drīkst. */
   const accountBlocked = () => deps.accountBlocked?.(job.auto.ctx) || "";
+  const notDone = stopNo ? `${stopNo} NAV pārtraukta.` : "Pavadzīme NAV izveidota.";
   const blockedBefore = accountBlocked();
   if (blockedBefore) {
     if (!(await deps.api.claim(job.id))) return { outcome: "not_claimed" };
+    startJournal();
     deps.log("account_suspended", { id: job.id });
-    await deps.api.result(job.id, { ok: false, errorReason: `${blockedBefore} Pavadzīme NAV izveidota.`, by: "auto" }).catch(() => {});
+    await finish(failure("not_created", `${blockedBefore} ${notDone}`));
     return { outcome: "account_suspended" };
   }
   // Ja Nils lieto VPN - neko nedara: neņem darbu un neieslēdz VPN (nākamajā reizē mēģinās vēlreiz).
@@ -311,7 +439,7 @@ export async function processJob(job, deps) {
     const vpn = await deps.vpnStatus().catch(() => null);
     if (vpnBusyForHuman(vpn)) {
       deps.log("vpn_busy_skip", { id: job.id, vpnCtl: vpn ? "ok" : "unreachable" });
-      // Tikai vienreiz uz darbu (worker atkārto ik 10 s); pēc 2 min UI saka "nodots Aivaram".
+      // Tikai vienreiz uz darbu (worker atkārto ik 10 s).
       if (deps.vpnBusyNotified && !deps.vpnBusyNotified.has(job.id)) {
         deps.vpnBusyNotified.add(job.id);
         await tellQueued(vpn ? "Automātika gaida: CSDD VPN šobrīd lieto Nils." : "Automātika gaida: CSDD VPN vadība neatbild.");
@@ -324,6 +452,7 @@ export async function processJob(job, deps) {
     deps.log("not_claimed", { id: job.id });
     return { outcome: "not_claimed" };
   }
+  startJournal();
   marks.claim = deps.now();
   deps.log("claimed", { id: job.id, queuedSec: formatTimings(marks).queuedSec });
   const stage = (name) => deps.api.event(job.id, { kind: "message", stage: name, by: "auto" }).catch(() => "");
@@ -333,49 +462,58 @@ export async function processJob(job, deps) {
     err.cancelled = true;
     return err;
   };
-  const plate = String(job.vehicle.plate || "").toUpperCase();
-  const replaceNo = job.auto.replace ? String(job.auto.replace.waybillNo).toUpperCase() : "";
   let saveStarted = false;
-  /** Vecā pavadzīme CSDD pārtraukta (aizstāšana). */
-  let stopDone = false;
+  /** «Pārtraukt»: "" - nav sākts vai droši nekas nav pārtraukts; "unknown" - nav zināms; "done" - pārtraukta. */
+  let stopState = "";
   let leased = false;
   /** CSDD darbība (stop/fill/save) sākta: pēc rezultāta numuru sinhronizē vēlreiz. */
   let touchedCsdd = false;
-  /** CSDD numura statuss (tikai lasa) + momentuzņēmums Vercel. Kļūda -> null. */
+  /** CSDD numura statuss (tikai lasa) + momentuzņēmums Vercel. */
   const syncPlate = async () => {
     const res = await deps.runScript("sync", syncInput(job.auto.ctx, job.knownWaybills || []));
     if (deps.api.plates) await deps.api.plates(plateSnapshot([res], new Date(deps.now()).toISOString())).catch(() => {});
     if (!res?.ok) throw new Error(`CSDD numura statusu nevarēja nolasīt${res?.error ? `: ${res.error}` : ""}`);
     return res.plates?.[displayPlate(plate)] || [];
   };
+  /** stop.js: jebkura kļūda bez nothingStopped (arī taimauts) = nav zināms. */
+  const runStopScript = async (input, no) => {
+    if ((await stage("annulling")) === "cancelled") throw cancelledError();
+    touchedCsdd = true;
+    stopState = "unknown";
+    const stopped = await deps.runScript("stop", input);
+    if (stopped?.ok === false && stopped.nothingStopped === true) stopState = "";
+    if (!stopped?.ok) throw new Error(stopped?.error || "kļūda");
+    if (String(stopped.waybillNo || no).toUpperCase() !== no) throw new Error(`pārtraukta nav ${no} - pārbaudi CSDD`);
+    stopState = "done";
+    marks.stopped = deps.now();
+  };
   try {
     await stage("vpn");
     leased = true;
     await deps.vpnLease();
     marks.vpnUp = deps.now();
+    if (stopNo) {
+      await runStopScript(stopOnlyInput(job, deps.now()), stopNo);
+      await finish({ ok: true, waybillNo: stopNo, by: "auto" });
+      deps.log("stopped", { id: job.id, waybillNo: stopNo });
+      return { outcome: "stopped", waybillNo: stopNo };
+    }
     await stage("checking");
     let active = await syncPlate();
     if (active.length) {
       if (!replaceNo) {
-        const text = plateBusyText(displayPlate(plate), active);
         deps.log("plate_busy", { id: job.id, plate, active: active.map((a) => a.waybillNo) });
-        // activeWaybillNo: serveris piedāvā «Pārrakstīt» («Pārtraukt» darbs Aivaram, tad jauna) - worker pats neko nepārtrauc.
-        await deps.api.result(job.id, { ok: false, errorReason: text, activeWaybillNo: active[0].waybillNo, by: "auto" }).catch(() => {});
+        // activeWaybillNo: serveris piedāvā «Pārrakstīt» («Pārtraukt» darbs, tad jauna) - worker pats neko nepārtrauc.
+        await finish(failure("not_created", plateBusyText(displayPlate(plate), active), { activeWaybillNo: active[0].waybillNo }));
         return { outcome: "plate_busy", active: active.map((a) => a.waybillNo) };
       }
       if (active.length !== 1 || active[0].waybillNo !== replaceNo) {
         const text = `Numuru ${displayPlate(plate)} CSDD aizņem ${active.map((a) => a.waybillNo).join(", ")}, nevis apstiprinātā ${replaceNo}. Neko nepārtraucu, jaunā pavadzīme nav izveidota.`;
-        await deps.api.result(job.id, { ok: false, errorReason: text, activeWaybillNo: active[0].waybillNo, by: "auto" }).catch(() => {});
+        await finish(failure("not_created", text, { activeWaybillNo: active[0].waybillNo }));
         return { outcome: "plate_busy_other", active: active.map((a) => a.waybillNo) };
       }
-      // 1. solis: «Pārtraukt» vecajai (tas pats CSDD solis kā Aivara «Pārtraukt» darbam), nekad «Anulēt».
-      if ((await stage("annulling")) === "cancelled") throw cancelledError();
-      touchedCsdd = true;
-      const stopped = await deps.runScript("stop", { ...scriptInput(job), replaceWaybillNo: replaceNo });
-      if (!stopped?.ok) throw new Error(`${replaceNo} pārtraukt neizdevās: ${stopped?.error || "kļūda"}`);
-      if (String(stopped.waybillNo || replaceNo).toUpperCase() !== replaceNo) throw new Error(`pārtraukta nav ${replaceNo} - pārbaudi CSDD`);
-      stopDone = true;
-      marks.stopped = deps.now();
+      // 1. solis: stop.js atrod visu jaunajai un tikai tad «Pārtraukt» vecajai, nekad «Anulēt».
+      await runStopScript({ ...scriptInput(job), replaceWaybillNo: replaceNo }, replaceNo);
       // 2. solis: CSDD pārbaude - vecā vairs nav aktīva (momentuzņēmums uz Vercel: vecā atzīmēta kā pārtraukta).
       active = await syncPlate();
       if (active.length) throw new Error(`pēc pārtraukšanas numurs joprojām aizņemts (${active.map((a) => a.waybillNo).join(", ")})`);
@@ -385,9 +523,8 @@ export async function processJob(job, deps) {
     const input = scriptInput(job);
     touchedCsdd = true;
     const filled = await deps.runScript("fill", input);
-    if (filled?.busy?.waybillNo && !stopDone) {
-      const text = plateBusyText(displayPlate(plate), [filled.busy]);
-      await deps.api.result(job.id, { ok: false, errorReason: text, activeWaybillNo: filled.busy.waybillNo, by: "auto" }).catch(() => {});
+    if (filled?.busy?.waybillNo && stopState !== "done") {
+      await finish(failure("not_created", plateBusyText(displayPlate(plate), [filled.busy]), { activeWaybillNo: filled.busy.waybillNo }));
       return { outcome: "plate_busy", active: [filled.busy.waybillNo] };
     }
     if (!filled?.ok) throw new Error(filled?.error || "forma netika aizpildīta");
@@ -395,63 +532,54 @@ export async function processJob(job, deps) {
     if (!verified.ok) throw new Error(verified.reason);
     marks.filled = deps.now();
     if ((await stage("saving")) === "cancelled") throw cancelledError();
+    // No šejienes jebkas bez skaidra outcome "not_created" (arī taimauts, sabojāta atbilde) ir nezināms rezultāts.
     saveStarted = true;
     const saved = await deps.runScript("save", input);
-    if (saved && saved.ok === false && saved.notCreated === true) {
-      const err = new Error(saved.error || "CSDD pavadzīmi nesaglabāja");
-      err.notCreated = true;
-      throw err;
-    }
+    if (saved?.ok === false && saved.outcome === "not_created") saveStarted = false;
     if (!saved?.ok || !saved.waybillNo) throw new Error(saved?.error || "Saglabāt neizdevās");
     marks.saved = deps.now();
     await stage("pdf");
-    const pdfBase64 = saved.pdfPath ? await deps.readPdfBase64(saved.pdfPath) : "";
     marks.pdf = deps.now();
-    await deps.api.result(job.id, { ok: true, waybillNo: saved.waybillNo, pdfBase64, by: "auto" });
+    await finish({ ok: true, waybillNo: saved.waybillNo, pdfPath: saved.pdfPath || "", by: "auto" });
     marks.result = deps.now();
     const timings = formatTimings(marks);
     deps.log("issued", { id: job.id, waybillNo: saved.waybillNo, flow: check.flow, ...timings });
-    const doneText = stopDone
+    const replaced = stopState === "done";
+    const doneText = replaced
       ? `Aizstāta: ${replaceNo} pārtraukta, jaunā ${saved.waybillNo} automātiski izrakstīta ${timings.totalSec ?? "?"} s laikā.`
       : `Automātiski izrakstīta ${timings.totalSec ?? "?"} s laikā.`;
     await deps.api.event(job.id, { kind: "message", text: doneText, by: "auto" }).catch(() => {});
-    return { outcome: "issued", waybillNo: saved.waybillNo, timings, stoppedWaybillNo: stopDone ? replaceNo : "" };
+    return { outcome: "issued", waybillNo: saved.waybillNo, timings, stoppedWaybillNo: replaced ? replaceNo : "" };
   } catch (err) {
     const reason = (err instanceof Error ? err.message : String(err)).slice(0, 200);
-    deps.log("job_failed", { id: job.id, reason, saveStarted, stopDone, ...formatTimings(marks) });
+    deps.log("job_failed", { id: job.id, reason, saveStarted, stopState, ...formatTimings(marks) });
     if (err && err.cancelled && !saveStarted) {
-      // Atcelts: neko vairs nesūta (statuss jau "cancelled"); VPN atbrīvo finally.
-      const text = stopDone ? `Atcelts. Iepriekšējā ${replaceNo} CSDD jau pārtraukta, jaunā NAV izveidota.` : "Atcelts. Pavadzīme NAV izveidota.";
+      // Atcelts: rezultātu nesūta (statuss jau "cancelled"); VPN atbrīvo finally.
+      const text = stopState === "done" ? `Atcelts. Iepriekšējā ${replaceNo} CSDD jau pārtraukta, jaunā NAV izveidota.` : `Atcelts. ${notDone}`;
+      deps.journal?.markJobSent(job.id);
       await deps.api.event(job.id, { kind: "message", text, by: "auto" }).catch(() => {});
       return { outcome: "cancelled" };
     }
-    if (saveStarted && err && err.notCreated) {
-      await deps.api
-        .result(job.id, { ok: false, errorReason: `Automātika: ${reason}. Pavadzīme NAV izveidota.`, by: "auto" })
-        .catch(() => {});
-      return { outcome: "not_created", reason };
-    }
-    if (saveStarted) {
-      await deps.api
-        .result(job.id, { ok: false, errorReason: `Automātika: ${reason}. Pārbaudi CSDD, vai pavadzīme jau ir izveidota.`, by: "auto" })
-        .catch(() => {});
-      return { outcome: "error_after_save", reason };
-    }
     const blocked = accountBlocked();
-    if (blocked) {
-      const old = stopDone ? `Iepriekšējā ${replaceNo} CSDD pārtraukta. ` : touchedCsdd && replaceNo ? `Pārbaudi CSDD, vai ${replaceNo} ir pārtraukta. ` : "";
-      await deps.api.result(job.id, { ok: false, errorReason: `${old}${blocked} Pavadzīme NAV izveidota.`, by: "auto" }).catch(() => {});
-      return { outcome: "account_suspended", reason };
+    if (saveStarted) {
+      // Pirms ziņas cilvēkam nolasa, kas numuram CSDD ir tagad - tikai norāde, nevis pierādījums.
+      const seen = blocked ? null : await syncPlate().then((a) => a.map((x) => x.waybillNo), () => null);
+      touchedCsdd = false;
+      await finish(failure("unknown", unknownSaveText({ plate, brandModel, reason, seen })));
+      return { outcome: "unknown", reason };
     }
-    // Pārtraukt neizdevās / nav pārliecības -> jaunā NAV izrakstīta; skaidrs iemesls Aivaram.
-    const prefix = stopDone
-      ? `Iepriekšējā ${replaceNo} pārtraukta, jauno izraksta Aivars. `
-      : replaceNo
-        ? `Aizstāšana apturēta: jaunā NAV izrakstīta (${replaceNo} pārtraukšana nav apstiprināta). `
-        : "";
-    await deps.api.event(job.id, { kind: "message", text: `${prefix}Automātikas kļūda: ${reason}`, by: "auto" }).catch(() => {});
-    await deps.api.release(job.id, `${prefix}${reason}`.slice(0, 200)).catch(() => {});
-    return { outcome: "released", reason };
+    const why = blocked || reason;
+    if (stopState === "unknown") {
+      await finish(failure("unknown", unknownStopText({ no: stopNo || replaceNo, reason: why, withNew: !stopNo })));
+      return { outcome: "unknown", reason };
+    }
+    if (stopState === "done") {
+      await finish(failure("stopped_not_created", stoppedNotCreatedText({ plate, replaceNo, reason: why })));
+      return { outcome: "stopped_not_created", reason };
+    }
+    const text = stopNo ? `${stopNo} NAV pārtraukta: ${sentence(why)}` : `Pavadzīme NAV izveidota: ${sentence(why)}${replaceNo ? ` Vecā ${replaceNo} paliek spēkā.` : ""}`;
+    await finish(failure("not_created", text));
+    return { outcome: blocked ? "account_suspended" : "not_created", reason };
   } finally {
     // Sync pēc rezultāta (numurs tagad aizņemts / pārtraukts / nemainīts) - kamēr VPN vēl ir mūsu.
     if (touchedCsdd && Number.isFinite(marks.vpnUp) && !accountBlocked()) {
@@ -461,6 +589,33 @@ export async function processJob(job, deps) {
       await deps.vpnRelease().catch((e) => deps.log("vpn_release_failed", { id: job.id, err: e instanceof Error ? e.message : "error" }));
     }
   }
+}
+
+/**
+ * CSDD drošinātājs apturēja kontu -> ziņa serverim (tas Nilam sūta push un e-pastu) vienreiz uz katru apturēšanu (22.12).
+ * Neizdevās nosūtīt -> atkārto ZIŅOJUMU ik ALERT_RETRY_MS; pieslēgšanos šis nekad neizraisa (tikai lasa stāvokļa failu).
+ * Ar roku apturētu (kind manual) neziņo. guard: csdd-login-guard.cjs createLoginGuard. post(alert) -> true, ja serveris apstiprina.
+ */
+export const ALERT_RETRY_MS = 60_000;
+export function createAccountAlerts({ guard, post, log, now = () => Date.now(), accounts = ["IRISS", "DZA"] }) {
+  const delivered = new Set();
+  const nextTry = new Map();
+  return async function tick() {
+    for (const account of accounts) {
+      if (guard.check(account).status !== "stopped") continue;
+      const st = guard.read(account);
+      const key = `${account}|${st.at}`;
+      if (st.kind === "manual" || delivered.has(key) || now() < (nextTry.get(key) ?? 0)) continue;
+      try {
+        if ((await post({ account, kind: st.kind, at: st.at, text: st.pageText || "" })) !== true) throw new Error("serveris neapstiprināja");
+        delivered.add(key);
+        log("account_alert_sent", { konts: account });
+      } catch (err) {
+        nextTry.set(key, now() + ALERT_RETRY_MS);
+        log("account_alert_failed", { konts: account, err: err instanceof Error ? err.message : "error" });
+      }
+    }
+  };
 }
 
 /** "B1937" -> "B193-7". */

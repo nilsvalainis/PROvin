@@ -10,7 +10,9 @@
 // IRISS_WAYBILL_REPLACE_STOP (aizstāšana ar «Pārtraukt»; noklusējumā ieslēgts, "0" - izslēgts). IRISS_WAYBILL_ANNUL_LIVE vairs netiek lietots.
 // CSDD numuru sync (j13, Nils 23.10): tieši pirms un pēc katra darba (processJob) + periodiski TIKAI 08:00-19:00 Rīgas laikā
 // ik ~60-75 min ar nejaušu nobīdi, ne uz apaļām minūtēm (csdd-sync-schedule.mjs), tikai ja VPN jau ieslēgts. Naktī neko.
-// IRISS_CSDD_SYNC_PERIODIC=0 - periodisko izslēdz (pirms/pēc darba paliek). Vecais IRISS_CSDD_SYNC_MIN vairs netiek lietots.
+// 22.12: periodiskā noklusējumā IZSLĒGTA (IRISS_CSDD_SYNC_PERIODIC=1 ieslēdz); bez tās CSDD lasa tikai pirms/pēc darba un ar
+// plates-sync-now.mjs. Darba rezultāts ir diskā (state/waybill-jobs/<id>.job.json), līdz serveris to apstiprina: pēc avārijas,
+// restarta vai servera kļūdas to nosūta recoverJobs, CSDD darbību neatkārtojot. Apturētu CSDD kontu ziņo createAccountAlerts.
 // Ātrums (Nils 20.11): (1) adaptīvs poll - serveris atbildē dod pollMs (2 s, kad pēdējās 15 min bija pieprasījums vai atvērta
 // Pavadzīmju lapa, citādi 10 s); worker pats ātrs 15 min pēc sava darba. (2) Silts pārlūks (IRISS_WAYBILL_WARM_BROWSER,
 // noklusējumā ieslēgts; "0" -> vecā uzvedība: katram solim atsevišķs node process ar jaunu pārlūku un pieslēgšanos):
@@ -25,13 +27,15 @@ import loginGuardMod from "./csdd-login-guard.cjs";
 import { nextPeriodicSyncAt } from "./csdd-sync-schedule.mjs";
 import { platesForCtx } from "./csdd-waybills-core.mjs";
 import { createWarmBrowserPool } from "./waybill-driver.mjs";
-import { runCli } from "./waybill-scripts-core.mjs";
+import { createLedger, runCli } from "./waybill-scripts-core.mjs";
 import { nextPollMs, runStepInProcess, warmBrowserEnabled, warmIdleMs } from "./waybill-warm-core.mjs";
 import {
   callWithOneRetry,
+  createAccountAlerts,
   csddPeriodicSyncEnabled,
   periodicPlateSync,
   processJob,
+  recoverJobs,
   replaceStopEnabled,
   resolveWorkerScript,
 } from "./waybill-worker-core.mjs";
@@ -44,6 +48,10 @@ const LIVE = process.env.IRISS_WAYBILL_WORKER_LIVE === "1";
 const REPLACE_STOP = replaceStopEnabled(process.env.IRISS_WAYBILL_REPLACE_STOP);
 const PERIODIC_SYNC = csddPeriodicSyncEnabled(process.env.IRISS_CSDD_SYNC_PERIODIC);
 const SCRIPT_TIMEOUT_MS = 180_000;
+const LEDGER_DIR = process.env.IRISS_WAYBILL_LEDGER_DIR || path.join(TTR_DIR, "state", "waybill-jobs");
+const RECOVER_EVERY_MS = 60_000;
+/** SIGTERM darba vidū: tik ilgi ļauj soli pabeigt (servisa TimeoutStopSec ir lielāks). */
+const STOP_WAIT_MS = 80_000;
 
 function log(msg, extra = {}) {
   console.log(JSON.stringify({ t: new Date().toISOString(), msg, ...extra }));
@@ -99,8 +107,17 @@ const api = {
     const r = await call("POST", `/${encodeURIComponent(id)}/result`, body);
     if (r.status !== 200) throw new Error(`result_http_${r.status}`);
   },
-  async release(id, reason) {
-    await call("POST", `/${encodeURIComponent(id)}/release`, { reason });
+  /** Darba statuss serverī (recoverJobs); null, ja tāda vairs nav. */
+  async status(id) {
+    const r = await call("GET", `/${encodeURIComponent(id)}`);
+    if (r.status === 404) return null;
+    if (r.status !== 200) throw new Error(`status_http_${r.status}`);
+    return r.data;
+  },
+  /** CSDD konts apturēts -> Nilam. true tikai, ja serveris paziņojumu tiešām nosūtīja (vai jau bija nosūtījis). */
+  async accountStopped(alert) {
+    const r = await call("POST", "", { csddAccountStopped: alert }, "ttr");
+    return r.status === 200 && r.data.notified === true;
   },
   /** CSDD numuru momentuzņēmums (aktīvās pavadzīmes, arī ar roku izrakstītās). */
   async plates(snapshot) {
@@ -126,7 +143,8 @@ async function vpnLease() {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error === "vpn_blocked_manual" ? "VPN lieto Nils" : `vpn_lease_${res.status}`);
+    if (data.error === "vpn_blocked_manual") throw new Error("VPN lieto Nils");
+    throw new Error(data.error === "vpn_start_blocked" ? "CSDD VPN nepieslēdzas - serverī jāpārbauda VPN konts" : `CSDD VPN neizdevās ieslēgt (${res.status})`);
   }
 }
 
@@ -146,7 +164,7 @@ async function runScript(step, input) {
       pool,
       runCli,
       env: process.env,
-      ledgerDir: process.env.IRISS_WAYBILL_LEDGER_DIR || path.join(TTR_DIR, "state", "waybill-jobs"),
+      ledgerDir: LEDGER_DIR,
       dateFormat: process.env.IRISS_TTR_DATE_FORMAT || "dd.MM.yyyy HH:mm",
       platesForCtx,
       timeoutMs: SCRIPT_TIMEOUT_MS,
@@ -174,7 +192,19 @@ async function readPdfBase64(p) {
   return (await fs.readFile(resolved)).toString("base64");
 }
 
+const journal = createLedger(LEDGER_DIR);
+const accountAlerts = createAccountAlerts({ guard: loginGuard, post: (alert) => api.accountStopped(alert), log });
+let nextRecoverMs = 0;
+
+/** Pēc restarta un tad ik minūti, kamēr kāds rezultāts serverī nav apstiprināts. Starp darbiem (busy), tāpēc aktīvu darbu neskar. */
+async function maybeRecover() {
+  if (!LIVE || Date.now() < nextRecoverMs) return;
+  nextRecoverMs = Date.now() + RECOVER_EVERY_MS;
+  await recoverJobs({ journal, api, readPdfBase64, log });
+}
+
 const seen = new Set();
+let stopping = false;
 /** Darbi, kuriem jau pateikts "VPN aizņemts" (vienreiz uz darbu). */
 const vpnBusyNotified = new Set();
 let busy = false;
@@ -196,10 +226,15 @@ async function tick() {
   if (busy) return;
   busy = true;
   try {
+    await maybeRecover();
+    if (LIVE) await accountAlerts();
     const jobs = await api.pending();
     for (const job of jobs) {
-      if (seen.has(job.id)) continue;
-      seen.add(job.id);
+      if (stopping) break;
+      // «Atkārtot» ir jauns mēģinājums tam pašam darbam.
+      const attempt = `${job.id}:${job.attempts || 1}`;
+      if (seen.has(attempt)) continue;
+      seen.add(attempt);
       const res = await processJob(job, {
         api,
         vpnStatus,
@@ -213,11 +248,12 @@ async function tick() {
         replaceStopEnabled: REPLACE_STOP,
         vpnBusyNotified,
         accountBlocked,
+        journal,
       });
       log("job_done", { id: job.id, warm: WARM, ...res });
       if (res.outcome !== "skipped" && res.outcome !== "dry_run") lastJobAtMs = Date.now();
       // VPN aizņemts (Nils): darbs nav aiztikts, nākamajā tick mēģinās vēlreiz.
-      if (res.outcome === "vpn_busy") seen.delete(job.id);
+      if (res.outcome === "vpn_busy") seen.delete(attempt);
       // Darbs pats sinhronizēja numuru (pirms un pēc): periodisko atliek.
       if (res.outcome !== "skipped" && res.outcome !== "dry_run" && res.outcome !== "vpn_busy") nextSyncMs = nextPeriodicSyncAt(Date.now());
     }
@@ -234,11 +270,16 @@ async function tick() {
 /** Nākamā aptauja pēc iepriekšējās beigām (2 s vai 10 s), nevis fiksēts setInterval. */
 async function loop() {
   await tick();
+  if (stopping) return;
   setTimeout(() => void loop(), nextPollMs({ serverPollMs, lastJobAtMs, nowMs: Date.now() }));
 }
 
+/** Nepārtrauc CSDD soli pusceļā: darbs beidzas pats (vai pēc STOP_WAIT_MS paliek žurnālā, un to pasaka nākamā palaišana). */
 async function shutdown(sig) {
-  log("stopping", { sig });
+  if (stopping) return;
+  stopping = true;
+  log("stopping", { sig, busy });
+  for (const until = Date.now() + STOP_WAIT_MS; busy && Date.now() < until; ) await new Promise((r) => setTimeout(r, 250));
   await pool.closeAll().catch(() => {});
   process.exit(0);
 }

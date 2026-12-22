@@ -12,6 +12,7 @@ import {
   workerHeartbeatNeedsWrite,
 } from "@/lib/iriss-ttr-control";
 import {
+  canRetryVpnStart,
   canStartVpn,
   decideVpnAction,
   extendLease,
@@ -146,11 +147,17 @@ describe("waybill worker heartbeat (live vs dry-run)", () => {
   });
 });
 
-describe("j10: VPN tur pastāvīgi (hold), atlaiž tikai Nils; izmests - nepieslēdzas pats", () => {
-  it("hold ir noklusējums; IRISS_VPN_HOLD=0 atgriež veco idle režīmu", () => {
-    expect(vpnHoldMode(undefined)).toBe(true);
+describe("VPN pēc pieprasījuma (22.12); hold tikai ar IRISS_VPN_HOLD=1; izmests - nepieslēdzas pats", () => {
+  it("noklusējumā VPN netur; IRISS_VPN_HOLD=1 tur", () => {
     expect(vpnHoldMode("1")).toBe(true);
-    for (const v of ["0", "false", "no"]) expect(vpnHoldMode(v)).toBe(false);
+    for (const v of [undefined, "", "0", "false", "no"]) expect(vpnHoldMode(v)).toBe(false);
+  });
+
+  it("22.12: neizdevusies VPN ieslēgšana (piem. noraidīta parole) netiek atkārtota bez gala: 30 min pauze, pēc otrās - stop", () => {
+    expect(canRetryVpnStart({ failures: 0, nowMs: NOW })).toBe(true);
+    expect(canRetryVpnStart({ failures: 1, lastFailMs: NOW - 5 * 60_000, nowMs: NOW })).toBe(false);
+    expect(canRetryVpnStart({ failures: 1, lastFailMs: NOW - 31 * 60_000, nowMs: NOW })).toBe(true);
+    expect(canRetryVpnStart({ failures: 2, lastFailMs: NOW - 30 * 24 * 60 * 60_000, nowMs: NOW })).toBe(false);
   });
 
   it("hold: nav idle atslēgšanas, bet 'Man vajag VPN' atslēdz uzreiz", () => {
@@ -170,9 +177,8 @@ describe("j10: VPN tur pastāvīgi (hold), atlaiž tikai Nils; izmests - nepiesl
 
   it("pēc izmešanas/atslēgšanas: pavadzīmes pieprasījums pieslēdz uzreiz, citi (nakts reģistrs) gaida 30 min", () => {
     const dropped = { nowMs: NOW, lastManualStopMs: NOW - 2 * 60_000 };
-    expect(canStartVpn({ ...dropped, purpose: "waybill", hold: true })).toBe(true);
-    expect(canStartVpn({ ...dropped, hold: true })).toBe(false);
-    expect(canStartVpn({ ...dropped, purpose: "waybill", hold: false })).toBe(false);
+    expect(canStartVpn({ ...dropped, purpose: "waybill" })).toBe(true);
+    expect(canStartVpn(dropped)).toBe(false);
   });
 
   it("ārēja apstāšanās: systemd success = apturēts ar roku, cits = izmests", () => {
@@ -293,8 +299,8 @@ describe("j13: CSDD sync grafiks - tikai 08:00-19:00 Rīgā, ik ~60-75 min, ne u
     expect(deps.runScript).not.toHaveBeenCalled();
   });
 
-  it("IRISS_CSDD_SYNC_PERIODIC: ieslēgts pēc noklusējuma, 0 izslēdz", () => {
-    expect(csddPeriodicSyncEnabled(undefined)).toBe(true);
+  it("IRISS_CSDD_SYNC_PERIODIC: izslēgts pēc noklusējuma, 1 ieslēdz", () => {
+    expect(csddPeriodicSyncEnabled(undefined)).toBe(false);
     expect(csddPeriodicSyncEnabled("1")).toBe(true);
     for (const v of ["0", "false", "no"]) expect(csddPeriodicSyncEnabled(v)).toBe(false);
   });

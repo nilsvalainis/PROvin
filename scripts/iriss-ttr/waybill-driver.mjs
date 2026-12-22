@@ -216,6 +216,8 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish 
     annulWaybill: adapter.annulWaybill && step === "annul" ? (q) => adapter.annulWaybill(page(), q, helpers) : undefined,
     // stop.js: tas pats CSDD «Pārtraukt» solis (kartīte -> lapv_par -> "Pārtraukt!" -> vairs nav Derīga), nekad «Anulēt».
     stopWaybill: adapter.stopWaybill && step === "stop" ? (q) => adapter.stopWaybill(page(), q, helpers) : undefined,
+    // Aizstāšana: viss jaunajai pavadzīmei atrasts PIRMS vecās pārtraukšanas (tikai lasa un izvēlas formā).
+    preflightNew: adapter.preflightNew ? (input) => adapter.preflightNew(page(), input, helpers) : undefined,
     async openFromTradeAct(input) {
       if (adapter.openFromTradeAct) return adapter.openFromTradeAct(page(), input, helpers);
       if (!sel.tradeActList || !sel.tradeActRow || !sel.tradeActIssue) return false;

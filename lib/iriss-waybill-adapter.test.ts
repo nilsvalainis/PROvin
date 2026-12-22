@@ -47,6 +47,12 @@ const cardText = (w: FakeWaybill) =>
     .filter(Boolean)
     .join("\n");
 
+/**
+ * Meklēšanas lapa, kad numurs nav atrasts: laukā «Pavadzīmes numurs» paliek ierakstītais, un p1Card to pieliek tekstam
+ * (02.-20.12 žurnāls: tāpēc katrs neesošs numurs «eksistēja», 24 pārbaudes katrā darbā).
+ */
+const searchPageText = (typed: string) => `Pavadzīmju meklēšana\nPavadzīmes numurs  ${typed} \nNumura zīme\nStatuss\nMeklēt`;
+
 const IRISS_REPS: Opt[] = [
   { value: "", text: "" },
   { value: "1065584", text: "NILS VALAINIS" },
@@ -122,6 +128,10 @@ function fakeCsdd(
     saveHidesNumber?: boolean;
     /** Pēc Saglabāt pavadzīmju meklēšana nestrādā (pārbaude nav iespējama). */
     tlBrokenAfterSave?: boolean;
+    /** Markas CSDD sarakstā (noklusējumā MAKES). */
+    makes?: Opt[];
+    /** «Saglabāt» izpildās, bet atbilde nepienāk (taimauts pēc klikšķa). */
+    saveTimesOut?: boolean;
   } = {},
 ) {
   const company = opts.company || "iriss";
@@ -150,7 +160,7 @@ function fakeCsdd(
     if (sel === "select[name=rn]") return [{ value: "", text: "" }, ...free.map((p) => ({ value: p, text: p }))];
     if (sel === "select[name=lra_id]") return lra.map((v) => ({ value: v, text: `vieta ${v}` }));
     if (sel === "select[name=gprs_id_kom_parstavis]") return company === "iriss" ? IRISS_REPS : DZA_REPS;
-    if (sel === "#kmod_id") return MAKES;
+    if (sel === "#kmod_id") return opts.makes ?? MAKES;
     if (sel === "#kmod_id_mod") return s.form.__kmodLoaded ? MODELS[s.form.kmod_id] || [] : [];
     if (sel === "select[name=ans_kiest_id]") return [{ value: "24", text: "TUKUMS, Vilkājas iela 9A" }, { value: "1", text: "RĪGA" }];
     return [];
@@ -254,7 +264,7 @@ function fakeCsdd(
     },
     p1Onclicks: async () => [] as { oc: string; t: string }[],
     // Kartīte ar lauku vērtībām (imitācijā teksts jau satur vērtības).
-    p1Card: async () => (s.view === "card" && s.card ? cardText(s.card) : s.view === "notfound" ? "Ar uzdotajiem parametriem pavadzīme nav atrasta" : ""),
+    p1Card: async () => (s.view === "card" && s.card ? cardText(s.card) : s.view === "notfound" ? searchPageText(s.form.lapv_num) : ""),
     windowName: async () => s.windowName,
     setWindowName: async (n: string) => {
       s.windowName = n;
@@ -299,6 +309,7 @@ function fakeCsdd(
           brand: "VOLKSWAGEN T-ROC",
           id: "991122",
         });
+        if (opts.saveTimesOut) throw new Error("Timeout 30000ms exceeded");
       } else if (why === "annul") {
         if (s.view !== "parform" || !s.card) throw new Error("Pārtraukt! bez formas");
         s.card.status = "Pārtraukts";
@@ -361,6 +372,7 @@ function setup(fake: ReturnType<typeof fakeCsdd>, env: Record<string, string> = 
     readActiveWaybills: (q: unknown) => a.readActiveWaybills(page, q, fake.h),
     annulWaybill: async (q: unknown) => a.annulWaybill(page, q, fake.h),
     stopWaybill: async (q: unknown) => a.stopWaybill(page, q, fake.h),
+    preflightNew: (i: unknown) => a.preflightNew?.(page, i, fake.h),
     downloadPdf: (n: string) => a.downloadPdf(page, n, fake.h),
     close: async () => {},
   };
@@ -734,15 +746,17 @@ describe("j10: droša numura nolasīšana pēc Saglabāt", () => {
     expect(l.read(iriss.id)).toMatchObject({ state: "saved", waybillNo: "P02810" });
   });
 
-  it("CSDD atsaka (numurs aizņemts): skaidrs 'nav izveidota' ar CSDD tekstu, otrreiz Saglabāt nespiež", async () => {
+  it("CSDD atsaka (numurs aizņemts): skaidrs 'nav izveidota' ar CSDD tekstu; atkārtots mēģinājums vispirms lasa CSDD", async () => {
     const fake = fakeCsdd({ saveRejects: "Kļūda: numura zīme B193-7 jau tiek izmantota pavadzīmē P02812" });
     const l = ledger();
     const driver = setup(fake);
     const first = await runSave({ input: input(iriss), ledger: l, driver });
     expect(first).toMatchObject({ ok: false, notCreated: true, error: expect.stringContaining("jau tiek izmantota") });
     expect(first.error).not.toContain("pārbaudi CSDD");
+    // Pierādīti nav izveidota: «Atkārtot» drīkst (22.12), bet, ja numurs tikmēr aizņemts, Saglabāt nespiež.
+    fake.s.waybills.push({ no: "P02810", plate: "B193-7", status: "Derīgs", until: Date.now() + HOUR, brand: "VW GOLF", id: "77" });
     const second = await runSave({ input: input(iriss), ledger: l, driver });
-    expect(second.ok).toBe(false);
+    expect(second).toMatchObject({ ok: false, error: expect.stringContaining("P02810") });
     expect(fake.s.saves).toBe(1);
   });
 });
@@ -811,5 +825,121 @@ describe("j10: anulēt iepriekšējo un izveidot jaunu (tikai imitācija, live n
     for (const phase of ["login", "fill", "save", "pdf"] as const) expect(isClickAllowed({ text: "Pārtraukt!" }, phase).allowed).toBe(false);
     expect(isClickAllowed({ text: "Pārtraukt!" }, "annul").allowed).toBe(true);
     for (const text of ["Saglabāt", "Dzēst", "Anulēt aktu", "Turpināt"]) expect(isClickAllowed({ text }, "annul").allowed).toBe(false);
+  });
+});
+
+describe("22.12: pēc Saglabāt trīs rezultāti - izveidota / pierādīti nav / nezināms", () => {
+  const save = async (fake: ReturnType<typeof fakeCsdd>, l = ledger()) => ({
+    l,
+    out: await runSave({ input: input(iriss), ledger: l, driver: setup(fake) }),
+  });
+
+  it("neesošs numurs meklēšanas lapā nav pavadzīme: lielākais numurs ir īstais, pārbaudes 3, nevis 24", async () => {
+    const fake = fakeCsdd();
+    const res = await runSync({
+      input: { jobId: "sync-1", ctx: 1, plates: ["B193-7", "B762-7"], known: [], plate: "B193-7", brandModel: "-", flow: "new", representative: "" },
+      driver: setup(fake),
+    });
+    expect(res).toMatchObject({ ok: true, maxNumber: "P02809" });
+    expect(fake.s.exCalls.filter((c) => c === "lapv|0|a=2").length).toBeLessThanOrEqual(5);
+  });
+
+  it("CSDD atsaka un pārbaude to apstiprina -> pierādīti nav", async () => {
+    const { out } = await save(fakeCsdd({ saveRejects: "Kļūda: numura zīme jau tiek izmantota" }));
+    expect(out).toMatchObject({ ok: false, outcome: "not_created" });
+  });
+
+  it("bez CSDD atteikuma teksta neatrasta pavadzīme ir nezināms, nevis «nav»", async () => {
+    const { out } = await save(fakeCsdd({ saveRejects: "Lūdzu, uzgaidiet" }));
+    expect(out).toMatchObject({ ok: false, outcome: "unknown" });
+    expect(out.error).not.toMatch(/nav izveidota|jaunas pavadzīmes nav/i);
+  });
+
+  it("meklēšana pēc Saglabāt neatrod pat zināmu numuru -> nezināms", async () => {
+    const fake = fakeCsdd({ saveRejects: "Kļūda: nevar saglabāt" });
+    const callEx = fake.ops.callEx;
+    fake.ops.callEx = async (action: string, arg?: number | null, params?: string | null) => {
+      await callEx(action, arg, params);
+      if (fake.s.saves && action === "lapv" && params === "a=2") {
+        fake.s.view = "notfound";
+        fake.s.card = null;
+      }
+    };
+    expect((await save(fake)).out).toMatchObject({ ok: false, outcome: "unknown" });
+  });
+
+  it("taimauts pēc klikšķa, bet pavadzīme ir CSDD -> izveidota ar īsto numuru, Saglabāt vienreiz", async () => {
+    const fake = fakeCsdd({ saveTimesOut: true });
+    const { l, out } = await save(fake);
+    expect(out).toMatchObject({ ok: true, waybillNo: "P02810" });
+    expect(await runSave({ input: input(iriss), ledger: l, driver: setup(fake) })).toMatchObject({ ok: true, repeated: true });
+    expect(fake.s.saves).toBe(1);
+  });
+
+  it("taimauts pēc klikšķa un pavadzīmi neatrod -> nezināms (arī ar kļūdas tekstu)", async () => {
+    const fake = fakeCsdd({ saveTimesOut: true, tlBrokenAfterSave: true });
+    const { l, out } = await save(fake);
+    expect(out).toMatchObject({ ok: false, outcome: "unknown" });
+    expect(await runSave({ input: input(iriss), ledger: l, driver: setup(fake) })).toMatchObject({ ok: false, outcome: "unknown" });
+    expect(fake.s.saves).toBe(1);
+  });
+});
+
+describe("22.12: Mercedes jaunajām pavadzīmēm (#1052 regresija)", () => {
+  /** CSDD sarakstā ir gan «MERCEDES BENZ», gan «MERCEDES» (žurnāls 20.12: «marka neviennozīmīga: MERCEDES-BENZ»). */
+  const makes = [...MAKES, { value: "901", text: "MERCEDES" }];
+  const mb = (brandModel: string) => ({ ...iriss, vehicle: { ...iriss.vehicle, brandModel } });
+
+  for (const bm of ["Mercedes-Benz E350", "MB E350", "Mercedes E350 CDI"]) {
+    it(`${bm}: izvēlas «MERCEDES BENZ» E350, forma sakrīt, izraksta`, async () => {
+      const fake = fakeCsdd({ makes });
+      const out = await runSave({ input: input(mb(bm)), ledger: ledger(), driver: setup(fake) });
+      expect(out).toMatchObject({ ok: true, waybillNo: "P02810" });
+      expect(fake.s.form).toMatchObject({ kmod_id: "900", kmod_id_mod: "4955" });
+    });
+  }
+
+  it("formā cits modelis vai marka nekad nesakrīt ar darbu (arī, ja marka tā pati)", async () => {
+    const fake = fakeCsdd({ makes });
+    const driver = setup(fake);
+    const wrong = { ...driver, fillForm: async (v: unknown) => {
+      await driver.fillForm(v);
+      fake.s.form.kmod_id_mod = "4956";
+    } };
+    const out = await runSave({ input: input(mb("Mercedes Benz E350")), ledger: ledger(), driver: wrong });
+    expect(out).toMatchObject({ ok: false, error: expect.stringContaining("brandModel"), outcome: "not_created" });
+    expect(fake.s.saves).toBe(0);
+  });
+});
+
+describe("22.12: aizstāšana - visu jauno pārbauda PIRMS vecās «Pārtraukt»", () => {
+  const old = (): FakeWaybill => ({ no: "P02812", plate: "B193-7", status: "Derīgs", until: Date.now() + 30 * HOUR, brand: "VW GOLF", id: "902812" });
+  const stop = (over: object, fakeOpts: Parameters<typeof fakeCsdd>[0] = {}) => {
+    const fake = fakeCsdd({ waybills: [...historyWaybills(), old()], freePlates: ["B762-7"], ...fakeOpts });
+    const inp = parseJobInput(JSON.stringify({ ...scriptInput({ ...iriss, ...over }), replaceWaybillNo: "P02812" }));
+    return { fake, run: () => runStop({ input: inp, ledger: ledger(), driver: setup(fake) }) };
+  };
+
+  it("nezināms modelis, marka, maršruts, pārstāvja vai vietas trūkums -> vecā paliek spēkā", async () => {
+    const cases: [object, Parameters<typeof fakeCsdd>[0]][] = [
+      [{ vehicle: { ...iriss.vehicle, brandModel: "VW PASSAT" } }, {}],
+      [{ vehicle: { ...iriss.vehicle, brandModel: "TESLA MODEL 3" } }, {}],
+      [{ routeFrom: "Rīga" }, {}],
+      [{}, { lra: ["1"] }],
+      [{}, { acts: ["GDZ00310 WVGZZZA1ZKV000001 VOLKSWAGEN T-ROC"] }],
+    ];
+    for (const [over, fakeOpts] of cases) {
+      const { fake, run } = stop(over, fakeOpts);
+      expect(await run()).toMatchObject({ ok: false, nothingStopped: true });
+      expect(fake.s.annulled).toEqual([]);
+      expect(fake.s.exCalls).not.toContain("lapv_par");
+    }
+  });
+
+  it("viss atrasts -> pārtrauc tikai veco, jauno nesaglabā", async () => {
+    const { fake, run } = stop({});
+    expect(await run()).toMatchObject({ ok: true, waybillNo: "P02812" });
+    expect(fake.s.annulled).toEqual(["P02812"]);
+    expect(fake.s.saves).toBe(0);
   });
 });

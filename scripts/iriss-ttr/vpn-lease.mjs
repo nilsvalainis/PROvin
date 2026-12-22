@@ -1,19 +1,19 @@
 // Tīra VPN lease loģika (bez IO), lai to var testēt (lib/iriss-ttr-control.test.ts).
-// Hold režīms (Nils 23.10, noklusējums): VPN tur pastāvīgi, lai sistēma vienmēr redz CSDD stāvokli. Atlaiž TIKAI, ja
+// 22.12: noklusējums ir lease (VPN tikai pēc pieprasījuma); hold tikai ar IRISS_VPN_HOLD=1.
+// Hold režīms (Nils 23.10): VPN tur pastāvīgi, lai sistēma vienmēr redz CSDD stāvokli. Atlaiž TIKAI, ja
 // Nils atslēdz ar roku ("Man vajag VPN", vpnoff.sh, /stop) vai izmet serveri (pieslēdzas pats). Tad serveris pats
 // NEPIESLĒDZAS (nekādas cilpas) - nākamais pavadzīmes pieprasījums pieslēdz un tur atkal.
 // j13 (Nils 23.10): hold tikai dienā 08:00-19:00 Rīgas laikā. Naktī serveris VPN netur sinhronizācijai: mūsu turētu VPN
 // pēc lease beigām atslēdz kā "night" (bez 30 min bloķējuma); pavadzīmes pieprasījums naktī pieslēdz, pēc darba atlaiž.
-// IRISS_VPN_HOLD=0: vecais režīms (lease = līdz kuram brīdim tur; katrs darbs pagarina; pēc tam idle autostop).
+// Bez hold (lease = līdz kuram brīdim tur; katrs darbs pagarina; pēc tam idle autostop).
 
 export const VPN_IDLE_MIN_DEFAULT = 20;
 export const VPN_IDLE_MIN_MIN = 15;
 export const VPN_IDLE_MIN_MAX = 30;
 
-/** IRISS_VPN_HOLD: noklusējumā ieslēgts; "0" / "false" - vecais idle režīms. */
+/** IRISS_VPN_HOLD: noklusējumā IZSLĒGTS (22.12) - VPN tikai darbam un līdz idle beigām; "1" - tur pastāvīgi. */
 export function vpnHoldMode(raw) {
-  const v = String(raw ?? "").trim().toLowerCase();
-  return !(v === "0" || v === "false" || v === "no");
+  return String(raw ?? "").trim() === "1";
 }
 
 /** IRISS_VPN_IDLE_MIN -> minūtes 15-30 (noklusējums 20). */
@@ -61,12 +61,22 @@ export function decideVpnAction({ vpnUp, leaseUntilMs, nowMs, stopRequestedAt, h
  */
 export const BLOCK_AFTER_MANUAL_MIN = 30;
 
-export function canStartVpn({ nowMs, lastManualStopMs, purpose = "", hold = false }) {
-  // Hold režīmā pavadzīmes pieprasījums pieslēdz uzreiz (Nils 23.10: "nākamais pieprasījums pieslēdz un tur atkal").
+export function canStartVpn({ nowMs, lastManualStopMs, purpose = "" }) {
+  // Pavadzīmes pieprasījums pieslēdz uzreiz (Nils 23.10; kopš 19.11 serverim ir savs VPN konts, neviens netiek izmests).
   // Citi (piem. nakts reģistra keep-alive) pēc atslēgšanas/izmešanas gaida 30 min - lai nekad necīnītos ar Nilu.
-  if (hold && purpose === "waybill") return true;
+  if (purpose === "waybill") return true;
   if (!Number.isFinite(lastManualStopMs)) return true;
   return nowMs - lastManualStopMs >= BLOCK_AFTER_MANUAL_MIN * 60_000;
+}
+
+/**
+ * Vai drīkst mēģināt ieslēgt VPN pēc neizdevušās ieslēgšanas (piem. noraidīta parole; 22.12). Viena neveiksme -> 30 min pauze,
+ * divas pēc kārtas -> vairs nemēģina, līdz cilvēks pārstartē iriss-vpn-ctl. Tā nepareiza parole netiek sūtīta bez gala.
+ */
+export const VPN_MAX_START_FAILURES = 2;
+export function canRetryVpnStart({ failures = 0, lastFailMs = NaN, nowMs }) {
+  if (failures >= VPN_MAX_START_FAILURES) return false;
+  return failures === 0 || nowMs - lastFailMs >= BLOCK_AFTER_MANUAL_MIN * 60_000;
 }
 
 /**

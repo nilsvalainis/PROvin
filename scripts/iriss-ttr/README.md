@@ -23,7 +23,7 @@ Tagad `iriss-waybill-worker` un `csdd-registrs` lieto vienu failu `ctl/csdd-logi
   darbs uzreiz beidzas ar kļūdu latviski, kāpēc un ka pavadzīme NAV izveidota.
 - Žurnālā vienreiz `csdd_konts_apturets`: konts, veids (`rejected` noraidīts, `password_change` CSDD prasa paroles maiņu,
   `unexpected_page` neparedzēta lapa, `unclear` neskaidrs) un CSDD redzamais kļūdas teksts bez lietotājvārda, paroles un lauku vērtībām.
-  Ārēja paziņojuma (e-pasts, push) nav: esošie kanāli paziņo tikai par pavadzīmju pieprasījumiem.
+  Nilam to paziņo worker caur serveri (sk. «Darba rezultāts un drošība»).
 - `CSDD_LOGIN_GUARD_DIR` ir tikai testiem: ja to iestata vienam servisam, drošinātājs vairs nav kopīgs.
 - Drošinātājs neattiecas uz cilvēka pieslēgšanos un uz vecajiem ar roku palaižamajiem skriptiem, kas paši lasa paroles failu.
 
@@ -66,21 +66,38 @@ Mainīgie `/etc/iriss-ttr/env` un `/etc/csdd-registrs.env` drīkst būt vai neb�
 7. 3.-6. solis kontam DZA.
 8. Tikai tad automātika: `systemctl enable --now iriss-vpn-ctl iriss-waybill-worker`; pēc stundas bez kļūdām `systemctl enable --now csdd-registrs.timer`.
 
-### Ieteikums: VPN bez 24/7 turēšanas (NAV ieviests, vajag lēmumu)
+## Darba rezultāts un drošība bez cilvēka blakus (22.12, 1. posms)
 
-CSDD VPN atvienojas ~reizi stundā (`Idle Timeout`), un `Restart=on-failure` ik reizi pēc 30 s pieslēdzas no jauna. Ja VPN parole kļūst
-nederīga, tas pats cikls sūtītu to bez apstāšanās - drošinātājs sargā tikai reģistra, ne VPN kontu. Ieteiktais
-`/etc/systemd/system/iriss-vpn.service.d/20-servera-konts.conf`:
+Katrs paņemtais darbs beidzas ar vienu no šiem (`result` laukā `outcome`), un worker neko automātiski neatkārto:
 
-```
-[Service]
-StandardInput=file:/root/iriss-vpn/creds-server
-Restart=no
-```
+| Rezultāts | Kad drīkst to teikt | Lietotājam |
+| --- | --- | --- |
+| izdota | numurs nolasīts lapā vai atrasts CSDD pēc numura (numurzīme, VIN, derīgums) | numurs, PDF |
+| `not_created` | Saglabāt nav spiests, VAI CSDD pateica atteikumu + nākamie 3 numuri neeksistē + tajā pašā brīdī meklēšana atrod zināmu numuru | «Pavadzīme NAV izveidota: ...»; drīkst «Atkārtot» |
+| `unknown` | viss pārējais: taimauts, pazudusi atbilde, avārija pēc Saglabāt vai «Pārtraukt» vidū | «NAV ZINĀMS, vai ... Pārbaudi CSDD»; lock paliek |
+| `stopped_not_created` | vecā pārtraukta, jaunās nav | «STEIDZAMI: P0... ir pārtraukta, jaunā NAV izveidota» |
 
-un `/etc/iriss-ttr/env`: noņemt `IRISS_VPN_HOLD_247`, ielikt `IRISS_VPN_HOLD=0`; tad `systemctl daemon-reload && systemctl restart iriss-vpn-ctl`.
-VPN ieslēdzas tikai darbam un pēc ~20 min dīkstāves atslēdzas. Sekas: periodiskā numuru sinhronizācija notiek tikai, kamēr VPN
-jau ir ieslēgts, pavadzīmei klāt nāk VPN pieslēgšanās laiks, un pēc VPN atrāvuma `csdd-registrs` gaida 30 min.
+- **Aizstāšana:** `stop.js` vispirms (`preflightNew`) atrod visu jaunajai - aktu vai marku, modeli, maršrutu, pārstāvi, tirdzniecības vietu,
+  CSDD nodaļu - un pārbauda 30 min dublikātu sargu. Kaut kā nav -> vecā paliek spēkā. Vienīgais, ko pirms tam nevar pārbaudīt:
+  vai CSDD atbrīvos pašu numurzīmi.
+- **Avārija, restarts, servera 500:** `state/waybill-jobs/<jobId>.job.json` glabā paņemto darbu un rezultātu, līdz serveris to apstiprina.
+  Pēc palaišanas un ik minūti `recoverJobs` nosūta nenosūtīto, CSDD nepieslēdzoties. SIGTERM ļauj solim beigties (līdz 80 s).
+- **Poga «Pārtraukt»** (`action: stop_waybill`): tas pats `stop.js` ar `stopOnly` tikai apstiprinātajam numuram. B192-7 - cilvēks.
+- **CSDD konts apturēts:** worker ik ciklā nolasa drošinātāja failu un ziņo `POST /api/iriss/aivars/ttr {csddAccountStopped}`; serveris Nilam
+  sūta push un e-pastu vienreiz uz apturēšanu. Neizdevušos ziņojumu atkārto ik minūti; pieslēgšanos tas neizraisa. Ja worker ir izslēgts,
+  ziņojuma nav.
+- **Bez periodiskas CSDD lasīšanas un VPN turēšanas** (noklusējums): CSDD lasa pirms/pēc darba un ar `plates-sync-now.mjs`. Ja kāds
+  izraksta tieši CSDD, portāls to redz tikai pēc nākamās nolasīšanas; pirms Saglabāt to vienalga pārbauda.
+- **VPN:** neizdevusies ieslēgšana -> 30 min pauze, pēc otrās pēc kārtas `409 vpn_start_blocked`, līdz cilvēks pārstartē `iriss-vpn-ctl`.
+  systemd pats VPN nepārstartē (`Restart=no` abos drop-in).
+
+### Uzstādīšana (cilvēks; servisi pirms tam izslēgti)
+
+1. Vispirms Vercel production ar servera daļu (portāls saprot `outcome`, `stop_waybill`, `csddAccountStopped`), tikai tad šie skripti.
+2. `/etc/iriss-ttr/env`: izdzēs `IRISS_VPN_HOLD`, `IRISS_VPN_HOLD_247`, `IRISS_CSDD_SYNC_PERIODIC` (noklusējums ir drošais).
+3. `bash install-vpn-ctl.sh`, `bash install-waybill-scripts.sh`, `bash install-waybill-worker.sh` (izslēgtus servisus neieslēdz).
+4. `systemctl show iriss-vpn -p Restart` = `no`; `systemctl show iriss-waybill-worker -p Restart` = `always`.
+5. Tālāk «Droša atsākšana».
 
 ## VPN lease (`iriss-vpn-ctl`)
 
@@ -90,7 +107,8 @@ jau ir ieslēgts, pavadzīmei klāt nāk VPN pieslēgšanās laiks, un pēc VPN 
   - `POST /release` - darbs beidzies (worker to sauc `finally` blokā pēc katra darba): lease saīsina līdz ~1 min, tad idle stop.
   - `POST /stop` - atslēdz uzreiz.
   - `GET /status`.
-- **Hold (noklusējums no j10, Nils 23.10)**: VPN tiek turēts pastāvīgi, lai sistēma vienmēr redz CSDD stāvokli
+- Noklusējums (22.12): VPN tikai darbam - idle autostop `IRISS_VPN_IDLE_MIN` (15-30, noklusējums 20) min, pēc worker darba ~1 min.
+- **Hold (tikai ar `IRISS_VPN_HOLD=1`; Nils 23.10)**: VPN tiek turēts pastāvīgi, lai sistēma vienmēr redz CSDD stāvokli
   (j13: CSDD numuru `sync.js` tieši pirms un pēc katra pavadzīmes darba + periodiski TIKAI 08:00-19:00 Europe/Riga ik ~60-75 min
   ar nejaušu nobīdi, ne uz apaļām minūtēm, tikai ja VPN jau ieslēgts (`csdd-sync-schedule.mjs`). Naktī neko. `IRISS_CSDD_SYNC_MIN` vairs nav.)
   **Nakts (19:00-08:00)**: hold netiek turēts. Mūsu turētu VPN pēc lease beigām `vpn-ctl` atslēdz (`lastStopReason` `night`, bez 30 min
@@ -101,8 +119,7 @@ jau ir ieslēgts, pavadzīmei klāt nāk VPN pieslēgšanās laiks, un pēc VPN 
   Citi `/lease` (nakts reģistrs) pēc atslēgšanas/izmešanas gaida 30 min (`blocked`); worker skatās `blockedForWaybill`.
   `POST /release` hold režīmā dienā VPN neatlaiž (naktī - atlaiž). Aivara `run.sh`/`run2.sh`/`vpnoff.sh` strādā kā līdz šim (ja tie VPN aptur -
   serveris to neatjauno līdz nākamajam pavadzīmes pieprasījumam).
-- `IRISS_VPN_HOLD_247=1` (Nils 19.11): nakts režīma nav - VPN tur 24/7 (`isNight` vienmēr false). Lieto kopā ar servera VPN kontu.
-- `IRISS_VPN_HOLD=0`: vecais režīms - idle autostop `IRISS_VPN_IDLE_MIN` (15-30, noklusējums 20) min pēc pēdējā darba.
+- `IRISS_VPN_HOLD_247=1`: hold arī naktī; bez `IRISS_VPN_HOLD=1` neko nemaina.
 - Admin poga "Man vajag VPN" (`/admin/iriss/pavadzimes`) -> `POST /api/admin/iriss/vpn` -> serveris to nolasa ik 10 s (`GET /api/iriss/aivars/ttr`, Aivara Bearer) un atslēdz VPN. Statusu serveris ziņo `POST /api/iriss/aivars/ttr` (pie izmaiņām un ik 5 min).
 - Serveris nav publiski sasniedzams: jauns caddy maršruts nav vajadzīgs.
 
@@ -112,9 +129,8 @@ jau ir ieslēgts, pavadzīmei klāt nāk VPN pieslēgšanās laiks, un pēc VPN 
 IRISS_API_BASE=https://www.provin.lv
 IRISS_AIVARS_API_TOKEN=<tas pats, kas Vercel IRISS_AIVARS_API_TOKEN>
 IRISS_VPN_IDLE_MIN=20
-# j10: IRISS_VPN_HOLD=1 (noklusējums), IRISS_WAYBILL_ANNUL_LIVE nav (anulēšana izslēgta)
-# 19.11: IRISS_VPN_HOLD_247=1 (servera VPN konts, hold arī naktī); IRISS_WAYBILL_ANNUL_LIVE=0 vienmēr
-# j13: IRISS_CSDD_SYNC_MIN vairs netiek lietots (var dzēst); IRISS_CSDD_SYNC_PERIODIC=0 izslēdz dienas periodisko sync
+# IRISS_WAYBILL_ANNUL_LIVE=0 vienmēr (anulēšana izslēgta)
+# 22.12: IRISS_VPN_HOLD, IRISS_VPN_HOLD_247 un IRISS_CSDD_SYNC_PERIODIC nav (VPN un CSDD lasīšana tikai darbam)
 ```
 
 ### Servera VPN konts (19.11)
@@ -122,10 +138,9 @@ IRISS_VPN_IDLE_MIN=20
 Serverim ir savs ĪRISS VPN konts (vairs neizmet Nilu/Tomu un otrādi). Vērtības repo nav un netiek drukātas.
 - Piekļuve: `/root/iriss-vpn/creds-server` (root 600).
 - Drop-in `/etc/systemd/system/iriss-vpn.service.d/20-servera-konts.conf` (paraugs `iriss-vpn-servera-konts.conf`): `StandardInput=file:/root/iriss-vpn/creds-server`
-  (openconnect parole no stdin) + `Restart=on-failure` (pārraksta `10-no-restart.conf`, jo savu kontu neviens neizmet).
-- `/etc/iriss-ttr/env`: `IRISS_VPN_HOLD_247=1` -> VPN tur arī naktī.
+  (openconnect parole no stdin) + `Restart=no` (22.12; agrāk `on-failure` ar nederīgu paroli pieslēgtos bez gala).
 - Pēc maiņas: `systemctl daemon-reload && systemctl restart iriss-vpn-ctl`; pārbaude `curl -s http://127.0.0.1:9334/status`.
-- Atcelšana: dzēš drop-in `20-servera-konts.conf`, noņem `IRISS_VPN_HOLD_247`, `systemctl daemon-reload`, restart `iriss-vpn-ctl`.
+- Atcelšana: dzēš drop-in `20-servera-konts.conf`, `systemctl daemon-reload`, restart `iriss-vpn-ctl`.
 
 ### Lokālo portu aizsargs (`iriss-srv-guard`, 18.11)
 
@@ -150,9 +165,9 @@ Jauna pavadzīme uz aizņemta numura, kad lietotājs apstiprināja aizstāt tie�
 `replaceWaybillNo`, Vercel `IRISS_WAYBILL_AUTO_REPLACE=1`): worker pats izpilda `stop.js`. Kārtība: VPN lease -> `sync.js`
 (numuram jābūt tieši vienai aktīvai - apstiprinātajai) -> `stop.js` (CSDD «Pārtraukt!», tas pats solis kā Aivara «Pārtraukt»;
 nekad «Anulēt», nekad «Paziņot klientam») -> `sync.js` (vecā vairs nav aktīva; momentuzņēmums uz Vercel) -> `refill.js` ->
-`save.js`. Ja «Pārtraukt» neizdodas vai pēc tā nav pārliecības - jaunā NAV izrakstīta, darbs Aivaram ar iemeslu.
+`save.js`. Ja «Pārtraukt» neizdodas vai pēc tā nav pārliecības - jaunā NAV izrakstīta, rezultāts ar iemeslu (sk. «Darba rezultāts un drošība»).
 Lokālā pārbaude: numurs `P\d{5,6}`, sakrīt ar lietotāja apstiprināto, ir starp firmas zināmajiem numuriem (`knownWaybills`);
-B192-7 - tikai ar roku. Izslēgt: `/etc/iriss-ttr/env` `IRISS_WAYBILL_REPLACE_STOP=0` (tad darbs Aivaram).
+B192-7 - tikai ar roku. Izslēgt: `/etc/iriss-ttr/env` `IRISS_WAYBILL_REPLACE_STOP=0` (tad to dara cilvēks CSDD).
 
 ### Ātrums: adaptīvs poll + silts pārlūks (Nils 20.11)
 
@@ -208,7 +223,7 @@ numurs ir izvēlams formā. Tagad:
   anulēšana -> `result ok:false` "Numurs ... CSDD aizņemts (P0..., līdz ...). Jaunā pavadzīme nav izveidota." (bez formas, bez Saglabāt).
 - Vercel: numurs aizņemts, ja to saka mūsu indekss VAI CSDD momentuzņēmums (CSDD "brīvs" nepārraksta mūsu "aizņemts").
 - Pēc Saglabāt numurs nav lapā -> kartītes pēc numura (lielākais pirms saglabāšanas + 1...): atrasta ar to pašu VIN/derīgumu ->
-  izdota; šim numuram jaunas nav vispār -> "Pavadzīme NAV izveidota" (+ CSDD teksts); citādi "pārbaudi CSDD".
+  izdota; citādi `not_created` vai `unknown` (sk. «Darba rezultāts un drošība»). Meklēšanas lapa ar ierakstīto numuru nav kartīte.
 - Pārbaude ar roku (tikai lasa): `node /root/iriss-ttr/ctl/csdd-check.mjs --plate B193-7 --number P02812 --vin <VIN> --shots j10`.
 
 Plūsma: poll ik 10 s `GET ?scope=auto&live=0|1` -> lokāla pārbaude -> `GET 127.0.0.1:9334/status` (ja `blocked` - Nils lieto VPN -
@@ -216,7 +231,7 @@ worker NEKO nedara: bez claim, bez VPN, mēģina nākamajā reizē) -> `claim {w
 - `live=0|1` ir sirdspuksts: admin UI raksta "Automātika testa režīmā - pavadzīmi izraksta Aivars ar roku", ja Vercel
   `IRISS_WAYBILL_AUTO` nav 1 vai worker ir dry-run / nav ziņojis 10 min.
 - Reālie soļi UI (bez procentiem): `claim` -> `events {kind:"message", stage}`: `vpn`, `filling`, `saving`, `pdf` -> Izdota ar PDF (push pieprasītājam).
-- Kļūda pirms Saglabāt: `message` notikums + `release` -> darbs atpakaļ rindā Aivaram (vairs ne automātikai), serveris pamodina Aivaru.
+- Kļūda pirms Saglabāt: `result ok:false`, `outcome: not_created` ar iemeslu; lietotājs drīkst «Atkārtot».
 - Kļūda Saglabāt laikā/pēc: `result ok:false` "Pārbaudi CSDD" - bez atkārtošanas (nedrīkst izveidot dublikātu).
 - Logā (`journalctl -u iriss-waybill-worker`) laiki: created -> claim -> vpnUp -> filled -> saved -> pdf -> result.
 
@@ -256,7 +271,7 @@ Serverī bija tikai `srv.js`, `main.js`, `jx.js`, `probe.js`, tāpēc `refill.js
 | Tirdzniecības akts (`new`) | `ex('rep_lapt_tl')` tikai lasa: VIN (vai modelis, ja VIN nav) aktā -> `{ok:false}`, darbs Aivaram |
 | Akta pavadzīme (`tradeAct`) | `rep_lapt_tl` (+ lapas `porcijas_numurs=2..8`) -> rinda ar VIN (`lapt_id`) -> `ex('lapt',0,'a=11&lapt_id=<id>')`, jābūt tieši vienam "Statuss: Derīgs" -> `ex('lapv',0,'a=0')` "Noformēt pavadzīmi" -> `der_stundas`, `rn`, pārstāvis (+ `lra_id`, adrese, `ans_kiest_id` 24, ja forma tos prasa); akta nav -> `{ok:false}`, jauna pavadzīme netiek veidota |
 | Forma | `der_stundas`, `lra_id` (ĪRISS 2776, DZA 2894 - citādi "nepareiza firma"), `rn`, pārstāvis (ĪRISS 1065584 NILS VALAINIS, DZA TAIVO BATINS) |
-| Marka/modelis | `#kmod_id` pēc teksta (MB = MERCEDES-BENZ, VW = VOLKSWAGEN) + `ex('lapv_kmod')` + `#kmod_id_mod` precīzi; neviennozīmīgi - `{ok:false}` |
+| Marka/modelis | `#kmod_id` pēc teksta (VW = VOLKSWAGEN; Mercedes vispirms «MERCEDES BENZ», tad pārējie nosaukumi) + `ex('lapv_kmod')` + `#kmod_id_mod` precīzi; neviennozīmīgi - `{ok:false}` |
 | Maršruts | adrešu koks (GET `v=kav`): Tukuma nov. > TUKUMS > RĪGAS IELA > 75 -> `setKavSel`; bez mājas mezgla iela + `mn_m1` 75; CSDD Tukums `ans_kiest_id` 24 |
 | Saglabāt | tikai `save.js`: `form[name=lapv_form] button:has-text('Saglabāt')`, numurs no `#p1` ("Pavadzīmes numurs: P0...") + `#lapv_id`; ja nav - kartītes pēc numura |
 | Aktīvās pavadzīmes (sync) | `rep_lapv`, `rep_lapv,1`, `tl` saraksti + kartīte `tl` -> `#lapv_num` -> `lapv a=2` / `lapv a=11&lapv_id=<cipari>` (tikai skats) |
@@ -283,7 +298,7 @@ Idempotence (`/root/iriss-ttr/state/waybill-jobs/<jobId>.json` + `<jobId>.save.l
 - Ja Saglabāt nospiests, bet numurs nav nolasīts: lock paliek, katrs nākamais mēģinājums atsakās ("pārbaudi CSDD").
   Cilvēks pārbauda CSDD un tikai tad dzēš `state/waybill-jobs/<jobId>.save.lock`.
 - Kļūda pirms klikšķa: lock tiek noņemts (drīkst mēģināt vēlreiz).
-- Cits darbs ar to pašu numuru saglabāts pēdējās 30 min: atsakās.
+- Cits darbs ar to pašu numuru saglabāts pēdējās 30 min: atsakās (paša pārtraukto neskaita). Aizstāšanā to pārbauda pirms «Pārtraukt».
 
 Pārbaude pirms LIVE (root, bez Saglabāt): `IRISS_JOB_JSON='<darbs>' node /root/iriss-ttr/refill.js` - redzams `{ok:true, fields}` ar pareizu numuru un laiku, nekas nav saglabāts (CDP režīmā cilne ar aizpildītu formu paliek atvērta, to aizver ar roku).
 

@@ -2,16 +2,18 @@
 // iriss-vpn-ctl: Hetzner CSDD VPN (systemd iriss-vpn).
 // - 127.0.0.1:9334 (tikai lokāli): GET /status, POST /lease (ieslēgt; body {"purpose":"waybill"} no worker), POST /release, POST /stop.
 // - Ik 10 s: Vercel GET /api/iriss/aivars/ttr (Aivara Bearer) -> admin "Man vajag VPN" -> stop uzreiz.
-// - HOLD (noklusējums, Nils 23.10): VPN tur pastāvīgi (bez idle), lai worker periodiski redz CSDD numuru stāvokli.
+// - 22.12: noklusējums ir VPN pēc pieprasījuma: /lease ieslēdz, pēc darba ~1 min vai pēc IRISS_VPN_IDLE_MIN atslēdz. Neizdevusies
+//   ieslēgšana: 30 min pauze, pēc otrās pēc kārtas vairs nemēģina (409 vpn_start_blocked), līdz cilvēks pārstartē šo servisu.
+// - HOLD (tikai ar IRISS_VPN_HOLD=1): VPN tur pastāvīgi (bez idle), lai worker periodiski redz CSDD numuru stāvokli.
 //   Atlaiž tikai: "Man vajag VPN" / POST /stop / vpnoff.sh, vai ja Nils izmet serveri (pieslēdzas pats). Tad serveris pats
 //   NEPIESLĒDZAS (nekādas cilpas); nākamais pavadzīmes pieprasījums (/lease purpose waybill) pieslēdz un tur atkal.
 //   Citi /lease (nakts reģistrs) pēc atslēgšanas/izmešanas gaida 30 min.
 // - j13: hold tikai 08:00-19:00 Rīgas laikā. Naktī mūsu turēto VPN pēc lease beigām atslēdz ("night", bez 30 min bloķējuma);
 //   pavadzīmes pieprasījums naktī strādā (pieslēdz, pēc darba /release ~1 min un atslēdz). Ārēji ieslēgtu VPN neaiztiek.
-// - IRISS_VPN_HOLD=0: vecais režīms - idle autostop pēc IRISS_VPN_IDLE_MIN (15-30, nokl. 20) min, /release saīsina lease.
+// - Bez hold: idle autostop pēc IRISS_VPN_IDLE_MIN (15-30, nokl. 20) min, /release saīsina lease.
 // - Aivara skripti (run.sh/run2.sh/vpnoff.sh, systemctl start/stop iriss-vpn) strādā kā līdz šim: ja tie VPN aptur,
 //   tas skaitās ārēja atslēgšana (serveris pats nepieslēdzas).
-// - IRISS_VPN_HOLD_247=1 (Nils 19.11): serverim savs ĪRISS VPN konts - hold arī naktī (nakts režīma nav).
+// - IRISS_VPN_HOLD_247=1: hold arī naktī; bez IRISS_VPN_HOLD=1 neko nemaina.
 // Env (/etc/iriss-ttr/env, root 600): IRISS_API_BASE, IRISS_AIVARS_API_TOKEN, IRISS_VPN_IDLE_MIN, IRISS_VPN_HOLD,
 //   IRISS_VPN_HOLD_247.
 // Nekad neizdrukā tokenu.
@@ -20,6 +22,7 @@ import { execFile } from "node:child_process";
 import http from "node:http";
 import { promisify } from "node:util";
 import {
+  canRetryVpnStart,
   canStartVpn,
   decideVpnAction,
   extendLease,
@@ -52,6 +55,8 @@ const state = {
   lastStopReason: "",
   lastManualStopMs: NaN,
   stoppingByUs: false,
+  startFailures: 0,
+  lastStartFailMs: NaN,
   lastVpnUp: false,
   /** Hold režīmā: serveris tur VPN (pēc /lease); false pēc atslēgšanas/izmešanas līdz nākamajam /lease. */
   holding: false,
@@ -105,15 +110,26 @@ async function stopVpn(reason) {
 
 async function startVpn() {
   const t0 = Date.now();
-  await run("systemctl", ["start", VPN_UNIT]);
-  for (let i = 0; i < 60; i++) {
-    if (await vpnUp()) {
-      log("vpn_up", { ms: Date.now() - t0 });
-      return Date.now() - t0;
+  try {
+    await run("systemctl", ["start", VPN_UNIT]);
+    for (let i = 0; i < 60; i++) {
+      if (await vpnUp()) {
+        log("vpn_up", { ms: Date.now() - t0 });
+        state.startFailures = 0;
+        return Date.now() - t0;
+      }
+      await new Promise((r) => setTimeout(r, 500));
     }
-    await new Promise((r) => setTimeout(r, 500));
+    throw new Error("vpn_up_timeout");
+  } catch (err) {
+    state.startFailures += 1;
+    state.lastStartFailMs = Date.now();
+    state.leaseUntilMs = NaN;
+    log("vpn_start_failed", { failures: state.startFailures, err: err instanceof Error ? err.message : "error" });
+    // Aptur arī systemd atkārtošanu, ja drop-in vēl ir vecais Restart=on-failure.
+    await run("systemctl", ["stop", VPN_UNIT]).catch(() => {});
+    throw err;
   }
-  throw new Error("vpn_up_timeout");
 }
 
 async function api(method, body) {
@@ -211,10 +227,11 @@ async function statusBody() {
     holding: state.holding,
     lastStopReason: state.lastStopReason,
     lastDropAt: state.lastDropAt,
+    startFailures: state.startFailures,
     // Vispārīgi /lease (nakts reģistrs): 30 min pēc atslēgšanas/izmešanas.
     blocked: !canStartVpn({ nowMs, lastManualStopMs: state.lastManualStopMs }),
-    // Pavadzīmes pieprasījums: hold režīmā pieslēdz uzreiz (Nils 23.10).
-    blockedForWaybill: !canStartVpn({ nowMs, lastManualStopMs: state.lastManualStopMs, purpose: "waybill", hold: HOLD }),
+    // Pavadzīmes pieprasījums pieslēdz uzreiz (Nils 23.10).
+    blockedForWaybill: !canStartVpn({ nowMs, lastManualStopMs: state.lastManualStopMs, purpose: "waybill" }),
   };
 }
 
@@ -252,8 +269,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && req.url === "/lease") {
       const body = await readBody(req);
       const purpose = body.purpose === "waybill" ? "waybill" : "";
-      if (!canStartVpn({ nowMs: Date.now(), lastManualStopMs: state.lastManualStopMs, purpose, hold: HOLD })) {
+      if (!canStartVpn({ nowMs: Date.now(), lastManualStopMs: state.lastManualStopMs, purpose })) {
         return send(res, 409, { error: "vpn_blocked_manual", ...(await statusBody()) });
+      }
+      if (!canRetryVpnStart({ failures: state.startFailures, lastFailMs: state.lastStartFailMs, nowMs: Date.now() }) && !(await vpnUp())) {
+        return send(res, 409, { error: "vpn_start_blocked", ...(await statusBody()) });
       }
       state.leaseUntilMs = extendLease(state.leaseUntilMs, Date.now(), IDLE_MIN);
       let upMs = 0;
