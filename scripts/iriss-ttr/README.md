@@ -186,6 +186,13 @@ B192-7 - tikai ar roku. Izslēgt: `/etc/iriss-ttr/env` `IRISS_WAYBILL_REPLACE_ST
   pārbaude pirms Saglabāt, dublikātu sargs un pārbaude pēc Saglabāt nav mainītas.
 - Žurnālā: `claimed` ar `queuedSec` (izveide -> claim), `issued` ar `stepsSec`, `totalSec`, `queuedSec`; `job_done` ar `warm`.
 
+### «Uzņēmuma dati»: apliecības un numurzīmju derīgums (22.12)
+
+Pēc pavadzīmes darba, kad rezultāts jau nosūtīts, pēdējais `sync` tajā pašā CSDD pieslēgumā atver vēl vienu lapu (`ex('gjps')`, tikai
+skats): brīvo īpašumtiesību apliecību skaits un numurzīmju «Derīgs līdz» -> `waybill-plates` lauks `company`. Apliecību numurus nesūta.
+Neizdodas, ilgāk par 20 s vai cita tabulas uzbūve -> «nav zināms», pavadzīmes darbu neietekmē. Atsevišķas pieslēgšanās šim nav.
+Sliekšņi un OCTA: `lib/iriss-waybill-alerts.ts`.
+
 ### CSDD katalogs (`csdd-catalog-read.mjs`, 22.12)
 
 Tikai lasa: markas, modeļi, CSDD nodaļas, tirdzniecības vietas, pārstāvji un adrešu koka daļa -> `state/csdd-catalog.json`, tad ar

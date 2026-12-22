@@ -542,7 +542,7 @@ describe("waybill-adapter: DZA (kiest_id 5092, lra 2894)", () => {
 
 describe("waybill-adapter: drošība", () => {
   it("lapā atļautas tikai jaunas pavadzīmes un lasīšanas darbības; lapv_par (pārtraukt) - nekad ārpus annulWaybill", () => {
-    expect([...adapterMod.ALLOWED_EX].sort()).toEqual(["lapv_kmod", "lapv|0|a=3", "rep_lapt_tl", "rep_lapv", "rep_lapv|1|", "tl"]);
+    expect([...adapterMod.ALLOWED_EX].sort()).toEqual(["gjps", "lapv_kmod", "lapv|0|a=3", "rep_lapt_tl", "rep_lapv", "rep_lapv|1|", "tl"]);
     expect(adapterMod.exAllowed("lapv|0|a=2")).toBe(true);
     expect(adapterMod.exAllowed("lapv|0|a=11&lapv_id=1557192")).toBe(true);
     for (const k of ["lapv_par", "lapv|0|a=4", "lapv|0|a=11&lapv_id=1;x", "lapv_par|0|", "tl|1|"]) expect(adapterMod.exAllowed(k)).toBe(false);

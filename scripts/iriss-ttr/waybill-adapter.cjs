@@ -65,7 +65,7 @@ const HOUSE_NO_FIELD = "mn_m1";
 const HOUSE_NAME_FIELD = "mnos_m1";
 
 /** Vienīgās CSDD lapas darbības, ko adapteris drīkst izsaukt (ex(...)). Viss cits (piem. lapv_par = pārtraukt) - kļūda. */
-const ALLOWED_EX = new Set(["lapv|0|a=3", "lapv_kmod", "rep_lapt_tl", "tl", "rep_lapv", "rep_lapv|1|"]);
+const ALLOWED_EX = new Set(["lapv|0|a=3", "lapv_kmod", "rep_lapt_tl", "tl", "rep_lapv", "rep_lapv|1|", "gjps"]);
 /**
  * Akta plūsma: saraksta lapas, akta atvēršana pēc id (tikai skats) un "Noformēt pavadzīmi" (lapv a=0).
  * Pavadzīmju lasīšana (kā Aivara lookup-p02779.js): meklēšana pēc numura lapv a=2 un kartīte lapv a=11&lapv_id (tikai skats).
@@ -184,6 +184,18 @@ function playwrightOps(page, h) {
         const text = root.innerText;
         for (const span of added) span.remove();
         return text;
+      }),
+    /** #p1 tabulas ar virsrakstu (teksts tieši pirms tabulas). */
+    p1Tables: () =>
+      page.evaluate(() => {
+        const text = (e) => (e ? e.innerText || e.textContent || "" : "").replace(/\s+/g, " ").trim();
+        return [...document.querySelectorAll("#p1 table")]
+          .filter((t) => !t.querySelector("table"))
+          .map((t) => ({
+            title: text(t.previousElementSibling).slice(0, 200),
+            headers: [...t.querySelectorAll("thead th")].map(text),
+            rows: [...t.querySelectorAll("tbody tr")].slice(0, 50).map((r) => [...r.querySelectorAll("td")].map((c) => text(c).slice(0, 60))),
+          }));
       }),
     p1Rows: () => page.evaluate(() => [...document.querySelectorAll("#p1 tr")].map((r) => r.innerText.replace(/\s+/g, " ").trim())),
     /** #p1 saites ar onclick un rindas tekstu (pavadzīmes kartītes atvēršanai pēc lapv_id). */
@@ -627,6 +639,14 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
       const nodes = parseKavTree(html);
       if (r.status !== 200 || (!nodes.length && /id="?parole|<form/i.test(html))) throw new Error(`negaidīta lapa adrešu kokā (${r.status})`);
       return nodes;
+    },
+
+    /** TIKAI LASA: «Uzņēmuma dati» - brīvo apliecību skaits un numurzīmju derīgums. */
+    async readCompanyInfo(page, h) {
+      if (!h.company) throw new Error("adapteris: nav csdd-company-core (draiveris)");
+      const c = ctxOf(page, h);
+      await c.ex("gjps");
+      return h.company.parseCompanyInfo(await c.ops.p1Tables());
     },
 
     /** TIKAI LASA: viena pavadzīme pēc numura (csdd-check.mjs, pārbaude pēc Saglabāt). */

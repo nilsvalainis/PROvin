@@ -176,7 +176,7 @@ export function parseSyncInput(raw, platesForCtx) {
   if (!plates.length) throw new Error("nav numuru sinhronizācijai");
   const known = numbers(j.known, 12);
   const jobId = JOB_ID_RE.test(String(j.jobId || "")) ? String(j.jobId) : `sync-${ctx}`;
-  return { jobId, ctx, plates, known, closed: numbers(j.closed, 40), plate: plates[0], brandModel: "-", flow: "new", representative: "" };
+  return { jobId, ctx, plates, known, closed: numbers(j.closed, 40), company: j.company === true, plate: plates[0], brandModel: "-", flow: "new", representative: "" };
 }
 
 /** Datums Rīgas laikā formā "dd.MM.yyyy HH:mm" (vai cits formāts ar tiem pašiem marķieriem). */
@@ -565,6 +565,27 @@ function recentSameplateText(other) {
     : "numuram pirms mazāk nekā 30 min bija saglabāšana ar nezināmu rezultātu - pārbaudi CSDD";
 }
 
+const COMPANY_TIMEOUT_MS = 20_000;
+
+/** Papildu lapa pēc numuru nolasīšanas. Neizdodas vai kavējas -> null; numuru rezultātu tas nekad neietekmē. */
+async function readCompany(driver, log) {
+  if (!driver.readCompanyInfo) return null;
+  let timer = null;
+  try {
+    const late = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("taimauts")), COMPANY_TIMEOUT_MS);
+    });
+    const info = await Promise.race([driver.readCompanyInfo(), late]);
+    log("company_info", { certificates: info.freeCertificates, plates: info.plates.length });
+    return info;
+  } catch (err) {
+    log("company_info_failed", { err: (err instanceof Error ? err.message : String(err)).slice(0, 120) });
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** sync.js: TIKAI LASA aktīvās pavadzīmes šīs firmas numuriem CSDD (arī ar roku izrakstītās). */
 export async function runSync({ input, driver, log = () => {} }) {
   try {
@@ -572,7 +593,8 @@ export async function runSync({ input, driver, log = () => {} }) {
     if (!driver.readActiveWaybills) return { ok: false, error: "draiverim nav readActiveWaybills", platesChecked: input.plates };
     const res = await driver.readActiveWaybills({ plates: input.plates, known: input.known, closed: input.closed });
     log("synced", { ctx: input.ctx, ok: res.ok, checked: res.checked, maxNumber: res.maxNumber });
-    return { ...res, platesChecked: input.plates };
+    const company = input.company && res.ok ? await readCompany(driver, log) : null;
+    return { ...res, platesChecked: input.plates, ...(company ? { company } : {}) };
   } finally {
     await driver.close({ keepPage: false }).catch(() => {});
   }

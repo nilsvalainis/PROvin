@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import * as addresses from "./csdd-address-core.mjs";
+import * as company from "./csdd-company-core.mjs";
 import * as models from "./csdd-models-core.mjs";
 import * as csdd from "./csdd-waybills-core.mjs";
 import {
@@ -188,7 +189,7 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish,
     }
   }
 
-  const helpers = { loc: (s, v) => loc(page(), s, v), safeClick, setPhase, log, cfg, ttrDir, csdd, models, addresses, noLogin };
+  const helpers = { loc: (s, v) => loc(page(), s, v), safeClick, setPhase, log, cfg, ttrDir, csdd, models, addresses, company, noLogin };
 
   return {
     async open(input) {
@@ -213,6 +214,7 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish,
     },
     // Tikai adapteris (CSDD TTR) prot lasīt pavadzīmju kartītes un pārtraukt; bez tā - nav (worker tad neko nedara).
     readActiveWaybills: adapter.readActiveWaybills ? (q) => adapter.readActiveWaybills(page(), q, helpers) : undefined,
+    readCompanyInfo: adapter.readCompanyInfo && step === "sync" ? () => adapter.readCompanyInfo(page(), helpers) : undefined,
     // Katalogs (csdd-catalog-read.mjs): tikai solī "sync", kur Saglabāt un «Pārtraukt» nav iespējami.
     readFormLists: adapter.readFormLists && step === "sync" ? () => adapter.readFormLists(page(), helpers) : undefined,
     readMakeModels: adapter.readMakeModels && step === "sync" ? (id) => adapter.readMakeModels(page(), id, helpers) : undefined,

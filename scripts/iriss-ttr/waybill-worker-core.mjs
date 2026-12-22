@@ -498,10 +498,11 @@ export async function processJob(job, deps) {
   /** Solis beidzies (arī taimauts): novēlots save.js vairs nedrīkst spiest Saglabāt. */
   let ended = false;
   /** CSDD numura statuss (tikai lasa) + momentuzņēmums Vercel. */
-  const syncPlate = async () => {
-    const res = await deps.runScript("sync", syncInput(job.auto.ctx, job.knownWaybills || [], closed));
+  const syncPlate = async ({ company = false } = {}) => {
+    const res = await deps.runScript("sync", { ...syncInput(job.auto.ctx, job.knownWaybills || [], closed), ...(company ? { company } : {}) });
     if (res?.ok && Array.isArray(res.closed)) closed = res.closed;
-    if (deps.api.plates) await deps.api.plates(plateSnapshot([res], new Date(deps.now()).toISOString())).catch(() => {});
+    const at = new Date(deps.now()).toISOString();
+    if (deps.api.plates) await deps.api.plates({ ...plateSnapshot([res], at), ...(res?.company ? { company: { ...res.company, readAt: at } } : {}) }).catch(() => {});
     if (!res?.ok) throw new Error(`CSDD numura statusu nevarēja nolasīt${res?.error ? `: ${res.error}` : ""}`);
     return res.plates?.[displayPlate(plate)] || [];
   };
@@ -632,7 +633,8 @@ export async function processJob(job, deps) {
   } finally {
     // Sync pēc rezultāta (numurs tagad aizņemts / pārtraukts / nemainīts) - kamēr VPN vēl ir mūsu.
     if (touchedCsdd && Number.isFinite(marks.vpnUp) && !accountBlocked()) {
-      await syncPlate().catch((e) => deps.log("post_sync_failed", { id: job.id, err: e instanceof Error ? e.message : "error" }));
+      // Rezultāts jau nosūtīts: tajā pašā pieslēgumā vēl viena lapa - brīvās apliecības un numurzīmju derīgums.
+      await syncPlate({ company: true }).catch((e) => deps.log("post_sync_failed", { id: job.id, err: e instanceof Error ? e.message : "error" }));
     }
     if (leased && deps.vpnRelease) {
       await deps.vpnRelease().catch((e) => deps.log("vpn_release_failed", { id: job.id, err: e instanceof Error ? e.message : "error" }));
