@@ -30,12 +30,11 @@ export function isAuditSendSituation(v: unknown): v is AuditSendSituation {
 export function isAuditSendB2b(args: {
   notes?: string | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
   isDemo?: boolean | null;
   recipientRole?: "client" | "partner" | null;
 }): boolean {
   return (
-    isB2bInternationalClientReport({ notes: args.notes, partnerId: args.partnerId, partnerCompanyName: args.partnerCompanyName }) ||
+    isB2bInternationalClientReport({ notes: args.notes, partnerId: args.partnerId }) ||
     args.isDemo === true ||
     args.recipientRole === "partner"
   );
@@ -75,6 +74,14 @@ export const AUDIT_SEND_PDF_KIND_LV: Record<AuditSendPdfKind, string> = {
 
 export function isAuditSendPdfKind(v: unknown): v is AuditSendPdfKind {
   return v === "audits" || v === "business" || v === "dealer" || v === "asv";
+}
+
+/**
+ * Pasūtījuma PDF veids: partneris vai nopirkts BUSINESS produkts (Business saite) - Business; citādi AUDITS.
+ * Uzņēmuma nosaukums rēķinā veidu nemaina.
+ */
+export function auditSendOrderKind(args: { partner: boolean; checkoutLine?: string | null }): "audits" | "business" {
+  return args.partner || (args.checkoutLine ?? "").trim().toLowerCase() === "business" ? "business" : "audits";
 }
 
 /**

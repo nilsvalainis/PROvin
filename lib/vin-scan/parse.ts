@@ -181,7 +181,8 @@ export function dsbScanFromParts(search: { vehicle: string; country: string }, c
   if (count > 0) {
     return { status: "found", summary: `${count} servisa ieraksti (${where}). Pilns pārskats ir maksas` };
   }
-  return { status: "none", summary: `Auto atpazīts (${where}), servisa ierakstu nav` };
+  // 22.12 (pierādīts ar izdomātiem VIN): lapa marku un modeli nosaka pēc VIN sākuma - tas nav VIN apstiprinājums.
+  return { status: "none", summary: `Modelis pēc VIN sākuma (${where}), pilnu VIN neapstiprina; servisa ierakstu nav` };
 }
 
 export function parseCarpassCsrf(html: string): string | null {

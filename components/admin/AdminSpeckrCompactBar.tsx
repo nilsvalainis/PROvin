@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -19,7 +20,7 @@ function speckrErrorLv(code: string): string {
     case "invalid_vin":
       return "Nederīgs VIN.";
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     case "insufficient_credits":
       return "Nav pietiekami Speckr kredītu.";
     default:

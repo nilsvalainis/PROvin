@@ -10,9 +10,9 @@ describe("PRO order detail deadline banner", () => {
   const due = auditDeadlineMs(created);
 
   it("shows long delays in days, short ones in hours", () => {
-    expect(formatAuditDeadlineRemaining(created, due + 3629 * HOUR).label).toBe("Kavējas 151 d");
-    expect(formatAuditDeadlineRemaining(created, due + 5 * HOUR).label).toBe("Kavējas 5 h");
-    expect(formatAuditDeadlineRemaining(created, due + 10 * 60_000).label).toBe("Termiņš beidzies");
+    expect(formatAuditDeadlineRemaining(created, due + 3629 * HOUR).label).toBe("Nokavēts 151 d");
+    expect(formatAuditDeadlineRemaining(created, due + 5 * HOUR).label).toBe("Nokavēts 5 h");
+    expect(formatAuditDeadlineRemaining(created, due + 10 * 60_000).label).toBe("Nokavēts 1 h");
   });
 
   it("does not repeat 'kavējas' twice in the banner", () => {

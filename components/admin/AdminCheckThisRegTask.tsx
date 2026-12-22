@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
+import { AdminVinPurchaseWarning } from "@/components/admin/AdminVinHandoffContext";
 import { CHECKTHISREG_URL, copyVinToClipboard } from "@/lib/checkthisreg";
 import { CTR_TASK_CHANGED_EVENT, ctrCarShort, type CtrTaskMark, type CtrTaskView } from "@/lib/checkthisreg-task";
 import { formatRigaIsoShort } from "@/lib/riga-datetime";
@@ -221,6 +222,7 @@ export function AdminCheckThisRegTaskCard({ sessionId, vin }: { sessionId: strin
   // «Jāpasūta» - makets C (desktop dstrip / mobilais mstrip).
   return (
     <div className="mb-3" data-ctr-task="todo">
+      <AdminVinPurchaseWarning />
       <div
         className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl px-2.5 py-1.5 text-white"
         style={{ background: CTR_C.bg, boxShadow: CTR_C.shadow }}

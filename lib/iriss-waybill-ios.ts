@@ -9,6 +9,7 @@
  */
 
 import { waybillAlerts, type WaybillPapersDoc } from "@/lib/iriss-waybill-alerts";
+import { MANUAL_ONLY_PLATE } from "@/lib/iriss-waybill-mobile-form";
 import { compactDealerPlate, displayDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
 import type { WaybillGauge } from "@/lib/iriss-waybill-gauges";
 import { isStaleWaybillRequest, type WaybillRequest } from "@/lib/iriss-waybill-requests";
@@ -272,4 +273,15 @@ export function searchMatches(text: string, q: string): boolean {
     .split(/\s+/)
     .filter(Boolean)
     .every((w) => t.includes(w));
+}
+
+export { MANUAL_ONLY_PLATE };
+
+/** Jaunas pavadzīmes noklusējuma numurzīme: brīva ĪRISS zīme, citādi tā, kam atlicis vismazāk. */
+export function defaultIosPlate(rings: readonly Pick<PlateRing, "plate" | "state" | "minutes">[], blocked: (plate: string) => boolean): string {
+  const own = rings.filter((r) => r.plate !== MANUAL_ONLY_PLATE && !blocked(r.plate));
+  const free = own.find((r) => r.state === "free");
+  if (free) return free.plate;
+  const busy = own.filter((r) => r.state === "busy").sort((a, b) => a.minutes - b.minutes)[0];
+  return busy?.plate ?? own[0]?.plate ?? "B193-7";
 }

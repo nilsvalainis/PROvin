@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { dealerEmailSignalRows, type EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -108,6 +110,8 @@ export type DealerSendBridge = {
   dealerSignals?: DealerSignalsState | null;
   /** `forSend` - tikai «Sūtīt»: «Signāli» piedāvājums top tagad un tā saite ir PDF (Nils 27.11). */
   prepareDealerPdf: (lang: ClientReportLang, opts?: { forSend?: boolean }) => Promise<SendReportPrepared>;
+  /** Pasūtījums serverī ir jaunāks: ielādē to («Atsvaidzini» pie kļūdas). */
+  refreshOrder?: () => Promise<boolean>;
   /** Tas pats servera ceļš kā «Sūtīt atskaiti» (versijas, Dropbox, «Izpildīts»), ar admina tekstu. */
   sendDealerReport: (input: {
     prepared: SendReportPrepared;
@@ -579,7 +583,7 @@ export function AdminDealerSendDialog({
       else window.open(prepared.downloadUrl, "_blank", "noopener,noreferrer");
     } catch (e) {
       phonePre?.close();
-      setErr(e instanceof Error ? e.message : "PDF netika izveidots.");
+      setErr(adminErrorLv(e, "PDF netika izveidots."));
     } finally {
       setBusy(null);
     }
@@ -735,7 +739,7 @@ export function AdminDealerSendDialog({
           }
           // null - fona darbi nav pieejami: tālāk vecais ceļš.
         } catch (e) {
-          setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+          setErr(adminErrorLv(e, "Neizdevās nosūtīt."));
           return;
         } finally {
           setBusy(null);
@@ -767,7 +771,7 @@ export function AdminDealerSendDialog({
           if (navErr) window.alert(navErr);
         }
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+        setErr(adminErrorLv(e, "Neizdevās nosūtīt."));
       } finally {
         setBusy(null);
       }
@@ -1088,7 +1092,22 @@ export function AdminDealerSendDialog({
         />
       ) : null}
 
-      {err ? <p className="amx-tx--red text-[11.5px] text-rose-700 max-md:text-[14px]">{err}</p> : null}
+      <AdminSendErrorLine
+        error={err}
+        className="amx-tx--red text-[11.5px] text-rose-700 max-md:text-[14px]"
+        onRefresh={
+          bridge?.refreshOrder
+            ? async () => {
+                const ok = (await bridge.refreshOrder?.()) ?? false;
+                if (ok) {
+                  setErr(null);
+                  setPdfLink(null);
+                }
+                return ok;
+              }
+            : undefined
+        }
+      />
     </AdminClientSendShell>
   );
 

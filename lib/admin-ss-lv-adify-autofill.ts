@@ -7,7 +7,7 @@ import {
 } from "@/lib/adify-listing-history";
 import { tirgusPriceHistoryHasRows, type TirgusFormFields } from "@/lib/admin-source-blocks";
 import { isListingAutofillUrl } from "@/lib/listing-host";
-import { applyListingOdometerToTirgus } from "@/lib/listing-odometer";
+import { applyListingOdometerToTirgus, listingMileageReadingDate } from "@/lib/listing-odometer";
 
 export type SsLvListingScrapeBits = {
   ok?: boolean;
@@ -76,13 +76,17 @@ export function applyAdifyHistoryLate(
   const seededCreated = !created || created === String(scrapePostedDate ?? "").trim();
   const listingCreated = seededCreated ? full.listingCreated : created;
   const mileageDateFollows = !prev.listingMileageDate.trim() || prev.listingMileageDate.trim() === created;
+  const listingMileageOdometer =
+    prev.listingMileageOdometer.trim() || applyListingOdometerToTirgus(full, {}).listingMileageOdometer;
   return {
     ...prev,
     priceHistory: full.priceHistory,
     listedForSale: prev.listedForSale.trim() || full.listedForSale,
     priceDrop: prev.priceDrop.trim() || full.priceDrop,
     listingCreated,
-    listingMileageDate: mileageDateFollows ? listingCreated : prev.listingMileageDate,
-    listingMileageOdometer: prev.listingMileageOdometer.trim() || applyListingOdometerToTirgus(full, {}).listingMileageOdometer,
+    listingMileageDate: mileageDateFollows
+      ? listingMileageReadingDate(full.priceHistory, listingMileageOdometer, scrapePostedDate) || listingCreated
+      : prev.listingMileageDate,
+    listingMileageOdometer,
   };
 }

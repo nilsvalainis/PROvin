@@ -213,7 +213,7 @@ export function AdminManualOrderPaymentPanel({ sessionId }: { sessionId: string 
     >
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 text-left md:hidden"
+        className="flex min-h-11 w-full items-center justify-between gap-2 text-left md:hidden"
         aria-expanded={mobileOpen}
         onClick={() => setMobileOpen((v) => !v)}
       >

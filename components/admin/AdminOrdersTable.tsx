@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminClientOrdersChip } from "@/components/admin/AdminClientOrdersChip";
@@ -300,7 +301,7 @@ async function patchManualOrderRequest(
     }
     return { ok: true, error: null };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Tīkla kļūda" };
+    return { ok: false, error: adminErrorLv(e, "Tīkla kļūda") };
   }
 }
 
@@ -506,8 +507,10 @@ function ManualOrderDeleteButton({ id }: { id: string }) {
         return;
       }
       console.error("[admin] manual order delete", res.status);
+      window.alert("Pasūtījumu neizdevās dzēst.");
     } catch (e) {
       console.error("[admin] manual order delete", e);
+      window.alert(adminErrorLv(e, "Pasūtījumu neizdevās dzēst."));
     } finally {
       setDeleting(false);
     }
@@ -624,7 +627,7 @@ function AdminOrdersMobileChrome({
           />
           <AdminMobileRoundBtn name="vairak" label="Darbības" onClick={() => setMoreOpen(true)} />
           {/* Primārā darbība (poga D): tumša, balta ikona. */}
-          <span className="max-md:[&_button]:h-11 max-md:[&_button]:w-11 max-md:[&_button]:justify-center max-md:[&_button]:rounded-full max-md:[&_button]:border-0 max-md:[&_button]:bg-[var(--am-btn-primary-bg)] max-md:[&_button]:px-0 max-md:[&_button]:text-[0px] max-md:[&_button]:text-[var(--am-btn-primary-fg)] max-md:[&_button]:shadow-none">
+          <span data-pro-create className="max-md:[&_button]:h-11 max-md:[&_button]:w-11 max-md:[&_button]:justify-center max-md:[&_button]:rounded-full max-md:[&_button]:border-0 max-md:[&_button]:bg-[var(--am-btn-primary-bg)] max-md:[&_button]:px-0 max-md:[&_button]:text-[0px] max-md:[&_button]:text-[var(--am-btn-primary-fg)] max-md:[&_button]:shadow-none">
             <AdminCreateManualOrderButton compact />
           </span>
         </>
@@ -767,7 +770,6 @@ function orderRowView(
   const partnerHighlight =
     !isPack &&
     isPartnerHighlightAdminOrder({
-      partnerCompanyName,
       partnerId: o.partnerId,
       notes: o.notes,
     });
@@ -777,7 +779,6 @@ function orderRowView(
     isDemo: o.isDemo,
     checkoutLine: o.checkoutLine,
     vin: o.vin,
-    partnerCompanyName,
     partnerId: o.partnerId,
     notes: o.notes,
   });

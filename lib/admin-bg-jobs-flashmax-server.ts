@@ -46,6 +46,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const { buildCanonicalFacts } = await import("@/lib/canonical-facts-sheet");
   const { buildSituationMap } = await import("@/lib/ai-situation-map");
   const { isAiCriticEnabled, mergeCriticFindings, runAiCritic, runDeterministicCritic } = await import("@/lib/ai-critic");
+  const { oilOemUnknownFromFacts } = await import("@/lib/law-order-guards");
   const guard = await assertAiAllowedForSession(sessionId);
   if (!guard.ok) return { status: "error", error: guard.detail || guard.error };
   const clipped = clipFlashMaxReviewFields(fields);
@@ -69,7 +70,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     sourceBlocks,
   );
   const fieldLabels = Object.fromEntries(clipped.map((f) => [f.id, f.label]));
-  const sourceEvidence = buildFlashMaxReviewSourceEvidence(sourceBlocks);
+  const sourceEvidence = buildFlashMaxReviewSourceEvidence(sourceBlocks, { vinScan: draft?.vinScan });
 
   // 17.12 LOĢIKAS PĀRBAUDĪTĀJS: vispirms deterministiskie sargi (bez AI), tad (karogs) lēts AI critic, tad Opus.
   const facts = buildCanonicalFacts(context);
@@ -79,6 +80,9 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const deterministic = runDeterministicCritic(clipped, {
     evidenceText: [factsSheet, sourceEvidence].join("\n"),
     intermediary: situation.intermediaryImport,
+    oilOemUnknown: oilOemUnknownFromFacts(facts),
+    odometer: facts,
+    situation,
     // 17.12 (D): «ķēde» pret «siksna» ar tabulu visos FLASH MAX laukos.
     ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: ws?.technicalRiskMap?.timing_drive }),
   });

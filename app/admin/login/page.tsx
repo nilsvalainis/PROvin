@@ -50,7 +50,7 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
     : null;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--color-provin-surface)] px-4 py-12">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--color-provin-surface)] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-md rounded-2xl border border-slate-200/70 bg-white p-8 shadow-[0_8px_40px_rgba(15,23,42,0.07),0_1px_0_rgba(15,23,42,0.04)]">
         <header className="mb-6 text-center">
           <p className="text-xs font-medium uppercase tracking-wide text-[var(--color-provin-muted)]">
@@ -161,9 +161,9 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
                 ) : null}
                 <a
                   href={googleLoginHref}
-                  className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-[var(--color-apple-text)] hover:bg-slate-50"
+                  className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-medium text-[var(--color-apple-text)] hover:bg-slate-50"
                 >
-                  Sign in with Google
+                  Pieteikties ar Google
                 </a>
               </div>
             ) : null}
@@ -171,11 +171,11 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
         )}
 
         <p className="mt-8 text-center text-sm text-[var(--color-provin-muted)]">
-          <Link href="/" className="text-[var(--color-provin-accent)] hover:underline">
+          <Link href="/" className="inline-flex min-h-11 items-center text-[var(--color-provin-accent)] hover:underline">
             Atpakaļ uz sākumlapu
           </Link>
           {" · "}
-          <Link href="/en" className="hover:underline">
+          <Link href="/en" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">
             EN
           </Link>
         </p>

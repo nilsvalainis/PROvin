@@ -39,6 +39,8 @@ export type PersistWorkspaceStateOptions = {
   logContext?: string;
   /** Navigācijas flush — ļauj PATCH pabeigties pēc lapas atstāšanas. */
   fetchKeepalive?: boolean;
+  /** Apvienošana aizstāj svešu tekstu: serveris vispirms saglabā iepriekšējo versiju rezerves izvēlnē. */
+  keepServerRevision?: boolean;
 };
 
 /** Redzama kļūda adminā, kad servera saglabāšana neizdodas. */
@@ -64,11 +66,44 @@ let globalSaveGeneration = 0;
 const lastOkRevisionBySession = new Map<string, number>();
 
 /**
- * Vienas cilnes pārlāde: beforeunload + pagehide + hidratācijas autosaglabāšana
- * var palielināt servera revīziju par 2-3, pirms jaunā lapa ielasīt SSR numuru.
- * Tālāks lēciens paliek īsts svešās cilnes konflikts.
+ * Šīs cilnes pašas rakstītā satura kontrolsummas (arī pirms pārlādes - `sessionStorage`). Tikai tās pasaka,
+ * vai jaunāka servera revīzija ir mūsu pašu ieraksts. Agrāk jebkuru +1..+3 lēcienu uzskatīja par «savu» un
+ * akli pārrakstīja - tā pazuda API / aģenta labojumi, kamēr pasūtījums bija atvērts.
  */
-export const OWN_WRITE_REVISION_LAG = 3;
+const OWN_CHECKSUMS_MAX = 8;
+const ownChecksumsBySession = new Map<string, string[]>();
+const ownChecksumsKey = (sessionId: string) => `provin-own-workspace-writes:${sessionId}`;
+
+function readOwnChecksums(sessionId: string): string[] {
+  const mem = ownChecksumsBySession.get(sessionId);
+  if (mem) return mem;
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(ownChecksumsKey(sessionId)) ?? "[]") as unknown;
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function noteOwnWorkspaceChecksum(sessionId: string, checksum: string | null | undefined): void {
+  if (!checksum) return;
+  const next = [...readOwnChecksums(sessionId).filter((c) => c !== checksum), checksum].slice(-OWN_CHECKSUMS_MAX);
+  ownChecksumsBySession.set(sessionId, next);
+  try {
+    sessionStorage.setItem(ownChecksumsKey(sessionId), JSON.stringify(next));
+  } catch {
+    /* nav sessionStorage - pietiek ar atmiņu */
+  }
+}
+
+export function clearOwnWorkspaceChecksums(): void {
+  ownChecksumsBySession.clear();
+}
+
+/** Vai servera saturu ar šo kontrolsummu rakstīja šī pati cilne. */
+export function isOwnWorkspaceChecksum(sessionId: string, checksum: string | null | undefined): boolean {
+  return Boolean(checksum) && readOwnChecksums(sessionId).includes(checksum!);
+}
 
 /**
  * Pēdējais zināmais servera workspace stāvoklis (kontrolsumma + revīzija) pa sessionId.
@@ -140,24 +175,17 @@ export function resolveExpectedWorkspaceRevision(
 }
 
 /**
- * Vienas cilnes secīgi saglabājumi: serveris jau ir uz mūsu pašu iepriekšējo rakstu.
- * `overwrite_blocked` (regresīvs saturs) NAV pašraksts.
+ * Vienas cilnes secīgi saglabājumi: serveris ir tieši uz mūsu pašu pēdējo rakstu. Jebkura cita jaunāka
+ * revīzija ir svešs ieraksts (cita cilne, API, fona darbs) - to apvieno, nevis pārraksta.
  */
 export function isOwnWriteRevisionConflict(opts: {
   error: string | undefined | null;
-  expectedRevision: number | undefined;
   currentRevision: number | undefined;
   lastOkRevision: number | null;
 }): boolean {
-  if (opts.error !== "stale_revision") return false;
-  const current = opts.currentRevision;
-  if (current == null || !Number.isFinite(current)) return false;
-  if (opts.lastOkRevision != null && current === opts.lastOkRevision) return true;
-  if (opts.expectedRevision != null && Number.isFinite(opts.expectedRevision)) {
-    const lag = current - opts.expectedRevision;
-    if (lag >= 1 && lag <= OWN_WRITE_REVISION_LAG) return true;
-  }
-  return false;
+  return (
+    opts.error === "stale_revision" && opts.lastOkRevision != null && opts.currentRevision === opts.lastOkRevision
+  );
 }
 
 export async function fetchCanonicalWorkspace(sessionId: string): Promise<CanonicalWorkspaceLoad> {
@@ -257,6 +285,9 @@ async function patchWorkspaceOnce(opts: PersistWorkspaceStateOptions): Promise<P
   if (opts.expectedWorkspaceRevision != null && Number.isFinite(opts.expectedWorkspaceRevision)) {
     patchBody.expectedWorkspaceRevision = Math.max(0, Math.floor(opts.expectedWorkspaceRevision));
   }
+  if (opts.keepServerRevision) patchBody.keepServerRevision = true;
+  // Pirms sūtīšanas: aizverot lapu, atbildi vairs neredzam, bet ieraksts ir mūsu.
+  noteOwnWorkspaceChecksum(opts.sessionId, expectedChecksum);
   const res = await fetch("/api/admin/order-draft", {
     method: "PATCH",
     credentials: "include",
@@ -310,6 +341,7 @@ async function patchWorkspaceOnce(opts: PersistWorkspaceStateOptions): Promise<P
 
   const savedRevision = data.workspaceRevision ?? (opts.expectedWorkspaceRevision ?? 0) + 1;
   noteKnownServerWorkspace(opts.sessionId, data.workspaceChecksum ?? expectedChecksum, savedRevision);
+  noteOwnWorkspaceChecksum(opts.sessionId, data.workspaceChecksum);
   return {
     ok: true,
     workspaceSavedAt: typeof data.updatedAt === "string" ? data.updatedAt : new Date().toISOString(),
@@ -377,7 +409,6 @@ export async function persistWorkspaceState(
     if (
       isOwnWriteRevisionConflict({
         error: first.error,
-        expectedRevision: expected,
         currentRevision: first.currentRevision,
         lastOkRevision: lastOk,
       })

@@ -10,6 +10,7 @@ import { ORDER_VIN_SCAN_BROWSER_IMPORT_IDS, parseOrderVinScanRecord } from "@/li
 import { applyBrowserArchiveHtml } from "@/lib/order-vin-scan-browser-html";
 import { trackVinScanBrowserImport } from "@/lib/vin-scan/monitor-store";
 import { upsertOrderDraftVinScan } from "@/lib/admin-order-draft-store";
+import { hasAnyVinScanPlate, parseVinScanPlates } from "@/lib/vin-scan/plates";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
 
 export const runtime = "nodejs";
@@ -127,12 +128,14 @@ export async function POST(req: Request) {
     }
 
     const force = b.force === true || Boolean(sourceId);
+    const plates = parseVinScanPlates(b.plates);
 
     after(() =>
       runOrderFreeVinScan(sessionId, {
         vin,
         listingUrl,
         force,
+        ...(hasAnyVinScanPlate(plates) ? { plates } : {}),
         // 03.12: viena avota «Pārskenēt» - bez releja keša un ar pasūtījuma bloka atjaunošanu.
         ...(sourceId ? { sourceIds: [sourceId], sourceRescan: true } : {}),
       }).then(

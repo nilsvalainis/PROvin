@@ -13,6 +13,8 @@ export function explicitClearedFieldsFromWorkspaceBody(
   nowMs: number,
 ): ClearedFields {
   const existing = mergeClearedFields(workspace.clearedFields);
+  // `null` ir skaidrs «notīri» arī ar revīziju (admina UI `null` tekstam nekad nesūta).
+  for (const f of CLEARABLE_TEXT_FIELDS) if (workspace[f] === null) existing[f] = nowMs;
   if (hasExpectedRevision) return existing;
   const out: ClearedFields = { ...existing };
   for (const f of CLEARABLE_TEXT_FIELDS) {

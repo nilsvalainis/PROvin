@@ -84,7 +84,7 @@ async function loadFacts(entry: ReviewAskEntry, policy: ReviewAskPolicy): Promis
     !order ||
     order.isDemo === true ||
     order.auditPurpose === "internal" ||
-    isB2bInternationalClientReport({ notes, partnerId: order.partnerId, partnerCompanyName: order.companyName });
+    isB2bInternationalClientReport({ notes, partnerId: order.partnerId });
   return {
     b2b,
     refunded: (order?.paymentAdjustment?.clawbackCents ?? 0) > 0,

@@ -61,7 +61,9 @@ describe("applyListingOdometerToTirgus — SS.LV", () => {
       scrapePostedDate: "20.07.2026",
     });
     expect(next.listingMileageOdometer).toBe("234 500");
-    expect(next.listingMileageDate).toBe("16.07.2026");
+    // 22.12: šis km vēsturē nav (tur 233 000) - tas redzams lapā 20.07, ne izveides dienā.
+    expect(next.listingCreated).toBe("16.07.2026");
+    expect(next.listingMileageDate).toBe("20.07.2026");
   });
 
   it("fills first-pub date from scrape when Adify is missing", () => {

@@ -18,7 +18,12 @@ vi.mock("@/lib/admin-order-draft-store", () => ({
     return { ok: true };
   },
 }));
-vi.mock("@/lib/vin-scan/store", () => ({ writeVinScanSnapshot: async () => undefined }));
+let snapshot: Record<string, unknown> | null = null;
+const snapshotWrites: { plates: Record<string, string> }[] = [];
+vi.mock("@/lib/vin-scan/store", () => ({
+  readVinScanSnapshot: async () => snapshot,
+  writeVinScanSnapshot: async (s: { plates: Record<string, string> }) => void snapshotWrites.push(s),
+}));
 vi.mock("@/lib/source-health-store", () => ({ recordSourceOutcomes: async () => undefined }));
 
 const runVinScan = vi.fn();
@@ -46,6 +51,8 @@ describe("runOrderFreeVinScan - viena avota «Pārskenēt» (03.12)", () => {
   beforeEach(() => {
     draft = null;
     upserts.length = 0;
+    snapshot = null;
+    snapshotWrites.length = 0;
     runVinScan.mockReset();
     applyVinSourceRescanToOrderDraft.mockReset();
     fetchVinSource.mockReset();
@@ -90,5 +97,31 @@ describe("runOrderFreeVinScan - viena avota «Pārskenēt» (03.12)", () => {
     expect(runVinScan.mock.calls[1]![0]).toMatchObject({ noCache: true });
     expect(applyVinSourceRescanToOrderDraft).not.toHaveBeenCalled();
     expect(parseOrderVinScanRecord(upserts.at(-1))?.blockRefresh).toBeUndefined();
+  });
+});
+
+describe("ārvalstu numurs pasūtījuma skenēšanā - kā kopējā maršrutā", () => {
+  const NO_PLATES = { lv: "", nl: "", lt: "", fi: "", uk: "", se: "" };
+  beforeEach(() => {
+    draft = null;
+    snapshotWrites.length = 0;
+    runVinScan.mockReset().mockResolvedValue([row("dvsa_mot", "found")]);
+  });
+
+  it("«Ātrajā pārbaudē» ievadītos numurus lieto un nepārraksta ar tukšiem", async () => {
+    snapshot = { vin: VIN, plates: { ...NO_PLATES, uk: "AB12CDE", se: "ABC123" }, scannedAt: "x", indicators: [] };
+    await runOrderFreeVinScan(SESSION, { vin: VIN, force: true, plates: { ...NO_PLATES, lv: "AB1234" } });
+    const want = { ...NO_PLATES, lv: "AB1234", uk: "AB12CDE", se: "ABC123" };
+    expect(runVinScan.mock.calls[0]![0]).toMatchObject({ plates: want });
+    expect(snapshotWrites[0]!.plates).toEqual(want);
+  });
+
+  it("pieprasījumā dots numurs ir svarīgāks; cita VIN momentuzņēmumu neņem", async () => {
+    snapshot = { vin: VIN, plates: { ...NO_PLATES, uk: "AB12CDE" }, scannedAt: "x", indicators: [] };
+    await runOrderFreeVinScan(SESSION, { vin: VIN, force: true, plates: { ...NO_PLATES, uk: "XY99ZZZ" } });
+    expect(runVinScan.mock.calls[0]![0]).toMatchObject({ plates: { uk: "XY99ZZZ" } });
+    snapshot = { vin: "WF0XXXGCDX7A99999", plates: { ...NO_PLATES, lt: "ABC123" }, scannedAt: "x", indicators: [] };
+    await runOrderFreeVinScan(SESSION, { vin: VIN, force: true });
+    expect(runVinScan.mock.calls[1]![0]).toMatchObject({ plates: NO_PLATES });
   });
 });

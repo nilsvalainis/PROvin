@@ -298,5 +298,7 @@
  * - 2026-12-18.0 - Nobraukuma tempa anomālijas (BMW 530d): kods aprēķina periodus ar neparasti mazu / lielu tempu
  *   (lib/mileage-rate-anomalies.ts), situācijas karte un faktu lapa tos rāda kā «OBLIGĀTI pieminēt» (kanonā nav -
  *   prompta griesti); nekad «mierīgs / normāls lietošanas posms». Kanonisko teikumu ieliek kods, faktu pārbaude pirms PDF brīdina.
+ * - 2026-12-22.0 - Tirgus skaitļi kodā (lib/market-facts.ts): dienas pārdošanā, cenas izmaiņa un novirze no mediānas
+ *   nāk kā «TIRGUS APRĒĶINS (kods)»; AI raksta tikai komentāru.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-18.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-22.0";

@@ -69,8 +69,15 @@ export function scheduleAdminIdleWork(run: () => void, delayMs = ADMIN_MOBILE_SE
   return () => window.clearTimeout(t);
 }
 
-const ADMIN_DETAIL_PATH = /^\/admin\/(?:iriss\/pasutijumi|orders|konsultacijas|commission-invoice|partneri)\/[^/]+$/;
+/** Partneru cilnes (pieteikumi, statistika) ir saraksta lapas, nevis partnera kartīte. */
+const ADMIN_DETAIL_PATH =
+  /^\/admin\/(?:iriss\/pasutijumi|orders|konsultacijas|commission-invoice|partneri(?!\/(?:pieteikumi|statistika)$))\/[^/]+$/;
 const IRISS_ORDER_ROOM_PATH = /^\/admin\/iriss\/pasutijumi\/[^/]+$/;
+
+/** Detaļu lapa: bez cilņu joslas telefonā un bez čaulas atkāpēm (lapai ir savas). */
+export function isAdminDetailPath(pathname: string): boolean {
+  return ADMIN_DETAIL_PATH.test(pathname);
+}
 
 /** Sarakstiem PTR ir ieslēgts. Detaļu lapās tikai IRISS pasūtījuma istabai. */
 export function adminMobilePullToRefreshEnabled(pathname: string): boolean {
@@ -99,13 +106,28 @@ export const PRO_MOBILE_BACK_PATHS = [
   "/admin/konsultacijas",
   "/admin/kopsavilkums",
   "/admin/partneri",
+  "/admin/partneri/pieteikumi",
+  "/admin/partneri/statistika",
+  "/admin/pretrunu-statistika",
   "/admin/statistika",
   "/admin/teksti",
 ] as const;
 
+/** Rēķina lapai nav ne savas atpakaļ saites, ne cilņu joslas - bez čaulas rindas no tās telefonā nevar iziet. */
+const PRO_MOBILE_BACK_DETAIL = /^\/admin\/commission-invoice\/[^/]+$/;
+
 export function proMobileNeedsBack(pathname: string): boolean {
   const p = pathname.replace(/\/+$/, "") || "/";
-  return (PRO_MOBILE_BACK_PATHS as readonly string[]).includes(p);
+  return (PRO_MOBILE_BACK_PATHS as readonly string[]).includes(p) || PRO_MOBILE_BACK_DETAIL.test(p);
+}
+
+/** Kur ved "‹ Atpakaļ", ja lapa atvērta tieši (nav vēstures): apakšlapām - uz savu sarakstu. */
+export function proMobileBackFallback(pathname: string): string {
+  const p = pathname.replace(/\/+$/, "");
+  if (p.startsWith("/admin/partneri/")) return "/admin/partneri";
+  if (p.startsWith("/admin/commission-invoice/")) return "/admin/commission-invoice";
+  if (p === "/admin/pretrunu-statistika") return "/admin/statistika";
+  return "/admin/dashboard";
 }
 
 /** Pogas, saites un lauki - pieskāriens tiem nekad nedrīkst sākt PTR vilkšanu (j37). */

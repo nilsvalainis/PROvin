@@ -1,4 +1,4 @@
-import { AUDIT_PREPARATION_DEADLINE_MS, AUDIT_PREPARATION_URGENT_MS, auditDeadlineMs } from "@/lib/admin-audit-deadline";
+import { AUDIT_PREPARATION_DEADLINE_MS, AUDIT_PREPARATION_URGENT_MS, auditDeadlineMs, formatOverdueLabel } from "@/lib/admin-audit-deadline";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 
 /** Telefona koncepta filtru etiķetes (desktop paliek Zaļš / Oranžs / Sarkans). */
@@ -94,7 +94,7 @@ export function adminMobileIconUrl(name: AdminMobileIconName): string {
 export type AdminMobileDeadlineTag = { label: string; tone: "overdue" | "urgent" | "ok" | "done" };
 
 /**
- * Pasūtījuma kartītes termiņa birka telefonā: "Atlikušas 12 h", "Kavē 5 h", "Kavē 6 d", "Gatavs".
+ * Pasūtījuma kartītes termiņa birka telefonā: "Atlikušas 12 h", "Nokavēts 5 h", "Nokavēts 6 d", "Gatavs".
  * Negatīvas stundas ("-3625 h") nav saprotamas, tāpēc kavējumu rāda vārdiski, no 48 h dienās.
  * `windowMs` - termiņa garums (audits 48 h, dīlera dati 24 h; `orderPreparationWindowMs`).
  */
@@ -107,9 +107,7 @@ export function formatAdminMobileDeadlineTag(
   const remainingMs = auditDeadlineMs(createdUnixSec, opts.windowMs ?? AUDIT_PREPARATION_DEADLINE_MS) - nowMs;
   const hourMs = 60 * 60 * 1000;
   if (remainingMs <= 0) {
-    const overdueH = Math.max(1, Math.ceil(Math.abs(remainingMs) / hourMs));
-    const label = overdueH >= 48 ? `Kavē ${Math.floor(overdueH / 24)} d` : `Kavē ${overdueH} h`;
-    return { label, tone: "overdue" };
+    return { label: formatOverdueLabel(-remainingMs), tone: "overdue" };
   }
   if (remainingMs < hourMs) {
     return { label: `Atlikušas ${Math.max(1, Math.round(remainingMs / 60_000))} min`, tone: "urgent" };

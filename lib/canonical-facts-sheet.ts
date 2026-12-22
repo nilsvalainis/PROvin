@@ -143,6 +143,7 @@ import {
   ownerMileageInputFromCsdd,
   ownerMileageReadingsFromUnifiedRows,
 } from "@/lib/owner-mileage-periods";
+import { resolveListingMileageChartRow } from "@/lib/listing-odometer";
 import { extractCampaignCodes } from "@/lib/unit-facts/check";
 import {
   buildMileageRateSegments,
@@ -492,7 +493,7 @@ function listingSummaryFrom(blocks: WorkspaceSourceBlocks, listingUrl: string, e
     tirgus.listingCreated.trim() ? `Izveidots: ${tirgus.listingCreated.trim()}` : "",
     tirgus.priceDrop.trim() ? `Cenas izmaiņas: ${normalizeSignedEurText(tirgus.priceDrop)}` : "",
     tirgus.listingMileageOdometer.trim()
-      ? `Sludinājuma odometrs: ${tirgus.listingMileageOdometer.trim()} ${tirgus.listingMileageDate.trim()} ${tirgus.listingMileageCountry.trim()}`.trim()
+      ? `Sludinājuma odometrs: ${tirgus.listingMileageOdometer.trim()} ${resolveListingMileageChartRow(tirgus, listingUrl)?.date ?? tirgus.listingMileageDate.trim()} ${tirgus.listingMileageCountry.trim()}`.trim()
       : "",
     listing.listingPasteRaw.trim() ? `Apraksts: ${clip(listing.listingPasteRaw, 280)}` : "",
   ].filter(Boolean);

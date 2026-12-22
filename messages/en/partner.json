@@ -146,6 +146,7 @@
     "payLoading": "Preparing payment…",
     "payError": "Could not open the payment page. Please try again.",
     "payNetwork": "Connection error. Please try again.",
+    "orderRateLimited": "Too many orders in a short time. Please wait a few minutes and try again. No credits were used.",
     "profileTitle": "Profile",
     "navProfile": "Profile",
     "chooseService": "Choose a service",

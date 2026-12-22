@@ -20,7 +20,7 @@ import { oneautoBlockedCountry } from "@/lib/oneauto-region";
 import {
   parsePartnerAuditPurposeFromNotes,
   parsePartnerCheckoutLineFromNotes,
-  parsePartnerCompanyFromNotes,
+  partnerCompanyNameForAdmin,
   parsePartnerIdFromNotes,
 } from "@/lib/b2b-partner-orders";
 
@@ -180,11 +180,13 @@ export async function loadAdminOrderDetailPageData(
     const mergedNotes = draftEdits.notes || order.notes || "";
     const partnerId = order.partnerId || parsePartnerIdFromNotes(mergedNotes);
     const partnerRecord = partnerId ? await getB2bPartnerById(partnerId).catch(() => null) : null;
-    const partnerCompanyName =
-      parsePartnerCompanyFromNotes(mergedNotes) ||
-      order.companyName?.trim() ||
-      partnerRecord?.companyName.trim() ||
-      null;
+    // Stripe «Pērku kā uzņēmums» nosaukums partneri nenosaka - tikai partner_id / piezīmes marķieris.
+    const partnerCompanyName = partnerCompanyNameForAdmin({
+      partnerId,
+      notes: mergedNotes,
+      companyName: order.companyName,
+      registeredNames: [partnerRecord?.companyName],
+    });
     // OneAuto licences 9. p.: RU/BY klientam OneAuto josla rāda «nav pieejams» (serveris arī bloķē).
     const oneautoRegionBlocked = oneautoBlockedCountry({
       billingCountry: order.billingCountry ?? null,

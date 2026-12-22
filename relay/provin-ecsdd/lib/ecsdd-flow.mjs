@@ -362,6 +362,9 @@ export function createEcsddBrowser({
       let codeSent = false;
       let accountChosen = false;
       let ssoVisits = 0;
+      // 19.12: pēc apstiprināta Smart-ID e.csdd reizēm sesiju «nepatur». Vienu reizi ieejam caur Vienoto pieteikšanos
+      // vēlreiz (tās sesija vēl ir dzīva) - bez jauna Smart-ID koda. Ja tā atkal prasa kodu, beidzam kā līdz šim.
+      let reentered = false;
       await page.goto(ECSDD_SSO_URL, { waitUntil: "domcontentloaded", timeout: 45_000 });
       for (let step = 0; step < 25; step++) {
         await page.waitForLoadState("domcontentloaded").catch(() => undefined);
@@ -402,10 +405,21 @@ export function createEcsddBrowser({
         }
 
         if (kind === "ecsdd_logged_out") {
-          if (codeSent) throw new EcsddFlowError("login_not_kept", "pēc Smart-ID e.csdd joprojām nav ielogots");
+          if (codeSent) {
+            if (reentered) throw new EcsddFlowError("login_not_kept", "pēc Smart-ID e.csdd joprojām nav ielogots");
+            reentered = true;
+            log("pēc Smart-ID nav ielogots - ieeja caur Vienoto pieteikšanos vēlreiz (bez jauna koda)");
+            await sleep(1500);
+            await page.goto(ECSDD_SSO_URL, { waitUntil: "domcontentloaded", timeout: 45_000 });
+            continue;
+          }
           if (++ssoVisits > 2) throw new EcsddFlowError("page_changed", "e.csdd nepāradresē uz Vienoto pieteikšanos");
           await page.goto(ECSDD_SSO_URL, { waitUntil: "domcontentloaded", timeout: 45_000 });
           continue;
+        }
+
+        if (reentered && (kind === "sso_choose" || kind === "sso_code_input" || kind === "sso_wait" || kind === "sso_failed")) {
+          throw new EcsddFlowError("login_not_kept", "pēc Smart-ID e.csdd nav ielogots; Vienotā pieteikšanās prasa jaunu kodu");
         }
 
         if (kind === "sso_choose") {
@@ -452,7 +466,9 @@ export function createEcsddBrowser({
         if (isEcsddHost(snap.host) && codeSent) {
           const st = await homeState(page);
           if (st === "ok") return;
-          throw new EcsddFlowError("login_not_kept", "pēc Smart-ID e.csdd nav ielogots");
+          if (reentered) throw new EcsddFlowError("login_not_kept", "pēc Smart-ID e.csdd nav ielogots");
+          // Sākumlapa («Pieslēgties») - nākamais solis ir vienreizējā atkārtotā ieeja.
+          continue;
         }
         if (step > 4 && !isSsoHost(snap.host) && !isEcsddHost(snap.host)) throw new EcsddFlowError("page_changed", `nezināms hosts ${snap.host}`);
         await saveDebug(`login-unknown-${step}`, snap);

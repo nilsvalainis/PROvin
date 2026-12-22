@@ -15,11 +15,14 @@ export class DropboxApiError extends Error {
   readonly status: number;
   /** Dropbox `error_summary`, piem. `path/not_found/..`. */
   readonly summary: string;
-  constructor(status: number, summary: string) {
+  /** Upload sesijas `incorrect_offset`: cik baitu Dropbox jau ir. */
+  readonly correctOffset: number | null;
+  constructor(status: number, summary: string, correctOffset: number | null = null) {
     super(`dropbox_${status}${summary ? `: ${summary.slice(0, 200)}` : ""}`);
     this.name = "DropboxApiError";
     this.status = status;
     this.summary = summary;
+    this.correctOffset = correctOffset;
   }
   get notFound(): boolean {
     return this.status === 409 && /not_found/.test(this.summary);
@@ -154,12 +157,15 @@ export function createDropboxClient(opts: { token: { get: () => Promise<string |
       if (!res.ok) {
         const text = await res.text().catch(() => "");
         let summary = text.slice(0, 300);
+        let correctOffset: number | null = null;
         try {
-          summary = str((JSON.parse(text) as { error_summary?: unknown }).error_summary) || summary;
+          const json = JSON.parse(text) as { error_summary?: unknown; error?: { correct_offset?: unknown } };
+          summary = str(json.error_summary) || summary;
+          if (typeof json.error?.correct_offset === "number") correctOffset = json.error.correct_offset;
         } catch {
           /* ne-JSON kļūda */
         }
-        throw new DropboxApiError(res.status, summary);
+        throw new DropboxApiError(res.status, summary, correctOffset);
       }
       return res;
     }
@@ -231,6 +237,69 @@ export function createDropboxClient(opts: { token: { get: () => Promise<string |
       const entry = parseDropboxEntry(await res.json(), "file");
       if (!entry) throw new DropboxApiError(500, "upload_bad_response");
       return entry;
+    },
+
+    /**
+     * Straumes augšupielāde (upload session) failiem, ko negribam turēt atmiņā. Fails Dropbox parādās tikai pēc
+     * `finish` - pārtraukta augšupielāde neatstāj pusfailu. Gabals: `chunkBytes` (4 MB daudzkārtnis).
+     */
+    async uploadSession(chunkBytes = 8 * 1024 * 1024) {
+      const send = async (route: string, arg: unknown, bytes: Uint8Array): Promise<Response> =>
+        call(`${DROPBOX_CONTENT}/files/upload_session/${route}`, (token) => ({
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/octet-stream",
+            "Dropbox-API-Arg": dropboxApiArg(arg),
+          },
+          body: bytes as BodyInit,
+          signal: AbortSignal.timeout(90_000),
+        }));
+      const started = (await (await send("start", { close: false }, new Uint8Array(0))).json()) as { session_id?: unknown };
+      const sessionId = str(started.session_id);
+      if (!sessionId) throw new DropboxApiError(500, "upload_session_bad_response");
+
+      let offset = 0;
+      let pending: Uint8Array[] = [];
+      let pendingBytes = 0;
+
+      const append = async (bytes: Uint8Array): Promise<void> => {
+        try {
+          await send("append_v2", { cursor: { session_id: sessionId, offset }, close: false }, bytes);
+        } catch (err) {
+          // Atkārtojums pēc 5xx: Dropbox gabalu jau bija saņēmis - tas nav zudums.
+          if (!(err instanceof DropboxApiError && err.correctOffset === offset + bytes.length)) throw err;
+        }
+        offset += bytes.length;
+      };
+
+      return {
+        async write(bytes: Uint8Array): Promise<void> {
+          pending.push(bytes);
+          pendingBytes += bytes.length;
+          if (pendingBytes < chunkBytes) return;
+          let buf: Uint8Array = Buffer.concat(pending);
+          while (buf.length >= chunkBytes) {
+            await append(buf.subarray(0, chunkBytes));
+            buf = buf.subarray(chunkBytes);
+          }
+          pending = buf.length > 0 ? [Buffer.from(buf)] : [];
+          pendingBytes = buf.length;
+        },
+        async finish(path: string, mode: "add" | "overwrite" = "add"): Promise<DropboxEntry> {
+          if (pendingBytes > 0) await append(Buffer.concat(pending));
+          pending = [];
+          pendingBytes = 0;
+          const res = await send(
+            "finish",
+            { cursor: { session_id: sessionId, offset }, commit: { path, mode, autorename: false, mute: true } },
+            new Uint8Array(0),
+          );
+          const entry = parseDropboxEntry(await res.json(), "file");
+          if (!entry) throw new DropboxApiError(500, "upload_bad_response");
+          return entry;
+        },
+      };
     },
 
     async download(pathOrId: string): Promise<{ bytes: Buffer; entry: DropboxEntry | null }> {

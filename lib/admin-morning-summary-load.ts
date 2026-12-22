@@ -11,6 +11,7 @@ import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { adminOrderFullyReversed, listAdminOrders } from "@/lib/admin-orders";
 import { isB2bPackAdminOrder } from "@/lib/b2b-partner-orders";
 import { listListingPeeks } from "@/lib/listing-peek-store";
+import { loadOffsiteBackupWarningLine } from "@/lib/offsite-backup";
 import { upsellListOverlay } from "@/lib/order-upsell";
 import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
 import { resolveCostMonth } from "@/lib/admin-costs";
@@ -52,6 +53,7 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       .then((jobs) => dealerShadowStatsLine(buildDealerShadowStats(jobs)))
       .catch(() => null),
     loadVinScanLines(nowMs).catch(() => []),
+    loadOffsiteBackupWarningLine(nowMs).catch(() => null),
   ]);
   const [{ rows, stripeError }, peeks] = await Promise.all([
     listAdminOrders(),
@@ -74,6 +76,7 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       deadlineFromUnix: overlay?.paidAtUnix ?? null,
       auditComplete: Boolean(done.get(o.id)),
       isB2bPack: isB2bPackAdminOrder(o),
+      urgentDeadlineIso: o.urgent?.deadlineIso ?? null,
       fullyReversed: adminOrderFullyReversed(o),
       checkoutLine: overlay?.targetLine ?? o.checkoutLine ?? null,
       amountTotalCents: overlay?.targetCents ?? o.amountTotal ?? null,
@@ -84,10 +87,17 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
     };
   });
 
-  const [failingSources, costAlerts, dealerShadowLine, vinScanLines] = await sideLoads;
+  const [failingSources, costAlerts, dealerShadowLine, vinScanLines, offsiteBackupLine] = await sideLoads;
 
   return {
-    summary: { ...buildMorningSummary(inputs, peeks, nowMs), failingSources, costAlerts, dealerShadowLine, vinScanLines },
+    summary: {
+      ...buildMorningSummary(inputs, peeks, nowMs),
+      failingSources,
+      costAlerts,
+      dealerShadowLine,
+      vinScanLines,
+      offsiteBackupLine,
+    },
     stripeError: stripeError ?? null,
   };
 }

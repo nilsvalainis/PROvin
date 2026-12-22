@@ -28,7 +28,7 @@ describe("formatListingPeekDeadlineRemaining", () => {
       t0 + LISTING_PEEK_REPLY_DEADLINE_MS + 90 * 60 * 1000,
     );
     expect(r?.status).toBe("overdue");
-    expect(r?.label).toMatch(/Kavējas/);
+    expect(r?.label).toMatch(/Nokavēts/);
   });
 });
 

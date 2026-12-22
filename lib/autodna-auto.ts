@@ -211,7 +211,7 @@ export async function startAutodnaPurchase(
 
 /** Releja priekšpārbaude ielogotajā pārlūkā (tikai lasīšana). */
 async function relayPrecheck(config: AutodnaRelayConfig, vin: string): Promise<unknown> {
-  const { res, json } = await relayFetch(config, "/precheck", { method: "POST", body: { vin }, timeoutMs: 45_000 });
+  const { res, json } = await relayFetch(config, "/precheck", { method: "POST", body: { vin }, timeoutMs: 60_000 }); // relejs lapu drīkst vienreiz pārlādēt
   return res.ok ? json : null;
 }
 

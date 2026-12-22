@@ -97,11 +97,49 @@ export function findSellerHistoryAsks(text: string): string[] {
   return out;
 }
 
+/** Lūguma daļā pašā ir nobraukuma fakts («… kāpēc nobraukti tikai 5 000 km») - izņemot lūgumu, fakts pazustu. */
+const ASK_CARRIES_FACT_RE = /\d\s*(?:tūkst\.?\s*)?km(?!\p{L})|manipulācij|kritum|samazināj/iu;
+/** Palīgteikums, kas bez lūguma nav patstāvīgs. */
+const DEPENDENT_LEAD_RE = /^(?:ja|lai|kad|jo|par|pirms|pēc|klātienē|papildus|vienlaikus|tāpēc|tādēļ|ieteicam\p{L}*|iesakām|vērts)(?!\p{L})/iu;
+
+/**
+ * Sadala teikumu: fakts pirms lūguma / pats lūgums / fakts aiz «;». Fakts paliek vārds vārdā.
+ * `null` - lūgumu nevar izņemt, nepazaudējot faktu; tad teikumu nemaina (par to brīdina critic un pārbaude pirms PDF).
+ */
+export function splitSellerAsk(sentence: string): { before: string; after: string } | null {
+  const s = sentence.trim();
+  const at = SELLER_ASK_RE.exec(s)?.index;
+  if (at == null) return null;
+  const head = s.slice(0, at);
+  const sep = [...head.matchAll(/\s+-\s+|[;:]\s+|,\s+/gu)].pop();
+  const start = sep ? sep.index : 0;
+  const tailAt = s.indexOf("; ", at);
+  const ask = s.slice(start, tailAt < 0 ? undefined : tailAt);
+  // Gads PIRMS lūguma tajā pašā daļā ir fakts («Auto 2019. gadā bijis negadījumā un ieteicams pajautāt …»).
+  if (ASK_CARRIES_FACT_RE.test(ask) || /(?<!\d)(?:19|20)\d{2}(?!\d)/.test(s.slice(start, at))) return null;
+  let before = s.slice(0, start).trim().replace(/^Tā\s+kā\s+/iu, "");
+  if (!before || DEPENDENT_LEAD_RE.test(before)) {
+    if (ASK_CARRIES_FACT_RE.test(before) || /\d{4}/.test(before)) return null;
+    before = "";
+  }
+  const after = tailAt < 0 ? "" : s.slice(tailAt + 2).trim();
+  const full = (x: string) => (x ? `${x[0]!.toUpperCase()}${x.slice(1).replace(/[.!?]+$/, "")}.` : "");
+  return { before: full(before), after: full(after) };
+}
+
+/** Teikums ar izņemtu lūgumu; `withReplacement` - pievieno fizisko pārbaužu teikumu. */
+export function rewriteSellerAskSentence(sentence: string, withReplacement: boolean): string | null {
+  const parts = splitSellerAsk(sentence);
+  if (!parts) return null;
+  return [parts.before, withReplacement ? INTERMEDIARY_REPLACEMENT_SENTENCE : "", parts.after].filter(Boolean).join(" ");
+}
+
 /**
  * Pārraksta «pajautājiet pārdevējam par … (vēsturisks notikums)» uz fizisko pārbaužu + dokumentu teikumu
  * (tikai pirmo reizi tekstā; tālākos šādus teikumus izmet). Ja `intermediary` nav true - neko nemaina.
+ * `keep` - ar roku rakstīts teksts: tā teikumus nemaina.
  */
-export function rewriteSellerHistoryAsks(text: string, intermediary: boolean): string {
+export function rewriteSellerHistoryAsks(text: string, intermediary: boolean, keep = ""): string {
   if (!text || !intermediary) return text;
   if (findSellerHistoryAsks(text).length === 0) return text;
   let used = text.includes(REPLACEMENT_MARKER);
@@ -112,17 +150,20 @@ export function rewriteSellerHistoryAsks(text: string, intermediary: boolean): s
       const out: string[] = [];
       let changed = false;
       for (const part of parts) {
-        if (!sentenceAsksSellerAboutHistory(part.trim())) {
+        if (!sentenceAsksSellerAboutHistory(part.trim()) || keep.includes(part.trim())) {
+          out.push(part);
+          continue;
+        }
+        const next = rewriteSellerAskSentence(part, !used);
+        if (next == null) {
           out.push(part);
           continue;
         }
         changed = true;
-        if (!used) {
-          used = true;
-          const lead = /^\s*/.exec(part)?.[0] ?? "";
-          const tail = /\s*$/.exec(part)?.[0] ?? "";
-          out.push(`${lead}${INTERMEDIARY_REPLACEMENT_SENTENCE}${tail}`);
-        }
+        used = true;
+        const lead = /^\s*/.exec(part)?.[0] ?? "";
+        const tail = /\s*$/.exec(part)?.[0] ?? "";
+        if (next) out.push(`${lead}${next}${tail}`);
       }
       const joined = out.join("");
       return changed ? joined.trimEnd() : joined;

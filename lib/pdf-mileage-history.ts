@@ -45,9 +45,24 @@ export type PdfMileageHistoryModel = {
   warnOrders: Set<number>;
   /** Līnijas punkti (hronoloģiski). */
   lineOrders: Set<number>;
-  /** Starpība pret iepriekšējo līnijas rādījumu (km); nav - pirmajam vai ievades kļūdai. */
+  /** Starpība pret iepriekšējo rādījumu (līnija vai kritums, km); nav - pirmajam vai ievades kļūdai. */
   diffBySourceOrder: Map<number, number>;
 };
+
+/**
+ * Rādījums, kura datums avotā ir tikai mēnesis (carVertical / CheckCar / AutoDNA «12.2021» -> 01.12.2021) un km bieži
+ * noapaļoti - pret precīzu dīlera / CSDD dienu tas nav kārtojams līdz dažiem simtiem km.
+ */
+function isMonthPrecisionReading(r: UnifiedMileageRow): boolean {
+  if (r.datePrecision === "month") return true;
+  return (
+    /carvertical|autodna|checkcar|izsoļu portālu arhīvs|carfax/i.test(r.sourceLabel) &&
+    /^0?1\.\d{1,2}\.\d{4}$/.test(r.date.trim())
+  );
+}
+
+/** Līdz šim mīnusam (km) mēneša precizitātes rādījuma starpība ir noapaļojums, ne kritums. */
+const MONTH_PRECISION_NOISE_KM = 500;
 
 /**
  * Viens avots patiesībai PDF nobraukumam (sadaļa + 1. lapas kartīte): sarkans = tikai `drops` un
@@ -95,11 +110,33 @@ export function buildPdfMileageHistoryModel(
 
   const diffBySourceOrder = new Map<number, number>();
   let prevLineKm: number | null = null;
+  let prevMonthPrecision = false;
+  /** Pēdējais krituma rādījums, ja sērija vēl nav atgriezusies augstākajā vērtībā. */
+  let droppedKm: number | null = null;
   for (const r of sorted) {
     const km = parseChartOdometerKm(r.odometer);
     if (km == null) continue;
-    if (!entryErrorOrders.has(r.sourceOrder) && prevLineKm != null) diffBySourceOrder.set(r.sourceOrder, km - prevLineKm);
-    if (lineOrders.has(r.sourceOrder) && !isListingMileageSource(r)) prevLineKm = km;
+    const monthPrecision = isMonthPrecisionReading(r);
+    const isDrop = dropOrders.has(r.sourceOrder);
+    // 22.12 (BMW F11): pēc krituma skaitīšana turpinās no krituma rādījuma (kā zilā līnija grafikā) - citādi nākamā
+    // apskate «+8 600 km» rādīja «-147 000 km». Ja sērija atgriežas virs vecās vērtības (kļūdains bija tikai krituma
+    // rādījums), starpība paliek pret to.
+    const base: number | null = droppedKm != null && prevLineKm != null && km < prevLineKm ? droppedKm : prevLineKm;
+    // 10.12 (BMW E60): mēneša rādījums pret precīzu vizīti deva «-188» / «-4 km», kas izskatās pēc korekcijas -
+    // starpību nerāda un skaitīšanu turpina no lielākā rādījuma.
+    if (
+      base != null && km < base && base - km <= MONTH_PRECISION_NOISE_KM && (monthPrecision || prevMonthPrecision) && !isDrop
+    ) {
+      continue;
+    }
+    if (!entryErrorOrders.has(r.sourceOrder) && base != null) diffBySourceOrder.set(r.sourceOrder, km - base);
+    if (isListingMileageSource(r)) continue;
+    if (isDrop) droppedKm = km;
+    else if (lineOrders.has(r.sourceOrder)) {
+      prevLineKm = km;
+      droppedKm = null;
+    } else continue;
+    prevMonthPrecision = monthPrecision;
   }
   return {
     analysis,

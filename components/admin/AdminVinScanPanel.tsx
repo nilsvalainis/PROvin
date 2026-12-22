@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
 
@@ -527,7 +528,7 @@ export function AdminVinScanPanel({
       cached?: boolean;
     } | null;
     if (!res.ok || !data || !Array.isArray(data.indicators)) {
-      setError(res.status === 401 ? "Nav admin sesijas" : "Servera skenēšana neizdevās");
+      setError(res.status === 401 ? ADMIN_SESSION_EXPIRED_TEXT : "Servera skenēšana neizdevās");
       return false;
     }
     if (typeof data.scannedAt === "string") setScannedAt(data.scannedAt);

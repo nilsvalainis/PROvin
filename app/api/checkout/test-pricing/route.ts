@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 import { getClientIpFromRequest } from "@/lib/client-ip";
-import { checkRateLimit } from "@/lib/rate-limit-memory";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizeVin } from "@/lib/order-field-validation";
 import { invoiceBuyerMetadataFromUnknown } from "@/lib/invoice-buyer";
 import {
@@ -54,7 +54,7 @@ function resolveStripePriceId(envKey: string): string | null {
 
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
-  const checkoutRl = checkRateLimit(`checkout-test-pricing:${ip}`, CHECKOUT_MAX_PER_WINDOW, CHECKOUT_WINDOW_MS);
+  const checkoutRl = await checkRateLimit(`checkout-test-pricing:${ip}`, CHECKOUT_MAX_PER_WINDOW, CHECKOUT_WINDOW_MS);
   if (!checkoutRl.ok) {
     return NextResponse.json(
       { error: "Pārāk daudz pieprasījumu. Uzgaidi un mēģini vēlreiz." },

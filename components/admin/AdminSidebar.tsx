@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import {
   Archive,
   BarChart3,
@@ -422,8 +423,13 @@ function Badge({
 }
 
 async function logout() {
-  await fetch("/api/admin/logout", { method: "POST" });
-  window.location.href = "/admin/login";
+  try {
+    const res = await fetch("/api/admin/logout", { method: "POST" });
+    if (!res.ok) throw new Error("logout_failed");
+    window.location.href = "/admin/login";
+  } catch (e) {
+    window.alert(adminErrorLv(e, "Iziet neizdevās. Mēģini vēlreiz."));
+  }
 }
 
 function useNewIrissOffer() {

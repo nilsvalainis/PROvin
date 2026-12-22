@@ -1,7 +1,9 @@
 "use client";
 
+import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { Loader2, MoreHorizontal } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminBodyPortal } from "@/components/admin/AdminBodyPortal";
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
@@ -69,6 +71,8 @@ export function AdminUnpaidOrdersPanel({
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hidingId, setHidingId] = useState<string | null>(null);
   useAdminScrollLock(Boolean(preview));
 
   const openPreview = useCallback(async (row: AdminUnpaidOrderView) => {
@@ -136,29 +140,46 @@ export function AdminUnpaidOrdersPanel({
   const hide = useCallback(
     async (row: AdminUnpaidOrderView) => {
       setMenuId(null);
-      await fetch(`/api/admin/unpaid-orders/${encodeURIComponent(row.sessionId)}/hide`, {
-        method: "POST",
-        credentials: "include",
-      });
-      router.refresh();
+      setNotice(null);
+      setHidingId(row.sessionId);
+      try {
+        const res = await fetch(`/api/admin/unpaid-orders/${encodeURIComponent(row.sessionId)}/hide`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          setNotice(adminErrorLv(data.error, "Neizdevās paslēpt pasūtījumu."));
+          return;
+        }
+        router.refresh();
+      } catch (e) {
+        setNotice(adminErrorLv(e, "Neizdevās paslēpt pasūtījumu."));
+      } finally {
+        setHidingId(null);
+      }
     },
     [router],
   );
 
   const copyLink = useCallback(async (url: string | null) => {
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* ignore */
-    }
+    setNotice((await copyTextToClipboard(url)) ? "Saite nokopēta." : "Saiti neizdevās nokopēt.");
   }, []);
 
   const hug = "w-[1%] whitespace-nowrap";
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
   const menuRow = orders.find((o) => o.sessionId === menuId) ?? null;
 
   return (
     <>
+      <p role="status" aria-live="polite" className={notice ? "px-4 pt-3 text-[13px] text-[#1d1d1f] md:px-0" : "sr-only"}>
+        {notice}
+      </p>
       <div className="mt-2 hidden items-center gap-2 md:flex">
         <AdminOrdersViewSwitch pendingCount={pendingCount} />
       </div>
@@ -196,13 +217,13 @@ export function AdminUnpaidOrdersPanel({
                       disabled={!o.remindable}
                       title={sendDisabledTitle(o)}
                       onClick={() => void openPreview(o)}
-                      className="inline-flex h-8 items-center rounded-lg bg-[#1d1d1f] px-2.5 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-11 items-center rounded-lg bg-[#1d1d1f] px-2.5 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Sūtīt atgādinājumu
                     </button>
                     <button
                       type="button"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--fill-secondary)] text-[var(--label-secondary)]"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--fill-secondary)] text-[var(--label-secondary)]"
                       aria-label="Vairāk"
                       onClick={() => setMenuId(o.sessionId)}
                     >
@@ -285,7 +306,8 @@ export function AdminUnpaidOrdersPanel({
                             </a>
                             <button
                               type="button"
-                              className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-[#f5f5f7]"
+                              className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-[#f5f5f7] disabled:opacity-40"
+                              disabled={hidingId !== null}
                               onClick={() => void hide(o)}
                             >
                               Paslēpt
@@ -327,7 +349,8 @@ export function AdminUnpaidOrdersPanel({
             </a>
             <button
               type="button"
-              className="am-press flex h-[50px] w-full items-center rounded-[18px] bg-[var(--fill-secondary)] px-4 text-[16px] text-[var(--label)]"
+              className="am-press flex h-[50px] w-full items-center rounded-[18px] bg-[var(--fill-secondary)] px-4 text-[16px] text-[var(--label)] disabled:opacity-40"
+              disabled={hidingId !== null}
               onClick={() => void hide(menuRow)}
             >
               Paslēpt
@@ -339,7 +362,7 @@ export function AdminUnpaidOrdersPanel({
       {preview ? (
         <AdminBodyPortal>
           <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
-            <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5">
+            <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-5">
               <p className="text-[15px] font-semibold text-[#1d1d1f]">Atgādinājums</p>
               <p className="mt-1 text-[13px] text-[#8e8e93]">
                 Kam: {to}
@@ -378,7 +401,7 @@ export function AdminUnpaidOrdersPanel({
               <div className="mt-4 flex justify-end gap-2">
                 <button
                   type="button"
-                  className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] text-[#3a3a3c]"
+                  className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] text-[#3a3a3c] max-md:h-11"
                   onClick={() => setPreview(null)}
                   disabled={sending}
                 >
@@ -386,7 +409,7 @@ export function AdminUnpaidOrdersPanel({
                 </button>
                 <button
                   type="button"
-                  className="inline-flex h-8 items-center rounded-lg bg-[#1d1d1f] px-3 text-[13px] font-semibold text-white disabled:opacity-40"
+                  className="inline-flex h-8 items-center rounded-lg bg-[#1d1d1f] px-3 text-[13px] max-md:h-11 font-semibold text-white disabled:opacity-40"
                   onClick={() => void send()}
                   disabled={sending || loadingPreview || !preview.remindable}
                 >

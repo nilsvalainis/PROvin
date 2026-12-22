@@ -8,6 +8,8 @@ import {
   buildTodo,
   canTryLoginOnce,
   csddCheckedAfter,
+  defaultIosPlate,
+  MANUAL_ONLY_PLATE,
   clampHours,
   jobSteps,
   longLeft,
@@ -156,8 +158,7 @@ export function WaybillIosDesk(props: DeskProps) {
   };
   const defaultHours = base?.defaults.validHours ?? 48;
   const newFor = (plate?: string, car?: WaybillMobileCar | null) => {
-    const free = rings.find((r) => r.state === "free" && !plateBlocked(r.plate));
-    return newIosForm(plate ?? free?.plate ?? IRISS_DEALER_PLATES[0], { car, hours: defaultHours });
+    return newIosForm(plate ?? defaultIosPlate(rings, (p) => plateBlocked(p) !== null), { car, hours: defaultHours });
   };
   const plateBlocked = (plate: string) => plateBlockedByUnknown(plate, desk.requests, desk.plates, nowMs);
 
@@ -666,7 +667,7 @@ function FormView({
           {rings.map((r) => (
             <button key={r.plate} type="button" id={`p${r.plate}`} className={form.plate === r.plate ? s.on : ""} aria-pressed={form.plate === r.plate} onClick={() => setForm({ plate: r.plate, ...(r.plate === "B192-7" && form.car?.owner !== "DZA" ? { car: null } : {}) })}>
               {r.plate}
-              <small>{r.state === "busy" ? `vēl ${r.center}` : r.state === "issuing" ? "izraksta" : "brīva"}</small>
+              <small>{r.state === "busy" ? `vēl ${r.center}` : r.state === "issuing" ? "izraksta" : r.plate === MANUAL_ONLY_PLATE ? "ar roku" : "brīva"}</small>
             </button>
           ))}
         </div>

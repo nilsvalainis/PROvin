@@ -11,6 +11,7 @@ import {
   formatIrissListingsForAi,
   pickIrissListingComps,
 } from "@/lib/iriss-listings-ai-filter";
+import type { IrissListingVehicle } from "@/lib/iriss-listings-types";
 import { readIrissListingsLatestView } from "@/lib/iriss-listings-aggregate-store";
 import { formatListingAiSnapshotForAi, type ListingAiSnapshot } from "@/lib/listing-scrape";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
@@ -104,11 +105,12 @@ function formatOutvinAuctionContext(blocks: WorkspaceSourceBlocks): string {
 export async function buildMarketAnalysisAiContext(opts: {
   listingUrl?: string | null;
   sourceBlocks: WorkspaceSourceBlocks;
-}): Promise<{ text: string; listingSnapshot: ListingAiSnapshot | null }> {
+}): Promise<{ text: string; listingSnapshot: ListingAiSnapshot | null; comps: IrissListingVehicle[] }> {
   const blocks = mergeSourceBlocksWithDefaults(opts.sourceBlocks);
   const parts: string[] = [];
 
   let listingSnapshot: ListingAiSnapshot | null = null;
+  let comps: IrissListingVehicle[] = [];
   const url = opts.listingUrl?.trim() ?? "";
   if (url) {
     listingSnapshot = await fetchListingAiSnapshot(url);
@@ -132,7 +134,7 @@ export async function buildMarketAnalysisAiContext(opts: {
     const latest = await readIrissListingsLatestView();
     if (latest?.vehicles?.length) {
       const hints = extractMarketSearchHints(blocks, listingSnapshot);
-      const comps = pickIrissListingComps(latest.vehicles, hints);
+      comps = pickIrissListingComps(latest.vehicles, hints);
       parts.push(formatIrissListingsForAi(comps));
       if (latest.summary) {
         parts.push(
@@ -149,5 +151,5 @@ export async function buildMarketAnalysisAiContext(opts: {
     parts.push(`### IRISS salīdzinājumi\nNeizdevās nolasīt agregātu: ${msg}`);
   }
 
-  return { text: parts.filter(Boolean).join("\n\n"), listingSnapshot };
+  return { text: parts.filter(Boolean).join("\n\n"), listingSnapshot, comps };
 }

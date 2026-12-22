@@ -337,7 +337,7 @@ export const aiFieldHandler: BgJobHandler = {
     const origin = classifyFieldOrigin(existing, stamps[scope]);
     const augmentManual = isProtectedFieldOrigin(origin) && input.overwriteManual !== true;
     const genOperatorNotes = augmentManual ? withManualAugmentNotes(input.operatorNotes, existing) : input.operatorNotes;
-    const context = parseAiOrderContextFromBody(
+    const parsedContext = parseAiOrderContextFromBody(
       {
         ...input,
         operatorNotes: genOperatorNotes,
@@ -349,11 +349,14 @@ export const aiFieldHandler: BgJobHandler = {
       } as unknown as Record<string, unknown>,
       sourceBlocks,
     );
+    // Papildināšanas režīmā ģeneratori zina operatora tekstu - tā teikumus likumu sargi nemaina.
+    const context = augmentManual ? { ...parsedContext, manualBasePlain: existing } : parsedContext;
 
     let text = "";
     let technicalRiskMap: Record<string, unknown> | null = null;
     let lintWarning: string | undefined;
     let operatorFlags: string[] | undefined;
+    let marketWarnings: string[] = [];
     let tirgus: { listedForSale: string; listingCreated: string; priceDrop: string } | undefined;
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
@@ -369,7 +372,7 @@ export const aiFieldHandler: BgJobHandler = {
       const { generateSummaryAnalysisWithAi } = await import("@/lib/admin-ai-summary");
       const { ManualFactsLostError } = await import("@/lib/ai-field-origin");
       try {
-        text = (await generateSummaryAnalysisWithAi({ ...context, ...(augmentManual ? { manualBasePlain: existing } : {}) })).trim();
+        text = (await generateSummaryAnalysisWithAi(context)).trim();
       } catch (e) {
         if (e instanceof ManualFactsLostError) throw new BgJobPermanentError(e.message);
         throw e;
@@ -398,6 +401,7 @@ export const aiFieldHandler: BgJobHandler = {
         throw e;
       }
       text = (r.comments ?? "").trim();
+      marketWarnings = r.warnings ?? [];
       tirgus = { listedForSale: (r.listedForSale ?? "").trim(), listingCreated: (r.listingCreated ?? "").trim(), priceDrop: (r.priceDrop ?? "").trim() };
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
@@ -448,6 +452,7 @@ export const aiFieldHandler: BgJobHandler = {
             mileageComment: input.mileageComment,
             sourcesComparisonComment: input.sourcesComparisonComment,
             operatorNotes: genOperatorNotes,
+            ...(augmentManual ? { manualBasePlain: existing } : {}),
             existingDraftPlain:
               existing ||
               plainOf(sourceBlockCommentsPlainForAi(blockKey, sourceBlocks, input.citiAvotiSectionIndex, input.targetField ?? "comments")),
@@ -574,17 +579,22 @@ export const aiFieldHandler: BgJobHandler = {
       const { criticFieldIdForAiField, criticNotesForField } = await import("@/lib/ai-critic");
       const { buildFlashMaxReviewSourceEvidence } = await import("@/lib/flash-max-review-evidence");
       const { timingCheckContextFromOrder } = await import("@/lib/tech-risk-verify");
+      const { oilOemUnknownFromFacts } = await import("@/lib/law-order-guards");
       const facts = buildCanonicalFacts(context);
       const situation = buildSituationMap(context, { facts });
       criticNotes = criticNotesForField(text, criticFieldIdForAiField(field, input.blockKey, input.targetField), {
-        evidenceText: [situation.text, facts.sheet, buildFlashMaxReviewSourceEvidence(sourceBlocks)].join("\n"),
+        evidenceText: [situation.text, facts.sheet, buildFlashMaxReviewSourceEvidence(sourceBlocks, { vinScan: draft?.vinScan })].join("\n"),
         intermediary: situation.intermediaryImport,
+        oilOemUnknown: oilOemUnknownFromFacts(facts),
+        odometer: facts,
+        situation,
         // 17.12 (D): ķēde / siksna pret tabulu jebkurā ✨ laukā.
         ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: (technicalRiskMap?.timing_drive ?? ws?.technicalRiskMap?.timing_drive) as TechnicalRiskMapTimingDrive | null | undefined }),
       }).slice(0, 8);
     } catch {
       criticNotes = [];
     }
+    criticNotes = [...marketWarnings, ...criticNotes].slice(0, 8);
     const criticDetail = criticNotes.length ? `Pārbaudītājs: ${criticNotes.length} piezīme(s) - ${criticNotes[0]}` : undefined;
     return asResult({
       title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),

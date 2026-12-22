@@ -51,6 +51,7 @@ import {
 } from "@/lib/country-names-lv";
 import { eventLocationCity } from "@/lib/event-location-city";
 import { formatDealerServicePlace } from "@/lib/pdf-dealer-service-visits";
+import { plausibleServiceLocation } from "@/lib/service-provider-plausibility";
 import { dealerVisitTimelineTitle } from "@/lib/dealer-visit-kind";
 import { capitalizeRegistryEvent, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import {
@@ -316,8 +317,14 @@ function isListingLikeSource(source: string): boolean {
   return /sslv|sludin|tirgusdati/.test(sq);
 }
 
+/** «AutoDNA (sludinājums)» (nobraukuma rindas etiķete) ir tas pats avots, kas laikposma «AutoDNA». */
+function plainSourceLabel(source: string): string {
+  return source.replace(/\s*\(sludinājums\)\s*$/i, "");
+}
+
 function listingSourcesCompatible(host: LifecycleEvent, odo: LifecycleEvent): boolean {
-  if (host.sources.some((s) => odo.sources.includes(s))) return true;
+  // 22.12 (X3 12.05.2020): tā paša avota sludinājuma karte un odometrs vienā dienā stāvēja divās kartītēs.
+  if (host.sources.some((s) => odo.sources.some((o) => plainSourceLabel(o) === plainSourceLabel(s)))) return true;
   return host.sources.some(isListingLikeSource) && odo.sources.some(isListingLikeSource);
 }
 
@@ -1030,7 +1037,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
     emptyAutoRecordsBlock(),
   );
   for (const w of (dealer.serviceWorks ?? []).filter(autoRecordsServiceWorkRowIsPrintable)) {
-    const loc = lifecyclePublicCaption(w.location);
+    const location = plausibleServiceLocation(w.location);
+    const loc = lifecyclePublicCaption(location);
     const locIsCountry = lifecycleLocationIsCountryName(loc);
     // 04.12: «Bosch Car Service, …, Viborg, Denmark» - valsts beigās atdalīta un latviski (kā dīlera sadaļā).
     const split = locIsCountry ? null : formatDealerServicePlace(loc, "lv");
@@ -1043,7 +1051,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
         // Darbu saraksts paliek dīlera sadaļā; kopsavilkumā - tikai vieta (ne valsts dublikāts).
         detail: locIsCountry ? "" : split?.country ? split.place : loc,
         country: locIsCountry ? loc : (split?.country ?? ""),
-        location: w.location,
+        location,
         odometer: w.odometer,
         // Tas pats avota nosaukums kā nobraukuma rindām → PDF „Dīlera dati” (ne pelēkais „Citi avoti”).
         source: SOURCE_BLOCK_LABELS.auto_records,
@@ -1053,6 +1061,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
 
   // Dīlera API prioritāte (03.12): vendora notikums, kas ir API vizīte (mēnesis + km ±50), ņem API valsti.
   const apiServiceEvents = dealerApiServiceEvents(dealer);
+  const firstRegistrationMs = parseLifecycleTimeMs(input.csddForm?.firstRegistration ?? "");
   const autoPdf = vendorTimelineAutoPdfSelector(input);
   for (const b of input.manualVendorBlocks ?? []) {
     const informational = vendorTimelineIsInformational(b.title);
@@ -1106,6 +1115,14 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
             /^\s*pirm/i.test(description) && Boolean(nationalFirstRegistrationLocative(description)),
         }),
       );
+      // 17.12 (Urus): carVertical dod tikai mēnesi - «01.05.2026» pie auto, kas pirmoreiz reģistrēts 20.05.2026,
+      // izskatās pēc notikuma pirms reģistrācijas. Tāds ieraksts ir «05.2026» un stāv pēc pirmās reģistrācijas.
+      const added = out[out.length - 1]!;
+      if (isMonthPrecisionBeforeFirstRegistration(b.title, t.date, added.time, firstRegistrationMs)) {
+        added.date = monthYearLabel(added.time);
+        // Ražošana vienmēr ir pirms reģistrācijas - tai maina tikai datuma formu, ne vietu.
+        if (!/ražo|izgatavo|manufactur|produc|\bbuilt\b|hergestellt|baujahr/iu.test(description)) added.time = firstRegistrationMs;
+      }
       const echo = vendorTimelineRowIsDamageRecord(description)
         ? "damage"
         : VENDOR_ODOMETER_REPORT_RE.test(description.trim()) && /\d/.test(t.odometer ?? "")
@@ -1241,6 +1258,8 @@ type OwnerChangeCandidate = {
   odometer: string;
   /** Īpašnieku numuri šajā dienā pilnajā reģistra sarakstā (divi īpašnieki vienā dienā → [2, 3]). */
   ordinals?: number[];
+  /** Oficiālā reģistra rindas piezīme (`details`) - rāda kartītē. */
+  note?: string;
 };
 
 function monthStartMs(ms: number): number {
@@ -1251,6 +1270,12 @@ function monthStartMs(ms: number): number {
 function monthYearLabel(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
+}
+
+/** carVertical mēneša ieraksts (01.MM.GGGG) tajā pašā mēnesī, bet pirms pirmās reģistrācijas dienas. */
+function isMonthPrecisionBeforeFirstRegistration(source: string, rawDate: string, ms: number, firstRegMs: number): boolean {
+  if (!isCarVerticalSource(source) || !/^0?1\.\d{1,2}\.\d{4}$/.test(rawDate.trim())) return false;
+  return ms > 0 && firstRegMs > ms && monthYearLabel(ms) === monthYearLabel(firstRegMs);
 }
 
 function isCarVerticalSource(source: string): boolean {
@@ -1316,7 +1341,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
     const defaultCountry = b.marketCountry || REGISTRY_DEFAULT_COUNTRY[b.title] || "";
     const estonian = b.title === SOURCE_BLOCK_LABELS.mnt_ee || b.title === SOURCE_BLOCK_LABELS.lkf_ee;
     const ownerList: number[] = [];
-    const push = (rawDate: string, country: string, odometer: string, listEntry: boolean) => {
+    const push = (rawDate: string, country: string, odometer: string, listEntry: boolean, note = "") => {
       const ms = parseLifecycleTimeMs(rawDate);
       if (ms <= 0) return;
       const label = normalizeCountryNameLv(country) || country.trim();
@@ -1331,6 +1356,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
         registry: !informational,
         monthPrecision: isCarVerticalSource(b.title),
         odometer,
+        ...(note ? { note } : {}),
       });
       if (listEntry) ownerList.push(ms);
     };
@@ -1352,6 +1378,8 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
         t.country || defaultCountry,
         informational ? "" : (t.odometer ?? ""),
         !informational && OWNER_LIST_ENTRY_RE.test(description),
+        // 19.12 (Histovec): «Tajā pašā dienā reģistrā fiksēta arī tirgotāja pārņemšana» kartītē pazuda.
+        informational ? "" : stripRegistryPersonNames(t.details ?? "").trim(),
       );
     }
     if (informational) continue;
@@ -1408,6 +1436,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
       }
       if (c.ordinals) host.ordinals = [...new Set([...(host.ordinals ?? []), ...c.ordinals])];
       if (!host.odometer && c.odometer) host.odometer = c.odometer;
+      if (!host.note && c.note) host.note = c.note;
       continue;
     }
     kept.push({ ...c, sources: [...c.sources] });
@@ -1438,7 +1467,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
         kind: "owner_change",
         rawDate: c.monthPrecision ? monthYearLabel(c.time) : c.rawDate,
         title: "Īpašnieka maiņa",
-        detail: ownerOrdinalDetail(c.ordinals, c.country),
+        detail: [ownerOrdinalDetail(c.ordinals, c.country), c.note].filter(Boolean).join(". "),
         country: c.country,
         odometer: c.odometer,
         timelineInformational: !c.registry,
@@ -1616,7 +1645,7 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
     }
     // Informatīvā kartīte: tikai avota punkts (km un valsts jau sakrīt) - svars un valsts ķēde nemainās.
     if (host.timelineInformational) {
-      for (const s of o.sources) if (!host.sources.includes(s)) host.sources.push(s);
+      for (const s of o.sources.map((x) => (host.kind === "listed" ? plainSourceLabel(x) : x))) if (!host.sources.includes(s)) host.sources.push(s);
       continue;
     }
     if (o.detail && !host.detail.includes(o.detail)) {
@@ -1647,7 +1676,7 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
       host.countryUnverified = false;
       host.timelineInformational = false;
     }
-    for (const s of o.sources) if (!host.sources.includes(s)) host.sources.push(s);
+    for (const s of o.sources.map((x) => (host.kind === "listed" ? plainSourceLabel(x) : x))) if (!host.sources.includes(s)) host.sources.push(s);
     absorbEventCity(host, o);
     collapseCountryOnlyDetail(host);
   }
@@ -1846,6 +1875,11 @@ function preferMergedCountry(a: LifecycleEvent, b: LifecycleEvent): string {
   return a.country || b.country;
 }
 
+function unknownCountryLabel(country: string): boolean {
+  const t = country.trim();
+  return !t || t === "-" || /^nezinām/i.test(t);
+}
+
 /**
  * Tas pats datums un veids no dažādiem avotiem, atšķiras tikai valsts (CarVertical „Kanāda”
  * pret Copart Luiziānu) → viena rinda ar piezīmi, ne divas kartītes un ne robežšķērsošana.
@@ -1867,7 +1901,14 @@ function mergeSameDateTypeCountryDisagreement(events: LifecycleEvent[]): Lifecyc
     }
     const sameCountry =
       normalizeCountryNameLv(prev.country).toLowerCase() === normalizeCountryNameLv(e.country).toLowerCase();
-    if (sameCountry || !prev.country || !e.country) {
+    // 09.12 (BMW E60): «Avoti atšķiras valstī: Vācija / Nezināmā» - nezināma valsts nav pretruna, der zināmā.
+    if (unknownCountryLabel(prev.country) !== unknownCountryLabel(e.country)) {
+      if (unknownCountryLabel(prev.country)) {
+        prev.country = e.country;
+        prev.countryUnverified = e.countryUnverified;
+      }
+    }
+    if (sameCountry || unknownCountryLabel(prev.country) || unknownCountryLabel(e.country)) {
       if (!prev.odometer && e.odometer) prev.odometer = e.odometer;
       if (!prev.detail && e.detail) prev.detail = e.detail;
       if (!prev.body && e.body) prev.body = e.body;

@@ -36,6 +36,7 @@ import {
 } from "@/lib/pdf-dealer-timeline";
 import { polishDealerWorkLinesLv } from "@/lib/dealer-work-lv-polish";
 import { inferServiceWorkCountries } from "@/lib/service-works-country";
+import { plausibleServiceLocation } from "@/lib/service-provider-plausibility";
 import { formatServiceWorksLines } from "@/lib/service-works-lines";
 import type { CountryTimelineEntry } from "@/lib/vehicle-country-timeline";
 import { isVendorServiceCategoryLine } from "@/lib/vendor-service-history";
@@ -80,7 +81,7 @@ export function formatDealerServicePlace(
   lang: ClientReportLang = "lv",
 ): { place: string; country: string } {
   // 04.12: «GmbH&Co. KG , Reichenbach» - atstarpe pirms komata ir avota artefakts.
-  const raw = location.replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/,(?=\S)/g, ", ").trim();
+  const raw = plausibleServiceLocation(location).replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/,(?=\S)/g, ", ").trim();
   if (!raw || UNKNOWN_PLACE_RE.test(raw)) return { place: "", country: "" };
   const lastComma = raw.lastIndexOf(",");
   const lastSeg = lastComma >= 0 ? raw.slice(lastComma + 1).trim() : "";

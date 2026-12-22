@@ -30,6 +30,7 @@ import type {
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
 import { mergeProvinBannerPdfInclude, mergeProvinManualBanners } from "@/lib/provin-alert-banners";
 import { hydrateWorkspaceFromStorage } from "@/lib/admin-source-blocks";
+import { applyNullClears, type NullClears } from "@/lib/admin-order-draft-null-clear";
 import { parseSourceBlockWipes, sourceBlockWipesSnapshotField } from "@/lib/admin-source-block-wipes";
 import { deletedPhotoIdsSnapshotField } from "@/lib/admin-photo-tombstones";
 import { clearedFieldsSnapshotField } from "@/lib/admin-cleared-fields";
@@ -470,6 +471,8 @@ export type OrderDraftPatchOptions = {
   expectedOrderEditsEtag?: string;
   /** 03.12: vienmēr raksta Blob revīziju pirms šī PATCH (servera bloka atjaunošana - jāvar atsaukt). */
   forceRevision?: boolean;
+  /** API `null` = notīri šos avotu bloku laukus (sk. admin-order-draft-null-clear). */
+  clearBlockFields?: NullClears;
 };
 
 export type OrderDraftPatchSuccess = {
@@ -813,9 +816,10 @@ async function patchOrderDraftUnlocked(
     tehniskoRiskuAnalize: h.tehniskoRiskuAnalize,
       cenasAtbilstiba: h.cenasAtbilstiba,
       previewConfirmed: h.previewConfirmed,
-      pdfVisibility: h.pdfVisibility,
-      pdfBannerInclude: h.pdfBannerInclude,
-      manualBanners: h.manualBanners,
+      // Neatsūtīti PDF iestatījumi paliek `undefined` -> apvienošana patur saglabātos.
+      pdfVisibility: workspacePatch.pdfVisibility === undefined ? undefined : h.pdfVisibility,
+      pdfBannerInclude: workspacePatch.pdfBannerInclude === undefined ? undefined : h.pdfBannerInclude,
+      manualBanners: workspacePatch.manualBanners === undefined ? undefined : h.manualBanners,
       vehicleAiExtraction: h.vehicleAiExtraction,
       vehicleAiExtractionMeta: h.vehicleAiExtractionMeta,
       incidentPhotoGroups: h.incidentPhotoGroups,
@@ -935,7 +939,9 @@ async function patchOrderDraftUnlocked(
   if (workspacePatch != null && workspacePatch !== undefined) {
     const coalesced = coalesceOrderDraftWorkspacePatch(
       workspacePatch,
-      prev?.workspace ?? null,
+      prev?.workspace && options.clearBlockFields
+        ? { ...prev.workspace, sourceBlocks: applyNullClears(prev.workspace.sourceBlocks, options.clearBlockFields) }
+        : (prev?.workspace ?? null),
       sessionId,
       { force: options.force === true },
     );

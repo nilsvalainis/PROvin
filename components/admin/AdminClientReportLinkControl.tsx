@@ -7,6 +7,7 @@
  * E-pastiem saiti pagaidām NEpievieno (Nils vispirms testē).
  */
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useCallback, useState } from "react";
 import { adminProBtn } from "@/lib/admin-pro-tones";
 import { formatClientReportDate } from "@/lib/client-report-link";
@@ -158,7 +159,7 @@ export function AdminClientReportLinkControl({
       if (!res.ok) throw new Error(typeof j.error === "string" ? j.error : `HTTP ${res.status}`);
       setStatus(toStatus(j));
     } catch (e) {
-      setError(`Neizdevās ielādēt: ${e instanceof Error ? e.message : "kļūda"}`);
+      setError(`Neizdevās ielādēt: ${adminErrorLv(e, "kļūda")}`);
     } finally {
       setBusy(null);
     }
@@ -183,7 +184,7 @@ export function AdminClientReportLinkControl({
       setStatus(toStatus(j));
       setUrl(action === "create" && typeof j.url === "string" ? j.url : null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Kļūda");
+      setError(adminErrorLv(e, "Kļūda"));
     } finally {
       setBusy(null);
     }

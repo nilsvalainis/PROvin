@@ -152,7 +152,8 @@ export async function extractPdfTextDetailed(
   }
 
   try {
-    const parsed = await extractWithPdfJs(data);
+    // pdfjs atvieno (detach) saņemto ArrayBuffer - bez kopijas skenēta PDF AI nolasīšana pēc tam krīt vienmēr.
+    const parsed = await extractWithPdfJs(data.slice());
     return buildResult(parsed.text, parsed.pageCount, "pdfjs", fileName);
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));

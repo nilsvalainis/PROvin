@@ -195,7 +195,9 @@ function classifyDealerVisitKindWhole(works: string): DealerVisitKind {
   if (looksLikeIntervalMaintenanceWorks(text) || isRoutineMaintenanceWork(text)) return "maintenance";
   if (PLANNED_MAINTENANCE_RE.test(text)) return "maintenance";
   if (isCheckNoFaultWork(text) && !independentRepair) return "maintenance";
-  if (isCourtesyCarWork(text) && !independentRepair) return "warranty";
+  // 09.12 (BMW E60): «Ziemas riteņu uzglabāšana; Maiņas auto kupons» bija «GARANTIJA». Maiņas auto pats par sevi
+  // garantiju nepierāda (vārdu «garantija» jau pārbaudīja augstāk) - riteņu vizīte ir riepas, citādi ieraksts.
+  if (isCourtesyCarWork(text) && !independentRepair) return TYRES_ACCESSORIES_RE.test(text) ? "accessories" : "record";
   const mechanical = MECHANICAL_PART_RE.test(text);
   if (TYRES_ACCESSORIES_RE.test(text) && !mechanical) return "accessories";
   if (independentRepair || mechanical) return "repair";

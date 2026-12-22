@@ -4,6 +4,8 @@
  * *.mobile.de šeit neielādē: Akamai bloķē IP, no kura nāk pieprasījums.
  */
 
+import { isAutolineHost, parseAutolineListing } from "@/lib/listing-scrape-autoline";
+
 export type ListingPriceRow = {
   /** Datums (kā parādās sludinājumā). */
   date: string;
@@ -722,9 +724,10 @@ export function parseGenericListingHtml(html: string, url: string, now: Date = n
     extractListingSellerDescription(html, host) ??
     metaContent(html, "property", "og:description") ??
     metaContent(html, "name", "description");
-  const currentKm = extractGenericKm(text);
+  const autoline = isAutolineHost(host) ? parseAutolineListing(html, url, htmlToTextKeepLines, now) : null;
+  const currentKm = autoline ? autoline.km : extractGenericKm(text);
   const currentPriceEur = extractGenericPrice(text, html);
-  const posted = extractGenericPosted(text, html);
+  const posted = autoline ? autoline.postedDate : extractGenericPosted(text, html);
   const postedDt = posted ? parseLvDmy(posted) : null;
   const daysListed = postedDt ? daysBetween(postedDt, now) : null;
   const ok = Boolean(pageTitle || description || currentKm || currentPriceEur || posted);
@@ -738,10 +741,10 @@ export function parseGenericListingHtml(html: string, url: string, now: Date = n
     currentKm,
     currentPriceEur,
     priceChanges: [],
-    pageTitle: pageTitle || null,
+    pageTitle: pageTitle ? decodeHtmlEntities(pageTitle) : null,
     description: usableDescription(description),
-    options: extractGenericOptions(html),
-    photoCount: null,
+    options: autoline ? autoline.options : extractGenericOptions(html),
+    photoCount: autoline?.photoCount ?? null,
     note: ok ? undefined : "Sludinājuma lapā netika atpazīti strukturēti dati.",
   };
 }

@@ -87,4 +87,40 @@ describe("translateClientReportTexts", () => {
     const call = vi.mocked(geminiGenerateJsonText).mock.calls.at(-1)?.[0] as { systemInstruction: string };
     expect(call.systemInstruction).toContain("German");
   });
+
+  describe("22.12: skaitļu / datumu nesakritība -> viens atkārtojums", () => {
+    const LV = { a: "Nobraukums 120 000 km 05.03.2024.", b: "Virsbūve kārtībā." };
+
+    it("atkārto tikai kļūdaino lauku un paņem pareizo variantu", async () => {
+      vi.mocked(geminiGenerateJsonText).mockClear();
+      vi.mocked(geminiGenerateJsonText)
+        .mockResolvedValueOnce(JSON.stringify({ a: "Mileage 12 000 km on 05.03.2024.", b: "Body is fine." }))
+        .mockResolvedValueOnce(JSON.stringify({ a: "Mileage 120 000 km on 05.03.2024." }));
+      const r = await translateClientReportTexts(LV, "en");
+      expect(r.texts).toEqual({ a: "Mileage 120 000 km on 05.03.2024.", b: "Body is fine." });
+      expect(r.mismatchKeys).toEqual([]);
+      expect(geminiGenerateJsonText).toHaveBeenCalledTimes(2);
+      const retryPrompt = vi.mocked(geminiGenerateJsonText).mock.calls[1]![0].userPrompt;
+      expect(retryPrompt).toContain('"a"');
+      expect(retryPrompt).not.toContain('"b"');
+    });
+
+    it("arī atkārtojums kļūdains vai krīt - ne vairāk par vienu atkārtojumu, lauks atzīmēts brīdinājumam", async () => {
+      vi.mocked(geminiGenerateJsonText).mockClear();
+      vi.mocked(geminiGenerateJsonText)
+        .mockResolvedValueOnce(JSON.stringify({ a: "Mileage 12 000 km on 05.03.2024.", b: "Body is fine." }))
+        .mockRejectedValueOnce(new Error("timeout"));
+      const r = await translateClientReportTexts(LV, "en");
+      expect(r.texts.a).toContain("12 000");
+      expect(r.mismatchKeys).toEqual(["a"]);
+      expect(geminiGenerateJsonText).toHaveBeenCalledTimes(2);
+    });
+
+    it("pareizs tulkojums - bez papildu izsaukuma", async () => {
+      vi.mocked(geminiGenerateJsonText).mockClear();
+      vi.mocked(geminiGenerateJsonText).mockResolvedValueOnce(JSON.stringify({ a: "Mileage 120,000 km on 5 March 2024.", b: "Body is fine." }));
+      expect((await translateClientReportTexts(LV, "en")).mismatchKeys).toEqual([]);
+      expect(geminiGenerateJsonText).toHaveBeenCalledTimes(1);
+    });
+  });
 });

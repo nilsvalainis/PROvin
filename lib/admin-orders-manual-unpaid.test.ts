@@ -18,7 +18,7 @@ describe("isManualUnpaidAdminOrder", () => {
 
   it("partnera maka/kredīta manuālais darbs - nekad neapmaksāts", () => {
     expect(isManualUnpaidAdminOrder({ isManual: true, paymentStatus: "unpaid", partnerId: "ptr_0123456789abcdef" })).toBe(false);
-    expect(isManualUnpaidAdminOrder({ isManual: true, paymentStatus: "unpaid", partnerCompanyName: "Auto SIA" })).toBe(false);
+    expect(isManualUnpaidAdminOrder({ isManual: true, paymentStatus: "unpaid", partnerId: "ptr_0123456789abcdef" })).toBe(false);
     expect(
       isManualUnpaidAdminOrder({ isManual: true, paymentStatus: "unpaid", notes: "B2B dealer · partner_id=ptr_0123456789abcdef" }),
     ).toBe(false);

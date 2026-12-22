@@ -19,7 +19,7 @@ export default async function CommissionInvoiceDetailPage({ params }: Props) {
   if (!draft) notFound();
 
   return (
-    <div className="w-full max-w-none">
+    <div className="w-full max-w-none px-4 pb-6 max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-5 md:pt-4">
       <AdminDashboardHeaderWithMenu>
         <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">
           PKD / AutoDNA

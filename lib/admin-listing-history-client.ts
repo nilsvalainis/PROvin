@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { isProvinUserscriptPresent, readProvinUserscriptVersion } from "@/lib/provin-userscript-presence";
 import { adifyHistoryPageLookupUrl, type AdifyListingHistorySnapshot } from "@/lib/adify-listing-history";
 import {
@@ -138,7 +139,7 @@ async function postListingHistory(body: { url: string; html?: string }): Promise
       data.error === "invalid_url"
         ? "Nederīga sludinājuma saite"
         : data.error === "unauthorized"
-          ? "Nav admin sesijas"
+          ? ADMIN_SESSION_EXPIRED_TEXT
           : data.error === "html_too_large"
             ? "Vēstures lapa ir pārāk liela"
             : "";

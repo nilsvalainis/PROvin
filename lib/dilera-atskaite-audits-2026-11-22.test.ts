@@ -9,7 +9,7 @@ import {
   mergeAutoRecordsServiceWorksByOdometer,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
-import { looksLikeNonWorkshopServiceProvider } from "@/lib/dealer-code-facts-prompt";
+import { looksLikeNonWorkshopServiceProvider } from "@/lib/service-provider-plausibility";
 import { dropDealerRecommendationSentences } from "@/lib/dealer-comments-review-core";
 import {
   hasAnyMajorAssemblyRepair,

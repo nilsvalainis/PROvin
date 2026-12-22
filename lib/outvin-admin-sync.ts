@@ -17,7 +17,20 @@ export function getAutoRecordsOutvinBundle(block: AutoRecordsBlockState, vin = "
     : emptyOutvinDataBundle(vin);
   // OneAuto writes vehicle/equipment into outvinReport; Outvin purchases live on outvin.
   // Always merge so an empty/partial outvin shell does not hide OneAuto fields.
-  return migrateOutvinReportToBundle(block.outvinReport, base);
+  const bundle = migrateOutvinReportToBundle(block.outvinReport, base);
+  const vehicleInfo = reconcileVwUniversBody(bundle.vehicleInfo);
+  return vehicleInfo === bundle.vehicleInfo ? bundle : { ...bundle, vehicleInfo };
+}
+
+/**
+ * 17.12 (Golf hečbeks): VW dīlera virsbūves kods «UNIVERS» stāv arī hečbekiem, un PDF rakstīja «Universālis».
+ * Ja OE dati nosauc konkrētu citu virsbūvi (`oem_body_type_desc` -> `vehicleType`), kods neder.
+ */
+export function reconcileVwUniversBody<T extends { body: string; vehicleType: string }>(info: T): T {
+  if (!/^univers$/i.test(info.body.trim())) return info;
+  const type = info.vehicleType.trim();
+  if (!/hatch|hečbek|sedan|saloon|limou|coup|kupej|cabrio|convertible|kabriolet|suv|van\b|mpv/i.test(type)) return info;
+  return { ...info, body: type };
 }
 
 export function syncAutoRecordsWithOutvinBundle(

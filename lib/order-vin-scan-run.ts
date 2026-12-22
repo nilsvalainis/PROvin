@@ -17,9 +17,10 @@ import { isVinScanSourceId } from "@/lib/vin-scan/catalog";
 import { runVinScan } from "@/lib/vin-scan/run";
 import { vinScanSourceHealthOutcomes } from "@/lib/vin-scan/source-health-outcomes";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
+import { mergeVinScanPlates } from "@/lib/vin-scan/plate-cache";
 import { emptyVinScanPlates, type VinScanPlates } from "@/lib/vin-scan/plates";
 import { nlKentekenFromSourceBlocks } from "@/lib/vin-scan/nl-plate-extract";
-import { writeVinScanSnapshot } from "@/lib/vin-scan/store";
+import { readVinScanSnapshot, writeVinScanSnapshot } from "@/lib/vin-scan/store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { orderVinScanKfzContext } from "@/lib/kfzgutachten/order-kfz-context";
 import {
@@ -167,9 +168,13 @@ async function runOrderFreeVinScanOnce(
     });
     const basePlates = opts.plates ?? emptyVinScanPlates();
     // RDW prasa NL numuru: ja nav padots, ņem no jau aizpildītajiem blokiem (Finnik, izsoles teksts u.c.).
-    const plates: VinScanPlates = basePlates.nl
+    const ownPlates: VinScanPlates = basePlates.nl
       ? basePlates
       : { ...basePlates, nl: nlKentekenFromSourceBlocks(draft?.workspace?.sourceBlocks) };
+    // Tāpat kā kopējā maršrutā: ārvalstu numuri, ko operators šim VIN ievadīja «Ātrajā pārbaudē», paliek spēkā
+    // (LT -> Regitra, UK -> DVSA, SE -> car.info). Agrāk pasūtījuma skenēšana tos neredzēja un pārrakstīja ar tukšiem.
+    const snapshot = await readVinScanSnapshot(vin).catch(() => null);
+    const plates = mergeVinScanPlates(snapshot?.vin === vin ? snapshot.plates : null, ownPlates);
     // Viena avota «Pārskenēt»: bez releja keša; reģistra avotam - pilnais rezultāts bloka atjaunošanai.
     const rescan = opts.sourceRescan === true && wanted.length === 1;
     const blockSourceId: OrderRescanRegistrySourceId | null =

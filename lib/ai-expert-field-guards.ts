@@ -22,6 +22,7 @@ import {
 import { findDealerDataMentions, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { detectIntermediaryImport, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
+import { ensureOilNotSkippedNote, stripOemOilIntervalClaims } from "@/lib/law-order-guards";
 import { rewriteExportClaimsWithoutEvidence } from "@/lib/law-text-guards";
 
 const B = String.raw`(?<![\p{L}\p{N}])`;
@@ -48,6 +49,10 @@ export type ExpertFieldGuardOptions = {
   dealerDataMissing?: boolean;
   /** Auto ievests caur starpniekiem (17.12): nejautāt pārdevējam par vēsturi. Ja nav norādīts - nosaka no `sourceText`. */
   intermediaryImport?: boolean;
+  /** 22.12: eļļas faktu lapā «nav droši zināms» -> teikumi ar ražotāja eļļas intervālu vai tā pārsniegumu ārā. */
+  oilOemUnknown?: boolean;
+  /** Papildināšanas režīmā operatora teksts - tā teikumus eļļas un starpnieku likums nemaina. */
+  manualPlain?: string | null;
 };
 
 function sentenceIsRepairSpeculation(s: string, calibrationAllowed: boolean): boolean {
@@ -120,6 +125,9 @@ export function applyExpertFieldGuards(text: string, opts: ExpertFieldGuardOptio
   out = softenDealerAbsenceWording(out);
   // 09.12 (Nils): «izvests / eksportēts» bez eksporta avotos -> «noņemts no uzskaites» (tikai, ja avotu teksts zināms).
   out = rewriteExportClaimsWithoutEvidence(out, opts.sourceText);
+  // 06.12 / 26.11 (Nils): OEM intervāls tikai, ja droši zināms; pārsniegums vienmēr ar «Tas nenozīmē …».
+  if (opts.oilOemUnknown) out = stripOemOilIntervalClaims(out, opts.manualPlain ?? "");
+  out = ensureOilNotSkippedNote(out, opts.manualPlain ?? "");
   // 17.12 (Nils): starpnieku ķēdē «pajautājiet pārdevējam par 2014. gada remontu» -> fiziska pārbaude + dokumenti.
-  return rewriteSellerHistoryAsks(out, opts.intermediaryImport ?? detectIntermediaryImport(opts.sourceText));
+  return rewriteSellerHistoryAsks(out, opts.intermediaryImport ?? detectIntermediaryImport(opts.sourceText), opts.manualPlain ?? "");
 }

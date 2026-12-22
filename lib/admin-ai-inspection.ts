@@ -24,7 +24,10 @@ import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-expert-field-guards";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
+import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
+import { dropRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
 
 /**
@@ -56,15 +59,20 @@ export async function generateInspectionRecommendationsWithAi(
   });
   const gearbox = resolveCanonicalGearbox({ sourceBlocks: input.sourceBlocks, vin: input.vin, contextText: context });
   const gearboxBlock = gearboxPromptBlock(gearbox);
+  const facts = buildCanonicalFacts(input);
   const guards: ExpertFieldGuardOptions = {
     gearbox,
     sourceText: context,
     dealerDataMissing: dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks)),
     // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
-    intermediaryImport: buildSituationMap(input).intermediaryImport,
+    intermediaryImport: buildSituationMap(input, { facts }).intermediaryImport,
+    oilOemUnknown: oilOemUnknownFromFacts(facts),
+    manualPlain: input.manualBasePlain,
   };
   // 17.12 (Nils): kaišu skaidrojumos bez tipiskā nobraukuma diapazoniem - «šajā nobraukuma posmā».
-  const finalize = (t: string) => rewriteRiskKmRanges(finalizeInspectionComment(t, guards), context);
+  // 22.12: riska skaidrojums apskatē netiek atkārtots burtiski (deterministisks sargs).
+  const finalize = (t: string) =>
+    dropRiskInspectionDuplicates(rewriteRiskKmRanges(finalizeInspectionComment(t, guards), context), techPlain, input.manualBasePlain ?? "");
 
   const userPrompt = appendAiOperatorNotesSection(
     `Pasūtījuma ID: ${input.sessionId}

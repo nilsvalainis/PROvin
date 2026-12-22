@@ -1,6 +1,7 @@
 "use client";
 
 import { adminProBtn } from "@/lib/admin-pro-tones";
+import { paidConfirmText } from "@/lib/vin-purchase-check";
 import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import {
   CARVERTICAL_PURCHASE_CONFIRM_LV,
@@ -18,10 +19,10 @@ type Props = {
  * Bez apstiprinājuma nenotiek. Pēc apstiprinājuma skripts iziet checkout
  * soļus (mērķa aptauja, uznirstošie, saglabātā apmaksa). 3-D Secure paliek operatoram.
  */
-export function openCarVerticalPurchaseTab(vin: string): boolean {
+export function openCarVerticalPurchaseTab(vin: string, vinWarning = ""): boolean {
   const clean = normalizeVin(vin);
   if (!isValidVin(clean)) return false;
-  if (!window.confirm(CARVERTICAL_PURCHASE_CONFIRM_LV)) return false;
+  if (!window.confirm(paidConfirmText(CARVERTICAL_PURCHASE_CONFIRM_LV, vinWarning))) return false;
   const result = purchaseCarVerticalReport({ vin: clean, explicitOperatorConfirm: true });
   if (!result.ok) return false;
   const a = document.createElement("a");
@@ -41,12 +42,13 @@ export function openCarVerticalPurchaseTab(vin: string): boolean {
  * MENU / VIN scan priekšskatījums / AutoDNA virsraksts vairs nespied pirkuma pogu.
  */
 export function AdminCarVerticalPurchaseButton({ disabled, readOnly }: Props) {
-  const vin = normalizeVin(useAdminVinHandoff()?.vin ?? "");
+  const handoff = useAdminVinHandoff();
+  const vin = normalizeVin(handoff?.vin ?? "");
   const ready = isValidVin(vin);
 
   const onBuy = () => {
     if (disabled || readOnly || !ready) return;
-    openCarVerticalPurchaseTab(vin);
+    openCarVerticalPurchaseTab(vin, handoff?.purchaseWarning);
   };
 
   return (

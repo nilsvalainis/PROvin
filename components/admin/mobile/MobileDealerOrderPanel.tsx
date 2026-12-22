@@ -7,6 +7,7 @@
  * Rāda tikai telefonā (OrderDetailWorkspace montē tikai `phoneStack`).
  */
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { AdminClientLangChip } from "@/components/admin/AdminClientLangControl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AdminClientReportLinkControl } from "@/components/admin/AdminClientReportLinkControl";
@@ -343,7 +344,7 @@ export function MobileDealerOrderPanel({
       void c.recheckShadow("pdf", { pathname: prepared.pdfPathname });
     } catch (e) {
       pre.close();
-      c.setNotice(e instanceof Error ? e.message : "PDF netika izveidots.");
+      c.setNotice(adminErrorLv(e, "PDF netika izveidots."));
     } finally {
       setPdfBusy(false);
     }

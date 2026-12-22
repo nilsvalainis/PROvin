@@ -8,7 +8,7 @@ import type { CarVerticalDamageDetailRow } from "@/lib/carvertical-pdf-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import { extractGroupListFromBlock, extractZoneListFromBlock } from "@/lib/damage-zones";
 import { convertAmountTextToEur } from "@/lib/currency-eur-convert";
-import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
+import { keepLossAmountQualifier, normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
 import { stripAutodnaPageNoise } from "@/lib/autodna-page-noise";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
 
@@ -23,9 +23,9 @@ function clipAutodnaCountry(raw: string): string {
   return (cut >= 0 ? t.slice(0, cut) : t).trim();
 }
 
-/** Viens negadījums: datums (MM.YYYY) … Summa … EUR … Valsts … */
+/** Viens negadījums: tuvākais datums pirms virsraksta (MM.YYYY; starpā cita datuma nav) … Summa … EUR … Valsts … */
 const AUTODNA_DAMAGE_EVENT_RE =
-  /(\d{1,2})\.(\d{4})[\s\S]{0,200}?zaudējumu\s+apjoms[\s\S]{0,450}?Summa\s+([\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*(EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD|HUF|RON|Kč)[\s\S]{0,180}?Valsts\s+([^\n]{2,80})/gi;
+  /(\d{1,2})\.(\d{4})(?:(?!\d{1,2}\.\d{4})[\s\S]){0,200}?zaudējumu\s+apjoms[\s\S]{0,450}?Summa\s+((?:[<>]=?|[≤≥~])?\s*[\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*(EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD|HUF|RON|Kč)[\s\S]{0,180}?Valsts\s+([^\n]{2,80})/gi;
 
 /**
  * Summa + valūta → EUR attēlojums. Ne-EUR summa (piem. CZK) nekad netiek rādīta ar „€” bez pārrēķina:
@@ -34,10 +34,10 @@ const AUTODNA_DAMAGE_EVENT_RE =
 function autodnaLossDisplay(sumRaw: string, currency: string): string {
   const cur = /^k[čc]$/i.test(currency) ? "CZK" : currency.toUpperCase();
   if (cur === "EUR") return normalizeLossAmountEurDisplay(`${sumRaw} EUR`);
-  return convertAmountTextToEur(`${sumRaw} ${cur}`)?.display ?? "";
+  return keepLossAmountQualifier(sumRaw, convertAmountTextToEur(`${sumRaw} ${cur}`)?.display ?? "");
 }
 
-const EVENT_START_RE = /(\d{1,2})\.(\d{4})[\s\S]{0,600}?zaudējumu\s+apjoms/gi;
+const EVENT_START_RE = /(\d{1,2})\.(\d{4})(?:(?!\d{1,2}\.\d{4})[\s\S]){0,600}?zaudējumu\s+apjoms/gi;
 
 function monthYearToDateDisplay(month: string, year: string): string {
   const mo = month.padStart(2, "0");
@@ -130,7 +130,7 @@ export function parseAutodnaDamageDetails(raw: string): CarVerticalDamageDetailR
     const start = starts[i]!;
     const end = starts[i + 1]?.index ?? text.length;
     const block = text.slice(start.index, end);
-    const sumM = block.match(/Summa\s+([\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*(EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD|HUF|RON|Kč)/i);
+    const sumM = block.match(/Summa\s+((?:[<>]=?|[≤≥~])?\s*[\d\s\u00A0]+(?:\s*[-–—]\s*[\d\s\u00A0]+)?)\s*(EUR|CZK|PLN|SEK|NOK|DKK|CHF|GBP|USD|HUF|RON|Kč)/i);
     const countryM = block.match(
       /Valsts\s+([^\n]{2,80})/i,
     );

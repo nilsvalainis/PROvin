@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { adminActionPillBase } from "@/components/admin/adminActionPill";
@@ -70,7 +71,7 @@ export function AdminCsddTechFetchButton({ sessionId = "", value, orderVin = "",
       if (!res.ok) {
         setError(
           data.error === "unauthorized"
-            ? "Nav admin sesijas"
+            ? ADMIN_SESSION_EXPIRED_TEXT
             : data.error === "invalid_nr1"
               ? "Nav derīga VIN vai numurzīmes"
               : "Neizdevās ielādēt CSDD reģistra datus",

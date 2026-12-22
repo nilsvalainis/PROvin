@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PROVIN VIN un Tirgus dati auto-fill
 // @namespace    https://github.com/nilsvalainis/PROvin
-// @version      1.28.2
+// @version      1.28.3
 // @description  Admin MENU VIN auto-fill. VIN SCAN cilnes atver jau aizpildītu meklēšanu. Izsoļu arhīva HTML (stat.vin, bid.cars, bidfax, poctra, checkcar.vin, plc.auction, CARFAX.eu) un Zviedrijas reģistrs (biluppgifter, Transportstyrelsen, car.info) nosūta adminam. stat.vin, bid.cars, BidFax, checkcar.vin, plc.auction, CARFAX.eu, Poctra, biluppgifter.se un NICB ielādē no jūsu pārlūka (GM_xmlhttpRequest), jo servera IP ir bloķēti. kfzgutachten.at (Austrijas §57a) sarakstu pēc «Suchen» nosūta pasūtījumam (atzinumus nepērk, neko nespiež). checkcar.vin atvērtajā atskaitē poga «Nosūtīt uz PROVIN» nosūta vēsturi un foto pasūtījumam vai ātrajam vērtējumam (neko nepērk). Pēc apstiprināta CarVertical pirkuma iziet checkout soļus; 3-D Secure paliek operatoram.
 // @updateURL    https://www.provin.lv/userscripts/provin-vin-autofill.user.js
 // @downloadURL  https://www.provin.lv/userscripts/provin-vin-autofill.user.js
@@ -115,7 +115,7 @@
 (function () {
   "use strict";
 
-  const SCRIPT_VERSION = "1.28.2";
+  const SCRIPT_VERSION = "1.28.3";
   const host = window.location.hostname.replace(/^www\./, "");
   const params = new URLSearchParams(window.location.search);
   const path = window.location.pathname || "";
@@ -478,6 +478,8 @@
   const CCFULL_SKIP_RE = /logo|icon|flag|sprite|avatar|payment|visa|mastercard|favicon|banner|badge|placeholder|spinner/i;
   const CCFULL_DATE_RE = /\b\d{1,2}[./]\d{1,2}[./]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Z][a-z]{2,8}\.?\s+\d{4}\b/;
   const CCFULL_AUCTION_RE = /autobid|openlane|adesa|auto1|\bbca\b|copart|iaai|manheim|caronsale|ecarstrade|troostwijk|autorola|auction|izsole/i;
+  const CCFULL_ILLUSTRATIVE_RE =
+    /\billustrat(?:ive|ion)\b|\bfor\s+reference\s+only\b|\b(?:photos?|images?|pictures?)\s+of\s+(?:a\s+)?similar\b|\bsimilar\s+(?:car|vehicle)\s+(?:photos?|images?|pictures?)\b|\bnot\s+(?:the\s+)?actual\s+(?:car|vehicle|photo|image)\b|\bstock\s+(?:photo|image)s?\b/i;
   const CCFULL_BATCH_SIZE = 4;
   const CCFULL_PHOTO_MAX = 400;
 
@@ -558,6 +560,20 @@
     return "";
   }
 
+  /** Lapa pati raksta, ka bilde ir ilustratīva / līdzīga auto (sk. isIllustrativeCaption serverī). Tikai pie pašas bildes. */
+  function ccfullIllustrative(img) {
+    const texts = [img.getAttribute("alt"), img.getAttribute("title")];
+    let el = img.parentElement;
+    for (let depth = 0; el && depth < 3; depth += 1) {
+      texts.push(el.innerText || el.textContent || "");
+      el = el.parentElement;
+    }
+    return texts.some(function (raw) {
+      const t = String(raw || "").replace(/\s+/g, " ").trim();
+      return t.length > 0 && t.length <= 160 && CCFULL_ILLUSTRATIVE_RE.test(t);
+    });
+  }
+
   function collectCheckcarFullGroups() {
     const groups = [];
     const byLabel = Object.create(null);
@@ -571,11 +587,13 @@
       const url = ccfullPhotoUrl(img);
       if (!url || CCFULL_SKIP_RE.test(url) || seen.has(url)) continue;
       seen.add(url);
+      const illustrative = ccfullIllustrative(img);
       const label = ccfullGroupLabel(img);
-      let g = byLabel[label];
+      const key = (illustrative ? "i|" : "|") + label;
+      let g = byLabel[key];
       if (!g) {
-        g = { label: label, urls: [] };
-        byLabel[label] = g;
+        g = illustrative ? { label: label, urls: [], illustrative: true } : { label: label, urls: [] };
+        byLabel[key] = g;
         groups.push(g);
       }
       g.urls.push(url);
@@ -3328,6 +3346,7 @@
       const w = img.naturalWidth || img.width || 0;
       const h = img.naturalHeight || img.height || 0;
       if ((w && w < 80) || (h && h < 80)) continue;
+      if (ccfullIllustrative(img)) continue;
       if (rememberCheckcarPhoto(seen, src)) count += 1;
     }
     for (const el of document.querySelectorAll("[style*='background']")) {

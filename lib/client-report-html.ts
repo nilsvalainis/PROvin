@@ -583,7 +583,6 @@ export type ClientReportPayload = {
   /** Stripe checkout līnija - dīlera-only pret AUDITS/MINI zarošanai. */
   checkoutLine?: string | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
   /** Atsevišķi brīdinājumu / info baneri PDF (noklusējums - visi ieslēgti). */
   pdfBannerInclude?: import("@/lib/provin-alert-banners").ProvinBannerPdfInclude | null;
   /** Manuāli pievienoti augšējās joslas brīdinājumi. */
@@ -1591,9 +1590,10 @@ function buildPdfSourceLegendHtml(sourceLabels: string[]): string {
   const keySet = collectMileagePdfSourceKeysFromLabels(sourceLabels);
   const ordered = mileagePdfLegendKeysInOrder(keySet);
   if (ordered.length === 0) return "";
-  const parts = ordered.map(
-    (k) => `<li class="pdf-src-legend__item">${pdfSourceTagHtml(MILEAGE_PDF_SOURCE_LEGEND[k].full)}</li>`,
-  );
+  // 17.12 (Urus): «ss.lv» leģendā tikai, ja sludinājums tiešām ir ss.lv / ss.com - citam portālam «Sludinājums».
+  const isSsLv = sourceLabels.some((l) => /ss\.?\s*(?:lv|com)/i.test(l));
+  const nameOf = (k: (typeof ordered)[number]) => (k === "sslv" && !isSsLv ? "Sludinājums" : MILEAGE_PDF_SOURCE_LEGEND[k].full);
+  const parts = ordered.map((k) => `<li class="pdf-src-legend__item">${pdfSourceTagHtml(nameOf(k))}</li>`);
   return `<ul class="pdf-src-legend">${parts.join("")}</ul>`;
 }
 
@@ -2612,9 +2612,10 @@ function buildAutoRecordsAvotuSubsection(
   });
   const outvinInner = bundleInner.trim() || legacyInner.trim();
   const showEquipment = vis.autoRecordsEquipment !== false;
+  const equipmentOpts = { lang, makeModel, highlights: b.equipmentHighlights, translations: b.equipmentTranslations };
   const equipmentHtml = showEquipment
-    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel, highlights: b.equipmentHighlights }).trim() ||
-      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel, highlights: b.equipmentHighlights }).trim()
+    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, equipmentOpts).trim() ||
+      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, equipmentOpts).trim()
     : "";
   const dealerFacts = extractDealerFactsFromServiceWorks(
     b.serviceWorks ?? [],

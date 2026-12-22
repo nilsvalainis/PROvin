@@ -1,8 +1,9 @@
 "use client";
 
+import { AdminVinPurchaseWarning, useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
+import { paidConfirmText } from "@/lib/vin-purchase-check";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import { AdminVendorArchivePhotosButton } from "@/components/admin/AdminVendorArchivePhotosButton";
 import { AdminVendorReportSummary } from "@/components/admin/AdminVendorReportSummary";
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
@@ -163,9 +164,10 @@ export function AdminCarVerticalAutoPanel({ sessionId, block, disabled, readOnly
     }
   };
 
+  const purchaseWarning = useAdminVinHandoff()?.purchaseWarning ?? "";
   const buy = async () => {
     if (!isValidVin(vin) || inFlight.current) return;
-    if (!window.confirm(CARVERTICAL_PURCHASE_CONFIRM_LV)) return;
+    if (!window.confirm(paidConfirmText(CARVERTICAL_PURCHASE_CONFIRM_LV, purchaseWarning))) return;
     const requestId = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`;
     await post({ action: "purchase", sessionId, vin, confirm: true, requestId }, "CarVertical pirkumu neizdevās sākt");
   };
@@ -256,6 +258,7 @@ export function AdminCarVerticalAutoPanel({ sessionId, block, disabled, readOnly
       ) : null}
       {summaryNode}
       {error ? <p className="mt-1 text-red-700">{error}</p> : null}
+      {canBuy ? <AdminVinPurchaseWarning /> : null}
       {!readOnly ? (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {canBuy ? (

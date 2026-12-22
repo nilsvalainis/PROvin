@@ -2,7 +2,12 @@
  * Pasūtījuma darba zonas datu drošība (25.11 incidents WVWZZZ3CZNE054721).
  * Tīras funkcijas - lieto gan serveris (shrink aizsargs), gan klients (apvienošana, lokālā kopija).
  */
-import { mergeSourceBlocksWithDefaults, SOURCE_BLOCK_KEYS, type SourceBlockKey } from "@/lib/admin-source-blocks";
+import {
+  ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
+  ADMIN_SUMMARY_SECTION_RISK_HEADING,
+  ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
+} from "@/lib/admin-workspace-field-labels";
+import { mergeSourceBlocksWithDefaults, SOURCE_BLOCK_KEYS, SOURCE_BLOCK_LABELS, type SourceBlockKey } from "@/lib/admin-source-blocks";
 import {
   coalesceOrderWorkspacePersistBody,
   normalizeOrderWorkspacePersistBody,
@@ -130,7 +135,51 @@ export type StaleMergeResult = {
   bothChanged: string[];
   /** Avotu bloki, kurus mainīja abas puses un kas apvienoti pa laukiem (paziņojumam). */
   fieldMergedBlocks: SourceBlockKey[];
+  /** Kur to pašu lauku mainīja arī serverī un palika šīs cilnes vērtība (teksta lauks vai `block:<avots>`). */
+  serverOverridden: string[];
 };
+
+const WORKSPACE_TEXT_FIELD_LABELS: Record<WorkspaceTextField, string> = {
+  iriss: ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
+  apskatesPlāns: ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
+  tehniskoRiskuAnalize: ADMIN_SUMMARY_SECTION_RISK_HEADING,
+  cenasAtbilstiba: "Cenas atbilstība",
+};
+
+function mergeKeyLabel(key: string): string {
+  if (key in WORKSPACE_TEXT_FIELD_LABELS) return WORKSPACE_TEXT_FIELD_LABELS[key as WorkspaceTextField];
+  if (key.startsWith("block:")) return SOURCE_BLOCK_LABELS[key.slice(6) as SourceBlockKey] ?? key.slice(6);
+  return "papildu dati";
+}
+
+/**
+ * Paziņojums pēc apvienošanas. `ownWrite` - jaunāko servera versiju rakstīja šī pati cilne (piem. pirms
+ * pārlādes), tad bez aizstātiem laukiem neko nerāda. Aizstātu svešu tekstu vienmēr nosauc.
+ */
+export function staleMergeNotice(
+  r: Pick<StaleMergeResult, "serverOverridden" | "fieldMergedBlocks">,
+  ownWrite: boolean,
+): string | null {
+  if (ownWrite) return null;
+  if (r.serverOverridden.length > 0) {
+    const names = [...new Set(r.serverOverridden.map(mergeKeyLabel))].join(", ");
+    return `Šos laukus vienlaikus mainīja arī citur (cits pārlūks vai API): ${names}. Palika šeit rakstītais; otra versija ir izvēlnē «Atjaunot no rezerves».`;
+  }
+  if (r.fieldMergedBlocks.length > 0) {
+    return `Apvienots ar servera izmaiņām: ${r.fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`;
+  }
+  return "Pasūtījums bija mainīts citur (cits pārlūks vai API) - izmaiņas apvienotas, nekas nav pazaudēts.";
+}
+
+/** Vai blokā ir kāds lauks, ko abas puses mainīja atšķirīgi (bildes apvieno atsevišķi). */
+function blockHasFieldConflict(local: unknown, server: unknown, base: unknown): boolean {
+  const l = (local ?? {}) as Record<string, unknown>;
+  const s = (server ?? {}) as Record<string, unknown>;
+  const b = (base ?? {}) as Record<string, unknown>;
+  return Object.keys(l).some(
+    (k) => k !== "photos" && k !== "photoGroups" && !same(l[k], b[k]) && !same(s[k], b[k]) && !same(l[k], s[k]) && meaningful(s[k]),
+  );
+}
 
 /**
  * Bloks, ko mainīja gan šī cilne, gan serveris (piem. CSDD maksas izziņa, CARFAX pasts, AutoDNA apply,
@@ -178,12 +227,13 @@ export function mergeStaleLocalWithServer(
   base: OrderWorkspacePersistBody | null | undefined,
 ): StaleMergeResult {
   const l = normalizeOrderWorkspacePersistBody(local);
-  if (!server) return { body: l, localChanged: [], bothChanged: [], fieldMergedBlocks: [] };
+  if (!server) return { body: l, localChanged: [], bothChanged: [], fieldMergedBlocks: [], serverOverridden: [] };
   const s = normalizeOrderWorkspacePersistBody(server);
   const b = base ? normalizeOrderWorkspacePersistBody(base) : null;
   const localChanged: string[] = [];
   const bothChanged: string[] = [];
   const fieldMergedBlocks: SourceBlockKey[] = [];
+  const serverOverridden: string[] = [];
   const note = (k: string, serverChanged: boolean) => {
     localChanged.push(k);
     if (serverChanged) bothChanged.push(k);
@@ -195,7 +245,9 @@ export function mergeStaleLocalWithServer(
     const changed = b ? !textSame(l[f], b[f]) : hasText(l[f]);
     if (changed) {
       textPick[f] = l[f] ?? "";
-      note(f, b ? !textSame(s[f], b[f]) : hasText(s[f]));
+      const serverChanged = b ? !textSame(s[f], b[f]) : hasText(s[f]);
+      note(f, serverChanged);
+      if (serverChanged && hasText(s[f]) && !textSame(l[f], s[f])) serverOverridden.push(f);
     }
   }
 
@@ -217,6 +269,7 @@ export function mergeStaleLocalWithServer(
         ? mergeSourceBlockFields(lBlocks[k], sBlocks[k], bBlocks[k])
         : mergeSourceBlockFieldsNoBase(lBlocks[k], sBlocks[k]);
       fieldMergedBlocks.push(k);
+      if (blockHasFieldConflict(lBlocks[k], sBlocks[k], bBlocks?.[k])) serverOverridden.push(`block:${k}`);
     } else {
       localBlockPick[k] = lBlocks[k] as unknown as Record<string, unknown>;
     }
@@ -228,7 +281,9 @@ export function mergeStaleLocalWithServer(
     const changed = b ? !same(l[f], b[f]) : l[f] != null;
     if (changed) {
       extraLocal.push(f);
-      note(f, b ? !same(s[f], b[f]) : s[f] != null);
+      const serverChanged = b ? !same(s[f], b[f]) : s[f] != null;
+      note(f, serverChanged);
+      if (serverChanged && s[f] != null && !same(l[f], s[f])) serverOverridden.push(f);
     }
   }
   const aiChanged = b
@@ -276,7 +331,7 @@ export function mergeStaleLocalWithServer(
   out.vehicleAiExtraction = aiChanged ? l.vehicleAiExtraction : s.vehicleAiExtraction;
   out.vehicleAiExtractionMeta = aiChanged ? l.vehicleAiExtractionMeta : s.vehicleAiExtractionMeta;
   out.previewConfirmed = previewChanged ? l.previewConfirmed : s.previewConfirmed;
-  return { body: out, localChanged, bothChanged, fieldMergedBlocks };
+  return { body: out, localChanged, bothChanged, fieldMergedBlocks, serverOverridden };
 }
 
 /** Salīdzina divus stāvokļus un atgriež mainītos laukus (atsauce, tad JSON). */

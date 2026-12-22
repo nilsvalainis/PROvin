@@ -1,6 +1,8 @@
 import "server-only";
 
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
+import { buildSituationMap } from "@/lib/ai-situation-map";
+import { findSellerHistoryAsks, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import { oilBlockIsBev, oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
 import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dropDealerRecommendationSentences } from "@/lib/dealer-comments-review-core";
@@ -57,6 +59,8 @@ export type AiSourceCommentInput = {
   cenasAtbilstiba?: string | null;
   internalComment?: string | null;
   mileageComment?: string | null;
+  /** Ar roku labots lauks papildināšanas režīmā - tā teikumus sargi nemaina. */
+  manualBasePlain?: string | null;
   sourcesComparisonComment?: string | null;
   operatorNotes?: string | null;
   existingDraftPlain?: string | null;
@@ -114,7 +118,23 @@ function isOfficialDealerBlock(blockKey: AiSourceCommentBlockKey): boolean {
   return blockKey === "auto_records" || blockKey === "oneauto";
 }
 
+/**
+ * 22.12: starpnieku ķēdes likums (Nils 17.12) arī avotu komentāros - «pajautājiet pārdevējam par 2014. g. remontu» ->
+ * fiziska pārbaude un dokumenti. Izolētam dīlera produktam (bez sludinājuma / pārdevēja) nav vajadzīgs.
+ */
 export async function generateSourceCommentWithAi(input: AiSourceCommentInput): Promise<string> {
+  const text = await generateSourceCommentRaw(input);
+  if (findSellerHistoryAsks(text).length === 0) return text;
+  const { intermediaryImport } = buildSituationMap({
+    vin: input.vin ?? null,
+    sourceBlocks: input.sourceBlocks,
+    notes: input.notes ?? null,
+    listingUrl: input.listingUrl ?? null,
+  });
+  return rewriteSellerHistoryAsks(text, intermediaryImport, input.manualBasePlain ?? "");
+}
+
+async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<string> {
   const blockLabel =
     input.blockKey === "oneauto" ? "OFICIĀLĀ DĪLERA DATI" : aiSourceBlockLabel(input.blockKey, input.sourceBlocks);
   const targetField = input.targetField ?? "comments";

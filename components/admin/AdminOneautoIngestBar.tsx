@@ -1,5 +1,8 @@
 "use client";
 
+import { AdminVinPurchaseWarning, useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
+import { paidConfirmText } from "@/lib/vin-purchase-check";
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { formatRigaIsoShort } from "@/lib/riga-datetime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
@@ -43,7 +46,7 @@ function oneautoFetchErrorLv(code: string): string {
     case "no_products_selected":
       return "Atzīmē vismaz vienu produktu.";
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     case "pending":
       return "OEM vēl apstrādā pieprasījumu. Pagaidi un spied Ielādēt datus vēlreiz. Atkārtota pārbaude parasti neiekasē jaunu maksu.";
     case "no_data":
@@ -97,6 +100,7 @@ export function AdminOneautoIngestBar({
   onFetched,
   onFillFromSaved,
 }: Props) {
+  const purchaseWarning = useAdminVinHandoff()?.purchaseWarning ?? "";
   const editable = editableProp && !regionBlocked;
   const [ownBusy, setBusy] = useState(false);
   /** 03.12: šī avota fona darbs jau notiek (sākts pirms sadaļas maiņas / pārlādes) - josla rāda «notiek». */
@@ -146,6 +150,9 @@ export function AdminOneautoIngestBar({
       setError(oneautoFetchErrorLv("no_products_selected"));
       return;
     }
+    // Bez pretrunas ielasa uzreiz (Nils 20.11); VIN pretrunas gadījumā - viens apstiprinājums pirms maksas.
+    const warning = effectiveVin === normalizeVin(orderVin) ? purchaseWarning : "";
+    if (warning && !window.confirm(paidConfirmText(`Ielādēt no OneAuto (${estimatedCost})?`, warning))) return;
     const productsToFetch = [...value.selectedProducts];
     inFlight.current = true;
     setBusy(true);
@@ -268,6 +275,7 @@ export function AdminOneautoIngestBar({
           );
         })}
       </fieldset>
+      <AdminVinPurchaseWarning />
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200/80 pt-2">
         <p className="text-[11px] font-medium text-[var(--color-apple-text)]">
           Paredzamās izmaksas: {estimatedCost}
