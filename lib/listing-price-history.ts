@@ -77,11 +77,21 @@ export function pickListingPriceHistory(
   return { ...adify, message: `${adify.message} · Tirgus Dati: ${tirgusdati.message}` };
 }
 
+export type ListingPriceHistoryOptions = {
+  /** Bez maksas captcha risinātājiem (CapSolver / releja 2Captcha) - tikai tiešā lapa un bezmaksas relejs. */
+  freeOnly?: boolean;
+};
+
 async function fetchListingPriceHistoryOnce(
   listingUrl: string,
   now: Date = new Date(),
+  opts: ListingPriceHistoryOptions = {},
 ): Promise<AdifyListingHistorySnapshot> {
-  const adifyPromise = fetchAdifyListingHistory(listingUrl, now);
+  const adifyPromise = fetchAdifyListingHistory(
+    listingUrl,
+    now,
+    opts.freeOnly ? { bypass: async () => ({ html: null, error: "maksas captcha izlaista" }), chromeRelay: false } : {},
+  );
   if (!tirgusDatiSupportsListingUrl(listingUrl)) return adifyPromise;
 
   const tirgusPromise = fetchTirgusDatiListingHistory(listingUrl, now);
@@ -114,7 +124,8 @@ async function fetchListingPriceHistoryOnce(
 export function fetchListingPriceHistory(
   listingUrl: string,
   now: Date = new Date(),
+  opts: ListingPriceHistoryOptions = {},
 ): Promise<AdifyListingHistorySnapshot> {
-  const key = `listing-history:${listingUrl.trim()}`;
-  return dedupeAsync(key, () => fetchListingPriceHistoryOnce(listingUrl, now));
+  const key = `listing-history${opts.freeOnly ? "-free" : ""}:${listingUrl.trim()}`;
+  return dedupeAsync(key, () => fetchListingPriceHistoryOnce(listingUrl, now, opts));
 }

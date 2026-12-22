@@ -23,7 +23,7 @@ describe("B2B client brand", () => {
       }),
     ).toBe(true);
     expect(isB2bInternationalClientReport({ notes: "parasts komentārs" })).toBe(false);
-    expect(isB2bInternationalClientReport({ partnerCompanyName: "Auto GmbH" })).toBe(true);
+    expect(isB2bInternationalClientReport({ partnerId: "ptr_0123456789abcdef" })).toBe(true);
   });
 
   it("strips provider chrome and keeps vehicle-country facts", () => {

@@ -226,7 +226,6 @@ export function isMiniPdfVisibilityOrder(args: {
 export function isB2bClientPdfVisibilityOrder(args: {
   checkoutLine?: string | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
   notes?: string | null;
 }): boolean {
   if (isPartnerHighlightAdminOrder(args)) return true;
@@ -237,7 +236,6 @@ export type PdfVisibilityOrderArgs = {
   checkoutLine?: string | null;
   amountTotalCents?: number | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
   notes?: string | null;
 };
 

@@ -237,7 +237,6 @@ export function resolveB2bDealerReadyEmailLang(args: {
 export function isB2bDealerReadyEmailOrder(args: {
   notes?: string | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
 }): boolean {
   return isB2bInternationalClientReport(args);
 }

@@ -767,7 +767,6 @@ function orderRowView(
   const partnerHighlight =
     !isPack &&
     isPartnerHighlightAdminOrder({
-      partnerCompanyName,
       partnerId: o.partnerId,
       notes: o.notes,
     });
@@ -777,7 +776,6 @@ function orderRowView(
     isDemo: o.isDemo,
     checkoutLine: o.checkoutLine,
     vin: o.vin,
-    partnerCompanyName,
     partnerId: o.partnerId,
     notes: o.notes,
   });

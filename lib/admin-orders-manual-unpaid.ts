@@ -17,7 +17,6 @@ export function isManualUnpaidAdminOrder(row: {
   checkoutLine?: string | null;
   vin?: string | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
   notes?: string | null;
 }): boolean {
   if (!row.isManual) return false;
@@ -29,7 +28,6 @@ export function isManualUnpaidAdminOrder(row: {
       isDemo: row.isDemo,
       checkoutLine: row.checkoutLine,
       vin: row.vin,
-      partnerCompanyName: row.partnerCompanyName,
       partnerId: row.partnerId,
       notes: row.notes,
     })

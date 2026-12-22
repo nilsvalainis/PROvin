@@ -68,7 +68,7 @@ describe("B2B dealer-ready email", () => {
         notes: "B2B dealer · partner_id=ptr_0123456789abcdef · partner_company=Auto2000",
       }),
     ).toBe(true);
-    expect(isB2bDealerReadyEmailOrder({ partnerCompanyName: "Auto2000" })).toBe(true);
+    expect(isB2bDealerReadyEmailOrder({ partnerId: "ptr_0123456789abcdef" })).toBe(true);
     expect(isB2bDealerReadyEmailOrder({ partnerId: "ptr_0123456789abcdef" })).toBe(true);
     expect(isB2bDealerReadyEmailOrder({ notes: "parasts klienta komentārs" })).toBe(false);
   });

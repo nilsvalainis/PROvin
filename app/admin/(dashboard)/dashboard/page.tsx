@@ -35,7 +35,7 @@ import {
   isPartnerHighlightAdminOrder,
   parsePartnerAuditPurposeFromNotes,
   parsePartnerCheckoutLineFromNotes,
-  parsePartnerCompanyFromNotes,
+  partnerCompanyNameForAdmin,
   parsePartnerIdFromNotes,
 } from "@/lib/b2b-partner-orders";
 import { requireAdminPage } from "@/lib/admin-auth";
@@ -123,11 +123,14 @@ export default async function AdminOrdersPage({
         (o.checkoutLine === "business" || o.checkoutLine === "dealer") &&
         Boolean(emailKey && partnerNamesByEmail.has(emailKey)));
     const partnerId = o.partnerId || parsePartnerIdFromNotes(notes);
-    const partnerCompanyName =
-      o.companyName?.trim() ||
-      parsePartnerCompanyFromNotes(notes) ||
-      (partnerId ? partnerNames.get(partnerId) ?? null : null) ||
-      (o.customerEmail?.trim() ? partnerNamesByEmail.get(o.customerEmail.trim().toLowerCase()) ?? null : null);
+    // Uzņēmuma nosaukums (Stripe «Pērku kā uzņēmums») rindu par partneri nepadara.
+    const partnerCompanyName = partnerCompanyNameForAdmin({
+      partnerId,
+      notes,
+      isPack,
+      companyName: o.companyName,
+      registeredNames: [partnerId ? partnerNames.get(partnerId) : null, emailKey ? partnerNamesByEmail.get(emailKey) : null],
+    });
     const partnerLine = parsePartnerCheckoutLineFromNotes(notes);
     const partnerAuditPurpose =
       parsePartnerAuditPurposeFromNotes(notes) ||
@@ -295,7 +298,7 @@ export default async function AdminOrdersPage({
   const paged = queryAdminOrderRows(tableOrders, ordersQuery);
   // «Gaida atsauksmes lūgumu»: no visiem pasūtījumiem, ne tikai redzamās lapas (Nils 02.12).
   const reviewQueueOrders = reviewQueueCandidateRows(tableOrders, Date.now(), (o) =>
-    isPartnerHighlightAdminOrder({ partnerId: o.partnerId, partnerCompanyName: o.partnerCompanyName, notes: o.notes }),
+    isPartnerHighlightAdminOrder({ partnerId: o.partnerId, notes: o.notes }),
   );
   const moreHref = (() => {
     const p = new URLSearchParams();

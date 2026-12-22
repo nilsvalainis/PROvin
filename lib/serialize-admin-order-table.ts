@@ -39,6 +39,8 @@ export type SerializedAdminOrderTableRow = {
   isManual?: boolean;
   partnerId?: string | null;
   partnerCompanyName?: string | null;
+  /** Rēķina uzņēmums - tikai meklēšanai, nav partnera pazīme. */
+  companyName?: string | null;
   partnerAuditPurpose?: "client" | "internal" | null;
   /** Partnera piezīmes (partner_id=…) — B2B VIN izcelšanai, ja lauki vēl nav indeksā. */
   notes?: string | null;
@@ -95,6 +97,7 @@ type RowInput = {
   isManual?: unknown;
   partnerId?: unknown;
   partnerCompanyName?: unknown;
+  companyName?: unknown;
   partnerAuditPurpose?: unknown;
   notes?: unknown;
   isB2bPack?: unknown;
@@ -219,6 +222,7 @@ export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminO
       ...(typeof o.partnerCompanyName === "string" && o.partnerCompanyName.trim()
         ? { partnerCompanyName: o.partnerCompanyName.trim() }
         : {}),
+      ...(typeof o.companyName === "string" && o.companyName.trim() ? { companyName: o.companyName.trim() } : {}),
       ...(o.partnerAuditPurpose === "client" || o.partnerAuditPurpose === "internal"
         ? { partnerAuditPurpose: o.partnerAuditPurpose }
         : {}),

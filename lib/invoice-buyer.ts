@@ -22,6 +22,12 @@ function clip(value: string | null | undefined, max: number): string | null {
   return t.slice(0, max);
 }
 
+/** Stripe `billing_address_collection: auto` bieži savāc tikai valsti - viens «LV» nav pircēja adrese. */
+function addressOrNull(value: string | null | undefined): string | null {
+  const t = clip(value, COMPANY_ADDRESS_MAX);
+  return t && /^[A-Z]{2}$/.test(t) ? null : t;
+}
+
 export function normalizeInvoiceBuyer(input: {
   companyName?: string | null;
   companyReg?: string | null;
@@ -34,7 +40,7 @@ export function normalizeInvoiceBuyer(input: {
   return {
     companyName: clip(input.companyName, COMPANY_NAME_MAX),
     companyReg: clip(input.companyReg, COMPANY_REG_MAX),
-    companyAddress: clip(input.companyAddress, COMPANY_ADDRESS_MAX),
+    companyAddress: addressOrNull(input.companyAddress),
     companyVat: clip(input.companyVat, COMPANY_VAT_MAX),
     contactName: clip(input.contactName, COMPANY_NAME_MAX),
     email: clip(input.email, 254),

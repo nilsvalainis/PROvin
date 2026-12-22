@@ -55,6 +55,8 @@ type SearchableRow = {
   customerName?: string | null;
   customerPhone?: string | null;
   partnerCompanyName?: string | null;
+  /** Rēķina uzņēmums (arī privātpircējam) - meklējams, bet nav partnera pazīme. */
+  companyName?: string | null;
 };
 
 export function adminOrderMatchesQuery(row: SearchableRow, q: string): boolean {
@@ -64,7 +66,7 @@ export function adminOrderMatchesQuery(row: SearchableRow, q: string): boolean {
   const vin = (row.vin ?? "").replace(/\s/g, "").toUpperCase();
   if (vinNeedle.length >= 3 && vin.includes(vinNeedle)) return true;
   const hay = foldSearchText(
-    [row.makeModel, row.customerEmail, row.customerName, row.partnerCompanyName, row.customerPhone, row.id].filter(Boolean).join(" "),
+    [row.makeModel, row.customerEmail, row.customerName, row.partnerCompanyName, row.companyName, row.customerPhone, row.id].filter(Boolean).join(" "),
   );
   // Visi vārdi jāatrod (piem. „audi a6”).
   return needle.split(/\s+/).every((w) => hay.includes(w));

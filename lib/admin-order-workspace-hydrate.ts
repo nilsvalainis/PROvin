@@ -74,14 +74,12 @@ export function resolveOrderWorkspaceHydration(args: {
   checkoutLine?: string | null;
   amountTotalCents?: number | null;
   partnerId?: string | null;
-  partnerCompanyName?: string | null;
   notes?: string | null;
 }): ResolvedWorkspaceHydration {
   const orderPdfArgs = {
     checkoutLine: args.checkoutLine,
     amountTotalCents: args.amountTotalCents,
     partnerId: args.partnerId,
-    partnerCompanyName: args.partnerCompanyName,
     notes: args.notes,
   };
   const emptyVisibility = defaultPdfVisibilityForOrder(orderPdfArgs);

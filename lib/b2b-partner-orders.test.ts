@@ -53,7 +53,7 @@ describe("b2b partner archive rows", () => {
     expect(partnerAuditPurposeLabelLv("internal")).toBe("Iekšējai lietošanai");
     expect(partnerAuditPurposeLabelLv("client")).toBe("Klientam");
     expect(isPartnerHighlightAdminOrder({ notes })).toBe(true);
-    expect(isPartnerHighlightAdminOrder({ partnerCompanyName: "SIA X" })).toBe(true);
+    expect(isPartnerHighlightAdminOrder({ partnerId: "ptr_0123456789abcdef" })).toBe(true);
     expect(isPartnerHighlightAdminOrder({ notes: "parasts komentārs" })).toBe(false);
   });
 

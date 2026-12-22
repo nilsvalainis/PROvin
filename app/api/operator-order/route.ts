@@ -1,7 +1,7 @@
 import { ensureOrderDropboxFolderSafe } from "@/lib/order-dropbox";
 import { NextResponse, after } from "next/server";
 import { createOperatorOrderWithFields } from "@/lib/create-operator-order";
-import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
+import { runManualOrderFreeIntake } from "@/lib/manual-order-free-intake";
 import { resolveOrderVinFromPlate } from "@/lib/order-plate-vin-resolve";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import {
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
       }
       // Numurzīmei bezmaksas avotus un VIN SCAN jau palaida runDownstream; VIN ievadei - šeit.
       if (resolved.reason === "already_vin") {
-        await runOrderFreeVinScan(created.orderId, { vin: effectiveVin, listingUrl: listingUrl || null });
+        await runManualOrderFreeIntake(created.orderId, { vin: effectiveVin, listingUrl: listingUrl || null });
       }
     } catch (err) {
       console.error("[operator-order] plate→vin / VIN SCAN:", err);

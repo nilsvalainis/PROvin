@@ -148,7 +148,6 @@ export function isB2bPackAdminOrder(row: {
   vin?: string | null;
   isB2bPack?: boolean;
   partnerId?: string | null;
-  companyName?: string | null;
 }): boolean {
   if (row.isB2bPack === true) return true;
   if (row.isManual || row.isDemo) return false;
@@ -156,9 +155,8 @@ export function isB2bPackAdminOrder(row: {
   if ((row.vin ?? "").trim()) return false;
   const line = (row.checkoutLine ?? "").trim().toLowerCase();
   if (line === "business") return true;
-  if (line === "dealer") {
-    return Boolean((row.partnerId ?? "").trim() || (row.companyName ?? "").trim());
-  }
+  // Uzņēmuma nosaukums nav partnera pazīme: privātpircējs ar «Pērku kā uzņēmums» + numurzīmi nav paka.
+  if (line === "dealer") return Boolean((row.partnerId ?? "").trim());
   return false;
 }
 
@@ -180,13 +178,27 @@ export function b2bPackInfoLabelLv(args: {
   return `Paka · ${product} × ${qty}`;
 }
 
-export function isPartnerHighlightAdminOrder(args: {
-  partnerCompanyName?: string | null;
+/**
+ * B2B partnera pasūtījums: TIKAI `partner_id` vai servera marķieris piezīmēs. Uzņēmuma nosaukumu
+ * (Stripe «Pērku kā uzņēmums») šeit apzināti nepadod - tas ir rēķina rekvizīts arī privātpircējam.
+ */
+export function isPartnerHighlightAdminOrder(args: { partnerId?: string | null; notes?: string | null }): boolean {
+  return Boolean((args.partnerId ?? "").trim()) || isPartnerOrderNotes(args.notes);
+}
+
+/** Partnera nosaukums adminam. Ne partnerim un ne pakai - `null` (uzņēmums paliek tikai rēķinā). */
+export function partnerCompanyNameForAdmin(args: {
   partnerId?: string | null;
   notes?: string | null;
-}): boolean {
-  if ((args.partnerCompanyName ?? "").trim() || (args.partnerId ?? "").trim()) return true;
-  return isPartnerOrderNotes(args.notes);
+  /** Kredītu paka / maka papildinājums (vecajām pakām nav `partner_id`). */
+  isPack?: boolean;
+  companyName?: string | null;
+  /** Nosaukumi no partneru reģistra (rezerve). */
+  registeredNames?: readonly (string | null | undefined)[];
+}): string | null {
+  if (!args.isPack && !isPartnerHighlightAdminOrder(args)) return null;
+  const names = [parsePartnerCompanyFromNotes(args.notes), args.companyName, ...(args.registeredNames ?? [])];
+  return names.map((n) => (n ?? "").trim()).find(Boolean) ?? null;
 }
 
 /** Partnera kredīta VIN darba summas etiķete admin sarakstā (nav Stripe cena). */
@@ -200,7 +212,6 @@ export function isPartnerVinAdminOrder(args: {
   isDemo?: boolean;
   checkoutLine?: string | null;
   vin?: string | null;
-  partnerCompanyName?: string | null;
   partnerId?: string | null;
   notes?: string | null;
 }): boolean {

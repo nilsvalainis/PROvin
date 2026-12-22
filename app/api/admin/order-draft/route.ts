@@ -12,7 +12,9 @@ import { orderEditsEtag } from "@/lib/admin-order-edits-merge";
 import { getAdminSession } from "@/lib/admin-auth";
 import { syncDealerJobWithDraftData } from "@/lib/dealer-manual-data-sync";
 import { listOrderDraftRevisions, patchOrderDraft, readOrderDraft, restoreOrderDraftRevision, isOrderDraftStorageDurable, upsertOrderDraftVinScan } from "@/lib/admin-order-draft-store";
-import { isPlaceholderVin, isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { isManualOrderId } from "@/lib/admin-manual-orders";
+import { runManualOrderFreeIntake } from "@/lib/manual-order-free-intake";
+import { isPlaceholderVin, isPlausibleListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { parseOrderVinScanRecord, shouldStartOrderVinScanOnDraftPatch } from "@/lib/order-vin-scan";
 import { orderVinScanRunningIsStuck } from "@/lib/order-vin-scan-run-decision";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
@@ -20,6 +22,7 @@ import type { OrderDraftOrderEdits, OrderDraftWorkspaceBody } from "@/lib/admin-
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
 import { mergeProvinBannerPdfInclude, mergeProvinManualBanners } from "@/lib/provin-alert-banners";
 import { parseVehicleAiFromWorkspaceRecord } from "@/lib/vehicle-ai-extraction-parse";
+import { emptyFieldsNotCleared, extractNullClears, nullTextFields } from "@/lib/admin-order-draft-null-clear";
 import { sourceBlockWipesSnapshotField } from "@/lib/admin-source-block-wipes";
 import { deletedPhotoIdsSnapshotField } from "@/lib/admin-photo-tombstones";
 import { clearedFieldsSnapshotField } from "@/lib/admin-cleared-fields";
@@ -193,15 +196,16 @@ function parseWorkspaceBody(v: unknown, hasExpectedRevision = true): OrderDraftW
   const { extraction: vehicleAiExtraction, meta: vehicleAiExtractionMeta } =
     parseVehicleAiFromWorkspaceRecord(o);
   return {
-    sourceBlocks: o.sourceBlocks,
+    sourceBlocks: extractNullClears(o.sourceBlocks).blocks,
     iriss: typeof o.iriss === "string" ? o.iriss : "",
     apskatesPlāns: typeof o.apskatesPlāns === "string" ? o.apskatesPlāns : "",
     tehniskoRiskuAnalize: typeof o.tehniskoRiskuAnalize === "string" ? o.tehniskoRiskuAnalize : "",
     cenasAtbilstiba: typeof o.cenasAtbilstiba === "string" ? o.cenasAtbilstiba : "",
     previewConfirmed: Boolean(o.previewConfirmed),
-    pdfVisibility: mergePdfVisibility(o.pdfVisibility),
-    pdfBannerInclude: mergeProvinBannerPdfInclude(o.pdfBannerInclude),
-    manualBanners: mergeProvinManualBanners(o.manualBanners),
+    // Daļējs PATCH bez šiem laukiem nedrīkst atiestatīt saglabātos PDF iestatījumus uz noklusējumu.
+    ...(o.pdfVisibility !== undefined ? { pdfVisibility: mergePdfVisibility(o.pdfVisibility) } : {}),
+    ...(o.pdfBannerInclude !== undefined ? { pdfBannerInclude: mergeProvinBannerPdfInclude(o.pdfBannerInclude) } : {}),
+    ...(o.manualBanners !== undefined ? { manualBanners: mergeProvinManualBanners(o.manualBanners) } : {}),
     vehicleAiExtraction,
     vehicleAiExtractionMeta,
     incidentPhotoGroups: Array.isArray(o.incidentPhotoGroups) ? o.incidentPhotoGroups : undefined,
@@ -283,10 +287,17 @@ export async function PATCH(req: Request) {
     const orderEditsBase =
       "orderEdits" in patch && b.orderEditsBase && typeof b.orderEditsBase === "object" ? b.orderEditsBase : undefined;
 
+    const rawWorkspace = b.workspace && typeof b.workspace === "object" ? (b.workspace as Record<string, unknown>) : null;
+    const nullClears = rawWorkspace ? extractNullClears(rawWorkspace.sourceBlocks).clears : {};
+    const hasNullClears = Object.keys(nullClears).length > 0 || (rawWorkspace ? nullTextFields(rawWorkspace).length > 0 : false);
+
     const prevDraft = await readOrderDraft(sessionId).catch(() => null);
     const result = await patchOrderDraft(sessionId, patch, {
       expectedWorkspaceRevision,
       saveGeneration,
+      // Admina cilne apvienošanā aizstāj svešu tekstu - iepriekšējā versija vienmēr paliek atjaunojama.
+      ...(b.keepServerRevision === true || hasNullClears ? { forceRevision: true } : {}),
+      ...(hasNullClears ? { clearBlockFields: nullClears } : {}),
       ...(orderEditsBase ? { orderEditsBase } : {}),
     });
 
@@ -337,16 +348,27 @@ export async function PATCH(req: Request) {
 
     const incomingVin = typeof patch.orderEdits?.vin === "string" ? normalizeVin(patch.orderEdits.vin) : "";
     const prevVin = normalizeVin(prevDraft?.orderEdits?.vin ?? "");
-    if (
-      incomingVin &&
+    const vinChanged =
+      Boolean(incomingVin) &&
       isValidVin(incomingVin) &&
       !isPlaceholderVin(incomingVin) &&
-      shouldStartOrderVinScanOnDraftPatch(prevVin, incomingVin)
-    ) {
-      const listingUrl =
-        (typeof patch.orderEdits?.listingUrl === "string" && patch.orderEdits.listingUrl.trim()) ||
-        prevDraft?.orderEdits?.listingUrl ||
-        null;
+      shouldStartOrderVinScanOnDraftPatch(prevVin, incomingVin);
+    const prevListing = (prevDraft?.orderEdits?.listingUrl ?? "").trim();
+    const incomingListing = typeof patch.orderEdits?.listingUrl === "string" ? patch.orderEdits.listingUrl.trim() : prevListing;
+    const listingUrl = incomingListing || prevListing || null;
+    if (isManualOrderId(sessionId)) {
+      // Manuālajam nav Stripe webhook ielases: CSDD un sludinājumu (bez maksas) ielasa, kad tos ieraksta.
+      const listingChanged = incomingListing !== prevListing && isPlausibleListingUrl(incomingListing);
+      if (vinChanged || listingChanged) {
+        after(() =>
+          runManualOrderFreeIntake(sessionId, {
+            vin: incomingVin || prevVin,
+            listingUrl: incomingListing,
+            skipVinScan: !vinChanged,
+          }).catch((err) => console.error("[order-draft] manual intake:", err)),
+        );
+      }
+    } else if (vinChanged) {
       after(() =>
         runOrderFreeVinScan(sessionId, { vin: incomingVin, listingUrl }).then(
           (r) => console.info("[order-draft] free VIN SCAN", { sessionId, ...r }),
@@ -370,8 +392,15 @@ export async function PATCH(req: Request) {
       after(() => syncDealerJobWithDraftData(sessionId).then(() => undefined));
     }
 
+    // API / aģents (bez revīzijas) atsūtīja "" laukam, kas palika aizpildīts - to pasaka atbildē (notīra ar `null`).
+    const notCleared =
+      rawWorkspace && expectedWorkspaceRevision === undefined && emptyFieldsNotCleared(rawWorkspace.sourceBlocks, prevDraft?.workspace?.sourceBlocks).length > 0
+        ? emptyFieldsNotCleared(rawWorkspace.sourceBlocks, (await readOrderDraft(sessionId).catch(() => null))?.workspace?.sourceBlocks)
+        : [];
+
     return NextResponse.json({
       ok: true,
+      ...(notCleared.length > 0 ? { notCleared } : {}),
       updatedAt: result.updatedAt,
       durable: result.durable,
       storageBackend: result.storageBackend,

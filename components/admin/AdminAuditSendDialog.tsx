@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -96,6 +97,10 @@ type Props = {
   attachments: ReadonlyArray<SendReportAttachmentInput>;
   criticalIssues?: readonly SourceIssue[];
   prepare: (kind: AuditSendPdfKind, lang: ClientReportLang) => Promise<SendReportPrepared>;
+  /** WhatsApp ar jau sagatavotu PDF: met kļūdu, ja pasūtījums kopš tā mainīts (e-pastam to pārbauda `send`). */
+  ensureFresh?: (prepared: SendReportPrepared) => Promise<void>;
+  /** Pasūtījums serverī ir jaunāks: ielādē to («Atsvaidzini» pie kļūdas). */
+  onRefreshOrder?: () => Promise<boolean>;
   send: (input: AuditSendInput) => Promise<SendReportResult>;
   /**
    * E-pasts fonā (Nils 02.12): PDF + sūtīšanu dara serveris, logu un pasūtījumu var aizvērt.
@@ -157,6 +162,8 @@ export function AdminAuditSendDialog(props: Props) {
     attachments,
     criticalIssues,
     prepare,
+    ensureFresh,
+    onRefreshOrder,
     send,
     sendBackground,
     setComplete,
@@ -282,6 +289,18 @@ export function AdminAuditSendDialog(props: Props) {
     return p;
   };
 
+  const refreshOrder = onRefreshOrder
+    ? async () => {
+        const ok = await onRefreshOrder();
+        if (ok) {
+          setErr(null);
+          setPrepared(null);
+          setChecks((c) => auditSendChecksAfterPdfChange(c));
+        }
+        return ok;
+      }
+    : undefined;
+
   const viewPdf = async (refresh: boolean) => {
     if (busy) return;
     if (!refresh && pdfFresh) {
@@ -313,6 +332,7 @@ export function AdminAuditSendDialog(props: Props) {
     if (channel === "whatsapp") {
       setBusy("pdf");
       try {
+        if (pdfFresh) await ensureFresh?.(pdfFresh.p);
         const p = pdfFresh?.p ?? (await doPrepare());
         window.open(p.downloadUrl, "_blank", "noopener,noreferrer");
         window.open(dealerSendWhatsappUrl(customerPhoneDigits, text.trim()), "_blank", "noopener,noreferrer");
@@ -742,7 +762,7 @@ export function AdminAuditSendDialog(props: Props) {
           WhatsApp: atskaite nosūtīta
         </a>
       ) : null}
-      {err ? <p className="text-[11.5px] text-rose-700">{err}</p> : null}
+      <AdminSendErrorLine error={err} className="text-[11.5px] text-rose-700" onRefresh={refreshOrder} />
     </div>
   ) : null;
 
@@ -843,7 +863,7 @@ export function AdminAuditSendDialog(props: Props) {
             <div className="max-md:order-5">{pdfCard}</div>
             <div className="max-md:order-8">{checklist}</div>
             <div className="max-md:order-7">{optionsCard}</div>
-            {err ? <p className="amx-tx--red text-[11.5px] text-rose-700 max-md:order-9 max-md:text-[14px]">{err}</p> : null}
+            <AdminSendErrorLine error={err} className="amx-tx--red text-[11.5px] text-rose-700 max-md:order-9 max-md:text-[14px]" onRefresh={refreshOrder} />
           </div>
         </div>
       )}
