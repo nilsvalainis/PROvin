@@ -11,14 +11,18 @@ const REFRESH_MS = 5 * 60_000;
 /** «Jārīkojas» un zem tā apliecību, numurzīmju un OCTA stāvoklis ar OCTA ievadi. Ielādes kļūdā nerāda neko (nav «viss kārtībā»). */
 export function IrissWaybillPapers() {
   const [papers, setPapers] = useState<WaybillPapersDoc | null>(null);
+  const [accounts, setAccounts] = useState<AccountAlert[]>([]);
   const [nowMs, setNowMs] = useState(0);
 
   useEffect(() => {
     const load = () =>
       void fetch(URL, { credentials: "include", cache: "no-store" })
         .then(async (res) => {
-          const json = (await res.json().catch(() => null)) as { papers?: WaybillPapersDoc } | null;
-          if (res.ok && json?.papers) setPapers(json.papers);
+          const json = (await res.json().catch(() => null)) as { papers?: WaybillPapersDoc; accounts?: AccountAlert[] } | null;
+          if (res.ok && json?.papers) {
+            setPapers(json.papers);
+            setAccounts(json.accounts ?? []);
+          }
           setNowMs(Date.now());
         })
         .catch(() => undefined);
@@ -28,11 +32,14 @@ export function IrissWaybillPapers() {
   }, []);
 
   if (!papers || !nowMs) return null;
-  return <WaybillPapersView papers={papers} nowMs={nowMs} onSaved={setPapers} />;
+  return <WaybillPapersView papers={papers} accounts={accounts} nowMs={nowMs} onSaved={setPapers} />;
 }
 
-export function WaybillPapersView({ papers, nowMs, onSaved }: { papers: WaybillPapersDoc; nowMs: number; onSaved: (p: WaybillPapersDoc) => void }) {
-  const alerts = waybillAlerts(papers, nowMs);
+/** Apturēts CSDD konts (piem. beigusies parole). */
+type AccountAlert = { key: string; title: string; text: string };
+
+export function WaybillPapersView({ papers, accounts = [], nowMs, onSaved }: { papers: WaybillPapersDoc; accounts?: AccountAlert[]; nowMs: number; onSaved: (p: WaybillPapersDoc) => void }) {
+  const alerts = [...accounts.map((a) => ({ ...a, severe: true })), ...waybillAlerts(papers, nowMs)];
   const c = papers.certificates;
   return (
     <div className="mb-3 grid gap-2 text-[13px] text-[var(--iriss-ink)]">

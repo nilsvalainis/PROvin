@@ -329,7 +329,8 @@ export function createLedger(dir, fsImpl = fs, now = () => Date.now()) {
       for (const name of names) {
         const m = /^([A-Za-z0-9_-]+)\.stop\.json$/.exec(name);
         const st = m ? readSide(m[1], "stop") : null;
-        if (st?.done && st.waybillNo) stopped.add(st.waybillNo);
+        // Tikai šīs pašas numurzīmes: P007xx ir abām firmām, un tās ir dažādas pavadzīmes.
+        if (st?.done && st.waybillNo && compactPlate(st.plate) === want) stopped.add(st.waybillNo);
       }
       for (const name of names) {
         if (!/^[A-Za-z0-9_-]+\.json$/.test(name) || name === `${id}.json`) continue;

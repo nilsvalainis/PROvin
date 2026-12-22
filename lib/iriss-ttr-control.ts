@@ -4,6 +4,8 @@
  * Serveris nav publiski sasniedzams, tāpēc virziens vienmēr ir serveris -> Vercel.
  */
 
+import { waybillFirm } from "@/lib/iriss-waybill-plates";
+
 export type TtrVpnState = "up" | "down" | "unknown";
 
 export type TtrServerReport = {
@@ -111,6 +113,7 @@ export function parseTtrControlDoc(raw: unknown): TtrControlDoc {
 
 const CSDD_STOP_KIND_TEXT: Record<string, string> = {
   rejected: "CSDD noraidīja pieslēgšanos",
+  password_expired: "Beigusies CSDD parole. Nomaini to my.csdd.gov.lv",
   password_change: "CSDD prasa paroles maiņu",
   unexpected_page: "pēc pieslēgšanās atvērās neparedzēta lapa",
   unclear: "pieslēgšanās rezultāts nav zināms",
@@ -135,6 +138,12 @@ export function applyCsddAccountAlert(doc: TtrControlDoc, alert: CsddAccountAler
 }
 
 export function csddAccountAlertMessage(alert: CsddAccountAlert): { title: string; body: string } {
+  if (alert.kind === "password_expired") {
+    return {
+      title: `${CSDD_STOP_KIND_TEXT.password_expired}`,
+      body: `Konts: ${CSDD_ACCOUNT_NAME[alert.account]}. Pavadzīmes šim kontam netiek izrakstītas, automātika vairs nepieslēdzas. Kad nomainīta, pasaki, lai jauno paroli ieraksta serverī.`,
+    };
+  }
   const todo =
     alert.kind === "password_change"
       ? "Nomaini paroli CSDD un pasaki, lai to ieraksta serverī."
@@ -143,6 +152,18 @@ export function csddAccountAlertMessage(alert: CsddAccountAlert): { title: strin
     title: `CSDD konts apturēts: ${CSDD_ACCOUNT_NAME[alert.account]}`,
     body: `${CSDD_STOP_KIND_TEXT[alert.kind]}${alert.text ? `: «${alert.text}»` : ""}. Šim kontam pavadzīmes netiek izrakstītas, automātika vairs nepieslēdzas. ${todo}`,
   };
+}
+
+/**
+ * Kas pavadzīmju lapā vēl ir aktuāls: konta apturēšana, pēc kuras CSDD šīs firmas numuriem vēl nav veiksmīgi nolasīts.
+ */
+export function openCsddAccountAlerts(alerts: readonly CsddAccountAlert[], plates: readonly { plate: string; ok: boolean; checkedAt: string }[]): { key: string; title: string; text: string }[] {
+  return alerts
+    .filter((a) => !plates.some((p) => p.ok && (waybillFirm(p.plate) === "dza") === (a.account === "DZA") && Date.parse(p.checkedAt) > Date.parse(a.at)))
+    .map((a) => {
+      const m = csddAccountAlertMessage(a);
+      return { key: `csdd:${a.account}:${a.at}`, title: m.title, text: m.body };
+    });
 }
 
 function parseTtrWaybillUi(raw: unknown): TtrWaybillUi {

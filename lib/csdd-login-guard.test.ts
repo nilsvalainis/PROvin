@@ -270,6 +270,31 @@ describe("CSDD lapas nolasīšana", () => {
     }
   });
 
+  /** CSDD teksts 18.12.2026. */
+  const EXPIRED = "Beidzies Jūsu tekošās paroles maksimālais izmantošanas termiņš!\nLūdzu nomainiet to pret jaunu!\nParoles maiņa tiek nodrošināta CSDD vienotajā portālā. Lai nomainītu savu paroli, lūdzu, dodieties uz portālu my.csdd.gov.lv.";
+
+  it("beigusies parole: savs iemesls un rīcība, arī ja CSDD pieslēgšanos pieņēma; vairs nemēģina", async () => {
+    const before = { userField: true, err: "", p1: LOGIN_TEXT, values: [] };
+    const page = { userField: false, companyChoice: false, passwordFields: 0, formInContent: false, err: "", p1: EXPIRED, menu: "", values: [] };
+    for (const after of [page, { ...page, menu: "Beigt darbu" }, { ...page, companyChoice: true }, { ...page, p1: LOGIN_TEXT, userField: true, err: EXPIRED }]) {
+      expect((guardMod as any).classifyLogin(before, after)).toBe("password_expired");
+    }
+    expect((guardMod as any).classifyLogin(before, { ...page, p1: LOGIN_TEXT, userField: true, err: "O-004. Nepazīstams lietotājs vai parole" })).toBe("rejected");
+
+    // Parole pieņemta, teksts parādās tikai pēc firmas izvēles vai sadaļas vietā.
+    guard().allowOnce("DZA");
+    await viaWorker(fakeServer("ok"), 2);
+    expect(status("DZA")).toBe("ok");
+    const check = (p1: string) => (guardMod as any).assertPasswordValid({ guard: guard(), account: "DZA", ops: { loginPage: async () => ({ ...page, p1, menu: "Beigt darbu" }) } });
+    await check("Autorizācijas process ir izpildīts");
+    expect(status("DZA")).toBe("ok");
+    await expect(check(EXPIRED)).rejects.toThrow("Beigusies CSDD parole. Nomaini to my.csdd.gov.lv");
+    expect(guard().check("DZA")).toMatchObject({ allowed: false, kind: "password_expired" });
+    const again = fakeServer("ok");
+    await expect(viaRegistrs(again, "DZA")).rejects.toThrow(/Beigusies CSDD parole/);
+    expect(again.srv.submits).toBe(0);
+  });
+
   it("parastā lapa ar «Mainīt paroli» izvēlnē ir veiksmīga pieslēgšanās", () => {
     const before = { userField: true, err: "", p1: LOGIN_TEXT, values: [] };
     const base = { userField: false, companyChoice: false, passwordFields: 0, formInContent: false, err: "", values: [] };

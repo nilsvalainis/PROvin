@@ -120,6 +120,29 @@ describe("Nila piemēri un robežgadījumi", () => {
     expect(nameOf(match("Land Rover Range Rover Sport").choice)).toBe("LAND ROVER RANGE ROVER SPORT");
   });
 
+  /** Pieprasītais -> CSDD izvēlētais no līdzšinējās roku prakses (bez VIN un numuriem). */
+  it.each([
+    ["VW T-Roc", "VW T-ROC"],
+    ["Volkswagen Touran", "VW TOURAN"],
+    ["Volkswagen Arteon", "VW ARTEON"],
+    ["VW Golf Plus", "VW GOLF PLUS"],
+    ["Mercedes-Benz E 350", "MERCEDES BENZ E350"],
+    ["Mercedes-Benz E 220 CDI", "MERCEDES BENZ E220 CDI"],
+    ["Mercedes E250", "MERCEDES BENZ E250"],
+    ["Mercedes C350", "MERCEDES BENZ C350"],
+    ["BMW 525", "BMW 525"],
+    ["BMW 3-Series 325d", "BMW 325D"],
+    ["Volvo V50", "VOLVO V50"],
+    ["Volvo XC90 D5 Executive", "VOLVO XC90"],
+    ["Audi Q5", "AUDI Q5"],
+    ["Skoda Kodiaq", "ŠKODA KODIAQ"],
+    ["Toyota Corolla", "TOYOTA COROLLA"],
+  ])("%s -> %s", (text, want) => expect(nameOf(match(text).choice)).toBe(want));
+
+  it("marka sarakstā var būt gan «ŠKODA», gan «SKODA»", () => {
+    for (const listed of ["ŠKODA", "SKODA"]) for (const typed of ["Škoda Kodiaq", "Skoda Kodiaq"]) expect(matchCsddMake(list([listed]), typed).make?.name).toBe(listed);
+  });
+
   it("nomests vārds, ar ko sarakstā ir cits modelis -> jautā, nevis izvēlas īsāko", () => {
     const m = match("Mercedes-Benz E250 4Matic");
     expect(m.status).toBe("choose");

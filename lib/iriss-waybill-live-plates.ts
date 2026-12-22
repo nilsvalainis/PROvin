@@ -10,6 +10,7 @@ import {
   compactDealerPlate,
   csddRefutesWaybill,
   waybillPlateOccupancy,
+  waybillKey,
   withdrawnWaybillNos,
   type OccupancyRow,
   type WaybillPlateState,
@@ -59,7 +60,7 @@ function liveIssuedFor(
   for (const r of requests) {
     if (r.status !== "issued" || compactDealerPlate(r.vehicle.plate) !== want) continue;
     const no = r.waybillNo.trim().toUpperCase();
-    if (no && withdrawnNos?.has(no)) continue;
+    if (no && withdrawnNos?.has(waybillKey(plate, no))) continue;
     const until = ms(r.validUntil);
     if (!Number.isFinite(until) || until <= nowMs) continue;
     if (waybillWrittenOffAtMs(r, requests, nowMs) != null) continue;
@@ -98,7 +99,7 @@ export function csddWithdrawnRequestNos(
     const no = r.waybillNo.trim().toUpperCase();
     if (!no) continue;
     const issuedAt = r.validFrom?.trim() || r.updatedAt;
-    if (csddRefutesWaybill(csdd, { plate: r.vehicle.plate, number: no, issuedAt })) out.add(no);
+    if (csddRefutesWaybill(csdd, { plate: r.vehicle.plate, number: no, issuedAt })) out.add(waybillKey(r.vehicle.plate, no));
   }
   return out;
 }

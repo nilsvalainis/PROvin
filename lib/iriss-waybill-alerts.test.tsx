@@ -13,6 +13,7 @@ import {
   setPlateOcta,
   waybillAlerts,
 } from "@/lib/iriss-waybill-alerts";
+import { openCsddAccountAlerts, parseCsddAccountAlert } from "@/lib/iriss-ttr-control";
 import { renderText } from "@/lib/test-render";
 
 const NOW = Date.parse("2026-12-22T12:00:00.000Z");
@@ -100,5 +101,16 @@ describe("lapā", () => {
     expect(empty).toContain("Brīvas īpašumtiesību apliecības: nav zināms");
     expect(empty).toMatch(/B192-7\s*OCTA: nav ievadīts/);
     expect(text(withFree(3))).toContain("Jārīkojas");
+  });
+
+  it("beigusies CSDD parole ir pirmā; pazūd, kad šīs firmas numuri atkal nolasīti", () => {
+    const alert = parseCsddAccountAlert({ account: "IRISS", kind: "password_expired", at: "2026-12-22T10:00:00.000Z", text: "Beidzies" })!;
+    const plate = (p: string, checkedAt: string) => ({ plate: p, ok: true, checkedAt });
+    const open = openCsddAccountAlerts([alert], [plate("B193-7", "2026-12-22T09:00:00.000Z"), plate("B192-7", "2026-12-22T11:00:00.000Z")]);
+    expect(open).toMatchObject([{ title: "Beigusies CSDD parole. Nomaini to my.csdd.gov.lv", text: expect.stringContaining("SIA ĪRISS") }]);
+    expect(openCsddAccountAlerts([alert], [plate("B193-7", "2026-12-22T11:00:00.000Z")])).toEqual([]);
+    const shown = renderText(createElement(WaybillPapersView, { papers: withFree(3), accounts: open, nowMs: NOW, onSaved: () => {} }));
+    expect(shown.indexOf("Beigusies CSDD parole")).toBeLessThan(shown.indexOf("Brīvas īpašumtiesību apliecības: 3"));
+    expect(shown).toContain("Jārīkojas");
   });
 });

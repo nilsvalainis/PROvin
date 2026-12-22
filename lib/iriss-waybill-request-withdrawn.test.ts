@@ -49,7 +49,7 @@ describe("izdots pieprasījums bez indeksa rindas + CSDD Pārtraukt", () => {
   it("CSDD active=[] pēc izdošanas: numurs brīvs (apļi, pogas, POST 409 pārbaude)", () => {
     const doc = csdd([], iso(25, 13, 50));
     const req = issued();
-    expect([...csddWithdrawnRequestNos([req], doc)]).toEqual(["P99902"]);
+    expect([...csddWithdrawnRequestNos([req], doc)]).toEqual(["dza:P99902"]);
     expect(b192(composeWaybillPlateStates([], doc, [req], now))).toBe(false);
     const withdrawn = unionWithdrawnNos(new Set(), csddWithdrawnRequestNos([req], doc));
     expect(b192(withWaybillRequestStates(emptyWaybillPlateStates(), [req], now.getTime(), withdrawn))).toBe(false);

@@ -30,6 +30,7 @@ const ACCOUNTS = Object.freeze({
 
 const KIND_TEXT = Object.freeze({
   rejected: "CSDD noraidīja pieslēgšanos",
+  password_expired: "Beigusies CSDD parole. Nomaini to my.csdd.gov.lv",
   password_change: "CSDD prasa paroles maiņu",
   unexpected_page: "pēc pieslēgšanās atvērās neparedzēta lapa",
   unclear: "pieslēgšanās rezultāts nav zināms",
@@ -256,6 +257,15 @@ function createLoginGuard({ env = process.env, service = "", log = () => {}, now
     });
   }
 
+  /** Pieslēgšanās jau pieņemta, bet CSDD sadaļas vietā raksta, ka parole beigusies: aptur kontu un met kļūdu. */
+  function stopExpired(account, pageText) {
+    return withLock(account, () => {
+      const st = read(account);
+      if (st.status === "stopped") throw stoppedError(account, st);
+      throw stoppedError(account, writeStopped(account, { kind: "password_expired", pageText }));
+    });
+  }
+
   /** TIKAI cilvēka komanda (csdd-login-ctl.mjs): atļauj tieši vienu mēģinājumu vienam kontam. */
   function allowOnce(account) {
     accountOf(account);
@@ -292,7 +302,7 @@ function createLoginGuard({ env = process.env, service = "", log = () => {}, now
     return withLock(account, () => writeStopped(account, { kind: "manual" }));
   }
 
-  return { dir, read, check, assertAllowed, begin, finish, allowOnce, stop };
+  return { dir, read, check, assertAllowed, begin, finish, stopExpired, allowOnce, stop };
 }
 
 // ---------------------------------------------------------------- piekļuves avots
@@ -350,6 +360,11 @@ function readLoginPageInBrowser() {
 const AUTHORIZED_RE = /autorizācijas process ir izpildīts/i;
 const LOGOUT_RE = /beigt darbu/i;
 const CONNECTION_RE = /traucēti sakari|serveris šobrīd nav pieejams|pieprasījums tika pārtraukts/i;
+/**
+ * «Beidzies Jūsu tekošās paroles maksimālais izmantošanas termiņš! ... dodieties uz portālu my.csdd.gov.lv» (DZA, 18.12.2026).
+ * CSDD to var parādīt arī PĒC pieņemtas paroles, sadaļas vietā, tāpēc to skata pirms «izdevās».
+ */
+const PASSWORD_EXPIRED_RE = /(?:beidzies|beigusies|beidzās)[^.!?]{0,40}parol[^.!?]{0,60}termiņ/i;
 const PASSWORD_CHANGE_RE =
   /parol\S*\s+(?:ir\s+|obligāti\s+)?(?:jāmaina|jānomaina|derīgum\S*|termiņ\S*|novecoj\S*)|(?:jāmaina|jānomaina|nomainiet|nomainīt|mainiet)\s+(?:\S+\s+)?parol|(?:beidzies|beidzās)\s+(?:\S+\s+)?parol|jaun[āaou]\S*\s+parol/i;
 
@@ -361,9 +376,12 @@ function newPageText(before, after) {
   return [...lines(after.err), ...lines(after.p1).filter((l) => !old.has(l))].join(" | ");
 }
 
-/** Pēc nosūtīšanas: "ok" | "rejected" | "password_change" | "unexpected_page" | "unclear". */
+const passwordExpired = (page) => PASSWORD_EXPIRED_RE.test([page.err, page.p1].map((s) => String(s || "").replace(/\s+/g, " ")).join(" | "));
+
+/** Pēc nosūtīšanas: "ok" | "password_expired" | "rejected" | "password_change" | "unexpected_page" | "unclear". */
 function classifyLogin(before, after) {
   const fresh = newPageText(before, after);
+  if (passwordExpired({ err: "", p1: fresh })) return "password_expired";
   if (after.userField) {
     if (CONNECTION_RE.test(fresh)) return "unclear";
     return PASSWORD_CHANGE_RE.test(fresh) ? "password_change" : "rejected";
@@ -430,8 +448,16 @@ async function guardedLogin({ guard, account, ops, credentials, busyWaitMs = 60_
   return guard.finish(account, id, kind, text);
 }
 
+/** Pēc firmas izvēles un tad, kad gaidītās sadaļas nav: beigusies parole aptur kontu, jaunu mēģinājumu nav. */
+async function assertPasswordValid({ guard, account, ops }) {
+  const page = await ops.loginPage();
+  if (!passwordExpired(page)) return;
+  guard.stopExpired(account, sanitizePageText([...lines(page.err), ...lines(page.p1)].join(" | "), page.values));
+}
+
 module.exports = {
   ACCOUNTS,
+  assertPasswordValid,
   CsddLoginError,
   KIND_TEXT,
   accountForCtx,

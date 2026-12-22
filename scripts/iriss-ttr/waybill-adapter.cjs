@@ -18,6 +18,7 @@ const path = require("node:path");
 /** Serverī adapteris ir /root/iriss-ttr, drošinātājs ctl/ mapē; repo abi blakus. Bez tā adapteris neielādējas (fail-closed). */
 const {
   accountForCtx,
+  assertPasswordValid,
   createLoginGuard,
   credentialSource,
   guardedLogin,
@@ -485,9 +486,14 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
   /** TIKAI LASA: aktīvās pavadzīmes šīs firmas numuriem (arī ar roku izrakstītās). */
   async function readActive(c, h, plates, known, closed) {
     const core = csddCore(h);
+    const rows = await listRows(c, h);
+    // Meklēšanas lapas nav: CSDD var būt pieņēmis pieslēgšanos, bet paroles termiņš beidzies (18.12).
+    if (state.company && !(await c.ops.has("#lapv_num"))) {
+      await assertPasswordValid({ guard: loginGuard(h.log), account: state.company.account, ops: c.ops });
+    }
     const res = await core.collectActiveWaybills({
       plates,
-      listRows: await listRows(c, h),
+      listRows: rows,
       known: known || [],
       closed: closed || [],
       lookup: (no) => lookupWaybill(c, h, no),
@@ -517,6 +523,7 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
       await c.ops.select("select[name=kiest_id]", company.kiestId);
       await c.ops.click("button[name=submit]", "company");
       await c.ops.waitJx();
+      await assertPasswordValid({ guard: loginGuard(h.log), account: company.account, ops: c.ops });
     }
     await h.setPhase("fill");
   }

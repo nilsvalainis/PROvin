@@ -295,7 +295,7 @@ export async function queueWaybillStop(input: QueueWaybillStopInput): Promise<Qu
   const plate = displayDealerPlate(input.plate) || input.plate.trim().toUpperCase();
   const now = new Date().toISOString();
   const result = await mutateDoc<QueueWaybillStopResult>((doc) => {
-    const existing = pendingStopForWaybill(doc.requests, waybillNo);
+    const existing = pendingStopForWaybill(doc.requests, waybillNo, plate);
     if (existing) return { value: { ok: true, request: existing, alreadyQueued: true } };
     const pending = pendingWaybillRequestForPlate(doc.requests, plate);
     if (pending) return { value: { ok: false, reason: "pending", pending } };
@@ -429,7 +429,7 @@ export async function replaceBusyWaybillRequest(input: {
     const plate = displayDealerPlate(current.vehicle.plate) || current.vehicle.plate;
     const now = new Date().toISOString();
     let next: WaybillRequestsDoc = doc;
-    let stop = pendingStopForWaybill(doc.requests, want);
+    let stop = pendingStopForWaybill(doc.requests, want, plate);
     if (!stop) {
       const pending = pendingWaybillRequestForPlate(
         doc.requests.filter((r) => r.id !== current.id),

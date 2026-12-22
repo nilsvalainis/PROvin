@@ -122,10 +122,10 @@ describe("waybill stop helpers", () => {
 
   it("finds the pending stop by CSDD number", () => {
     const now = Date.parse("2026-10-25T20:10:00.000Z");
-    expect(pendingStopForWaybill([stopReq(), stopReq({ id: "wbr_other", stopWaybillNo: "P02820" })], "P02819", now)?.id).toBe(
+    expect(pendingStopForWaybill([stopReq(), stopReq({ id: "wbr_other", stopWaybillNo: "P02820" })], "P02819", "B193-7", now)?.id).toBe(
       "wbr_stop1",
     );
-    expect(pendingStopForWaybill([stopReq({ status: "issued" })], "P02819", now)).toBeNull();
+    expect(pendingStopForWaybill([stopReq({ status: "issued" })], "P02819", "B193-7", now)).toBeNull();
   });
 
   it("maps a stop request to Aivars stop_waybill without create fields", () => {

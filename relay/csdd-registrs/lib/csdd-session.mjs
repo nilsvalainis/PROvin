@@ -19,7 +19,7 @@ import { CSDD_SEARCH_ACTION, safeClick } from "./readonly-guard.mjs";
  */
 const repoGuard = fileURLToPath(new URL("../../../scripts/iriss-ttr/csdd-login-guard.cjs", import.meta.url));
 const guardFile = existsSync(repoGuard) ? repoGuard : path.join(process.env.IRISS_TTR_DIR || "/root/iriss-ttr", "ctl", "csdd-login-guard.cjs");
-export const { createLoginGuard, credentialSource, guardedLogin, readCredentialFile, readLoginPageInBrowser } = createRequire(import.meta.url)(guardFile);
+export const { assertPasswordValid, createLoginGuard, credentialSource, guardedLogin, readCredentialFile, readLoginPageInBrowser } = createRequire(import.meta.url)(guardFile);
 
 export const DZA_KIEST_ID = "5092";
 
@@ -125,6 +125,7 @@ export async function loginCsdd(ops, who, { baseUrl, guard, log = () => {} }) {
     await ops.click("button[name=submit]", "login");
     await ops.waitJx();
     if (await ops.has("select[name=kiest_id]")) throw new Error(`csdd_company_choice_failed_${who.owner}`);
+    await assertPasswordValid({ guard, account: who.owner, ops });
   } else if (choosing) {
     throw new Error(`csdd_unexpected_company_choice_${who.owner}`);
   }
@@ -135,8 +136,9 @@ export async function loginCsdd(ops, who, { baseUrl, guard, log = () => {} }) {
  * Pieņemto auto saraksts (tirdzniecības atskaite ar #lapt_veids). Atgriež lapas parse-registry formātā.
  * @param {ReturnType<typeof playwrightOps>} ops
  */
-export async function readTradeReport(ops, { owner, maxPages = 20, pageSize = "1000", isLost = () => false }) {
+export async function readTradeReport(ops, { owner, guard = null, maxPages = 20, pageSize = "1000", isLost = () => false }) {
   await ex(ops, CSDD_SEARCH_ACTION);
+  if (guard && !(await ops.has("#lapt_veids"))) await assertPasswordValid({ guard, account: owner, ops });
   if (!(await ops.has("#lapt_veids"))) throw new Error(`csdd_report_form_missing_${owner}`);
   for (const n of ["lra_id", "gliet_id"]) await ops.resetSelect(n);
   await ops.check("#lapt_veids");

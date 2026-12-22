@@ -160,7 +160,7 @@ async function main() {
         const ops = playwrightOps(await context.newPage(), Number(env.REGISTRS_TIMEOUT_MS || 90000));
         await loginCsdd(ops, ownerLogin(owner, env), { baseUrl: BASE_URL, guard: loginGuard, log });
         guard.setPhase("read");
-        const read = await readTradeReport(ops, { owner, maxPages: MAX_PAGES, isLost: () => lost });
+        const read = await readTradeReport(ops, { owner, guard: loginGuard, maxPages: MAX_PAGES, isLost: () => lost });
         log(`${owner}: ${read.length} lapas`);
         pages.push(...read);
         readOwners.push(owner);

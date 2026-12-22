@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { isCalendarDay, parseOctaPolicy } from "@/lib/iriss-waybill-alerts";
+import { openCsddAccountAlerts } from "@/lib/iriss-ttr-control";
+import { readTtrControlDoc } from "@/lib/iriss-ttr-control-store";
+import { readCsddPlatesDocSafe } from "@/lib/iriss-waybill-csdd-plates-store";
 import { readWaybillPapers, savePlateOcta } from "@/lib/iriss-waybill-alerts-store";
 import { displayDealerPlate, type IrissDealerPlate } from "@/lib/iriss-waybill-plates";
 import { isWaybillOnlyActor, requireIrissSectionApi, waybillOnlyForbidden } from "@/lib/staff-auth";
@@ -15,7 +18,8 @@ export async function GET() {
   if (!gate.ok) return gate.response;
   if (isWaybillOnlyActor(gate.actor)) return waybillOnlyForbidden();
   try {
-    return NextResponse.json({ ok: true, papers: await readWaybillPapers() }, NO_STORE);
+    const [papers, control, plates] = await Promise.all([readWaybillPapers(), readTtrControlDoc().catch(() => null), readCsddPlatesDocSafe()]);
+    return NextResponse.json({ ok: true, papers, accounts: openCsddAccountAlerts(control?.csddAlerts ?? [], plates?.plates ?? []) }, NO_STORE);
   } catch (err) {
     console.error("[iriss-waybill] papers_failed", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "Neizdevās ielādēt." }, { status: 500, ...NO_STORE });
