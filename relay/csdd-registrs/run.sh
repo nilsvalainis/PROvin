@@ -44,6 +44,8 @@ if [[ $rc -eq 0 && ${#ARGS[@]} -eq 0 ]]; then
   log "gatavs"
 elif [[ $rc -eq 75 ]]; then
   log "VPN/reģistrs nav pieejams - mēģināsim vēlāk"
+elif [[ $rc -eq 4 ]]; then
+  log "CSDD konts apturēts - nepieslēdzos, kamēr nav manuālas atļaujas (csdd-login-ctl.mjs status)"
 else
   log "kļūda (kods $rc) - mēģināsim vēlāk, sk. $STATE_DIR/last-run.json"
 fi

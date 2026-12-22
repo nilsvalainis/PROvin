@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseRegistryFile } from "@/lib/iriss-autoparks-registry";
 import { buildRegistryFile, mapHeaders, ownerFromText, summarizeRegistryFile, tableToVehicles } from "@/relay/csdd-registrs/lib/parse-registry.mjs";
-import { loginCsdd, ownerLogin, readCredentialFile, readTradeReport } from "@/relay/csdd-registrs/lib/csdd-session.mjs";
+import { createLoginGuard, loginCsdd, ownerLogin, readCredentialFile, readTradeReport } from "@/relay/csdd-registrs/lib/csdd-session.mjs";
 import { installReadOnlyGuard, isAllowedRequest, isClickAllowed, safeClick } from "@/relay/csdd-registrs/lib/readonly-guard.mjs";
 
 const LOGIN_RE = /j_security_check/i;
@@ -223,6 +223,16 @@ function fakeRegistry(opts: { kiestChoice?: boolean; pages?: string[][][]; login
       s.view = s.user ? "main" : "login";
     },
     waitJx: async () => {},
+    loginPage: async () => ({
+      userField: s.view === "login",
+      companyChoice: s.choosing,
+      passwordFields: 0,
+      formInContent: false,
+      err: "",
+      p1: s.view === "login" ? "ievadiet lietotāja vārdu un paroli" : "Autorizācijas process ir izpildīts",
+      menu: "",
+      values: [],
+    }),
     has: async (sel: string) =>
       sel === "#vards" ? s.view === "login" : sel === "select[name=kiest_id]" ? s.choosing : ["#lapt_veids", "#iskaits"].includes(sel) && s.view === "report",
     fill: async (sel: string, v: string) => {
@@ -265,27 +275,33 @@ describe("CSDD reģistrs: divas pieslēgšanās un saraksts (mock)", () => {
     fs.writeFileSync(path.join(dir, "dza.env"), "CSDD_USER=dza-user\nCSDD_PASS=dza-pass\n");
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  /** Drošinātājs testa mapē: abi konti atļauti. */
+  const guard = () => {
+    const g = createLoginGuard({ env: { CSDD_LOGIN_GUARD_DIR: path.join(dir, "guard") } });
+    for (const a of ["IRISS", "DZA"]) g.allowOnce(a);
+    return g;
+  };
   const env = () => ({ CSDD_TTR_ENV_FILE: path.join(dir, "iriss"), CSDD_TTR_ENV_FILE_DZA: path.join(dir, "dza.env") });
 
   it("IRISS: CSDD_TTR_ENV_FILE, bez firmas izvēles; DZA: CSDD_TTR_ENV_FILE_DZA + kiest_id 5092", async () => {
     const a = fakeRegistry();
-    await loginCsdd(a.ops, ownerLogin("IRISS", env()), { baseUrl: CSDD });
+    await loginCsdd(a.ops, ownerLogin("IRISS", env()), { baseUrl: CSDD, guard: guard() });
     expect(a.s.user).toBe("iriss-user");
     expect(a.s.kiest).toBe("");
     const b = fakeRegistry({ kiestChoice: true });
-    await loginCsdd(b.ops, ownerLogin("DZA", env()), { baseUrl: CSDD });
+    await loginCsdd(b.ops, ownerLogin("DZA", env()), { baseUrl: CSDD, guard: guard() });
     expect(b.s.user).toBe("dza-user");
     expect(b.s.kiest).toBe("5092");
     expect(b.s.clicks).toEqual(["button[name=submit]@login", "button[name=submit]@login"]);
   });
 
   it("DZA bez firmas izvēles vai ĪRISS ar negaidītu izvēli -> stop (nezinām, kuras firmas saraksts)", async () => {
-    await expect(loginCsdd(fakeRegistry().ops, ownerLogin("DZA", env()), { baseUrl: CSDD })).rejects.toThrow("csdd_company_choice_missing_DZA");
-    await expect(loginCsdd(fakeRegistry({ kiestChoice: true }).ops, ownerLogin("IRISS", env()), { baseUrl: CSDD })).rejects.toThrow(
+    await expect(loginCsdd(fakeRegistry().ops, ownerLogin("DZA", env()), { baseUrl: CSDD, guard: guard() })).rejects.toThrow("csdd_company_choice_missing_DZA");
+    await expect(loginCsdd(fakeRegistry({ kiestChoice: true }).ops, ownerLogin("IRISS", env()), { baseUrl: CSDD, guard: guard() })).rejects.toThrow(
       "csdd_unexpected_company_choice_IRISS",
     );
-    await expect(loginCsdd(fakeRegistry({ loginOk: false }).ops, ownerLogin("IRISS", env()), { baseUrl: CSDD })).rejects.toThrow("csdd_login_failed_IRISS");
-    await expect(loginCsdd(fakeRegistry().ops, ownerLogin("DZA", { CSDD_TTR_ENV_FILE_DZA: path.join(dir, "nav") }), { baseUrl: CSDD })).rejects.toThrow(
+    await expect(loginCsdd(fakeRegistry({ loginOk: false }).ops, ownerLogin("IRISS", env()), { baseUrl: CSDD, guard: guard() })).rejects.toThrow("CSDD noraidīja pieslēgšanos");
+    await expect(loginCsdd(fakeRegistry().ops, ownerLogin("DZA", { CSDD_TTR_ENV_FILE_DZA: path.join(dir, "nav") }), { baseUrl: CSDD, guard: guard() })).rejects.toThrow(
       "CSDD_TTR_ENV_FILE_DZA",
     );
   });

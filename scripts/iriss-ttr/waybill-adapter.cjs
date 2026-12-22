@@ -15,6 +15,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+/** Serverī adapteris ir /root/iriss-ttr, drošinātājs ctl/ mapē; repo abi blakus. Bez tā adapteris neielādējas (fail-closed). */
+const {
+  accountForCtx,
+  createLoginGuard,
+  credentialSource,
+  guardedLogin,
+  readCredentialFile,
+  readLoginPageInBrowser,
+} = require(fs.existsSync(path.join(__dirname, "csdd-login-guard.cjs")) ? "./csdd-login-guard.cjs" : "./ctl/csdd-login-guard.cjs");
+
 const CSDD_BASE = "https://ows.csdd.gov.lv:7775";
 
 /** Firmas pēc ctx. Vērtības no Aivara skriptiem un README (DZA: kiest_id 5092, lra 2894). */
@@ -25,8 +35,8 @@ const COMPANIES = {
     kiestId: "",
     lraId: "2776",
     representative: { id: "1065584", re: /NILS\s+VALAINIS/i },
+    account: "IRISS",
     credEnv: "CSDD_TTR_ENV_FILE",
-    credFiles: [".env", "creds"],
   },
   2: {
     name: "DZINTARZEME AUTO",
@@ -34,8 +44,8 @@ const COMPANIES = {
     kiestId: "5092",
     lraId: "2894",
     representative: { id: "", re: /TAIVO\s+BATI[NŅ]S/i },
+    account: "DZA",
     credEnv: "CSDD_TTR_ENV_FILE_DZA",
-    credFiles: ["creds-autoapkope-dza"],
   },
 };
 
@@ -149,30 +159,12 @@ function exKey(action, arg, params) {
   return arg == null ? action : `${action}|${arg}|${params || ""}`;
 }
 
-/** KEY=VALUE env fails (userVar/passVar) vai Aivara formāts (1. rinda lietotājs, 2. rinda parole). Vērtības netiek logotas. */
-function readCredentialFile(file, userVar = "CSDD_USER", passVar = "CSDD_PASS") {
-  if (!file || !fs.existsSync(file)) return null;
-  const text = fs.readFileSync(file, "utf8");
-  const kv = {};
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m) kv[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
-  }
-  if (kv[userVar] && kv[passVar]) return { user: kv[userVar], pass: kv[passVar] };
-  const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  if (lines.length >= 2 && !lines[0].includes("=")) return { user: lines[0], pass: lines[1] };
-  return null;
-}
-
+/** Viens piekļuves fails kontam abiem servisiem (csdd-login-guard.cjs credentialSource). */
 function credentialsFor(company, { env, ttrDir, cfg }) {
   const userVar = cfg.userVar || "CSDD_USER";
   const passVar = cfg.passVar || "CSDD_PASS";
-  if (company === COMPANIES[1] && env[userVar] && env[passVar]) return { user: env[userVar], pass: env[passVar] };
-  const files = env[company.credEnv] ? [env[company.credEnv]] : company.credFiles.map((f) => path.join(ttrDir, f));
-  for (const f of files) {
-    const c = readCredentialFile(f, userVar, passVar);
-    if (c) return c;
-  }
+  const c = readCredentialFile(credentialSource(company.account, env, ttrDir).file, userVar, passVar);
+  if (c) return c;
   throw new Error(`nav CSDD piekļuves ${company.name} (${company.credEnv})`);
 }
 
@@ -197,6 +189,7 @@ function playwrightOps(page, h) {
         return b == null ? ex(a) : c == null ? ex(a, b) : ex(a, b, c);
       }, [action, arg == null ? null : arg, params == null ? null : params]),
     has: async (sel) => (await page.$(sel)) !== null,
+    loginPage: () => page.evaluate(readLoginPageInBrowser),
     fill: (sel, v) => page.fill(sel, v),
     select: (sel, v) => page.selectOption(sel, v),
     options: (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} option`)].map((o) => ({ value: o.value, text: o.text.trim() })), sel),
@@ -491,13 +484,13 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
 
   async function login(c, company, h) {
     if (await c.ops.has("#vards")) {
-      const cred = credentialsFor(company, { env, ttrDir: c.ttrDir, cfg: h.cfg || {} });
       await h.setPhase("login");
-      await c.ops.fill("#vards", cred.user);
-      await c.ops.fill("#parole", cred.pass);
-      await c.ops.click("button[name=submit]", "login");
-      await c.ops.waitJx();
-      if (await c.ops.has("#vards")) throw new Error(`CSDD pieslēgšanās neizdevās (${company.name})`);
+      await guardedLogin({
+        guard: loginGuard(h.log),
+        account: company.account,
+        ops: c.ops,
+        credentials: () => credentialsFor(company, { env, ttrDir: c.ttrDir, cfg: h.cfg || {} }),
+      });
     }
     if (await c.ops.has("select[name=kiest_id]")) {
       // Firmu izvēlas vienreiz pēc pieslēgšanās (DZA kopīgais logins: 5092 DZINTARZEME AUTO / 5281 AUTOAPKOPE).
@@ -517,7 +510,14 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
     return { make, route: await resolveRoute(c, input), company };
   }
 
+  const loginGuard = (log) => createLoginGuard({ env, service: "iriss-ttr", log: log || (() => {}) });
+
   return {
+    /** Draiveris sauc PIRMS pārlūka palaišanas: apturētam kontam pārlūku neatver. */
+    beforeBrowser(input, log) {
+      loginGuard(log).assertAllowed(accountForCtx(input.ctx));
+    },
+
     async open(page, input, h) {
       const company = COMPANIES[input.ctx];
       if (!company) throw new Error("ctx nederīgs");

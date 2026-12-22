@@ -21,6 +21,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import loginGuardMod from "./csdd-login-guard.cjs";
 import { nextPeriodicSyncAt } from "./csdd-sync-schedule.mjs";
 import { platesForCtx } from "./csdd-waybills-core.mjs";
 import { createWarmBrowserPool } from "./waybill-driver.mjs";
@@ -47,6 +48,10 @@ const SCRIPT_TIMEOUT_MS = 180_000;
 function log(msg, extra = {}) {
   console.log(JSON.stringify({ t: new Date().toISOString(), msg, ...extra }));
 }
+
+/** CSDD konts apturēts (viens drošinātājs ar csdd-registrs) -> iemesls; "" - drīkst pieslēgties. */
+const loginGuard = loginGuardMod.createLoginGuard({ service: "iriss-waybill-worker", log });
+const accountBlocked = (ctx) => loginGuard.check(loginGuardMod.accountForCtx(ctx)).message;
 
 const pool = createWarmBrowserPool({ ttrDir: TTR_DIR, env: process.env, log, idleMs: warmIdleMs(process.env.IRISS_WAYBILL_WARM_IDLE_MIN) });
 const WARM = warmBrowserEnabled(process.env.IRISS_WAYBILL_WARM_BROWSER) && pool.supported();
@@ -150,12 +155,15 @@ async function runScript(step, input) {
       stderr: process.stderr,
     });
   }
-  const { stdout } = await run("node", [path.join(TTR_DIR, file)], {
+  const child = run("node", [path.join(TTR_DIR, file)], {
     cwd: TTR_DIR,
     env: { ...process.env, IRISS_JOB_JSON: JSON.stringify(input), IRISS_AUTO: "1" },
     timeout: SCRIPT_TIMEOUT_MS,
     maxBuffer: 4 * 1024 * 1024,
   });
+  // Skripta žurnāls (arī "csdd_konts_apturets") uz servisa žurnālu.
+  child.child.stderr?.pipe(process.stderr, { end: false });
+  const { stdout } = await child;
   const last = stdout.trim().split("\n").filter(Boolean).pop() || "{}";
   return JSON.parse(last);
 }
@@ -177,7 +185,7 @@ async function maybeSync() {
   if (!PERIODIC_SYNC || Date.now() < nextSyncMs) return;
   nextSyncMs = nextPeriodicSyncAt(Date.now());
   const res = await periodicPlateSync(
-    { vpnStatus, runScript, api, now: () => Date.now(), log },
+    { vpnStatus, runScript, api, now: () => Date.now(), log, accountBlocked },
     await api.known().catch(() => ({})),
   ).catch((err) => ({ outcome: "failed", err: err instanceof Error ? err.message : "error" }));
   if (res.outcome === "failed") log("plates_sync_failed", { err: res.err });
@@ -204,6 +212,7 @@ async function tick() {
         dryRun: !LIVE,
         replaceStopEnabled: REPLACE_STOP,
         vpnBusyNotified,
+        accountBlocked,
       });
       log("job_done", { id: job.id, warm: WARM, ...res });
       if (res.outcome !== "skipped" && res.outcome !== "dry_run") lastJobAtMs = Date.now();

@@ -237,16 +237,27 @@ export function csddPeriodicSyncEnabled(raw) {
 /**
  * Periodiska CSDD numuru sinhronizācija (tikai lasa), kamēr VPN jau ir ieslēgts. Pati VPN NEKAD neieslēdz.
  * Tikai dienā 08:00-19:00 Rīgas laikā (csdd-sync-schedule.mjs); naktī neko nedara.
- * deps: { vpnStatus, runScript, api, now, log }, known: {ctx1:[], ctx2:[]}. Atgriež {outcome, plates?}.
+ * deps: { vpnStatus, runScript, api, now, log, accountBlocked? }, known: {ctx1:[], ctx2:[]}. Atgriež {outcome, plates?}.
+ * accountBlocked(ctx) -> iemesls, ja CSDD konts apturēts (csdd-login-guard.cjs): tad šai firmai skripts (pārlūks) netiek
+ * palaists; ja apturētas abas - arī VPN netiek skatīts. Otra firma strādā kā parasti.
  */
 export async function periodicPlateSync(deps, known = {}) {
   if (!isCsddSyncWindow(deps.now())) return { outcome: "night" };
-  const vpn = await deps.vpnStatus().catch(() => null);
-  if (!vpn || vpn.vpn !== "up") return { outcome: "vpn_down" };
+  const blockedReason = (ctx) => deps.accountBlocked?.(ctx) || "";
+  const allBlocked = [1, 2].every(blockedReason);
+  if (!allBlocked) {
+    const vpn = await deps.vpnStatus().catch(() => null);
+    if (!vpn || vpn.vpn !== "up") return { outcome: "vpn_down" };
+  }
   const results = [];
   for (const ctx of [1, 2]) {
+    const blocked = blockedReason(ctx);
+    if (blocked) {
+      results.push({ ok: false, error: blocked, platesChecked: platesOfCtx(ctx) });
+      continue;
+    }
     try {
-      results.push(await deps.runScript("sync", syncInput(ctx, known[`ctx${ctx}`] || [])));
+      results.push({ platesChecked: platesOfCtx(ctx), ...(await deps.runScript("sync", syncInput(ctx, known[`ctx${ctx}`] || []))) });
     } catch (err) {
       results.push({ ok: false, error: err instanceof Error ? err.message.slice(0, 120) : "sync", platesChecked: platesOfCtx(ctx) });
     }
@@ -254,7 +265,7 @@ export async function periodicPlateSync(deps, known = {}) {
   const snapshot = plateSnapshot(results, new Date(deps.now()).toISOString());
   await deps.api.plates(snapshot);
   deps.log("plates_synced", { ok: results.map((r) => r?.ok === true), busy: snapshot.plates.filter((p) => p.active.length).map((p) => p.plate) });
-  return { outcome: "synced", plates: snapshot.plates };
+  return { outcome: allBlocked ? "suspended" : "synced", plates: snapshot.plates };
 }
 
 /**
@@ -285,6 +296,15 @@ export async function processJob(job, deps) {
   if (deps.dryRun) {
     deps.log("dry_run_would_process", { id: job.id, plate: job.vehicle.plate, flow: check.flow });
     return { outcome: "dry_run" };
+  }
+  /** CSDD konts apturēts (csdd-login-guard.cjs): skaidrs iemesls pieprasītājam; "" - drīkst. */
+  const accountBlocked = () => deps.accountBlocked?.(job.auto.ctx) || "";
+  const blockedBefore = accountBlocked();
+  if (blockedBefore) {
+    if (!(await deps.api.claim(job.id))) return { outcome: "not_claimed" };
+    deps.log("account_suspended", { id: job.id });
+    await deps.api.result(job.id, { ok: false, errorReason: `${blockedBefore} Pavadzīme NAV izveidota.`, by: "auto" }).catch(() => {});
+    return { outcome: "account_suspended" };
   }
   // Ja Nils lieto VPN - neko nedara: neņem darbu un neieslēdz VPN (nākamajā reizē mēģinās vēlreiz).
   if (deps.vpnStatus) {
@@ -417,6 +437,12 @@ export async function processJob(job, deps) {
         .catch(() => {});
       return { outcome: "error_after_save", reason };
     }
+    const blocked = accountBlocked();
+    if (blocked) {
+      const old = stopDone ? `Iepriekšējā ${replaceNo} CSDD pārtraukta. ` : touchedCsdd && replaceNo ? `Pārbaudi CSDD, vai ${replaceNo} ir pārtraukta. ` : "";
+      await deps.api.result(job.id, { ok: false, errorReason: `${old}${blocked} Pavadzīme NAV izveidota.`, by: "auto" }).catch(() => {});
+      return { outcome: "account_suspended", reason };
+    }
     // Pārtraukt neizdevās / nav pārliecības -> jaunā NAV izrakstīta; skaidrs iemesls Aivaram.
     const prefix = stopDone
       ? `Iepriekšējā ${replaceNo} pārtraukta, jauno izraksta Aivars. `
@@ -428,7 +454,7 @@ export async function processJob(job, deps) {
     return { outcome: "released", reason };
   } finally {
     // Sync pēc rezultāta (numurs tagad aizņemts / pārtraukts / nemainīts) - kamēr VPN vēl ir mūsu.
-    if (touchedCsdd && Number.isFinite(marks.vpnUp)) {
+    if (touchedCsdd && Number.isFinite(marks.vpnUp) && !accountBlocked()) {
       await syncPlate().catch((e) => deps.log("post_sync_failed", { id: job.id, err: e instanceof Error ? e.message : "error" }));
     }
     if (leased && deps.vpnRelease) {

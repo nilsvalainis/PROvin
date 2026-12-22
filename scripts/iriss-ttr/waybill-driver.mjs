@@ -37,16 +37,6 @@ async function loadPlaywright(ttrDir) {
   }
 }
 
-function readEnvFile(file) {
-  const out = {};
-  if (!fs.existsSync(file)) return out;
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
-  }
-  return out;
-}
-
 /** "label:Regex" -> getByLabel, "text:Regex" -> getByText, citādi Playwright selektors. "{vin}" aizvieto. */
 function loc(page, sel, vars = {}) {
   const s = String(sel).replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
@@ -132,7 +122,7 @@ async function installGuards(session, log) {
     await session.page.evaluate(domGuardScript, args).catch(() => {});
     session.page.on("dialog", (d) => {
       const decision = dialogDecision(d.message(), g.phase);
-      log("dialog", { decision, text: d.message().slice(0, 80) });
+      log("dialog", { decision, text: g.phase === "login" ? "(pieslēgšanās)" : d.message().slice(0, 80) });
       void (decision === "accept" ? d.accept() : d.dismiss()).catch(() => {});
     });
   }
@@ -189,27 +179,18 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish 
     await locator.click({ timeout });
   }
 
-  async function login() {
-    const pass = loc(page(), sel.pass || "input[type=password]");
-    if ((await pass.count()) === 0) return;
-    const env = session.env || {};
-    const ttrEnv = readEnvFile(env.CSDD_TTR_ENV_FILE || path.join(ttrDir, ".env"));
-    const user = env[cfg.userVar || "CSDD_USER"] || ttrEnv[cfg.userVar || "CSDD_USER"] || "";
-    const pw = env[cfg.passVar || "CSDD_PASS"] || ttrEnv[cfg.passVar || "CSDD_PASS"] || "";
-    if (!user || !pw) throw new Error("nav CSDD piekļuves (env)");
-    await loc(page(), sel.user || "input[type=text]").fill(user);
-    await pass.fill(pw);
-    await setPhase("login");
-    await safeClick(loc(page(), sel.loginButton || "button[type=submit], input[type=submit]"), "login");
-    await page().waitForLoadState("domcontentloaded", { timeout });
-    await setPhase("fill");
-    if ((await loc(page(), sel.pass || "input[type=password]").count()) > 0) throw new Error("CSDD pieslēgšanās neizdevās");
+  /** Pieslēgties drīkst tikai waybill-adapter.cjs ar drošinātāju (csdd-login-guard.cjs). */
+  async function refuseLogin() {
+    if ((await loc(page(), sel.pass || "input[type=password]").count()) > 0) {
+      throw new Error("nav waybill-adapter.cjs - pieslēgšanās bez drošinātāja aizliegta");
+    }
   }
 
   const helpers = { loc: (s, v) => loc(page(), s, v), safeClick, setPhase, log, cfg, ttrDir, csdd };
 
   return {
     async open(input) {
+      adapter.beforeBrowser?.(input, log);
       const reuse = await prepare(input);
       page().setDefaultTimeout(timeout);
       await installGuards(session, log);
@@ -219,7 +200,7 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish 
         await page().evaluate((n) => {
           window.name = n;
         }, `iriss-job-${input.jobId}`);
-        await login();
+        await refuseLogin();
         const company = sel.company?.[String(input.ctx)];
         if (company) await safeClick(loc(page(), company), "company");
       }
