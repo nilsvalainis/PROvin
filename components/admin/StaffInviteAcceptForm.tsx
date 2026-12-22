@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -21,10 +22,12 @@ export function StaffInviteAcceptForm({ token, email }: { token: string; email: 
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās iestatīt paroli.");
+        setError(adminErrorLv(data.error, "Neizdevās iestatīt paroli."));
         return;
       }
       setDone(true);
+    } catch (e) {
+      setError(adminErrorLv(e, "Neizdevās iestatīt paroli."));
     } finally {
       setBusy(false);
     }

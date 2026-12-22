@@ -1,6 +1,7 @@
 "use client";
 
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { translateRegistryForeignTextsForPdf } from "@/lib/registry-foreign-text-client";
 import {
@@ -4947,7 +4948,7 @@ export function OrderDetailWorkspace({
         setNotifyLastSentTo(null);
       }, 6000);
     } catch (e) {
-      setNotifyErr(e instanceof Error ? e.message : "Tīkla kļūda");
+      setNotifyErr(adminErrorLv(e, "Tīkla kļūda"));
       setNotifyPhase("error");
     }
   }, [
@@ -5275,6 +5276,8 @@ export function OrderDetailWorkspace({
   const pdfFamilyBusy = (prefix: string) =>
     pdfJob && (pdfJob.key === prefix || pdfJob.key.startsWith(`${prefix}-`)) ? `${pdfJob.pct}%` : null;
 
+  /** PDF būves laikā pati cilne saglabāja dīlera darbu tulkojumu - sūtīšanas svaigumu mēra no šī brīža. */
+  const reportBasisAfterOwnSaveRef = useRef<ReportBasis | null>(null);
   const openPrintReport = async (opts?: {
     printInk?: boolean;
     dealerOnly?: boolean;
@@ -5465,6 +5468,8 @@ export function OrderDetailWorkspace({
     ) {
       const arNow = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).auto_records;
       if (countUntranslatedDealerWorkRows(arNow.serviceWorks ?? []) > 0) {
+        const wsBefore = JSON.stringify(wsPersistRef.current);
+        const mergesBefore = serverMergeCountRef.current;
         try {
           const res = await fetch("/api/admin/ai/oneauto-translate", {
             method: "POST",
@@ -5483,9 +5488,17 @@ export function OrderDetailWorkspace({
           };
           if (Array.isArray(body.serviceWorks)) {
             lvServiceWorks = body.serviceWorks;
+            // Ja tulkošanas laikā kaut kas labots, PDF tā nesatur - tad svaigumu neatjauno.
+            const untouched = JSON.stringify(wsPersistRef.current) === wsBefore;
             updateSourceBlock("auto_records", { ...arNow, serviceWorks: body.serviceWorks });
             if (orderDraftPersistenceEnabled) {
-              await persistFullWorkspaceRef("dealer-works-lv", { showFlash: false });
+              const saved = await persistFullWorkspaceRef("dealer-works-lv", { showFlash: false });
+              if (saved && untouched && opts?.serverPdf) {
+                const server = await fetchServerReportState(payload.sessionId);
+                if (serverMergeCountRef.current === mergesBefore && server.revision === workspaceRevisionRef.current) {
+                  reportBasisAfterOwnSaveRef.current = reportBasisFromServer(server);
+                }
+              }
             }
           }
           if (body.warning) console.warn("[dealer-works-lv]", body.warning);
@@ -5832,7 +5845,7 @@ export function OrderDetailWorkspace({
         );
       } catch (e) {
         alert(
-          `Tulkošana neizdevās (${e instanceof Error ? e.message : "kļūda"}). Atskaite tiks atvērta latviski.`,
+          `Tulkošana neizdevās (${adminErrorLv(e, "kļūda")}). Atskaite tiks atvērta latviski.`,
         );
       }
       // 28.11 (Nils 2): tulkojums nedrīkst mainīt km / datumus / skaitus - brīdinājumi panelī «PDF teksti», PDF netiek bloķēts.
@@ -5927,7 +5940,7 @@ export function OrderDetailWorkspace({
         }
       } catch (e) {
         alert(
-          `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,
+          `Daļa atskaites palika latviski (${adminErrorLv(e, "kļūda")}).`,
         );
       }
       // 04.12: AI atlieku tulkojums var atdot etiķeti ar mazo burtu / garo defisi - tā pati tīrīšana kā LV.
@@ -5972,7 +5985,7 @@ export function OrderDetailWorkspace({
         bumpPdf(100);
         opts.onServerPdf?.({ pdfPathname: "", htmlPathname, downloadUrl: "", filename: printFileTitle, bytes: 0, ms: 0, fontsReady: false });
       } catch (e) {
-        opts.onServerPdf?.(null, `Atskaites HTML neizdevās augšupielādēt: ${e instanceof Error ? e.message : "kļūda"}`);
+        opts.onServerPdf?.(null, `Atskaites HTML neizdevās augšupielādēt: ${adminErrorLv(e, "kļūda")}`);
       }
       return;
     }
@@ -5982,7 +5995,7 @@ export function OrderDetailWorkspace({
         bumpPdf(100);
         opts.onServerPdf?.(r);
       } catch (e) {
-        opts.onServerPdf?.(null, `Servera PDF neizdevās: ${e instanceof Error ? e.message : "kļūda"}`);
+        opts.onServerPdf?.(null, `Servera PDF neizdevās: ${adminErrorLv(e, "kļūda")}`);
       }
       return;
     }
@@ -6131,7 +6144,7 @@ export function OrderDetailWorkspace({
             setReportPreview((cur) => (cur ? { busy: false, html: data.html!, error: null } : cur));
           } catch (e) {
             setReportPreview((cur) =>
-              cur ? { busy: false, html: null, error: `Priekšskats neizdevās (${e instanceof Error ? e.message : "kļūda"}).` } : cur,
+              cur ? { busy: false, html: null, error: `Priekšskats neizdevās (${adminErrorLv(e, "kļūda")}).` } : cur,
             );
           }
         })();
@@ -6853,7 +6866,8 @@ export function OrderDetailWorkspace({
     },
   ): Promise<SendReportPrepared> => {
     if (pdfBusyRef.current) throw new Error("PDF jau tiek veidots - pagaidi.");
-    const basis = await requireFreshTabForReport();
+    const startBasis = await requireFreshTabForReport();
+    reportBasisAfterOwnSaveRef.current = null;
     const mergesAtStart = serverMergeCountRef.current;
     let offerLink: DealerSignalsAuditLink | null = null;
     if (prepOpts?.forSend && kind === "dealer" && dealerSignalsSectionOn(dealerSignalsNow())) {
@@ -6882,7 +6896,10 @@ export function OrderDetailWorkspace({
         onServerPdf: (r: ServerReportPdfResult | null, err?: string) => {
           settled = true;
           if (serverMergeCountRef.current !== mergesAtStart) reject(new StaleReportError());
-          else if (r)
+          else if (r) {
+            const ownSave = reportBasisAfterOwnSaveRef.current;
+            // Tikai paša tulkojuma saglabāšana: pasūtījuma lauki tiem jābūt tādiem kā sākumā.
+            const basis = startBasis && ownSave && ownSave.edits === startBasis.edits ? ownSave : startBasis;
             resolve({
               ...(basis ? { basis } : {}),
               pdfPathname: r.pdfPathname,
@@ -6894,7 +6911,7 @@ export function OrderDetailWorkspace({
                 ? { dealerSignalsAuditLink: dealerSignalsPdfLinkRef.current }
                 : {}),
             });
-          else reject(new Error(err || "PDF netika izveidots."));
+          } else reject(new Error(err || "PDF netika izveidots."));
         },
       };
       void openPrintReport(opts)
@@ -8233,7 +8250,7 @@ export function OrderDetailWorkspace({
               nākamajā rindā, nevis saspiežas līdz punktiem bez nosaukumiem. */}
           {/* QA 03.12: kopš labās ikonu joslas atstarpes (02.12) 1440 px ekrānā soļi palika rindā ar pogām un
               nosaukumi tika nogriezti («DATU…», «KOPSA»). xl+ garantējam platumu, kurā visi nosaukumi ietilpst. */}
-          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[34rem] xl:min-w-[56rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
+          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[min(34rem,100%)] xl:min-w-[56rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
             {([1, 2] as const).map((row) => {
               const cols = row === 1 ? "grid-cols-7" : "grid-cols-8";
               return (

@@ -111,3 +111,8 @@ it("8: PROVIN ieteikums un «intervāls ievērots» nav ražotāja norma; teikum
   expect(stripOemOilIntervalClaims(fact)).toBe(fact);
   expect(stripOemOilIntervalClaims("Ražotājs nosaka eļļas maiņu ik pēc 30 000 km. Teksts.")).toBe("Teksts.");
 });
+
+it("starpnieki: gads pirms lūguma bez komata ir fakts - teikums paliek", async () => {
+  const { splitSellerAsk } = await import("@/lib/intermediary-import-guard");
+  expect(splitSellerAsk("Auto 2019. gadā bijis negadījumā un ieteicams pajautāt pārdevējam par remontu.")).toBeNull();
+});

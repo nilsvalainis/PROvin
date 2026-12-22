@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useEffect, useState } from "react";
 import { AdminAuctionArchiveStatsRow, AdminAuctionArchiveView, type AuctionArchiveCounts } from "@/components/admin/AdminAuctionArchiveView";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
@@ -62,7 +63,7 @@ export function AdminAuctionArchiveClient({
     let alive = true;
     load(initialVin)
       .catch((err: unknown) => {
-        if (alive) setMessage(err instanceof Error ? err.message : "Neizdevās nolasīt arhīvu.");
+        if (alive) setMessage(adminErrorLv(err, "Neizdevās nolasīt arhīvu."));
       });
     return () => {
       alive = false;
@@ -82,7 +83,7 @@ export function AdminAuctionArchiveClient({
       setMessage((bit ?? "").trim());
       await load(initialVin);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Solis neizdevās.");
+      setMessage(adminErrorLv(err, "Solis neizdevās."));
     } finally {
       setBusy(false);
     }
@@ -100,7 +101,7 @@ export function AdminAuctionArchiveClient({
       setMessage(body.removed ? "VIN izņemts no šķembas." : "Šī VIN šķembā nebija.");
       await load(initialVin);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Dzēšana neizdevās.");
+      setMessage(adminErrorLv(err, "Dzēšana neizdevās."));
     } finally {
       setBusy(false);
     }
@@ -117,7 +118,7 @@ export function AdminAuctionArchiveClient({
       setMessage(body.ok ? "Kursors un skaitītāju kešs dzēsti." : "Kursoru neizdevās dzēst līdz galam.");
       await load(initialVin);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Kursoru neizdevās dzēst.");
+      setMessage(adminErrorLv(err, "Kursoru neizdevās dzēst."));
     } finally {
       setBusy(false);
     }
@@ -155,7 +156,7 @@ export function AdminAuctionArchiveClient({
       setTcCachedAt(body.cachedAt || new Date().toISOString());
       await load(initialVin);
     } catch (err) {
-      setTcNote(err instanceof Error ? err.message : "TheCarApi neizdevās.");
+      setTcNote(adminErrorLv(err, "TheCarApi neizdevās."));
     } finally {
       setTcBusy(false);
     }

@@ -60,6 +60,7 @@ type Props = {
 /** Kompakta Copy poga (28×28), saskaņota ar VIN / URL laukiem. */
 export function AdminClipboardButton({ value, onCopied, titleReady, titleCopied, ariaReady, ariaCopied }: Props) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const trimmed = value.trim();
   const canCopy = trimmed.length > 0;
 
@@ -70,7 +71,10 @@ export function AdminClipboardButton({ value, onCopied, titleReady, titleCopied,
       onCopied?.();
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
+      return;
     }
+    setFailed(true);
+    window.setTimeout(() => setFailed(false), 2000);
   }, [canCopy, trimmed, onCopied]);
 
   return (
@@ -79,12 +83,16 @@ export function AdminClipboardButton({ value, onCopied, titleReady, titleCopied,
       className={adminCompactCopyBtnClass}
       disabled={!canCopy}
       onClick={() => void onCopy()}
-      title={copied ? titleCopied : titleReady}
-      aria-label={copied ? ariaCopied : ariaReady}
+      title={failed ? "Neizdevās nokopēt" : copied ? titleCopied : titleReady}
+      aria-label={failed ? "Neizdevās nokopēt" : copied ? ariaCopied : ariaReady}
     >
       {copied ? (
         <span className="text-[10px] font-bold text-emerald-700" aria-hidden>
           OK
+        </span>
+      ) : failed ? (
+        <span className="text-[13px] font-bold text-[var(--color-apple-text)]" aria-hidden>
+          !
         </span>
       ) : (
         <CopyIcon className="shrink-0" />

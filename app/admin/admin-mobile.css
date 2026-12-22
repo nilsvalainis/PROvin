@@ -172,8 +172,11 @@
     --color-provin-surface: var(--am-bg);
   }
 
-  /* :not(:where(.am-badge)) - žetonam sava krāsa (agrāk mantoja pelēko cilnes tekstu); 0 specifiskuma. */
-  .admin-ios-theme .admin-m :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd, a):not(:where(.am-badge)) {
+  /*
+   * :not(:where(...)) - 0 specifiskuma. Žetonam sava krāsa (agrāk mantoja pelēko cilnes tekstu); PRO tumšai pillei ar
+   * `text-white` arī (22.12: «Ir» komentāru skatā bija melns uz melna).
+   */
+  .admin-ios-theme .admin-m :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd, a):not(:where(.am-badge, .admin-m[data-section="pro"] span[class~="text-white"])) {
     color: inherit;
   }
 

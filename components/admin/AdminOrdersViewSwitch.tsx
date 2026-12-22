@@ -42,7 +42,7 @@ export function AdminOrdersViewSwitch({ pendingCount }: { pendingCount?: number 
   })();
 
   const pill = (on: boolean) =>
-    `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${
+    `inline-flex h-11 min-w-11 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] justify-center transition md:min-w-0 md:justify-start md:h-7 sm:px-3 sm:text-[12.5px] ${
       on ? "bg-white font-semibold text-[var(--color-apple-text)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium text-[#3a3a3c]"
     }`;
 

@@ -38,7 +38,7 @@ const FLAG_TONE = {
 } as const;
 
 const btn =
-  "inline-flex items-center justify-center rounded-[9px] border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50 disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-[9px] border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50 max-md:min-h-11 disabled:opacity-50";
 
 export function AdminQuickEvalAutoPanel({
   peekId,
@@ -54,6 +54,7 @@ export function AdminQuickEvalAutoPanel({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [retryErr, setRetryErr] = useState(false);
 
   useEffect(() => {
     if (view !== "running") return;
@@ -63,12 +64,17 @@ export function AdminQuickEvalAutoPanel({
 
   const retry = async () => {
     setBusy(true);
-    await fetch("/api/admin/quick-evals", {
+    setRetryErr(false);
+    const res = await fetch("/api/admin/quick-evals", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ peekId, action: "auto_retry" }),
     }).catch(() => null);
     setBusy(false);
+    if (!res?.ok) {
+      setRetryErr(true);
+      return;
+    }
     router.refresh();
   };
 
@@ -92,7 +98,7 @@ export function AdminQuickEvalAutoPanel({
         </h3>
         {view === "error" || view === "none" ? (
           <button type="button" className={btn} disabled={busy} onClick={retry}>
-            {busy ? "Sāk…" : "Atkārtot"}
+            {busy ? "Sāk…" : retryErr ? "Neizdevās, atkārtot" : "Atkārtot"}
           </button>
         ) : null}
       </div>

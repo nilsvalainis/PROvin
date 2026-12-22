@@ -28,7 +28,7 @@ function Kpi({ label, value, hint }: { label: string; value: string; hint?: stri
   );
 }
 
-const pill = "rounded-full border px-3 py-1.5 text-[12px] transition";
+const pill = "rounded-full border px-3 py-1.5 text-[12px] transition max-md:inline-flex max-md:min-h-11 max-md:items-center";
 const pillOn = "border-[var(--color-apple-text)] bg-[var(--color-apple-text)] text-white";
 const pillOff = "border-slate-200 bg-white text-[var(--color-apple-text)] hover:border-slate-300";
 
@@ -37,12 +37,12 @@ function PeriodBar({ period, basePath }: { period: BusinessPogaPeriod; basePath:
     <div className="mt-3 flex flex-wrap items-center gap-1.5">
       {period.kind === "month" ? (
         <span className="mr-1 inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--color-apple-text)]">
-          <Link href={`${basePath}?bp=${period.prevMonth}`} className="px-1 font-normal text-[var(--color-provin-muted)]" aria-label="Iepriekšējais mēnesis">
+          <Link href={`${basePath}?bp=${period.prevMonth}`} className="px-1 font-normal text-[var(--color-provin-muted)] max-md:inline-flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center" aria-label="Iepriekšējais mēnesis">
             ‹
           </Link>
           {period.label}
           {period.nextMonth ? (
-            <Link href={`${basePath}?bp=${period.nextMonth}`} className="px-1 font-normal text-[var(--color-provin-muted)]" aria-label="Nākamais mēnesis">
+            <Link href={`${basePath}?bp=${period.nextMonth}`} className="px-1 font-normal text-[var(--color-provin-muted)] max-md:inline-flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center" aria-label="Nākamais mēnesis">
               ›
             </Link>
           ) : (

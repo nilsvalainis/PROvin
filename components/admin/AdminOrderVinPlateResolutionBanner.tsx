@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useState } from "react";
 import {
   orderVinPlateFailLabel,
@@ -45,7 +46,7 @@ export function AdminOrderVinPlateResolutionBanner({
         reason?: string;
       };
       if (!res.ok) {
-        setError(body.error ?? "Neizdevās atkārtot CSDD pieprasījumu.");
+        setError(adminErrorLv(body.error, "Neizdevās atkārtot CSDD pieprasījumu."));
         return;
       }
       if (body.reason === "in_progress") {

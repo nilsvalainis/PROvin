@@ -1,5 +1,6 @@
 "use client";
 
+import { adminPaymentStatusLv } from "@/lib/admin-order-meta-view";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
@@ -296,7 +297,7 @@ export function AdminConsultationDetailView({
                 </div>
                 <div className="min-w-0">
                   <dt className={metaLabel}>Statuss</dt>
-                  <dd className={metaValue}>{order.paymentStatus}</dd>
+                  <dd className={metaValue}>{adminPaymentStatusLv(order.paymentStatus)}</dd>
                 </div>
               </dl>
             </div>
@@ -585,13 +586,13 @@ export function AdminConsultationDetailView({
     <div
       className={`admin-order-page min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 ${adminDark ? "dark" : ""}`}
     >
-      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5">
+      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-[max(10px,env(safe-area-inset-top))] sm:px-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <AdminCollapsedMenuButton />
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Link
               href="/admin/konsultacijas"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm max-md:min-h-11 transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
             >
               <span aria-hidden>←</span> Konsultācijas
             </Link>
@@ -600,7 +601,7 @@ export function AdminConsultationDetailView({
                 href={`/api/admin/invoice/${encodeURIComponent(order.id)}/pdf`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-apple-text)] shadow-sm transition hover:border-[var(--color-provin-accent)]/35 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-apple-text)] shadow-sm max-md:min-h-11 transition hover:border-[var(--color-provin-accent)]/35 hover:bg-slate-50"
               >
                 Rēķins
               </a>
@@ -609,7 +610,7 @@ export function AdminConsultationDetailView({
         </div>
 
         {order.isDemo ? (
-          <div className="mb-3 rounded-xl border border-amber-200/90 bg-gradient-to-br from-amber-50/95 to-white px-3 py-2.5 text-sm text-amber-950 shadow-sm ring-1 ring-amber-100/80">
+          <div className="mb-3 rounded-xl border border-amber-200/90 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 shadow-sm ring-1 ring-amber-100/80">
             <p className="text-xs font-bold uppercase tracking-wide text-amber-800/90">Parauga konsultācija</p>
             <p className="mt-2 leading-relaxed text-amber-950/90">
               {renderProvinText("Šī ir parauga PROVIN SELECT ieraksts - nav īsts Stripe maksājums.", {
@@ -627,7 +628,7 @@ export function AdminConsultationDetailView({
               vinAmberOnlyBeforeSelect: true,
             })}
           </p>
-          <h1 className="mt-0.5 font-mono text-base font-medium tracking-tight text-[var(--color-apple-text)] sm:text-xl">
+          <h1 className="mt-0.5 break-all font-mono text-base font-medium tracking-tight text-[var(--color-apple-text)] sm:text-xl">
             {order.id}
           </h1>
         </header>

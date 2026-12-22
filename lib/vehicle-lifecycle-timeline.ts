@@ -312,8 +312,6 @@ function sameLifecycleMonth(a: LifecycleEvent, b: LifecycleEvent): boolean {
   return Boolean(ka) && ka === kb;
 }
 
-const MANUFACTURED_RE = /ražot|izgatavot|manufactur|produced|\bbuilt\b/i;
-
 function isListingLikeSource(source: string): boolean {
   const sq = source.toLowerCase().replace(/[\s._-]+/g, "");
   return /sslv|sludin|tirgusdati/.test(sq);
@@ -617,7 +615,7 @@ const LIFECYCLE_DEREGISTRATION_EVENT_RE = /noņem\p{L}*\s+no\s+(?:uzskaites|sati
  * Tā nav valsts, kur auto bijis: nedrīkst sākt valstu ķēdi vai radīt «Francija → Vācija» pāreju.
  */
 export function lifecycleEventIsProduction(e: Pick<LifecycleEvent, "title" | "detail">): boolean {
-  return MANUFACTURED_RE.test(`${e.title} ${e.detail}`);
+  return /ražot|izgatavot|manufactur|produced|\bbuilt\b/i.test(`${e.title} ${e.detail}`);
 }
 
 export function lifecycleEventProvidesCountryResidence(e: LifecycleEvent): boolean {
@@ -1122,8 +1120,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
       const added = out[out.length - 1]!;
       if (isMonthPrecisionBeforeFirstRegistration(b.title, t.date, added.time, firstRegistrationMs)) {
         added.date = monthYearLabel(added.time);
-        // «Ražots» vienmēr ir pirms reģistrācijas - tam paliek tikai mēnesis, vietu nemaina.
-        if (!MANUFACTURED_RE.test(description)) added.time = firstRegistrationMs;
+        // Ražošana vienmēr ir pirms reģistrācijas - tai maina tikai datuma formu, ne vietu.
+        if (!/ražo|izgatavo|manufactur|produc|\bbuilt\b|hergestellt|baujahr/iu.test(description)) added.time = firstRegistrationMs;
       }
       const echo = vendorTimelineRowIsDamageRecord(description)
         ? "damage"

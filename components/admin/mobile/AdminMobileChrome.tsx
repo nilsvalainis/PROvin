@@ -153,7 +153,7 @@ export function AdminMobileTopBar({
 export function AdminMobileBackRow({ fallbackHref = "/admin/dashboard" }: { fallbackHref?: string }) {
   const router = useRouter();
   return (
-    <div className="px-4 pt-[max(10px,env(safe-area-inset-top))] md:hidden">
+    <div data-pro-back-row className="px-4 pt-[max(10px,env(safe-area-inset-top))] md:hidden">
       <button
         type="button"
         aria-label="Atpakaļ"
