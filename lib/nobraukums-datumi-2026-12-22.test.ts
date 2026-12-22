@@ -37,6 +37,17 @@ describe("PDF nobraukuma tabula: starpība pret iepriekšējo rādījumu", () =>
     expect(model.diffBySourceOrder.get(4)).toBe(7_400);
   });
 
+  it("sērija atgriežas virs vecās vērtības (kļūdains tikai viens rādījums) - starpība pret iepriekšējo ticamo", () => {
+    const m = buildPdfMileageHistoryModel([
+      row("08.09.2018", 180_000, "CSDD", 0),
+      row("08.09.2019", 283_600, "CSDD", 1),
+      row("02.10.2021", 151_200, "AutoDNA", 2),
+      row("12.04.2023", 304_984, "CSDD", 3),
+    ]);
+    if (m.dropOrders.has(2)) expect(m.diffBySourceOrder.get(2)).toBe(-132_400);
+    expect(m.diffBySourceOrder.get(3)).toBe(21_384);
+  });
+
   it("mēneša precizitātes rādījums dažus km zem precīzas vizītes nav mīnuss; skaita no lielākā", () => {
     const m = buildPdfMileageHistoryModel([
       row("28.02.2019", 175_554, "Dīlera dati", 0),
@@ -97,6 +108,9 @@ describe("Sludinājuma km datums = kad šis km parādījās", () => {
     expect(listingMileageReadingDate(HISTORY, "190 000", "24.12.2026")).toBe("24.12.2026");
     expect(listingMileageReadingDate(HISTORY, "190 000", "22.08.2026")).toBe("21.12.2026");
     expect(listingMileageReadingDate([], "188000")).toBe("");
+    // Agrākajās rindās km nav pierakstīts - nezinām, vai mainījies: paliek pirmā publicēšana.
+    const partial = [HISTORY[0]!, { ...HISTORY[1]!, mileage: null }, { ...HISTORY[2]!, mileage: null }];
+    expect(listingMileageReadingDate(partial, "188000")).toBe("");
   });
 });
 

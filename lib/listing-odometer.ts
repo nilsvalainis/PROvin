@@ -73,7 +73,11 @@ export function listingMileageReadingDate(
     .sort((a, b) => a.key - b.key);
   if (dated.length === 0) return "";
   const same = dated.find((r) => r.km === km);
-  if (same) return same.date;
+  if (same) {
+    // Agrākām rindām nobraukums nav pierakstīts - nav pierādījuma, ka km mainījies, paliek pirmā publicēšana.
+    const olderWithoutKm = (rows ?? []).some((r) => r.mileage == null && (lvDayKey(r.date) ?? same.key) < same.key);
+    return same === dated[0] && olderWithoutKm ? "" : same.date;
+  }
   const newest = dated[dated.length - 1]!;
   const seen = lvDayKey(seenAt);
   return seen != null && seen > newest.key ? String(seenAt).trim() : newest.date;

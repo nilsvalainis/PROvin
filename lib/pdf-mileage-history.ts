@@ -111,28 +111,32 @@ export function buildPdfMileageHistoryModel(
   const diffBySourceOrder = new Map<number, number>();
   let prevLineKm: number | null = null;
   let prevMonthPrecision = false;
+  /** Pēdējais krituma rādījums, ja sērija vēl nav atgriezusies augstākajā vērtībā. */
+  let droppedKm: number | null = null;
   for (const r of sorted) {
     const km = parseChartOdometerKm(r.odometer);
     if (km == null) continue;
     const monthPrecision = isMonthPrecisionReading(r);
+    const isDrop = dropOrders.has(r.sourceOrder);
+    // 22.12 (BMW F11): pēc krituma skaitīšana turpinās no krituma rādījuma (kā zilā līnija grafikā) - citādi nākamā
+    // apskate «+8 600 km» rādīja «-147 000 km». Ja sērija atgriežas virs vecās vērtības (kļūdains bija tikai krituma
+    // rādījums), starpība paliek pret to.
+    const base: number | null = droppedKm != null && prevLineKm != null && km < prevLineKm ? droppedKm : prevLineKm;
     // 10.12 (BMW E60): mēneša rādījums pret precīzu vizīti deva «-188» / «-4 km», kas izskatās pēc korekcijas -
     // starpību nerāda un skaitīšanu turpina no lielākā rādījuma.
     if (
-      prevLineKm != null &&
-      km < prevLineKm &&
-      prevLineKm - km <= MONTH_PRECISION_NOISE_KM &&
-      (monthPrecision || prevMonthPrecision) &&
-      !dropOrders.has(r.sourceOrder)
+      base != null && km < base && base - km <= MONTH_PRECISION_NOISE_KM && (monthPrecision || prevMonthPrecision) && !isDrop
     ) {
       continue;
     }
-    if (!entryErrorOrders.has(r.sourceOrder) && prevLineKm != null) diffBySourceOrder.set(r.sourceOrder, km - prevLineKm);
-    // 22.12 (BMW F11): pēc krituma skaitīšana turpinās no krituma rādījuma (kā zilā līnija grafikā), nevis no
-    // augstākās vērtības - citādi nākamā apskate «+8 600 km» rādīja «-147 000 km».
-    if ((lineOrders.has(r.sourceOrder) || dropOrders.has(r.sourceOrder)) && !isListingMileageSource(r)) {
+    if (!entryErrorOrders.has(r.sourceOrder) && base != null) diffBySourceOrder.set(r.sourceOrder, km - base);
+    if (isListingMileageSource(r)) continue;
+    if (isDrop) droppedKm = km;
+    else if (lineOrders.has(r.sourceOrder)) {
       prevLineKm = km;
-      prevMonthPrecision = monthPrecision;
-    }
+      droppedKm = null;
+    } else continue;
+    prevMonthPrecision = monthPrecision;
   }
   return {
     analysis,
