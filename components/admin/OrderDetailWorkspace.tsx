@@ -65,6 +65,8 @@ import { AdminTirgusSourceBlock } from "@/components/admin/AdminTirgusSourceBloc
 import { type ListingAiBackgroundRunner, AdminListingAnalysisSourceBlock } from "@/components/admin/AdminListingAnalysisSourceBlock";
 import { AdminListingCoverPhoto } from "@/components/admin/AdminListingCoverPhoto";
 import { AdminCitiAvotiSourceBlock } from "@/components/admin/AdminCitiAvotiSourceBlock";
+import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
+import { assessVinBeforePurchase, vinPurchaseWarningText } from "@/lib/vin-purchase-check";
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { MobileEmptySourcesToggle } from "@/components/admin/mobile/MobileEmptySourcesToggle";
@@ -1476,6 +1478,23 @@ export function OrderDetailWorkspace({
   }, [blocksForPdf]);
   /** Pretrunas starp avotiem (josla pie «Ģenerēt PDF», brīdinājums sūtīšanas dialogā). Rakstīšanu nebremzē. */
   const dSourceBlocks = useDeferredValue(ws.sourceBlocks);
+  /** 22.12 (W212): VIN pretruna / neviens avots nav apstiprinājis - brīdinājums pie maksas pogām (nebloķē). */
+  const setPurchaseWarning = useAdminVinHandoff()?.setPurchaseWarning;
+  const vinPurchaseWarning = useMemo(
+    () =>
+      vinPurchaseWarningText(
+        assessVinBeforePurchase({
+          vin: payload.vin,
+          scan: vinScanLive ?? payload.vinScan ?? null,
+          blocks: mergeSourceBlocksWithDefaults(dSourceBlocks as unknown),
+        }),
+      ),
+    [payload.vin, payload.vinScan, vinScanLive, dSourceBlocks],
+  );
+  useEffect(() => {
+    setPurchaseWarning?.(vinPurchaseWarning);
+    return () => setPurchaseWarning?.("");
+  }, [setPurchaseWarning, vinPurchaseWarning]);
   /** VIN SCAN v4 Austrija §57a: datums no blokiem, CSDD iepriekšējā valsts, jau ielasītās apskates. */
   const vinScanKfz = useMemo(
     () => orderVinScanKfzContext(mergeSourceBlocksWithDefaults(dSourceBlocks as unknown), payload.sessionId, payload.listingUrl),
