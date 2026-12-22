@@ -2,6 +2,7 @@ import { b2bServiceLabel } from "@/lib/b2b-order-notify-shared";
 import { NextResponse } from "next/server";
 import { dealerDataUnavailableForVin } from "@/lib/dealer-data-availability";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
+import { partnerOrderRateLimitResponse } from "@/lib/b2b-partner-order-rate-limit";
 import {
   buildSubmittedPartnerArchiveRow,
   partnerArchiveReportHref,
@@ -80,6 +81,8 @@ export async function POST(req: Request) {
   if (!partner) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  const limited = await partnerOrderRateLimitResponse(partner.id);
+  if (limited) return limited;
 
   let raw: { plan?: unknown; items?: unknown };
   try {

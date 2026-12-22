@@ -146,6 +146,7 @@
     "payLoading": "Zahlung wird vorbereitet…",
     "payError": "Die Zahlung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
     "payNetwork": "Verbindungsfehler. Bitte versuchen Sie es erneut.",
+    "orderRateLimited": "Zu viele Bestellungen in kurzer Zeit. Bitte warten Sie einige Minuten und versuchen Sie es erneut. Es wurden keine Credits abgebucht.",
     "profileTitle": "Profil",
     "navProfile": "Profil",
     "chooseService": "Leistung wählen",
