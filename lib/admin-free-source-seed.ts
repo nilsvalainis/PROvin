@@ -76,7 +76,12 @@ function usableVin(raw: string): string {
 
 export async function computeFreeSourceSeed(
   baseline: WorkspaceSourceBlocks,
-  opts: { vin?: string | null; listingUrl?: string | null },
+  opts: {
+    vin?: string | null;
+    listingUrl?: string | null;
+    /** Manuāls pasūtījums: tikai CSDD un sludinājums, bez ārzemju reģistriem un bez maksas captcha. */
+    csddAndListingOnly?: boolean;
+  },
 ): Promise<FreeSourceSeedOutcome> {
   let blocks = baseline;
   const listingUrl = unwrapListingHistoryLink(opts.listingUrl?.trim() ?? "");
@@ -96,11 +101,12 @@ export async function computeFreeSourceSeed(
   if (!csddNr) parts.csdd = nr1 ? "skip" : "no_vin";
   else if (!doCsdd) parts.csdd = "skip";
 
+  const nordicOn = opts.csddAndListingOnly !== true;
   const nordicNeed = (vin: string): Record<NordicRegistrySeedKey, boolean> => ({
-    tjekbil: Boolean(vin) && registrySeedNeeded(blocks.tjekbil),
-    mnt_ee: Boolean(vin) && registrySeedNeeded(blocks.mnt_ee),
-    lkf_ee: Boolean(vin) && registrySeedNeeded(blocks.lkf_ee),
-    carinfo: Boolean(vin) && registrySeedNeeded(blocks.carinfo),
+    tjekbil: nordicOn && Boolean(vin) && registrySeedNeeded(blocks.tjekbil),
+    mnt_ee: nordicOn && Boolean(vin) && registrySeedNeeded(blocks.mnt_ee),
+    lkf_ee: nordicOn && Boolean(vin) && registrySeedNeeded(blocks.lkf_ee),
+    carinfo: nordicOn && Boolean(vin) && registrySeedNeeded(blocks.carinfo),
   });
 
   const runNordic = async (vin: string, need: Record<NordicRegistrySeedKey, boolean>) => {
@@ -119,7 +125,7 @@ export async function computeFreeSourceSeed(
       ? settle(
           "listing",
           Promise.all([
-            fetchListingPriceHistory(listingUrl),
+            nordicOn ? fetchListingPriceHistory(listingUrl) : fetchListingPriceHistory(listingUrl, undefined, { freeOnly: true }),
             // mobile.de mūs bloķē: lapu nekad neprasa (ne serveris, ne relejs) - tikai vēsture no Adify / tirgusdati.lv.
             isMobileDePageUrl(listingUrl) ? Promise.resolve(null) : fetchListingAiSnapshot(listingUrl).catch(() => null),
           ]),
@@ -220,7 +226,7 @@ export async function computeFreeSourceSeed(
   }
 
   if (!nordicVin) {
-    for (const k of ["tjekbil", "mnt_ee", "lkf_ee", "carinfo"] as const) parts[k] = nr1 ? "skip" : "no_vin";
+    for (const k of ["tjekbil", "mnt_ee", "lkf_ee", "carinfo"] as const) parts[k] = nr1 || !nordicOn ? "skip" : "no_vin";
   }
 
   const bundle: NordicRegistryFetchBundle = {

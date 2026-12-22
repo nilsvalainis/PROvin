@@ -3,7 +3,7 @@
  * Pasūtījumiem, kas neienāk caur tiešsaistes formu (individuāli piedāvājumi).
  */
 import { NextResponse, after } from "next/server";
-import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
+import { runManualOrderFreeIntake } from "@/lib/manual-order-free-intake";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   createManualOrder,
@@ -38,6 +38,8 @@ function dropboxFolderAfter(orderId: string, vin: string | null | undefined, cat
 }
 
 export const runtime = "nodejs";
+/** Fona ielase (CSDD, sludinājums, VIN SCAN) iet `after()` šajā pašā izsaukumā. */
+export const maxDuration = 300;
 
 function storeErrorStatus(error: string): number {
   if (error === "not_found") return 404;
@@ -85,11 +87,9 @@ export async function POST(req: Request) {
       }
       const vin = parsed.input.vinScan.vin;
       dropboxFolderAfter(orderId, vin);
+      // CSDD + sludinājums (ja seedā ir saite) + VIN SCAN; nekā maksas.
       after(() =>
-        runOrderFreeVinScan(orderId, { vin, listingUrl: null }).then(
-          (r) => console.info("[manual-orders] free VIN SCAN", { orderId, ...r }),
-          (err) => console.error("[manual-orders] free VIN SCAN:", err),
-        ),
+        runManualOrderFreeIntake(orderId, { vin }).catch((err) => console.error("[manual-orders] intake:", err)),
       );
       return NextResponse.json({ ok: true, orderId, record: { id: orderId } });
     }
@@ -125,11 +125,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: created.error }, { status: storeErrorStatus(created.error) });
       }
       dropboxFolderAfter(created.orderId, input.vin);
+      // CSDD + sludinājums (ja seedā ir saite) + VIN SCAN; nekā maksas.
       after(() =>
-        runOrderFreeVinScan(created.orderId, { vin: input.vin, listingUrl: null }).then(
-          (r) => console.info("[manual-orders] free VIN SCAN", { orderId: created.orderId, ...r }),
-          (err) => console.error("[manual-orders] free VIN SCAN:", err),
-        ),
+        runManualOrderFreeIntake(created.orderId, { vin: input.vin }).catch((err) => console.error("[manual-orders] intake:", err)),
       );
       return NextResponse.json({ ok: true, orderId: created.orderId, record: { id: created.orderId } });
     }
