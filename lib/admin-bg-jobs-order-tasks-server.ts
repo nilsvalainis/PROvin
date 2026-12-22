@@ -586,6 +586,7 @@ export const aiFieldHandler: BgJobHandler = {
         intermediary: situation.intermediaryImport,
         oilOemUnknown: oilOemUnknownFromFacts(facts),
         odometer: facts,
+        situation,
         // 17.12 (D): ķēde / siksna pret tabulu jebkurā ✨ laukā.
         ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: (technicalRiskMap?.timing_drive ?? ws?.technicalRiskMap?.timing_drive) as TechnicalRiskMapTimingDrive | null | undefined }),
       }).slice(0, 8);

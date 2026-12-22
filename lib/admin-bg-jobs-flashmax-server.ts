@@ -84,6 +84,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     intermediary: situation.intermediaryImport,
     oilOemUnknown: oilOemUnknownFromFacts(facts),
     odometer: facts,
+    situation,
     // 17.12 (D): «ķēde» pret «siksna» ar tabulu visos FLASH MAX laukos.
     ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: ws?.technicalRiskMap?.timing_drive }),
   });

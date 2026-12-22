@@ -580,7 +580,7 @@ import {
   postAdminFactCheck,
   withAiSkippedNotice,
 } from "@/lib/admin-fact-check-client";
-import { checkTranslatedPdfTexts } from "@/lib/pdf-translation-fact-check";
+import { checkTranslatedPdfTexts, checkTranslatedResidueTexts } from "@/lib/pdf-translation-fact-check";
 import { collectClientReportTranslatableTexts } from "@/lib/client-report-translatable-fields";
 import { applyFactCheckFixToField } from "@/lib/fact-check-suggested-fix";
 import type { FactCheckFlag, FactCheckResult } from "@/lib/unit-facts/types";
@@ -5867,6 +5867,15 @@ export function OrderDetailWorkspace({
           reportTranslationCacheRef.current,
           (done, total) => bumpPdf(72 + Math.round((done / Math.max(total, 1)) * 24)),
         );
+        // 22.12: skaitļi / datumi arī tabulu un etiķešu tulkojumā (serveris jau vienreiz atkārtoja) - tikai brīdinājums.
+        const residueFlags = checkTranslatedResidueTexts(reportTranslationCacheRef.current.html?.[reportLang]?.texts, reportLang);
+        if (residueFlags.length > 0) {
+          const key = `${PDF_TEXT_FACT_FIELD_PREFIX}translation.${reportLang}`;
+          setFactCheckByField((prev) => ({
+            ...prev,
+            [key]: { flags: [...(prev[key]?.flags ?? []), ...residueFlags], appliedFactIds: [], checkedAt: new Date().toISOString() },
+          }));
+        }
       } catch (e) {
         alert(
           `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,

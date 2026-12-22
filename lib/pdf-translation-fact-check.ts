@@ -123,6 +123,17 @@ const KEY_LABELS: [RegExp, string][] = [
   [/^dealerSignal\./, "Signāli"],
 ];
 
+/** 22.12: atlieku tulkojums (LV teksts -> tulkojums, bez lauka atslēgām) - tā pati skaitļu / datumu pārbaude. */
+export function checkTranslatedResidueTexts(byOriginal: TranslationTextMap | undefined, lang: ClientReportTargetLang): FactCheckFlag[] {
+  if (!byOriginal) return [];
+  return checkTranslatedPdfTexts({
+    lv: Object.fromEntries(Object.keys(byOriginal).map((k) => [k, k])),
+    translated: byOriginal,
+    lang,
+    labelOf: (k) => `PDF: ${k.slice(0, 40)}`,
+  });
+}
+
 /** Tulkojamā lauka atslēga → LV nosaukums paneļa ziņai. */
 export function translationKeyLabel(key: string): string {
   return KEY_LABELS.find(([re]) => re.test(key))?.[1] ?? key;

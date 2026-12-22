@@ -5,6 +5,7 @@
  * Katram laukam ne vairāk kā viens karodziņš par struktūru (bez trokšņa).
  */
 import {
+  ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
   ADMIN_SOURCES_COMPARISON_LABEL,
   ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
   ADMIN_SUMMARY_SECTION_RISK_HEADING,
@@ -30,7 +31,10 @@ import {
   odometerCorrectionHint,
   summaryMissesRiskParagraph,
 } from "@/lib/law-order-guards";
+import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
 import { findMarketNumberMismatches } from "@/lib/market-facts";
+import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
+import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill } from "@/lib/service-standstill";
 import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
@@ -143,6 +147,8 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
   return flags;
 }
 
+/** Praktiski jauna auto likums - apskate un kopsavilkums (risku sadaļā mehānika ir tēma pēc būtības). */
+const NEW_CAR_LABELS = new Set([ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, ADMIN_SUMMARY_SECTION_SUMMARY_HEADING]);
 /** Drukātie sludinājuma teksti B2B brīdinājumam. */
 const LISTING_LABEL = SOURCE_BLOCK_LABELS.listing_analysis;
 
@@ -188,6 +194,23 @@ export function checkOrderLawLint(
       seen.add(c.topic.id);
       push(f.label, `law_unchecked_${c.topic.id}`, `«nav» par tēmu «${c.topic.label}», bet avotu datos šādas pārbaudes nav.`, c.sentence);
     }
+    const { practicallyNew, standstills = [], damageSeverity, damageAmounts = [] } = order.situation;
+    if (practicallyNew && NEW_CAR_LABELS.has(f.label)) {
+      const hit = findNewCarPowertrainFocus(text)[0];
+      if (hit) push(f.label, "law_new_car_focus", "praktiski jauns auto - akcents krāsas mērījums un virsbūve, ne dzinējs / kārba / testa brauciens (Nils 08.12).", hit);
+    }
+    for (const s of standstills) {
+      const guess = findStandstillReasonGuess(text, s);
+      if (guess) push(f.label, "law_standstill_guess", "stāvēšanas iemesls datos nav redzams - iemeslu nepiedomā.", guess);
+    }
+    if (f.label === ADMIN_MILEAGE_HISTORY_COMMENT_LABEL) {
+      const missing = standstills.find((s) => !textMentionsStandstill(text, s));
+      if (missing) push(f.label, "law_standstill_missing", `nav pieminēts: «${standstillSentenceLv(missing)}»`, standstillSentenceLv(missing));
+    }
+    const severity = damageSeverity ? findDamageSeverityMismatches(text, damageSeverity)[0] : undefined;
+    if (severity) push(f.label, "law_damage_severity", `bojājumu smagums nesakrīt ar datiem - pēc datiem: ${DAMAGE_SEVERITY_LV[severity.actual]}.`, severity.sentence);
+    const mixup = findDamageAmountMixups(text, damageAmounts)[0];
+    if (mixup) push(f.label, "law_damage_amount_kind", `${mixup.amount} € - ${mixup.reason}.`, mixup.sentence);
     if (f.label === SOURCE_BLOCK_LABELS.tirgus) {
       const m = findMarketNumberMismatches(text, order.market, order.tirgus)[0];
       if (m) {

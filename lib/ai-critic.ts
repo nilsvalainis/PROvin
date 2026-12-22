@@ -20,6 +20,10 @@
  */
 
 import { splitIntoSentences } from "@/lib/lv-sentences";
+import type { SituationMap } from "@/lib/ai-situation-map";
+import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
+import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
+import { findStandstillReasonGuess, standstillSentenceLv } from "@/lib/service-standstill";
 import { INTERMEDIARY_REPLACEMENT_SENTENCE, findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import {
   AI_DEREGISTERED_NOT_EXPORT_RULES,
@@ -77,6 +81,8 @@ export type CriticContext = {
   oilOemUnknown?: boolean;
   /** 22.12: odometra korekcija un rādījumi no faktu lapas. */
   odometer?: OdometerLawFacts | null;
+  /** 22.12 (3. daļa): SITUĀCIJAS KARTES formulas - jauns auto, stāvēšana, bojājumu smagums, summu veidi. */
+  situation?: Pick<SituationMap, "practicallyNew" | "standstills" | "damageSeverity" | "damageAmounts"> | null;
 };
 
 /** Lauki, kuros eļļas intervāla piebilde ir likumīga (eļļas un dīlera servisa lauki). */
@@ -88,6 +94,8 @@ const SYNTHESIS_FIELD_IDS = new Set(["summary", "technical_risks", "inspection"]
 function isClosing(s: string): boolean {
   return /šķēršļi\s+(?:automašīnas\s+)?iegādei/iu.test(s);
 }
+/** Praktiski jauna auto likums - apskate un kopsavilkums (risku sadaļā mehānika ir tēma pēc būtības). */
+const NEW_CAR_FIELD_IDS = new Set(["inspection", "summary"]);
 const RISK_FIELD_IDS = new Set(["technical_risks"]);
 /** 17.12 (Nils): lauki, kuros kaišu skaidrojumos nav tipiskā nobraukuma diapazonu. */
 const KM_RANGE_FIELD_IDS = new Set(["technical_risks", "inspection"]);
@@ -262,6 +270,24 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         replace: "",
       });
     }
+  }
+  const sit = ctx.situation;
+  if (sit?.practicallyNew && NEW_CAR_FIELD_IDS.has(field.id)) {
+    for (const s of findNewCarPowertrainFocus(text)) {
+      add({ fieldId: field.id, kind: "situacija", reason: "Praktiski jauns auto - akcents krāsas mērījums un virsbūve, ne mehānika (Nils 08.12).", find: s, replace: "" });
+    }
+  }
+  for (const st of sit?.standstills ?? []) {
+    const guess = findStandstillReasonGuess(text, st);
+    if (guess) add({ fieldId: field.id, kind: "nepamatots", reason: "Stāvēšanas iemesls datos nav redzams.", find: guess, replace: standstillSentenceLv(st) });
+  }
+  if (sit?.damageSeverity) {
+    for (const m of findDamageSeverityMismatches(text, sit.damageSeverity)) {
+      add({ fieldId: field.id, kind: "fakts", reason: `Bojājumu smagums pēc datiem: ${DAMAGE_SEVERITY_LV[m.actual]}.`, find: m.sentence, replace: "" });
+    }
+  }
+  for (const m of findDamageAmountMixups(text, sit?.damageAmounts ?? [])) {
+    add({ fieldId: field.id, kind: "fakts", reason: `${m.amount} € - ${m.reason}.`, find: m.sentence, replace: "" });
   }
   const seen = new Map<string, number>();
   const numberCount = new Map<string, number>();
