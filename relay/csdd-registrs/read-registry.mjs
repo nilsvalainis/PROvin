@@ -11,7 +11,9 @@
  * un TIKAI meklēšanai `rep_lapt_tl` (read fāze, whitelist). Pogas ar rakstošu nozīmi netiek spiestas, dialogi noraidīti.
  *
  * Karogi: --dry-run (nesūta uz PROVIN, tikai saglabā failu un izdrukā skaitus).
- * Izejas kodi: 0 ok, 2 nolasīšanas kļūda, 3 PROVIN kļūda, 75 VPN nav pieejams / lease zaudēts (mēģināt vēlāk).
+ * Pieslēgšanās drošinātājs (kopīgs ar pavadzīmju worker): apturētai firmai pārlūks un VPN netiek palaists, otra firma
+ * tiek nolasīta kā parasti.
+ * Izejas kodi: 0 ok, 4 visas firmas apturētas (vajag cilvēku), 2 nolasīšanas kļūda, 3 PROVIN kļūda, 75 VPN nav pieejams / lease zaudēts (mēģināt vēlāk).
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -19,10 +21,11 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { buildRegistryFile, summarizeRegistryFile } from "./lib/parse-registry.mjs";
-import { loginCsdd, ownerLogin, playwrightOps, readTradeReport } from "./lib/csdd-session.mjs";
+import { createLoginGuard, loginCsdd, ownerLogin, playwrightOps, readTradeReport } from "./lib/csdd-session.mjs";
 import { installReadOnlyGuard } from "./lib/readonly-guard.mjs";
 
 const EX_TEMPFAIL = 75;
+const EX_SUSPENDED = 4;
 const env = process.env;
 const DRY_RUN = process.argv.includes("--dry-run");
 const STATE_DIR = env.REGISTRS_STATE_DIR || "/var/lib/csdd-registrs";
@@ -109,6 +112,19 @@ async function postToProvin(file) {
 
 async function main() {
   mkdirSync(STATE_DIR, { recursive: true });
+  const loginGuard = createLoginGuard({ env, service: "csdd-registrs", log: (msg, extra) => log(`${msg} ${JSON.stringify(extra || {})}`) });
+  /** Firmas, kuru CSDD konts apturēts: iemesls žurnālam un last-run.json. */
+  const suspended = {};
+  const owners = OWNERS.filter((owner) => {
+    const c = loginGuard.check(owner);
+    if (!c.allowed) suspended[owner] = c.message;
+    return c.allowed;
+  });
+  for (const m of Object.values(suspended)) log(m);
+  if (owners.length === 0) {
+    writeLast({ ok: false, error: "csdd_login_stopped", suspended });
+    return EX_SUSPENDED;
+  }
   const lease = await vpnLease();
   if (!lease.ok) {
     log(`VPN nav pieejams (${lease.reason}) - mēģināsim vēlāk`);
@@ -129,7 +145,8 @@ async function main() {
   const blocked = [];
   try {
     const pages = [];
-    for (const owner of OWNERS) {
+    const readOwners = [];
+    for (const owner of owners) {
       if (lost) return EX_TEMPFAIL;
       // Katrai firmai savs konteksts (sīkdatnes): DZA firmas izvēle neietekmē ĪRISS sesiju un otrādi.
       const context = await browser.newContext({ ignoreHTTPSErrors: env.REGISTRS_IGNORE_TLS === "1" });
@@ -141,18 +158,28 @@ async function main() {
       });
       try {
         const ops = playwrightOps(await context.newPage(), Number(env.REGISTRS_TIMEOUT_MS || 90000));
-        await loginCsdd(ops, ownerLogin(owner, env), { baseUrl: BASE_URL, log });
+        await loginCsdd(ops, ownerLogin(owner, env), { baseUrl: BASE_URL, guard: loginGuard, log });
         guard.setPhase("read");
         const read = await readTradeReport(ops, { owner, maxPages: MAX_PAGES, isLost: () => lost });
         log(`${owner}: ${read.length} lapas`);
         pages.push(...read);
+        readOwners.push(owner);
+      } catch (e) {
+        // Apturēta viena firma otru neietekmē; citas kļūdas kā līdz šim pārtrauc visu gājienu.
+        if (e?.code !== "csdd_login_stopped") throw e;
+        suspended[owner] = e.message;
+        log(e.message);
       } finally {
         blocked.push(...guard.blocked);
         await context.close().catch(() => {});
       }
     }
     if (lost) return EX_TEMPFAIL;
-    const file = buildRegistryFile(pages, { owners: OWNERS, generatedAt: rigaDate() });
+    if (readOwners.length === 0) {
+      writeLast({ ok: false, error: "csdd_login_stopped", suspended });
+      return EX_SUSPENDED;
+    }
+    const file = buildRegistryFile(pages, { owners: readOwners, generatedAt: rigaDate() });
     const summary = summarizeRegistryFile(file);
     // Nezināma firma pilnā nolasījumā nozīmētu nepareizu īpašnieku jaunam auto - tad neko nesūtām.
     if (summary.byOwner["?"]) {
@@ -173,7 +200,7 @@ async function main() {
       return 0;
     }
     const result = await postToProvin(file);
-    writeLast({ ok: true, summary, result, blocked: blocked.length });
+    writeLast({ ok: true, summary, result, blocked: blocked.length, suspended });
     log(`PROVIN: ${JSON.stringify(result)}`);
     return 0;
   } catch (e) {

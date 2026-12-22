@@ -21,11 +21,18 @@ Testi: `npx vitest run lib/csdd-registrs-relay.test.ts` (repo saknē).
 
 | Firma | Piekļuve | Firmas izvēle |
 | --- | --- | --- |
-| IRISS | `CSDD_TTR_ENV_FILE` (nokl. `/root/iriss-ttr/.env`) | nav (ja parādās - stop) |
-| DZA | `CSDD_TTR_ENV_FILE_DZA` (nokl. `/root/iriss-ttr/creds-autoapkope-dza`) | `select[name=kiest_id]` = 5092 + "Turpināt" (ja nav - stop) |
+| IRISS | `CSDD_TTR_ENV_FILE` (nokl. `/etc/iriss-ttr/csdd-iriss.env`) | nav (ja parādās - stop) |
+| DZA | `CSDD_TTR_ENV_FILE_DZA` (nokl. `/etc/iriss-ttr/csdd-dza.env`) | `select[name=kiest_id]` = 5092 + "Turpināt" (ja nav - stop) |
 
 Faila formāts: `CSDD_USER=`/`CSDD_PASS=` (nosaukumi `CSDD_USER_VAR`/`CSDD_PASS_VAR`) vai Aivara formāts (1. rinda lietotājs,
-2. rinda parole). Katrai firmai savs pārlūka konteksts (sīkdatnes nejaucas). Vērtības netiek logotas.
+2. rinda parole). Tie paši faili, ko lieto pavadzīmju worker. Katrai firmai savs pārlūka konteksts (sīkdatnes nejaucas). Vērtības netiek logotas.
+
+## Pieslēgšanās drošinātājs
+
+Kopīgs ar pavadzīmju worker: `<IRISS_TTR_DIR>/ctl/csdd-login-guard.cjs` (uzstāda `scripts/iriss-ttr/install-waybill-scripts.sh`,
+JĀBŪT pirms šīs mapes; bez tā nolasījums nestrādā). Viens noraidīts logins aptur kontu abos servisos līdz manuālai atļaujai;
+apturētai firmai pārlūks netiek palaists, abām - arī VPN. Otra firma tiek nolasīta un nosūtīta kā parasti (diena skaitās izdarīta;
+pēc atsākšanas `run.sh --force`). Atsākšana: `scripts/iriss-ttr/README.md` "Droša atsākšana".
 
 ## Saraksts (kā Aivara `export-pien.js`)
 
@@ -64,7 +71,7 @@ jāuzstāda ar `scripts/iriss-ttr/install-vpn-ctl.sh`, ja vēl nav).
 # no repo saknes (laptop):
 tar -C relay/csdd-registrs -czf - . \
 | ssh root@37.27.149.106 'rm -rf /root/csdd-registrs-src && mkdir -p /root/csdd-registrs-src && tar -C /root/csdd-registrs-src -xzf - && bash /root/csdd-registrs-src/install.sh'
-# install.sh vispirms: backup /root/backups/registrs-cron-<datums>/ (crontab, vienības, kods, env). Crontab netiek mainīts.
+# install.sh izslēgtu taimeri NEIESLĒDZ. Vispirms: backup /root/backups/registrs-cron-<datums>/ (crontab, vienības, kods, env). Crontab netiek mainīts.
 
 # tikai pirmajā reizē:
 nano /etc/csdd-registrs.env     # PROVIN_REGISTRS_TOKEN, CSDD_TTR_ENV_FILE, CSDD_TTR_ENV_FILE_DZA, REGISTRS_IGNORE_TLS=1

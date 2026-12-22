@@ -8,6 +8,80 @@ Neaiztiek: `provin-csdd-vpn`, `provin-csdd-relay`, `provin-listings*`, `provin-m
 - `iriss-vpn` (systemd, openconnect, `tun-iriss`, disabled). Līdz 19.11 VPN konts bija kopīgs ar Nilu; kopš 19.11 serverim ir savs konts (sk. «Servera VPN konts»).
 - Playwright serveris `/root/iriss-ttr/srv.js` (127.0.0.1:9333), `main.js`, `jx.js`, `probe.js` (22.10 pārbaude: `refill.js`/`save.js` serverī NAV, tie ir šajā mapē).
 
+## CSDD pieslēgšanās drošinātājs (22.12)
+
+Incidents 19.-22.12: serverī palika veca parole, un abi servisi to sūtīja 20-31 reizi dienā - konts bloķējās atkārtoti.
+Tagad `iriss-waybill-worker` un `csdd-registrs` lieto vienu failu `ctl/csdd-login-guard.cjs` un vienu stāvokļa mapi
+`/var/lib/csdd-login-guard/` (`IRISS.json`, `DZA.json`; root 600). Konti ir neatkarīgi.
+
+- **Viens noraidījums = konts apturēts abos servisos.** Pats neatsākas: ne pēc laika, ne pēc restarta, ne pēc paroles faila maiņas.
+- Mēģinājums tiek ierakstīts diskā PIRMS formas nosūtīšanas; divi servisi vienlaikus vienam kontam nepieslēdzas.
+- Avārija, taimauts vai sakaru kļūda pēc nosūtīšanas = neskaidrs rezultāts = apturēts.
+- Stāvokļa faila nav, tas ir bojāts vai nav ierakstāms = pieslēgšanās nenotiek. **Tāpēc arī pēc pirmās uzstādīšanas abi konti ir
+  apturēti**, līdz katram dod `allow-once`.
+- Apturētam kontam: periodiskā sinhronizācija un `csdd-registrs` pārlūku nepalaiž (ja apturēti abi - arī VPN neprasa); pavadzīmes
+  darbs uzreiz beidzas ar kļūdu latviski, kāpēc un ka pavadzīme NAV izveidota.
+- Žurnālā vienreiz `csdd_konts_apturets`: konts, veids (`rejected` noraidīts, `password_change` CSDD prasa paroles maiņu,
+  `unexpected_page` neparedzēta lapa, `unclear` neskaidrs) un CSDD redzamais kļūdas teksts bez lietotājvārda, paroles un lauku vērtībām.
+  Ārēja paziņojuma (e-pasts, push) nav: esošie kanāli paziņo tikai par pavadzīmju pieprasījumiem.
+- `CSDD_LOGIN_GUARD_DIR` ir tikai testiem: ja to iestata vienam servisam, drošinātājs vairs nav kopīgs.
+- Drošinātājs neattiecas uz cilvēka pieslēgšanos un uz vecajiem ar roku palaižamajiem skriptiem, kas paši lasa paroles failu.
+
+```
+node /root/iriss-ttr/ctl/csdd-login-ctl.mjs status                  # stāvoklis, piekļuves fails, liekās kopijas (bez vērtībām)
+node /root/iriss-ttr/ctl/csdd-login-ctl.mjs allow-once IRISS|DZA    # atļauj tieši VIENU mēģinājumu vienam kontam
+node /root/iriss-ttr/ctl/csdd-login-ctl.mjs stop IRISS|DZA          # aptur kontu abos servisos
+```
+
+`allow-once`: izdodas -> konts atkal darbojas; neizdodas -> atkal apturēts.
+
+### Viens piekļuves avots
+
+Abi servisi failu izvēlas vienādi (`credentialSource`):
+
+| Konts | Vienīgais fails (root 600, `CSDD_USER=` / `CSDD_PASS=`) | Mainīgais (ja iestatīts, lieto tikai to) | Vecās vietas (tikai, ja augšējā nav) |
+| --- | --- | --- | --- |
+| IRISS | `/etc/iriss-ttr/csdd-iriss.env` | `CSDD_TTR_ENV_FILE` | `/root/iriss-ttr/.env`, `/root/iriss-ttr/creds` |
+| DZA | `/etc/iriss-ttr/csdd-dza.env` | `CSDD_TTR_ENV_FILE_DZA` | `/root/iriss-ttr/creds-autoapkope-dza` |
+
+Mainīgie `/etc/iriss-ttr/env` un `/etc/csdd-registrs.env` drīkst būt vai nebūt, bet tiem jārāda uz vienu un to pašu failu.
+`CSDD_USER`/`CSDD_PASS` tieši servisa vidē vairs netiek lasīti. Paroli maina TIKAI šajā vienā failā.
+
+### Droša atsākšana (pēc apturēšanas vai pirmās uzstādīšanas)
+
+1. Servisi izslēgti: `systemctl disable --now iriss-waybill-worker csdd-registrs.timer` un `systemctl stop csdd-registrs.service`.
+2. Cilvēks pārlūkā pārliecinās, ka konts nav bloķēts un parole der; ja CSDD prasa jaunu paroli - nomaina.
+3. Jauno paroli ieraksta vienā avotā (tabula augstāk). `csdd-login-ctl.mjs status`: pareizais fails, svaigs maiņas laiks; liekās kopijas izdzēš.
+4. VPN vadība bez automātikas: `systemctl start iriss-vpn-ctl` (pats CSDD kontā nepieslēdzas).
+5. Viens mēģinājums VIENAM kontam (otrs paliek apturēts), 08:00-19:00 Rīgas laikā:
+
+   ```
+   node /root/iriss-ttr/ctl/csdd-login-ctl.mjs allow-once IRISS
+   systemd-run --wait --collect --pipe -p EnvironmentFile=/etc/iriss-ttr/env /usr/bin/node /root/iriss-ttr/ctl/plates-sync-now.mjs
+   node /root/iriss-ttr/ctl/csdd-login-ctl.mjs status
+   ```
+
+6. `IRISS: drīkst pieslēgties` -> tālāk. `APTURĒTS` -> STOP: izlasa CSDD tekstu, `allow-once` nedod, kamēr cēlonis nav novērsts ar roku.
+   `atļauts VIENS mēģinājums` -> forma nav nosūtīta (piem. nav VPN); atļauja vēl spēkā.
+7. 3.-6. solis kontam DZA.
+8. Tikai tad automātika: `systemctl enable --now iriss-vpn-ctl iriss-waybill-worker`; pēc stundas bez kļūdām `systemctl enable --now csdd-registrs.timer`.
+
+### Ieteikums: VPN bez 24/7 turēšanas (NAV ieviests, vajag lēmumu)
+
+CSDD VPN atvienojas ~reizi stundā (`Idle Timeout`), un `Restart=on-failure` ik reizi pēc 30 s pieslēdzas no jauna. Ja VPN parole kļūst
+nederīga, tas pats cikls sūtītu to bez apstāšanās - drošinātājs sargā tikai reģistra, ne VPN kontu. Ieteiktais
+`/etc/systemd/system/iriss-vpn.service.d/20-servera-konts.conf`:
+
+```
+[Service]
+StandardInput=file:/root/iriss-vpn/creds-server
+Restart=no
+```
+
+un `/etc/iriss-ttr/env`: noņemt `IRISS_VPN_HOLD_247`, ielikt `IRISS_VPN_HOLD=0`; tad `systemctl daemon-reload && systemctl restart iriss-vpn-ctl`.
+VPN ieslēdzas tikai darbam un pēc ~20 min dīkstāves atslēdzas. Sekas: periodiskā numuru sinhronizācija notiek tikai, kamēr VPN
+jau ir ieslēgts, pavadzīmei klāt nāk VPN pieslēgšanās laiks, un pēc VPN atrāvuma `csdd-registrs` gaida 30 min.
+
 ## VPN lease (`iriss-vpn-ctl`)
 
 - `iriss-vpn` saņem `Restart=no` (drop-in `iriss-vpn-no-restart.conf`): ja Nils pieslēdzas, serveris tiek izmests un neatkārto.
@@ -176,7 +250,7 @@ Serverī bija tikai `srv.js`, `main.js`, `jx.js`, `probe.js`, tāpēc `refill.js
 
 | Solis | CSDD |
 | --- | --- |
-| Pieslēgšanās | `#vards`/`#parole` + `button[name=submit]`. ĪRISS (ctx1): `CSDD_TTR_ENV_FILE` vai `/root/iriss-ttr/.env`, `/root/iriss-ttr/creds`. DZA (ctx2): `CSDD_TTR_ENV_FILE_DZA` vai `/root/iriss-ttr/creds-autoapkope-dza` |
+| Pieslēgšanās | `#vards`/`#parole` + `button[name=submit]`, tikai caur drošinātāju (`guardedLogin`). Piekļuve: sk. "Viens piekļuves avots" |
 | DZA firma | `select[name=kiest_id]` = 5092 + "Turpināt" (pieslēgšanās fāzē); ĪRISS sesijā izvēle = kļūda |
 | Brīvs numurs | `ex('lapv',0,'a=3')`, numurs `select[name=rn]` sarakstā; ja nav - `{ok:false}` (nekas netiek pārtraukts) |
 | Tirdzniecības akts (`new`) | `ex('rep_lapt_tl')` tikai lasa: VIN (vai modelis, ja VIN nav) aktā -> `{ok:false}`, darbs Aivaram |

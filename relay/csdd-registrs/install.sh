@@ -48,10 +48,17 @@ if ! node -e 'import("playwright")' --input-type=module 2>/dev/null; then
   fi
 fi
 
+[[ -f "${IRISS_TTR_DIR:-/root/iriss-ttr}/ctl/csdd-login-guard.cjs" ]] || echo "!! Nav ctl/csdd-login-guard.cjs - vispirms scripts/iriss-ttr/install-waybill-scripts.sh; bez tā nolasījums nestrādās" >&2
+
 echo "== systemd taimeris (crontab netiek mainīts)"
 install -m 644 "$APP_DIR/systemd/csdd-registrs.service" "$UNIT_DIR/csdd-registrs.service"
 install -m 644 "$APP_DIR/systemd/csdd-registrs.timer" "$UNIT_DIR/csdd-registrs.timer"
 systemctl daemon-reload
-systemctl enable --now csdd-registrs.timer
+# Izslēgtu taimeri instalācija NEIESLĒDZ (pēc konta apturēšanas to dara cilvēks, README "Droša atsākšana").
+if systemctl is-enabled --quiet csdd-registrs.timer; then
+  systemctl restart csdd-registrs.timer
+else
+  echo "taimeris ir izslēgts un tāds paliek; ieslēgt: systemctl enable --now csdd-registrs.timer"
+fi
 systemctl list-timers csdd-registrs.timer --no-pager || true
 echo "Gatavs. Pirmais gājiens ar roku: $APP_DIR/run.sh --force --dry-run  (tad bez --dry-run)"

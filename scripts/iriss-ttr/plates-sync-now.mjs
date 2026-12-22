@@ -9,6 +9,7 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
+import loginGuardMod from "./csdd-login-guard.cjs";
 import { periodicPlateSync, resolveWorkerScript } from "./waybill-worker-core.mjs";
 
 const run = promisify(execFile);
@@ -16,6 +17,10 @@ const TTR_DIR = process.env.IRISS_TTR_DIR || "/root/iriss-ttr";
 const API_BASE = (process.env.IRISS_API_BASE || "https://www.provin.lv").replace(/\/+$/, "");
 const TOKEN = process.env.IRISS_AIVARS_API_TOKEN || "";
 const log = (msg, extra = {}) => console.log(JSON.stringify({ t: new Date().toISOString(), msg, ...extra }));
+
+/** CSDD konts apturēts (viens drošinātājs ar csdd-registrs) -> iemesls; "" - drīkst pieslēgties. */
+const loginGuard = loginGuardMod.createLoginGuard({ service: "plates-sync-now", log });
+const accountBlocked = (ctx) => loginGuard.check(loginGuardMod.accountForCtx(ctx)).message;
 
 async function call(method, p, body, base = "waybill-requests") {
   const res = await fetch(`${API_BASE}/api/iriss/aivars/${base}${p}`, {
@@ -59,23 +64,27 @@ async function vpnLease() {
 
 async function runScript(step, input) {
   const file = resolveWorkerScript(step, { annulEnabled: false });
-  const { stdout } = await run("node", [path.join(TTR_DIR, file)], {
+  const child = run("node", [path.join(TTR_DIR, file)], {
     cwd: TTR_DIR,
     env: { ...process.env, IRISS_JOB_JSON: JSON.stringify(input), IRISS_AUTO: "1" },
     timeout: 180_000,
     maxBuffer: 4 * 1024 * 1024,
   });
+  child.child.stderr?.pipe(process.stderr, { end: false });
+  const { stdout } = await child;
   return JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() || "{}");
 }
 
 try {
+  const blocked = [1, 2].map(accountBlocked);
+  if (blocked.every(Boolean)) throw new Error(blocked.join(" "));
   const st = await vpnStatus();
   if (st.vpn !== "up") {
     log("vpn_lease_request");
     await vpnLease();
   }
-  const res = await periodicPlateSync({ vpnStatus, runScript, api, now: () => Date.now(), log }, await api.known());
-  log("plates_sync_now_done", { outcome: res.outcome, plates: (res.plates || []).map((p) => ({ plate: p.plate, ok: p.ok, active: (p.active || []).map((a) => a.waybillNo) })) });
+  const res = await periodicPlateSync({ vpnStatus, runScript, api, now: () => Date.now(), log, accountBlocked }, await api.known());
+  log("plates_sync_now_done", { outcome: res.outcome, plates: (res.plates || []).map((p) => ({ plate: p.plate, ok: p.ok, error: p.error, active: (p.active || []).map((a) => a.waybillNo) })) });
 } catch (err) {
   log("plates_sync_now_failed", { err: err instanceof Error ? err.message : String(err) });
   process.exitCode = 1;

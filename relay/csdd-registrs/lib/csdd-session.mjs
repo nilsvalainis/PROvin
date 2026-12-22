@@ -7,8 +7,19 @@
  * Testi: lib/csdd-registrs-relay.test.ts (ar CSDD imitāciju).
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CSDD_SEARCH_ACTION, safeClick } from "./readonly-guard.mjs";
+
+/**
+ * Pieslēgšanās drošinātājs - TAS PATS fails, ko lieto pavadzīmju worker (scripts/iriss-ttr/csdd-login-guard.cjs):
+ * repo - blakus mapē, serverī - <IRISS_TTR_DIR>/ctl/. Ja tā nav, modulis neielādējas un nekas netiek nosūtīts.
+ */
+const repoGuard = fileURLToPath(new URL("../../../scripts/iriss-ttr/csdd-login-guard.cjs", import.meta.url));
+const guardFile = existsSync(repoGuard) ? repoGuard : path.join(process.env.IRISS_TTR_DIR || "/root/iriss-ttr", "ctl", "csdd-login-guard.cjs");
+export const { createLoginGuard, credentialSource, guardedLogin, readCredentialFile, readLoginPageInBrowser } = createRequire(import.meta.url)(guardFile);
 
 export const DZA_KIEST_ID = "5092";
 
@@ -21,24 +32,6 @@ function exKey(action, arg, params) {
 }
 
 /**
- * Piekļuve no faila: KEY=VALUE (userVar/passVar) vai Aivara formāts (1. rinda lietotājs, 2. rinda parole).
- * Vērtības nekad netiek logotas. Atgriež null, ja nav.
- */
-export function readCredentialFile(file, userVar = "CSDD_USER", passVar = "CSDD_PASS") {
-  if (!file || !existsSync(file)) return null;
-  const text = readFileSync(file, "utf8");
-  const kv = {};
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-    if (m) kv[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
-  }
-  if (kv[userVar] && kv[passVar]) return { user: kv[userVar], pass: kv[passVar] };
-  const lines = text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  if (lines.length >= 2 && !lines[0].includes("=")) return { user: lines[0], pass: lines[1] };
-  return null;
-}
-
-/**
  * Divas pieslēgšanās: IRISS (CSDD_TTR_ENV_FILE) un DZA (CSDD_TTR_ENV_FILE_DZA, firma kiest_id 5092).
  * @param {"IRISS" | "DZA"} owner
  * @param {Record<string, string | undefined>} env
@@ -47,10 +40,10 @@ export function ownerLogin(owner, env) {
   const userVar = env.CSDD_USER_VAR || "CSDD_USER";
   const passVar = env.CSDD_PASS_VAR || "CSDD_PASS";
   if (owner === "DZA") {
-    const file = env.CSDD_TTR_ENV_FILE_DZA || "/root/iriss-ttr/creds-autoapkope-dza";
+    const { file } = credentialSource("DZA", env);
     return { owner, file, envName: "CSDD_TTR_ENV_FILE_DZA", kiestId: env.REGISTRS_DZA_KIEST_ID || DZA_KIEST_ID, userVar, passVar };
   }
-  const file = env.CSDD_TTR_ENV_FILE || "/root/iriss-ttr/.env";
+  const { file } = credentialSource("IRISS", env);
   return { owner, file, envName: "CSDD_TTR_ENV_FILE", kiestId: "", userVar, passVar };
 }
 
@@ -60,6 +53,7 @@ export function playwrightOps(page, timeout = 90000) {
     goto: (url) => page.goto(url, { waitUntil: "networkidle", timeout }),
     waitJx: () => page.waitForFunction(() => window.activejxRequestCount === 0, null, { timeout }),
     has: async (sel) => (await page.$(sel)) !== null,
+    loginPage: () => page.evaluate(readLoginPageInBrowser),
     fill: (sel, v) => page.fill(sel, v),
     select: (sel, v) => page.selectOption(sel, v),
     options: (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} option`)].map((o) => o.value), sel),
@@ -105,17 +99,22 @@ async function ex(ops, action, arg, params) {
  * Pieslēgšanās + (DZA) firmas izvēle. Guard paliek "login" fāzē; pēc tam izsaucējs pārslēdz uz "read".
  * @param {ReturnType<typeof playwrightOps>} ops
  * @param {ReturnType<typeof ownerLogin>} who
+ * @param {{ baseUrl: string, guard: any, log?: (msg: string) => void }} opts guard - createLoginGuard (obligāts)
  */
-export async function loginCsdd(ops, who, { baseUrl, log = () => {} }) {
+export async function loginCsdd(ops, who, { baseUrl, guard, log = () => {} }) {
+  guard.assertAllowed(who.owner);
   await ops.goto(`${baseUrl.replace(/\/$/, "")}/`);
   if (await ops.has("#vards")) {
-    const cred = readCredentialFile(who.file, who.userVar, who.passVar);
-    if (!cred) throw new Error(`csdd_credentials_missing_${who.owner} (${who.envName})`);
-    await ops.fill("#vards", cred.user);
-    await ops.fill("#parole", cred.pass);
-    await ops.click("button[name=submit]", "login");
-    await ops.waitJx();
-    if (await ops.has("#vards")) throw new Error(`csdd_login_failed_${who.owner}`);
+    await guardedLogin({
+      guard,
+      account: who.owner,
+      ops,
+      credentials: () => {
+        const cred = readCredentialFile(who.file, who.userVar, who.passVar);
+        if (!cred) throw new Error(`csdd_credentials_missing_${who.owner} (${who.envName})`);
+        return cred;
+      },
+    });
   }
   const choosing = await ops.has("select[name=kiest_id]");
   if (who.kiestId) {

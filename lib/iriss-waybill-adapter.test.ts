@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTO_WAYBILL_PLATES } from "@/lib/iriss-waybill-auto";
 import { scriptInput } from "@/scripts/iriss-ttr/waybill-worker-core.mjs";
+import loginGuardMod from "@/scripts/iriss-ttr/csdd-login-guard.cjs";
 import * as csddCore from "@/scripts/iriss-ttr/csdd-waybills-core.mjs";
 import {
   createLedger,
@@ -175,6 +176,16 @@ function fakeCsdd(
       s.view = s.loggedIn ? "main" : "login";
     },
     waitJx: async () => {},
+    loginPage: async () => ({
+      userField: s.view === "login",
+      companyChoice: s.choosingCompany,
+      passwordFields: 0,
+      formInContent: false,
+      err: "",
+      p1: s.view === "login" ? "ievadiet lietotāja vārdu un paroli" : "Autorizācijas process ir izpildīts",
+      menu: "",
+      values: [],
+    }),
     callEx: async (action: string, arg?: number | null, params?: string | null) => {
       s.exCalls.push(arg == null ? action : `${action}|${arg}|${params}`);
       if (action === "lapv" && params === "a=3") {
@@ -312,10 +323,13 @@ const iriss = {
 const dza = { ...iriss, id: "wbr_dza1", vehicle: { plate: "B192-7", brandModel: "MB E350", vin: "" }, auto: { ...AUTO_WAYBILL_PLATES["B192-7"] } };
 
 let dir: string;
+/** Drošinātājs un piekļuve tikai testa mapē (nekad /var/lib vai /etc). */
+const guardEnv = () => ({ CSDD_LOGIN_GUARD_DIR: path.join(dir, "guard"), CSDD_CREDENTIALS_DIR: path.join(dir, "etc") });
 let prevEnv: NodeJS.ProcessEnv;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "wb-adapter-"));
   fs.writeFileSync(path.join(dir, "creds"), "iriss-user\niriss-pass\n");
+  for (const a of ["IRISS", "DZA"]) loginGuardMod.createLoginGuard({ env: guardEnv() }).allowOnce(a);
   fs.writeFileSync(path.join(dir, "dza.env"), "CSDD_USER=dza-user\nCSDD_PASS=dza-pass\n");
   prevEnv = { ...process.env };
 });
@@ -327,7 +341,7 @@ afterEach(() => {
 /** Adapteris + CSDD imitācija -> draiveris core runRefill/runSave (kā waybill-driver.mjs ar adapteri). */
 function setup(fake: ReturnType<typeof fakeCsdd>, env: Record<string, string> = {}) {
   fake.h.ttrDir = dir;
-  const a = adapterMod.createAdapter(() => fake.ops, { env: { CSDD_TTR_ENV_FILE_DZA: path.join(dir, "dza.env"), ...env } });
+  const a = adapterMod.createAdapter(() => fake.ops, { env: { ...guardEnv(), CSDD_TTR_ENV_FILE_DZA: path.join(dir, "dza.env"), ...env } });
   const page = {};
   return {
     open: (i: unknown) => a.open(page, i, fake.h),

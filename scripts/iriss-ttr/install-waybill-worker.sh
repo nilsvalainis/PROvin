@@ -13,10 +13,16 @@ echo "backup: $bk"
 mkdir -p /root/iriss-ttr/ctl
 # 20.11: worker siltajā režīmā (IRISS_WAYBILL_WARM_BROWSER, nokl. ieslēgts) pats ielādē draiveri un skriptu kodolu no ctl/.
 install -m 644 "$here/csdd-sync-schedule.mjs" "$here/waybill-worker-core.mjs" "$here/waybill-worker.mjs" "$here/plates-sync-now.mjs" \
-  "$here/waybill-warm-core.mjs" "$here/waybill-driver.mjs" "$here/waybill-scripts-core.mjs" "$here/csdd-waybills-core.mjs" /root/iriss-ttr/ctl/
+  "$here/waybill-warm-core.mjs" "$here/waybill-driver.mjs" "$here/waybill-scripts-core.mjs" "$here/csdd-waybills-core.mjs" \
+  "$here/csdd-login-guard.cjs" "$here/csdd-login-ctl.mjs" /root/iriss-ttr/ctl/
 node --check /root/iriss-ttr/ctl/waybill-worker.mjs
 install -m 644 "$here/iriss-waybill-worker.service" /etc/systemd/system/iriss-waybill-worker.service
 systemctl daemon-reload
-systemctl enable --now iriss-waybill-worker
-systemctl is-active iriss-waybill-worker
+# Izslēgtu servisu instalācija NEIESLĒDZ (pēc konta apturēšanas to dara cilvēks, README "Droša atsākšana").
+if systemctl is-enabled --quiet iriss-waybill-worker; then
+  systemctl restart iriss-waybill-worker
+  systemctl is-active iriss-waybill-worker
+else
+  echo "serviss ir izslēgts un tāds paliek; ieslēgt: systemctl enable --now iriss-waybill-worker"
+fi
 journalctl -u iriss-waybill-worker -n 5 --no-pager
