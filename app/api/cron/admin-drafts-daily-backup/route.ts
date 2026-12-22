@@ -3,7 +3,7 @@ import { runDailyAdminDraftBackup } from "@/lib/admin-drafts-daily-backup";
 import { cronSecretGate } from "@/lib/cron-bearer";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Vercel Cron sūta `CRON_SECRET`; manuāli/ārējie izsaukumi var lietot `ADMIN_DRAFT_BACKUP_CRON_SECRET`. */
 function isAuthorized(req: Request) {
