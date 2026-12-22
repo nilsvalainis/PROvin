@@ -30,6 +30,8 @@ vi.mock("@/lib/admin-order-draft-store", async (importOriginal) => {
     }),
   };
 });
+// Tīkla nav arī DNS pārbaudei: nekad neatbild, to ierobežo pats `fetchPublicUrl`.
+vi.mock("node:dns/promises", () => ({ lookup: () => new Promise(() => undefined) }));
 vi.mock("@/lib/admin-orders", () => ({ getCheckoutSessionDetail: vi.fn(async () => null) }));
 vi.mock("@/lib/source-health-store", () => ({
   readSourceHealth: vi.fn(async () => ({ sources: {} })),

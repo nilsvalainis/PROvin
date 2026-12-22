@@ -87,10 +87,31 @@ export type FetchPublicUrlOptions = {
   lookup?: HostLookup;
 };
 
-async function assertPublic(url: string, opts: FetchPublicUrlOptions): Promise<void> {
+/** DNS pārbaudei nav savas noildzes - tā nedrīkst aizturēt izsaucēju ilgāk par šo (vai par paša `signal`). */
+const LOOKUP_TIMEOUT_MS = 3_000;
+
+async function boundedLookup(host: string, lookup: HostLookup, signal?: AbortSignal | null): Promise<readonly { address: string }[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const stop = new Promise<readonly { address: string }[]>((resolve, reject) => {
+    // Neatbildējis DNS nav «publisks» - citādi ar lēnu atbildi pārbaudi varētu apiet.
+    timer = setTimeout(() => reject(new PublicUrlError("url_not_public")), LOOKUP_TIMEOUT_MS);
+    onAbort = () => resolve([]);
+    if (signal?.aborted) resolve([]);
+    else signal?.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([lookup(host).catch(() => []), stop]);
+  } finally {
+    clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+async function assertPublic(url: string, opts: FetchPublicUrlOptions, signal?: AbortSignal | null): Promise<void> {
   if (!isPublicHttpUrl(url) || (opts.allow && !opts.allow(url))) throw new PublicUrlError("url_not_public");
   // DNS kļūda nav drošības lēmums: tad arī pats `fetch` neizdosies ar parasto tīkla kļūdu.
-  const found = await (opts.lookup ?? systemLookup)(new URL(url).hostname).catch(() => []);
+  const found = await boundedLookup(new URL(url).hostname, opts.lookup ?? systemLookup, signal);
   if (found.some((r) => isPrivateIpAddress(r.address))) throw new PublicUrlError("url_not_public");
 }
 
@@ -98,7 +119,7 @@ export async function fetchPublicUrl(url: string, init: RequestInit = {}, opts: 
   const max = opts.maxRedirects ?? 5;
   let current = url.trim();
   for (let hop = 0; ; hop += 1) {
-    await assertPublic(current, opts);
+    await assertPublic(current, opts, init.signal);
     const res = await fetch(current, { ...init, redirect: "manual" });
     const location = REDIRECT_STATUSES.has(res.status) ? res.headers.get("location")?.trim() : "";
     if (!location) return res;

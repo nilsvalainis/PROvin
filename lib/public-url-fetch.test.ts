@@ -26,7 +26,7 @@ describe("isPublicHttpUrl", () => {
       "http://svc.internal./a",
       "http://nas.local/a",
       "http://intranet/a",
-      "https://user:pw@ss.lv/a",
+      "https://user:pw@example.com/a",
       "https://ss.lv:8443/a",
       "ftp://ss.lv/a",
       "file:///etc/passwd",
@@ -82,5 +82,19 @@ describe("fetchPublicUrl", () => {
     const allow = (u: string) => new URL(u).hostname === "img.example";
     await expect(fetchPublicUrl("https://img.example/a", {}, { lookup: publicLookup, allow })).rejects.toThrow(/not_public/);
     await expect(fetchPublicUrl("https://img.example/a", {}, { lookup: publicLookup, maxRedirects: 2 })).rejects.toThrow(/redirects/);
+  });
+
+  it("DNS, kas neatbild, izsaucēju neaiztur un adresi neatver", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = vi.fn(async () => new Response("x"));
+      vi.stubGlobal("fetch", f);
+      const done = fetchPublicUrl("https://ss.lv/a", {}, { lookup: () => new Promise(() => undefined) }).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(await done).toBeInstanceOf(PublicUrlError);
+      expect(f).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
