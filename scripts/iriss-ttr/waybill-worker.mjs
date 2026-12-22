@@ -24,6 +24,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import loginGuardMod from "./csdd-login-guard.cjs";
+import { createPermitStore, portalLoginAccounts, processCsddJob, revokeUnusedPermits } from "./csdd-portal-job.mjs";
 import { nextPeriodicSyncAt } from "./csdd-sync-schedule.mjs";
 import { platesForCtx } from "./csdd-waybills-core.mjs";
 import { createWarmBrowserPool } from "./waybill-driver.mjs";
@@ -66,6 +67,8 @@ const WARM = warmBrowserEnabled(process.env.IRISS_WAYBILL_WARM_BROWSER) && pool.
 /** Pēdējā pending atbildē serveris ieteica (pollMs); pēdējais apstrādātais darbs (lokāli ātrs režīms). */
 let serverPollMs = 0;
 let lastJobAtMs = 0;
+/** Portāla CSDD darbs no pēdējās aptaujas (csdd-portal-job.mjs). */
+let csddJob = null;
 
 async function call(method, p, body, base = "waybill-requests") {
   const res = await fetch(`${API_BASE}/api/iriss/aivars/${base}${p}`, {
@@ -86,6 +89,7 @@ const api = {
     });
     if (r.status !== 200) throw new Error(`pending_http_${r.status}`);
     serverPollMs = Number(r.data.pollMs) || 0;
+    csddJob = r.data.csddJob && typeof r.data.csddJob === "object" ? r.data.csddJob : null;
     return Array.isArray(r.data.requests) ? r.data.requests : [];
   },
   /** Zināmie pavadzīmju numuri pa firmām (CSDD + indekss) periodiskajai sinhronizācijai. */
@@ -118,6 +122,14 @@ const api = {
   async accountStopped(alert) {
     const r = await call("POST", "", { csddAccountStopped: alert }, "ttr");
     return r.status === 200 && r.data.notified === true;
+  },
+  /** Portāla CSDD darbs: 200 tikai vienreiz. */
+  async claimCsdd(id) {
+    return (await call("POST", "", { id, action: "claim" }, "csdd-job")).status === 200;
+  },
+  async csddResult(id, ok, error) {
+    const r = await call("POST", "", { id, action: "result", ok, error }, "csdd-job");
+    if (r.status !== 200) throw new Error(`csdd_job_http_${r.status}`);
   },
   /** CSDD numuru momentuzņēmums (aktīvās pavadzīmes, arī ar roku izrakstītās). */
   async plates(snapshot) {
@@ -204,6 +216,30 @@ async function maybeRecover() {
   await recoverJobs({ journal, api, readPdfBase64, log });
 }
 
+const permits = createPermitStore(path.join(path.dirname(LEDGER_DIR), "csdd-permits"));
+
+/** «Pārbaudīt CSDD» un vienreizējā atļauja: pēc pavadzīmju darbiem, tajā pašā slēdzenē (busy). */
+async function maybeCsddJob() {
+  const job = csddJob;
+  csddJob = null;
+  if (!LIVE || stopping || !job) return;
+  const res = await processCsddJob(job, {
+    api,
+    guard: loginGuard,
+    permits,
+    vpnStatus,
+    vpnLease,
+    vpnRelease,
+    runScript,
+    // Atļautais mēģinājums ir jauna pieslēgšanās, nevis veca silta sesija.
+    freshSession: (ctx) => pool.discard(ctx, "try_login"),
+    loginAccounts: portalLoginAccounts(process.env.IRISS_CSDD_TRY_LOGIN_ACCOUNTS),
+    now: () => Date.now(),
+    log,
+  });
+  if (res.outcome === "done" || res.outcome === "failed") lastJobAtMs = Date.now();
+}
+
 const seen = new Set();
 let stopping = false;
 /** Darbi, kuriem jau pateikts "VPN aizņemts" (vienreiz uz darbu). */
@@ -260,6 +296,7 @@ async function tick() {
       // Darbs pats sinhronizēja numuru (pirms un pēc): periodisko atliek.
       if (res.outcome !== "skipped" && res.outcome !== "dry_run" && res.outcome !== "vpn_busy") nextSyncMs = nextPeriodicSyncAt(Date.now());
     }
+    await maybeCsddJob();
     await maybeSync();
   } catch (err) {
     log("tick_failed", { err: err instanceof Error ? err.message : "error" });
@@ -294,4 +331,11 @@ if (!TOKEN) {
   process.exit(2);
 }
 log("started", { live: LIVE, replaceStop: REPLACE_STOP, periodicSync: PERIODIC_SYNC, warm: WARM, nextSync: new Date(nextSyncMs).toISOString() });
+if (LIVE) {
+  try {
+    revokeUnusedPermits({ permits, guard: loginGuard, log });
+  } catch (err) {
+    log("csdd_permit_recover_failed", { err: err instanceof Error ? err.message : "error" });
+  }
+}
 void loop();

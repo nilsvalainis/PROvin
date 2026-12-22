@@ -75,6 +75,7 @@ function WaybillStatusChip({ row }: { row: IrissPavadzimeListRow }) {
       title: row.supersededBy ? `Aizstāta ar ${row.supersededBy}` : undefined,
     });
   }
+  if (row.manual) chips.push({ text: "Ievadīta ar roku", cls: "bg-[var(--iriss-surface-2)] text-[var(--iriss-ink-2)]", title: "PDF nav pievienots" });
   if (row.archived) chips.push({ text: "Arhīvs", cls: "bg-[var(--iriss-surface-2)] text-[var(--iriss-ink-2)]" });
   if (chips.length === 0) return null;
   return (
@@ -264,7 +265,7 @@ export function IrissPavadzimesListClient({
     setView("current");
   };
   const openPdf = (row: IrissPavadzimeListRow) => {
-    if (!hasIndexedWaybill(row)) return;
+    if (!hasIndexedWaybill(row) || row.manual) return;
     setPdfPreview({ href: `/api/admin/iriss-pavadzimes/${encodeURIComponent(row.id)}/pdf`, title: `${row.number || "Pavadzīme"} · ${row.brandModel}`.trim(), fileName: `${row.number || "pavadzime"}.pdf` });
   };
   const onDraftConsumed = useCallback(() => setDraft(null), []);
@@ -440,6 +441,7 @@ export function IrissPavadzimesListClient({
                       {formatWaybillDateTime(row.issuedAt, now) || "-"}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
+                      {row.manual ? null : (
                       <button
                         type="button"
                         onClick={() => openPdf(row)}
@@ -448,6 +450,7 @@ export function IrissPavadzimesListClient({
                       >
                         <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                       </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => repeatWaybill(row)}
@@ -539,9 +542,11 @@ export function IrissPavadzimesListClient({
                         </td>
                         <td className={`${hug} py-1 pr-4`}>
                           <div className="flex items-center gap-2">
+                            {row.manual ? null : (
                             <button type="button" onClick={() => openPdf(row)} className="text-[13.5px] text-[var(--iriss-ink)] hover:underline">
                               Atvērt PDF
                             </button>
+                            )}
                             <button type="button" onClick={() => repeatWaybill(row)} className="text-[13.5px] font-semibold text-[var(--iriss-info)] hover:underline">
                               Atkārtot
                             </button>

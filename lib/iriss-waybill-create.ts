@@ -194,7 +194,7 @@ export function waybillValidityWindow(
   return { validFrom: from.toISOString(), validUntil: until.toISOString() };
 }
 
-function parseBrandModel(raw: unknown): string {
+export function parseWaybillBrandModel(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const s = stripControls(raw).replace(/\s+/g, " ").slice(0, 120);
   if (!s) return "";
@@ -309,7 +309,7 @@ export function parseCreateWaybillInput(raw: unknown, now = new Date()): CreateW
   if (!plate) return { ok: false, error: "Izvēlies numuru." };
 
   // Tikai komentārs ("193 uz BMW 330") arī der: numuru un auto nolasa no komentāra kā datus.
-  const brandModel = parseBrandModel(body.brandModel) || hints.brandModel;
+  const brandModel = parseWaybillBrandModel(body.brandModel) || hints.brandModel;
   if (!brandModel) {
     return {
       ok: false,

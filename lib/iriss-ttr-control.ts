@@ -154,16 +154,27 @@ export function csddAccountAlertMessage(alert: CsddAccountAlert): { title: strin
   };
 }
 
-/**
- * Kas pavadzīmju lapā vēl ir aktuāls: konta apturēšana, pēc kuras CSDD šīs firmas numuriem vēl nav veiksmīgi nolasīts.
- */
-export function openCsddAccountAlerts(alerts: readonly CsddAccountAlert[], plates: readonly { plate: string; ok: boolean; checkedAt: string }[]): { key: string; title: string; text: string }[] {
+type PlateRead = { plate: string; ok: boolean; checkedAt: string };
+
+/** Vai konts vēl ir apturēts: pēc apturēšanas CSDD šīs firmas numuri nav veiksmīgi nolasīti. */
+function alertOpen(a: CsddAccountAlert, plates: readonly PlateRead[]): boolean {
+  return !plates.some((p) => p.ok && (waybillFirm(p.plate) === "dza") === (a.account === "DZA") && Date.parse(p.checkedAt) > Date.parse(a.at));
+}
+
+/** Kas pavadzīmju lapā vēl ir aktuāls. */
+export function openCsddAccountAlerts(alerts: readonly CsddAccountAlert[], plates: readonly PlateRead[]): { key: string; title: string; text: string }[] {
   return alerts
-    .filter((a) => !plates.some((p) => p.ok && (waybillFirm(p.plate) === "dza") === (a.account === "DZA") && Date.parse(p.checkedAt) > Date.parse(a.at)))
+    .filter((a) => alertOpen(a, plates))
     .map((a) => {
       const m = csddAccountAlertMessage(a);
       return { key: `csdd:${a.account}:${a.at}`, title: m.title, text: m.body };
     });
+}
+
+/** Viena konta apturēšana (iemesls un laiks) vai null. */
+export function openCsddAccount(alerts: readonly CsddAccountAlert[], plates: readonly PlateRead[], account: CsddAccountAlert["account"]): { reason: string; at: string } | null {
+  const a = alerts.find((x) => x.account === account);
+  return a && alertOpen(a, plates) ? { reason: CSDD_STOP_KIND_TEXT[a.kind]!, at: a.at } : null;
 }
 
 function parseTtrWaybillUi(raw: unknown): TtrWaybillUi {

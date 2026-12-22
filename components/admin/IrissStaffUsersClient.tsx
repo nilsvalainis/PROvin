@@ -61,6 +61,8 @@ const AUDIT_LABEL: Record<StaffAuditEntry["action"], string> = {
   waybill_cancelled: "atcēla pavadzīmes pieprasījumu",
   waybill_result: "Aivars atgrieza rezultātu",
   waybill_handoff_aivars: "automātika nodeva pavadzīmi Aivaram",
+  waybill_manual_added: "pievienoja ar roku izrakstītu pavadzīmi",
+  csdd_login_permit: "atļāva vienu CSDD pieslēgšanās mēģinājumu",
   point_viewed: "skatīja punktus",
   point_edited: "laboja punktu",
   print: "drukāja karti",

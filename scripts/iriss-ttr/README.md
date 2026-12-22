@@ -186,6 +186,19 @@ B192-7 - tikai ar roku. Izslēgt: `/etc/iriss-ttr/env` `IRISS_WAYBILL_REPLACE_ST
   pārbaude pirms Saglabāt, dublikātu sargs un pārbaude pēc Saglabāt nav mainītas.
 - Žurnālā: `claimed` ar `queuedSec` (izveide -> claim), `issued` ar `stepsSec`, `totalSec`, `queuedSec`; `job_done` ar `warm`.
 
+### Portāla CSDD darbi (`csdd-portal-job.mjs`, 22.12)
+
+Worker aptaujas atbildē saņem `csddJob` un pēc pavadzīmju darbiem to paņem (`POST csdd-job` claim, tikai vienreiz).
+
+- **«Pārbaudīt CSDD»** (`check`): ĪRISS numuru stāvoklis siltajā sesijā -> `waybill-plates`. Apturētam kontam - iemesls, bez VPN un
+  pieslēgšanās. Portālā 2 min atpūta un viens darbs vienlaikus.
+- **«Mēģināt vienu reizi»** (`login`): tas pats, ko `csdd-login-ctl.mjs allow-once`, bet pēc Nila spiediena portālā (tikai
+  administrators, ieraksts auditā `csdd_login_permit`). Atļauja der 10 min un tieši vienam mēģinājumam: serveris to izsniedz vienreiz, un
+  id paliek `state/csdd-permits/` pirms allow-once. Neizmantotu (VPN, avārija) atņem un atjauno iepriekšējo apturēšanu. Pēc noraidījuma
+  konts atkal apturēts; jauns mēģinājums tikai no jauna spiediena.
+- **Konti:** `IRISS_CSDD_TRY_LOGIN_ACCOUNTS` gan Vercel, gan `/etc/iriss-ttr/env`. Nav iestatīts = `IRISS`; tukšs = nevienam; `IRISS,DZA` -
+  abiem. Jāatļauj abās pusēs.
+
 ### «Uzņēmuma dati»: apliecības un numurzīmju derīgums (22.12)
 
 Pēc pavadzīmes darba, kad rezultāts jau nosūtīts, pēdējais `sync` tajā pašā CSDD pieslēgumā atver vēl vienu lapu (`ex('gjps')`, tikai

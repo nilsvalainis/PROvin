@@ -34,3 +34,24 @@ Ja modeli katalogā nevarēja pārbaudīt, to pārbauda worker CSDD formā, arī
 400 - tāda modeļa nav, 409 - pieprasījums vairs nejautā.
 
 Pieprasījumā (`requests[]`) ir arī `csddModel`, `address`, `office`; `routeFrom` / `routeTo` ir gatavs teksts (`routeTo` drīkst būt tukšs).
+
+## CSDD pārbaude un konts
+
+`GET /api/admin/iriss/waybill-requests` ir arī `csddAccount { stopped, reason, at }` (ĪRISS konts) un `csddLastCheckedAt` (vecākais
+veiksmīgais B193-7 un B762-7 nolasījums; B192-7 automātika nelasa).
+
+`POST /api/admin/iriss/waybill-csdd`
+
+| Ķermenis | Atbilde |
+| --- | --- |
+| `{ action: "check" }` | 202 `{ job }`; 409 - konts apturēts vai CSDD darbs jau notiek; 429 `retryAfterSec` - 2 min atpūta; 503 - serviss nestrādā. Otrs klikšķis dod to pašu darbu |
+| `{ action: "try_login" }` | tikai administrators (403 citiem); 202 `{ job }`; 409 - konts nav apturēts; 403 - kontam izslēgts (DZA) |
+
+202 nozīmē tikai «nodots serverim». Rezultāts: `GET /api/admin/iriss/waybill-csdd` -> `{ job: { id, kind, status, error, ... } | null,
+lastCheckedAt, csddAccount }`, aptaujā ik 2-3 s, līdz `status` ir `done` vai `failed` (tad `error` ir teksts cilvēkam).
+
+## Ar roku izrakstīta bez PDF
+
+`POST /api/admin/iriss/waybill-manual { plate, number, brandModel, validUntil }` (ISO) -> 201 `{ waybill }`. 400 - numurs (P + 5-6 cipari),
+zīme, auto vai termiņš (līdz 48 h) neder; 409 `duplicate` - šai firmai tāds numurs jau ir. Sarakstā rindai ir `manual: true` (PDF nav).
+Nākamais CSDD nolasījums ņem virsroku; kad pienāk PDF, tas papildina to pašu ierakstu.

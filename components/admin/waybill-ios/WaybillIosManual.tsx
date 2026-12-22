@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { PlateRing } from "@/lib/iriss-waybill-ios";
 import { Btn, cx, Gh, Grp, Nav, styles as s } from "./ui";
 
-/** Pieņēmums par servera līgumu bez PDF: POST { plate, number, brandModel, validUntil (ISO) }. Ja ceļa nav, UI to pasaka. */
+/** Bez PDF: POST { plate, number, brandModel, validUntil (ISO) }. Ja ceļa nav, UI to pasaka. */
 export const WAYBILL_MANUAL_URL = "/api/admin/iriss/waybill-manual";
 const UPLOAD_URL = "/api/admin/iriss-pavadzimes/upload";
 

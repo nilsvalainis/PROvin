@@ -92,6 +92,7 @@ All require `Authorization: Bearer <IRISS_AIVARS_API_TOKEN>`.
 | POST | `/api/iriss/aivars/waybill-requests/:id/claim` | Claim a job |
 | POST | `/api/iriss/aivars/waybill-requests/:id/events` | Status only: `in_progress`, `issued`, `error`, `message` |
 | POST | `/api/iriss/aivars/waybill-requests/:id/result` | Finish: `{ ok, waybillNo, pdfBase64?, errorReason? }` |
+| POST | `/api/iriss/aivars/csdd-job` | Portal CSDD job from `csddJob` in `?scope=auto`: `{ id, action: "claim" }` (200 once, then 409), `{ id, action: "result", ok, error }`. `kind: "login"` is a one-time permit for a stopped account, valid 10 min |
 | GET / POST | `/api/iriss/aivars/waybill-plates` | CSDD plate snapshot (Hetzner worker): `{ plates: [{ plate, ok, checkedAt, active: [{ waybillNo, validUntil, brandModel }], error }] }` |
 
 Staff IRISS users never call this API. Pavadzīmes users submit a structured form to `/api/admin/iriss/waybill-requests`; that queues `create_waybill` immediately (no admin approval). A busy trading number (our index or the CSDD snapshot) without `confirmBusy: true` returns 409 with `current`; with `confirmBusy` the client also sends `confirmWaybillNo` (the number shown in the dialog) - if CSDD now shows another number, 409 again.

@@ -795,7 +795,7 @@ function DetailView({
   const g = ring.gauge;
   const row = rows.find((r) => r.id === g.id);
   const req = requests.find((r) => r.status === "issued" && r.waybillNo && r.waybillNo.toUpperCase() === g.number.toUpperCase());
-  const pdfHref = g.id ? pdfHrefForRow(g.id) : req ? (req.pdfUrl || waybillPdfDownloadHref(req.id)) : "";
+  const pdfHref = row?.manual ? "" : g.id ? pdfHrefForRow(g.id) : req ? (req.pdfUrl || waybillPdfDownloadHref(req.id)) : "";
   const title = `${g.number || "Pavadzīme"} · ${g.brandModel}`.trim();
   return (
     <>

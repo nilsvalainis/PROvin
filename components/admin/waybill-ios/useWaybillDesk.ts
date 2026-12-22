@@ -15,7 +15,7 @@ import type { WaybillTradeCar } from "@/lib/iriss-waybill-trade-cars";
 import { WAYBILL_CHECK_COOLDOWN_MS, checkCooldownLeft } from "@/lib/iriss-waybill-ios";
 
 const REQ_URL = "/api/admin/iriss/waybill-requests";
-/** Pieņēmums par servera līgumu: sk. atskaiti. Ja ceļa nav (404/405), UI to godīgi pasaka. */
+/** POST -> 202 { job }, GET -> { job, lastCheckedAt } (docs/iriss-pavadzimes-izvele-api.md). Ja ceļa nav (404/405), UI to pasaka. */
 export const WAYBILL_CSDD_URL = "/api/admin/iriss/waybill-csdd";
 const CHECK_KEY = "wbios-check-at";
 
@@ -108,6 +108,21 @@ function parseDuty(j: unknown): DutyProblem[] {
 
 export type ActionResult = { ok: boolean; error?: string };
 
+/** Gaida CSDD darba rezultātu (worker). Īss savienojuma pārrāvums gaidīšanu nepārtrauc. */
+async function waitCsddJob(id: string, maxMs: number): Promise<ActionResult> {
+  for (const until = Date.now() + maxMs; Date.now() < until; ) {
+    await new Promise((r) => window.setTimeout(r, 2500));
+    const j = (await fetch(WAYBILL_CSDD_URL, { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)) as { job?: { id?: string; status?: string; error?: string } | null } | null;
+    if (!j) continue;
+    if (!id || j.job?.id !== id) return { ok: false, error: "CSDD darba rezultāts nav zināms. Pārbaudi vēlreiz." };
+    if (j.job.status === "done") return { ok: true };
+    if (j.job.status === "failed") return { ok: false, error: j.job.error || "Neizdevās." };
+  }
+  return { ok: false, error: "Serveris nav ziņojis rezultātu." };
+}
+
 /**
  * Pavadzīmju lapas dati un darbības (viena vieta): rinda ar dzīvo atjaunošanu, numuru stāvoklis, auto saraksts, iesniegšana.
  * Dubultklikšķis: iesniegšana ar ref slēdzeni + vienu atslēgu (clientRequestId), tāpēc otrs pieprasījums neiet.
@@ -127,6 +142,8 @@ export function useWaybillDesk() {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkAt, setCheckAt] = useState(0);
+  /** null - vecs serveris bez šī lauka. */
+  const [serverCheckedAt, setServerCheckedAt] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const carsLoaded = useRef(false);
   const platesLoaded = useRef(false);
@@ -168,6 +185,7 @@ export function useWaybillDesk() {
       setCanReplace(j.canReplace === true);
       if (Array.isArray(j.plateSync)) setPlateSync(j.plateSync as { plate: string; state: string }[]);
       if (Array.isArray(j.dismissedIds)) setDismissedIds((j.dismissedIds as unknown[]).filter((x): x is string => typeof x === "string"));
+      setServerCheckedAt(typeof j.csddLastCheckedAt === "string" ? j.csddLastCheckedAt : null);
       const acc = isObj(j.csddAccount) ? j.csddAccount : null;
       setSuspended(j.csddSuspended === true || acc?.stopped === true);
       if (withCars && Array.isArray(j.tradeCars)) {
@@ -329,7 +347,9 @@ export function useWaybillDesk() {
         if (res.status === 404 || res.status === 405 || res.status === 501) return { ok: false, unavailable: true, error: "Šī darbība serverī vēl nav pieejama." };
         const j = (await res.json().catch(() => null)) as unknown;
         if (!res.ok) return { ok: false, error: isObj(j) && typeof j.error === "string" ? j.error : "Neizdevās." };
-        return { ok: true };
+        // 202 ir tikai «nosūtīts serverim»: «pārbaudīts» drīkst teikt, kad serveris ziņojis rezultātu.
+        const id = isObj(j) && isObj(j.job) && typeof j.job.id === "string" ? j.job.id : "";
+        return await waitCsddJob(id, action === "check" ? 6 * 60_000 : 11 * 60_000);
       } catch {
         return { ok: false, error: "Neizdevās. Pārbaudi savienojumu." };
       }
@@ -384,13 +404,15 @@ export function useWaybillDesk() {
     return () => window.clearTimeout(t);
   }, [checkAt]);
   const lastCheckedIso = useMemo(() => {
+    // B192-7 automātika nelasa, tāpēc vecākais no visiem numuriem vienmēr rādītu senu pārbaudi.
+    if (serverCheckedAt !== null) return serverCheckedAt;
     let best = 0;
     for (const p of chat.plates) {
       const t = Date.parse(p.csddCheckedAt ?? "");
       if (Number.isFinite(t) && (best === 0 || t < best)) best = t;
     }
     return best ? new Date(best).toISOString() : "";
-  }, [chat.plates]);
+  }, [chat.plates, serverCheckedAt]);
 
   return {
     ...chat,
