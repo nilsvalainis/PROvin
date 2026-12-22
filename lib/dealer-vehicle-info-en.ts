@@ -148,6 +148,8 @@ export function sanitizeDealerVehicleInfo(
   const out: Partial<OutvinVehicleInfo> = {};
   for (const { key } of OUTVIN_VEHICLE_INFO_ROWS) {
     const value = toDealerVehicleInfoEnglish(key, input[key] ?? "");
+    // Klienta atsūtītā carVertical VIN ir aizklāts («WBAJB510*********») - tas nav VIN, laukā paliek pasūtījuma VIN.
+    if (key === "vinCode" && value.includes("*")) continue;
     if (value) out[key] = value;
   }
   return out;

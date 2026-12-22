@@ -133,7 +133,17 @@ function normalizeHistoryTimelineRow(a: CopilotVehicleHistoryTimelineAction): Ca
   if (!date || !description) return null;
   const country = normalizeCountryNameLv(a.country.trim()) || a.country.trim();
   const odometer = a.odometer?.trim() ? normalizeAutoRecordsOdometer(a.odometer.trim()) : "";
-  return { date, country, description, ...(odometer ? { odometer } : {}), includeInPdf: vendorTimelineRowDefaultInPdf(description) };
+  const location = a.location?.trim() ?? "";
+  const details = a.details?.trim() ?? "";
+  return {
+    date,
+    country,
+    description,
+    ...(odometer ? { odometer } : {}),
+    ...(location ? { location } : {}),
+    ...(details ? { details } : {}),
+    includeInPdf: vendorTimelineRowDefaultInPdf(description),
+  };
 }
 
 function historyTimelineRowKey(r: CarVerticalTimelineRow): string {
@@ -321,7 +331,18 @@ function applyHistoryTimelineToVendor(
   const base = ensureVendor(b);
   const existing = base.vehicleHistoryTimeline ?? [];
   const key = historyTimelineRowKey(row);
-  if (existing.some((r) => historyTimelineRowKey(r) === key)) return base;
+  const idx = existing.findIndex((r) => historyTimelineRowKey(r) === key);
+  if (idx >= 0) {
+    // Atkārtota ielase papildina vietu / detaļas; operatora «PDF» izvēli un esošos laukus nemaina.
+    const cur = existing[idx]!;
+    if ((cur.location || !row.location) && (cur.details || !row.details)) return base;
+    const merged = {
+      ...cur,
+      ...(!cur.location && row.location ? { location: row.location } : {}),
+      ...(!cur.details && row.details ? { details: row.details } : {}),
+    };
+    return { ...base, vehicleHistoryTimeline: existing.map((r, i) => (i === idx ? merged : r)) };
+  }
   return { ...base, vehicleHistoryTimeline: [...existing, row] };
 }
 
