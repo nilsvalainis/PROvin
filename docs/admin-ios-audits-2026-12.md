@@ -4,7 +4,7 @@ Datums: 22.12.2026. Apjoms: `app/admin/**` un `components/admin/**` bez IRISS un
 
 - Maketi PIRMS/PĒC: [saraksts](maketi/admin-ios-2026-12/01-pasutijumu-saraksts.html), [pasūtījuma lapa](maketi/admin-ios-2026-12/02-pasutijuma-lapa.html), [VIN SCAN](maketi/admin-ios-2026-12/03-vin-scan.html). Atver failu pārlūkā; lapas no apakšas atveras ar «···» un «Sūtīt».
 - Visas pogas un saites (949): [admin-ios-audits-2026-12-pogas.md](admin-ios-audits-2026-12-pogas.md).
-- Drošie labojumi: atsevišķs PR no zara `fix/admin-ios-drosie`. Zemāk tie atzīmēti ar **[labots]**.
+- Drošie labojumi: atsevišķs PR no zara `fix/admin-ios-drosie`. Zemāk tie atzīmēti ar **[labots]**. Viss pārējais ir priekšlikumi un bez Nila lēmuma kodā netiek ieviests.
 
 ## 1. Kopsavilkums
 
@@ -26,12 +26,12 @@ Ieteicamā secība: vispirms saraksts (mazākais darbs, lielākais ieguvums), ta
 
 | Telefons 390, gaišs, visi skati kopā | Pirms | Pēc labojumu PR |
 | --- | --- | --- |
-| Mērķi zem 44 px | 204 | 130 |
+| Mērķi zem 44 px | 204 | 139 |
 | Nogriezti teksti | 13 | 0 |
 | Teksti pie pašas malas | 19 | 1 |
 | Vadīklas bez nosaukuma | 5 | 4 |
 
-No atlikušajiem 130 mērķiem 18 ir ekrānlasītāja termiņa pogas sarakstā (vizuāli paslēptas), pārējie galvenokārt formu lauki ar 38 px augstumu (rēķins, partneris) un ātrā vērtējuma čipi. Datorā pogas lielākoties ir 28-36 px; tur tas ir pieņemami pelei, tāpēc nav mainīts.
+No atlikušajiem 139 mērķiem 18 ir ekrānlasītāja termiņa pogas sarakstā (vizuāli paslēptas), pārējie galvenokārt formu lauki ar 38 px augstumu (rēķins, partneris) un ātrā vērtējuma čipi. Datorā pogas lielākoties ir 28-36 px; tur tas ir pieņemami pelei, tāpēc nav mainīts.
 
 **Nav pārbaudīts:** īsts iPhone un Safari (tikai Chromium ar telefona izmēriem), īsti Stripe pasūtījumi, e-pasta un WhatsApp sūtīšana, Smart-ID, maksas atskaišu pirkšana, relejs. Drošo zonu izmērus emulators neatdod, tie pārbaudīti kodā.
 
@@ -86,7 +86,7 @@ Svars: K - kritisks, A - augsts, V - vidējs, Z - zems. Attēlos no kreisās: te
 | A | Datorā darbības četrās vietās: augšējā josla, Pielikumi, labā mala, apakšējā josla. Copilot un FLASH MAX divreiz | Viena darbību kolonna, viena galvenā poga |
 | A | 768 px platumā cilnes gāja aiz malas, «CARFAX» un «Kopsavilkums» nogriezti | Abas joslas ietilpst **[labots]**; garākais nosaukums «Kopsavilkums» 768 px joprojām saīsināts, to risina avotu saraksts maketā |
 | V | Telefonā komentāru atzīme «Ir» bija melna uz melna | Balta **[labots]** |
-| V | Datorā cilņu josla ir sticky | Skat. 6. sadaļas 1. jautājumu |
+| V | Datorā cilņu josla ir sticky | Skat. 7. sadaļas 1. jautājumu |
 | V | Avotu blokiem datorā ir biezas krāsainas kreisās malas, pret īpašnieka noteikumu | Statusa punkts virsrakstā, kā maketā |
 | V | Kopsavilkumā virsraksts «APPROVED BY IRISS» | «IRISS slēdziens» |
 | V | «Rādīt laukus» pie katra bloka, dažādi noklusējumi | Viens slēdzis lapai, blokā bultiņa |
@@ -149,7 +149,7 @@ Svars: K - kritisks, A - augsts, V - vidējs, Z - zems. Attēlos no kreisās: te
 
 | Svars | Kas traucē | Risinājums |
 | --- | --- | --- |
-| A | Telefonā 8 soļi pa 23 px, nosaukumi nogriezti; josla bija sticky | Četri rindā, pilni nosaukumi, telefonā nav sticky **[labots]** |
+| A | Telefonā 8 soļi pa 23 px, nosaukumi nogriezti; josla bija sticky | Četri rindā, pilni nosaukumi, telefonā nav sticky **[priekšlikums]** |
 | V | Virsraksts ir tehniskais ID | Klienta vārds un auto, ID mazāks. ID vairs neiziet no ekrāna **[labots]** |
 | V | Statuss «paid» | «Apmaksāts» **[labots]** |
 | V | Tumšajā parauga paziņojums nebija salasāms | Salasāms **[labots]** |
@@ -245,7 +245,7 @@ Atsevišķa rēķina lapa attēlā nav ielikta, jo noklusējuma teksts satur izd
 | --- | --- | --- |
 | A | Tīkla kļūdas pārlūka valodā: «Failed to fetch», «Load failed»; API kodi kā «not_found» | `adminErrorLv` vairāk nekā 50 vietās **[labots]** |
 | V | Īsas lapas telefonā ritinājās 80 px tukšumā | Fons līdz apakšai **[labots]** |
-| V | Tumšajā cilņu josla bija gaiši pelēka ar neredzamām ikonām | Tumša, ikonas redzamas **[labots]** |
+| V | Tumšajā cilņu josla bija gaiši pelēka ar neredzamām ikonām | Tumša, ikonas redzamas **[priekšlikums]** |
 | V | «Iziet» kļūdas gadījumā klusēja | Paziņojums **[labots]** |
 | V | Čaulas «‹ Atpakaļ» ir zils, lapu iekšējās saites melnas | Viens stils bez krāsas |
 | V | Skaitlis pie «Vairāk» (22) ir visu sadaļu summa, nav saprotams | Skaitlis tikai pie konkrētas sadaļas |
@@ -288,7 +288,19 @@ Dubultklikšķis: pārējās naudas un sūtīšanas pogas ir bloķētas darbība
 - Maketi pārbaudīti 320, 390, 1280 un 1440 px platā logā, gaiši un tumši.
 - Neviena funkcija nav noņemta. Pārvietotās: summas un datuma labošana, dzēšana, klienta un Business saite, eksports (saraksts); atsauksmes lūgums, apmaksas pieprasījums, DNA/CV/AR/CTR/INFO/CC, Tirgus, Adify, Atjaunot no rezerves (pasūtījums); JSON, CSV, avotu izvēle (VIN SCAN).
 
-## 6. Jautājumi Nilam
+## 6. Priekšlikumi ar PIRMS/PĒC, gaida Nila lēmumu
+
+Šie nav kodā. Lielie ir trīs maketi: [saraksts](maketi/admin-ios-2026-12/01-pasutijumu-saraksts.html), [pasūtījuma lapa](maketi/admin-ios-2026-12/02-pasutijuma-lapa.html), [VIN SCAN](maketi/admin-ios-2026-12/03-vin-scan.html).
+
+Konsultācijas soļi telefonā: četri rindā ar pilniem nosaukumiem, josla ritinās līdzi (kreisajā pusē pirms, labajā pēc).
+
+![Konsultācijas soļi pirms un pēc](maketi/admin-ios-2026-12/priekslikumi/konsultacijas-soli.webp)
+
+Cilņu josla tumšajā režīmā: tumšs fons, gaišas ikonas.
+
+![Cilņu josla pirms un pēc](maketi/admin-ios-2026-12/priekslikumi/cilnu-josla-tumsa.webp)
+
+## 7. Jautājumi Nilam
 
 1. Pasūtījuma un konsultācijas cilnes datorā šobrīd ir sticky, bet noteikums saka «nekad». Vai noņemt? Garā avotu cilnē tad jāritina atpakaļ uz augšu; maketā to risina avotu saraksts pa kreisi.
 2. Vai saraksta grupas Kavē, Šodien, Vēlāk var aizstāt kārtošanu «Jaunākie» kā noklusējumu?
