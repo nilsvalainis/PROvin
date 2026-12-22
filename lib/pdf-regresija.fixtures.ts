@@ -421,7 +421,7 @@ export const PDF_REGRESSION_CASES: PdfRegressionCase[] = [
     carvertical: { incidents: [["01.05.2021", "līdz 100 €", "Nīderlande"]], damage: [["01.05.2021", "Nīderlande", "līdz 100 €", "Kreisā puse", "Durvis"]] },
     texts: TEXTS,
   },
-  { id: "kravas-auto-daf", vin: "XLRTEH4300G000022", csdd: { model: "DAF XF480", plate: "AA0022", vin: "XLRTEH4300G000022", year: 2019, kw: 355, cm3: 12902, type: "Kravas (N3)", owners: ["04.04.2023"], mileage: [["03.04.2026", 812000], ["04.04.2023", 498000]] }, texts: { iriss: TEXTS.iriss } },
+  { id: "kravas-auto-daf", vin: "XLRTEH4300G000022", csdd: { model: "DAF XF", plate: "AA0022", vin: "XLRTEH4300G000022", year: 2019, kw: 355, cm3: 12902, type: "Kravas (N3)", owners: ["04.04.2023"], mileage: [["03.04.2026", 812000], ["04.04.2023", 498000]] }, texts: { iriss: TEXTS.iriss } },
   {
     id: "gari-teksti",
     vin: "WDC1660241A000023",
