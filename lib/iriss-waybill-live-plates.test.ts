@@ -165,7 +165,7 @@ describe("j25 numuru stāvoklis apļiem un pogām", () => {
   });
 
   it("j66b: izdots pieprasījums, kura pavadzīme indeksā ir Arhīvā, numuru neaizņem", () => {
-    const plates = withWaybillRequestStates(emptyWaybillPlateStates(), [p02816], NOW, new Set(["P02816"]));
+    const plates = withWaybillRequestStates(emptyWaybillPlateStates(), [p02816], NOW, new Set(["iriss:P02816"]));
     expect(plates.find((p) => p.plate === "B193-7")).toEqual({ plate: "B193-7", busy: false });
   });
 

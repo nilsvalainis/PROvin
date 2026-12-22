@@ -5,11 +5,30 @@ import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries
 import { pruneCronNotifyEntries } from "@/lib/cron-notify-entries";
 import { WAYBILL_HUMAN_SCOPE as HANDOFF_SCOPE, wakeAivars } from "@/lib/iriss-aivars-wake";
 import { retryCsddAccountAlerts } from "@/lib/iriss-ttr-control-store";
+import { dueWaybillAlertPushes } from "@/lib/iriss-waybill-alerts";
+import { readWaybillPapers } from "@/lib/iriss-waybill-alerts-store";
 import { dueWaybillReminders, dueWaybillStuckHandoffs } from "@/lib/iriss-waybill-push";
 import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 
 const SCOPE = "iriss-waybill-reminders";
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
+const PAPERS_SCOPE = "iriss-waybill-papers";
+/** Slieksnis paliek pārsniegts, līdz pagarina: atslēgu tur ilgāk par gadu, citādi ziņa atkārtotos. */
+const PAPERS_KEEP_MS = 800 * 24 * 60 * 60 * 1000;
+
+/** «Jārīkojas» adminam telefonā, vienreiz uz katru slieksni. */
+async function sendWaybillPaperAlerts(nowMs: number): Promise<number> {
+  const sent = await readCronNotifyEntries(PAPERS_SCOPE);
+  const due = dueWaybillAlertPushes(await readWaybillPapers(), sent, nowMs);
+  if (!due.length) return 0;
+  const next = pruneCronNotifyEntries(sent, nowMs, PAPERS_KEEP_MS);
+  for (const d of due) {
+    await sendAdminPush(d.message, "admin");
+    next[d.key] = new Date(nowMs).toISOString();
+  }
+  await writeCronNotifyEntries(PAPERS_SCOPE, next);
+  return due.length;
+}
 
 /** Pavadzīmju push atgādinājumi pieprasītājam (drīz beigsies / beigusies / ilgi gaida). Katru gadījumu sūta vienreiz. */
 export async function runWaybillReminders(nowMs = Date.now()) {
@@ -55,12 +74,18 @@ export async function runWaybillReminders(nowMs = Date.now()) {
     await writeCronNotifyEntries(HANDOFF_SCOPE, nextHandoff);
   }
 
+  const papers = await sendWaybillPaperAlerts(nowMs).catch((err) => {
+    console.error("[iriss-waybill-reminders] papers_failed", err instanceof Error ? err.message : err);
+    return 0;
+  });
+
   // Rezerve: apturēta CSDD konta ziņa, ko neizdevās nosūtīt, kad worker to paziņoja.
   const csddAlerts = await retryCsddAccountAlerts().catch(() => 0);
 
   return {
     ok: true as const,
     csddAlerts,
+    papers,
     due: due.length,
     sent,
     items: due.map((r) => ({ id: r.requestId, kind: r.kind })),

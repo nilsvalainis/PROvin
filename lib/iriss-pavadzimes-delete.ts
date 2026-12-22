@@ -3,6 +3,7 @@
  * CSDD un Dropbox netiek aiztikti. Lai Dropbox sinhronizācija ierakstu neatjaunotu, indeksā paliek atzīme (tombstone).
  */
 
+import { sameWaybill } from "@/lib/iriss-waybill-plates";
 import type { IrissPavadzimeRecord, IrissPavadzimesIndex, IrissPavadzimeTombstone } from "@/lib/iriss-pavadzimes-types";
 
 /** Cik atzīmes glabā (vecākās izkrīt; tad tikai Dropbox faila dzēšana neļauj tam atgriezties). */
@@ -17,7 +18,7 @@ export function parseTombstones(raw: unknown): IrissPavadzimeTombstone[] {
     const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
     const id = str(o.id, 120);
     if (!id) continue;
-    out.push({ id, number: str(o.number, 24).toUpperCase(), dropboxId: str(o.dropboxId, 200), deletedAt: str(o.deletedAt, 40), by: str(o.by, 80) });
+    out.push({ id, number: str(o.number, 24).toUpperCase(), ...(str(o.plate, 16) ? { plate: str(o.plate, 16) } : {}), dropboxId: str(o.dropboxId, 200), deletedAt: str(o.deletedAt, 40), by: str(o.by, 80) });
   }
   return out.slice(-IRISS_PAVADZIME_TOMBSTONES_MAX);
 }
@@ -25,14 +26,14 @@ export function parseTombstones(raw: unknown): IrissPavadzimeTombstone[] {
 /** Vai Dropbox fails / ieraksts ir dzēsts (pēc id, Dropbox id vai CSDD numura). */
 export function isWaybillTombstoned(
   tombstones: readonly IrissPavadzimeTombstone[] | undefined,
-  item: { id?: string; number?: string; dropboxId?: string },
+  item: { id?: string; number?: string; plate?: string; dropboxId?: string },
 ): boolean {
   if (!tombstones?.length) return false;
   const id = (item.id ?? "").trim();
   const number = (item.number ?? "").trim().toUpperCase();
   const dropboxId = (item.dropboxId ?? "").trim();
   return tombstones.some(
-    (t) => (id && t.id === id) || (number && t.number && t.number === number) || (dropboxId && t.dropboxId && t.dropboxId === dropboxId),
+    (t) => (id && t.id === id) || sameWaybill({ plate: t.plate ?? "", number: t.number }, { plate: item.plate ?? "", number }) || (dropboxId && t.dropboxId && t.dropboxId === dropboxId),
   );
 }
 
@@ -47,6 +48,7 @@ export function removeWaybillFromIndex(index: IrissPavadzimesIndex, id: string, 
   const tombstone: IrissPavadzimeTombstone = {
     id: removed.id,
     number: removed.number.trim().toUpperCase(),
+    ...(removed.plate.trim() ? { plate: removed.plate.trim() } : {}),
     dropboxId: removed.dropboxId,
     deletedAt: nowIso,
     by: by.slice(0, 80),
@@ -67,9 +69,9 @@ export function removeWaybillFromIndex(index: IrissPavadzimesIndex, id: string, 
 export function clearTombstonesForNumber(
   tombstones: readonly IrissPavadzimeTombstone[] | undefined,
   number: string,
+  plate = "",
 ): IrissPavadzimeTombstone[] {
-  const no = number.trim().toUpperCase();
-  return (tombstones ?? []).filter((t) => !no || t.number !== no);
+  return (tombstones ?? []).filter((t) => !sameWaybill({ plate: t.plate ?? "", number: t.number }, { plate, number }));
 }
 
 /** Derīgu (aktīvu) pavadzīmi no saraksta dzēst nedrīkst: numurs izskatītos brīvs. Vispirms «Pārtraukt». */

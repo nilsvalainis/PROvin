@@ -1,7 +1,7 @@
 /**
  * Automātiska CSDD pavadzīmes izrakstīšana (Hetzner `iriss-waybill-worker`), divas plūsmas kā telefona formā (PR #504):
  * - "tradeAct": tirdzniecībā pieņemts auto (VIN zināms) -> akts -> "Noformēt pavadzīmi"; tikai laiks + pārstāvis;
- * - "new": jauna pavadzīme ar noklusējuma maršrutu (Tukums, Rīgas iela -> Tukuma CSDD).
+ * - "new": jauna pavadzīme ar noklusējuma maršrutu (Tukums, Rīgas iela -> Tukuma CSDD) vai adresi un nodaļu no CSDD kataloga.
  * Laiks: jebkuras veselas stundas 1..48 (WAYBILL_VALID_MAX_HOURS, Nils 07.11: max 48 h). Drošība: numurs no saraksta un brīvs, nav cita darba ar šo numuru,
  * termiņš nav beidzies, komentārs tukšs vai pēc šablona. Viss pārējais -> cilvēks (22.12; Nils un pieprasītājs saņem paziņojumu).
  * - "stop" (22.12): poga «Pārtraukt» / «Pārrakstīt» 1. solis - CSDD «Pārtraukt» tikai lietotāja apstiprinātajai pavadzīmei.
@@ -20,6 +20,7 @@ import {
   sanitizeNoteUntrusted,
 } from "@/lib/iriss-waybill-create";
 import { compactDealerPlate, displayDealerPlate, type IrissDealerPlate } from "@/lib/iriss-waybill-plates";
+import { waybillAddressText } from "@/lib/iriss-csdd-catalog";
 import { inProgressIsStale, waybillPendingExpired, type WaybillRequest } from "@/lib/iriss-waybill-requests";
 
 export const AUTO_WAYBILL_WORKER = "auto";
@@ -99,7 +100,7 @@ type ClassifyRequest = Pick<
   | "plateBusyAtCreate"
   | "autoDisabled"
 > &
-  Partial<Pick<WaybillRequest, "id" | "tradeAct" | "representative" | "validUntil" | "replaceWaybillNo" | "kind" | "stopWaybillNo" | "handoffCheckCsdd">>;
+  Partial<Pick<WaybillRequest, "id" | "tradeAct" | "representative" | "validUntil" | "replaceWaybillNo" | "kind" | "stopWaybillNo" | "handoffCheckCsdd" | "address" | "office" | "csddRepresentative">>;
 
 /**
  * Cits pieprasījums ar to pašu numuru jau ir darbā vai (ja CSDD/indekss to apstiprina) tikko izdots.
@@ -171,14 +172,22 @@ export function classifyWaybillForAuto(
   if (!isStandardWaybillComment(req.noteUntrusted, plate, req.vehicle.brandModel)) {
     return { standard: false, reason: "komentārs" };
   }
+  // No CSDD saraksta izvēlēts pārstāvis der tikai ĪRISS numuriem (saraksts ir ĪRISS konta).
+  const chosen = req.csddRepresentative;
+  if (chosen && (AUTO_WAYBILL_PLATES[plate].company !== "iriss" || normName(req.representative ?? "") !== normName(chosen.name))) {
+    return { standard: false, reason: "cits pārstāvis" };
+  }
   if (req.tradeAct) {
     // Pieņemts auto: CSDD akts pēc VIN -> "Noformēt pavadzīmi". Maršrutu CSDD ņem no akta.
     if (!VIN_RE.test(req.vehicle.vin.trim().toUpperCase())) return { standard: false, reason: "aktam vajag VIN" };
-    if (!isAllowedAutoRepresentative(plate, req.representative ?? "")) return { standard: false, reason: "cits pārstāvis" };
+    if (!chosen && !isAllowedAutoRepresentative(plate, req.representative ?? "")) return { standard: false, reason: "cits pārstāvis" };
     return { standard: true, plate, ...AUTO_WAYBILL_PLATES[plate], flow: "tradeAct", ...(replace ? { replace: { waybillNo: replaceNo } } : {}) };
   }
-  // Jauna pavadzīme: automātika prot tikai noklusējuma maršrutu (CSDD adrešu koks Tukums, Rīgas iela 75 -> CSDD Tukums).
-  if (req.routeFrom !== DEFAULT_WAYBILL_ROUTE_FROM || req.routeTo !== DEFAULT_WAYBILL_ROUTE_TO) {
+  // Jauna pavadzīme: noklusējuma maršruts (Tukums, Rīgas iela 75 -> CSDD Tukums) vai no CSDD kataloga izvēlēta adrese un nodaļa.
+  // Brīva teksta adresi automātika neatmin.
+  const routeFrom = req.address ? waybillAddressText(req.address) : DEFAULT_WAYBILL_ROUTE_FROM;
+  const routeTo = req.office ? req.office.name : DEFAULT_WAYBILL_ROUTE_TO;
+  if (req.routeFrom !== routeFrom || req.routeTo !== routeTo) {
     return { standard: false, reason: "cits maršruts" };
   }
   return { standard: true, plate, ...AUTO_WAYBILL_PLATES[plate], flow: "new", ...(replace ? { replace: { waybillNo: replaceNo } } : {}) };

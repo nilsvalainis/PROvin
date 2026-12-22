@@ -14,6 +14,7 @@ import {
   sortIrissPavadzimes,
   waybillIdFromNumber,
 } from "@/lib/iriss-pavadzimes-parse";
+import { sameWaybill, waybillFirm } from "@/lib/iriss-waybill-plates";
 import { isIrissPavadzimeSyncBlocked } from "@/lib/iriss-pavadzimes-sync-blocklist";
 import {
   clearTombstonesForNumber,
@@ -235,9 +236,17 @@ async function backupIndexBeforeWrite(doc: IrissPavadzimesIndex): Promise<void> 
 
 let syncInFlight: Promise<IrissPavadzimesSyncResult> | null = null;
 
-function recordFromDropboxFile(file: DropboxWaybillFile, existing: IrissPavadzimeRecord | undefined, nowIso: string): IrissPavadzimeRecord {
+/** Jauna ieraksta id. DZA numuri pārklājas ar ĪRISS vecajiem, tāpēc id tur ir arī firma; esošo ierakstu id nemainās. */
+function newWaybillId(items: readonly IrissPavadzimeRecord[], number: string, plate: string, fallback: string): string {
+  const id = waybillIdFromNumber(number, fallback);
+  if (id !== number.trim().toLowerCase()) return id;
+  if (waybillFirm(plate) === "dza") return `${id}-dza`;
+  return items.some((x) => x.id === id) ? `${id}-iriss` : id;
+}
+
+function recordFromDropboxFile(file: DropboxWaybillFile, existing: IrissPavadzimeRecord | undefined, nowIso: string, items: readonly IrissPavadzimeRecord[]): IrissPavadzimeRecord {
   const fromName = parseCsddWaybillFileName(file.name);
-  const id = existing?.id || waybillIdFromNumber(fromName.number ?? "", file.id.replace(/^id:/, "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 24));
+  const id = existing?.id || newWaybillId(items, fromName.number ?? "", fromName.plate ?? "", file.id.replace(/^id:/, "").replace(/[^A-Za-z0-9._-]/g, "").slice(0, 24));
   const base = existing ?? emptyIrissPavadzimeRecord(id, nowIso);
   return {
     ...base,
@@ -263,10 +272,8 @@ function findExisting(items: IrissPavadzimeRecord[], file: DropboxWaybillFile): 
   const fromName = parseCsddWaybillFileName(file.name);
   const number = (fromName.number ?? "").toUpperCase();
   if (!number) return undefined;
-  return (
-    items.find((x) => x.number.toUpperCase() === number && x.source === "dropbox") ??
-    items.find((x) => x.number.toUpperCase() === number)
-  );
+  const same = items.filter((x) => sameWaybill(x, { plate: fromName.plate ?? "", number }));
+  return same.find((x) => x.source === "dropbox") ?? same[0];
 }
 
 function needsParse(rec: IrissPavadzimeRecord, file: DropboxWaybillFile): boolean {
@@ -344,7 +351,7 @@ async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSync
         const fromName = parseCsddWaybillFileName(file.name);
         if (!fromName.number) continue;
         // Administrators ierakstu dzēsa: Dropbox fails paliek, bet sarakstā tas neatgriežas.
-        if (isWaybillTombstoned(index.deleted, { number: fromName.number, dropboxId: file.id })) continue;
+        if (isWaybillTombstoned(index.deleted, { number: fromName.number, plate: fromName.plate, dropboxId: file.id })) continue;
         if (
           isIrissPavadzimeSyncBlocked({
             number: fromName.number,
@@ -355,7 +362,7 @@ async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSync
           continue;
         }
         const existing = findExisting(priorItems, file);
-        const rec = recordFromDropboxFile(file, existing, nowIso);
+        const rec = recordFromDropboxFile(file, existing, nowIso, priorItems);
         if (seen.has(rec.id)) continue;
         seen.add(rec.id);
         byKey.set(rec.id, rec);
@@ -390,7 +397,7 @@ async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSync
       for (const item of fresh.items) if (!byKey.has(item.id)) byKey.set(item.id, item);
       // Paralēli dzēsts (administrators) - nepārrakstām atpakaļ.
       const nextItems = sortIrissPavadzimes(withoutSyncBlocked([...byKey.values()])).filter(
-        (rec) => !isWaybillTombstoned(fresh.deleted, { id: rec.id, number: rec.number, dropboxId: rec.dropboxId }),
+        (rec) => !isWaybillTombstoned(fresh.deleted, { id: rec.id, number: rec.number, plate: rec.plate, dropboxId: rec.dropboxId }),
       );
       const indexChanged = JSON.stringify(fresh.items) !== JSON.stringify(nextItems);
       if (indexChanged) {
@@ -507,9 +514,9 @@ export async function uploadIrissPavadzime(input: UploadWaybillInput): Promise<I
 
   const index = await readIndex();
   const existing = parsed.number
-    ? index.items.find((x) => x.number.toUpperCase() === parsed.number.toUpperCase())
+    ? index.items.find((x) => sameWaybill(x, { plate: parsed.plate || parseCsddWaybillFileName(input.fileName).plate || "", number: parsed.number }))
     : undefined;
-  const id = existing?.id || waybillIdFromNumber(parsed.number, `u-${crypto.randomUUID().slice(0, 12)}`);
+  const id = existing?.id || newWaybillId(index.items, parsed.number, parsed.plate, `u-${crypto.randomUUID().slice(0, 12)}`);
   const blobPath = await writePdfBytes(id, input.bytes);
   const rec = applyParsedFields(
     {
@@ -524,7 +531,7 @@ export async function uploadIrissPavadzime(input: UploadWaybillInput): Promise<I
   );
   const nextItems = sortIrissPavadzimes(withoutSyncBlocked([...index.items.filter((x) => x.id !== id), rec]));
   // Apzināta augšupielāde / jauns rezultāts ar šo numuru: iepriekšējā dzēšanas atzīme vairs nav spēkā.
-  const deleted = clearTombstonesForNumber(index.deleted, rec.number).filter((t) => t.id !== id);
+  const deleted = clearTombstonesForNumber(index.deleted, rec.number, rec.plate).filter((t) => t.id !== id);
   await writeIndex({ version: 1, updatedAt: nowIso, items: nextItems, ...(deleted.length ? { deleted } : {}) });
   if (existing) {
     await rememberWaybillChanges([existing], [rec]).catch((e) => {

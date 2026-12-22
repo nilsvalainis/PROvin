@@ -7,6 +7,23 @@ import { selectActiveIrissPavadzimes } from "@/lib/iriss-pavadzimes-active";
 import type { CsddPlatesDoc } from "@/lib/iriss-waybill-csdd-plates";
 
 export const IRISS_DEALER_PLATES = ["B193-7", "B762-7", "B192-7"] as const;
+/**
+ * CSDD pavadzīmes numurs ir unikāls tikai firmā: P007xx ir gan Dzintarzeme Auto (B192-7) tagadējās, gan ĪRISS 2024. gada
+ * pavadzīmes. Tāpēc jebkur, kur salīdzina numurus, atslēga ir firma + numurs. Bez numurzīmes - ĪRISS (tāds ir vecais indekss).
+ */
+export function waybillFirm(plate: string): "dza" | "iriss" {
+  return compactDealerPlate(plate).startsWith("B192") ? "dza" : "iriss";
+}
+export function waybillKey(plate: string, number: string): string {
+  const no = number.trim().toUpperCase();
+  return no ? `${waybillFirm(plate)}:${no}` : "";
+}
+/** Vai abi var būt viena pavadzīme; ja vienam numurzīmes nav, firmu nezina un lemj tikai numurs. */
+export function sameWaybill(a: { plate: string; number: string }, b: { plate: string; number: string }): boolean {
+  if (!a.number.trim() || a.number.trim().toUpperCase() !== b.number.trim().toUpperCase()) return false;
+  return !a.plate.trim() || !b.plate.trim() || waybillFirm(a.plate) === waybillFirm(b.plate);
+}
+
 export type IrissDealerPlate = (typeof IRISS_DEALER_PLATES)[number];
 
 export type IrissDealerPlateMeta = {
@@ -131,7 +148,7 @@ export function waybillWithdrawn(
 }
 
 /**
- * Indeksa pavadzīmju numuri, kas vairs neaizņem numurzīmi (Arhīvs vai CSDD atsaucis ar jaunāku ok nolasījumu).
+ * Indeksa pavadzīmes (waybillKey: firma + numurs), kas vairs neaizņem numurzīmi (Arhīvs vai CSDD atsaucis ar jaunāku ok nolasījumu).
  * Overlay slāņi (CSDD momentuzņēmums, izdotais pieprasījums) tos nedrīkst atkal padarīt aizņemtus.
  */
 export function withdrawnWaybillNos(
@@ -140,8 +157,8 @@ export function withdrawnWaybillNos(
 ): ReadonlySet<string> {
   const out = new Set<string>();
   for (const row of rows) {
-    const no = row.number.trim().toUpperCase();
-    if (no && waybillWithdrawn(row, csdd)) out.add(no);
+    const key = waybillKey(row.plate, row.number);
+    if (key && waybillWithdrawn(row, csdd)) out.add(key);
   }
   return out;
 }

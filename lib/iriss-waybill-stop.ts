@@ -4,7 +4,7 @@
  */
 
 import type { WaybillRequest } from "@/lib/iriss-waybill-requests";
-import { displayDealerPlate } from "@/lib/iriss-waybill-plates";
+import { displayDealerPlate, sameWaybill } from "@/lib/iriss-waybill-plates";
 
 export const AIVARS_ACTION_STOP_WAYBILL = "stop_waybill" as const;
 export const WAYBILL_CSDD_NO_RE = /^P\d{5,6}$/;
@@ -63,14 +63,14 @@ export function waybillStopConfirmText(number: string, plate: string): string {
 }
 
 export function pendingStopForWaybill<
-  T extends Pick<WaybillRequest, "id" | "status" | "kind" | "stopWaybillNo" | "createdAt" | "updatedAt" | "validUntil">,
->(requests: readonly T[], waybillNo: string, nowMs = Date.now()): T | null {
+  T extends Pick<WaybillRequest, "id" | "status" | "kind" | "stopWaybillNo" | "createdAt" | "updatedAt" | "validUntil" | "vehicle">,
+>(requests: readonly T[], waybillNo: string, plate: string, nowMs = Date.now()): T | null {
   const want = normalizeWaybillCsddNo(waybillNo);
   if (!isWaybillCsddNo(want)) return null;
   for (const r of requests) {
     if (r.status !== "queued" && r.status !== "in_progress") continue;
     if (!isWaybillStopRequest(r)) continue;
-    if (normalizeWaybillCsddNo(r.stopWaybillNo ?? "") !== want) continue;
+    if (!sameWaybill({ plate: r.vehicle.plate, number: r.stopWaybillNo ?? "" }, { plate, number: want })) continue;
     const updated = Date.parse(r.updatedAt || r.createdAt);
     if (Number.isFinite(updated) && nowMs - updated > 24 * 60 * 60 * 1000) continue;
     const until = Date.parse(r.validUntil);

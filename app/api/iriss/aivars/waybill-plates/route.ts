@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
+import { parseCompanyInfoReport } from "@/lib/iriss-waybill-alerts";
+import { saveCompanyInfo } from "@/lib/iriss-waybill-alerts-store";
 import { parseCsddPlatesReport } from "@/lib/iriss-waybill-csdd-plates";
 import { readCsddPlatesDoc, saveCsddPlatesReport } from "@/lib/iriss-waybill-csdd-plates-store";
 
@@ -36,5 +38,10 @@ export async function POST(req: Request) {
   const entries = parseCsddPlatesReport(raw);
   if (!entries) return NextResponse.json({ error: "invalid_report" }, { status: 400, ...NO_STORE });
   const doc = await saveCsddPlatesReport(entries);
+  // «Uzņēmuma dati» (tikai pēc pavadzīmes darba): kļūda šeit numuru stāvokli neietekmē.
+  const company = parseCompanyInfoReport((raw as { company?: unknown }).company);
+  if (company) {
+    await saveCompanyInfo(company).catch((err) => console.error("[iriss-waybill] company_info_failed", err instanceof Error ? err.message : err));
+  }
   return NextResponse.json({ ok: true, plates: doc.plates.length }, NO_STORE);
 }

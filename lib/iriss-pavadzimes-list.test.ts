@@ -148,7 +148,7 @@ describe("Aktīvās: CSDD-aktīvas bez indeksa", () => {
   });
 
   it("nepievieno withdrawn numuru un beigušos CSDD ierakstus", () => {
-    expect(appendCsddOnlyRows([], csddDocP02827(), new Set(["P02827"]), now)).toEqual([]);
+    expect(appendCsddOnlyRows([], csddDocP02827(), new Set(["iriss:P02827"]), now)).toEqual([]);
     const expired: CsddPlatesDoc = {
       version: 1,
       updatedAt: "2026-10-26T09:00:00.000Z",

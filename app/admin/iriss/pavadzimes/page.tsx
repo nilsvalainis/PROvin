@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { IrissPavadzimesListClient } from "@/components/admin/IrissPavadzimesListClient";
 import { IrissVpnControl } from "@/components/admin/IrissVpnControl";
+import { IrissWaybillPapers } from "@/components/admin/IrissWaybillPapers";
 import { canSeeWaybillOrders, loadIrissPavadzimesPageData } from "@/lib/iriss-pavadzimes-list";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { isWaybillOnlyStaff } from "@/lib/staff-roles";
@@ -29,6 +30,7 @@ export default async function IrissPavadzimesPage() {
           <IrissVpnControl />
         </div>
       ) : null}
+      <IrissWaybillPapers />
       <IrissPavadzimesListClient initial={data} isAdmin={isAdmin} />
     </div>
   );

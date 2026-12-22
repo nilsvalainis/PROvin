@@ -414,6 +414,14 @@ describe("runStepInProcess", () => {
     expect(ledger.state).toBe("saved");
   });
 
+  it("22.12: save bez atsevišķa fill; beforeSave atteikums nonāk līdz save.js, Saglabāt netiek spiests", async () => {
+    const pool = makePool();
+    const input = scriptInput(job);
+    expect(await runStepInProcess("save", input, deps(pool, { beforeSave: async () => false }))).toMatchObject({ ok: false, outcome: "not_created", cancelled: true });
+    expect(globalThis.__wt.calls).not.toContain("save");
+    expect(await runStepInProcess("save", input, deps(pool, { beforeSave: async () => true }))).toMatchObject({ ok: true, waybillNo: "P01234" });
+  });
+
   it("agrs return pirms open (ledger) neatstāj sesiju aizņemtu", async () => {
     const pool = makePool();
     const input = scriptInput(job);

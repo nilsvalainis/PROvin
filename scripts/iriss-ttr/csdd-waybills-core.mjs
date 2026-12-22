@@ -58,6 +58,11 @@ export function isActiveStatus(status) {
   return /^der[iī]g/i.test(s) && !/p[aā]rtrauk|anul|beidz|nederīg/i.test(s);
 }
 
+/** Gala statuss: tāda pavadzīme vairs nekad nekļūst derīga. Neskaidrs vai tukšs statuss nav gala. */
+export function closedStatus(status) {
+  return /^(p[aā]rtrauk|anul|beidz|beig|neder[iī]g)/i.test(String(status || "").trim());
+}
+
 /**
  * Visi datumi kartītē (Rīgas laiks) -> {ms, dateOnly}. Laiks var būt aiz datuma ar atstarpi, komatu, "plkst." vai lauka
  * vērtībā (p1Card): "25.10.2026 07:35", "25.10.2026, plkst. 07:35". Bez laika - dienas beigas (dateOnly).
@@ -129,10 +134,11 @@ export function occupiesPlate(detail, nowMs) {
 /**
  * Kuras kartītes atvērt: numuri no sarakstiem (rindas ar mūsu numuriem) un iepriekš zināmie.
  * Secīgi pēc lielākā zināmā numura (Nila ar roku izrakstītās) meklē collectActiveWaybills.
- * @param {{ listRows?: string[], plates?: string[], known?: string[] }} args
+ * closed: šajā darbā jau nolasītas ar gala statusu (closedStatus) - kartīti vēlreiz neatver, bet lielākajam numuram tās skaitās.
+ * @param {{ listRows?: string[], plates?: string[], known?: string[], closed?: string[] }} args
  * @returns {{ candidates: string[], maxSeen: string }}
  */
-export function lookupCandidates({ listRows = [], plates = [], known = [] }) {
+export function lookupCandidates({ listRows = [], plates = [], known = [], closed = [] }) {
   const want = new Set(plates.map(compactPlate));
   const fromRows = [];
   const seen = [];
@@ -144,7 +150,7 @@ export function lookupCandidates({ listRows = [], plates = [], known = [] }) {
   }
   const all = [...new Set([...seen, ...known.filter((n) => seq(n))])];
   return {
-    candidates: [...new Set([...fromRows, ...known.filter((n) => seq(n))])].sort(compareWaybillNo),
+    candidates: [...new Set([...fromRows, ...known.filter((n) => seq(n))])].filter((n) => !closed.includes(n)).sort(compareWaybillNo),
     maxSeen: maxWaybillNo(all),
   };
 }
@@ -156,12 +162,12 @@ export function lookupCandidates({ listRows = [], plates = [], known = [] }) {
 
 /**
  * Viena CSDD sinhronizācija (lookup = numurs -> kartīte | null, tikai lasa).
- * Atgriež {ok, plates:{"B193-7":[...]}, maxNumber, checked}. ok:false, ja nav neviena atskaites punkta (nevar zināt).
- * @param {{ plates: string[], listRows?: string[], known?: string[], lookup: (no: string) => Promise<WaybillDetail | null>, nowMs?: number, maxLookups?: number }} args
- * @returns {Promise<{ ok: boolean, error?: string, plates: Record<string, ActiveWaybill[]>, maxNumber: string, checked: number, details?: Partial<WaybillDetail>[] }>}
+ * Atgriež {ok, plates:{"B193-7":[...]}, maxNumber, checked, closed}. ok:false, ja nav neviena atskaites punkta (nevar zināt).
+ * @param {{ plates: string[], listRows?: string[], known?: string[], closed?: string[], lookup: (no: string) => Promise<WaybillDetail | null>, nowMs?: number, maxLookups?: number }} args
+ * @returns {Promise<{ ok: boolean, error?: string, plates: Record<string, ActiveWaybill[]>, maxNumber: string, checked: number, closed?: string[], details?: Partial<WaybillDetail>[] }>}
  */
-export async function collectActiveWaybills({ plates, listRows = [], known = [], lookup, nowMs = Date.now(), maxLookups = MAX_LOOKUPS }) {
-  const { candidates, maxSeen } = lookupCandidates({ listRows, plates, known });
+export async function collectActiveWaybills({ plates, listRows = [], known = [], closed = [], lookup, nowMs = Date.now(), maxLookups = MAX_LOOKUPS }) {
+  const { candidates, maxSeen } = lookupCandidates({ listRows, plates, known, closed });
   if (!maxSeen) return { ok: false, error: "CSDD sarakstā nav neviena pavadzīmes numura - statusu nevar noteikt", plates: {}, maxNumber: "", checked: 0 };
   const details = new Map();
   let checked = 0;
@@ -198,7 +204,8 @@ export async function collectActiveWaybills({ plates, listRows = [], known = [],
   for (const p of Object.keys(out)) out[p].sort((a, b) => compareWaybillNo(a.waybillNo, b.waybillNo));
   // Visas atvērtās kartītes (pārbaudei ar roku, csdd-check.mjs); uz Vercel netiek sūtītas.
   const seen = [...details.values()].map((d) => ({ waybillNo: d.waybillNo, plate: d.plate, status: d.status, validUntil: d.validUntil, vin: d.vin }));
-  return { ok: true, plates: out, maxNumber, checked, details: seen };
+  const closedNow = [...new Set([...closed, ...seen.filter((d) => closedStatus(d.status)).map((d) => d.waybillNo)])];
+  return { ok: true, plates: out, maxNumber, checked, closed: closedNow, details: seen };
 }
 
 /**

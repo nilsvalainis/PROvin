@@ -51,6 +51,8 @@ export type IrissPavadzimeListRow = IrissPavadzimeRecord & {
 export type IrissPavadzimeTombstone = {
   id: string;
   number: string;
+  /** Vecajām atzīmēm nav: tad lemj tikai numurs. */
+  plate?: string;
   dropboxId: string;
   deletedAt: string;
   by: string;

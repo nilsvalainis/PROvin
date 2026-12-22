@@ -11,7 +11,8 @@ import {
   waybillPushMessage,
   waybillPushRecipients,
 } from "@/lib/iriss-waybill-push";
-import { sanitizeNoteUntrusted, waybillValidityWindow, type CreateWaybillInput } from "@/lib/iriss-waybill-create";
+import type { CsddModelChoice } from "@/lib/iriss-csdd-catalog";
+import { sanitizeNoteUntrusted, waybillCsddSelection, waybillValidityWindow, type CreateWaybillInput } from "@/lib/iriss-waybill-create";
 import {
   emptyWaybillRequestsDoc,
   inProgressIsStale,
@@ -25,6 +26,7 @@ import {
   WaybillPendingSamePlateError,
   waybillRequestCancellable,
   withWaybillLegacyTimeFixes,
+  modelQuestionField,
   waybillReplaceOffer,
   type WaybillFailureOutcome,
   type WaybillWorkerStage,
@@ -154,13 +156,14 @@ export async function createWaybillRequest(input: {
         : "",
     autoDisabled: false,
     tradeAct: payload.tradeAct === true,
-    representative: payload.tradeAct === true ? payload.representative.slice(0, 60) : "",
+    representative: payload.tradeAct === true || payload.csddRepresentative ? payload.representative.slice(0, 60) : "",
     stage: "",
     stageAt: "",
     dropboxPath: "",
     dropboxError: "",
     dropboxAt: "",
     ...(clientRequestId ? { clientRequestId } : {}),
+    ...waybillCsddSelection(payload),
   };
   const saved = await mutateDoc<{ request: WaybillRequest; duplicate: boolean }>((doc) => {
     // 07.11 (B762): dubults klikšķis / atkārtots POST ar to pašu atslēgu - tas pats pieprasījums, ne otrs un ne 409.
@@ -292,7 +295,7 @@ export async function queueWaybillStop(input: QueueWaybillStopInput): Promise<Qu
   const plate = displayDealerPlate(input.plate) || input.plate.trim().toUpperCase();
   const now = new Date().toISOString();
   const result = await mutateDoc<QueueWaybillStopResult>((doc) => {
-    const existing = pendingStopForWaybill(doc.requests, waybillNo);
+    const existing = pendingStopForWaybill(doc.requests, waybillNo, plate);
     if (existing) return { value: { ok: true, request: existing, alreadyQueued: true } };
     const pending = pendingWaybillRequestForPlate(doc.requests, plate);
     if (pending) return { value: { ok: false, reason: "pending", pending } };
@@ -323,6 +326,8 @@ export async function retryWaybillRequest(input: {
   id: string;
   actorId: string;
   actorName: string;
+  /** Cilvēka izvēlēts modelis: tikai pieprasījumam, kas to jautā (modelQuestion). Apstiprinātā aizstāšana paliek, kāda bija. */
+  csddModel?: CsddModelChoice;
 }): Promise<WaybillRequest | null> {
   const updated = await mutateDoc((doc) => {
     const current = doc.requests.find((r) => r.id === input.id);
@@ -337,6 +342,7 @@ export async function retryWaybillRequest(input: {
     if (current.waitStopId) return { value: null };
     // 22.12: nezināms rezultāts pēc Saglabāt / «Pārtraukt» - šo darbu vairs neatkārto (sk. WAYBILL_RETRY_CHECK_CSDD_TEXT).
     if (current.status === "error" && current.handoffCheckCsdd) return { value: null };
+    if (input.csddModel && !(current.status === "error" && current.modelQuestion)) return { value: null };
     const now = new Date().toISOString();
     // Pārējām kļūdām nekas CSDD nav izveidots: atkal parasts darbs automātikai, derīgums no šī brīža (kā settleResubmitAfterStop).
     const validity = current.status === "error" && current.validHours ? waybillValidityWindow(current.validHours, new Date(now)) : null;
@@ -354,9 +360,11 @@ export async function retryWaybillRequest(input: {
     const nextReq: WaybillRequest = {
       ...current,
       ...handoff,
+      ...(input.csddModel ? { csddModel: input.csddModel } : {}),
       status: "queued",
       errorReason: "",
       activeWaybillNo: "",
+      modelQuestion: undefined,
       lastReplyText: wasWorking
         ? `Atkārtots (mēģinājums ${current.attempts + 1}). Vispirms jāpārbauda CSDD, vai pavadzīme jau nav izveidota - to dara cilvēks.`
         : `Atkārtots (mēģinājums ${current.attempts + 1}).`,
@@ -421,7 +429,7 @@ export async function replaceBusyWaybillRequest(input: {
     const plate = displayDealerPlate(current.vehicle.plate) || current.vehicle.plate;
     const now = new Date().toISOString();
     let next: WaybillRequestsDoc = doc;
-    let stop = pendingStopForWaybill(doc.requests, want);
+    let stop = pendingStopForWaybill(doc.requests, want, plate);
     if (!stop) {
       const pending = pendingWaybillRequestForPlate(
         doc.requests.filter((r) => r.id !== current.id),
@@ -737,6 +745,8 @@ export async function appendWaybillRequestEvent(input: {
   activeWaybillNo?: string;
   /** Automātikas kļūdas veids: nezināms -> neatkārto; vecā pārtraukta -> «Atkārtot» ir parasta jauna pavadzīme. */
   outcome?: WaybillFailureOutcome;
+  /** Worker `choice`: modelis nav drošs, jāizvēlas cilvēkam (tikai kļūdai). */
+  modelQuestion?: unknown;
 }): Promise<WaybillRequest | null> {
   const by = (input.by ?? "aivars").slice(0, 80);
   const now = new Date().toISOString();
@@ -781,6 +791,8 @@ export async function appendWaybillRequestEvent(input: {
       ...(status === "error" && input.kind === "error"
         ? {
             handoffCheckCsdd: input.outcome === "unknown",
+            modelQuestion: undefined,
+            ...(input.outcome === "unknown" ? {} : modelQuestionField(input.modelQuestion)),
             ...(input.outcome === "stopped_not_created" ? { plateBusyAtCreate: false, replaceWaybillNo: "" } : {}),
           }
         : {}),
@@ -831,6 +843,7 @@ export async function completeWaybillRequest(input: {
   /** Neveiksme «numurs CSDD aizņemts»: aktīvā pavadzīme (sk. plateBusyActiveWaybillNo). */
   activeWaybillNo?: string;
   outcome?: WaybillFailureOutcome;
+  modelQuestion?: unknown;
 }): Promise<WaybillRequest | null> {
   const current = (await readWaybillRequestsDoc()).requests.find((row) => row.id === input.id);
   // 07.11 (B762): tas pats rezultāts otrreiz (Aivars sūtīja 2x) - nekādu jaunu notikumu un push ziņu.
@@ -861,6 +874,7 @@ export async function completeWaybillRequest(input: {
     validUntil: input.validUntil,
     activeWaybillNo: input.ok ? "" : input.activeWaybillNo,
     outcome: input.outcome,
+    modelQuestion: input.modelQuestion,
   });
   if (result) {
     await recordWaybillAudit({

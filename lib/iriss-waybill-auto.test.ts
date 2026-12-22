@@ -837,3 +837,82 @@ describe("j13: noklusējuma komersanta pārstāvis pēc firmas (worker)", () => 
     expect(localStandardCheck({ ...base, representative: "" }, NOW)).toEqual({ ok: true, company: "iriss", flow: "tradeAct" });
   });
 });
+
+describe("22.12: siltajā sesijā save.js pats aizpilda (fillInSave), bez atsevišķa refill.js", () => {
+  type Hooks = { beforeSave: () => Promise<boolean> };
+  type Save = (input: Record<string, unknown>, hooks: Hooks) => Promise<unknown>;
+  const warm = (save: Save, over: Record<string, unknown> = {}) => {
+    const d = deps(over);
+    d.runScript = vi.fn(async (step: string, input?: unknown, hooks?: unknown) =>
+      step === "sync" ? { ...freeSync(input), closed: ["P02801"] } : save(input as Record<string, unknown>, hooks as Hooks),
+    ) as never;
+    return { ...d, fillInSave: true };
+  };
+  const steps = (d: { runScript: unknown }) => (d.runScript as { mock: { calls: unknown[][] } }).mock.calls.map((c) => c[0]);
+  const resultOf = (d: ReturnType<typeof warm>) => (d.api.result.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
+
+  it("sync -> save -> sync; pirms klikšķa pajautā serverim; jau zināmi pārtrauktās kartītes nodod tālāk", async () => {
+    let closed: unknown;
+    const d = warm(async (input, hooks) => {
+      closed = input.closedWaybills;
+      expect(await hooks.beforeSave()).toBe(true);
+      return { ok: true, waybillNo: "P02976", pdfPath: "pdf/x.pdf", csddModel: { makeId: "1", make: "VOLVO", modelId: "10", model: "V60" } };
+    });
+    expect((await processJob(autoJob(), d)).outcome).toBe("issued");
+    expect(steps(d)).toEqual(["sync", "save", "sync"]);
+    expect(closed).toEqual(["P02801"]);
+    expect(resultOf(d)).toMatchObject({ ok: true, waybillNo: "P02976", csddModel: { model: "V60" } });
+    const stages = d.api.event.mock.calls.map((c) => ((c as unknown[])[1] as { stage?: string }).stage).filter(Boolean);
+    expect(stages).toEqual(["vpn", "checking", "filling", "saving", "pdf"]);
+  });
+
+  it("lietotājs atcēla, kamēr pilda formu -> Saglabāt netiek atļauts, rezultāta nav", async () => {
+    const d = warm(async (_input, hooks) => ((await hooks.beforeSave()) ? { ok: true, waybillNo: "P1" } : { ok: false, outcome: "not_created", cancelled: true, error: "x" }));
+    d.api.event = vi.fn(async (_id: string, b: { stage?: string }) => (b.stage === "saving" ? "cancelled" : "")) as never;
+    expect((await processJob(autoJob(), d)).outcome).toBe("cancelled");
+    expect(d.api.result).not.toHaveBeenCalled();
+  });
+
+  it("kļūda vai taimauts pirms atļaujas = pierādīti nav; pēc tās = nezināms; novēlots save vairs nedabū atļauju", async () => {
+    let late: Hooks | null = null;
+    const before = warm(async (_input, hooks) => {
+      late = hooks;
+      throw new Error("step_timeout:save");
+    });
+    expect((await processJob(autoJob(), before)).outcome).toBe("not_created");
+    expect(await late!.beforeSave()).toBe(false);
+
+    const after = warm(async (_input, hooks) => {
+      await hooks.beforeSave();
+      throw new Error("step_timeout:save");
+    });
+    expect((await processJob(autoJob(), after)).outcome).toBe("unknown");
+    // Agrāks neskaidrs Saglabāt šim darbam: nezināms arī bez jaunas atļaujas.
+    const stuck = warm(async () => ({ ok: false, outcome: "unknown", error: "saglabāšana šim darbam jau sākta" }));
+    expect((await processJob(autoJob(), stuck)).outcome).toBe("unknown");
+  });
+
+  it("numurs aizņemts pēdējā pārbaudē -> kā līdz šim: skaidrs teksts un aktīvais numurs", async () => {
+    const d = warm(async () => ({ ok: false, outcome: "not_created", busy: { waybillNo: "P02977", validUntil: "" }, error: "x" }));
+    expect((await processJob(autoJob(), d)).outcome).toBe("plate_busy");
+    expect(resultOf(d)).toMatchObject({ outcome: "not_created", activeWaybillNo: "P02977", errorReason: expect.stringContaining("CSDD aizņemts") });
+  });
+
+  it("modelis nav drošs -> jautājums cilvēkam rezultātā (arī aizstāšanā, pirms vecās «Pārtraukt»)", async () => {
+    const choice = { kind: "model", make: { id: "2", name: "BMW" }, candidates: [] };
+    const d = warm(async () => ({ ok: false, outcome: "not_created", choice, error: "modelis neviennozīmīgs: IX40" }));
+    expect((await processJob(autoJob(), d)).outcome).toBe("not_created");
+    expect(resultOf(d)).toMatchObject({ outcome: "not_created", choice });
+
+    const job = { ...autoJob(), replaceWaybillNo: "P02812", knownWaybills: ["P02812"] };
+    const replace = { ...job, auto: { ...(job.auto as object), replace: { waybillNo: "P02812" } } };
+    const r = deps({
+      sync: () => ({ ok: true, plates: { "B193-7": [{ waybillNo: "P02812", validUntil: "", brandModel: "" }] }, platesChecked: ["B193-7"] }),
+      runScript: async () => ({ ok: false, nothingStopped: true, choice, error: "modelis neviennozīmīgs: IX40" }),
+      replaceStopEnabled: true,
+    });
+    expect((await processJob(replace, r)).outcome).toBe("not_created");
+    expect(scriptCalls(r).map((c) => c[0])).toEqual(["stop"]);
+    expect((r.api.result.mock.calls[0] as unknown[])[1]).toMatchObject({ choice, errorReason: expect.stringContaining("Vecā P02812 paliek spēkā") });
+  });
+});

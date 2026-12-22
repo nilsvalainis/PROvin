@@ -5,7 +5,7 @@ import { matchIrissPavadzimesToOrders } from "@/lib/iriss-pavadzimes-match";
 import { waybillValidityTone } from "@/lib/iriss-pavadzimes-parse";
 import { listIrissPavadzimes, listIrissPavadzimesCached, readIrissPavadzimesCached } from "@/lib/iriss-pavadzimes-store";
 import type { IrissPavadzimeListRow, IrissPavadzimeRecord } from "@/lib/iriss-pavadzimes-types";
-import { isAllowlistedWaybillPlate, withdrawnWaybillNos, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
+import { isAllowlistedWaybillPlate, waybillKey, withdrawnWaybillNos, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
 import {
   CSDD_PLATES_FRESH_MS,
   mergeCsddActiveRows,
@@ -116,14 +116,14 @@ export function appendCsddOnlyRows(
 ): IrissPavadzimeListRow[] {
   if (!doc) return rows;
   const nowMs = now.getTime();
-  const known = new Set(rows.map((r) => r.number.trim().toUpperCase()).filter(Boolean));
+  const known = new Set(rows.map((r) => waybillKey(r.plate, r.number)).filter(Boolean));
   const extra: IrissPavadzimeListRow[] = [];
   for (const entry of doc.plates) {
     for (const w of entry.active) {
       if (!csddWaybillStillActive(w, entry.checkedAt, nowMs)) continue;
-      const no = w.waybillNo.trim().toUpperCase();
-      if (!no || known.has(no) || withdrawnNos.has(no)) continue;
-      known.add(no);
+      const key = waybillKey(entry.plate, w.waybillNo);
+      if (!key || known.has(key) || withdrawnNos.has(key)) continue;
+      known.add(key);
       extra.push(csddOnlyListRow(w, entry.plate, doc.updatedAt, now));
     }
   }

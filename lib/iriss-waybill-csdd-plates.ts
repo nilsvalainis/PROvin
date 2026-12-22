@@ -6,7 +6,7 @@
  */
 
 import type { IrissPavadzimeListRow } from "@/lib/iriss-pavadzimes-types";
-import { compactDealerPlate, displayDealerPlate, IRISS_DEALER_PLATES, type IrissDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
+import { compactDealerPlate, displayDealerPlate, IRISS_DEALER_PLATES, sameWaybill, waybillKey, type IrissDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
 
 export type CsddActiveWaybill = {
   waybillNo: string;
@@ -145,7 +145,7 @@ export function mergeCsddPlateStates(
   return states.map((state) => {
     const csdd = csddActiveForPlate(doc, state.plate, nowMs);
     if (!csdd) return state;
-    if (withdrawnNos?.has(csdd.waybillNo.toUpperCase())) return state;
+    if (withdrawnNos?.has(waybillKey(state.plate, csdd.waybillNo))) return state;
     const same = state.current?.number && state.current.number.toUpperCase() === csdd.waybillNo;
     if (state.busy && (same || !csdd.validUntil || Date.parse(state.current?.validUntil ?? "") >= Date.parse(csdd.validUntil))) return state;
     return {
@@ -171,7 +171,7 @@ export function mergeCsddActiveRows(rows: IrissPavadzimeListRow[], doc: CsddPlat
   for (const plate of IRISS_DEALER_PLATES) {
     const csdd = csddActiveForPlate(doc, plate, nowMs);
     if (!csdd) continue;
-    if (out.some((r) => r.number.toUpperCase() === csdd.waybillNo)) continue;
+    if (out.some((r) => sameWaybill(r, { plate, number: csdd.waybillNo }))) continue;
     const idx = out.findIndex((r) => displayDealerPlate(r.plate) === plate);
     const row: IrissPavadzimeListRow = {
       id: "",

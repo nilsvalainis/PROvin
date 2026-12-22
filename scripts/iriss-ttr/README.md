@@ -180,7 +180,44 @@ B192-7 - tikai ar roku. Izslēgt: `/etc/iriss-ttr/env` `IRISS_WAYBILL_REPLACE_ST
   «Pārtraukt!» tikai `stop`, `annul` worker nepalaiž nekad. Kļūda, `ok:false` vai 180 s timeout -> sesija aizvērta (nākamais solis ar
   jaunu pieslēgšanos). Dīkstāvē pārlūks aizveras pēc `IRISS_WAYBILL_WARM_IDLE_MIN` (nokl. 10) min. CDP režīmā (`browserUrl`) netiek lietots.
 - `IRISS_WAYBILL_WARM_BROWSER=0` -> vecā uzvedība (katram solim `node refill.js|save.js|sync.js|stop.js` ar savu pārlūku un pieslēgšanos).
+- **Bez liekiem soļiem (22.12)**: siltajā režīmā atsevišķa `fill` nav - `save.js` pārbauda numuru, aizpilda, salīdzina laukus un tieši
+  pirms klikšķa pajautā serverim, vai lietotājs nav atcēlis (`beforeSave`). Agrāk forma tika aizpildīta divreiz (~8 s no 41 s 22.12 testā).
+  Kartītes, kas šajā darbā jau nolasītas kā pārtrauktas vai beigušās, nākamie soļi neatver. Pārbaude pirms un pēc «Pārtraukt», pēdējā
+  pārbaude pirms Saglabāt, dublikātu sargs un pārbaude pēc Saglabāt nav mainītas.
 - Žurnālā: `claimed` ar `queuedSec` (izveide -> claim), `issued` ar `stepsSec`, `totalSec`, `queuedSec`; `job_done` ar `warm`.
+
+### «Uzņēmuma dati»: apliecības un numurzīmju derīgums (22.12)
+
+Pēc pavadzīmes darba, kad rezultāts jau nosūtīts, pēdējais `sync` tajā pašā CSDD pieslēgumā atver vēl vienu lapu (`ex('gjps')`, tikai
+skats): brīvo īpašumtiesību apliecību skaits un numurzīmju «Derīgs līdz» -> `waybill-plates` lauks `company`. Apliecību numurus nesūta.
+Neizdodas, ilgāk par 20 s vai cita tabulas uzbūve -> «nav zināms», pavadzīmes darbu neietekmē. Atsevišķas pieslēgšanās šim nav.
+Sliekšņi un OCTA: `lib/iriss-waybill-alerts.ts`.
+
+### CSDD katalogs (`csdd-catalog-read.mjs`, 22.12)
+
+Tikai lasa: markas, modeļi, CSDD nodaļas, tirdzniecības vietas, pārstāvji un adrešu koka daļa -> `state/csdd-catalog.json`, tad ar
+`--push` uz portālu. Bez `--live` nekur nepieslēdzas (izdrukā plānu un aplēsi). Pieslēdzas tikai ar `--login`, vienreiz, caur drošinātāju;
+pēc pārtraukuma to pašu sesiju turpina bez jaunas pieslēgšanās (ja sesija beigusies - apstājas). Pauze 1,5-2,5 s, līdz 150 (griesti 400)
+pieprasījumiem reizē, viens pēc otra; negaidīta lapa, kļūda, 5 tukšas atbildes vai pavadzīmes darbs rindā -> uzreiz apstājas.
+
+| Ko lasa (ar `--seed`, 22.12 nolasīts jau: 5493 markas, 19 marku modeļi, nodaļas) | Pieprasījumi | Laiks |
+| --- | --- | --- |
+| Forma + atlikušās 26 biežākās markas | 27 | ~2 min |
+| + novadu pilsētas un pagasti (`--places`) | 62 | ~3 min |
+| + Tukuma un Rīgas ielas (`--streets=TUKUMS,RĪGA`) | ~114 | ~5 min |
+| Visas markas (`--makes=all`) | ~5475 | ~4 h, neiesaka: retu marku pievieno, kad vajag |
+
+Glabā pilsētas, pagastus un ielas. Mājas neglabā: numuru vai nosaukumu ieraksta cilvēks, un worker to atrod kokā vai ieliek laukā.
+Visas Latvijas koku nelasa (tūkstoši pieprasījumu); citu pilsētu pievieno ar `--makes=none --streets=<PILSĒTA>`.
+
+```
+systemd-run --wait --collect --pipe -p EnvironmentFile=/etc/iriss-ttr/env /usr/bin/node /root/iriss-ttr/ctl/csdd-catalog-read.mjs --seed=/root/provin-galvenais/zinasana/csdd-ttr-saraksti.json --places --streets=TUKUMS,RĪGA
+#   tas pats ar --live --login: lasa;  --live: turpina;  --push: nosūta portālam
+```
+
+Kamēr katalogs nav nosūtīts, portāls strādā kā līdz šim, un modeli pārbauda worker CSDD formā (arī pirms «Pārtraukt»).
+**Secība:** portāls production -> `install-waybill-scripts.sh` + `install-waybill-worker.sh` -> tikai tad katalogs (`--push`). Vecs worker
+izvēlēto modeli neņem vērā.
 
 ### Tūlītēja numuru sinhronizācija (`plates-sync-now.mjs`)
 
@@ -271,8 +308,8 @@ Serverī bija tikai `srv.js`, `main.js`, `jx.js`, `probe.js`, tāpēc `refill.js
 | Tirdzniecības akts (`new`) | `ex('rep_lapt_tl')` tikai lasa: VIN (vai modelis, ja VIN nav) aktā -> `{ok:false}`, darbs Aivaram |
 | Akta pavadzīme (`tradeAct`) | `rep_lapt_tl` (+ lapas `porcijas_numurs=2..8`) -> rinda ar VIN (`lapt_id`) -> `ex('lapt',0,'a=11&lapt_id=<id>')`, jābūt tieši vienam "Statuss: Derīgs" -> `ex('lapv',0,'a=0')` "Noformēt pavadzīmi" -> `der_stundas`, `rn`, pārstāvis (+ `lra_id`, adrese, `ans_kiest_id` 24, ja forma tos prasa); akta nav -> `{ok:false}`, jauna pavadzīme netiek veidota |
 | Forma | `der_stundas`, `lra_id` (ĪRISS 2776, DZA 2894 - citādi "nepareiza firma"), `rn`, pārstāvis (ĪRISS 1065584 NILS VALAINIS, DZA TAIVO BATINS) |
-| Marka/modelis | `#kmod_id` pēc teksta (VW = VOLKSWAGEN; Mercedes vispirms «MERCEDES BENZ», tad pārējie nosaukumi) + `ex('lapv_kmod')` + `#kmod_id_mod` precīzi; neviennozīmīgi - `{ok:false}` |
-| Maršruts | adrešu koks (GET `v=kav`): Tukuma nov. > TUKUMS > RĪGAS IELA > 75 -> `setKavSel`; bez mājas mezgla iela + `mn_m1` 75; CSDD Tukums `ans_kiest_id` 24 |
+| Marka/modelis | portālā izvēlētā (`csddModel`, id un nosaukums) vai no teksta (`csdd-models-core.mjs`): `#kmod_id` + `ex('lapv_kmod')` + `#kmod_id_mod`; nav drošs - `{ok:false, choice}` ar kandidātiem cilvēkam |
+| Maršruts | noklusējums: adrešu koks (GET `v=kav`) Tukuma nov. > TUKUMS > RĪGAS IELA, māja 75, CSDD Tukums `ans_kiest_id` 24. Izvēlēta adrese (`address`): koka id -> `setKavSel`, māja kā mezgls vai laukos (`mnos_m1`, `mn_m1`); nodaļa `office` (drīkst tukša). Pirms Saglabāt pārbauda koka id, CSDD uzrakstīto adresi, mājas laukus un nodaļu |
 | Saglabāt | tikai `save.js`: `form[name=lapv_form] button:has-text('Saglabāt')`, numurs no `#p1` ("Pavadzīmes numurs: P0...") + `#lapv_id`; ja nav - kartītes pēc numura |
 | Aktīvās pavadzīmes (sync) | `rep_lapv`, `rep_lapv,1`, `tl` saraksti + kartīte `tl` -> `#lapv_num` -> `lapv a=2` / `lapv a=11&lapv_id=<cipari>` (tikai skats) |
 | Pārtraukt (stop.js; annul.js izslēgts) | kartīte -> numurs, numurzīme, "Derīgs" -> `lapv_par` -> forma ar šo numuru -> "Pārtraukt!" (fāze `annul`) -> kartīte vairs nav Derīga |
