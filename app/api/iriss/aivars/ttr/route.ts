@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
-import { parseTtrServerReport } from "@/lib/iriss-ttr-control";
-import { readTtrControlDoc, saveTtrServerReport } from "@/lib/iriss-ttr-control-store";
+import { parseCsddAccountAlert, parseTtrServerReport } from "@/lib/iriss-ttr-control";
+import { deliverCsddAccountAlert, readTtrControlDoc, saveTtrServerReport } from "@/lib/iriss-ttr-control-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +36,12 @@ export async function POST(req: Request) {
     raw = await req.json();
   } catch {
     return NextResponse.json({ error: "invalid_json" }, { status: 400, ...NO_STORE });
+  }
+  // Worker: CSDD drošinātājs apturēja kontu. notified:false -> worker ziņojumu atkārtos.
+  if (raw && typeof raw === "object" && "csddAccountStopped" in raw) {
+    const alert = parseCsddAccountAlert((raw as { csddAccountStopped: unknown }).csddAccountStopped);
+    if (!alert) return NextResponse.json({ error: "invalid_report" }, { status: 400, ...NO_STORE });
+    return NextResponse.json({ ok: true, notified: await deliverCsddAccountAlert({ ...alert, notifiedAt: "" }) }, NO_STORE);
   }
   const report = parseTtrServerReport(raw);
   if (!report) return NextResponse.json({ error: "invalid_report" }, { status: 400, ...NO_STORE });

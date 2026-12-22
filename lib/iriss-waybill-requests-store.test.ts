@@ -289,7 +289,7 @@ describe("readWaybillRequestsDoc legacy time fix (j57: P00746)", () => {
 describe("queueWaybillStop (Pārtraukt)", () => {
   beforeEach(() => seed([]));
 
-  it("queues one Aivars stop job and reuses it on a second POST", async () => {
+  it("queues one stop job for the worker and reuses it on a second POST", async () => {
     const first = await queueWaybillStop({
       createdBy: "usr_1",
       createdByName: "Nils",
@@ -298,7 +298,7 @@ describe("queueWaybillStop (Pārtraukt)", () => {
       brandModel: "VW Golf",
       validUntil: future,
     });
-    expect(first).toMatchObject({ ok: true, alreadyQueued: false, request: { kind: "stop", stopWaybillNo: "P02819", autoDisabled: true } });
+    expect(first).toMatchObject({ ok: true, alreadyQueued: false, request: { kind: "stop", stopWaybillNo: "P02819", autoDisabled: false } });
     const second = await queueWaybillStop({
       createdBy: "usr_1",
       createdByName: "Nils",
@@ -397,7 +397,7 @@ describe("07.11 (B762): idempotence and stuck jobs", () => {
     expect((await readWaybillRequestsDoc()).events.length).toBe(n);
   });
 
-  it("a job with no news for > 5 min can be retried: back to Aivars, check CSDD first", async () => {
+  it("a job with no news for > 5 min can be retried: a human checks CSDD first", async () => {
     const old = new Date(Date.now() - 7 * 60_000).toISOString();
     seed([
       sample({ id: "wbr_quiet", createdAt: old, status: "in_progress", pickedBy: "auto", pickedAt: old, updatedAt: old, stage: "filling", stageAt: old }),
@@ -405,7 +405,7 @@ describe("07.11 (B762): idempotence and stuck jobs", () => {
     ]);
     const res = await retryWaybillRequest({ id: "wbr_quiet", ...actor });
     expect(res).toMatchObject({ status: "queued", pickedBy: "", autoDisabled: true, handoffCheckCsdd: true });
-    expect(res?.lastReplyText).toContain("vispirms pārbauda CSDD");
+    expect(res?.lastReplyText).toContain("Vispirms jāpārbauda CSDD");
     // Svaigu darbu (ziņas < 5 min) atkārtot nedrīkst - Aivars vēl strādā.
     expect(await retryWaybillRequest({ id: "wbr_fresh", ...actor })).toBeNull();
   });
@@ -441,7 +441,7 @@ describe("19.11: «Pārrakstīt» pēc «numurs CSDD aizņemts»", () => {
     const res = await replaceBusyWaybillRequest({ id: "wbr_busy", waybillNo: "P02812", actorId: "usr_toms", actorName: "Toms" });
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.stop).toMatchObject({ kind: "stop", stopWaybillNo: "P02812", status: "queued", autoDisabled: true, replaceWaybillNo: "" });
+    expect(res.stop).toMatchObject({ kind: "stop", stopWaybillNo: "P02812", status: "queued", autoDisabled: false, replaceWaybillNo: "" });
     expect(res.request).toMatchObject({ status: "error", waitStopId: res.stop.id, activeWaybillNo: "", replaceWaybillNo: "", plateBusyAtCreate: false });
     const doc = await readWaybillRequestsDoc();
     // Rindā ir TIKAI «Pārtraukt»; jaunā vēl netiek izrakstīta.

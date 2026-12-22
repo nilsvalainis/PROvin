@@ -3,7 +3,9 @@
  * - "tradeAct": tirdzniecībā pieņemts auto (VIN zināms) -> akts -> "Noformēt pavadzīmi"; tikai laiks + pārstāvis;
  * - "new": jauna pavadzīme ar noklusējuma maršrutu (Tukums, Rīgas iela -> Tukuma CSDD).
  * Laiks: jebkuras veselas stundas 1..48 (WAYBILL_VALID_MAX_HOURS, Nils 07.11: max 48 h). Drošība: numurs no saraksta un brīvs, nav cita darba ar šo numuru,
- * termiņš nav beidzies, pirmais mēģinājums, komentārs tukšs vai pēc šablona. Viss pārējais -> Aivars.
+ * termiņš nav beidzies, komentārs tukšs vai pēc šablona. Viss pārējais -> cilvēks (22.12; Nils un pieprasītājs saņem paziņojumu).
+ * - "stop" (22.12): poga «Pārtraukt» / «Pārrakstīt» 1. solis - CSDD «Pārtraukt» tikai lietotāja apstiprinātajai pavadzīmei.
+ * «Atkārtot» automātika ņem, ja iepriekš pierādīti nekas nav izveidots (handoffCheckCsdd = nav zināms -> cilvēks).
  * Serveris nekad nepārtrauc un neanulē aktīvu pavadzīmi: aizņemts numurs vienmēr ir nestandarta.
  * Tā pati pārbaude ir worker pusē (scripts/iriss-ttr/waybill-worker-core.mjs localStandardCheck).
  * j31: B192-7 nekad nav standarta (sk. classifyWaybillForAuto) - tā ir SIA Dzintarzeme Auto (ne ĪRISS) numurzīme;
@@ -37,7 +39,7 @@ export const AUTO_WAYBILL_PLATES: Record<IrissDealerPlate, { company: AutoWaybil
   "B192-7": { company: "dzintarzeme", ctx: "ctx2" },
 };
 
-export type AutoWaybillFlow = "tradeAct" | "new";
+export type AutoWaybillFlow = "tradeAct" | "new" | "stop";
 
 export type AutoWaybillTarget = {
   plate: IrissDealerPlate;
@@ -94,11 +96,10 @@ type ClassifyRequest = Pick<
   | "routeTo"
   | "validHours"
   | "noteUntrusted"
-  | "attempts"
   | "plateBusyAtCreate"
   | "autoDisabled"
 > &
-  Partial<Pick<WaybillRequest, "id" | "tradeAct" | "representative" | "validUntil" | "replaceWaybillNo" | "kind">>;
+  Partial<Pick<WaybillRequest, "id" | "tradeAct" | "representative" | "validUntil" | "replaceWaybillNo" | "kind" | "stopWaybillNo" | "handoffCheckCsdd">>;
 
 /**
  * Cits pieprasījums ar to pašu numuru jau ir darbā vai (ja CSDD/indekss to apstiprina) tikko izdots.
@@ -107,7 +108,7 @@ type ClassifyRequest = Pick<
  */
 export function plateTakenByOtherRequest(
   requests: ReadonlyArray<Pick<WaybillRequest, "id" | "status" | "vehicle" | "validUntil" | "pickedAt"> & Partial<Pick<WaybillRequest, "waybillNo">>>,
-  req: Pick<WaybillRequest, "id" | "vehicle"> & Partial<Pick<WaybillRequest, "replaceWaybillNo">>,
+  req: Pick<WaybillRequest, "id" | "vehicle"> & Partial<Pick<WaybillRequest, "replaceWaybillNo" | "kind">>,
   nowMs = Date.now(),
   plateBusyNow?: boolean,
 ): boolean {
@@ -116,6 +117,8 @@ export function plateTakenByOtherRequest(
   return requests.some((other) => {
     if (other.id === req.id || compactDealerPlate(other.vehicle.plate) !== plate) return false;
     if (other.status === "in_progress") return !inProgressIsStale(other as WaybillRequest, nowMs);
+    // «Pārtraukt» numuru neaizņem: izdotā pavadzīme ir tieši tā, ko pārtrauc.
+    if (req.kind === "stop") return false;
     // j16 (Audi 23.10): lietotājs apstiprināja anulēt tieši šo izdoto pavadzīmi - tā nav "cits darbs" (citādi darbs
     // gaida līdz tās derīguma beigām). Worker CSDD pārbauda vēlreiz, ka numuru aizņem tieši šī viena pavadzīme.
     if (other.status === "issued" && replaceNo && (other.waybillNo ?? "").trim().toUpperCase() === replaceNo) return false;
@@ -135,9 +138,18 @@ export function classifyWaybillForAuto(
   opts: { plateBusyNow: boolean; plateInOtherRequest?: boolean; nowMs?: number; replaceEnabled?: boolean },
 ): AutoWaybillClassification {
   const nowMs = opts.nowMs ?? Date.now();
-  if (req.kind === "stop") return { standard: false, reason: "pārtraukt" };
   if (req.status !== "queued") return { standard: false, reason: "nav rindā" };
-  if (req.autoDisabled) return { standard: false, reason: "nodots Aivaram" };
+  if (req.handoffCheckCsdd) return { standard: false, reason: "vispirms jāpārbauda CSDD" };
+  if (req.autoDisabled) return { standard: false, reason: "automātika to atdeva" };
+  if (req.kind === "stop") {
+    const plate = displayDealerPlate(req.vehicle.plate);
+    if (!plate) return { standard: false, reason: "numurs nav sarakstā" };
+    if (plate === "B192-7") return { standard: false, reason: "B192 - tikai ar roku" };
+    if (!/^P\d{5,6}$/.test(req.stopWaybillNo ?? "")) return { standard: false, reason: "nav pārtraucamās pavadzīmes numura" };
+    if (!opts.replaceEnabled) return { standard: false, reason: "pārtraukšana automātikai izslēgta" };
+    if (opts.plateInOtherRequest) return { standard: false, reason: "numurs jau citā darbā" };
+    return { standard: true, plate, ...AUTO_WAYBILL_PLATES[plate], flow: "stop" };
+  }
   // Aizņemts numurs nozīmē beigt aktīvu pavadzīmi. Automātikai tikai, ja lietotājs apstiprināja tieši šo pavadzīmi
   // ("Vai tiešām anulēt iepriekšējo un izveidot jaunu?" -> Jā) un ieslēgts IRISS_WAYBILL_AUTO_REPLACE; citādi Aivars.
   const replaceNo = req.plateBusyAtCreate && /^P\d{5,6}$/.test(req.replaceWaybillNo ?? "") ? (req.replaceWaybillNo as string) : "";
@@ -156,7 +168,6 @@ export function classifyWaybillForAuto(
   if (req.validUntil && waybillPendingExpired({ status: req.status, validUntil: req.validUntil }, nowMs)) {
     return { standard: false, reason: "termiņš beidzies" };
   }
-  if (req.attempts > 1) return { standard: false, reason: "atkārtots pieprasījums" };
   if (!isStandardWaybillComment(req.noteUntrusted, plate, req.vehicle.brandModel)) {
     return { standard: false, reason: "komentārs" };
   }

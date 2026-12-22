@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { wakeAivars } from "@/lib/iriss-aivars-wake";
 import {
+  WAYBILL_RETRY_CHECK_CSDD_TEXT,
   waybillAivarsReply,
   waybillChatPayload,
   waybillDocForViewer,
@@ -104,7 +105,7 @@ export async function POST(req: Request, ctx: Ctx) {
           { status: 409, ...NO_STORE },
         );
       }
-      // 1. solis - «Pārtraukt» darbs Aivaram (tā pati plūsma kā pogai «Pārtraukt»; nekad anulēšana). Jaunā pavadzīme
+      // 1. solis - «Pārtraukt» darbs (tā pati plūsma kā pogai «Pārtraukt»; nekad anulēšana). Jaunā pavadzīme
       // šim pieprasījumam rindā nonāk tikai pēc tam, kad «Pārtraukt» izdots (completeWaybillRequest).
       after(() => wakeAivars(result.stop.id));
       const doc = await readWaybillRequestsDoc();
@@ -223,6 +224,10 @@ export async function POST(req: Request, ctx: Ctx) {
     }
   }
   try {
+    const before = (await readWaybillRequestsDoc()).requests.find((row) => row.id === id);
+    if (before?.status === "error" && before.handoffCheckCsdd) {
+      return NextResponse.json({ error: WAYBILL_RETRY_CHECK_CSDD_TEXT }, { status: 409, ...NO_STORE });
+    }
     const request = await retryWaybillRequest({ id, actorId, actorName });
     if (!request) return NextResponse.json({ error: "Šo pieprasījumu nevar atkārtot." }, { status: 409, ...NO_STORE });
     after(() => wakeAivars(request.id));

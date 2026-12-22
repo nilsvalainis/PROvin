@@ -38,8 +38,6 @@ export function waybillRequestIsManual(r: WaybillLiveRequest): boolean {
   return (
     r.autoDisabled === true ||
     Boolean(r.handoffAt) ||
-    (r.attempts ?? 1) > 1 ||
-    r.plateBusyAtCreate === true ||
     compactDealerPlate(r.vehicle.plate) === "B1927"
   );
 }

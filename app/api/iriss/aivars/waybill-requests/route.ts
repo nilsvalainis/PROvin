@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { IRISS_AIVARS_API_TOKEN_ENV, irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
-import { AIVARS_ACTION_CREATE_WAYBILL, toAivarsCreateWaybillAction } from "@/lib/iriss-waybill-create";
+import { AIVARS_ACTION_CREATE_WAYBILL, toAivarsCreateWaybillAction, toAivarsWaybillAction } from "@/lib/iriss-waybill-create";
 import { isWaybillStopRequest, toAivarsStopWaybillAction } from "@/lib/iriss-waybill-stop";
 import {
   AUTO_WAYBILL_PLATES,
@@ -84,7 +84,8 @@ export async function GET(req: Request) {
   const isBusy = await busyWaybillPlatesNow();
   // Aivaram standarta darbus uz 3 min slēpj tikai, ja worker tiešām izraksta (nav dry-run), citādi tie gaidītu velti.
   const live = scopeAuto ? enabled : await autoWaybillLiveNow(nowMs);
-  const rows = creates.map((request) => ({
+  // 22.12: worker saņem arī «Pārtraukt» darbus (flow "stop"); Aivara sarakstā tie paliek atsevišķi stopRequests.
+  const rows = (scopeAuto ? pending : creates).map((request) => ({
     request,
     auto: classifyWaybillForAuto(request, {
       plateBusyNow: isBusy(request.vehicle.plate),
@@ -102,7 +103,8 @@ export async function GET(req: Request) {
       ? rows
           .filter((row) => row.auto.standard)
           .map((row) => ({
-            ...toAivarsCreateWaybillAction(row.request),
+            ...toAivarsWaybillAction(row.request),
+            attempts: row.request.attempts,
             auto: row.auto,
             knownWaybills: row.auto.standard && known ? known[row.auto.ctx] : [],
           }))

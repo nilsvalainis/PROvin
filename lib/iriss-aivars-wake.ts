@@ -1,65 +1,55 @@
+import "server-only";
+
+import { sendAdminPush } from "@/lib/admin-push";
+import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
+import { sendAdminAlertEmail } from "@/lib/email/send-transactional";
+import { waybillAutoContext } from "@/lib/iriss-waybill-auto-server";
+import { WAYBILL_PUSH_URL, waybillNeedsHumanKey, waybillNeedsHumanMessage, waybillPushRecipients } from "@/lib/iriss-waybill-push";
+import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
+import { getAdminOrderNotifyEmail } from "@/lib/notify";
+import { getSiteOrigin } from "@/lib/email/mail-config";
+
+/** Dedupe joma, kopīga ar cron (lib/iriss-waybill-reminders.ts). */
+export const WAYBILL_HUMAN_SCOPE = "iriss-waybill-aivars-handoff";
+
+export type AivarsWakeResult = { ok: true; notified: boolean } | { ok: false; reason: "not_sent" | "error" };
+
 /**
- * Aivara (Grok aģents) pamodināšana, kad rindā ienāk pavadzīmes pieprasījums.
- * Fire-and-forget: POST uz ārējo rutīnas webhook ar īsu timeout; kļūda nekad netraucē rindai.
- * Payloadā tikai darba id - nekad komentārs vai cits lietotāja teksts.
+ * Pieprasījums, ko automātika neņems -> paziņojums cilvēkam (pieprasītājam un Nilam; ja neviena ierīce nesaņem - Nilam e-pasts).
+ * Līdz 22.12 šeit tika modināts Aivars (Grok webhook); viņš pavadzīmes vairs neraksta, un ārējs webhook vairs netiek saukts.
+ * Nosaukums palicis izsaucējiem. Ja darbu paņems automātika, neko nesūta (`stuck`: cron konstatēja, ka tā nepaņēma).
+ * Nekad nemet kļūdu.
  */
-
-export const IRISS_AIVARS_WAKE_URL_ENV = "IRISS_AIVARS_WAKE_URL";
-export const IRISS_AIVARS_WAKE_TOKEN_ENV = "IRISS_AIVARS_WAKE_TOKEN";
-export const AIVARS_WAKE_TIMEOUT_MS = 3000;
-
-export type AivarsWakeResult =
-  | { ok: true; status: number }
-  | { ok: false; reason: "not_configured" | "invalid_url" | "invalid_job_id" | "http_error" | "network_error"; status?: number };
-
-type WakeEnv = Record<string, string | undefined>;
-
-export function aivarsWakeUrl(env: WakeEnv = process.env): URL | null {
-  const raw = env[IRISS_AIVARS_WAKE_URL_ENV]?.trim();
-  if (!raw) return null;
+export async function wakeAivars(jobId: string, opts: { stuck?: boolean } = {}): Promise<AivarsWakeResult> {
   try {
-    const url = new URL(raw);
-    return url.protocol === "https:" ? url : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Pamodina Aivaru par darbu `jobId`. Nekad nemet kļūdu. */
-export async function wakeAivars(
-  jobId: string,
-  opts: { env?: WakeEnv; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
-): Promise<AivarsWakeResult> {
-  const env = opts.env ?? process.env;
-  // j47: agrāk klusi - Aivars netika pamodināts, un žurnālā nebija nekā. Tagad skaļi (bez URL vērtības).
-  if (!env[IRISS_AIVARS_WAKE_URL_ENV]?.trim()) {
-    console.error("[iriss-waybill] aivars_wake_not_configured", IRISS_AIVARS_WAKE_URL_ENV);
-    return { ok: false, reason: "not_configured" };
-  }
-  const url = aivarsWakeUrl(env);
-  if (!url) {
-    console.error("[iriss-waybill] aivars_wake_invalid_url", IRISS_AIVARS_WAKE_URL_ENV);
-    return { ok: false, reason: "invalid_url" };
-  }
-  if (!/^wbr_[a-z0-9]+$/i.test(jobId)) return { ok: false, reason: "invalid_job_id" };
-  const token = env[IRISS_AIVARS_WAKE_TOKEN_ENV]?.trim();
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  try {
-    const res = await (opts.fetchImpl ?? fetch)(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ jobId }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? AIVARS_WAKE_TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      console.warn("[iriss-waybill] aivars_wake_http", res.status);
-      return { ok: false, reason: "http_error", status: res.status };
+    const doc = await readWaybillRequestsDoc();
+    const request = doc.requests.find((r) => r.id === jobId);
+    if (!request || (request.status !== "queued" && !(opts.stuck && request.status === "in_progress"))) return { ok: true, notified: false };
+    const auto = await waybillAutoContext(doc);
+    const standard = auto.isStandard(request);
+    if (auto.mode === "live" && standard && !opts.stuck) return { ok: true, notified: false };
+    const reason =
+      request.status === "in_progress"
+        ? "darbs apstājās, vispirms pārbaudi, vai CSDD pavadzīme jau nav"
+        : auto.mode !== "live"
+          ? "automātika nestrādā"
+          : auto.reasonFor?.(request) || "automātika darbu nepaņēma";
+    const message = waybillNeedsHumanMessage(request, reason);
+    let sent = 0;
+    for (const userKey of waybillPushRecipients(request.createdBy, true)) sent += (await sendAdminPush(message, userKey)).sent;
+    const to = sent ? null : getAdminOrderNotifyEmail();
+    const emailed = to ? await sendAdminAlertEmail({ to, subject: `IRISS: ${message.title}`, body: message.body, adminUrl: `${getSiteOrigin()}${WAYBILL_PUSH_URL}` }) : false;
+    if (!sent && !emailed) {
+      console.error("[iriss-waybill] needs_human_not_sent", jobId);
+      return { ok: false, reason: "not_sent" };
     }
-    return { ok: true, status: res.status };
+    if (isCronNotifyStoreDurable()) {
+      const entries = await readCronNotifyEntries(WAYBILL_HUMAN_SCOPE);
+      await writeCronNotifyEntries(WAYBILL_HUMAN_SCOPE, { ...entries, [waybillNeedsHumanKey(request)]: new Date().toISOString() });
+    }
+    return { ok: true, notified: true };
   } catch (err) {
-    console.warn("[iriss-waybill] aivars_wake_failed", err instanceof Error ? err.name : "error");
-    return { ok: false, reason: "network_error" };
+    console.error("[iriss-waybill] needs_human_failed", err instanceof Error ? err.message : "error");
+    return { ok: false, reason: "error" };
   }
 }
