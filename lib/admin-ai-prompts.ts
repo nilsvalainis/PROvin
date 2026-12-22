@@ -480,14 +480,12 @@ ACTIVE TASK: Tirgus dati (ss.lv + Latvijas tirgus + Eiropas izsoļu portāli) �
 
 Return ONLY valid JSON:
 {
-  "listedForSale": "string — dienas pārdošanā ss.lv (tikai skaitlis vai īss teksts)",
-  "listingCreated": "string — izvietošanas datums DD.MM.YYYY vai teksts no avota",
-  "priceDrop": "string - cenas izmaiņa EUR ar zīmi: kritums ar „-” (piem. „-2000”), pieaugums ar „+”; tikai skaitlis, bez €, ja zināms",
-  "comments": "string — komentārs latviešu valodā"
+  "comments": "string - komentārs latviešu valodā"
 }
 
 
 Rules for comments:
+- Dienas pārdošanā, cenas izmaiņa un novirze no tirgus (€ vai %) - TIKAI no bloka „TIRGUS APRĒĶINS (kods)”, burtiski; ko tur nav, to neraksti un nerēķini.
 - Salīdzini ss.lv sludinājumu, Latvijas tirgus signālus un IRISS Mobile.de / Autobid / OpenLane / AUTO1 salīdzinājumus.
 - Interpretē, vai auto Latvijā ir par zemu / par augstu / atbilstoši, ņemot vērā importa izcelsmi un riskus no citiem avotiem.
 - Ja IRISS datu nav — skaidri norādi, ka jāsinhronizē izsoļu portāli.

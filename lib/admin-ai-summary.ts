@@ -35,6 +35,7 @@ import { resolveSummaryNextStep, summaryShapePromptBlocks } from "@/lib/summary-
 import { formatReportNextStepBlock } from "@/lib/report-next-step-by-country";
 import { formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
 import { postprocessSummaryText } from "@/lib/summary-postprocess";
+import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { ManualFactsLostError, findLostManualFacts } from "@/lib/ai-field-origin";
 import { stripDamageMoneyAmounts } from "@/lib/tech-risk-text-postprocess";
 import { identifyEngineGearboxPlatform } from "@/lib/admin-ai-engine-identification";
@@ -109,6 +110,8 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
     dealerDataMissing: dealerServiceRecordsMissing(blocks),
     // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
     intermediaryImport: situation.intermediaryImport,
+    oilOemUnknown: oilOemUnknownFromFacts(facts),
+    manualPlain: input.manualBasePlain,
   };
   // 17.12: B2B (auto tirgotājs) - bez tehniskā riska rindkopas; variantu nosaka situācijas karte.
   const variant = summaryVariantFromClientKind(situation.clientKind);

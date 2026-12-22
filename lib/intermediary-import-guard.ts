@@ -100,8 +100,9 @@ export function findSellerHistoryAsks(text: string): string[] {
 /**
  * Pārraksta «pajautājiet pārdevējam par … (vēsturisks notikums)» uz fizisko pārbaužu + dokumentu teikumu
  * (tikai pirmo reizi tekstā; tālākos šādus teikumus izmet). Ja `intermediary` nav true - neko nemaina.
+ * `keep` - ar roku rakstīts teksts: tā teikumus nemaina.
  */
-export function rewriteSellerHistoryAsks(text: string, intermediary: boolean): string {
+export function rewriteSellerHistoryAsks(text: string, intermediary: boolean, keep = ""): string {
   if (!text || !intermediary) return text;
   if (findSellerHistoryAsks(text).length === 0) return text;
   let used = text.includes(REPLACEMENT_MARKER);
@@ -112,7 +113,7 @@ export function rewriteSellerHistoryAsks(text: string, intermediary: boolean): s
       const out: string[] = [];
       let changed = false;
       for (const part of parts) {
-        if (!sentenceAsksSellerAboutHistory(part.trim())) {
+        if (!sentenceAsksSellerAboutHistory(part.trim()) || keep.includes(part.trim())) {
           out.push(part);
           continue;
         }

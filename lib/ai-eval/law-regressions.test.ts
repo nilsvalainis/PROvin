@@ -7,7 +7,22 @@
  * Likumi bez sarga - faila beigās TODO saraksts (3. daļas «critic» ievade).
  * Nekādu maksas AI izsaukumu.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { runDeterministicCritic } from "@/lib/ai-critic";
+import bmwFixture from "@/lib/ai-eval/fixtures/bmw-540d-g31-regression.json";
+import golden from "@/lib/ai-eval/fixtures/golden-comments.json";
+import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
+import { buildLawOrderContext } from "@/lib/law-order-context";
+import {
+  findOemOilIntervalClaims,
+  findOilExceededClaims,
+  findUncheckedNegativeClaims,
+  oilOemUnknownFromFacts,
+  stripOemOilIntervalClaims,
+} from "@/lib/law-order-guards";
+import { formatOdometerCorrectionClientTextLv } from "@/lib/odometer-correction-estimate";
+import { checkAiCommentLint } from "@/lib/pre-pdf-ai-lint";
 import { describe, expect, it } from "vitest";
 import {
   AI_INCIDENTS_SUMMARY_SYSTEM,
@@ -105,13 +120,19 @@ const SHARED_LAWS: Array<[string, string, string]> = [
   ["odometra korekcijas km tikai no faktiem (03.12)", AI_ODOMETER_DROP_RULES, "Korekcijas km (pierādītā un provizoriskā)"],
 ];
 
+/** BMW regresijas fikstūras labie teksti (bez gaidāmajiem karogiem). */
+function bmwFixtureTexts(): string[] {
+  const cases = Object.values(bmwFixture).flatMap((v): { id?: string; text?: string }[] => (Array.isArray(v) ? v : []));
+  return cases.filter((c) => c.id?.includes("good")).map((c) => c.text ?? "");
+}
+
 function count(hay: string, needle: string): number {
   return hay.split(needle).length - 1;
 }
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-18.0");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-22.0");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -474,13 +495,125 @@ describe("critic sargi likumiem bez AI sarga (17.12, 3. daļa)", () => {
  *    «ja tādi ir»). Pārējo (dokumenti, kas nevar pastāvēt; nolietojums jaunam auto) pārbauda AI critic (karogs
  *    AI_CRITIC_ENABLED) un Opus noslēguma pārbaude ar SITUĀCIJAS KARTI.
  * 3. JAUNS AUTO: nav sarga, kas jaunam auto garantijā izmet dzinēja / kārbas / testa brauciena rindkopas (AI critic).
- * 6. OEM tikai, ja droši - kopsavilkumā / apskatē skaitlis «30 000 km / 24 mēn.» auto ar «nav droši zināms» netiek ķerts
- *    (eļļas laukā to sargā manuālo lauku aizsardzība, ja operators ierakstīja «nav droši zināms»).
- * 7. Odometra korekcijas km: nav sarga, kas pārbauda, ka kopsavilkuma / nobraukuma km sakrīt ar faktu lapas korekciju.
  * Ne-AI likumi (šeit netestēti): maksas avotu skaits PDF 1. lapā (CSDD + dīlera dati = maksas, lib/pdf-report-top.ts);
  * avotu nosaukumi «Ieteicams piedāvāt» tekstos - deterministiski, sk. lib/quick-eval-auto-core.test.ts (QUICK_EVAL_SOURCE_NAME_RE);
  * bez krāsainiem burtiem - dizaina likums, AI tekstu neskar (eļļas promptā «do not write colour words»).
  */
+
+// -------------------------------------------------------------------------------------------
+// 22.12 - likumi kā formulas, 2. daļa: vienam likumam aprēķins pirms AI + pārbaude pēc AI + pirms PDF
+// -------------------------------------------------------------------------------------------
+
+describe("22.12: likumi ar pasūtījuma aprēķiniem", () => {
+  /** Izdomāts VW Crafter: dīlera ieraksti ir, ražotāja eļļas intervāls nav droši zināms. */
+  function crafterBlocks() {
+    const b = createDefaultSourceBlocks();
+    b.csdd = { ...b.csdd, makeModel: "VW CRAFTER", comments: "Nav piemērojams - auto nav reģistrēts LV." };
+    b.auto_records = {
+      ...b.auto_records,
+      serviceHistory: [
+        { date: "12.03.2021", odometer: "40 000", country: "Vācija" },
+        { date: "05.09.2023", odometer: "98 000", country: "Nīderlande" },
+      ],
+      serviceWorks: [
+        { date: "12.03.2021", odometer: "40 000", works: "Motoreļļas un eļļas filtra maiņa" },
+        { date: "05.09.2023", odometer: "98 000", works: "Motoreļļas un eļļas filtra maiņa" },
+      ] as typeof b.auto_records.serviceWorks,
+      outvinReport: { vehicleInfo: { vinCode: "WV1ZZZSYZL9000001", model: "Volkswagen Crafter 2.0 TDI", fuel: "Diesel" } } as typeof b.auto_records.outvinReport,
+    };
+    b.listing_analysis = { ...b.listing_analysis, listingPasteRaw: "Pārdod autoplacis, tikko ievests no Nīderlandes." };
+    return b;
+  }
+  const order = () => buildLawOrderContext({ sourceBlocks: crafterBlocks(), vin: "WV1ZZZSYZL9000001" });
+  const lint = (label: string, text: string, ctx = order()) =>
+    checkAiCommentLint([{ label, text }], { totalLossFound: false, order: ctx }).map((f) => f.id);
+
+  it("eļļa: faktu lapa «nav droši zināms» -> pēcfiltrs izņem OEM skaitli, critic un pirms PDF brīdina", () => {
+    const facts = buildCanonicalFacts({ vin: null, sourceBlocks: crafterBlocks() });
+    expect(facts.sheet).toContain("Ražotāja intervāls: nav droši zināms");
+    const oilOemUnknown = oilOemUnknownFromFacts(facts);
+    expect(oilOemUnknown).toBe(true);
+    const bad = "Ražotāja eļļas maiņas intervāls ir 30 000 km. Virsbūve jāmēra.";
+    expect(applyExpertFieldGuards(bad, { oilOemUnknown })).toBe("Virsbūve jāmēra.");
+    expect(runDeterministicCritic([{ id: "summary", label: "s", text: bad }], { evidenceText: "", intermediary: false, oilOemUnknown })[0]?.kind).toBe("nepamatots");
+    for (const label of ["Kopsavilkums", "Risku analīze", "Ieteikumi klātienes apskatei"]) expect(lint(label, bad)).toContain("law_oil_oem_unknown");
+  });
+
+  it("eļļa: pārsniegums kopsavilkumā saņem «Tas nenozīmē …», pirms PDF bez piebildes brīdina; nobraukums nav eļļa", () => {
+    const t = "Eļļas maiņas intervāls 2022. gadā ir pārsniegts.";
+    expect(oilNotSkippedNotePresent(applyExpertFieldGuards(t))).toBe(true);
+    expect(lint("Kopsavilkums", t)).toContain("law_oil_note_missing");
+    expect(lint("Kopsavilkums", "Nobraukums pārsniedz 300 000 km.")).toEqual([]);
+  });
+
+  it("starpnieku ķēde: pirms PDF brīdina arī avota komentārā; dokumentus lūgt drīkst", () => {
+    expect(order().intermediary).toBe(true);
+    expect(lint("AutoDNA", "Pajautājiet pārdevējam par 2021. gada remontu.")).toContain("law_intermediary_ask");
+    expect(lint("AutoDNA", "Lūdziet pārdevējam importa dokumentus, ja tādi ir.")).toEqual([]);
+  });
+
+  it("B2B: risku, apskates un sludinājuma teksts brīdina tikai, ja tas drukājas; privātam - nē", () => {
+    const b2b = (pdfVisibility?: Parameters<typeof buildLawOrderContext>[0]["pdfVisibility"]) => {
+      const b = crafterBlocks();
+      b.listing_analysis = { ...b.listing_analysis, sellerPortrait: "Autoplacis ar atsauksmēm." };
+      return buildLawOrderContext({ sourceBlocks: b, vin: null, notes: "B2B business · partner_id=p_1", pdfVisibility });
+    };
+    const fields = [
+      { label: "Risku analīze", text: "Turbīna: šajā nobraukuma posmā var parādīties noplūde." },
+      { label: "Ieteikumi klātienes apskatei", text: "Virsbūve jāmēra ar krāsas biezuma mērītāju." },
+    ];
+    const run = (ctx: ReturnType<typeof b2b>) =>
+      checkAiCommentLint(fields, { totalLossFound: false, order: ctx }).filter((f) => f.id === "law_b2b_field").length;
+    expect(run(b2b())).toBe(3);
+    expect(run(b2b({ irissTechnicalRisks: false, irissInspection: false, irissSummary: true, sludinajums: false }))).toBe(0);
+    expect(run(order())).toBe(0);
+  });
+
+  it("«nav zādzības / atsaukumu»: bez datiem brīdina, ar atbildējušu VIN SCAN avotu - nē; bloķēts avots nav pārbaude", () => {
+    const t = "Neizpildītu atsaukumu nav.";
+    const scan = (status: "none" | "blocked") =>
+      buildLawOrderContext({
+        sourceBlocks: crafterBlocks(),
+        vin: null,
+        vinScan: { indicators: [{ id: "nhtsa_recalls", label: "NHTSA", country: "US", status, summary: "", detail: "", openUrl: null }] },
+      });
+    expect(lint("Kopsavilkums", t)).toContain("law_unchecked_recall");
+    expect(lint("Kopsavilkums", t, scan("blocked"))).toContain("law_unchecked_recall");
+    expect(lint("Kopsavilkums", t, scan("none"))).not.toContain("law_unchecked_recall");
+  });
+
+  it("odometra korekcija: fakti no pasūtījuma, tekstā cits skaitlis -> brīdina", () => {
+    const b = createDefaultSourceBlocks();
+    const km = [["01.05.2016", "150 000"], ["01.05.2017", "170 000"], ["01.05.2018", "190 000"], ["01.05.2019", "210 000"], ["01.05.2020", "120 000"], ["01.05.2022", "145 000"], ["01.05.2024", "170 000"]];
+    b.csdd = { ...b.csdd, mileageHistory: km.map(([date, odometer]) => ({ date, odometer, country: "Latvija" })) } as typeof b.csdd;
+    const ctx = buildLawOrderContext({ sourceBlocks: b, vin: null });
+    expect(ctx.odometer.odometerCorrection?.provableKm).toBe(90_000);
+    expect(lint("NOBRAUKUMA VĒSTURES KOMENTĀRS", formatOdometerCorrectionClientTextLv(ctx.odometer.odometerCorrection!), ctx)).toEqual([]);
+    expect(lint("NOBRAUKUMA VĒSTURES KOMENTĀRS", "Odometra korekcija ir vismaz 130 000 km.", ctx)).toEqual(["law_odometer_correction_km"]);
+  });
+
+  it("tirgus: tekstā citas dienas nekā kodā -> brīdina", () => {
+    const b = crafterBlocks();
+    b.tirgus = { ...b.tirgus, listingCreated: "22.11.2026" };
+    const ctx = buildLawOrderContext({ sourceBlocks: b, vin: null, now: new Date("2026-12-22T10:00:00Z") });
+    expect(lint(SOURCE_BLOCK_LABELS.tirgus, "Auto ir pārdošanā 90 dienas.", ctx)).toEqual(["law_market_numbers"]);
+    expect(lint(SOURCE_BLOCK_LABELS.tirgus, "Auto ir pārdošanā 30 dienas.", ctx)).toEqual([]);
+  });
+
+  it("etaloni (labie AI komentāri + Nila rediģētās atskaites) - nevienas viltus trauksmes", () => {
+    const fewShot = readFileSync(path.join(process.cwd(), "data/kb/examples/04-few-shot-paraugi.md"), "utf8");
+    const texts = [...golden.filter((g) => g.expectPass).map((g) => g.text), ...bmwFixtureTexts(), fewShot, REPORT_CLOSING_TEXT.clear, REPORT_CLOSING_TEXT.clear_with_recommendations];
+    expect(texts.length).toBeGreaterThan(10);
+    for (const t of texts) {
+      expect(findOilExceededClaims(t)).toEqual([]);
+      expect(findSellerHistoryAsks(t)).toEqual([]);
+      expect(findUncheckedNegativeClaims(t, "")).toEqual([]);
+      expect(stripOemOilIntervalClaims(t) === t || t === fewShot).toBe(true);
+    }
+    // Vienīgais OEM intervāls etalonos ir īsts apgalvojums (auto ar zināmu intervālu).
+    expect(findOemOilIntervalClaims(fewShot)).toHaveLength(1);
+  });
+});
 
 // -------------------------------------------------------------------------------------------
 // 18.12 (Nils, BMW 530d): tempa anomālijas - deterministiska noteikšana, ne prompti

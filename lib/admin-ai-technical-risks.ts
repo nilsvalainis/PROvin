@@ -71,6 +71,7 @@ import { softenDealerAbsenceWording, stripRiskSectionAbsenceAndInspection } from
 import { formatApplicableUnitFactsForPrompt, parseVehicleYear } from "@/lib/unit-facts/check";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { buildSituationMap } from "@/lib/ai-situation-map";
+import { ensureOilNotSkippedNote, oilOemUnknownFromFacts, stripOemOilIntervalClaims } from "@/lib/law-order-guards";
 import { isGeminiAdminTier } from "@/lib/ai-admin-model-tier";
 import {
   checkTimingDriveText,
@@ -600,6 +601,11 @@ export async function generateTechnicalRiskAnalysisWithAi(
 ): Promise<TechnicalRiskAnalysisResult> {
   const result = isTechRiskV2Enabled() ? await generateV2(input) : await generateV1(input);
   const identity = extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin });
-  if (!commentContradictsPowertrain(result.text, identity)) return result;
+  if (!commentContradictsPowertrain(result.text, identity)) {
+    // 22.12: OEM eļļas intervāls tikai, ja droši zināms; pārsniegums vienmēr ar «Tas nenozīmē …» (Nils 06.12, 26.11).
+    const facts = buildCanonicalFacts(input);
+    const oilSafe = oilOemUnknownFromFacts(facts) ? stripOemOilIntervalClaims(result.text, input.manualBasePlain ?? "") : result.text;
+    return { ...result, text: ensureOilNotSkippedNote(oilSafe.trim() ? oilSafe : result.text, input.manualBasePlain ?? "") };
+  }
   throw new Error("powertrain_contradiction");
 }

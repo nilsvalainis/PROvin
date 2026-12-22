@@ -14,6 +14,8 @@ import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import { buildSituationMap } from "@/lib/ai-situation-map";
+import { rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
 import { enforceOdometerLowReadingText } from "@/lib/odometer-isolated-low";
 import { enforceMileageRateAnomalyText } from "@/lib/mileage-rate-anomalies";
@@ -97,7 +99,9 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
   });
   // 16.12 (Nils): «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams».
   const lowGuarded = applyOdometerLowReadingGuard(softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input)), input);
-  const guarded = opts.manualField ? lowGuarded : applyMileageRateAnomalyGuard(lowGuarded, input);
+  const rated = opts.manualField ? lowGuarded : applyMileageRateAnomalyGuard(lowGuarded, input);
+  // 17.12 / 22.12 (Nils): starpnieku ķēdē nobraukuma vēsturi pārdevējam nejautā arī šajā laukā.
+  const guarded = rewriteSellerHistoryAsks(rated, buildSituationMap(input).intermediaryImport, input.manualBasePlain ?? "");
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);

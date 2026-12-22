@@ -11,36 +11,34 @@ import {
 import { buildMarketAnalysisAiContext } from "@/lib/admin-market-ai-context";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import type { TirgusFormFields } from "@/lib/admin-source-blocks";
+import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import {
+  MARKET_FACTS_HEADER,
+  computeMarketFacts,
+  enforceMarketNumbers,
+  marketFactsPromptBlock,
+  marketFactsToTirgusFields,
+} from "@/lib/market-facts";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
 export type TirgusMarketAiResult = {
+  /** Pirmie trīs - kods (`lib/market-facts.ts`), tukšs - nav datu; tikai `comments` raksta AI. */
   listedForSale: string;
   listingCreated: string;
   priceDrop: string;
   comments: string;
 };
 
-function clipField(s: string, max: number): string {
-  return s.trim().slice(0, max);
-}
-
-function parseTirgusMarketJson(raw: string): TirgusMarketAiResult {
+function parseTirgusMarketComment(raw: string): string {
   const payload = JSON.parse(raw) as Record<string, unknown>;
-  return {
-    listedForSale: clipField(typeof payload.listedForSale === "string" ? payload.listedForSale : "", 32),
-    listingCreated: clipField(typeof payload.listingCreated === "string" ? payload.listingCreated : "", 64),
-    priceDrop: clipField(typeof payload.priceDrop === "string" ? payload.priceDrop : "", 32),
-    comments: finalizeProvinExpertAiComment(
-      typeof payload.comments === "string" ? payload.comments : "",
-    ),
-  };
+  return finalizeProvinExpertAiComment(typeof payload.comments === "string" ? payload.comments : "");
 }
 
 export async function generateTirgusMarketWithAi(
   input: AiOrderContextInput,
 ): Promise<TirgusMarketAiResult> {
   const orderContext = await buildAiCommentGenerationContext(input, "summary");
-  const { text: marketContext, listingSnapshot } = await buildMarketAnalysisAiContext({
+  const { text: marketContext, listingSnapshot, comps } = await buildMarketAnalysisAiContext({
     listingUrl: input.listingUrl,
     sourceBlocks: input.sourceBlocks,
   });
@@ -50,13 +48,25 @@ export async function generateTirgusMarketWithAi(
   }
 
   const existingTirgus = input.sourceBlocks.tirgus;
+  const { csdd } = input.sourceBlocks;
+  const canonical = buildCanonicalFacts(input);
+  // 22.12 (likumi kā formulas): dienas, cenas izmaiņu un novirzi rēķina kods; AI skaitļus tikai noformē.
+  const market = computeMarketFacts({
+    tirgus: existingTirgus,
+    snapshot: listingSnapshot,
+    comps,
+    makeModel: canonical.makeModel || csdd.makeModel,
+    year: canonical.firstReg.date || canonical.year,
+    mileageKm: canonical.latestKm ?? canonical.listingMileage?.km ?? null,
+  });
   const userPrompt = appendAiOperatorNotesSection(
     `Pasūtījuma ID: ${input.sessionId}
 
+${marketFactsPromptBlock(market)}
+
 ${marketContext ? `${marketContext}\n\n---\n\n` : ""}${orderContext}
 
-Sagatavo tirgus analīzi: aizpildi laukus „Auto pārdošanā (dienas)”, „Izveidots”, „Cenas izmaiņas (euro)” un komentāru latviešu valodā.
-Ja ss.lv datos ir dienas platformā - izmanto to listedForSale; ja ir cenu vēsture - aprēķini priceDrop kā starpību EUR (jaunākā cena mīnus pirmā; kritums ar „-”, piem. „-2000”; tikai skaitlis, bez € simbola).`,
+Sagatavo tirgus komentāru latviešu valodā. Dienas pārdošanā, cenas izmaiņu un novirzi no tirgus ņem TIKAI no „${MARKET_FACTS_HEADER}” - pats nerēķini.`,
     {
       operatorNotes: input.operatorNotes,
       existingDraftPlain:
@@ -81,14 +91,9 @@ Ja ss.lv datos ir dienas platformā - izmanto to listedForSale; ja ir cenu vēst
     temperature: 0.25,
   });
 
-  let parsed = parseTirgusMarketJson(raw);
-
-  if (!parsed.listedForSale && listingSnapshot?.ok && listingSnapshot.daysListed != null) {
-    parsed = { ...parsed, listedForSale: String(listingSnapshot.daysListed) };
-  }
-  if (!parsed.listingCreated && listingSnapshot?.ok && listingSnapshot.postedDateRaw?.trim()) {
-    parsed = { ...parsed, listingCreated: listingSnapshot.postedDateRaw.trim() };
-  }
+  const aiComment = parseTirgusMarketComment(raw);
+  const comments = enforceMarketNumbers(aiComment, market) || aiComment;
+  const parsed: TirgusMarketAiResult = { ...marketFactsToTirgusFields(market), comments };
 
   if (!parsed.comments.trim()) {
     throw new Error("empty_tirgus_comment");

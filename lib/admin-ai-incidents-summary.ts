@@ -95,6 +95,7 @@ EUR summas skaitļos NERAKSTI (tās ir negadījumu tabulā un avotu komentāros)
     dealerDataMissing: dealerServiceRecordsMissing(blocks),
     // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
     intermediaryImport: buildSituationMap(input).intermediaryImport,
+    manualPlain: input.manualBasePlain,
   });
   return guarded.trim() ? guarded : stripUnauthorizedEuroAmounts(raw);
 }

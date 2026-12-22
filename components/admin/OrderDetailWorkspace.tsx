@@ -256,6 +256,7 @@ import {
 } from "@/components/admin/AdminListingAnalysisSectionChrome";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
 import { checkPrePdfContradictions } from "@/lib/pre-pdf-contradiction-check";
+import { buildLawOrderContext } from "@/lib/law-order-context";
 import { timingCheckContextFromOrder } from "@/lib/tech-risk-verify";
 import { odometerCorrectionConfirmedDropsFromBlocks } from "@/lib/canonical-facts-sheet";
 import type { ConfirmedOdometerDrop } from "@/lib/odometer-correction-estimate";
@@ -5343,6 +5344,18 @@ export function OrderDetailWorkspace({
           vin: payload.vin,
           storedTimingDrive: cur.technicalRiskMap?.timing_drive,
         }),
+        // 22.12: likumi, kam vajag pasūtījuma aprēķinus. Dīlera / ASV PDF drukā tikai savu sadaļu - tur tos nepārbauda.
+        order:
+          opts?.dealerOnly || opts?.asvOnly
+            ? null
+            : buildLawOrderContext({
+                sourceBlocks: cur.sourceBlocks,
+                vin: payload.vin,
+                notes: payload.notes,
+                listingUrl: payload.listingUrl ?? null,
+                vinScan: vinScanLive ?? payload.vinScan ?? null,
+                pdfVisibility: pdfVisibilityRef.current,
+              }),
       });
       for (const flag of openErrorFactCheckFlags(applyFeedbackToFactFlags(prePdfFlags, feedbackOptsRef.current), factCheckDismissed)) {
         errorItems.push({
