@@ -363,34 +363,44 @@ export function AdminOrderDetailView({
   /** Fona AI darbam: pirms sākuma saglabā `orderEdits` (serveris lauka maiņu pārbauda pret saglabāto). */
   const flushOrderEditsNow = useCallback(() => sendOrderEditsPatch({ keepalive: false }), [sendOrderEditsPatch]);
 
-  /** 02.12: fona darbs ierakstīja melnrakstā - ielādē servera `orderEdits` un pieņem laukus, ko lapa nav mainījusi. */
+  /** Vai serverī ir jaunāks lauks, ko šī lapa nav mainījusi (sūtāmā PDF svaiguma pārbaude). */
+  const serverOrderEditsNewer = useCallback(
+    (server: OrderDraftOrderEdits) =>
+      rebaseLocalOrderEdits(editsRef.current, lastServerEditsRef.current, server, VIEW_ORDER_EDITS_FIELDS).adopted.length > 0,
+    [],
+  );
+
+  /** Ielādē servera `orderEdits` un pieņem laukus, ko lapa nav mainījusi. `false` - neizdevās. */
+  const pullServerOrderEdits = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch(`/api/admin/order-draft?sessionId=${encodeURIComponent(order.id)}&workspace=1`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) return false;
+      const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
+      if (!data.orderEdits || typeof data.orderEdits !== "object") return false;
+      const server = data.orderEdits;
+      const prevServer = lastServerEditsRef.current;
+      lastServerEditsRef.current = { ...server };
+      const { adopted } = rebaseLocalOrderEdits(editsRef.current, prevServer, server, VIEW_ORDER_EDITS_FIELDS);
+      if (adopted.length > 0) setEdits((cur) => rebaseLocalOrderEdits(cur, prevServer, server, adopted).next);
+      return true;
+    } catch {
+      return false; // nākamais notikums / saglabāšana
+    }
+  }, [order.id]);
+
+  /** 02.12: fona darbs ierakstīja melnrakstā. */
   useEffect(() => {
     if (!orderDraftPersistenceEnabled) return;
     const onUpdated = (e: Event) => {
       const detail = (e as CustomEvent<OrderDraftServerUpdatedDetail>).detail;
-      if (detail?.sessionId !== order.id) return;
-      void (async () => {
-        try {
-          const res = await fetch(`/api/admin/order-draft?sessionId=${encodeURIComponent(order.id)}&workspace=1`, {
-            credentials: "include",
-            cache: "no-store",
-          });
-          if (!res.ok) return;
-          const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
-          if (!data.orderEdits || typeof data.orderEdits !== "object") return;
-          const server = data.orderEdits;
-          const prevServer = lastServerEditsRef.current;
-          lastServerEditsRef.current = { ...server };
-          const { adopted } = rebaseLocalOrderEdits(editsRef.current, prevServer, server, VIEW_ORDER_EDITS_FIELDS);
-          if (adopted.length > 0) setEdits((cur) => rebaseLocalOrderEdits(cur, prevServer, server, adopted).next);
-        } catch {
-          /* nākamais notikums / saglabāšana */
-        }
-      })();
+      if (detail?.sessionId === order.id) void pullServerOrderEdits();
     };
     window.addEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
     return () => window.removeEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
-  }, [order.id, orderDraftPersistenceEnabled]);
+  }, [order.id, orderDraftPersistenceEnabled, pullServerOrderEdits]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -987,6 +997,8 @@ export function AdminOrderDetailView({
         }
         onOrderEditsPatch={(patch) => setEdits((prev) => ({ ...prev, ...patch }))}
         flushOrderEdits={flushOrderEditsNow}
+        serverOrderEditsNewer={serverOrderEditsNewer}
+        pullServerOrderEdits={pullServerOrderEdits}
         dashboardSlot={dashboardSlot}
         mobileHeaderExtra={
           <>

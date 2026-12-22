@@ -287,6 +287,8 @@ export async function PATCH(req: Request) {
     const result = await patchOrderDraft(sessionId, patch, {
       expectedWorkspaceRevision,
       saveGeneration,
+      // Admina cilne apvienošanā aizstāj svešu tekstu - iepriekšējā versija vienmēr paliek atjaunojama.
+      ...(b.keepServerRevision === true ? { forceRevision: true } : {}),
       ...(orderEditsBase ? { orderEditsBase } : {}),
     });
 

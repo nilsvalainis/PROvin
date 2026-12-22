@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
+import type { ReportBasis } from "@/lib/report-send-freshness";
 import type { DealerSignalsAuditLink } from "@/lib/dealer-signals";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -52,6 +54,8 @@ export type SendReportPrepared = {
   htmlPathname?: string;
   /** Dīlera PDF «Signāli»: audita saite, kas ir šajā PDF (`offer` - piedāvājuma saite, veidota sūtot). */
   dealerSignalsAuditLink?: DealerSignalsAuditLink | null;
+  /** Servera stāvoklis, no kura PDF veidots - pirms sūtīšanas pārbauda, vai tas nav novecojis. */
+  basis?: ReportBasis;
 };
 export type SendReportResult = {
   sentTo: string;
@@ -80,6 +84,7 @@ export function AdminSendReportDialog({
   attachments,
   whatsappHref,
   prepare,
+  onRefreshOrder,
   send,
   undoComplete,
   criticalIssues,
@@ -94,6 +99,8 @@ export function AdminSendReportDialog({
   attachments: ReadonlyArray<SendReportAttachmentInput>;
   whatsappHref: string | null;
   prepare: (kind: SendReportKind, lang: ClientReportLang) => Promise<SendReportPrepared>;
+  /** Pasūtījums serverī ir jaunāks: ielādē to («Atsvaidzini» pie kļūdas). */
+  onRefreshOrder?: () => Promise<boolean>;
   send: (input: {
     prepared: SendReportPrepared;
     lang: ClientReportLang;
@@ -415,7 +422,22 @@ export function AdminSendReportDialog({
                   </button>
                 </div>
               ) : null}
-              {err ? <p className="text-[12px] font-medium text-red-600">{err}</p> : null}
+              <AdminSendErrorLine
+                error={err}
+                className="text-[12px] font-medium text-red-600"
+                onRefresh={
+                  onRefreshOrder
+                    ? async () => {
+                        const ok = await onRefreshOrder();
+                        if (ok) {
+                          setErr(null);
+                          reset();
+                        }
+                        return ok;
+                      }
+                    : undefined
+                }
+              />
             </div>
 
             <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[var(--admin-border-subtle)] px-4 py-3">
