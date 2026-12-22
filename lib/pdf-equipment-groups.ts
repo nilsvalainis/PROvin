@@ -124,6 +124,12 @@ export const EQUIPMENT_TX = {
     ru: "технических заводских кодов",
     de: "technische Produktionscodes",
   },
+  techCode: {
+    lv: "tehnisks ražošanas kods",
+    en: "technical production code",
+    ru: "технический заводской код",
+    de: "technischer Produktionscode",
+  },
 } satisfies Record<string, Tx>;
 
 export const MISSING_EQUIPMENT_TX: Record<MissingEquipmentId, Tx> = {
@@ -755,7 +761,7 @@ export function buildGroupedEquipmentPdfHtml(
   );
   const plus = otherShown.length ? "+" : "";
   if (otherMore > 0) otherParts.push(`<span class="pdf-eqx-more">+${otherMore} ${esc(equipmentT("moreCodes", lang))}</span>`);
-  if (techCount > 0) otherParts.push(`<span class="pdf-eqx-more">${plus}${techCount} ${esc(equipmentT("techCodes", lang))}</span>`);
+  if (techCount > 0) otherParts.push(`<span class="pdf-eqx-more">${plus}${techCount} ${esc(equipmentT(techCount === 1 ? "techCode" : "techCodes", lang))}</span>`);
   const other = otherParts.length
     ? `<p class="pdf-eqx-oth"><span class="pdf-eqx-lab">${esc(equipmentT("other", lang))}</span>${otherParts.join('<span class="pdf-eqx-sep"> · </span>')}</p>`
     : "";

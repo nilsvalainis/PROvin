@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   collectOrderPhotoDropboxItems,
   emptyOrderPhotoDropboxRecord,
+  existingOrderPhotoFolder,
   ORDER_PHOTO_DROPBOX_MAX_ATTEMPTS,
   orderPhotoDropboxFailure,
   orderPhotoDropboxFileName,
@@ -59,6 +60,36 @@ describe("pasūtījuma bilžu mapes", () => {
       { photoId: ASV1, folder: "Foto - ASV", baseName: "01" },
       { photoId: INC1, folder: "Foto - Negadījumi - 2021", baseName: "01" },
     ]);
+  });
+});
+
+describe("vienam avotam viena bilžu mape (22.12)", () => {
+  it("tas pats avots citā pierakstā, bez datuma vai ar to pašu datumu - lieto esošo", () => {
+    expect(existingOrderPhotoFolder(["Foto - csdd"], "Foto - CSDD")).toBe("Foto - csdd");
+    expect(existingOrderPhotoFolder(["Foto - Sludinajums"], "Foto - Sludinājums")).toBe("Foto - Sludinajums");
+    expect(existingOrderPhotoFolder(["Foto - Autobid"], "Foto - Autobid 12.10.2026")).toBe("Foto - Autobid");
+    expect(existingOrderPhotoFolder(["Foto - CSDD 20.12.2026"], "Foto - CSDD")).toBe("Foto - CSDD 20.12.2026");
+  });
+  it("dažādi avoti un dažādu datumu izsoles paliek atsevišķi", () => {
+    for (const [present, want] of [
+      [["Foto - Autobid 03.05.2024"], "Foto - Autobid 12.10.2026"],
+      [["Foto - ASV - Copart 2019"], "Foto - ASV - Copart 2021"],
+      [["Foto - ASV"], "Foto - ASV - Copart"],
+      [["Autobid 12.10.2026", "Dokumenti"], "Foto - Autobid 12.10.2026"],
+      [["Foto - Autobid 03.05.2024", "Foto - Autobid 01.01.2023"], "Foto - Autobid"],
+      [[], "Foto - CSDD"],
+    ] as [string[], string][]) expect(existingOrderPhotoFolder(present, want)).toBe(want);
+  });
+  it("divas datētas izsoļu mapes - admina bildes neliek nejaušā; datētai izsolei neder nedatēta, ja ir arī citas", () => {
+    const two = ["Foto - Autobid 03.05.2024", "Foto - Autobid 12.10.2026"];
+    expect(existingOrderPhotoFolder(two, "Foto - Autobid 22.12.2026", { uploadDate: true })).toBe("Foto - Autobid 22.12.2026");
+    expect(existingOrderPhotoFolder(["Foto - Autobid", "Foto - Autobid 03.05.2024"], "Foto - Autobid 12.10.2026")).toBe("Foto - Autobid 12.10.2026");
+  });
+  it("admina augšupielāde citā dienā nerada otru tā paša avota mapi", () => {
+    const o = { uploadDate: true };
+    expect(existingOrderPhotoFolder(["Foto - CSDD 20.12.2026"], "Foto - CSDD 22.12.2026", o)).toBe("Foto - CSDD 20.12.2026");
+    expect(existingOrderPhotoFolder(["Foto - CSDD 20.12.2026", "Foto - CSDD"], "Foto - CSDD 22.12.2026", o)).toBe("Foto - CSDD");
+    expect(existingOrderPhotoFolder(["Foto - LTAB"], "Foto - CSDD 22.12.2026", o)).toBe("Foto - CSDD 22.12.2026");
   });
 });
 

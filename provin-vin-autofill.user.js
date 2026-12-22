@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PROVIN VIN un Tirgus dati auto-fill
 // @namespace    https://github.com/nilsvalainis/PROvin
-// @version      1.28.3
+// @version      1.29.0
 // @description  Admin MENU VIN auto-fill. VIN SCAN cilnes atver jau aizpildītu meklēšanu. Izsoļu arhīva HTML (stat.vin, bid.cars, bidfax, poctra, checkcar.vin, plc.auction, CARFAX.eu) un Zviedrijas reģistrs (biluppgifter, Transportstyrelsen, car.info) nosūta adminam. stat.vin, bid.cars, BidFax, checkcar.vin, plc.auction, CARFAX.eu, Poctra, biluppgifter.se un NICB ielādē no jūsu pārlūka (GM_xmlhttpRequest), jo servera IP ir bloķēti. kfzgutachten.at (Austrijas §57a) sarakstu pēc «Suchen» nosūta pasūtījumam (atzinumus nepērk, neko nespiež). checkcar.vin atvērtajā atskaitē poga «Nosūtīt uz PROVIN» nosūta vēsturi un foto pasūtījumam vai ātrajam vērtējumam (neko nepērk). Pēc apstiprināta CarVertical pirkuma iziet checkout soļus; 3-D Secure paliek operatoram.
 // @updateURL    https://www.provin.lv/userscripts/provin-vin-autofill.user.js
 // @downloadURL  https://www.provin.lv/userscripts/provin-vin-autofill.user.js
@@ -115,7 +115,7 @@
 (function () {
   "use strict";
 
-  const SCRIPT_VERSION = "1.28.3";
+  const SCRIPT_VERSION = "1.29.0";
   const host = window.location.hostname.replace(/^www\./, "");
   const params = new URLSearchParams(window.location.search);
   const path = window.location.pathname || "";
@@ -221,6 +221,15 @@
   const GM_CC_RESULT = "provin_cc_photo_result";
   const GM_SCAN_JOB = "provin_scan_job";
   const GM_SCAN_RESULT = "provin_scan_result";
+  /* Viena klikšķa pārbaude (1.29.0): rezultāts katram avotam atsevišķā atslēgā, lai lēna admin cilne neko nepazaudē. */
+  const GM_SCAN_CHAIN = "provin_scan_chain_";
+  const GM_SCAN_SEEN = "provin_scan_seen";
+  const SCAN_CHAIN_MAX = 20;
+  /* Cik ilgi avota cilne drīkst klusēt, līdz admin to uzskata par mirušu. */
+  const SCAN_CHAIN_SILENT_MS = 90000;
+  /* Cik ilgi vienā avotā gaidām cilvēku (captcha), pirms «jāpārbauda ar roku». */
+  const SCAN_CHAIN_HUMAN_MS = 300000;
+  const SCAN_CHAIN_STALE_MS = 900000;
   const GM_SE_IMPORT = "provin_se_import";
   const GM_CV_PURCHASE = "provin_cv_purchase";
   const GM_CV_PURCHASE_VIN = "provin_cv_purchase_vin";
@@ -1293,18 +1302,35 @@
       const sources = Array.isArray(detail.sources) ? detail.sources.map((id) => String(id)) : [];
       if (!vin || sources.length === 0) return;
       stopVinScanPoll();
+      const chain = detail.chain === true;
       try {
         GM_setValue(GM_PENDING_VIN, vin);
         GM_deleteValue(GM_SCAN_RESULT);
+        clearScanChain();
         GM_setValue(
           GM_SCAN_JOB,
-          JSON.stringify({ vin: vin, sources: sources, index: 0, startedAt: Date.now() }),
+          JSON.stringify(
+            chain
+              ? { vin: vin, sources: sources.slice(0, SCAN_CHAIN_MAX), index: 0, startedAt: Date.now(), chain: String(Date.now()) }
+              : { vin: vin, sources: sources, index: 0, startedAt: Date.now() },
+          ),
         );
       } catch (e) {
         console.warn("PROVIN admin: skenēšanas rinda", e);
         return;
       }
       pollVinScan();
+    });
+    document.addEventListener("provin-vin-scan-stop", function () {
+      const job = readScanJob();
+      if (!job || !job.chain) return;
+      stopVinScanPoll();
+      try {
+        GM_deleteValue(GM_SCAN_JOB);
+      } catch {
+        /* ignore */
+      }
+      clearScanChain();
     });
     function gmXhr() {
       return typeof GM_xmlhttpRequest === "function"
@@ -1911,9 +1937,47 @@
     return "";
   }
 
+  function readScanSeen(job) {
+    try {
+      const seen = JSON.parse(String(GM_getValue(GM_SCAN_SEEN, "") || "null"));
+      if (seen && seen.chain === job.chain && seen.index === job.index) return seen;
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }
+
+  /* Avota cilne pasaka «esmu dzīva»; `clicked` paliek pēc lapas pārlādes, lai meklēšanu nospiež tikai vienreiz. */
+  function markScanSeen(job, extra) {
+    if (!job || !job.chain) return;
+    try {
+      GM_setValue(
+        GM_SCAN_SEEN,
+        JSON.stringify(Object.assign({}, readScanSeen(job) || {}, { chain: job.chain, index: job.index, at: Date.now() }, extra || {})),
+      );
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function clearScanChain() {
+    try {
+      GM_deleteValue(GM_SCAN_SEEN);
+      for (let i = 0; i < SCAN_CHAIN_MAX; i += 1) GM_deleteValue(GM_SCAN_CHAIN + i);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function scanChainQuietMs(job) {
+    const seen = readScanSeen(job);
+    return Date.now() - Math.max(Number(job.startedAt || 0), seen ? Number(seen.at || 0) : 0);
+  }
+
   function activeScanOnThisHost() {
     const job = readScanJob();
     if (!job) return false;
+    if (job.chain && scanChainQuietMs(job) > SCAN_CHAIN_STALE_MS) return false;
     return job.sources[job.index] === scanIdForHost(host);
   }
 
@@ -2024,6 +2088,15 @@
       }
       return null;
     }
+    if (id === "nicb") {
+      // Skaits nosaukts tieši ir stiprāks par otra saraksta «nav» (kā serverī `classifyNicbText`).
+      if (hasVin && /\b(?:[1-9]\d*|one)\s+(?:nicb\s+)?(?:vincheck\s+)?theft records?\s+(?:was\s+|were\s+|has been\s+|have been\s+)?found/i.test(text)) return { status: "found", summary: "NICB: iespējams zagts" };
+      if (hasVin && /\b(?:[1-9]\d*|one)\s+(?:nicb\s+)?(?:vincheck\s+)?(?:total loss|salvage) records?\s+(?:was\s+|were\s+|has been\s+|have been\s+)?found/i.test(text)) return { status: "found", summary: "NICB: total loss / salvage ieraksts" };
+      if (hasVin && /no records|not found|clean record|no match|is not listed|not listed as stolen|no theft records|does not appear|has not been reported|not been reported as (stolen|a theft)|no\b[^.\n]{0,40}\b(theft|total loss|salvage)\b[^.\n]{0,20}\brecords?\b[^.\n]{0,20}\b(were|was|found)/i.test(text)) return { status: "none", summary: "NICB sarakstā nav" };
+      if (hasVin && /(this|the|your|subject) vehicle (has been|was|is) (reported|listed) as stolen|\b(\d+|one|a)\s+(nicb\s+)?(vincheck\s+)?theft records?\s+(was|were|has been|have been)?\s*found|theft record found|\bstolen\s*(status)?\s*:\s*yes\b/i.test(text)) return { status: "found", summary: "NICB: iespējams zagts" };
+      if (hasVin && /(this|the|your|subject) vehicle (has been|was|is) (reported|listed) as (a )?(total loss|salvage)|\b(\d+|one|a)\s+(nicb\s+)?(vincheck\s+)?(total loss|salvage) records?\s+(was|were|has been|have been)?\s*found|total loss record from/i.test(text)) return { status: "found", summary: "NICB: total loss / salvage ieraksts" };
+      return null;
+    }
     if (id === "plc_auction") {
       if (/sorry,\s*could not find what you were looking for/i.test(text)) {
         return { status: "none", summary: "Nav ierakstu" };
@@ -2107,12 +2180,97 @@
     if (window.__provinScanPublished) return;
     window.__provinScanPublished = true;
     const body = withArchiveHtml(Object.assign({ detail: "", at: Date.now() }, payload));
+    const chainJob = readScanJob();
+    if (chainJob && chainJob.chain && chainJob.sources[chainJob.index] === payload.id) {
+      finishChainSource(chainJob, body);
+      return;
+    }
     try {
       GM_setValue(GM_SCAN_RESULT, JSON.stringify(body));
     } catch (e) {
       console.warn("PROVIN skenēšana", e);
     }
     showProvinBadge((body && body.summary) || payload.summary || payload.status || "");
+  }
+
+  /* Avota cilne pati ieraksta rezultātu un pāriet uz nākamo avotu (admin cilne fonā var būt lēna). */
+  function finishChainSource(job, body) {
+    const next = job.index + 1;
+    const last = next >= job.sources.length;
+    try {
+      GM_setValue(GM_SCAN_CHAIN + job.index, JSON.stringify(Object.assign({ chain: job.chain, check: true }, body)));
+      GM_setValue(GM_SCAN_JOB, JSON.stringify(Object.assign({}, job, { index: next, startedAt: Date.now() })));
+    } catch (e) {
+      console.warn("PROVIN skenēšana", e);
+      return;
+    }
+    if (last) {
+      showProvinBadge("Visi avoti pārbaudīti. Rezultāti ir pasūtījumā");
+      return;
+    }
+    showProvinBadge((body.summary || "Pārbaudīts") + " · nākamais avots " + (next + 1) + " no " + job.sources.length);
+    const url = scanUrl(job.sources[next], job.vin);
+    window.setTimeout(function () {
+      const now = readScanJob();
+      if (url && now && now.chain === job.chain && now.index === next) location.assign(url);
+    }, 1200);
+  }
+
+  function chainManual(job, index, summary) {
+    return { id: job.sources[index], vin: job.vin, status: "unknown", summary: summary, detail: "", check: true, at: Date.now() };
+  }
+
+  function dispatchScanResult(result) {
+    try {
+      document.dispatchEvent(new CustomEvent("provin-vin-scan-result", { detail: result }));
+    } catch {
+      /* admin lapa nav šī cilne */
+    }
+  }
+
+  /* Admin cilne: nodod gatavos rezultātus; ja avota cilne klusē, šo avotu atstāj cilvēkam un atver nākamo. */
+  function pollScanChain(job, state) {
+    if (scanChainQuietMs(job) > SCAN_CHAIN_STALE_MS) return true;
+    /* Tikai šī VIN pasūtījuma kartīte rezultātus saglabā; cita admin lapa tos nedrīkst apēst. */
+    if (document.documentElement.getAttribute("data-provin-scan-chain") !== String(job.vin).toUpperCase()) return false;
+    for (let i = 0; i < job.sources.length; i += 1) {
+      let raw = "";
+      try {
+        raw = String(GM_getValue(GM_SCAN_CHAIN + i, "") || "");
+        if (raw) GM_deleteValue(GM_SCAN_CHAIN + i);
+      } catch {
+        raw = "";
+      }
+      if (!raw) continue;
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = null;
+      }
+      if (!data || data.chain !== job.chain) continue;
+      state.dead = 0;
+      dispatchScanResult(data);
+    }
+    if (job.index >= job.sources.length) return true;
+    if (scanChainQuietMs(job) <= SCAN_CHAIN_SILENT_MS) return false;
+    state.dead += 1;
+    dispatchScanResult(chainManual(job, job.index, "Avota lapa neatvērās"));
+    if (state.dead >= 2) {
+      /* Cilne aizvērta vai pārlūks bloķē atvēršanu: pārējos neatstājam karājamies. */
+      for (let i = job.index + 1; i < job.sources.length; i += 1) dispatchScanResult(chainManual(job, i, "Pārbaude apturēta"));
+      return true;
+    }
+    const next = job.index + 1;
+    if (next >= job.sources.length) return true;
+    try {
+      GM_setValue(GM_SCAN_JOB, JSON.stringify(Object.assign({}, job, { index: next, startedAt: Date.now() })));
+    } catch {
+      return true;
+    }
+    const url = scanUrl(job.sources[next], job.vin);
+    if (url) window.open(url, "provin-vin-scan");
+    return false;
   }
 
   function swedishPageId() {
@@ -2276,7 +2434,7 @@
     if (window.__provinScanPoll) return;
     const existing = readScanJob();
     if (!existing) return;
-    if (Date.now() - Number(existing.startedAt || 0) > 180000) {
+    if (existing.chain ? scanChainQuietMs(existing) > SCAN_CHAIN_STALE_MS : Date.now() - Number(existing.startedAt || 0) > 180000) {
       try {
         GM_deleteValue(GM_SCAN_JOB);
       } catch {
@@ -2285,12 +2443,26 @@
       return;
     }
     window.__provinScanPoll = true;
+    const chainState = { dead: 0 };
     const timer = window.setInterval(() => {
       window.__provinScanTimer = timer;
       const job = readScanJob();
       if (!job) {
         window.clearInterval(timer);
         window.__provinScanPoll = false;
+        return;
+      }
+      if (job.chain) {
+        if (pollScanChain(job, chainState)) {
+          window.clearInterval(timer);
+          window.__provinScanPoll = false;
+          try {
+            GM_deleteValue(GM_SCAN_JOB);
+          } catch {
+            /* ignore */
+          }
+          clearScanChain();
+        }
         return;
       }
       let raw = "";
@@ -2450,6 +2622,25 @@
     return false;
   }
 
+  /* Pārbaude apturēta vai admin jau pārgājis tālāk: šī cilne vairs neko nedara. */
+  function chainStillHere(job) {
+    const now = readScanJob();
+    return Boolean(now && now.chain === job.chain && now.index === job.index);
+  }
+
+  /* Captcha / Cloudflare aizpilda cilvēks. Skripts to neaiztiek un pēc tam tikai nolasa rezultātu. */
+  function showHumanStep(job) {
+    showProvinBadge("Aizpildi captcha un, ja vajag, nospied meklēt. Rezultātu nolasīs skripts. Izlaist avotu: klikšķis šeit");
+    const badge = document.getElementById("provin-cc-photo-badge");
+    if (!badge) return;
+    badge.style.cursor = "pointer";
+    badge.onclick = function () {
+      if (chainStillHere(job)) {
+        publishScan({ id: job.sources[job.index], vin: job.vin, status: "unknown", summary: "Izlaists ar roku", detail: "" });
+      }
+    };
+  }
+
   function watchBrowserProbe() {
     const job = readScanJob();
     if (!job) return;
@@ -2476,15 +2667,30 @@
       watchCheckcarPhotos(probeVin);
       return;
     }
+    const chain = Boolean(job.chain);
     let ticks = 0;
     let filled = false;
-    let clicked = false;
+    let clicked = Boolean(chain && (readScanSeen(job) || {}).clicked);
+    let blockedSeen = false;
     let lastText = "";
     let stableTicks = 0;
     const timer = window.setInterval(() => {
       ticks += 1;
       const text = document.body ? document.body.innerText || "" : "";
       const blocker = scanBlocker(text);
+      if (chain && !chainStillHere(job)) {
+        window.clearInterval(timer);
+        return;
+      }
+      if (chain) {
+        if (ticks % 4 === 1) markScanSeen(job);
+        /* Kamēr cilvēks risina captcha, lapas taimeris stāv; kad tā pazūd, lapai ir pilns laiks ielādēties. */
+        if (blocker) blockedSeen = true;
+        else if (blockedSeen) {
+          blockedSeen = false;
+          ticks = 1;
+        }
+      }
       if (text === lastText) stableTicks += 1;
       else {
         lastText = text;
@@ -2501,6 +2707,7 @@
       }
       const mayClick =
         blocker !== "captcha" &&
+        !(chain && blocker) &&
         (id === "bid_cars" ||
           id === "plc_auction" ||
           id === "nicb" ||
@@ -2515,8 +2722,10 @@
           input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
           clicked = true;
         }
+        if (clicked) markScanSeen(job, { clicked: true });
       }
-      if (blocker === "captcha") showProvinBadge("Captcha: VIN SCAN risina serverī");
+      if (chain && blocker) showHumanStep(job);
+      else if (blocker === "captcha") showProvinBadge("Captcha: VIN SCAN risina serverī");
       else if (blocker === "cloudflare") showProvinBadge("Cloudflare: VIN SCAN risina serverī");
       const result = classifyBrowserProbe(id, text, probeVin);
       if (result) {
@@ -2546,9 +2755,12 @@
         publishScan({ id: id, vin: probeVin, status: "unknown", summary: "Lapa nav atpazīta", detail: scanTextExcerpt(text, probeVin) });
         return;
       }
-      if (ticks > 140) {
+      const sourceMs = Date.now() - Number(job.startedAt || 0);
+      if (chain ? sourceMs > SCAN_CHAIN_HUMAN_MS || (!blocker && ticks > 140) : ticks > 140) {
         window.clearInterval(timer);
-        const timedOut = blocker === "captcha"
+        const timedOut = chain && blocker
+          ? { status: "unknown", summary: "Captcha netika aizpildīta" }
+          : blocker === "captcha"
           ? { status: "unknown", summary: "Captcha palika lapā. VIN SCAN to risina serverī ar CapSolver" }
           : blocker === "cloudflare"
             ? { status: "unknown", summary: "Cloudflare palika lapā. VIN SCAN to risina serverī ar CapSolver" }
@@ -3389,6 +3601,8 @@
   }
 
   function watchCheckcarPhotos(probeVin) {
+    const queue = readScanJob();
+    const chainJob = queue && queue.chain && queue.sources[queue.index] === "checkcar_vin" ? queue : null;
     let last = -1;
     let stable = 0;
     let ticks = 0;
@@ -3396,6 +3610,20 @@
       ticks += 1;
       const text = document.body.innerText || "";
       const challenge = /security verification|just a moment/i.test(text);
+      if (chainJob) {
+        if (!chainStillHere(chainJob)) {
+          window.clearInterval(timer);
+          return;
+        }
+        if (ticks % 4 === 1) markScanSeen(chainJob);
+        if (challenge) {
+          showHumanStep(chainJob);
+          if (Date.now() - Number(chainJob.startedAt || 0) <= SCAN_CHAIN_HUMAN_MS) {
+            ticks = Math.min(ticks, 8);
+            return;
+          }
+        }
+      }
       const ready = !challenge && text.toUpperCase().includes(probeVin);
       const count = ready ? countCheckcarPhotos() : 0;
       if (ready) {

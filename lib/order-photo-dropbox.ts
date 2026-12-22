@@ -29,6 +29,7 @@ import {
   allPhotoIdsSaved,
   collectOrderPhotoDropboxItems,
   emptyOrderPhotoDropboxRecord,
+  existingOrderPhotoFolder,
   orderPhotoDropboxFailure,
   orderPhotoDropboxFileName,
   orderPhotoDropboxNextAt,
@@ -214,6 +215,16 @@ async function orderFolder(sessionId: string, client: DropboxClient): Promise<st
   return (await currentOrderDropboxFolderPath(client, rec)) || null;
 }
 
+/** Bilžu mapes pasūtījuma mapē. Neizdevās nolasīt - tukšs (tad nosaukums kā līdz šim). */
+async function photoFolderNames(client: DropboxClient, root: string): Promise<string[]> {
+  try {
+    const { entries } = await client.listAll(root, { maxPages: 10 });
+    return entries.filter((e) => e.tag === "folder").map((e) => e.name);
+  } catch {
+    return [];
+  }
+}
+
 export type OrderPhotoDropboxSyncResult = OrderPhotoDropboxStatus & {
   uploaded: number;
   duplicates: number;
@@ -282,9 +293,13 @@ export async function syncOrderPhotosToDropbox(
   }
   const root = base;
 
+  // Avota bilžu mape jau ir (citā pierakstā, bez datuma vai no admina augšupielādes) - lieto to, nevis veido otru.
+  const present = await photoFolderNames(client, root);
+  const folderOf = new Map(todo.map((t) => [t.folder, existingOrderPhotoFolder(present, t.folder)]));
+
   // Esošie faili katrā mapē: dublikātu pārbaude pēc Dropbox content_hash.
   const hashes = new Map<string, Map<string, string>>();
-  for (const folder of new Set(todo.map((t) => t.folder))) {
+  for (const folder of new Set(folderOf.values())) {
     const m = new Map<string, string>();
     try {
       const { entries } = await client.listAll(`${root}/${folder}`, { maxPages: 10 });
@@ -305,31 +320,32 @@ export async function syncOrderPhotosToDropbox(
       return;
     }
     const prev = record.items[item.photoId];
+    const folder = folderOf.get(item.folder)!;
     const at = new Date().toISOString();
     try {
       const got = await photoBytes(sessionId, item, deadlineAt);
       if (!got) {
-        updates.set(item.photoId, orderPhotoDropboxFailure(prev, item.folder, "bilde nav atrodama", Date.now()));
+        updates.set(item.photoId, orderPhotoDropboxFailure(prev, folder, "bilde nav atrodama", Date.now()));
         return;
       }
       const h = dropboxContentHash(got.bytes);
-      const inFolder = hashes.get(item.folder)!;
+      const inFolder = hashes.get(folder)!;
       const existing = inFolder.get(h);
       if (existing) {
         duplicates += 1;
-        updates.set(item.photoId, { s: "ok", f: item.folder, p: existing, h, n: (prev?.n ?? 0) + 1, at });
+        updates.set(item.photoId, { s: "ok", f: folder, p: existing, h, n: (prev?.n ?? 0) + 1, at });
       } else {
-        const target = `${root}/${item.folder}/${orderPhotoDropboxFileName(item, got.ext)}`;
+        const target = `${root}/${folder}/${orderPhotoDropboxFileName(item, got.ext)}`;
         inFolder.set(h, target); // paralēls tās pašas bildes eksemplārs šajā palaišanā
         const up = await client.upload(target, got.bytes, "add", { autorename: true });
         inFolder.set(h, up.pathDisplay || target);
         uploaded += 1;
-        updates.set(item.photoId, { s: "ok", f: item.folder, p: up.pathDisplay || target, h, n: (prev?.n ?? 0) + 1, at });
+        updates.set(item.photoId, { s: "ok", f: folder, p: up.pathDisplay || target, h, n: (prev?.n ?? 0) + 1, at });
       }
       if (got.origin === "original") await deleteBytes(originalFile(sessionId, item.photoId));
     } catch (e) {
       console.warn(`${LOG} upload failed`, { sessionId: sessionId.slice(-8), error: errCode(e) });
-      updates.set(item.photoId, orderPhotoDropboxFailure(prev, item.folder, errCode(e), Date.now()));
+      updates.set(item.photoId, orderPhotoDropboxFailure(prev, folder, errCode(e), Date.now()));
     }
   });
 

@@ -4,7 +4,8 @@ import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
 import type { ReportBasis } from "@/lib/report-send-freshness";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import type { DealerSignalsAuditLink } from "@/lib/dealer-signals";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PreparedReportCheck, PreSendResult } from "@/lib/pre-send-check";
 import { createPortal } from "react-dom";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import {
@@ -16,7 +17,7 @@ import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-
 import { canSubmitSendReport, ReportRecipientMismatchError } from "@/lib/report-recipient-guard";
 import type { OrderClientMarks } from "@/lib/order-client-marks";
 import type { SourceIssue } from "@/lib/source-consistency";
-import { CriticalSourceIssuesAlert } from "@/components/admin/AdminSourceConsistencyBar";
+import { PreSendAlert } from "@/components/admin/AdminSourceConsistencyBar";
 
 export type SendReportKind = "audits" | "business" | "dealer" | "asv";
 
@@ -57,7 +58,12 @@ export type SendReportPrepared = {
   dealerSignalsAuditLink?: DealerSignalsAuditLink | null;
   /** Servera stāvoklis, no kura PDF veidots - pirms sūtīšanas pārbauda, vai tas nav novecojis. */
   basis?: ReportBasis;
+  /** Gatavā PDF satura pārbaude (tulkojuma atlikumi, tukšas vērtības) - `lib/pre-send-check.ts`. */
+  check?: PreparedReportCheck;
 };
+
+/** Pārbaude pirms sūtīšanas izvēlētajam PDF; `null` - pārbaudīt neizdevās. */
+export type PreSendChecker = (ctx: { kind: SendReportKind; lang: ClientReportLang; prepared: SendReportPrepared | null }) => PreSendResult | null;
 export type SendReportResult = {
   sentTo: string;
   version: number;
@@ -89,6 +95,7 @@ export function AdminSendReportDialog({
   send,
   undoComplete,
   criticalIssues,
+  checkPreSend,
 }: {
   open: boolean;
   onClose: () => void;
@@ -114,6 +121,8 @@ export function AdminSendReportDialog({
   undoComplete: () => Promise<void>;
   /** Kritiskas pretrunas starp avotiem - brīdinājums (sūtīšanu nebloķē). */
   criticalIssues?: readonly SourceIssue[];
+  /** «Gatavs / nav gatavs» ar iemesliem (tikai brīdina). */
+  checkPreSend?: PreSendChecker;
 }) {
   const [kind, setKind] = useState<SendReportKind>(defaultKind);
   const [lang, setLang] = useState<ClientReportLang>("lv");
@@ -160,11 +169,16 @@ export function AdminSendReportDialog({
   // 22.11: telefona doks paslēpjas, kamēr logs atvērts (sūtīšanas poga nav zem tā).
   useHoldAdminOverlayCover(open);
 
-  if (!open) return null;
-
   const langOptions = sendReportLangOptions(kind, b2b);
   const langSelectable = langOptions.length > 1;
   const effLang: ClientReportLang = langOptions.includes(lang) ? lang : "lv";
+  const preSend = useMemo(
+    () => (open ? (checkPreSend?.({ kind, lang: effLang, prepared }) ?? null) : null),
+    [open, checkPreSend, kind, effLang, prepared],
+  );
+
+  if (!open) return null;
+
   const busy = phase === "preparing" || phase === "sending";
   // Izvēle mainīta pēc PDF sagatavošanas: PDF jāveido no jauna.
   const reset = () => {
@@ -287,7 +301,7 @@ export function AdminSendReportDialog({
         ) : (
           <>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-              <CriticalSourceIssuesAlert issues={criticalIssues} />
+              <PreSendAlert result={preSend} criticalIssues={criticalIssues} />
               <div>
                 <p className={label}>Atskaite</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">

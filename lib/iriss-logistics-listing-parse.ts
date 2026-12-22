@@ -3,6 +3,8 @@
  * Tikai HTML (JSON-LD, meta, lauki). Nav Apify un nav maksas ielādes.
  */
 
+import { isPlausibleListingVin } from "@/lib/iriss-listings-extract";
+
 export type LogisticsParsedListing = {
   ok: boolean;
   host: string;
@@ -138,6 +140,11 @@ function parseVin(text: string): string {
   return m?.[1] ? m[1].toUpperCase() : "";
 }
 
+function notAuctionHash(raw: string): string {
+  const v = raw.trim().toUpperCase();
+  return /^[0-9A-F]{17}$/.test(v) && !isPlausibleListingVin(v) ? "" : v;
+}
+
 function parsePriceEur(text: string, html: string): number | null {
   const og = metaContent(html, "property", "product:price:amount") || metaContent(html, "property", "og:price:amount");
   const ogN = num(og);
@@ -219,7 +226,8 @@ export function parseLogisticsListingHtml(html: string, url: string, now = new D
     metaContent(html, "property", "og:title") ||
     (html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ? stripTags(html.match(/<title>([\s\S]*?)<\/title>/i)![1]) : "");
 
-  const vin = (fromLd.vin || parseVin(html) || parseVin(text)).toUpperCase();
+  // Auto1 u.c. lapās mēdz būt 17 zīmju iekšējs hash, kas izskatās pēc VIN - to par VIN nesaglabā.
+  const vin = [fromLd.vin ?? "", parseVin(html), parseVin(text)].map(notAuctionHash).find(Boolean) ?? "";
   const makeModel = splitMakeModel(fromLd.make || "", fromLd.model || title);
   const priceEur = fromLd.priceEur ?? parsePriceEur(text, html);
   const mileageKm = fromLd.mileageKm ?? parseKm(text);

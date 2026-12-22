@@ -90,7 +90,10 @@ export function formatDealerServicePlace(
   let place = raw;
   if (country && lastComma >= 0) {
     const lastNorm = sanitizeMileageCountryField(lastSeg);
-    if (lastNorm && lastNorm.toLowerCase() === country.toLowerCase()) {
+    // EN/RU/DE: «…, Germany» + «Германия» ir tā pati valsts (ASV štatu / Kanādas provinci atstāj).
+    const sameCountry =
+      lastNorm?.toLowerCase() === country.toLowerCase() || placeIsSameCountry(lastSeg, country, lang);
+    if (lastNorm && sameCountry) {
       place = raw.slice(0, lastComma).replace(/[,\s]+$/g, "").trim();
     }
   }
@@ -223,6 +226,10 @@ function odometerDropNoteHtml(drop: DealerOdometerDrop, lang: ClientReportLang):
   return `<p class="pdf-svc-empty${significant ? " pdf-svc-empty--nodata" : ""}">${escapeHtml(text)}</p>`;
 }
 
+function visitRowKey(row: AutoRecordsServiceWorkRow): string {
+  return `${row.date.trim()}|${row.odometer.replace(/\D/g, "")}`;
+}
+
 function visitHtml(
   row: AutoRecordsServiceWorkRow,
   hideKeyReadLines: boolean,
@@ -233,6 +240,7 @@ function visitHtml(
   make: ServiceTermMake | null = null,
   bev = false,
   obviousOutlier = false,
+  kindWorks: string = row.works,
 ): string {
   const date = row.date.trim();
   // 11.12: acīmredzami absurds rādījums (piem. 2 512 712 km starp ~32 300 km) - km nedrukā, tikai neitrāla piezīme.
@@ -248,7 +256,7 @@ function visitHtml(
       ? `<span class="pdf-svc-km">${escapeHtml(translateClientReportStatic("km nav norādīts", lang))}</span>`
       : "";
   const place = visitPlaceHtml(row.location, lang, inferredCountry);
-  const tag = visitKindTagHtml(row.works, lang);
+  const tag = visitKindTagHtml(kindWorks, lang);
   const chips = `<div class="pdf-svc-chips">${tag}${km}</div>`;
   // 04.12 (Nils, Lexus): darbi uzreiz datuma līnijā, čipi tajā pašā līnijā labajā malā (bez tukšas joslas);
   // vieta / valsts visām vizītēm vienādi - maza pelēka rinda zem darbiem (nevis trekns virsraksts dažām).
@@ -264,7 +272,7 @@ function visitHtml(
       : `<article class="pdf-svc-box pdf-svc-box--hl pdf-svc-box--${
           marks.some((m) => m.category === "accident") ? "accident" : "mechanical"
         }">${highlightHeadHtml(marks, lang)}<div class="pdf-svc-box-in">${content}</div></article>`;
-  return `<div class="pdf-svc-visit pdf-svc-kind--${classifyDealerVisitKind(row.works)}">
+  return `<div class="pdf-svc-visit pdf-svc-kind--${classifyDealerVisitKind(kindWorks)}">
     ${dateHtml}
     <span class="pdf-svc-rail" aria-hidden="true"><span class="pdf-svc-dot"></span></span>
     ${box}
@@ -351,6 +359,8 @@ export type DealerServiceVisitsPdfOpts = {
   termMake?: ServiceTermMake | null;
   /** Elektroauto: skaidrojumos nav motoreļļas. */
   termBev?: boolean;
+  /** Tās pašas rindas pirms AI tulkojuma: vizītes veidu (Apkope / Garantija) nosaka no LV teksta. */
+  factsRows?: AutoRecordsServiceWorkRow[];
 };
 
 export function printableDealerServiceWorks(
@@ -388,6 +398,14 @@ export function buildDealerServiceVisitsHtml(
   const drops = new Map(
     findDealerOdometerDrops(printable.filter((r) => !obviousOutliers.has(r))).map((d) => [d.row, d]),
   );
+  // Tulkotam PDF vizītes veidu nosaka oriģinālie darbi. Vairākas vizītes vienā dienā bez km - pāro pēc secības.
+  const kindWorksByVisit = new Map<string, string[]>();
+  if (opts?.factsRows && opts.factsRows !== rows) {
+    for (const r of printableDealerServiceWorks([...opts.factsRows, ...extra], { includeKmOnly: !condense })) {
+      const key = visitRowKey(r);
+      kindWorksByVisit.set(key, [...(kindWorksByVisit.get(key) ?? []), r.works]);
+    }
+  }
   let lastYear = "";
   let yearOpen = false;
 
@@ -413,6 +431,7 @@ export function buildDealerServiceVisitsHtml(
       opts?.termMake ?? null,
       opts?.termBev === true,
       obviousOutliers.has(row),
+      kindWorksByVisit.get(visitRowKey(row))?.shift() ?? row.works,
     );
     // Periods bez ierakstiem - tikai starp servisa vizītēm (informatīvie ieraksti nav vizītes; 03.12).
     const older = isDealerInfoOnlyWorks(row.works) ? undefined : printable.slice(i + 1).find((r) => !isDealerInfoOnlyWorks(r.works));

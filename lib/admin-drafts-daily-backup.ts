@@ -114,7 +114,8 @@ async function readJsonFilesFromDir(dir: string): Promise<Map<string, string>> {
 }
 
 /** Paralēli `get()` - secīgi simtiem pasūtījumu JSON neiekļautos cron `maxDuration`. */
-const BLOB_READ_CONCURRENCY = 8;
+// 22.12: ar 8 kopija vairs neiekļāvās 120 s (pasūtījumu skaits audzis) - 24 paralēli un cron 300 s.
+const BLOB_READ_CONCURRENCY = 24;
 
 async function readJsonFilesFromBlob(prefix: string, token: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();

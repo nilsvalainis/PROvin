@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { ContradictionVerdictButtons } from "@/components/admin/ContradictionFeedbackContext";
 import { feedbackDateLabel, type ContradictionVerdict } from "@/lib/contradiction-feedback";
+import type { PreSendResult } from "@/lib/pre-send-check";
 import { countSourceIssues, type SourceIssue, type SourceIssueSeverity } from "@/lib/source-consistency";
 
 /** Brīdinājums ar operatora lēmumu (24.11 mācīšanās). */
-type IssueWithVerdict = SourceIssue & { verdict?: ContradictionVerdict; verdictAt?: string; autoDowngraded?: boolean };
+type IssueWithVerdict = Pick<SourceIssue, "id" | "severity" | "title" | "values"> & { verdict?: ContradictionVerdict; verdictAt?: string; autoDowngraded?: boolean };
 
 const DOT: Record<SourceIssueSeverity, string> = {
   critical: "bg-[#d70015]",
@@ -22,7 +23,7 @@ const BTN: Record<SourceIssueSeverity | "none", string> = {
   none: "bg-[rgba(118,118,128,0.12)] text-[var(--color-apple-text-secondary,#6e6e73)] hover:bg-[rgba(118,118,128,0.2)]",
 };
 
-function topSeverity(issues: readonly SourceIssue[]): SourceIssueSeverity | "none" {
+function topSeverity(issues: readonly Pick<SourceIssue, "severity">[]): SourceIssueSeverity | "none" {
   if (issues.some((i) => i.severity === "critical")) return "critical";
   if (issues.some((i) => i.severity === "warn")) return "warn";
   return issues.length ? "info" : "none";
@@ -76,7 +77,13 @@ export function SourceIssueList<T extends IssueWithVerdict>({
 }
 
 /** Sūtīšanas dialogos: kritiskās pretrunas (brīdinājums, sūtīšanu nebloķē). */
-export function CriticalSourceIssuesAlert({ issues }: { issues: readonly SourceIssue[] | null | undefined }) {
+export function CriticalSourceIssuesAlert({
+  issues,
+  title = "Kritiskas pretrunas",
+}: {
+  issues: readonly (IssueWithVerdict & Partial<Pick<SourceIssue, "kind">>)[] | null | undefined;
+  title?: string;
+}) {
   if (!issues?.length) return null;
   return (
     // 24.11 (Nils, prod): portālā uz body tumšā tēma mantoja baltu tekstu uz rozā fona - krāsas skaidri (kā #1122).
@@ -87,15 +94,30 @@ export function CriticalSourceIssuesAlert({ issues }: { issues: readonly SourceI
       role="alert"
     >
       <p className="mb-1.5 text-[12px] font-semibold" style={{ color: "#dc2626" }}>
-        Kritiskas pretrunas: {issues.length}
+        {title}: {issues.length}
       </p>
       <SourceIssueList issues={issues} tone="light" />
     </div>
   );
 }
 
+/**
+ * Pārbaude pirms sūtīšanas (22.12): «gatavs / nav gatavs» ar iemesliem tajā pašā brīdinājumu sarakstā. Tikai brīdina.
+ * Ja pārbaudes nav (vai tā neizdevās) - kritiskās pretrunas kā līdz šim.
+ */
+export function PreSendAlert({ result, criticalIssues }: { result: PreSendResult | null; criticalIssues?: readonly SourceIssue[] }) {
+  if (!result) return <CriticalSourceIssuesAlert issues={criticalIssues} />;
+  if (!result.ready) return <CriticalSourceIssuesAlert issues={result.reasons} title="Nav gatavs sūtīšanai, jāpārbauda" />;
+  return (
+    <div data-pre-send="ready">
+      <p className="text-[12px] text-[var(--color-provin-muted)]">Pārbaude: gatavs sūtīšanai</p>
+      <SourceIssueList issues={result.reasons} className="mt-1" />
+    </div>
+  );
+}
+
 /** «Pretrunas: N» pie «Ģenerēt PDF»: klikšķis atver sarakstu (punkts, avoti, vērtības). */
-export function AdminSourceConsistencyBar<T extends IssueWithVerdict>({
+export function AdminSourceConsistencyBar<T extends SourceIssue & IssueWithVerdict>({
   issues,
   onVerdict,
 }: {

@@ -8,6 +8,7 @@
  *  6) maksas pakalpojumi, 7) maksas atskaišu bezmaksas priekšskatījumi, 8) viss pārējais, 9) atsaukumi beigās.
  */
 import type { AtraFacts } from "@/lib/atra-parbaude-facts";
+import type { VinScanBrowserCheck } from "@/lib/vin-scan/types";
 import { vinScanSourceCategory, vinScanSourceLinkOnly, groupVinScanByCategory } from "@/lib/vin-scan/catalog";
 
 /** Avotu bloki, kas zīmējas no VIN SCAN rindām (CSDD, LTAB un maksas saraksts ir atsevišķi). */
@@ -45,7 +46,7 @@ export type VinScanV4Status =
   | "checking";
 
 /** Minimālais rindas veids, ko saprot v4 skats (VIN SCAN panelis un pasūtījuma ieraksts dod vairāk lauku). */
-export type VinScanV4RowLike = { id: string; status: string; summary?: string; label?: string; note?: string };
+export type VinScanV4RowLike = { id: string; status: string; summary?: string; label?: string; note?: string; browserCheck?: VinScanBrowserCheck };
 
 export function vinScanV4BlockOf(id: string): VinScanV4BlockId | "csdd" | null {
   if (id === VIN_SCAN_V4_CSDD_ID) return "csdd";
@@ -93,6 +94,8 @@ export function vinScanV4IsRealError(row: VinScanV4RowLike): boolean {
 /** Kā rindu rādīt: ar datiem (blokā), tukša / kļūda (saliktajā sarakstā), vēl lasa, tikai saite. */
 export function vinScanV4Kind(row: VinScanV4RowLike): VinScanV4Kind {
   if (row.status === "found") return "data";
+  // Viena klikšķa pārbaudes rezultāts ir atbilde: saites avots tad ir īsta rinda sarakstā.
+  if (row.browserCheck === "none" || row.browserCheck === "manual") return "empty";
   if (vinScanSourceLinkOnly(row.id)) return "link";
   if (row.status === "idle" || row.status === "checking") return "pending";
   if (EMPTY_STATUSES.has(row.status)) return "empty";
@@ -157,11 +160,13 @@ function needsStatus(text: string): string {
 export function vinScanV4Notice(row: VinScanV4RowLike): VinScanV4Notice {
   const label = row.label ?? "";
   const text = (row.note || row.summary || "").trim();
+  const plain = (status: string, detail = ""): VinScanV4Notice => ({ status, detail, error: false, risk: false });
+  if (row.browserCheck === "none") return plain("nav ierakstu");
+  if (row.browserCheck === "manual") return plain("jāpārbauda ar roku", vinScanV4ShortText(text, label));
   if (vinScanV4IsRealError(row)) {
     const short = vinScanV4ShortText(row.status === "timeout" && !text ? "neatbildēja laikā" : text, label);
     return { status: "kļūda", detail: short || (row.status === "timeout" ? "neatbildēja laikā" : ""), error: true, risk: true };
   }
-  const plain = (status: string, detail = ""): VinScanV4Notice => ({ status, detail, error: false, risk: false });
   switch (row.status) {
     case "none":
       return plain("nav atrasts", /pārbaudi saitē/i.test(text) ? "pārbaudi saitē" : "");

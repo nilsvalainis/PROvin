@@ -43,6 +43,19 @@ describe("PDF dīlera servisa vizītes", () => {
     expect(chips.indexOf("Service")).toBeLessThan(chips.indexOf("201 149 km"));
   });
 
+  it("divas vizītes vienā dienā bez km - katrai savs veids, arī tulkotajā PDF", () => {
+    const lv = [
+      { date: "12.03.2020", odometer: "", location: "Muster A", works: "Garantija: nomainīts sūknis" },
+      { date: "12.03.2020", odometer: "", location: "Muster B", works: "Eļļas maiņa" },
+    ];
+    const kinds = (html: string) => [...html.matchAll(/pdf-svc-tag--(\w+)/g)].map((m) => m[1]);
+    const single = lv.map((r) => kinds(buildDealerServiceVisitsHtml([r], { omitSpan: true }))[0]);
+    expect(new Set(single).size).toBe(2);
+    expect(kinds(buildDealerServiceVisitsHtml(lv, { omitSpan: true }))).toEqual(single);
+    const en = [{ ...lv[0]!, works: "Pump replaced" }, { ...lv[1]!, works: "Fluid" }];
+    expect(kinds(buildDealerServiceVisitsHtml(en, { omitSpan: true, lang: "en", factsRows: lv }))).toEqual(single);
+  });
+
   it("ņem gadu no DD.MM.YYYY", () => {
     expect(serviceWorkYear("01.12.2023")).toBe("2023");
     expect(serviceWorkYear("")).toBe("");

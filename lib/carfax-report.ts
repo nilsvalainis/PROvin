@@ -21,6 +21,7 @@ import {
   type CarfaxReport,
 } from "@/lib/carfax-report-parse";
 import { ADMIN_INCIDENT_DATA_UNAVAILABLE } from "@/lib/admin-incident-field-presets";
+import { mergeCarfaxDamageDetails, mergeCarfaxIncidentRows } from "@/lib/carfax-damage-merge";
 import { mergeAutoRecordsServiceHistory } from "@/lib/auto-records-pdf-parse";
 import { parseCarfaxUsReportText, type CarfaxUsRecord } from "@/lib/carfax-us-report-parse";
 import { dropFutureDatedRows, isImpossibleFutureDate } from "@/lib/future-date-guard";
@@ -296,21 +297,37 @@ export function carfaxReportToVendorRows(r: CarfaxReport): Required<Pick<VendorL
 /* Ielase blokā                                                         */
 /* ------------------------------------------------------------------ */
 
+const eventKey = (date: string, country: string) => `${date.trim()}|${country.trim()}`;
+
+/**
+ * Esošās rindas + jaunā atskaite; tas pats notikums (arī «03.2019» un «12.03.2019») - viena rinda ar abu datiem.
+ * `reimported` - rindas no iepriekšējās tās pašas atskaites: tās operators var būt labojis, tāpēc paliek esošā.
+ */
 function mergeIncidents(
   existing: VendorLike["incidents"],
   imported: VendorLike["incidents"],
+  reimported: ReadonlySet<string>,
 ): VendorLike["incidents"] {
   const has = (r: VendorLike["incidents"][number]) => Boolean(r.csngDate.trim() || r.lossAmount.trim() || r.incidentNo.trim());
-  const seen = new Set<string>();
-  const out: VendorLike["incidents"] = [];
-  for (const r of [...existing, ...imported]) {
-    if (!has(r)) continue;
-    const key = `${r.csngDate.trim()}|${r.incidentNo.trim()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(r);
-  }
-  return out;
+  const kept = existing.filter(has);
+  const keptKeys = new Set(kept.map((r) => eventKey(r.csngDate, r.incidentNo)));
+  const fresh = imported.filter((r) => {
+    const key = eventKey(r.csngDate, r.incidentNo);
+    return has(r) && !(reimported.has(key) && keptKeys.has(key));
+  });
+  return mergeCarfaxIncidentRows([...kept, ...fresh]);
+}
+
+/** Bojājumu zonas: tās pašas atskaites vecās rindas aizstāj jaunās, otras atskaites (Europe / ASV) un operatora - paliek. */
+function mergeDamageDetails(
+  existing: readonly CarVerticalDamageDetailRow[],
+  imported: readonly CarVerticalDamageDetailRow[],
+  otherReport: readonly CarVerticalDamageDetailRow[],
+  reimported: ReadonlySet<string>,
+): CarVerticalDamageDetailRow[] {
+  if (imported.length === 0) return [...existing];
+  const kept = existing.filter((r) => !reimported.has(eventKey(r.date, r.country)));
+  return mergeCarfaxDamageDetails([...imported, ...otherReport, ...kept]);
 }
 
 /**
@@ -404,17 +421,27 @@ export function applyCarfaxReportObject<B extends CarfaxBlockLike>(
   const rows = carfaxReportToVendorRows(report);
   const mileage = dropSameMileageRows((prev.serviceHistory ?? []).filter(autoRecordsRowHasData), rows.serviceHistory);
   const serviceHistory = mergeAutoRecordsServiceHistory(mileage.existing, mileage.imported);
+  const other = prev[slot === "usReport" ? "report" : "usReport"];
+  const prevRows = prevSlot ? carfaxReportToVendorRows(prevSlot) : null;
+  const damageDetails = mergeDamageDetails(
+    prev.damageDetails ?? [],
+    rows.damageDetails,
+    other ? carfaxReportToVendorRows(other).damageDetails : [],
+    new Set((prevRows?.damageDetails ?? []).map((r) => eventKey(r.date, r.country))),
+  );
   const block = {
     ...prev,
     serviceHistory: serviceHistory.length > 0 ? serviceHistory : prev.serviceHistory,
     incidents: (() => {
-      const merged = mergeIncidents(prev.incidents ?? [], rows.incidents);
+      const merged = mergeIncidents(
+        prev.incidents ?? [],
+        rows.incidents,
+        new Set((prevRows?.incidents ?? []).map((r) => eventKey(r.csngDate, r.incidentNo))),
+      );
       return merged.length > 0 ? merged : prev.incidents;
     })(),
     vehicleHistoryTimeline: mergeTimeline(prev.vehicleHistoryTimeline ?? [], rows.vehicleHistoryTimeline),
-    ...(rows.damageDetails.length > 0 || (prev.damageDetails ?? []).length > 0
-      ? { damageDetails: rows.damageDetails.length > 0 ? rows.damageDetails : prev.damageDetails }
-      : {}),
+    ...(damageDetails.length > 0 ? { damageDetails } : {}),
     [slot]: prevSlot?.pdf && !report.pdf ? { ...report, pdf: prevSlot.pdf } : report,
   } as B;
   const c = carfaxReportCounts(report);

@@ -63,6 +63,46 @@ export function orderPhotoDropboxFolder(blockKey: string, groupTitle: string): s
   return `${ORDER_PHOTO_DROPBOX_PREFIX}${sanitizeDropboxName(raw, 80) || label}`;
 }
 
+const TRAILING_DATE_RE = /\s+((?:\d{1,2}\.)?(?:\d{1,2}\.)?(?:19|20)\d{2}|(?:19|20)\d{2}-\d{2}(?:-\d{2})?)$/;
+
+/** «Foto - Autobid 12.10.2026» -> avots («autobid») un datums; `null` - nav bilžu mape. Reģistru un garumzīmes ignorē. */
+function photoFolderParts(name: string): { source: string; date: string } | null {
+  if (!name.toLowerCase().startsWith(ORDER_PHOTO_DROPBOX_PREFIX.toLowerCase())) return null;
+  const rest = name.slice(ORDER_PHOTO_DROPBOX_PREFIX.length).replace(/\s+/g, " ").trim();
+  const date = TRAILING_DATE_RE.exec(rest)?.[1] ?? "";
+  const source = (date ? rest.slice(0, -date.length) : rest)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  return source ? { source, date } : null;
+}
+
+/**
+ * 22.12.2026: vienam avotam viena bilžu mape - ja tāda pasūtījuma mapē jau ir, otrreiz lieto to, nevis veido jaunu.
+ * Divi dažādi NOTIKUMA datumi («Autobid 12.10.2026» un «Autobid 03.05.2024») ir divas izsoles - tās nejauc.
+ * `uploadDate` - datums nosaukumā ir tikai augšupielādes diena (admina fails), tāpēc avotu tas nešķiro.
+ */
+export function existingOrderPhotoFolder(
+  existing: readonly string[],
+  desired: string,
+  opts: { uploadDate?: boolean } = {},
+): string {
+  const exact = existing.find((n) => n.toLowerCase() === desired.toLowerCase());
+  if (exact) return exact;
+  const want = photoFolderParts(desired);
+  if (!want) return desired;
+  const same = existing.flatMap((name) => {
+    const p = photoFolderParts(name);
+    return p && p.source === want.source ? [{ name, date: p.date }] : [];
+  });
+  const byDate = same.find((c) => c.date === want.date) ?? (opts.uploadDate || !want.date || same.length === 1 ? same.find((c) => !c.date) : undefined);
+  if (byDate) return byDate.name;
+  // Bez sava notikuma datuma: der vienīgā šī avota mape. Ja to ir vairākas (dažādas izsoles), nav zināms, kura - jauna.
+  return (opts.uploadDate || !want.date) && same.length === 1 ? same[0]!.name : desired;
+}
+
 function photosOf(raw: unknown): RawPhoto[] {
   return Array.isArray(raw) ? (raw.filter((p) => p && typeof p === "object") as RawPhoto[]) : [];
 }
