@@ -19,6 +19,17 @@ import {
 import { buildCanonicalFacts, type CanonicalFacts, type CanonicalFactsInput } from "@/lib/canonical-facts-sheet";
 import { b2bPartnerAiContextLine, clientVisibleComment } from "@/lib/client-comment-sanitize";
 import { countryLabelToIso2, countryNameLvGenitive, iso2ToLvDisplayName } from "@/lib/country-names-lv";
+import { dealerServiceWorksFromSources } from "@/lib/admin-ai-dealer-facts";
+import {
+  damageAmountFacts,
+  damageAmountKindsLine,
+  damageSeverityFacts,
+  damageSeverityLine,
+  type DamageAmountFact,
+  type DamageSeverityFacts,
+} from "@/lib/damage-severity";
+import { NEW_CAR_MAP_LINE, isPracticallyNewCar } from "@/lib/new-car-formula";
+import { beforeSaleStandstill, serviceStandstills, standstillSentenceLv, type Standstill } from "@/lib/service-standstill";
 import { detectIntermediaryImport } from "@/lib/intermediary-import-guard";
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
 import { isCsddNumbersComparedStatus, isEcsddNotRegisteredNumbersComparedRaw } from "@/lib/csdd-registry-signals";
@@ -28,8 +39,8 @@ import { mileageRateAnomalyShortLv } from "@/lib/mileage-rate-anomalies";
 import { formatKmInt } from "@/lib/mileage-rate-segments";
 
 export const SITUATION_MAP_HEADER = "SITUĀCIJAS KARTE";
-/** 18.12: +«Obligāti pieminēt» rinda (nobraukuma fakti) - līdz ~240 zīmēm vairāk. */
-export const SITUATION_MAP_MAX_CHARS = 940;
+/** 18.12: +«Obligāti pieminēt» rinda (nobraukuma fakti); 22.12: +jauns auto, stāvēšana, bojājumu smagums, summu veidi. */
+export const SITUATION_MAP_MAX_CHARS = 1_500;
 /** Periods bez neviena datēta ieraksta, no kura sākot to rāda kā datu robu. */
 export const SITUATION_MAP_GAP_MONTHS = 30;
 
@@ -79,6 +90,12 @@ export type SituationMap = {
    * (kritumi, izolēti zemi rādījumi, tempa anomālijas) - aprēķināti kodā, AI tikai noformē.
    */
   mustMention?: string[];
+  /** 22.12: līdz 24 mēn. un zem 30 000 km (lib/new-car-formula.ts). */
+  practicallyNew?: boolean;
+  /** 22.12: stāvēšana servisā / pirms pārdošanas > 3 nedēļām (lib/service-standstill.ts). */
+  standstills?: Standstill[];
+  damageSeverity?: DamageSeverityFacts;
+  damageAmounts?: DamageAmountFact[];
   text: string;
 };
 
@@ -373,6 +390,15 @@ export function formatSituationMap(map: Omit<SituationMap, "text">): string {
     );
   }
 
+  if (map.practicallyNew) lines.push(NEW_CAR_MAP_LINE);
+  if (map.standstills?.length) {
+    lines.push(clipLine(`Nobraukuma komentārā un kopsavilkumā (burtiski, iemeslu neminēt): ${map.standstills.slice(0, 2).map(standstillSentenceLv).join(" ")}`, 330));
+  }
+  const severity = map.damageSeverity ? damageSeverityLine(map.damageSeverity) : "";
+  if (severity) lines.push(clipLine(severity, 220));
+  const amounts = damageAmountKindsLine(map.damageAmounts ?? []);
+  if (amounts) lines.push(clipLine(amounts, 200));
+
   return [
     `=== ${SITUATION_MAP_HEADER} (kopaina pirms faktiem; katram ieteikumam jābūt izpildāmam šajā situācijā) ===`,
     ...lines,
@@ -395,6 +421,15 @@ export function mileageMustMention(facts: Pick<CanonicalFacts, "odometerLowReadi
   }
   for (const a of facts.mileageRateAnomalies ?? []) out.push(mileageRateAnomalyShortLv(a));
   return out;
+}
+
+function collectStandstills(
+  blocks: WorkspaceSourceBlocks,
+  lv: Pick<SituationMap, "importedFromLv" | "lvFirstRegDate" | "lvFirstRegDerived">,
+): Standstill[] {
+  const rows = dealerServiceWorksFromSources({ oneauto: blocks.oneauto, autoRecords: blocks.auto_records });
+  const before = beforeSaleStandstill({ ...lv, listingCreated: blocks.tirgus.listingCreated });
+  return [...serviceStandstills(rows), ...(before ? [before] : [])];
 }
 
 /** Karte no jau aprēķinātās faktu lapas (✨ konteksts to rēķina vienreiz). */
@@ -538,6 +573,10 @@ export function buildSituationMapFromFacts(
     gaps,
     missingSources,
     mustMention: mileageMustMention(facts),
+    practicallyNew: isPracticallyNewCar({ ageMonths, km: facts.latestKm ?? facts.listingMileage?.km ?? null }),
+    standstills: collectStandstills(blocks, { importedFromLv, lvFirstRegDate, lvFirstRegDerived }),
+    damageSeverity: damageSeverityFacts(facts),
+    damageAmounts: damageAmountFacts(blocks),
   };
   return { ...base, text: formatSituationMap(base) };
 }

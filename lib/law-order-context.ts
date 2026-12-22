@@ -4,7 +4,7 @@
  *
  * Tīrs fails (klients + serveris).
  */
-import { buildSituationMap } from "@/lib/ai-situation-map";
+import { buildSituationMap, type SituationMap } from "@/lib/ai-situation-map";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { mergeSourceBlocksWithDefaults, type TirgusFormFields, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
@@ -21,6 +21,8 @@ export type LawOrderContext = {
   clientKind: "b2b" | "private";
   /** Eļļas faktu lapā «Ražotāja intervāls: nav droši zināms». */
   oilOemUnknown: boolean;
+  /** Tie paši aprēķini, ko AI redz SITUĀCIJAS KARTĒ. */
+  situation: Pick<SituationMap, "practicallyNew" | "standstills" | "damageSeverity" | "damageAmounts">;
   odometer: OdometerLawFacts;
   /** Avotu dati + VIN SCAN bez AI komentāriem. */
   evidence: string;
@@ -58,6 +60,7 @@ export function buildLawOrderContext(input: LawOrderContextInput): LawOrderConte
     intermediary: situation.intermediaryImport,
     clientKind: situation.clientKind,
     oilOemUnknown: oilOemUnknownFromFacts(facts),
+    situation,
     odometer: facts,
     evidence: [buildFlashMaxReviewSourceEvidence(input.sourceBlocks), vinScanEvidenceText(input.vinScan)].filter(Boolean).join("\n"),
     printed: {
