@@ -1203,14 +1203,9 @@ button.pd-lv {
   }
 }
 
+/* Pogas teksts vienmēr vienā rindā; ja abas pogas neietilpst, otrā pāriet zem pirmās. */
 .pdv .pd-tr .pd-btn {
-  white-space: normal;
-  height: auto;
-  min-height: 26px;
-  text-align: center;
-  line-height: 1.25;
-  padding-top: 4px;
-  padding-bottom: 4px;
+  white-space: nowrap;
 }
 
 .pdv button.pd-lv,
