@@ -1,0 +1,16 @@
+[Unit]
+Description=IRISS waybill duty agent (one claude -p run, tools from dezura-tools.mjs only)
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/iriss-ttr/dezura.env
+WorkingDirectory=/root/iriss-ttr
+ExecStart=/usr/bin/node /root/iriss-ttr/ctl/dezura-agents.mjs
+TimeoutStartSec=300
+MemoryMax=900M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/root/iriss-ttr/state/dezura
+InaccessiblePaths=-/etc/iriss-ttr/csdd-iriss.env -/etc/iriss-ttr/csdd-dza.env -/root/iriss-vpn -/root/iriss-ttr/creds-autoapkope-dza -/root/iriss-ttr/cred-backup-2026-12-18
+PrivateTmp=yes

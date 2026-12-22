@@ -27,6 +27,7 @@ import loginGuardMod from "./csdd-login-guard.cjs";
 import { createPermitStore, portalLoginAccounts, processCsddJob, revokeUnusedPermits } from "./csdd-portal-job.mjs";
 import { nextPeriodicSyncAt } from "./csdd-sync-schedule.mjs";
 import { platesForCtx } from "./csdd-waybills-core.mjs";
+import { createPdfFetcher, createSpool, runDutySpool } from "./dezura-worker.mjs";
 import { createWarmBrowserPool } from "./waybill-driver.mjs";
 import { createLedger, runCli } from "./waybill-scripts-core.mjs";
 import { nextPollMs, runStepInProcess, warmBrowserEnabled, warmIdleMs } from "./waybill-warm-core.mjs";
@@ -240,6 +241,18 @@ async function maybeCsddJob() {
   if (res.outcome === "done" || res.outcome === "failed") lastJobAtMs = Date.now();
 }
 
+const dutySpool = createSpool(process.env.IRISS_DEZURA_SPOOL_DIR || path.join(TTR_DIR, "state", "dezura", "csdd"));
+
+/** Dežūras lasīšanas pārbaude (dezura-worker.mjs): tikai starp darbiem un tikai, ja uzraugs to palūdza. */
+async function maybeDuty() {
+  if (!LIVE || stopping) return;
+  await runDutySpool({
+    spool: dutySpool, journal, runScript, accountBlocked, vpnStatus, vpnLease, vpnRelease, log,
+    fetchPdf: WARM ? createPdfFetcher(pool) : async () => "",
+    now: () => Date.now(),
+  });
+}
+
 const seen = new Set();
 let stopping = false;
 /** Darbi, kuriem jau pateikts "VPN aizņemts" (vienreiz uz darbu). */
@@ -297,6 +310,7 @@ async function tick() {
       if (res.outcome !== "skipped" && res.outcome !== "dry_run" && res.outcome !== "vpn_busy") nextSyncMs = nextPeriodicSyncAt(Date.now());
     }
     await maybeCsddJob();
+    if (!jobs.length) await maybeDuty();
     await maybeSync();
   } catch (err) {
     log("tick_failed", { err: err instanceof Error ? err.message : "error" });

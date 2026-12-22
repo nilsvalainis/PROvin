@@ -5,6 +5,7 @@ import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries
 import { sendAdminAlertEmail } from "@/lib/email/send-transactional";
 import { waybillAutoContext } from "@/lib/iriss-waybill-auto-server";
 import { WAYBILL_PUSH_URL, waybillNeedsHumanKey, waybillNeedsHumanMessage, waybillPushRecipients } from "@/lib/iriss-waybill-push";
+import { dutyCovers } from "@/lib/iriss-waybill-duty-store";
 import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 import { getSiteOrigin } from "@/lib/email/mail-config";
@@ -28,6 +29,7 @@ export async function wakeAivars(jobId: string, opts: { stuck?: boolean } = {}):
     const auto = await waybillAutoContext(doc);
     const standard = auto.isStandard(request);
     if (auto.mode === "live" && standard && !opts.stuck) return { ok: true, notified: false };
+    if (await dutyCovers(request.vehicle.plate)) return { ok: true, notified: false };
     const reason =
       request.status === "in_progress"
         ? "darbs apstājās, vispirms pārbaudi, vai CSDD pavadzīme jau nav"

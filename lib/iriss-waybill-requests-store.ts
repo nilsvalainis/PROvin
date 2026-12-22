@@ -986,3 +986,6 @@ export async function setWaybillRequestDropbox(input: {
     return { value: nextReq, next: { ...doc, requests: doc.requests.map((r) => (r.id === input.id ? nextReq : r)) } };
   });
 }
+
+/** Tikai lib/iriss-waybill-duty-store.ts (dežūra): tā pati slēdzene un tie paši notikumi, lēmumu pieņem lib/iriss-waybill-duty.ts. */
+export { mutateDoc as mutateWaybillRequestsDoc, pushEvent as pushWaybillRequestEvent, notifyWaybillRequester };

@@ -3,6 +3,8 @@
 Repo kopija servera skriptiem pavadzīmju automātikai. Bez piekļuves datiem: tokeni tikai `/etc/iriss-ttr/env` (root 600).
 Neaiztiek: `provin-csdd-vpn`, `provin-csdd-relay`, `provin-listings*`, `provin-mnt*`, caddy.
 
+Dežūra (uzraugs un Claude aģents, noklusējumā izslēgta): `README-dezura.md`.
+
 ## Esošais (serverī, ne repo)
 
 - `iriss-vpn` (systemd, openconnect, `tun-iriss`, disabled). Līdz 19.11 VPN konts bija kopīgs ar Nilu; kopš 19.11 serverim ir savs konts (sk. «Servera VPN konts»).
