@@ -42,7 +42,7 @@ function argValue(name) {
   return i >= 0 ? process.argv[i + 1] ?? null : null;
 }
 
-async function loadEnvLocal() {
+export async function loadEnvLocal() {
   try {
     const txt = await fs.readFile(path.join(root, ".env.local"), "utf8");
     for (const line of txt.split("\n")) {
@@ -173,7 +173,7 @@ function isWithin(parent, child) {
 }
 
 /** Atsakās rakstīt dzīvās `.data/*` mapēs - atļauta tikai `.data/restore-tests/<x>` vai mape ārpus `.data`. */
-async function assertIsolatedOut(outDir) {
+export async function assertIsolatedOut(outDir) {
   const out = await realpathLoose(outDir);
   const dataDir = await realpathLoose(path.join(root, ".data"));
   if (!isWithin(dataDir, out)) return;
@@ -183,7 +183,7 @@ async function assertIsolatedOut(outDir) {
   }
 }
 
-async function assertEmptyDir(outDir) {
+export async function assertEmptyDir(outDir) {
   try {
     const entries = await fs.readdir(outDir);
     if (entries.length > 0) throw new Error(`--out mape nav tukša: ${outDir} (nepārrakstām).`);

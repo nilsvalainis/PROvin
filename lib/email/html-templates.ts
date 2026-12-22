@@ -1359,10 +1359,15 @@ export function morningSummaryEmailHtml(opts: {
   dealerShadowLine?: string | null;
   /** VIN SCAN uzraudzība: «N/M avoti strādā», pārlūka avotu problēmas. */
   vinScanLines?: readonly string[];
+  /** Ārējās rezerves kopijas brīdinājums (tikai problēmas gadījumā). */
+  offsiteBackupLine?: string | null;
 }): string {
   const vinScan = (opts.vinScanLines ?? [])
     .map((line) => `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(line)}</p>`)
     .join("\n");
+  const offsiteBackup = opts.offsiteBackupLine
+    ? `<p style="margin:20px 0 0;font-size:14px;font-weight:600;color:${INK};">${esc(opts.offsiteBackupLine)}</p>`
+    : "";
   const shadow = opts.dealerShadowLine
     ? `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(opts.dealerShadowLine)}</p>`
     : "";
@@ -1393,6 +1398,7 @@ export function morningSummaryEmailHtml(opts: {
 ${morningSummaryEmailSection("Kavētie auditi (48 h, dīleri 24 h)", opts.overdueAudits)}
 ${morningSummaryEmailSection("Šodienas termiņi", opts.dueTodayAudits)}
 ${morningSummaryEmailSection("Jauni ātrie vērtējumi (24 h)", opts.newPeeks)}
+${offsiteBackup}
 ${morningSummaryEmailSection("Datu avoti ar kļūdām 3 reizes pēc kārtas (pārbaudi piekļuvi)", opts.failingSources ?? [])}
 ${morningSummaryEmailSection("Izmaksas", opts.costAlerts ?? [])}
 ${vinScan}

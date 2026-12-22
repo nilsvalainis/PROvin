@@ -104,6 +104,8 @@ export function buildMorningSummaryEmailText(
     lines.push("", "Kavētu auditu nav, un pēdējās 24 h nav jaunu vērtējumu.");
   }
 
+  if (summary.offsiteBackupLine) lines.push("", summary.offsiteBackupLine);
+
   const failing = summary.failingSources ?? [];
   if (failing.length > 0) {
     lines.push("", "Datu avoti ar kļūdām 3 reizes pēc kārtas (pārbaudi piekļuvi):");
@@ -157,6 +159,7 @@ export function buildMorningSummaryEmail(
     })),
     dealerShadowLine: summary.dealerShadowLine ?? null,
     vinScanLines: summary.vinScanLines ?? [],
+    offsiteBackupLine: summary.offsiteBackupLine ?? null,
   });
   return {
     subject: buildMorningSummaryEmailSubject(summary, opts.nowMs),
