@@ -316,8 +316,14 @@ function isListingLikeSource(source: string): boolean {
   return /sslv|sludin|tirgusdati/.test(sq);
 }
 
+/** «AutoDNA (sludinājums)» (nobraukuma rindas etiķete) ir tas pats avots, kas laikposma «AutoDNA». */
+function plainSourceLabel(source: string): string {
+  return source.replace(/\s*\(sludinājums\)\s*$/i, "");
+}
+
 function listingSourcesCompatible(host: LifecycleEvent, odo: LifecycleEvent): boolean {
-  if (host.sources.some((s) => odo.sources.includes(s))) return true;
+  // 22.12 (X3 12.05.2020): tā paša avota sludinājuma karte un odometrs vienā dienā stāvēja divās kartītēs.
+  if (host.sources.some((s) => odo.sources.some((o) => plainSourceLabel(o) === plainSourceLabel(s)))) return true;
   return host.sources.some(isListingLikeSource) && odo.sources.some(isListingLikeSource);
 }
 
@@ -1053,6 +1059,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
 
   // Dīlera API prioritāte (03.12): vendora notikums, kas ir API vizīte (mēnesis + km ±50), ņem API valsti.
   const apiServiceEvents = dealerApiServiceEvents(dealer);
+  const firstRegistrationMs = parseLifecycleTimeMs(input.csddForm?.firstRegistration ?? "");
   const autoPdf = vendorTimelineAutoPdfSelector(input);
   for (const b of input.manualVendorBlocks ?? []) {
     const informational = vendorTimelineIsInformational(b.title);
@@ -1106,6 +1113,13 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
             /^\s*pirm/i.test(description) && Boolean(nationalFirstRegistrationLocative(description)),
         }),
       );
+      // 17.12 (Urus): carVertical dod tikai mēnesi - «01.05.2026» pie auto, kas pirmoreiz reģistrēts 20.05.2026,
+      // izskatās pēc notikuma pirms reģistrācijas. Tāds ieraksts ir «05.2026» un stāv pēc pirmās reģistrācijas.
+      const added = out[out.length - 1]!;
+      if (isMonthPrecisionBeforeFirstRegistration(b.title, t.date, added.time, firstRegistrationMs)) {
+        added.date = monthYearLabel(added.time);
+        added.time = firstRegistrationMs;
+      }
       const echo = vendorTimelineRowIsDamageRecord(description)
         ? "damage"
         : VENDOR_ODOMETER_REPORT_RE.test(description.trim()) && /\d/.test(t.odometer ?? "")
@@ -1251,6 +1265,12 @@ function monthStartMs(ms: number): number {
 function monthYearLabel(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
+}
+
+/** carVertical mēneša ieraksts (01.MM.GGGG) tajā pašā mēnesī, bet pirms pirmās reģistrācijas dienas. */
+function isMonthPrecisionBeforeFirstRegistration(source: string, rawDate: string, ms: number, firstRegMs: number): boolean {
+  if (!isCarVerticalSource(source) || !/^0?1\.\d{1,2}\.\d{4}$/.test(rawDate.trim())) return false;
+  return ms > 0 && firstRegMs > ms && monthYearLabel(ms) === monthYearLabel(firstRegMs);
 }
 
 function isCarVerticalSource(source: string): boolean {
@@ -1616,7 +1636,7 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
     }
     // Informatīvā kartīte: tikai avota punkts (km un valsts jau sakrīt) - svars un valsts ķēde nemainās.
     if (host.timelineInformational) {
-      for (const s of o.sources) if (!host.sources.includes(s)) host.sources.push(s);
+      for (const s of o.sources.map((x) => (host.kind === "listed" ? plainSourceLabel(x) : x))) if (!host.sources.includes(s)) host.sources.push(s);
       continue;
     }
     if (o.detail && !host.detail.includes(o.detail)) {
@@ -1647,7 +1667,7 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
       host.countryUnverified = false;
       host.timelineInformational = false;
     }
-    for (const s of o.sources) if (!host.sources.includes(s)) host.sources.push(s);
+    for (const s of o.sources.map((x) => (host.kind === "listed" ? plainSourceLabel(x) : x))) if (!host.sources.includes(s)) host.sources.push(s);
     absorbEventCity(host, o);
     collapseCountryOnlyDetail(host);
   }
