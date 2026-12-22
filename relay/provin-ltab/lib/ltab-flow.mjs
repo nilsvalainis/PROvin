@@ -34,6 +34,25 @@ export class LtabFlowError extends Error {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pause = () => sleep(2000 + Math.round(Math.random() * 3000));
 
+/**
+ * Ieslēdz ķeksīti un pārliecinās, ka tas tiešām ir ieslēgts. 22.12: LTAB sākumlapa klikšķi reizēm norij
+ * («Clicking the checkbox did not change its state») - tad līdz 3 mēģinājumiem, katru reizi arī caur etiķeti.
+ * @returns {Promise<boolean>}
+ */
+export async function tickConsentBox(page, selector, { attempts = 3, wait = sleep } = {}) {
+  const box = page.locator(selector);
+  const ticked = () => box.isChecked().catch(() => false);
+  for (let i = 0; i < attempts; i++) {
+    if (await ticked()) return true;
+    await box.check({ force: true, timeout: 5_000 }).catch(() => undefined);
+    if (await ticked()) return true;
+    await page.locator(`label[for="${selector.replace(/^#/, "")}"]`).first().click({ timeout: 3_000 }).catch(() => undefined);
+    if (await ticked()) return true;
+    await wait(1_000 * (i + 1));
+  }
+  return ticked();
+}
+
 /** Lapas kopsavilkums `classifySnapshot` vajadzībām (tikai redzamie elementi). */
 export async function snapshot(page) {
   const host = new URL(page.url()).hostname;
@@ -287,7 +306,10 @@ export async function runLtabLookup({ page, plate, personalCode, onProgress, log
 
     if (kind === "ltab_login") {
       if (codeSent) throw new LtabFlowError("page_changed", "pēc Smart-ID LTAB atkal prasa pieteikšanos");
-      await page.locator("#vdar").check({ force: true });
+      if (!(await tickConsentBox(page, "#vdar"))) {
+        await saveDebug(debugDir, `vdar-not-ticked-${step}`, snap, secrets);
+        throw new LtabFlowError("page_changed", "LTAB sākumlapa: piekrišanas ķeksītis neieslēdzas");
+      }
       await pause();
       if (!(await clickByText(page, /latvija\.lv|piekr[iī]tu|pieteikties|pieslēgties/i))) {
         await page.locator(".dologin").first().click();

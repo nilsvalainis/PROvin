@@ -49,6 +49,26 @@ const PDF_MAX_BYTES = 15 * 1024 * 1024;
 const CONSENT_WAIT_MS = 9_000;
 const LOGIN_FORM_WAIT_MS = 10_000;
 
+/**
+ * Gaida, līdz /vin/<VIN> lapa beidz «Meklē pieejamo informāciju». 19.12 (Tiguan, X3): lapa palika «pending» 2x pēc
+ * kārtas, bet pēc pārlādes strādāja - tāpēc pēc ~20 s vienreiz pārlādē. Turnstile lapu nepārlādē (to nerisina).
+ */
+export async function settlePrecheckPage({ read, wait, reload, polls = 8, pollsAfterReload = 6, stepMs = 2500 }) {
+  let snap = await read();
+  for (let i = 0; i < polls && snap.pending; i++) {
+    await wait(stepMs);
+    snap = await read();
+  }
+  if (!snap.pending || snap.turnstile) return snap;
+  await reload();
+  snap = await read();
+  for (let i = 0; i < pollsAfterReload && snap.pending; i++) {
+    await wait(stepMs);
+    snap = await read();
+  }
+  return snap;
+}
+
 export function createAutodnaBrowser({ getContext, email, password, log, debugDir, secrets = [], purchaseLive = false }) {
   let page = null;
   let lastLoginAttempt = 0;
@@ -406,11 +426,16 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     await p.goto(dnaVinUrl(vin), { waitUntil: "domcontentloaded", timeout: 60_000 });
     await p.waitForTimeout(2500);
     await dismissConsent(p);
-    let snap = await purchaseSnapshot(p, vin);
-    for (let i = 0; i < 12 && snap.pending; i++) {
-      await p.waitForTimeout(2500);
-      snap = await purchaseSnapshot(p, vin);
-    }
+    const snap = await settlePrecheckPage({
+      read: () => purchaseSnapshot(p, vin),
+      wait: (ms) => p.waitForTimeout(ms),
+      reload: async () => {
+        say(`priekšpārbaude ${normalizeVin(vin)}: lapa neielādējas - pārlādēju`);
+        await p.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+        await p.waitForTimeout(2500);
+        await dismissConsent(p);
+      },
+    });
     return { p, snap };
   }
 
