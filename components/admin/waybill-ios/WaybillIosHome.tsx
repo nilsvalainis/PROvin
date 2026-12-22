@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { waitText, type PlateRing, type TodoItem } from "@/lib/iriss-waybill-ios";
 import type { WaybillMobileRequestRow } from "@/lib/iriss-waybill-mobile-form";
 import { formatRigaDateTimeComma } from "@/lib/iriss-waybill-plates";
+import type { DutyProblem } from "./useWaybillDesk";
 import { Btn, cx, Gh, Grp, Ring, Row, styles as s } from "./ui";
 
 export type HomeProps = {
@@ -34,6 +35,12 @@ export type HomeProps = {
   onArchive: () => void;
   onPapers: () => void;
   onRetryLoad: () => void;
+  duty?: DutyProblem[];
+  canTryOnce?: boolean;
+  onAck?: (key: string) => void;
+  onDutyCancel?: (requestId: string) => void;
+  cancellable?: (requestId: string) => boolean;
+  onTryOnce?: () => void;
   extra?: ReactNode;
 };
 
@@ -94,10 +101,11 @@ export function WaybillIosHome(p: HomeProps) {
         )}
       </div>
 
-      {p.todo.length ? (
+      {p.todo.length || p.duty?.length ? (
         <>
           <h3 className={s.gh}>Jārīkojas</h3>
           <Grp id="todo">
+            {p.duty?.map((d) => <DutyRows key={d.key} d={d} p={p} />)}
             {p.todo.map((t) => (
               <TodoRows key={t.key} t={t} p={p} />
             ))}
@@ -153,6 +161,44 @@ function TodoRows({ t, p }: { t: TodoItem; p: HomeProps }) {
         </span>
       </div>
       {action ? <Row tt={action} act chv disabled={disabled} onClick={() => p.onTodo(t)} sb={disabled && t.kind === "unknown" && p.cooldownLeft > 0 ? `Atkal varēs pēc ${waitText(p.cooldownLeft)}` : undefined} /> : null}
+    </>
+  );
+}
+
+/** Dežūras problēma: kas notika, vai pavadzīme ir, soļi, ko nedarīt, «Es risinu». «Atcelt» un roku ieraksts ir soļos. */
+function DutyRows({ d, p }: { d: DutyProblem; p: HomeProps }) {
+  const x = d.text;
+  const konts = d.code.startsWith("konts_");
+  return (
+    <>
+      <div className={s.row} data-duty={d.key}>
+        <span className={s.main}>
+          <span className={cx(s.tt, s.strong)}>{x.title}</span>
+          {x.what ? <span className={s.sb}>{x.what}</span> : null}
+          {x.waybill ? <span className={cx(s.sb, s.strong)} style={{ color: "var(--tx)" }}>{x.waybill}</span> : null}
+          {x.steps.length ? (
+            <ol style={{ margin: "6px 0 0", paddingLeft: 20 }}>
+              {x.steps.map((st) => (
+                <li key={st} className={s.sb}>{st}</li>
+              ))}
+            </ol>
+          ) : null}
+          {x.dont.length ? (
+            <>
+              <span className={cx(s.sb, s.strong)} style={{ marginTop: 6, color: "var(--tx)" }}>Nedarīt</span>
+              <ul style={{ margin: 0, paddingLeft: 20 }}>
+                {x.dont.map((st) => (
+                  <li key={st} className={s.sb}>{st}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </span>
+      </div>
+      {d.requestId && p.cancellable?.(d.requestId) ? <Row tt="Atcelt pieprasījumu" act chv onClick={() => p.onDutyCancel?.(d.requestId)} /> : null}
+      <Row tt="Pievienot ar roku izrakstītu" act chv onClick={p.onManual} />
+      {konts && p.canTryOnce ? <Row tt="Mēģināt vienu reizi" act chv onClick={p.onTryOnce} /> : null}
+      {d.ackBy ? <Row tt={`Risina ${d.ackBy}`} /> : <Row tt="Es risinu" act chv onClick={() => p.onAck?.(d.key)} />}
     </>
   );
 }

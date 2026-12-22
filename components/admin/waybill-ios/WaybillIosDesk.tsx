@@ -6,6 +6,7 @@ import { waybillRepresentativeChoices } from "@/lib/iriss-waybill-create";
 import { waybillGaugesFromPlates, type WaybillGauge } from "@/lib/iriss-waybill-gauges";
 import {
   buildTodo,
+  canTryLoginOnce,
   csddCheckedAfter,
   clampHours,
   jobSteps,
@@ -21,7 +22,7 @@ import {
 import { waybillMobileRequestRows, type WaybillMobileCar, type WaybillMobileRequestRow } from "@/lib/iriss-waybill-mobile-form";
 import { waybillPdfDownloadHref, waybillDropboxFileName } from "@/lib/iriss-waybill-pdf";
 import { displayDealerPlate, IRISS_DEALER_PLATES, loadingWaybillPlateStates } from "@/lib/iriss-waybill-plates";
-import { waybillReplaceButtonText, WAYBILL_PLATE_STATUS_STALE_TEXT, type WaybillRequest } from "@/lib/iriss-waybill-requests";
+import { waybillReplaceButtonText, waybillRequestCancellable, WAYBILL_PLATE_STATUS_STALE_TEXT, type WaybillRequest } from "@/lib/iriss-waybill-requests";
 import { waybillStopConfirmText } from "@/lib/iriss-waybill-stop";
 import type { IrissPavadzimeListRow } from "@/lib/iriss-pavadzimes-types";
 import { fetchCatalogBase, pushRecent, type CatalogBase, type ModelChoice, type Opt } from "./catalog";
@@ -121,11 +122,13 @@ export function WaybillIosDesk(props: DeskProps) {
     [desk.plates, props.rows, nowMs, isLoading],
   );
   const rings = useMemo(() => plateRings(gauges, nowMs), [gauges, nowMs]);
+  // Konta problēmu rāda viens dežūras ieraksts (ar savu «Mēģināt vienu reizi»).
+  const dutyKonts = desk.duty.some((d) => d.code.startsWith("konts_"));
   const openJobId = top?.v === "job" ? top.id : null;
   const todo = useMemo(
     () =>
-      buildTodo({ rings, requests: desk.requests, plates: desk.plates, papers, suspended: desk.suspended, isAdmin: props.isAdmin, nowMs, hiddenIds: desk.dismissedIds, openJobId }),
-    [rings, desk.requests, desk.plates, papers, desk.suspended, props.isAdmin, nowMs, desk.dismissedIds, openJobId],
+      buildTodo({ rings, requests: desk.requests, plates: desk.plates, papers, suspended: desk.suspended && !dutyKonts, isAdmin: props.isAdmin, nowMs, hiddenIds: desk.dismissedIds, openJobId }),
+    [rings, desk.requests, desk.plates, papers, desk.suspended, dutyKonts, props.isAdmin, nowMs, desk.dismissedIds, openJobId],
   );
   const requestRows = useMemo(
     () =>
@@ -576,6 +579,15 @@ export function WaybillIosDesk(props: DeskProps) {
         onArchive={props.onArchive}
         onPapers={() => setStack([{ v: "papers" }])}
         onRetryLoad={() => void desk.load(true)}
+        duty={desk.duty}
+        canTryOnce={canTryLoginOnce({ isAdmin: props.isAdmin, suspended: true })}
+        onAck={(key) => void desk.ackDuty(key).then((r) => !r.ok && say(r.error || "Neizdevās."))}
+        cancellable={(id) => {
+          const r = desk.requests.find((x) => x.id === id);
+          return Boolean(r) && waybillRequestCancellable(r!);
+        }}
+        onDutyCancel={(id) => setAlert({ k: "cancel", id, text: "Pieprasījums tiks atcelts. Pavadzīme netiks izrakstīta." })}
+        onTryOnce={() => setAlert({ k: "try1" })}
         extra={props.extra}
       />
       {top ? (
