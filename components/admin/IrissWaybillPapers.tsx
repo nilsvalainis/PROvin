@@ -65,7 +65,7 @@ export function WaybillPapersView({ papers, accounts = [], nowMs, onSaved }: { p
           Brīvas īpašumtiesību apliecības: {c ? `${c.free} (nolasīts ${formatRigaDateTimeComma(c.readAt)})` : "nav zināms"}
         </p>
         {IRISS_DEALER_PLATES.map((plate) => (
-          <OctaRow key={`${plate}:${papers.plates[plate]?.octaUntil}:${papers.plates[plate]?.octaPolicy}`} plate={plate} papers={papers} onSaved={onSaved} />
+          <OctaRow key={`${plate}:${papers.plates[plate]?.octaUntil}:${papers.plates[plate]?.octaPolicy}:${papers.plates[plate]?.csddUntil}`} plate={plate} papers={papers} onSaved={onSaved} />
         ))}
       </details>
     </div>
@@ -77,6 +77,7 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
   const [editing, setEditing] = useState(false);
   const [until, setUntil] = useState(p?.octaUntil ?? "");
   const [policy, setPolicy] = useState(p?.octaPolicy ?? "");
+  const [csdd, setCsdd] = useState(p?.csddUntil ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -88,7 +89,7 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plate, octaUntil: until, octaPolicy: policy }),
+        body: JSON.stringify({ plate, octaUntil: until, octaPolicy: policy, csddUntil: csdd }),
       });
       const json = (await res.json().catch(() => null)) as { papers?: WaybillPapersDoc; error?: string } | null;
       if (!res.ok || !json?.papers) throw new Error(json?.error || "Neizdevās saglabāt.");
@@ -112,18 +113,18 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
             {p?.octaPolicy ? ` · ${p.octaPolicy}` : ""}
           </span>
           <span className="block text-[var(--iriss-ink-2)]">
-            CSDD: {p?.csddUntil ? `līdz ${lvDay(p.csddUntil)} (nolasīts ${formatRigaDateTimeComma(p.csddReadAt)})` : "nav zināms"}
+            CSDD: {p?.csddUntil ? `līdz ${lvDay(p.csddUntil)} (${p.csddManual ? "ievadīts" : "nolasīts"} ${formatRigaDateTimeComma(p.csddReadAt)})` : "nav zināms"}
           </span>
         </div>
         {editing ? null : (
-          <IrissButton className="min-h-11" onClick={() => setEditing(true)} aria-label={`Labot ${plate} OCTA`}>
+          <IrissButton className="min-h-11" onClick={() => setEditing(true)} aria-label={`Labot ${plate}`}>
             Labot
           </IrissButton>
         )}
       </div>
       {editing ? (
         <form
-          className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-end"
+          className="mt-2 grid gap-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto] sm:items-end"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
@@ -137,6 +138,10 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
             Polises numurs
             <input className={input} value={policy} maxLength={40} onChange={(e) => setPolicy(e.target.value)} />
           </label>
+          <label className="grid gap-1">
+            Numurzīme CSDD derīga līdz
+            <input type="date" className={input} value={csdd} onChange={(e) => setCsdd(e.target.value)} />
+          </label>
           <IrissButton type="submit" variant="dark" className="min-h-11" disabled={busy}>
             {busy ? "Saglabā..." : "Saglabāt"}
           </IrissButton>
@@ -144,7 +149,7 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
             Atcelt
           </IrissButton>
           {error ? (
-            <p role="alert" className="m-0 font-semibold sm:col-span-4">
+            <p role="alert" className="m-0 font-semibold sm:col-span-5">
               {error}
             </p>
           ) : null}

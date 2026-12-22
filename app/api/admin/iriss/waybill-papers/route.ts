@@ -3,7 +3,7 @@ import { isCalendarDay, parseOctaPolicy } from "@/lib/iriss-waybill-alerts";
 import { openCsddAccountAlerts } from "@/lib/iriss-ttr-control";
 import { readTtrControlDoc } from "@/lib/iriss-ttr-control-store";
 import { readCsddPlatesDocSafe } from "@/lib/iriss-waybill-csdd-plates-store";
-import { readWaybillPapers, savePlateOcta } from "@/lib/iriss-waybill-alerts-store";
+import { readWaybillPapers, savePlatePapers } from "@/lib/iriss-waybill-alerts-store";
 import { displayDealerPlate, type IrissDealerPlate } from "@/lib/iriss-waybill-plates";
 import { isWaybillOnlyActor, requireIrissSectionApi, waybillOnlyForbidden } from "@/lib/staff-auth";
 
@@ -26,17 +26,19 @@ export async function GET() {
   }
 }
 
-/** OCTA ievade: { plate, octaUntil: "YYYY-MM-DD" | "", octaPolicy }. */
+/** OCTA ievade: { plate, octaUntil: "YYYY-MM-DD" | "", octaPolicy, csddUntil? } - tie paši datuma formāti. */
 export async function POST(req: Request) {
   const gate = await requireIrissSectionApi("pavadzimes");
   if (!gate.ok) return gate.response;
   if (isWaybillOnlyActor(gate.actor)) return waybillOnlyForbidden();
-  const body = (await req.json().catch(() => null)) as { plate?: unknown; octaUntil?: unknown; octaPolicy?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { plate?: unknown; octaUntil?: unknown; octaPolicy?: unknown; csddUntil?: unknown } | null;
   const plate = displayDealerPlate(typeof body?.plate === "string" ? body.plate : "");
   if (!plate) return NextResponse.json({ error: "Numurzīme nav sarakstā." }, { status: 400, ...NO_STORE });
   if (body?.octaUntil !== "" && !isCalendarDay(body?.octaUntil)) return NextResponse.json({ error: "OCTA datums nav derīgs." }, { status: 400, ...NO_STORE });
+  const csddUntil = body.csddUntil;
+  if (csddUntil !== undefined && csddUntil !== "" && !isCalendarDay(csddUntil)) return NextResponse.json({ error: "Derīguma datums nav derīgs." }, { status: 400, ...NO_STORE });
   try {
-    const papers = await savePlateOcta(plate as IrissDealerPlate, body.octaUntil as string, parseOctaPolicy(body.octaPolicy));
+    const papers = await savePlatePapers(plate as IrissDealerPlate, body.octaUntil as string, parseOctaPolicy(body.octaPolicy), csddUntil);
     return NextResponse.json({ ok: true, papers }, NO_STORE);
   } catch (err) {
     console.error("[iriss-waybill] octa_save_failed", err instanceof Error ? err.message : err);

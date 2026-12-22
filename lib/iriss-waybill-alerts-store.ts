@@ -6,6 +6,7 @@ import {
   applyCompanyInfo,
   emptyWaybillPapers,
   parseWaybillPapers,
+  setPlateCsddUntil,
   setPlateOcta,
   type CompanyInfoReport,
   type WaybillPapersDoc,
@@ -30,4 +31,8 @@ const change = (fn: (doc: WaybillPapersDoc) => WaybillPapersDoc) =>
 
 export const saveCompanyInfo = (report: CompanyInfoReport) => change((doc) => applyCompanyInfo(doc, report));
 
-export const savePlateOcta = (plate: IrissDealerPlate, octaUntil: string, octaPolicy: string) => change((doc) => setPlateOcta(doc, plate, octaUntil, octaPolicy));
+export const savePlatePapers = (plate: IrissDealerPlate, octaUntil: string, octaPolicy: string, csddUntil?: string) =>
+  change((doc) => {
+    const next = setPlateOcta(doc, plate, octaUntil, octaPolicy);
+    return csddUntil === undefined ? next : setPlateCsddUntil(next, plate, csddUntil, Date.now());
+  });

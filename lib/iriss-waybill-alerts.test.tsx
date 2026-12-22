@@ -10,6 +10,7 @@ import {
   expiryLevel,
   parseCompanyInfoReport,
   parseWaybillPapers,
+  setPlateCsddUntil,
   setPlateOcta,
   waybillAlerts,
 } from "@/lib/iriss-waybill-alerts";
@@ -65,6 +66,25 @@ describe("nolasījums un krātuve", () => {
     expect(later.plates["B193-7"]).toMatchObject({ octaUntil: "2027-03-25", csddUntil: "2027-03-24", csddReadAt: "2026-12-23T10:00:00.000Z" });
     expect(applyCompanyInfo(doc, report(1, "2026-12-01T10:00:00.000Z")).certificates?.free).toBe(5);
     expect(parseWaybillPapers(JSON.parse(JSON.stringify(later)))).toEqual(later);
+  });
+
+  it("ar roku ievadīts derīgums: tie paši sliekšņi; jaunāks CSDD nolasījums ņem virsroku, vecāks nē", () => {
+    const manual = (until: string) => setPlateCsddUntil(octa("2027-03-25"), "B192-7", until, NOW);
+    expect(["2027-01-05", "2027-01-04", "2026-12-22", "2026-12-21"].map((d) => waybillAlerts(manual(d), NOW).map((a) => a.title))).toEqual([
+      [],
+      ["B192-7 derīgums CSDD drīz beidzas"],
+      ["B192-7 derīgums CSDD drīz beidzas"],
+      ["B192-7 derīgums CSDD beidzies"],
+    ]);
+    const doc = manual("2027-01-04");
+    const read = (readAt: string) => applyCompanyInfo(doc, report(null, readAt, [{ plate: "B192-7", validUntil: "2027-05-01" }])).plates["B192-7"];
+    expect(read("2026-12-22T11:59:59.000Z")).toMatchObject({ csddUntil: "2027-01-04", csddManual: true });
+    expect(read("2026-12-22T12:00:01.000Z")).toEqual({ csddUntil: "2027-05-01", csddReadAt: "2026-12-22T12:00:01.000Z", octaUntil: "", octaPolicy: "" });
+    // Saglabājot tikai OCTA, nolasītais datums paliek nolasīts.
+    const fromCsdd = applyCompanyInfo(emptyWaybillPapers(), report(null, undefined, [{ plate: "B193-7", validUntil: "2027-03-24" }]));
+    expect(setPlateCsddUntil(fromCsdd, "B193-7", "2027-03-24", NOW)).toBe(fromCsdd);
+    expect(setPlateCsddUntil(doc, "B192-7", "", NOW + 1).plates["B192-7"]?.csddUntil).toBe("");
+    expect(parseWaybillPapers(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
   });
 
   it("ziņojums bez droši nolasīta satura nav derīgs", () => {

@@ -18,7 +18,10 @@ const DAY_MS = 86_400_000;
 export type PlatePapers = {
   /** Numurzīmes derīgums CSDD, YYYY-MM-DD; "" - nav zināms. */
   csddUntil: string;
+  /** Kad nolasīts CSDD vai ievadīts ar roku; jaunākais uzvar. */
   csddReadAt: string;
+  /** Ievadīts ar roku (B192-7 automātika CSDD nelasa). */
+  csddManual?: boolean;
   /** OCTA pēdējā derīgā diena, YYYY-MM-DD; "" - nav ievadīts. */
   octaUntil: string;
   octaPolicy: string;
@@ -61,7 +64,7 @@ export function parseWaybillPapers(raw: unknown): WaybillPapersDoc {
   for (const plate of IRISS_DEALER_PLATES) {
     if (!(plate in plates)) continue;
     const p = obj(plates[plate]);
-    out.plates[plate] = { csddUntil: day(p.csddUntil), csddReadAt: iso(p.csddReadAt), octaUntil: day(p.octaUntil), octaPolicy: parseOctaPolicy(p.octaPolicy) };
+    out.plates[plate] = { csddUntil: day(p.csddUntil), csddReadAt: iso(p.csddReadAt), ...(p.csddManual === true ? { csddManual: true } : {}), octaUntil: day(p.octaUntil), octaPolicy: parseOctaPolicy(p.octaPolicy) };
   }
   return out;
 }
@@ -91,13 +94,20 @@ export function applyCompanyInfo(doc: WaybillPapersDoc, r: CompanyInfoReport): W
   }
   for (const p of r.plates) {
     const old = doc.plates[p.plate] ?? emptyPlate();
-    if (old.csddReadAt <= r.readAt) next.plates[p.plate] = { ...old, csddUntil: p.validUntil, csddReadAt: r.readAt };
+    if (old.csddReadAt <= r.readAt) next.plates[p.plate] = { csddUntil: p.validUntil, csddReadAt: r.readAt, octaUntil: old.octaUntil, octaPolicy: old.octaPolicy };
   }
   return next;
 }
 
 export function setPlateOcta(doc: WaybillPapersDoc, plate: IrissDealerPlate, octaUntil: string, octaPolicy: string): WaybillPapersDoc {
   return { ...doc, plates: { ...doc.plates, [plate]: { ...(doc.plates[plate] ?? emptyPlate()), octaUntil, octaPolicy } } };
+}
+
+/** Ar roku ievadīts derīgums CSDD. Nemainīts datums nolasīšanas laiku un avotu neaiztiek. */
+export function setPlateCsddUntil(doc: WaybillPapersDoc, plate: IrissDealerPlate, csddUntil: string, nowMs: number): WaybillPapersDoc {
+  const old = doc.plates[plate] ?? emptyPlate();
+  if (old.csddUntil === csddUntil) return doc;
+  return { ...doc, plates: { ...doc.plates, [plate]: { ...old, csddUntil, csddReadAt: new Date(nowMs).toISOString(), csddManual: true } } };
 }
 
 /** Kalendāra dienas līdz datumam: 0 - pēdējā derīgā diena, negatīvs - beidzies, null - nav zināms. */
