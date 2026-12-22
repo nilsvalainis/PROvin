@@ -226,6 +226,17 @@ export async function sendAdminDealerDataAlertEmail(opts: {
   await sendSmtpMail({ to: opts.to, subject, text, html, headers: { "X-Priority": "1", Importance: "high" } });
 }
 
+/** Nilam: steidzama IRISS sistēmas ziņa (CSDD konts apturēts, pavadzīme jāizraksta ar roku). false - SMTP nav iestatīts. */
+export async function sendAdminAlertEmail(opts: { to: string; subject: string; body: string; adminUrl: string }): Promise<boolean> {
+  if (!getSmtpTransport()) return false;
+  const html = adminNewOrderHtml([
+    { label: "Kas noticis", value: opts.body },
+    { label: "Admin", value: opts.adminUrl },
+  ]);
+  await sendSmtpMail({ to: opts.to, subject: opts.subject, text: `${opts.body}\n\n${opts.adminUrl}`, html, headers: { "X-Priority": "1", Importance: "high" } });
+  return true;
+}
+
 export type AdminAuditSlaWarningEmailPayload = {
   sessionId: string;
   vin: string | null;

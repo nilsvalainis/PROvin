@@ -3,12 +3,12 @@ import "server-only";
 import { sendAdminPush } from "@/lib/admin-push";
 import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
 import { pruneCronNotifyEntries } from "@/lib/cron-notify-entries";
-import { wakeAivars } from "@/lib/iriss-aivars-wake";
+import { WAYBILL_HUMAN_SCOPE as HANDOFF_SCOPE, wakeAivars } from "@/lib/iriss-aivars-wake";
+import { retryCsddAccountAlerts } from "@/lib/iriss-ttr-control-store";
 import { dueWaybillReminders, dueWaybillStuckHandoffs } from "@/lib/iriss-waybill-push";
 import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 
 const SCOPE = "iriss-waybill-reminders";
-const HANDOFF_SCOPE = "iriss-waybill-aivars-handoff";
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** Pavadzīmju push atgādinājumi pieprasītājam (drīz beigsies / beigusies / ilgi gaida). Katru gadījumu sūta vienreiz. */
@@ -36,28 +36,31 @@ export async function runWaybillReminders(nowMs = Date.now()) {
   if (due.length || Object.keys(next).length !== Object.keys(sentMap).length) await writeCronNotifyEntries(SCOPE, next);
 
   // j31: "iestrēga gaidīšanā" droša rezerve - automātika standarta darbu nepaņēma (vai darbs nokrita darba vidū);
-  // pamodina Aivaru ar roku, lai pavadzīme nepaliek neizrakstīta. wakeAivars nekad nemet kļūdu.
+  // paziņo cilvēkam, lai pavadzīme nepaliek neizrakstīta. wakeAivars nekad nemet kļūdu.
   const handoffs = dueWaybillStuckHandoffs(doc.requests, handoffSentMap, nowMs);
   const nextHandoff = pruneCronNotifyEntries(handoffSentMap, nowMs, KEEP_MS);
   let woken = 0;
   let wakeFailed = 0;
   for (const h of handoffs) {
-    const res = await wakeAivars(h.requestId);
-    // j47: neizdevusies pamodināšana (HTTP/tīkls) netiek atzīmēta kā nosūtīta - nākamais cron mēģina vēlreiz.
-    // Nekonfigurēts / nederīgs URL ir pastāvīgs - atzīmē (citādi katru reizi tas pats), bet skaļi žurnālā.
-    if (res.ok || !wakeRetryable(res.reason)) nextHandoff[h.key] = new Date(nowMs).toISOString();
+    const res = await wakeAivars(h.requestId, { stuck: true });
+    // j47: neizdevies paziņojums netiek atzīmēts kā nosūtīts - nākamais cron mēģina vēlreiz.
+    if (res.ok) nextHandoff[h.key] = new Date(nowMs).toISOString();
     if (res.ok) woken += 1;
     else {
       wakeFailed += 1;
-      console.error("[iriss-waybill-reminders] aivars_wake_failed", h.requestId, res.reason, res.status ?? "");
+      console.error("[iriss-waybill-reminders] needs_human_failed", h.requestId, res.reason);
     }
   }
   if (handoffs.length || Object.keys(nextHandoff).length !== Object.keys(handoffSentMap).length) {
     await writeCronNotifyEntries(HANDOFF_SCOPE, nextHandoff);
   }
 
+  // Rezerve: apturēta CSDD konta ziņa, ko neizdevās nosūtīt, kad worker to paziņoja.
+  const csddAlerts = await retryCsddAccountAlerts().catch(() => 0);
+
   return {
     ok: true as const,
+    csddAlerts,
     due: due.length,
     sent,
     items: due.map((r) => ({ id: r.requestId, kind: r.kind })),
@@ -65,8 +68,4 @@ export async function runWaybillReminders(nowMs = Date.now()) {
     stuckWoken: woken,
     stuckWakeFailed: wakeFailed,
   };
-}
-
-function wakeRetryable(reason: "not_configured" | "invalid_url" | "invalid_job_id" | "http_error" | "network_error"): boolean {
-  return reason === "http_error" || reason === "network_error";
 }

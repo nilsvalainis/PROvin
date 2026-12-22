@@ -26,7 +26,7 @@ import {
   waybillRequestCancellable,
   withWaybillLegacyTimeFixes,
   waybillReplaceOffer,
-  WAYBILL_HANDOFF_TEXT,
+  type WaybillFailureOutcome,
   type WaybillWorkerStage,
   type WaybillRequest,
   type WaybillRequestEvent,
@@ -141,7 +141,7 @@ export async function createWaybillRequest(input: {
     waybillNo: "",
     pdfUrl: "",
     errorReason: "",
-    lastReplyText: "Saņemts. Gaida Aivaru.",
+    lastReplyText: "Saņemts. Rindā.",
     attempts: 1,
     pickedBy: "",
     pickedAt: "",
@@ -173,7 +173,7 @@ export async function createWaybillRequest(input: {
     next = pushEvent(next, {
       requestId: request.id,
       kind: "received",
-      text: "Saņemts. Gaida Aivaru.",
+      text: "Saņemts. Rindā.",
       waybillNo: "",
       pdfUrl: "",
       by: input.createdBy,
@@ -236,7 +236,7 @@ export type QueueWaybillStopResult =
   | { ok: false; reason: "pending"; pending: WaybillRequest }
   | { ok: false; reason: "invalid_number" };
 
-/** «Pārtraukt» darbs (kind=stop) Aivaram: tikai CSDD «Pārtraukt» šim numuram, bez jaunas izdošanas, automātika neņem. */
+/** «Pārtraukt» darbs (kind=stop): tikai CSDD «Pārtraukt» šim numuram, bez jaunas izdošanas. Kopš 22.12 to izpilda automātika. */
 function buildStopRequest(input: QueueWaybillStopInput, now: string): WaybillRequest {
   const waybillNo = normalizeWaybillCsddNo(input.waybillNo);
   const plate = displayDealerPlate(input.plate) || input.plate.trim().toUpperCase();
@@ -272,7 +272,7 @@ function buildStopRequest(input: QueueWaybillStopInput, now: string): WaybillReq
     replaceWaybillNo: "",
     kind: "stop",
     stopWaybillNo: waybillNo,
-    autoDisabled: true,
+    autoDisabled: false,
     tradeAct: false,
     representative: "",
     stage: "",
@@ -284,8 +284,7 @@ function buildStopRequest(input: QueueWaybillStopInput, now: string): WaybillReq
 }
 
 /**
- * Rinda Aivaram: CSDD «Pārtraukt» šo pavadzīmi, bez jaunas izdošanas.
- * Automātika šo darbu neņem. Dubults POST atgriež to pašu pieprasījumu.
+ * Rinda: CSDD «Pārtraukt» šo pavadzīmi, bez jaunas izdošanas (izpilda automātika; B192-7 - cilvēks). Dubults POST atgriež to pašu pieprasījumu.
  */
 export async function queueWaybillStop(input: QueueWaybillStopInput): Promise<QueueWaybillStopResult> {
   const waybillNo = normalizeWaybillCsddNo(input.waybillNo);
@@ -336,7 +335,11 @@ export async function retryWaybillRequest(input: {
     }
     // «Pārrakstīt» gaida «Pārtraukt»: atkārtot tagad nozīmētu izrakstīt pāri aktīvajai pavadzīmei.
     if (current.waitStopId) return { value: null };
+    // 22.12: nezināms rezultāts pēc Saglabāt / «Pārtraukt» - šo darbu vairs neatkārto (sk. WAYBILL_RETRY_CHECK_CSDD_TEXT).
+    if (current.status === "error" && current.handoffCheckCsdd) return { value: null };
     const now = new Date().toISOString();
+    // Pārējām kļūdām nekas CSDD nav izveidots: atkal parasts darbs automātikai, derīgums no šī brīža (kā settleResubmitAfterStop).
+    const validity = current.status === "error" && current.validHours ? waybillValidityWindow(current.validHours, new Date(now)) : null;
     const wasWorking = current.status === "in_progress";
     const handoff = wasWorking
       ? {
@@ -345,7 +348,9 @@ export async function retryWaybillRequest(input: {
           handoffCheckCsdd: true,
           handoffAt: now,
         }
-      : {};
+      : current.status === "error"
+        ? { autoDisabled: false, handoffReason: "", handoffAt: "", ...(validity ? { validFrom: validity.validFrom, validUntil: validity.validUntil } : {}) }
+        : {};
     const nextReq: WaybillRequest = {
       ...current,
       ...handoff,
@@ -353,7 +358,7 @@ export async function retryWaybillRequest(input: {
       errorReason: "",
       activeWaybillNo: "",
       lastReplyText: wasWorking
-        ? `Atkārtots (mēģinājums ${current.attempts + 1}). Aivars vispirms pārbauda CSDD, vai pavadzīme jau nav izveidota.`
+        ? `Atkārtots (mēģinājums ${current.attempts + 1}). Vispirms jāpārbauda CSDD, vai pavadzīme jau nav izveidota - to dara cilvēks.`
         : `Atkārtots (mēģinājums ${current.attempts + 1}).`,
       attempts: current.attempts + 1,
       pickedBy: "",
@@ -395,7 +400,7 @@ export const WAYBILL_RESUBMIT_WAIT_TEXT = (no: string) => `Vispirms CSDD «Pārt
 
 /**
  * «Pārrakstīt (pārtraukt P0xxxx un izrakstīt jaunu)»: automātika atteica (numurs CSDD aizņemts).
- * 1) rindā «Pārtraukt» darbs (kind=stop, tā pati plūsma kā pogai «Pārtraukt», izpilda Aivars) TIKAI šai pavadzīmei;
+ * 1) rindā «Pārtraukt» darbs (kind=stop, tā pati plūsma kā pogai «Pārtraukt») TIKAI šai pavadzīmei;
  * 2) kad tas izdots, TAS PATS pieprasījums atkal rindā kā parasts jauns (sk. settleResubmitAfterStop).
  * NEKAD neizmanto anulēšanas ceļu: nav plateBusyAtCreate/replaceWaybillNo, tāpēc nav arī auto.replace/annul.js.
  */
@@ -485,7 +490,9 @@ async function settleResubmitAfterStop(stop: WaybillRequest): Promise<WaybillReq
       const validity = stopped && current.validHours ? waybillValidityWindow(current.validHours, now) : null;
       const text = stopped
         ? `${no} CSDD pārtraukta. Jaunā pavadzīme atkal rindā.`
-        : `${no} pārtraukt neizdevās (${stop.status === "cancelled" ? "atcelts" : "kļūda"}). Jaunā pavadzīme nav izrakstīta.`;
+        : stop.handoffCheckCsdd
+          ? `Nav zināms, vai ${no} ir pārtraukta - pārbaudi CSDD. Jaunā pavadzīme nav izrakstīta.`
+          : `${no} pārtraukt neizdevās (${stop.status === "cancelled" ? "atcelts" : "kļūda"}). Jaunā pavadzīme nav izrakstīta.`;
       const nextReq: WaybillRequest = stopped
         ? {
             ...current,
@@ -701,60 +708,6 @@ export async function releaseWaybillRequestToAivars(input: {
   return released;
 }
 
-/**
- * j47: automātika atsūtīja neveiksmīgu rezultātu (`result ok:false, by:"auto"`). Iepriekš darbs palika "Kļūda" un
- * Aivars to nekad nesaņēma (nav rindā, netiek pamodināts, cron to neredz). Tagad - atpakaļ rindā Aivaram
- * (vairs neautomātisks), ar iemeslu un CSDD pārbaudes pazīmi. Tikai, ja darbu joprojām tur automātika;
- * citādi null (izsaucējs ieraksta parastu rezultātu).
- */
-export async function handAutoFailureToAivars(input: {
-  id: string;
-  reason: string;
-  checkCsddFirst: boolean;
-}): Promise<WaybillRequest | null> {
-  const now = new Date().toISOString();
-  const reason = input.reason.replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, 300) || "kļūda";
-  const text = `Automātika neizrakstīja: ${reason} ${WAYBILL_HANDOFF_TEXT}`.slice(0, 500);
-  const handed = await mutateDoc<WaybillRequest | null>((doc) => {
-    const current = doc.requests.find((r) => r.id === input.id);
-    if (!current || current.status !== "in_progress" || current.pickedBy !== AUTO_PICKED_BY) return { value: null };
-    const nextReq: WaybillRequest = {
-      ...current,
-      status: "queued",
-      pickedBy: "",
-      pickedAt: "",
-      autoDisabled: true,
-      errorReason: "",
-      updatedAt: now,
-      lastReplyText: text,
-      stage: "",
-      stageAt: "",
-      handoffReason: reason,
-      handoffCheckCsdd: input.checkCsddFirst,
-      handoffAt: now,
-    };
-    let next = { ...doc, requests: doc.requests.map((r) => (r.id === input.id ? nextReq : r)) };
-    next = pushEvent(next, {
-      requestId: input.id,
-      kind: "message",
-      text,
-      waybillNo: "",
-      pdfUrl: "",
-      by: AUTO_PICKED_BY,
-    });
-    return { value: nextReq, next };
-  });
-  if (handed) {
-    await recordWaybillAudit({
-      userId: handed.createdBy,
-      action: "waybill_handoff_aivars",
-      target: handed.id,
-      meta: { reason, checkCsddFirst: input.checkCsddFirst },
-    });
-  }
-  return handed;
-}
-
 const AUTO_PICKED_BY = "auto";
 
 /** ISO datums, ja derīgs; citādi tukšs (nederīgu vai tukšu vērtību nekad nerakstām pāri). */
@@ -782,6 +735,8 @@ export async function appendWaybillRequestEvent(input: {
   validUntil?: string;
   /** Kļūda «numurs CSDD aizņemts»: aktīvā pavadzīme (UI piedāvā «Pārrakstīt»). Citos notikumos netiek lietots. */
   activeWaybillNo?: string;
+  /** Automātikas kļūdas veids: nezināms -> neatkārto; vecā pārtraukta -> «Atkārtot» ir parasta jauna pavadzīme. */
+  outcome?: WaybillFailureOutcome;
 }): Promise<WaybillRequest | null> {
   const by = (input.by ?? "aivars").slice(0, 80);
   const now = new Date().toISOString();
@@ -823,6 +778,12 @@ export async function appendWaybillRequestEvent(input: {
               ? (input.activeWaybillNo ?? "").trim().toUpperCase()
               : ""
             : (current.activeWaybillNo ?? ""),
+      ...(status === "error" && input.kind === "error"
+        ? {
+            handoffCheckCsdd: input.outcome === "unknown",
+            ...(input.outcome === "stopped_not_created" ? { plateBusyAtCreate: false, replaceWaybillNo: "" } : {}),
+          }
+        : {}),
     };
     let next = { ...doc, requests: doc.requests.map((r) => (r.id === input.id ? nextReq : r)) };
     // 19.11: automātikas soļi (stage) ir «message» bez teksta - tie maina tikai pieprasījuma stage, notikumu sarakstā
@@ -869,6 +830,7 @@ export async function completeWaybillRequest(input: {
   validUntil?: string;
   /** Neveiksme «numurs CSDD aizņemts»: aktīvā pavadzīme (sk. plateBusyActiveWaybillNo). */
   activeWaybillNo?: string;
+  outcome?: WaybillFailureOutcome;
 }): Promise<WaybillRequest | null> {
   const current = (await readWaybillRequestsDoc()).requests.find((row) => row.id === input.id);
   // 07.11 (B762): tas pats rezultāts otrreiz (Aivars sūtīja 2x) - nekādu jaunu notikumu un push ziņu.
@@ -880,6 +842,8 @@ export async function completeWaybillRequest(input: {
   ) {
     return current;
   }
+  // Automātikas kļūda nekad nepārraksta jau izdotu vai atceltu pieprasījumu (piem. novēlots rezultāts pēc worker restarta).
+  if (current && !input.ok && input.by === AUTO_PICKED_BY && (current.status === "issued" || current.status === "cancelled")) return current;
   const stop = current ? isWaybillStopRequest(current) : false;
   const result = await appendWaybillRequestEvent({
     id: input.id,
@@ -896,6 +860,7 @@ export async function completeWaybillRequest(input: {
     validFrom: input.validFrom,
     validUntil: input.validUntil,
     activeWaybillNo: input.ok ? "" : input.activeWaybillNo,
+    outcome: input.outcome,
   });
   if (result) {
     await recordWaybillAudit({

@@ -30,7 +30,7 @@ export type LvDealerPlateProps = {
   bottomText: string;
   owner?: string;
   busyUntil?: string;
-  /** "loading" - stāvoklis vēl nav ielādēts ("…"); "pending" - numuram jau ir pieprasījums ("Gaida Aivaru"). */
+  /** "loading" - stāvoklis vēl nav ielādēts ("…"); "pending" - numuram jau ir pieprasījums ("Rindā"). */
   status?: "loading" | "pending";
   onClick?: () => void;
 };
@@ -120,13 +120,13 @@ export function LvDealerPlate({
     status === "loading"
       ? "…"
       : status === "pending"
-        ? "Gaida Aivaru"
+        ? "Rindā"
         : busy
           ? busyUntil
             ? `Aizņemts · līdz ${busyUntil}`
             : "Aizņemts"
           : "Brīvs";
-  const ariaState = status === "loading" ? "ielādē" : status === "pending" ? "gaida Aivaru" : busy ? "aizņemts" : "brīvs";
+  const ariaState = status === "loading" ? "ielādē" : status === "pending" ? "rindā" : busy ? "aizņemts" : "brīvs";
   const warm = status === "pending" || (busy && status !== "loading");
   return (
     <button

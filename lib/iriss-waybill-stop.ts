@@ -8,7 +8,7 @@ import { displayDealerPlate } from "@/lib/iriss-waybill-plates";
 
 export const AIVARS_ACTION_STOP_WAYBILL = "stop_waybill" as const;
 export const WAYBILL_CSDD_NO_RE = /^P\d{5,6}$/;
-export const WAYBILL_STOP_QUEUED_TEXT = "Saņemts. Pārtrauc CSDD (Aivars).";
+export const WAYBILL_STOP_QUEUED_TEXT = "Saņemts. Rindā: pārtraukt CSDD.";
 export const WAYBILL_STOP_DONE_TEXT = "Pārtraukta CSDD.";
 
 export type WaybillStopKind = "create" | "stop";

@@ -359,7 +359,7 @@ describe("Izrakstīta, solis N no 3, Arhīvs", () => {
       { nowMs: now },
     );
     const by = Object.fromEntries(rows.map((r) => [r.id, r]));
-    expect(by.q?.line).toBe("Rindā. Aivars sāks pēc brīža. · solis 1 no 3");
+    expect(by.q?.line).toBe("Rindā. Vēl nav sākts. · solis 1 no 3");
     // VPN solis: gaida CSDD savienojumu.
     expect(by.w?.line).toBe("Gaida CSDD savienojumu (VPN). · solis 2 no 3");
     expect(by.i?.line).toMatch(/^Nr\. P9 · derīga līdz 24\.10\.2026, \d\d:00 · solis 3 no 3$/);
@@ -377,7 +377,7 @@ describe("live progress", () => {
     expect(waybillMobileProgress(req({ createdAt: t0, updatedAt: t0 }), at(3), live).text).toContain("2 min laikā darbu nesāka");
     const notAuto = { autoMode: "live" as const, autoStandard: false, autoReason: "cits pārstāvis" };
     expect(waybillMobileProgress(req({ createdAt: t0, updatedAt: t0 }), at(1), notAuto).text).toBe(
-      "Automātikai neder (cits pārstāvis). Izraksta Aivars.",
+      "Automātika to nedara (cits pārstāvis). Jāizdara cilvēkam CSDD, tad šo pieprasījumu atcel.",
     );
     const working = req({ status: "in_progress", pickedAt: t0, stage: "filling", stageAt: t0 });
     expect(waybillMobileProgress(working, at(2)).text).toBe("Aizpilda CSDD formu...");
@@ -386,7 +386,7 @@ describe("live progress", () => {
 
   it("moves through 3 steps by real events only: time alone never grows the bar", () => {
     const queued = waybillMobileProgress(req({ createdAt: t0, updatedAt: t0 }), at(1));
-    expect(queued).toMatchObject({ step: 1, text: "Rindā. Aivars sāks pēc brīža." });
+    expect(queued).toMatchObject({ step: 1, text: "Rindā. Vēl nav sākts." });
     const slow = waybillMobileProgress(req({ createdAt: t0, updatedAt: t0 }), at(16));
     expect(slow.step).toBe(1);
     expect(slow.text).toContain("Gaida ilgāk nekā parasti");
@@ -411,13 +411,13 @@ describe("live progress", () => {
     expect(done).toEqual({ step: 3, pct: 100, text: "Nr. 26A1 · derīga līdz 25.10.2026, 12:00" });
   });
 
-  it("test mode says honestly that Aivars issues by hand; live mode says queued for automation", () => {
+  it("test mode says honestly that nothing will be issued by itself; live mode says queued for automation", () => {
     const q = req({ createdAt: t0, updatedAt: t0, validUntil: "2026-10-23T12:00:00.000Z" });
     expect(waybillMobileProgress(q, at(1), { autoMode: "test", autoStandard: true }).text).toBe(
-      "Automātika testa režīmā - pavadzīmi izraksta Aivars ar roku",
+      "Automātika nestrādā - pavadzīme pati netiks izrakstīta. Jāizraksta cilvēkam CSDD.",
     );
     expect(waybillMobileProgress(q, at(1), { autoMode: "live", autoStandard: true }).text).toBe("Rindā automātikai. Sāks pēc brīža.");
-    expect(waybillMobileProgress(q, at(1), { autoMode: "live", autoStandard: false }).text).toBe("Rindā. Aivars sāks pēc brīža.");
+    expect(waybillMobileProgress(q, at(1), { autoMode: "live", autoStandard: false }).text).toBe("Rindā. Vēl nav sākts.");
   });
 
   it("a pending request whose validity already ended: 'Termiņš beidzies - atcel un izveido jaunu', no retry, can cancel", () => {
@@ -512,7 +512,10 @@ describe("datora pavadzīmes forma", () => {
 describe("Pārtraukt darbs telefona sarakstā", () => {
   it("nerāda «Izveido · Aivars veido pavadzīmi», bet «Pārtrauc» / «Pārtraukta»", () => {
     expect(WAYBILL_STOP_STATUS_LABEL.in_progress).toBe("Pārtrauc");
-    expect(waybillStopProgress("in_progress", "P02833").text).toBe("Aivars pārtrauc pavadzīmi P02833 CSDD...");
+    expect(waybillStopProgress("in_progress", "P02833").text).toBe("Pārtrauc pavadzīmi P02833 CSDD...");
+    const lost = "NAV ZINĀMS, vai P02833 ir pārtraukta. Pārbaudi CSDD.";
+    expect(waybillStopProgress("error", "P02833", lost).text).toBe(lost);
+    expect(waybillMobileProgress(req({ status: "error", errorReason: "STEIDZAMI: P1 ir pārtraukta, jaunā NAV izveidota." }), Date.now()).text).toMatch(/^STEIDZAMI/);
     expect(waybillStopProgress("issued", "P02833").text).toBe("Pārtraukta CSDD · P02833");
   });
 });
