@@ -352,6 +352,9 @@ export async function retryWaybillRequest(input: {
     // 22.12: nezināms rezultāts pēc Saglabāt / «Pārtraukt» - šo darbu vairs neatkārto (sk. WAYBILL_RETRY_CHECK_CSDD_TEXT).
     if (current.status === "error" && current.handoffCheckCsdd) return { value: null };
     if (input.csddModel && !(current.status === "error" && current.modelQuestion)) return { value: null };
+    // Vecā lapā nospiests «Atkārtot», kad dežūra to jau ielika rindā: tas pats darbs, nevis vēl viens mēģinājums.
+    const last = doc.events.filter((e) => e.requestId === current.id).at(-1);
+    if (current.status === "queued" && last?.by === "dezura" && last.kind === "received") return { value: current };
     const street = input.addressId ? current.addressQuestion?.candidates.find((c) => c.id === input.addressId) : undefined;
     if (input.addressId && !(current.status === "error" && street && current.address)) return { value: null };
     const now = new Date().toISOString();

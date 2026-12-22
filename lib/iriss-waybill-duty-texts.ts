@@ -46,6 +46,9 @@ const waitingText = (i: DutyTextInput) =>
 
 const NO_ANNUL = "Nespied «Anulēt».";
 const NO_LOGIN_RETRY = "Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē.";
+/** Portāla poga der tikai ĪRISS kontam (DZA tur ir izslēgts). */
+const TRY_ONCE = (i: DutyTextInput) => (i.konts === "DZA" ? "Kad cēlonis novērsts, pasaki galvenajam Claude." : "Kad cēlonis novērsts, pavadzīmju lapā spied «Mēģināt vienu reizi».");
+const TRY_ONLY_FIXED = "Nespied «Mēģināt vienu reizi», kamēr cēlonis nav novērsts.";
 const CANCEL_FIRST = "Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz.";
 const ADD = "lapā spied «Pievienot ar roku izrakstītu»";
 
@@ -77,7 +80,7 @@ const TEXTS: Record<DutyProblemCode, (i: DutyTextInput) => Source> = {
     title: `CSDD nepieņem ${firm(i)} pieslēgšanos`,
     what: `CSDD noraidīja ${firm(i)} konta pieslēgšanos. Automātika apstājās un vairs nemēģina.`,
     waybill: waitingText(i),
-    fix: ["Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.", "Ja konts ir bloķēts, zvani CSDD un lūdz to atbloķēt.", "Kad atrisināts, pasaki galvenajam Claude: kontu vēl jāatļauj serverī."],
+    fix: ["Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.", "Ja konts ir bloķēts, zvani CSDD un lūdz to atbloķēt.", TRY_ONCE(i)],
     tell: "CSDD nepieņem servera pieslēgšanos.",
     dont: [CANCEL_FIRST, NO_LOGIN_RETRY, NO_ANNUL],
   }),
@@ -85,7 +88,7 @@ const TEXTS: Record<DutyProblemCode, (i: DutyTextInput) => Source> = {
     title: `CSDD prasa jaunu paroli: ${firm(i)}`,
     what: `${firm(i)} CSDD konta parole ir beigusies vai jāmaina. Automātika apstājās.`,
     waybill: waitingText(i),
-    fix: ["Nomaini paroli CSDD lapā my.csdd.gov.lv.", "Jauno paroli ieliec 1Password, nevis čatā vai e-pastā.", "Pasaki galvenajam Claude, ka parole ir nomainīta: to vēl jāieraksta serverī."],
+    fix: ["Nomaini paroli CSDD lapā my.csdd.gov.lv.", "Jauno paroli ieliec 1Password, nevis čatā vai e-pastā.", `Pasaki galvenajam Claude, lai jauno paroli ieraksta serverī.${i.konts === "DZA" ? "" : " Kad ierakstīta, pavadzīmju lapā spied «Mēģināt vienu reizi»."}`],
     tell: "CSDD prasa jaunu paroli.",
     dont: ["Nesūti paroli ziņā.", CANCEL_FIRST, NO_LOGIN_RETRY, NO_ANNUL],
   }),
@@ -93,7 +96,7 @@ const TEXTS: Record<DutyProblemCode, (i: DutyTextInput) => Source> = {
     title: `CSDD konts apturēts: ${firm(i)}`,
     what: `Pēc ${firm(i)} pieslēgšanās CSDD atvērās negaidīta lapa vai atbilde nepienāca. Drošības dēļ automātika apstājās.`,
     waybill: waitingText(i),
-    fix: ["Vienu reizi pieslēdzies CSDD pats savā pārlūkā.", "Ja CSDD rāda paziņojumu, izlasi to un izpildi, ko tas prasa.", "Kad atrisināts, pasaki galvenajam Claude: kontu vēl jāatļauj serverī."],
+    fix: ["Vienu reizi pieslēdzies CSDD pats savā pārlūkā.", "Ja CSDD rāda paziņojumu, izlasi to un izpildi, ko tas prasa.", TRY_ONCE(i)],
     tell: "servera CSDD konts ir apturēts.",
     dont: [CANCEL_FIRST, NO_LOGIN_RETRY, NO_ANNUL],
   }),
@@ -199,7 +202,16 @@ export function dutyText(code: DutyProblemCode, input: DutyTextInput = {}): Duty
   const i: DutyTextInput = { ...input, reader: input.reader ?? "no_csdd" };
   const { title, what, waybill, dont, gaveUp, ...rest } = TEXTS[code](i);
   const steps = "steps" in rest ? rest.steps : i.reader === "first" ? [...rest.fix, FIRST_BY_HAND] : bySecond(i, rest.tell, !gaveUp);
-  return { title, what, waybill, steps, dont };
+  return { title, what, waybill, steps, dont: i.reader === "first" && code.startsWith("konts_") && i.konts !== "DZA" ? [TRY_ONLY_FIXED, ...dont] : dont };
+}
+
+/** Viens atgādinājums pieprasītājam, ja jautājums 30 min stāv bez atbildes. */
+export function questionReminderText(i: { car: string; plate: string; about: "model" | "address"; hasChoices: boolean }): { title: string; body: string } {
+  const what = i.about === "model" ? "auto modeli" : "ielu";
+  return {
+    title: "Pavadzīme gaida tavu atbildi",
+    body: `${[i.car, i.plate].filter(Boolean).join(", ")}: pavadzīme NAV izrakstīta. ${i.hasChoices ? `Atver pieprasījumu un izvēlies ${what}.` : `CSDD sarakstā to neatrada. Izveido pieprasījumu vēlreiz un izvēlies ${what} no saraksta.`}`,
+  };
 }
 
 /** Bloķētā ekrānā: īsi, svarīgākais pirmais. */
@@ -239,7 +251,7 @@ export function dutyTextsMarkdown(): string {
     "",
     "## Kad vajadzīgs cilvēks (vispirms Nils, pēc 20 min Toms)",
     "",
-    "Tomam ir divi varianti: ar savu CSDD pieslēgumu un bez tā. Kurš der, iestata; kamēr nav zināms, lieto «bez pieslēguma».",
+    "Tomam ir divi varianti: ar savu CSDD pieslēgumu un bez tā. Tagad lieto «bez pieslēguma» (22.12: Tomam tā nav).",
   ];
   const list = (steps: string[]) => steps.map((s, n) => `${n + 1}. ${s}`);
   for (const code of DUTY_PROBLEM_CODES) {
@@ -252,6 +264,8 @@ export function dutyTextsMarkdown(): string {
   }
   out.push("", "## Pieprasītājam (pieprasījums atdots)", "", ...Object.values(RETURN_TEXT).map((t) => `- ${t}`));
   out.push("", "Ja modelis nav drošs: «Izvēlies CSDD modeli: VOLVO V60, VOLVO V70. Pavadzīme NAV izveidota.» un pogas ar šiem modeļiem.");
+  const r = questionReminderText({ car: "VOLVO V60", plate: "B193-7", about: "model", hasChoices: true });
+  out.push("", `Ja uz jautājumu 30 min nav atbildes, viens atgādinājums: «${r.title}. ${r.body}»`);
   const d = dutyDigestText({ fixed: { retried: 2, chosen: 1, restarted: 1, verified: 1, pdf: 0 } })!;
   out.push("", "## Rīta ziņa Nilam (tikai, ja kaut ko laboja)", "", `${d.title}. ${d.body}`, "");
   return out.join("\n");

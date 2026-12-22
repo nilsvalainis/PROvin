@@ -118,7 +118,9 @@ export async function runDutySpool(deps) {
     }
     const read = await deps.runScript("sync", syncInput(ctx, rec.oldNo ? [rec.oldNo] : []));
     if (!read?.ok) return fail(new Error(read?.error || "nav nolasīts"));
-    const { verdict, waybillNo = "" } = rec.kind === "stop" ? judgeStop(rec, read) : judgeSave(rec, read);
+    let { verdict, waybillNo = "" } = rec.kind === "stop" ? judgeStop(rec, read) : judgeSave(rec, read);
+    // Pa to laiku šai numurzīmei rakstīja cits darbs: atrastā pavadzīme var būt viņa, un «nav» vairs neko nenozīmē.
+    if (rec.kind === "save" && deps.journal.recentSameplate(rec.id, plate)) verdict = "maybe";
     if (verdict === "maybe") return end({ ...rec, state: "human" }, "maybe");
     const checks = [...(rec.checks || []), { at: at(), verdict }];
     const next = { ...rec, checks, failedAt: "", failures: 0 };

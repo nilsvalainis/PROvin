@@ -217,6 +217,32 @@ button.row:active {
   color: var(--tx2);
   overflow-wrap: break-word;
 }
+/* Dežūras soļus lasa steigā telefonā: pamatteksts un numuri (Tailwind reset list-style noņem). */
+.duty .sb,
+.duty li {
+  font-size: 15px;
+  line-height: 20px;
+}
+.duty li {
+  color: var(--tx);
+  padding-left: 2px;
+  margin-top: 4px;
+  overflow-wrap: break-word;
+}
+.duty ol,
+.duty ul {
+  margin: 4px 0 0;
+  padding-left: 22px;
+}
+.duty ol {
+  list-style: decimal outside;
+}
+.duty ul {
+  list-style: disc outside;
+}
+.duty li::marker {
+  font-weight: 600;
+}
 .val {
   flex: none;
   max-width: 62%;

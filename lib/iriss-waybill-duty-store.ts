@@ -13,7 +13,7 @@ import { readTtrControlDoc } from "@/lib/iriss-ttr-control-store";
 import { waybillAutoContext } from "@/lib/iriss-waybill-auto-server";
 import { ensureWaybillRequestInDropbox } from "@/lib/iriss-waybill-dropbox";
 import { waybillDropboxFileName } from "@/lib/iriss-waybill-pdf";
-import { DUTY_BY, decideDuty, dutyEnabled, dutyRelevant, dutyRequestView, maskPersonal, parseDutyAction, type DutyAction } from "@/lib/iriss-waybill-duty";
+import { DUTY_BY, decideDuty, dutyEnabled, dutyRelevant, dutyRequestView, maskPersonal, newerRequest, parseDutyAction, type DutyAction } from "@/lib/iriss-waybill-duty";
 import {
   applyDutyReports,
   dutyConfig,
@@ -31,7 +31,7 @@ import {
   type DutyReport,
   type DutyWaiting,
 } from "@/lib/iriss-waybill-duty-problems";
-import { dutyDigestText, dutyEmailText, dutyPushText, dutyText, type DutyDigest, type DutyText } from "@/lib/iriss-waybill-duty-texts";
+import { dutyDigestText, dutyEmailText, dutyPushText, dutyText, questionReminderText, type DutyDigest, type DutyText } from "@/lib/iriss-waybill-duty-texts";
 import { WAYBILL_PUSH_URL, waybillPushUserKey } from "@/lib/iriss-waybill-push";
 import { displayDealerPlate } from "@/lib/iriss-waybill-plates";
 import { pendingWaybillRequests, waybillPendingExpired, type WaybillRequest } from "@/lib/iriss-waybill-requests";
@@ -71,6 +71,7 @@ export async function dutySnapshot(nowMs = Date.now()) {
       dutyRequestView(r, {
         events: doc.events,
         requesterOk: ok.get(r.createdBy) === true,
+        newer: newerRequest(doc.requests, r),
         standard: r.status === "queued" && auto.isStandard(r),
         reason: r.status !== "queued" ? "" : waybillPendingExpired(r, nowMs) ? "termiņš beidzies" : (auto.reasonFor?.(r) ?? ""),
       }),
@@ -97,7 +98,7 @@ export async function dutyRequestDetail(id: string) {
     hasVin: Boolean(req.vehicle.vin),
     csddError: maskPersonal(req.errorReason),
     chosen: { model: req.csddModel ? csddModelText(req.csddModel) : "", address: req.address ? req.routeFrom : "", office: req.office?.name ?? "" },
-    catalogMatch: match ? { status: match.status, make: match.make, candidates: match.choice ? [match.choice] : match.candidates } : null,
+    catalogMatch: match ? { status: match.status, make: match.make, candidates: match.choice ? [match.choice] : match.candidates } : { status: "unknown" },
     untrusted: { car: maskPersonal(req.vehicle.brandModel), from: maskPersonal(req.routeFrom), to: maskPersonal(req.routeTo), note: maskPersonal(req.noteUntrusted) },
   };
 }
@@ -128,8 +129,13 @@ export async function dutyAct(id: string, raw: unknown, expected: string, nowMs 
     const current = doc.requests.find((r) => r.id === id);
     if (!current || current.createdBy !== seen.createdBy) return { value: { error: "nav atrasts" } };
     if (!expected || current.updatedAt !== expected) return { value: { error: "pieprasījums tikmēr ir mainījies" } };
-    const decision = decideDuty(current, action, { nowMs, catalog, learned, requesterOk: allowed, events: doc.events });
+    const decision = decideDuty(current, action, { nowMs, catalog, learned, requesterOk: allowed, events: doc.events, newer: newerRequest(doc.requests, current) });
     if (!decision.ok) return { value: { error: decision.error } };
+    // Atgādinājums pieprasījumu nemaina: tikai notikums, kas neļauj atgādināt otrreiz.
+    if (decision.remind) {
+      const next = pushWaybillRequestEvent(doc, { requestId: id, kind: "message", text: decision.text, waybillNo: "", pdfUrl: "", by: DUTY_BY });
+      return { value: { before: current, after: current, decision }, next };
+    }
     const after: WaybillRequest = { ...current, ...decision.patch, updatedAt: new Date(nowMs).toISOString() };
     const next = pushWaybillRequestEvent(
       { ...doc, requests: doc.requests.map((r) => (r.id === id ? after : r)) },
@@ -141,6 +147,11 @@ export async function dutyAct(id: string, raw: unknown, expected: string, nowMs 
   const { before, after, decision } = done;
   // Atdots pieprasītājam: ziņa viņam arī tad, ja «Kļūda» bija jau iepriekš (tagad ir konkrēts, kas jādara).
   if (decision.notify) await notifyWaybillRequester({ ...before, status: "queued" }, after);
+  if (decision.remind && dutyConfig().push) {
+    const about = after.modelQuestion ? ("model" as const) : ("address" as const);
+    const message = questionReminderText({ car: after.vehicle.brandModel, plate: displayDealerPlate(after.vehicle.plate), about, hasChoices: Boolean((after.modelQuestion ?? after.addressQuestion)?.candidates.length) });
+    await sendAdminPush({ ...message, url: WAYBILL_PUSH_URL, tag: `waybill-${after.id}`, audience: "iriss" }, waybillPushUserKey(after.createdBy)).catch(() => undefined);
+  }
   if (decision.learn) await rememberCsddModel({ text: after.vehicle.brandModel, vin: after.vehicle.vin, choice: decision.learn });
   return { ok: true, status: after.status, requeued: decision.requeued };
 }

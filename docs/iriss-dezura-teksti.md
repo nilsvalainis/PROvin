@@ -4,7 +4,7 @@
 
 ## Kad vajadzīgs cilvēks (vispirms Nils, pēc 20 min Toms)
 
-Tomam ir divi varianti: ar savu CSDD pieslēgumu un bez tā. Kurš der, iestata; kamēr nav zināms, lieto «bez pieslēguma».
+Tomam ir divi varianti: ar savu CSDD pieslēgumu un bez tā. Tagad lieto «bez pieslēguma» (22.12: Tomam tā nav).
 
 ### CSDD nepieņem SIA ĪRISS pieslēgšanos
 
@@ -14,7 +14,7 @@ Nilam:
 
 1. Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.
 2. Ja konts ir bloķēts, zvani CSDD un lūdz to atbloķēt.
-3. Kad atrisināts, pasaki galvenajam Claude: kontu vēl jāatļauj serverī.
+3. Kad cēlonis novērsts, pavadzīmju lapā spied «Mēģināt vienu reizi».
 4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
 Tomam, ja ir CSDD pieslēgums:
@@ -31,7 +31,7 @@ Tomam, ja pieslēguma nav:
 3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
 4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
 
-Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Nedarīt: Nespied «Mēģināt vienu reizi», kamēr cēlonis nav novērsts. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
 
 Telefonā (Nilam): CSDD nepieņem SIA ĪRISS pieslēgšanos. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.
 
@@ -43,7 +43,7 @@ Nilam:
 
 1. Nomaini paroli CSDD lapā my.csdd.gov.lv.
 2. Jauno paroli ieliec 1Password, nevis čatā vai e-pastā.
-3. Pasaki galvenajam Claude, ka parole ir nomainīta: to vēl jāieraksta serverī.
+3. Pasaki galvenajam Claude, lai jauno paroli ieraksta serverī. Kad ierakstīta, pavadzīmju lapā spied «Mēģināt vienu reizi».
 4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
 Tomam, ja ir CSDD pieslēgums:
@@ -60,7 +60,7 @@ Tomam, ja pieslēguma nav:
 3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
 4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
 
-Nedarīt: Nesūti paroli ziņā. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Nedarīt: Nespied «Mēģināt vienu reizi», kamēr cēlonis nav novērsts. Nesūti paroli ziņā. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
 
 Telefonā (Nilam): CSDD prasa jaunu paroli: SIA ĪRISS. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Nomaini paroli CSDD lapā my.csdd.gov.lv.
 
@@ -72,7 +72,7 @@ Nilam:
 
 1. Vienu reizi pieslēdzies CSDD pats savā pārlūkā.
 2. Ja CSDD rāda paziņojumu, izlasi to un izpildi, ko tas prasa.
-3. Kad atrisināts, pasaki galvenajam Claude: kontu vēl jāatļauj serverī.
+3. Kad cēlonis novērsts, pavadzīmju lapā spied «Mēģināt vienu reizi».
 4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
 Tomam, ja ir CSDD pieslēgums:
@@ -89,7 +89,7 @@ Tomam, ja pieslēguma nav:
 3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
 4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
 
-Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Nedarīt: Nespied «Mēģināt vienu reizi», kamēr cēlonis nav novērsts. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
 
 Telefonā (Nilam): CSDD konts apturēts: SIA ĪRISS. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Vienu reizi pieslēdzies CSDD pats savā pārlūkā.
 
@@ -353,6 +353,8 @@ Telefonā (Nilam): Dežūraģents nav pieejams. Parastās pavadzīmes tiek izrak
 - Pavadzīme NAV izveidota, un pieprasījums ir vecāks par 6 stundām. Ja to vēl vajag, izveido jaunu.
 
 Ja modelis nav drošs: «Izvēlies CSDD modeli: VOLVO V60, VOLVO V70. Pavadzīme NAV izveidota.» un pogas ar šiem modeļiem.
+
+Ja uz jautājumu 30 min nav atbildes, viens atgādinājums: «Pavadzīme gaida tavu atbildi. VOLVO V60, B193-7: pavadzīme NAV izrakstīta. Atver pieprasījumu un izvēlies auto modeli.»
 
 ## Rīta ziņa Nilam (tikai, ja kaut ko laboja)
 

@@ -9,6 +9,8 @@ Ko izvēlēties:
 - Modelis tekstā ir nepārprotams (piemēram, aiz tā ir tikai dzinējs vai komplektācija): izveleties_modeli.
 - Ir vairāki iespējami modeļi: jautat_modeli ar 2-3 ticamākajiem.
 - Pieprasījumā ir uzrakstīta cita izbraukšanas adrese: atrodi ielu katalogā un izveleties_adresi. CSDD nodaļa ir Tukums (24), ja nav prasīta cita.
+- Ja katalogā pie pilsētas ir typeStreet: true, tās ielas nav nolasītas: ieraksti ielu laukā iela tieši tā, kā to uzrakstīja cilvēks.
+- catalogMatch ar status unknown nav kļūda: marku vai modeli pārbaudīs CSDD formā.
 - Pilsēta, iela vai mājas numurs nav uzrakstīts vai nav skaidrs: atdot_pieteicejam ar iemeslu adrese.
 - Piezīme ir tikai pieklājība vai sīkums, kas pavadzīmi nemaina: piezime_neietekme.
 - Piezīme prasa ko tādu, ko lauki neizsaka: atdot_pieteicejam ar iemeslu piezime.

@@ -138,16 +138,18 @@ export function applyCsddAccountAlert(doc: TtrControlDoc, alert: CsddAccountAler
 }
 
 export function csddAccountAlertMessage(alert: CsddAccountAlert): { title: string; body: string } {
+  // Portāla poga pagaidām der tikai ĪRISS kontam.
+  const tryOnce = alert.account === "IRISS";
   if (alert.kind === "password_expired") {
     return {
       title: `${CSDD_STOP_KIND_TEXT.password_expired}`,
-      body: `Konts: ${CSDD_ACCOUNT_NAME[alert.account]}. Pavadzīmes šim kontam netiek izrakstītas, automātika vairs nepieslēdzas. Kad nomainīta, pasaki, lai jauno paroli ieraksta serverī.`,
+      body: `Konts: ${CSDD_ACCOUNT_NAME[alert.account]}. Pavadzīmes šim kontam netiek izrakstītas, automātika vairs nepieslēdzas. Kad nomainīta, pasaki, lai jauno paroli ieraksta serverī${tryOnce ? ", tad pavadzīmju lapā spied «Mēģināt vienu reizi»" : ""}.`,
     };
   }
   const todo =
     alert.kind === "password_change"
-      ? "Nomaini paroli CSDD un pasaki, lai to ieraksta serverī."
-      : "Pieslēdzies CSDD pats pārlūkā: vai konts nav bloķēts un parole der. Tad pasaki, lai atļauj vienu mēģinājumu.";
+      ? `Nomaini paroli CSDD un pasaki, lai to ieraksta serverī${tryOnce ? ", tad pavadzīmju lapā spied «Mēģināt vienu reizi»" : ""}.`
+      : `Pieslēdzies CSDD pats pārlūkā: vai konts nav bloķēts un parole der. ${tryOnce ? "Tad pavadzīmju lapā spied «Mēģināt vienu reizi»." : "Tad pasaki, lai atļauj vienu mēģinājumu."}`;
   return {
     title: `CSDD konts apturēts: ${CSDD_ACCOUNT_NAME[alert.account]}`,
     body: `${CSDD_STOP_KIND_TEXT[alert.kind]}${alert.text ? `: «${alert.text}»` : ""}. Šim kontam pavadzīmes netiek izrakstītas, automātika vairs nepieslēdzas. ${todo}`,

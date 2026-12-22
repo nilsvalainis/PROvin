@@ -31,11 +31,12 @@ export type DutyProof = { plate: string; clickedAt: string; firstAt: string; las
 export type DutyAction =
   | { action: "retry" }
   | { action: "model"; makeId: string; modelId: string }
-  | { action: "address"; kavId: string; houseName: string; houseNo: string; officeId: string }
+  | { action: "address"; kavId: string; street: string; houseName: string; houseNo: string; officeId: string }
   | { action: "note_irrelevant" }
   | { action: "from_act" }
   | { action: "ask_model"; candidates: { makeId: string; modelId: string }[] }
   | { action: "return"; code: DutyReturnCode }
+  | { action: "remind" }
   | { action: "verified_absent"; proof: DutyProof }
   | { action: "verified_stop"; stopped: boolean; checkedAt: string };
 
@@ -46,10 +47,12 @@ export type DutyContext = {
   /** Pieprasītājs joprojām ir darbinieks ar sadaļu Pavadzīmes (vai admins). */
   requesterOk: boolean;
   events: readonly WaybillRequestEvent[];
+  /** Šai numurzīmei jau ir jaunāks pieprasījums: cilvēks pārņēma, veco atkārtot nozīmētu otru pavadzīmi. */
+  newer: boolean;
 };
 
 export type DutyDecision =
-  | { ok: true; patch: Partial<WaybillRequest>; text: string; requeued: boolean; notify: boolean; learn?: CsddModelChoice }
+  | { ok: true; patch: Partial<WaybillRequest>; text: string; requeued: boolean; notify: boolean; remind?: boolean; learn?: CsddModelChoice }
   | { ok: false; error: string };
 
 const no = (error: string): DutyDecision => ({ ok: false, error });
@@ -89,7 +92,7 @@ export function noteBlocks(
   if (!note.trim() || isStandardWaybillComment(note, req.vehicle.plate, req.vehicle.brandModel)) return "";
   if (note.length > 200 || /@|https?:|www\./i.test(note)) return "garš teksts vai saite";
   const address = ctx.address;
-  const known = [...stems(req.vehicle.brandModel), ...(address ? [...address.path.flatMap(stems), ...stems(address.houseName)] : []), ...stems(officeTown(ctx.office)), "TUKUM"];
+  const known = [...stems(req.vehicle.brandModel), ...(address ? [...address.path.flatMap(stems), ...stems(address.street ?? ""), ...stems(address.houseName)] : []), ...stems(officeTown(ctx.office)), "TUKUM"];
   const plateDigits = compactName(req.vehicle.plate).replace(/\D/g, "");
   const okNumbers = new Set([plateDigits, plateDigits.slice(0, 3), "7", String(req.validHours ?? ""), `${req.validHours}H`, `${req.validHours}ST`, compactName(address?.houseNo ?? "")]);
   const plate = compactName(req.vehicle.plate);
@@ -138,11 +141,13 @@ export function modelEvidence(ctx: Pick<DutyContext, "catalog" | "learned">, req
 /** Adresei jābūt pieprasījuma tekstā: iela (un pilsēta, ja tādu ielu ir vairākas) un mājas numurs. "" - der; citādi kas trūkst. */
 export function addressProblem(catalog: CsddCatalog, text: string, address: WaybillAddress): string {
   const words = wordsOf(text);
-  const last = address.path.at(-1) ?? "";
+  // Ar roku rakstāma iela (katalogā pilsētas ielas nav nolasītas): worker to atrod CSDD kokā vai jautā.
+  const path = address.street ? [...address.path, address.street] : address.path;
+  const last = path.at(-1) ?? "";
   if (!mentions(words, last)) return `pieprasījumā nav «${last}»`;
   const same = catalog.addresses.filter((a) => a.sel && compactName(a.name) === compactName(last));
-  const parent = address.path.at(-2) ?? "";
-  if (same.length > 1 && !mentions(words, parent)) return `«${last}» ir vairākās vietās`;
+  const parent = path.at(-2) ?? "";
+  if ((same.length > 1 || address.street) && !mentions(words, parent)) return address.street ? `pieprasījumā nav «${parent}»` : `«${last}» ir vairākās vietās`;
   // Cita iela, kas tekstā arī ir, nozīmē, ka nav skaidrs, no kuras izbrauc.
   const other = catalog.addresses.find((a) => a.sel && a.parentId === same.find((s) => s.id === address.kavId)?.parentId && a.id !== address.kavId && mentions(words, a.name) && !stems(last).join("").startsWith(stems(a.name).join("")));
   if (other) return `tekstā ir arī «${other.name}»`;
@@ -162,6 +167,15 @@ function officeProblem(office: WaybillOffice, to: string, note: string): string 
 // ---------------------------------------------------------------- lēmums
 
 const requeues = (events: readonly WaybillRequestEvent[], id: string) => events.filter((e) => e.requestId === id && e.by === DUTY_BY && e.kind === "received").length;
+/** Pēc 30 min bez atbildes viens atgādinājums uz jautājumu. Jauns jautājums maina updatedAt. */
+export const DUTY_REMIND_MS = 30 * 60_000;
+const questionReminded = (events: readonly WaybillRequestEvent[], req: Pick<WaybillRequest, "id" | "updatedAt">) =>
+  events.some((e) => e.requestId === req.id && e.by === DUTY_BY && e.kind === "message" && Date.parse(e.createdAt) >= Date.parse(req.updatedAt));
+/** Jaunāks pieprasījums tai pašai numurzīmei, kas gaida, strādā vai jau ir izdots. */
+export function newerRequest(requests: readonly WaybillRequest[], req: WaybillRequest): boolean {
+  const plate = displayDealerPlate(req.vehicle.plate);
+  return requests.some((r) => r.id !== req.id && r.kind !== "stop" && ["queued", "in_progress", "issued"].includes(r.status) && r.createdAt > req.createdAt && displayDealerPlate(r.vehicle.plate) === plate);
+}
 const asked = (events: readonly WaybillRequestEvent[], id: string) => events.some((e) => e.requestId === id && e.by === DUTY_BY && e.kind === "error" && e.text.startsWith("Izvēlies CSDD modeli"));
 
 function requeuePatch(req: WaybillRequest, nowMs: number, patch: Partial<WaybillRequest>): Partial<WaybillRequest> {
@@ -171,6 +185,7 @@ function requeuePatch(req: WaybillRequest, nowMs: number, patch: Partial<Waybill
     errorReason: "",
     activeWaybillNo: "",
     modelQuestion: undefined,
+    addressQuestion: undefined,
     autoDisabled: false,
     handoffReason: "",
     handoffCheckCsdd: false,
@@ -214,7 +229,16 @@ export function decideDuty(req: WaybillRequest, input: DutyAction, ctx: DutyCont
   if (refusal) return no(refusal);
   const { catalog, nowMs } = ctx;
   const stop = req.kind === "stop";
+  const question = req.modelQuestion ? "model" : req.addressQuestion ? "address" : "";
 
+  if (input.action === "remind") {
+    if (!question) return no("jautājuma nav");
+    if (nowMs - Date.parse(req.updatedAt) < DUTY_REMIND_MS) return no("par agru");
+    if (questionReminded(ctx.events, req)) return no("jau atgādināts");
+    const text = `Atgādinājums pieprasītājam: gaida ${question === "model" ? "modeļa" : "ielas"} izvēli.`;
+    return { ok: true, patch: {}, text, requeued: false, notify: false, remind: true };
+  }
+  if (question) return no("gaida pieprasītāja atbildi");
   if (input.action === "return") {
     if (req.handoffCheckCsdd) return no("rezultāts CSDD nav zināms");
     const text = RETURN_TEXT[input.code];
@@ -225,7 +249,7 @@ export function decideDuty(req: WaybillRequest, input: DutyAction, ctx: DutyCont
   if (input.action === "ask_model") {
     if (req.handoffCheckCsdd) return no("rezultāts CSDD nav zināms");
     if (stop || req.tradeAct) return no("šim pieprasījumam modeli neizvēlas");
-    if (req.modelQuestion || asked(ctx.events, req.id)) return no("jautājums jau uzdots");
+    if (asked(ctx.events, req.id)) return no("jautājums jau uzdots");
     const list = input.candidates.map((c) => catalogModelChoice(catalog, c)).filter((c): c is CsddModelChoice => c !== null);
     const candidates = [...new Map(list.map((c) => [c.modelId, c])).values()].slice(0, 3);
     if (candidates.length < 2 || new Set(candidates.map((c) => c.makeId)).size > 1) return no("vajag 2-3 vienas markas modeļus no kataloga");
@@ -235,6 +259,7 @@ export function decideDuty(req: WaybillRequest, input: DutyAction, ctx: DutyCont
   }
 
   // Tālāk viss atdod darbu rindā.
+  if (ctx.newer) return no("šai numurzīmei jau ir jaunāks pieprasījums");
   if (nowMs - Date.parse(req.createdAt) > DUTY_MAX_AGE_MS) return no("pieprasījums ir par vecu");
   if (requeues(ctx.events, req.id) >= DUTY_MAX_REQUEUES) return no("mēģinājumu limits");
   const requeue = (text: string, patch: Partial<WaybillRequest> = {}, learn?: CsddModelChoice): DutyDecision => ({
@@ -267,7 +292,6 @@ export function decideDuty(req: WaybillRequest, input: DutyAction, ctx: DutyCont
 
   if (input.action === "retry") {
     if (req.status !== "error") return no("nav kļūdas");
-    if (req.modelQuestion) return no("gaida modeļa izvēli");
     return requeue("Mēģina vēlreiz.");
   }
   if (stop) return no("«Pārtraukt» pieprasījumam šādas darbības nav");
@@ -328,11 +352,12 @@ export function parseDutyAction(raw: unknown): DutyAction | null {
     case "retry":
     case "note_irrelevant":
     case "from_act":
+    case "remind":
       return { action: o.action };
     case "model":
       return { action: "model", makeId: str(o.makeId, 12), modelId: str(o.modelId, 12) };
     case "address":
-      return { action: "address", kavId: str(o.kavId, 12), houseName: str(o.houseName), houseNo: str(o.houseNo, 20), officeId: str(o.officeId, 12) || "24" };
+      return { action: "address", kavId: str(o.kavId, 12), street: str(o.street, 80), houseName: str(o.houseName), houseNo: str(o.houseNo, 20), officeId: str(o.officeId, 12) || "24" };
     case "ask_model":
       return {
         action: "ask_model",
@@ -373,7 +398,11 @@ export type DutyRequestView = {
   stageAt: string;
   errorReason: string;
   checkCsdd: boolean;
-  asksModel: boolean;
+  /** Pieprasītājam uzdots jautājums (modelis vai iela): tā nav kļūme. */
+  asks: boolean;
+  reminded: boolean;
+  /** Šai numurzīmei jau ir jaunāks pieprasījums. */
+  newer: boolean;
   /** Dežūra to jau atdeva pieprasītājam ar konkrētu darāmo. */
   returned: boolean;
   activeWaybillNo: string;
@@ -392,7 +421,7 @@ export type DutyRequestView = {
 
 export function dutyRequestView(
   req: WaybillRequest,
-  ctx: { events: readonly WaybillRequestEvent[]; requesterOk: boolean; standard: boolean; reason: string },
+  ctx: { events: readonly WaybillRequestEvent[]; requesterOk: boolean; newer: boolean; standard: boolean; reason: string },
 ): DutyRequestView {
   return {
     id: req.id,
@@ -411,7 +440,9 @@ export function dutyRequestView(
     stageAt: req.stageAt,
     errorReason: req.errorReason,
     checkCsdd: req.handoffCheckCsdd === true,
-    asksModel: Boolean(req.modelQuestion),
+    asks: Boolean(req.modelQuestion || req.addressQuestion),
+    reminded: questionReminded(ctx.events, req),
+    newer: ctx.newer,
     returned: req.status === "error" && (Object.values(RETURN_TEXT) as string[]).includes(req.errorReason),
     activeWaybillNo: req.activeWaybillNo ?? "",
     oldWaybillNo: (req.kind === "stop" ? req.stopWaybillNo : req.replaceWaybillNo) ?? "",

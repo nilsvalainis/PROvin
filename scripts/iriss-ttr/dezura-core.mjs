@@ -16,6 +16,8 @@ export const LIMITS = Object.freeze({
   agentDownMs: 30 * 60_000,
   requestMaxAgeMs: 6 * 3_600_000,
   queuedStuckMs: 5 * 60_000,
+  /** Jautājums pieprasītājam bez atbildes. */
+  remindMs: 30 * 60_000,
   /** Garākais godīgais darbs: 5 soļi pa 3 min. */
   workingStuckMs: 16 * 60_000,
   workerSilentMs: 12 * 60_000,
@@ -130,14 +132,18 @@ export function planCycle(snap, prev) {
   }
 
   // --- konti: tikai ziņo. Atļauju pieslēgties dod cilvēks.
-  const account = (plate) => accounts[ctxAccount(plate)] || { allowed: false };
+  // «Mēģināt vienu reizi» (once) vai notiekoša pieslēgšanās: atļauja pieder tam mēģinājumam, dežūra nogaida iznākumu.
+  const account = (plate) => {
+    const a = accounts[ctxAccount(plate)];
+    return { allowed: a?.allowed === true && a.status === "ok" };
+  };
   for (const [name, a] of Object.entries(accounts)) {
     if (a.allowed || snap.quietAccounts.includes(name)) continue;
     const code = a.kind === "rejected" ? "konts_noraidits" : /^password/.test(a.kind || "") ? "konts_parole" : "konts_neskaidrs";
     problem(code, `konts:${name}`, { konts: name });
   }
 
-  const loginRunning = Object.values(accounts).some((a) => a.status === "attempting");
+  const loginRunning = Object.values(accounts).some((a) => a.status === "attempting" || a.status === "once");
   const seen = Date.parse(server?.worker?.seenAt || "");
   if (!worker.active) restart(WORKER, "apstājies");
   else if (server && !loginRunning && Number.isFinite(seen) && nowMs - seen > LIMITS.workerSilentMs) restart(WORKER, "neaptaujā portālu");
@@ -190,6 +196,12 @@ export function planCycle(snap, prev) {
       problem("dza", `dza:${r.id}`, { ...about(r), konts: "DZA" });
       continue;
     }
+    // Cilvēks šai numurzīmei jau izveidoja jaunu pieprasījumu: veco neaiztiek, citādi būtu divas pavadzīmes.
+    if (r.newer) continue;
+    if (r.asks) {
+      if (!r.reminded && since(r.updatedAt) >= LIMITS.remindMs) act(r, "remind", "");
+      continue;
+    }
     if (r.refusal) {
       problem("cilveks", `cilveks:${r.id}`, about(r));
       continue;
@@ -233,7 +245,7 @@ export function planCycle(snap, prev) {
       continue;
     }
     // --- kļūda, kurā pierādīti nekas nav izveidots
-    if (r.asksModel || r.activeWaybillNo) continue; // atbildi dod pieprasītājs, poga jau ir
+    if (r.activeWaybillNo) continue; // atbildi dod pieprasītājs, poga jau ir
     const kind = classifyError(r.errorReason);
     if (kind === "parejoss") {
       const k = `${r.id}:${r.updatedAt}`;

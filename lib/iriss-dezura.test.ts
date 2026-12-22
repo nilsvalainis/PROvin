@@ -27,7 +27,7 @@ type Any = Record<string, unknown>;
 const req = (o: Any = {}) => ({
   id: "wbr_a1", kind: "create", status: "error", stage: "", plate: "B193-7", brandModel: "VOLVO V60", hasVin: false, tradeAct: false, validHours: 48,
   createdAt: ago(30), updatedAt: ago(10), pickedAt: "", stageAt: "", errorReason: "Pavadzīme NAV izveidota: page.goto: Timeout 30000ms", checkCsdd: false,
-  asksModel: false, returned: false, activeWaybillNo: "", oldWaybillNo: "", waybillNo: "", waitsStop: false, hasPdf: false, inDropbox: false, standard: false, reason: "", refusal: "", ...o,
+  asks: false, reminded: false, newer: false, returned: false, activeWaybillNo: "", oldWaybillNo: "", waybillNo: "", waitsStop: false, hasPdf: false, inDropbox: false, standard: false, reason: "", refusal: "", ...o,
 });
 const snap = (requests: Any[], o: Any = {}) => ({
   nowMs: NOW,
@@ -144,7 +144,22 @@ describe("uzraugs: pieprasījumi", () => {
     expect(q("B192 - tikai ar roku", { plate: "B192-7", refusal: "x" })).toMatchObject({ brief: [], codes: ["dza"] });
   });
   it("modeļa jautājumu, aizņemtu numuru un jau atdotu neaiztiek", () => {
-    for (const o of [{ asksModel: true }, { activeWaybillNo: "P01999" }, { returned: true, errorReason: RETURN_TEXT.adrese }, { waitsStop: true }]) expect(plan([req(o)])).toMatchObject({ brief: [], codes: [] });
+    for (const o of [{ asks: true }, { newer: true }, { newer: true, checkCsdd: true }, { activeWaybillNo: "P01999" }, { returned: true, errorReason: RETURN_TEXT.adrese }, { waitsStop: true }]) expect(plan([req(o)])).toMatchObject({ brief: [], codes: [] });
+  });
+  it("jautājums pieprasītājam nav kļūme: viens atgādinājums pēc 30 min, aģentu un cilvēku nemodina", () => {
+    const r = req({ asks: true, updatedAt: ago(31), createdAt: ago(60), errorReason: "Pavadzīme NAV izveidota: iela nav viennozīmīga: Ostas." });
+    expect(plan([{ ...r, updatedAt: ago(29) }])).toMatchObject({ brief: [], codes: [] });
+    expect(plan([r])).toMatchObject({ brief: ["act wbr_a1 remind"], codes: [] });
+    expect(plan([{ ...r, reminded: true }])).toMatchObject({ brief: [], codes: [] });
+  });
+  it("«Mēģināt vienu reizi»: kamēr mēģinājums nav beidzies, dežūra gaida un atļauju neizlieto", () => {
+    const konts = req({ errorReason: "CSDD konts SIA ĪRISS apturēts: x. Pavadzīme NAV izveidota." });
+    for (const status of ["once", "attempting"]) {
+      const o = { accounts: { IRISS: { allowed: true, status }, DZA: { allowed: false, status: "stopped" } } };
+      expect(plan([konts, req({ id: "wbr_b2" })], o)).toMatchObject({ brief: [], codes: [] });
+      expect(plan([req({ status: "in_progress", stage: "checking", stageAt: ago(20) })], o).brief).toEqual([]);
+    }
+    expect(plan([konts]).brief).toEqual(["act wbr_a1 retry"]);
   });
   it("auto ir tirdzniecības aktā: ar VIN no akta, bez VIN jautā; akta nav -> atdod", () => {
     const errorReason = "Pavadzīme NAV izveidota: auto ir tirdzniecības aktā - pavadzīme no akta.";
@@ -249,6 +264,17 @@ describe("lasīšanas pārbaude worker procesā", () => {
     deps.accountBlocked.mockReturnValue("");
     for (const st of [null, { blockedForWaybill: true }, { startFailures: 1 }]) expect(await runDutySpool({ ...deps, vpnStatus: async () => st })).toBe("");
     expect(deps.vpnLease).not.toHaveBeenCalled();
+  });
+  it("cilvēks tikmēr prasīja vēlreiz: atrasto numuru vecajam nepiedēvē un atkārtot neļauj", async () => {
+    for (const details of [[control, card()], [control]]) {
+      fs.rmSync(path.join(TMP, "state"), { recursive: true, force: true });
+      const { journal, spool, deps } = setup(() => details);
+      journal.beginSave("wbr_b2", { plate: "B193-7" });
+      journal.markSaved("wbr_b2", { waybillNo: "P01240" });
+      expect(await runDutySpool(deps)).toBe("maybe");
+      expect(spool.read("wbr_a1").state).toBe("human");
+      expect(journal.hasLock("wbr_a1")).toBe(true);
+    }
   });
   it("lasīšana neizdodas 3 reizes -> cilvēks; slēdzene paliek", async () => {
     const { journal, spool, clock, deps } = setup(() => []);

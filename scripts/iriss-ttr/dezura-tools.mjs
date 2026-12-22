@@ -19,7 +19,7 @@ const TOOLS = [
     name: "izveleties_adresi",
     act: true,
     description: "Izvēlas izbraukšanas adresi un CSDD nodaļu un atdod pieprasījumu rindā. Tikai tas, kas ir pieprasījuma tekstā.",
-    inputSchema: schema({ kavId: text("adreses id no kataloga"), majasNumurs: text("piem. 12A vai tukšs"), majasNosaukums: text("lauku mājas nosaukums vai tukšs"), nodalasId: text("CSDD nodaļas id; Tukums ir 24") }),
+    inputSchema: schema({ kavId: text("adreses id no kataloga"), iela: text("tikai, ja katalogā typeStreet: true; citādi tukšs"), majasNumurs: text("piem. 12A vai tukšs"), majasNosaukums: text("lauku mājas nosaukums vai tukšs"), nodalasId: text("CSDD nodaļas id; Tukums ir 24") }),
   },
   { name: "piezime_neietekme", act: true, description: "Piezīme pavadzīmi nemaina: noņem to un atdod pieprasījumu rindā.", inputSchema: schema() },
   { name: "atkartot", act: true, description: "Atdod rindā vēlreiz bez izmaiņām (tikai, ja nekas nav izveidots).", inputSchema: schema() },
@@ -73,7 +73,7 @@ export function createDutyTools({ id, api, report, onActed, log = () => {} }) {
       case "izveleties_modeli":
         return act(name, { action: "model", makeId: s(a.makeId), modelId: s(a.modelId) });
       case "izveleties_adresi":
-        return act(name, { action: "address", kavId: s(a.kavId), houseNo: s(a.majasNumurs, 20), houseName: s(a.majasNosaukums, 60), officeId: s(a.nodalasId) });
+        return act(name, { action: "address", kavId: s(a.kavId), street: s(a.iela, 80), houseNo: s(a.majasNumurs, 20), houseName: s(a.majasNosaukums, 60), officeId: s(a.nodalasId) });
       case "piezime_neietekme":
         return act(name, { action: "note_irrelevant" });
       case "atkartot":

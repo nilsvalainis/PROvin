@@ -174,24 +174,24 @@ function DutyRows({ d, p }: { d: DutyProblem; p: HomeProps }) {
   const konts = d.code.startsWith("konts_");
   return (
     <>
-      <div className={s.row} data-duty={d.key}>
+      <div className={cx(s.row, s.duty)} data-duty={d.key}>
         <span className={s.main}>
           <span className={cx(s.tt, s.strong)}>{x.title}</span>
           {x.what ? <span className={s.sb}>{x.what}</span> : null}
           {x.waybill ? <span className={cx(s.sb, s.strong)} style={{ color: "var(--tx)" }}>{x.waybill}</span> : null}
           {x.steps.length ? (
-            <ol style={{ margin: "6px 0 0", paddingLeft: 20 }}>
+            <ol>
               {x.steps.map((st) => (
-                <li key={st} className={s.sb}>{st}</li>
+                <li key={st}>{st}</li>
               ))}
             </ol>
           ) : null}
           {x.dont.length ? (
             <>
-              <span className={cx(s.sb, s.strong)} style={{ marginTop: 6, color: "var(--tx)" }}>Nedarīt</span>
-              <ul style={{ margin: 0, paddingLeft: 20 }}>
+              <span className={cx(s.sb, s.strong)} style={{ marginTop: 8, color: "var(--tx)" }}>Nedarīt</span>
+              <ul>
                 {x.dont.map((st) => (
-                  <li key={st} className={s.sb}>{st}</li>
+                  <li key={st}>{st}</li>
                 ))}
               </ul>
             </>

@@ -57,6 +57,7 @@ const catalog = parseCsddCatalog({
     { id: "700", parentId: "", name: "LIEPĀJA", sel: false },
     { id: "701", parentId: "700", name: "RĪGAS IELA", sel: true },
     { id: "702", parentId: "700", name: "GANĪBU IELA", sel: true },
+    { id: "800", parentId: "", name: "VENTSPILS", sel: true },
   ],
 });
 const NOW = Date.parse("2026-12-22T19:00:00.000Z");
@@ -77,14 +78,14 @@ const make = (o: object = {}): WaybillRequest =>
     status: "queued",
     ...o,
   })!;
-const ctx: DutyContext = { nowMs: NOW, catalog, learned: emptyCsddLearned(), requesterOk: true, events: [] };
+const ctx: DutyContext = { nowMs: NOW, catalog, learned: emptyCsddLearned(), requesterOk: true, events: [], newer: false };
 const decide = (req: WaybillRequest, a: DutyAction, c: Partial<DutyContext> = {}) => decideDuty(req, a, { ...ctx, ...c });
 const err = (req: WaybillRequest, a: DutyAction, c: Partial<DutyContext> = {}) => {
   const d = decide(req, a, c);
   return d.ok ? "OK" : d.error;
 };
 const failed = (o: object = {}) => make({ status: "error", errorReason: "Pavadzīme NAV izveidota: taimauts.", ...o });
-const address = (kavId: string, houseNo: string, officeId = "24"): DutyAction => ({ action: "address", kavId, houseNo, houseName: "", officeId });
+const address = (kavId: string, houseNo: string, officeId = "24", street = ""): DutyAction => ({ action: "address", kavId, street, houseNo, houseName: "", officeId });
 
 describe("aizliegumi kodā", () => {
   it("bīstamu darbību vienkārši nav", () => {
@@ -138,6 +139,17 @@ describe("atkārtošana un nezināms «Saglabāt»", () => {
     expect(yes.ok && yes.patch.replaceWaybillNo).toBe("");
     expect(still.ok && "replaceWaybillNo" in still.patch).toBe(false);
   });
+  it("jau ir jaunāks pieprasījums vai uzdots jautājums: neatkārto; atgādina vienreiz pēc 30 min", () => {
+    expect(err(failed(), { action: "retry" }, { newer: true })).toMatch(/jaunāks/);
+    const q = failed({ updatedAt: at(-31), createdAt: at(-60), addressQuestion: { candidates: [{ id: "701", name: "RĪGAS IELA" }] } });
+    expect(q.addressQuestion?.candidates).toHaveLength(1);
+    for (const a of [{ action: "retry" }, { action: "return", code: "adrese" }, address("702", "12")] as DutyAction[]) expect(err(q, a)).toMatch(/gaida pieprasītāja/);
+    expect(err(q, { action: "remind" })).toBe("OK");
+    expect(err({ ...q, updatedAt: at(-29) }, { action: "remind" })).toMatch(/par agru/);
+    const events = [{ id: "e1", requestId: "wbr_a1", kind: "message" as const, text: "", waybillNo: "", pdfUrl: "", createdAt: at(-1), by: "dezura" }];
+    expect(err(q, { action: "remind" }, { events })).toMatch(/jau atgādināts/);
+    expect(err(failed(), { action: "remind" })).toMatch(/jautājuma nav/);
+  });
   it("numuru aizņem cita pavadzīme: dežūra nepārtrauc un neatkārto", () => {
     expect(err(failed({ activeWaybillNo: "P01999" }), { action: "retry" })).toMatch(/izlemj pieprasītājs/);
   });
@@ -190,6 +202,18 @@ describe("adrese un piezīme (nedroši dati)", () => {
     expect(err(make({ routeFrom: "Rīgas iela 5" }), address("701", "5"))).toMatch(/vairākās vietās/);
     expect(err(make({ routeFrom: "Liepāja, Ganību iela 12", routeTo: "Liepājas CSDD" }), address("702", "12", "7"))).toBe("OK");
     expect(err(make({ routeFrom: "Liepāja, Ganību iela 12", routeTo: "Liepājas CSDD" }), address("702", "12"))).toMatch(/nesakrīt/);
+  });
+  it("pilsēta bez nolasītām ielām: ielu ņem tikai no pieprasījuma teksta, un worker to pieņem", () => {
+    const r = make({ routeFrom: "Ventspils, Ostas iela 3" });
+    const d = decide(r, address("800", "3", "24", "Ostas iela"));
+    if (!d.ok) throw new Error(d.error);
+    const next = { ...r, ...d.patch } as WaybillRequest;
+    expect(next.routeFrom).toBe("VENTSPILS, Ostas iela 3");
+    const auto = classifyWaybillForAuto(next, { plateBusyNow: false, nowMs: NOW });
+    expect(localStandardCheck({ ...toAivarsCreateWaybillAction(next), auto }, NOW, { replaceStopEnabled: true })).toMatchObject({ ok: true });
+    expect(err(r, address("800", "3", "24", "Pils iela"))).toMatch(/nav «Pils iela»/);
+    expect(err(make({ routeFrom: "Ostas iela 3" }), address("800", "3", "24", "Ostas iela"))).toMatch(/nav «VENTSPILS»/);
+    expect(err(r, address("800", "3"))).toMatch(/katalogā nav/);
   });
   it("ļaunprātīga piezīme neko neizpilda un netiek klusi noņemta", () => {
     const evil = [
@@ -251,6 +275,30 @@ describe("API", () => {
     const both = await Promise.all([1, 2].map(() => post({ id: "wbr_a1", expected: at(-10), act: { action: "retry" } })));
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(stored().attempts).toBe(2);
+  });
+  it("dežūra un vecā lapā nospiests «Atkārtot»: jebkurā secībā viens mēģinājums", async () => {
+    const { retryWaybillRequest } = await import("@/lib/iriss-waybill-requests-store");
+    const human = () => retryWaybillRequest({ id: "wbr_a1", actorId: "usr_toms", actorName: "" });
+    const duty = async () => (await post({ id: "wbr_a1", expected: at(-10), act: { action: "retry" } })).status;
+    put(failed());
+    expect(await duty()).toBe(200);
+    expect(await human()).toMatchObject({ status: "queued", attempts: 2 });
+    expect(stored().attempts).toBe(2);
+    put(failed());
+    vi.setSystemTime(NOW + 1000);
+    expect(await human()).toMatchObject({ attempts: 2 });
+    expect(await duty()).toBe(409);
+    expect(stored().attempts).toBe(2);
+    put(make({ id: "wbr_b2", createdAt: at(-1) }), failed());
+    expect(await duty()).toBe(409);
+  });
+  it("atgādinājums: viens, tikai pieprasītājam, pieprasījums nemainās", async () => {
+    vi.stubEnv("IRISS_WAYBILL_DUTY_PUSH", "1");
+    put(failed({ updatedAt: at(-31), modelQuestion: { make: null, candidates: [] } }));
+    const remind = async () => (await post({ id: "wbr_a1", expected: at(-31), act: { action: "remind" } })).status;
+    expect([await remind(), await remind()]).toEqual([200, 409]);
+    expect(h.push).toMatchObject([{ key: "staff:usr_toms", title: "Pavadzīme gaida tavu atbildi", body: expect.stringContaining("Izveido pieprasījumu vēlreiz") }]);
+    expect(stored()).toMatchObject({ status: "error", updatedAt: at(-31) });
   });
   it("atdots pieprasītājam: ziņa viņam ar gatavu tekstu, Nilam nē", async () => {
     put(make({ routeFrom: "Liepāja" }));
@@ -435,6 +483,12 @@ describe("teksti", () => {
         else expect(steps[0], where).not.toMatch(/pasaki/i);
         if (reader === "csdd") expect(steps.slice(0, -1).join(" "), where).not.toMatch(/Nil[sa]/);
       }
+    }
+  });
+  it("apturēts ĪRISS konts: Nilam lapas poga, Tomam ne; DZA poga izslēgta", () => {
+    for (const code of ["konts_noraidits", "konts_parole", "konts_neskaidrs"] as const) {
+      const has = (konts: "IRISS" | "DZA", reader: "first" | "csdd" | "no_csdd") => dutyText(code, { konts, reader }).steps.join(" ").includes("«Mēģināt vienu reizi»");
+      expect([has("IRISS", "first"), has("DZA", "first"), has("IRISS", "csdd"), has("IRISS", "no_csdd")], code).toEqual([true, false, false, false]);
     }
   });
   it("rīta ziņa tikai, ja kaut ko laboja", () => {

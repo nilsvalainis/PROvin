@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { WaybillIosHome, type HomeProps } from "@/components/admin/waybill-ios/WaybillIosHome";
 import { renderText } from "@/lib/test-render";
@@ -46,6 +47,9 @@ describe("pavadzīmju sākums", () => {
     expect(t).toContain("Pievienot ar roku izrakstītu");
     expect(t).toContain("Mēģināt vienu reizi");
     expect(t).toContain("Es risinu");
+    const css = readFileSync("components/admin/waybill-ios/waybill-ios.module.css", "utf8");
+    expect(css).toMatch(/\.duty ol \{\s*list-style: decimal outside/);
+    expect(css).toMatch(/\.duty li \{\s*font-size: 15px/);
     expect(renderText(<WaybillIosHome {...base} duty={[{ ...d, ackBy: "Toms" }]} />)).toContain("Risina Toms");
     expect(renderText(<WaybillIosHome {...base} duty={[]} />)).not.toContain("Jārīkojas");
   });

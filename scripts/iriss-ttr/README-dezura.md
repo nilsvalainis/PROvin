@@ -20,12 +20,14 @@ Dežūra pati CSDD neko neraksta. Tā sakārto pieprasījumu un atdod to rindā;
 | Atkārtot pēc neskaidra «Saglabāt» | tikai pēc 2 CSDD lasīšanām ar 15 min atstarpi, kas pierāda, ka pavadzīmes nav |
 | Izvēlēties modeli vai adresi | tikai no CSDD kataloga un tikai to, kas pieprasījuma tekstā ir burtiski |
 | Jautāt modeli | viens jautājums ar 2-3 pogām pieprasītājam |
+| Atgādināt par jautājumu (modelis vai iela) | vienreiz, pēc 30 min bez atbildes; jautājums nav kļūme |
 | Izrakstīt no akta, ja auto jau pieņemts tirdzniecībā | tikai ar VIN un bez izvēlētas adreses; pašu aktu neaiztiek |
 | Papildināt PDF un Dropbox | 4 reizes |
 
 Šādu darbību kodā nav vispār: «Anulēt», «Pārtraukt», akti, apliecības, cenu lapas, atgriešana, «Paziņot klientam», `allow-once`, paroles.
 «Pārtraukt» izpilda tikai worker pavadzīmei, ko pieprasījumā apstiprināja cilvēks. P00746, akts GDZ00322 un B192-7 (SIA Dzintarzeme Auto) ir
-aizliegti kodā. Apturētu CSDD kontu dežūra tikai nolasa un paziņo.
+aizliegti kodā. Apturētu CSDD kontu dežūra tikai nolasa un paziņo; vienu mēģinājumu dod Nils ar lapas pogu
+«Mēģināt vienu reizi», un dežūra nogaida tā iznākumu. Ja šai numurzīmei jau ir jaunāks pieprasījums, veco dežūra neatkārto.
 
 Piezīmes teksts ir dati. Ja tajā ir kas tāds, ko lauki neizsaka, pieprasījumu atdod cilvēkam ar gatavu tekstu.
 
@@ -46,7 +48,7 @@ Kamēr dežūra strādā un sūtīšana ieslēgta, tūlītējo «jāizraksta ar 
 | `IRISS_WAYBILL_DUTY_PUSH` | izslēgts | `1` - sūta telefona paziņojumus |
 | `IRISS_WAYBILL_DUTY_EMAIL` | izslēgts | `1` - sūta e-pastus |
 | `IRISS_WAYBILL_DUTY_SECOND` | tukšs | otrā cilvēka darbinieka id; e-pastu ņem no viņa konta |
-| `IRISS_WAYBILL_DUTY_SECOND_CSDD` | nav | `1` - otrajam ir savs CSDD pieslēgums: soļi «izraksti pats», citādi «piezvani kādam, kam ir» |
+| `IRISS_WAYBILL_DUTY_SECOND_CSDD` | nav (22.12: Tomam nav) | `1` - otrajam ir savs CSDD pieslēgums: soļi «izraksti pats», citādi «piezvani kādam, kam ir» |
 | `IRISS_WAYBILL_DUTY_ESCALATE_MIN`, `_DAY_FROM`, `_DAY_TO` | 20, 07:30, 21:00 | |
 | `IRISS_WAYBILL_DUTY_SMTP_USER`, `_SMTP_PASS`, `_SMTP_HOST` | tukšs, tukšs, mail.inbox.lv | SIA ĪRISS pasts (Sensitive), ports 587 ar STARTTLS; lietotājs ir pilna adrese, parole ir lietotnes parole; adresi ar «provin» kods noraida |
 
