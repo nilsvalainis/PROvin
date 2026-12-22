@@ -84,7 +84,7 @@ Svars: K - kritisks, A - augsts, V - vidējs, Z - zems. Attēlos no kreisās: te
 | A | Avoti trīs izskatos: rinda, kartīte divās kolonnās, atvērts EST bloks. «Nav ielasīts · 2» divas reizes pēc kārtas | Viens saraksts: ar datiem augšā, bez datiem vienā rindā ar skaitu |
 | A | Datora cilnes divās joslās pa 7 un 8, saīsinājumi DK, SWE, FIN, NL REĢ., ASV un angļu «AUCTION» | Vertikāls avotu saraksts pa kreisi ar pilniem nosaukumiem un statusu (makets) |
 | A | Datorā darbības četrās vietās: augšējā josla, Pielikumi, labā mala, apakšējā josla. Copilot un FLASH MAX divreiz | Viena darbību kolonna, viena galvenā poga |
-| A | 768 px platumā cilnes gāja aiz malas, «CARFAX» un «Kopsavilkums» nogriezti | Ietilpst **[labots]** |
+| A | 768 px platumā cilnes gāja aiz malas, «CARFAX» un «Kopsavilkums» nogriezti | Abas joslas ietilpst **[labots]**; garākais nosaukums «Kopsavilkums» 768 px joprojām saīsināts, to risina avotu saraksts maketā |
 | V | Telefonā komentāru atzīme «Ir» bija melna uz melna | Balta **[labots]** |
 | V | Datorā cilņu josla ir sticky | Skat. 6. sadaļas 1. jautājumu |
 | V | Avotu blokiem datorā ir biezas krāsainas kreisās malas, pret īpašnieka noteikumu | Statusa punkts virsrakstā, kā maketā |
