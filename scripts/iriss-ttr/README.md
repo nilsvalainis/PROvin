@@ -3,6 +3,8 @@
 Repo kopija servera skriptiem pavadzīmju automātikai. Bez piekļuves datiem: tokeni tikai `/etc/iriss-ttr/env` (root 600).
 Neaiztiek: `provin-csdd-vpn`, `provin-csdd-relay`, `provin-listings*`, `provin-mnt*`, caddy.
 
+Dežūra (uzraugs un Claude aģents, noklusējumā izslēgta): `README-dezura.md`.
+
 ## Esošais (serverī, ne repo)
 
 - `iriss-vpn` (systemd, openconnect, `tun-iriss`, disabled). Līdz 19.11 VPN konts bija kopīgs ar Nilu; kopš 19.11 serverim ir savs konts (sk. «Servera VPN konts»).
@@ -186,6 +188,19 @@ B192-7 - tikai ar roku. Izslēgt: `/etc/iriss-ttr/env` `IRISS_WAYBILL_REPLACE_ST
   pārbaude pirms Saglabāt, dublikātu sargs un pārbaude pēc Saglabāt nav mainītas.
 - Žurnālā: `claimed` ar `queuedSec` (izveide -> claim), `issued` ar `stepsSec`, `totalSec`, `queuedSec`; `job_done` ar `warm`.
 
+### Portāla CSDD darbi (`csdd-portal-job.mjs`, 22.12)
+
+Worker aptaujas atbildē saņem `csddJob` un pēc pavadzīmju darbiem to paņem (`POST csdd-job` claim, tikai vienreiz).
+
+- **«Pārbaudīt CSDD»** (`check`): ĪRISS numuru stāvoklis siltajā sesijā -> `waybill-plates`. Apturētam kontam - iemesls, bez VPN un
+  pieslēgšanās. Portālā 2 min atpūta un viens darbs vienlaikus.
+- **«Mēģināt vienu reizi»** (`login`): tas pats, ko `csdd-login-ctl.mjs allow-once`, bet pēc Nila spiediena portālā (tikai
+  administrators, ieraksts auditā `csdd_login_permit`). Atļauja der 10 min un tieši vienam mēģinājumam: serveris to izsniedz vienreiz, un
+  id paliek `state/csdd-permits/` pirms allow-once. Neizmantotu (VPN, avārija) atņem un atjauno iepriekšējo apturēšanu. Pēc noraidījuma
+  konts atkal apturēts; jauns mēģinājums tikai no jauna spiediena.
+- **Konti:** `IRISS_CSDD_TRY_LOGIN_ACCOUNTS` gan Vercel, gan `/etc/iriss-ttr/env`. Nav iestatīts = `IRISS`; tukšs = nevienam; `IRISS,DZA` -
+  abiem. Jāatļauj abās pusēs.
+
 ### «Uzņēmuma dati»: apliecības un numurzīmju derīgums (22.12)
 
 Pēc pavadzīmes darba, kad rezultāts jau nosūtīts, pēdējais `sync` tajā pašā CSDD pieslēgumā atver vēl vienu lapu (`ex('gjps')`, tikai
@@ -309,6 +324,7 @@ Serverī bija tikai `srv.js`, `main.js`, `jx.js`, `probe.js`, tāpēc `refill.js
 | Akta pavadzīme (`tradeAct`) | `rep_lapt_tl` (+ lapas `porcijas_numurs=2..8`) -> rinda ar VIN (`lapt_id`) -> `ex('lapt',0,'a=11&lapt_id=<id>')`, jābūt tieši vienam "Statuss: Derīgs" -> `ex('lapv',0,'a=0')` "Noformēt pavadzīmi" -> `der_stundas`, `rn`, pārstāvis (+ `lra_id`, adrese, `ans_kiest_id` 24, ja forma tos prasa); akta nav -> `{ok:false}`, jauna pavadzīme netiek veidota |
 | Forma | `der_stundas`, `lra_id` (ĪRISS 2776, DZA 2894 - citādi "nepareiza firma"), `rn`, pārstāvis (ĪRISS 1065584 NILS VALAINIS, DZA TAIVO BATINS) |
 | Marka/modelis | portālā izvēlētā (`csddModel`, id un nosaukums) vai no teksta (`csdd-models-core.mjs`): `#kmod_id` + `ex('lapv_kmod')` + `#kmod_id_mod`; nav drošs - `{ok:false, choice}` ar kandidātiem cilvēkam |
+| Iela ar roku (`address.street`) | pilsētas zars kokā (iela vai grupa ar pirmo burtu, arī ar garumzīmi); tieši viens mezgls -> izmanto, citādi `{ok:false, choice:{kind:"address"}}` pirms «Pārtraukt» un «Saglabāt» |
 | Maršruts | noklusējums: adrešu koks (GET `v=kav`) Tukuma nov. > TUKUMS > RĪGAS IELA, māja 75, CSDD Tukums `ans_kiest_id` 24. Izvēlēta adrese (`address`): koka id -> `setKavSel`, māja kā mezgls vai laukos (`mnos_m1`, `mn_m1`); nodaļa `office` (drīkst tukša). Pirms Saglabāt pārbauda koka id, CSDD uzrakstīto adresi, mājas laukus un nodaļu |
 | Saglabāt | tikai `save.js`: `form[name=lapv_form] button:has-text('Saglabāt')`, numurs no `#p1` ("Pavadzīmes numurs: P0...") + `#lapv_id`; ja nav - kartītes pēc numura |
 | Aktīvās pavadzīmes (sync) | `rep_lapv`, `rep_lapv,1`, `tl` saraksti + kartīte `tl` -> `#lapv_num` -> `lapv a=2` / `lapv a=11&lapv_id=<cipari>` (tikai skats) |

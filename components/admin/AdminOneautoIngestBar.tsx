@@ -52,6 +52,9 @@ function oneautoFetchErrorLv(code: string): string {
       return "Šis OneAuto produkts šobrīd nav pieejams. Raksti help@oneautoapi.com.";
     case ONEAUTO_REGION_BLOCKED_ERROR:
       return `${ONEAUTO_REGION_BLOCKED_LABEL}.`;
+    case "upstream_error":
+    case "upstream_down":
+      return "OneAuto serveris īslaicīgi nepieejams (503) - atkārtosim automātiski.";
     default:
       return "OneAutoAPI neatbildēja. Mēģini vēlreiz.";
   }

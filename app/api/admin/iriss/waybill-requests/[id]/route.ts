@@ -64,7 +64,7 @@ export async function POST(req: Request, ctx: Ctx) {
   const gate = await requireIrissSectionApi("pavadzimes");
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
-  type Body = { action?: string; replaceWaybillNo?: unknown; csddModel?: unknown };
+  type Body = { action?: string; replaceWaybillNo?: unknown; csddModel?: unknown; kavId?: unknown };
   let body: Body;
   try {
     body = (await req.json()) as Body;
@@ -77,6 +77,7 @@ export async function POST(req: Request, ctx: Ctx) {
     body.action !== "dropbox" &&
     body.action !== "dismiss" &&
     body.action !== "choose_model" &&
+    body.action !== "choose_address" &&
     body.action !== "replace"
   ) {
     return NextResponse.json({ error: "Nederīga darbība." }, { status: 400, ...NO_STORE });
@@ -242,7 +243,12 @@ export async function POST(req: Request, ctx: Ctx) {
         undefined;
       if (!csddModel) return NextResponse.json({ error: "Šāda modeļa CSDD sarakstā nav. Izvēlies vēlreiz." }, { status: 400, ...NO_STORE });
     }
-    const request = await retryWaybillRequest({ id, actorId, actorName, csddModel });
+    // «Kura iela?»: tikai worker atrastie CSDD koka mezgli.
+    const addressId = body.action === "choose_address" ? String(body.kavId ?? "") : undefined;
+    if (addressId !== undefined && !before?.addressQuestion?.candidates.some((c) => c.id === addressId)) {
+      return NextResponse.json({ error: "Šādas ielas piedāvājumā nav. Atjauno lapu un izvēlies vēlreiz." }, { status: 409, ...NO_STORE });
+    }
+    const request = await retryWaybillRequest({ id, actorId, actorName, csddModel, addressId });
     if (request && csddModel) {
       const choice = csddModel;
       after(() => rememberCsddModel({ text: request.vehicle.brandModel, vin: request.vehicle.vin, choice }));

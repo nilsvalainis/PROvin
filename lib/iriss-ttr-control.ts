@@ -138,32 +138,45 @@ export function applyCsddAccountAlert(doc: TtrControlDoc, alert: CsddAccountAler
 }
 
 export function csddAccountAlertMessage(alert: CsddAccountAlert): { title: string; body: string } {
+  // Portāla poga pagaidām der tikai ĪRISS kontam.
+  const tryOnce = alert.account === "IRISS";
   if (alert.kind === "password_expired") {
     return {
       title: `${CSDD_STOP_KIND_TEXT.password_expired}`,
-      body: `Konts: ${CSDD_ACCOUNT_NAME[alert.account]}. Pavadzīmes šim kontam netiek izrakstītas, automātika vairs nepieslēdzas. Kad nomainīta, pasaki, lai jauno paroli ieraksta serverī.`,
+      body: `Konts: ${CSDD_ACCOUNT_NAME[alert.account]}. Pavadzīmes šim kontam netiek izrakstītas, automātika vairs nepieslēdzas. Kad nomainīta, pasaki, lai jauno paroli ieraksta serverī${tryOnce ? ", tad pavadzīmju lapā spied «Mēģināt vienu reizi»" : ""}.`,
     };
   }
   const todo =
     alert.kind === "password_change"
-      ? "Nomaini paroli CSDD un pasaki, lai to ieraksta serverī."
-      : "Pieslēdzies CSDD pats pārlūkā: vai konts nav bloķēts un parole der. Tad pasaki, lai atļauj vienu mēģinājumu.";
+      ? `Nomaini paroli CSDD un pasaki, lai to ieraksta serverī${tryOnce ? ", tad pavadzīmju lapā spied «Mēģināt vienu reizi»" : ""}.`
+      : `Pieslēdzies CSDD pats pārlūkā: vai konts nav bloķēts un parole der. ${tryOnce ? "Tad pavadzīmju lapā spied «Mēģināt vienu reizi»." : "Tad pasaki, lai atļauj vienu mēģinājumu."}`;
   return {
     title: `CSDD konts apturēts: ${CSDD_ACCOUNT_NAME[alert.account]}`,
     body: `${CSDD_STOP_KIND_TEXT[alert.kind]}${alert.text ? `: «${alert.text}»` : ""}. Šim kontam pavadzīmes netiek izrakstītas, automātika vairs nepieslēdzas. ${todo}`,
   };
 }
 
-/**
- * Kas pavadzīmju lapā vēl ir aktuāls: konta apturēšana, pēc kuras CSDD šīs firmas numuriem vēl nav veiksmīgi nolasīts.
- */
-export function openCsddAccountAlerts(alerts: readonly CsddAccountAlert[], plates: readonly { plate: string; ok: boolean; checkedAt: string }[]): { key: string; title: string; text: string }[] {
+type PlateRead = { plate: string; ok: boolean; checkedAt: string };
+
+/** Vai konts vēl ir apturēts: pēc apturēšanas CSDD šīs firmas numuri nav veiksmīgi nolasīti. */
+function alertOpen(a: CsddAccountAlert, plates: readonly PlateRead[]): boolean {
+  return !plates.some((p) => p.ok && (waybillFirm(p.plate) === "dza") === (a.account === "DZA") && Date.parse(p.checkedAt) > Date.parse(a.at));
+}
+
+/** Kas pavadzīmju lapā vēl ir aktuāls. */
+export function openCsddAccountAlerts(alerts: readonly CsddAccountAlert[], plates: readonly PlateRead[]): { key: string; title: string; text: string }[] {
   return alerts
-    .filter((a) => !plates.some((p) => p.ok && (waybillFirm(p.plate) === "dza") === (a.account === "DZA") && Date.parse(p.checkedAt) > Date.parse(a.at)))
+    .filter((a) => alertOpen(a, plates))
     .map((a) => {
       const m = csddAccountAlertMessage(a);
       return { key: `csdd:${a.account}:${a.at}`, title: m.title, text: m.body };
     });
+}
+
+/** Viena konta apturēšana (iemesls un laiks) vai null. */
+export function openCsddAccount(alerts: readonly CsddAccountAlert[], plates: readonly PlateRead[], account: CsddAccountAlert["account"]): { reason: string; at: string } | null {
+  const a = alerts.find((x) => x.account === account);
+  return a && alertOpen(a, plates) ? { reason: CSDD_STOP_KIND_TEXT[a.kind]!, at: a.at } : null;
 }
 
 function parseTtrWaybillUi(raw: unknown): TtrWaybillUi {

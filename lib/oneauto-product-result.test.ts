@@ -1,9 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { parseResultMap } from "@/lib/oneauto-block";
+import { isOneautoTransientUpstreamFailure } from "@/lib/dealer-data-job-types";
+import { oneautoChargedCostCents, oneautoProductStatusLabel } from "@/lib/oneauto-catalog";
 import { buildOneautoProductResult, oneautoResponsePreview } from "@/lib/oneauto-product-result";
 
 const NO_DATA_MSG =
   "There is no data available for this vehicle identification number. You have not been charged.";
+
+describe("503 / OutVIN kļūda nav invalid_vin", () => {
+  const payload = { success: false, error: "There was an error retrieving data from OutVIN." };
+
+  it("HTTP 503 ar tekstu par OutVIN -> upstream_error, pārejoša, bez maksas", () => {
+    const result = buildOneautoProductResult({ ok: false, status: 503, payload });
+    expect(result).toMatchObject({ ok: false, error: "upstream_error", httpStatus: 503 });
+    expect(isOneautoTransientUpstreamFailure(result as { error?: string; httpStatus?: number })).toBe(true);
+    expect(oneautoProductStatusLabel(result as never)).toContain("īslaicīgi nepieejams (503)");
+    expect(oneautoChargedCostCents(["oe_service_history"] as never, { oe_service_history: result } as never)).toBe(0);
+  });
+
+  it("HTTP 400 invalid VIN -> invalid_vin, nav pārejoša (bez retry)", () => {
+    const result = buildOneautoProductResult({ ok: false, status: 400, payload: { success: false, error: "Invalid VIN" } });
+    expect(result).toMatchObject({ ok: false, error: "invalid_vin" });
+    expect(isOneautoTransientUpstreamFailure(result as { error?: string; httpStatus?: number })).toBe(false);
+  });
+
+  it("422 ar tekstu «VIN is not valid» -> invalid_vin", () => {
+    const result = buildOneautoProductResult({ ok: false, status: 422, payload: { error: "The VIN is not valid" } });
+    expect(result).toMatchObject({ ok: false, error: "invalid_vin" });
+  });
+});
 
 describe("buildOneautoProductResult", () => {
   it("no-data saglabā kā ok:false, error:no_data un HTTP statusu", () => {

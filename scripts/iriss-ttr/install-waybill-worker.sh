@@ -13,7 +13,7 @@ echo "backup: $bk"
 mkdir -p /root/iriss-ttr/ctl
 # 20.11: worker siltajā režīmā (IRISS_WAYBILL_WARM_BROWSER, nokl. ieslēgts) pats ielādē draiveri un skriptu kodolu no ctl/.
 install -m 644 "$here/csdd-sync-schedule.mjs" "$here/waybill-worker-core.mjs" "$here/waybill-worker.mjs" "$here/plates-sync-now.mjs" \
-  "$here/waybill-warm-core.mjs" "$here/waybill-driver.mjs" "$here/waybill-scripts-core.mjs" "$here/csdd-waybills-core.mjs" "$here/csdd-models-core.mjs" "$here/csdd-address-core.mjs" "$here/csdd-company-core.mjs" \
+  "$here/waybill-warm-core.mjs" "$here/dezura-worker.mjs" "$here/waybill-driver.mjs" "$here/waybill-scripts-core.mjs" "$here/csdd-waybills-core.mjs" "$here/csdd-models-core.mjs" "$here/csdd-address-core.mjs" "$here/csdd-company-core.mjs" "$here/csdd-portal-job.mjs" \
   "$here/csdd-login-guard.cjs" "$here/csdd-login-ctl.mjs" /root/iriss-ttr/ctl/
 node --check /root/iriss-ttr/ctl/waybill-worker.mjs
 install -m 644 "$here/iriss-waybill-worker.service" /etc/systemd/system/iriss-waybill-worker.service

@@ -29,7 +29,7 @@ const API_ALLOW: Record<IrissSection, readonly string[]> = {
   logistika: ["/api/admin/iriss/logistika", "/api/admin/iriss-logistics"],
   gramatvede: ["/api/admin/iriss/logistika", "/api/admin/iriss-logistics"],
   serviss: ["/api/admin/iriss/logistika", "/api/admin/iriss-logistics"],
-  pavadzimes: ["/api/admin/iriss-pavadzimes", "/api/admin/iriss/waybill-requests", "/api/admin/iriss/waybill-catalog", "/api/admin/iriss/waybill-papers", "/api/admin/change-history"],
+  pavadzimes: ["/api/admin/iriss-pavadzimes", "/api/admin/iriss/waybill-requests", "/api/admin/iriss/waybill-catalog", "/api/admin/iriss/waybill-papers", "/api/admin/iriss/waybill-csdd", "/api/admin/iriss/waybill-manual", "/api/admin/change-history"],
   vin: ["/api/admin/vin-scan", "/api/admin/vin-sources", "/api/admin/outvin", "/api/admin/csdd-tech-data"],
   atskaite: [],
   ap_pamatdati: ["/api/admin/iriss-autoparks-v2/pamatdati"],

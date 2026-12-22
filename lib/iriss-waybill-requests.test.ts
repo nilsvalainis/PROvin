@@ -201,7 +201,9 @@ describe("honest status (cancel, test mode, expiry)", () => {
     expect(waybillRequestCancellable(q())).toBe(true);
     expect(waybillRequestCancellable(q({ status: "in_progress", pickedBy: "aivars" }))).toBe(true);
     expect(waybillRequestCancellable(q({ status: "in_progress", pickedBy: "auto" }))).toBe(true);
-    for (const status of ["issued", "error", "cancelled"] as const) {
+    // 22.12: arī «Kļūda» - dežūra to var atkārtot, tāpēc pirms pavadzīmes ar roku to atceļ.
+    expect(waybillRequestCancellable(q({ status: "error" }))).toBe(true);
+    for (const status of ["issued", "cancelled"] as const) {
       expect(waybillRequestCancellable(q({ status }))).toBe(false);
     }
     expect(waybillCancelConfirmText(q())).toBe("Automātika to vairs neizrakstīs.");
