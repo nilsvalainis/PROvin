@@ -37,7 +37,7 @@ export function WaybillPapersView({ papers, nowMs, onSaved }: { papers: WaybillP
   return (
     <div className="mb-3 grid gap-2 text-[13px] text-[var(--iriss-ink)]">
       {alerts.length ? (
-        <section aria-label="Jārīkojas" className="rounded-2xl border border-[var(--iriss-line)] bg-white p-3.5">
+        <section aria-label="Jārīkojas" className="rounded-2xl border border-[var(--iriss-line)] bg-[var(--iriss-surface)] p-3.5">
           <h2 className="m-0 text-[15px] font-semibold">Jārīkojas</h2>
           <ul className="m-0 mt-2 grid list-none gap-2 p-0">
             {alerts.map((a) => (
@@ -52,7 +52,7 @@ export function WaybillPapersView({ papers, nowMs, onSaved }: { papers: WaybillP
           </ul>
         </section>
       ) : null}
-      <details className="rounded-2xl border border-[var(--iriss-line)] bg-white px-3.5">
+      <details className="rounded-2xl border border-[var(--iriss-line)] bg-[var(--iriss-surface)] px-3.5">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium">Numurzīmju OCTA un apliecības</summary>
         <p className="m-0 pb-2">
           Brīvas īpašumtiesību apliecības: {c ? `${c.free} (nolasīts ${formatRigaDateTimeComma(c.readAt)})` : "nav zināms"}
@@ -94,7 +94,7 @@ function OctaRow({ plate, papers, onSaved }: { plate: IrissDealerPlate; papers: 
     }
   }
 
-  const input = "min-h-11 w-full min-w-0 rounded-[10px] border border-[var(--iriss-line)] bg-white px-3 text-[16px]";
+  const input = "min-h-11 w-full min-w-0 rounded-[10px] border border-[var(--iriss-line)] bg-[var(--iriss-surface)] px-3 text-[16px]";
   return (
     <div className="border-t border-[var(--iriss-line)] py-2.5">
       <div className="flex items-center justify-between gap-3">
