@@ -154,7 +154,9 @@ export function mergeCarfaxDamageTimeline(rows: readonly CarVerticalTimelineRow[
       same: (a, b) =>
         damageKind(a.row.description) === damageKind(b.row.description) &&
         compatible(norm(a.row.country), norm(b.row.country)) &&
-        sameKm(kmOf(a.row), kmOf(b.row)),
+        sameKm(kmOf(a.row), kmOf(b.row)) &&
+        // No PDF izņemtu rindu ar redzamo nejauc - citādi izņemtais teksts nonāktu klienta PDF.
+        (a.row.includeInPdf !== false) === (b.row.includeInPdf !== false),
       merge: (a, b) => {
         const details = joinDescriptions(a.row.details ?? "", b.row.details ?? "");
         const odometer = a.row.odometer?.trim() ? a.row.odometer : b.row.odometer;
@@ -167,8 +169,6 @@ export function mergeCarfaxDamageTimeline(rows: readonly CarVerticalTimelineRow[
             description: joinDescriptions(a.row.description, b.row.description),
             ...(details ? { details } : {}),
             ...(odometer ? { odometer } : {}),
-            // Apvienotā rinda ir PDF, ja tur bija kaut viena no abām.
-            includeInPdf: a.row.includeInPdf !== false || b.row.includeInPdf !== false,
           },
         };
       },

@@ -91,6 +91,7 @@ describe("CARFAX: atšķirīgus notikumus neapvieno", () => {
     const row = (description: string, includeInPdf: boolean) => ({ date: "12.03.2019", country: "ASV", description, includeInPdf });
     const b = { ...emptyCarfaxBlock(), vehicleHistoryTimeline: [row("Ziņots par bojājumu: priekša", true), row("Ziņots par bojājumu: SLĒPTS", false)] };
     const out = carfaxBlockForClient(b as CarfaxBlockState).vehicleHistoryTimeline!;
-    expect(out.map((r) => r.description)).toEqual(["Ziņots par bojājumu: priekša"]);
+    expect(out.filter((r) => r.includeInPdf !== false).map((r) => r.description)).toEqual(["Ziņots par bojājumu: priekša"]);
+    expect(out).toHaveLength(2);
   });
 });
