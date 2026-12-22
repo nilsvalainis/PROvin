@@ -89,7 +89,11 @@ Svars: **A** kavē pasūtīt vai rada juridisku risku; **B** mazina uzticību va
 
 ## Trīs virzieni
 
-Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN solis tajos strādā (piemēram, `WVWZZZ3CZJE123456`). Apmaksas poga nekur neved. Visos izmantots viens publiskā parauga gadījums ar anonimizētiem datiem un īstas Google atsauksmes (dažas saīsinātas). Logo forma nav mainīta. Avotu un partneru nosaukumu, sticky galvenes un krāsaina teksta nav; izņēmums ir logo un C maketā ievietotais atskaites lapas attēls, kura dizains nav aiztikts.
+Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN solis tajos strādā (piemēram, `WVWZZZ3CZJE123456`). Apmaksas poga nekur neved. Visos izmantots viens publiskā parauga gadījums ar anonimizētiem datiem un īstas Google atsauksmes (dažas saīsinātas). Logo forma nav mainīta. Avotu un partneru nosaukumu, sticky galvenes un krāsaina teksta nav; izņēmums ir logo un C maketā ievietotais atskaites fragments, kura dizains nav aiztikts.
+
+**Kopīgais (Nila norāde 22.12 par premium dizainu):** viena vai divas burtu ģimenes, gandrīz melns, balts un viens zils akcents, 1 px līnijas, vienoti atstatumi starp sadaļām (128 px datorā, 80 px telefonā). Nav gradientu, ēnu, stikla efektu, ikonu rindu un emocijzīmju. Vienīgā kustība ir līknes un pildspalvas līnijas uzzīmēšanās vienu reizi; ar ieslēgtu `prefers-reduced-motion` tās nav. Tumšā režīma nav nevienā maketā, tas būtu atsevišķs lēmums.
+
+[Kļūdu stāvokļi telefonā](maketi/majaslapa-2026-12/attels/maketi-kludas.webp): nepareiza saite, tukšs e-pasts, neatzīmēta piekrišana. Kļūda ir pie sava lauka, izcelta ar rāmi un treknu tekstu, fokuss pāriet uz pirmo.
 
 ### A. Līkne
 
@@ -97,7 +101,7 @@ Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN 
 
 - **Doma:** nobraukuma līkne ar kritumu ir pirmais, ko klients redz, un tā pati līkne izstāsta auto dzīvi pa posmiem.
 - **Tipogrāfija:** tikai Inter, lieli skaitļi.
-- **Krāsas:** asfalta pelēks pirmajā skatā, gaišs pārējais, zila tikai poga un logo.
+- **Krāsas:** gandrīz melns pirmajā skatā, gaišs pārējais, zila tikai poga un logo.
 - **Režģis:** līkne pilnā platumā, zem tās rindas «līknes posms, laiks, skaidrojums».
 - **Paliek:** Inter, tumšais sākums, zilā krāsa, logo.
 - **Pret:** atkarīgs no viena spēcīga gadījuma. Logo zilais tumšajā fonā ir gaišāks nekā gaišajā, tāpat kā tagad.
@@ -108,7 +112,7 @@ Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN 
 
 - **Doma:** lapa ir aizpildāms dokuments ar 17 VIN rūtiņām, un audita rezultāts ir protokols, kurā redzams arī tukšums starp ierakstiem.
 - **Tipogrāfija:** Barlow Condensed virsrakstiem un skaitļiem, Inter tekstam.
-- **Krāsas:** bāli zaļganpelēks dokumenta papīrs, tumša tinte, zila poga.
+- **Krāsas:** gandrīz balts fons, balts dokuments, gandrīz melnas 1 px līnijas, zila tikai poga un logo.
 - **Režģis:** plānas tabulas līnijas, dokumenta lauki, nevis kartītes.
 - **Paliek:** logo, zilā poga, atskaites tabulu loģika.
 - **Pret:** var atgādināt valsts iestādi. Jāseko, lai neizskatās pēc oficiāla izraksta.
@@ -121,7 +125,7 @@ Visi maketi ir atverami bez interneta, pielāgojas telefonam un datoram, un VIN 
 - **Tipogrāfija:** Newsreader virsrakstiem un piezīmēm, Inter sludinājumam un formai.
 - **Krāsas:** balts, melns un zila pildspalvas līnija logo krāsā.
 - **Režģis:** 12 kolonnas ar nevienādām daļām: sludinājums pret piezīmēm, liela cena pret mazāku.
-- **Paliek:** logo, zilā krāsa, atskaites pirmā lapa kā pierādījums.
+- **Paliek:** logo, zilā krāsa, īsts atskaites fragments (nobraukuma līkne) kā pierādījums.
 - **Pret:** jauns burtveids (ap 100 KB pirms papildu samazināšanas), un gaišā lapa ir lielākā pārmaiņa pret pašreizējo.
 
 | | A Līkne | B Protokols | C Piezīmes |
