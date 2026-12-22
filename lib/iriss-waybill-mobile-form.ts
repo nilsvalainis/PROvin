@@ -616,6 +616,9 @@ export function waybillMobileRequestRows(
     });
 }
 
+/** Šai numurzīmei pavadzīmi automātika neraksta (classifyWaybillForAuto), tāpēc to nekad nepiedāvā pašu no sevis. */
+export const MANUAL_ONLY_PLATE = "B192-7";
+
 export function firstFreeWaybillPlate(plates: ReadonlyArray<WaybillPlateState>, fallback: string): string {
-  return plates.find((row) => !row.busy)?.plate ?? fallback;
+  return plates.find((row) => !row.busy && row.plate !== MANUAL_ONLY_PLATE)?.plate ?? fallback;
 }

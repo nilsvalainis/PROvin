@@ -45,6 +45,10 @@ describe("Vāka kartīte «Serviss»", () => {
     expect(tile.latestDate).toBeUndefined();
   });
 
+  it("ar roku ievadītas rindas bez paskaidrojuma skaita - vāks nesaka «Nav ierakstu»", () => {
+    expect(serviceTile({ label: "Cits avots", serviceHistory: km }).value).toBe("3 ieraksti");
+  });
+
   it("servisa sadaļas rindas skaita, apskates dienu tajā - ne", () => {
     const tile = serviceTile({
       label: "Servisa grāmata",

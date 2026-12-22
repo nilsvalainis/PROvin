@@ -541,18 +541,20 @@ function buildListingTile(input: PdfSummaryInput): PdfSummaryTile {
 }
 
 const SERVICE_SECTION_RE = /apkop|servis|service|remont|dīler|dealer|eļļ/i;
+/** Sadaļas, kuru km rindas noteikti nav apkopes (apskates, valstu reģistri). */
+const NON_SERVICE_SECTION_RE = /apskat|inspekc|inspection|contr[oô]le technique|hauptuntersuchung|histovec|reģistr|csdd|traficom|car-?pass/i;
 const INSPECTION_ROW_RE = /apskat|inspekc|inspection|contr[oô]le technique|hauptuntersuchung/i;
 
 /**
  * Citu avotu sadaļas km rindas, kas tiešām ir apkopes. 19.12 (Tiguan, Histovec): sešas Francijas tehniskās apskates
- * kartītē rādījās kā «Serviss 6 ieraksti», lai gan servisa datu nav. Rindu skaita tikai, ja sadaļa runā par servisu
- * un tajā pašā dienā nav apskates; negadījumi nav serviss.
+ * kartītē rādījās kā «Serviss 6 ieraksti», lai gan servisa datu nav. Apskašu un reģistru sadaļas bez servisa vārdiem neskaita
+ * un izlaiž dienas ar apskati; ar roku ievadītas rindas bez paskaidrojuma skaita (citādi vāks teiktu «Nav ierakstu»); negadījumi nav serviss.
  */
 function citiAvotiServiceRows(input: PdfSummaryInput) {
   return (input.citiAvoti?.sections ?? []).flatMap((s) => {
     const timeline = s.vehicleHistoryTimeline ?? [];
     const text = [s.label, s.comments, ...timeline.map((t) => t.description)].filter(Boolean).join("\n");
-    if (!SERVICE_SECTION_RE.test(text)) return [];
+    if (!SERVICE_SECTION_RE.test(text) && NON_SERVICE_SECTION_RE.test(text)) return [];
     const inspections = new Set(timeline.filter((t) => INSPECTION_ROW_RE.test(t.description)).map((t) => t.date.trim()));
     return (s.serviceHistory ?? []).filter((r) => autoRecordsRowHasData(r) && !inspections.has(r.date.trim()));
   });

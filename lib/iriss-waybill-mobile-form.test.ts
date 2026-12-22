@@ -223,6 +223,8 @@ describe("phone waybill form", () => {
       ),
     ).toBe("B762-7");
     expect(firstFreeWaybillPlate([{ plate: "B193-7", busy: true }], "B193-7")).toBe("B193-7");
+    // B192-7 automātika neraksta - pati no sevis tā nekad neparādās, arī ja brīva ir tikai tā.
+    expect(firstFreeWaybillPlate([{ plate: "B193-7", busy: true }, { plate: "B192-7", busy: false }], "B193-7")).toBe("B193-7");
   });
 });
 

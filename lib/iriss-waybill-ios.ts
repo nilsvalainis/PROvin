@@ -9,6 +9,7 @@
  */
 
 import { waybillAlerts, type WaybillPapersDoc } from "@/lib/iriss-waybill-alerts";
+import { MANUAL_ONLY_PLATE } from "@/lib/iriss-waybill-mobile-form";
 import { compactDealerPlate, displayDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
 import type { WaybillGauge } from "@/lib/iriss-waybill-gauges";
 import { isStaleWaybillRequest, type WaybillRequest } from "@/lib/iriss-waybill-requests";
@@ -274,8 +275,7 @@ export function searchMatches(text: string, q: string): boolean {
     .every((w) => t.includes(w));
 }
 
-/** Šai numurzīmei pavadzīmi automātika neraksta (classifyWaybillForAuto), tāpēc to nekad nepiedāvā pirmo. */
-export const MANUAL_ONLY_PLATE = "B192-7";
+export { MANUAL_ONLY_PLATE };
 
 /** Jaunas pavadzīmes noklusējuma numurzīme: brīva ĪRISS zīme, citādi tā, kam atlicis vismazāk. */
 export function defaultIosPlate(rings: readonly Pick<PlateRing, "plate" | "state" | "minutes">[], blocked: (plate: string) => boolean): string {

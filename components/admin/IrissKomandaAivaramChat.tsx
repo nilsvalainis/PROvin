@@ -44,6 +44,7 @@ import {
   waybillAutoEntryValues,
   type WaybillMobileFormState,
   type WaybillMobilePayload,
+  firstFreeWaybillPlate,
 } from "@/lib/iriss-waybill-mobile-form";
 import { publishWaybillPlates } from "@/lib/iriss-waybill-live-plates";
 import type { WaybillTradeCar } from "@/lib/iriss-waybill-trade-cars";
@@ -163,7 +164,7 @@ function replaceInfoFrom(data: unknown): { canReplace: boolean; plateSync: { pla
 }
 
 function firstFreePlate(plates: WaybillPlateState[]): string {
-  return plates.find((row) => !row.busy)?.plate || IRISS_DEALER_PLATES[0];
+  return firstFreeWaybillPlate(plates, IRISS_DEALER_PLATES[0]);
 }
 
 function requestHours(request: WaybillRequest): number {
