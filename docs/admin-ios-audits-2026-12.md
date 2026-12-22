@@ -283,6 +283,9 @@ Dubultklikšķis: pārējās naudas un sūtīšanas pogas ir bloķētas darbība
 - Lieli virsraksti, zem tiem VIN un statuss. Grupētas rindas ar 44 px augstumu. Retākās darbības lapā no apakšas.
 - Viena aizpildīta poga ekrānā. Statuss ir punkts un vārds; teksts nav krāsains.
 - Galvene un cilnes ritinās līdzi, nekas nav sticky.
+- Datorā saraksts un detaļa blakus: rindas izvēle maina labo pusi, neatstājot sarakstu.
+- Kustība 150-300 ms: lapa no apakšas ar vieglu atsperi, pāreja no saraksta uz detaļu, segmentu slīdnis, odometra skaitlis, ielāde tajā pašā vietā bez lēciena. Ar `prefers-reduced-motion` viss notiek uzreiz.
+- Maketi pārbaudīti 320, 390, 1280 un 1440 px platā logā, gaiši un tumši.
 - Neviena funkcija nav noņemta. Pārvietotās: summas un datuma labošana, dzēšana, klienta un Business saite, eksports (saraksts); atsauksmes lūgums, apmaksas pieprasījums, DNA/CV/AR/CTR/INFO/CC, Tirgus, Adify, Atjaunot no rezerves (pasūtījums); JSON, CSV, avotu izvēle (VIN SCAN).
 
 ## 6. Jautājumi Nilam
