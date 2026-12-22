@@ -37,4 +37,16 @@ describe("pavadzīmju sākums", () => {
     expect(renderText(<WaybillIosHome {...base} offline />)).toContain("Nav interneta");
     expect(renderText(<WaybillIosHome {...base} state="error" loadError="x" />)).toContain("Mēģināt vēlreiz");
   });
+
+  it("dežūras problēma: soļi, «Nedarīt», roku ieraksts un «Es risinu»; kad kāds risina - tā vārds", () => {
+    const d = { key: "k1", code: "konts_noraidits", requestId: "r1", since: "", severe: true, ackBy: "", ackAt: "", text: { title: "CSDD noraidīja kontu", what: "x", waybill: "Pavadzīmes NAV izrakstītas.", steps: ["Atcel pieprasījumu", "Izraksti CSDD"], dont: ["Nespied pieslēgties"] } };
+    const t = renderText(<WaybillIosHome {...base} duty={[d]} canTryOnce cancellable={() => true} />);
+    expect(t).toContain("Nedarīt");
+    expect(t).toContain("Atcelt pieprasījumu");
+    expect(t).toContain("Pievienot ar roku izrakstītu");
+    expect(t).toContain("Mēģināt vienu reizi");
+    expect(t).toContain("Es risinu");
+    expect(renderText(<WaybillIosHome {...base} duty={[{ ...d, ackBy: "Toms" }]} />)).toContain("Risina Toms");
+    expect(renderText(<WaybillIosHome {...base} duty={[]} />)).not.toContain("Jārīkojas");
+  });
 });

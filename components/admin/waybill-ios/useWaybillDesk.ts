@@ -73,6 +73,39 @@ function readCheckAt(): number {
   }
 }
 
+export type DutyProblem = {
+  key: string;
+  code: string;
+  requestId: string;
+  since: string;
+  severe: boolean;
+  text: { title: string; what: string; waybill: string; steps: string[]; dont: string[] };
+  ackBy: string;
+  ackAt: string;
+};
+const DUTY_URL = "/api/admin/iriss/waybill-requests/duty";
+
+function parseDuty(j: unknown): DutyProblem[] {
+  if (!isObj(j) || !Array.isArray(j.problems)) return [];
+  return (j.problems as Json[]).flatMap((p) => {
+    const tx = isObj(p.text) ? p.text : null;
+    if (typeof p.key !== "string" || !tx || typeof tx.title !== "string") return [];
+    const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+    return [
+      {
+        key: p.key,
+        code: typeof p.code === "string" ? p.code : "",
+        requestId: typeof p.requestId === "string" ? p.requestId : "",
+        since: typeof p.since === "string" ? p.since : "",
+        severe: p.severe === true,
+        text: { title: tx.title, what: typeof tx.what === "string" ? tx.what : "", waybill: typeof tx.waybill === "string" ? tx.waybill : "", steps: list(tx.steps), dont: list(tx.dont) },
+        ackBy: typeof p.ackBy === "string" ? p.ackBy : "",
+        ackAt: typeof p.ackAt === "string" ? p.ackAt : "",
+      },
+    ];
+  });
+}
+
 export type ActionResult = { ok: boolean; error?: string };
 
 /**
@@ -90,6 +123,7 @@ export function useWaybillDesk() {
   const [plateSync, setPlateSync] = useState<{ plate: string; state: string }[]>([]);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [suspended, setSuspended] = useState(false);
+  const [duty, setDuty] = useState<DutyProblem[]>([]);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkAt, setCheckAt] = useState(0);
@@ -105,7 +139,18 @@ export function useWaybillDesk() {
     setOffline(typeof navigator !== "undefined" && navigator.onLine === false);
   }, []);
 
+  /** Dežūras problēmas. 404, kļūda vai izslēgta dežūra: sadaļa neko nerāda. */
+  const loadDuty = useCallback(async () => {
+    try {
+      const res = await fetch(DUTY_URL, { credentials: "include", cache: "no-store" });
+      setDuty(res.ok ? parseDuty(await res.json().catch(() => null)) : []);
+    } catch {
+      /* paliek iepriekšējais; bezsaistē rāda to, kas bija */
+    }
+  }, []);
+
   const load = useCallback(async (withCars = false) => {
+    void loadDuty();
     try {
       const res = await fetch(withCars ? `${REQ_URL}?cars=1` : REQ_URL, { credentials: "include", cache: "no-store" });
       const j = (await res.json().catch(() => null)) as unknown;
@@ -134,7 +179,7 @@ export function useWaybillDesk() {
       setLoadError("Neizdevās ielādēt rindu.");
       setState((s) => (s === "ready" ? "ready" : "error"));
     }
-  }, []);
+  }, [loadDuty]);
 
   const working = chat.requests.some((r) => (r.status === "queued" || r.status === "in_progress") && !isStaleWaybillRequest(r));
 
@@ -245,6 +290,26 @@ export function useWaybillDesk() {
     [applyChat, load],
   );
 
+  /** «Es risinu»: neviens cits vairs netiek modināts. 404 - problēma jau atrisināta, saraksts pārlādējas. */
+  const ackDuty = useCallback(
+    async (key: string): Promise<ActionResult> => {
+      try {
+        const res = await fetch(DUTY_URL, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ack", key }) });
+        if (res.status === 404) {
+          await loadDuty();
+          return { ok: true };
+        }
+        const j = (await res.json().catch(() => null)) as unknown;
+        if (!res.ok) return { ok: false, error: isObj(j) && typeof j.error === "string" ? j.error : "Neizdevās." };
+        setDuty(parseDuty(j));
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Neizdevās. Pārbaudi savienojumu." };
+      }
+    },
+    [loadDuty],
+  );
+
   const cancel = useCallback((id: string) => post(id, { action: "cancel" }, "Neizdevās atcelt."), [post]);
   const retry = useCallback((id: string) => post(id, { action: "retry" }, "Neizdevās atkārtot."), [post]);
   const dismiss = useCallback((id: string) => post(id, { action: "dismiss" }, "Neizdevās noņemt ierakstu."), [post]);
@@ -338,6 +403,8 @@ export function useWaybillDesk() {
     plateSync,
     dismissedIds,
     suspended,
+    duty,
+    ackDuty,
     busy,
     checking,
     cooldownLeft,
