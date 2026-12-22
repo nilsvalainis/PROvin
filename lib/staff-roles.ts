@@ -183,7 +183,7 @@ export const IRISS_SECTION_CATALOG: readonly IrissSectionMeta[] = [
     id: "pavadzimes",
     label: "Pavadzīmes",
     pagePrefixes: ["/admin/iriss/pavadzimes"],
-    apiPrefixes: ["/api/admin/iriss-pavadzimes", "/api/admin/iriss/waybill-requests"],
+    apiPrefixes: ["/api/admin/iriss-pavadzimes", "/api/admin/iriss/waybill-requests", "/api/admin/iriss/waybill-catalog"],
   },
   {
     id: "vin",

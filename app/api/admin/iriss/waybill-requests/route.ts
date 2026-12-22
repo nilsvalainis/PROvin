@@ -2,7 +2,11 @@ import { NextResponse, after } from "next/server";
 import { wakeAivars } from "@/lib/iriss-aivars-wake";
 import { autoWaybillReplaceEnabled, classifyWaybillForAuto, plateTakenByOtherRequest } from "@/lib/iriss-waybill-auto";
 import { loadWaybillPlateOccupancy, waybillAutoContext } from "@/lib/iriss-waybill-auto-server";
-import { parseCreateWaybillInput } from "@/lib/iriss-waybill-create";
+import type { AutoparksCar } from "@/lib/iriss-autoparks";
+import { emptyCsddCatalog, emptyCsddLearned, type CsddCatalog, type CsddLearned } from "@/lib/iriss-csdd-catalog";
+import { readCsddCatalog, readCsddLearned } from "@/lib/iriss-csdd-catalog-store";
+import { parseCreateWaybillInput, type CreateWaybillInput } from "@/lib/iriss-waybill-create";
+import { applyWaybillSelection, withChosenBrandModel, type WaybillSelectionResult } from "@/lib/iriss-waybill-selection";
 import {
   emptyWaybillRequestsDoc,
   waybillChatPayload,
@@ -136,6 +140,29 @@ function clientRequestIdOf(body: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
+/** Katalogs nav nolasāms -> tukšs: pieprasījums strādā kā bez kataloga, modeli pārbauda worker. */
+async function loadCatalogSafe(): Promise<CsddCatalog> {
+  try {
+    return await readCsddCatalog();
+  } catch (err) {
+    console.error("[iriss-waybill] csdd_catalog_failed", err instanceof Error ? err.message : err);
+    return emptyCsddCatalog();
+  }
+}
+
+/** Reģistra nolasījumu (CSDD pieraksts šim VIN) lasa tikai tad, ja bez tā modelis nav drošs. */
+async function selectFromCatalog(value: CreateWaybillInput, body: unknown, catalog: CsddCatalog): Promise<WaybillSelectionResult> {
+  const learned = await readCsddLearned().catch((err): CsddLearned => {
+    console.error("[iriss-waybill] csdd_learned_failed", err instanceof Error ? err.message : err);
+    return emptyCsddLearned();
+  });
+  const first = applyWaybillSelection(value, body, { catalog, learned });
+  if (first.ok || first.status !== 422 || !value.vin) return first;
+  const cars = await readAutoparksEffectiveCars().catch((): AutoparksCar[] => []);
+  const registryText = cars.find((c) => c.vin.trim().toUpperCase() === value.vin)?.registry?.makeModel ?? "";
+  return registryText ? applyWaybillSelection(value, body, { catalog, learned, registryText }) : first;
+}
+
 export async function GET(req: Request) {
   const gate = await requireIrissSectionApi("pavadzimes");
   if (!gate.ok) return gate.response;
@@ -203,14 +230,22 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400, ...NO_STORE });
   }
-  const parsed = parseCreateWaybillInput(body);
+  const catalog = await loadCatalogSafe();
+  const parsed = parseCreateWaybillInput(withChosenBrandModel(body, catalog));
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400, ...NO_STORE });
   }
+  // Modelis, adrese un nodaļa jāzina, pirms pieprasījums vispār ir izveidots (un tātad pirms vecās pavadzīmes «Pārtraukt»).
+  const selected = await selectFromCatalog(parsed.value, body, catalog);
+  if (!selected.ok) {
+    const { status, ...answer } = selected;
+    return NextResponse.json(answer, { status, ...NO_STORE });
+  }
+  const payload = selected.value;
   try {
     const [base, docBefore] = await Promise.all([loadPlateOccupancySafe(), readWaybillRequestsDoc()]);
     const plates = livePlates(base, docBefore.requests);
-    const plate = displayDealerPlate(parsed.value.plate);
+    const plate = displayDealerPlate(payload.plate);
     const occupancy = plates.find((row) => row.plate === plate);
     const confirmedNo = confirmedWaybillNo(body);
     // Apstiprināts cits numurs, nekā tagad aizņem (piem. Nils tikmēr izrakstīja ar roku) - jautā vēlreiz ar aktuālo.
@@ -232,7 +267,7 @@ export async function POST(req: Request) {
     const request = await createWaybillRequest({
       createdBy,
       createdByName,
-      payload: parsed.value,
+      payload,
       plateBusyAtCreate: Boolean(occupancy?.busy),
       // "Vai tiešām pārtraukt iepriekšējo un izveidot jaunu?" -> Jā: pārtraukt drīkst TIKAI šo (tobrīd redzamo) pavadzīmi.
       replaceWaybillNo: occupancy?.busy ? (occupancy.current?.number ?? "") : "",

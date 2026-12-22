@@ -1,3 +1,7 @@
+import type { CsddModelChoice, CsddOption, WaybillAddress, WaybillOffice } from "@/lib/iriss-csdd-catalog";
+import { parseCsddRepresentative, parseWaybillAddress, parseWaybillOffice } from "@/scripts/iriss-ttr/csdd-address-core.mjs";
+import { parseCsddModelChoice, parseModelQuestion } from "@/scripts/iriss-ttr/csdd-models-core.mjs";
+
 export const WAYBILL_REQUEST_STATUSES = ["queued", "in_progress", "issued", "error", "cancelled"] as const;
 export type WaybillRequestStatus = (typeof WAYBILL_REQUEST_STATUSES)[number];
 
@@ -164,7 +168,19 @@ export type WaybillRequest = {
    * pašu atslēgu atgriež jau izveidoto pieprasījumu, nevis otru (sk. createWaybillRequest).
    */
   clientRequestId?: string;
+  /** Izvēles no CSDD kataloga (jauna pavadzīme); veciem pieprasījumiem nav. */
+  csddModel?: CsddModelChoice;
+  address?: WaybillAddress;
+  office?: WaybillOffice;
+  csddRepresentative?: CsddOption;
+  /**
+   * Statusā «Kļūda»: CSDD formā modelis nebija drošs. Vecā pavadzīme nav aiztikta; pēc izvēles (action choose_model) tas pats
+   * pieprasījums iet rindā vēlreiz. make null - jāizvēlas arī marka; candidates drīkst būt tukšs.
+   */
+  modelQuestion?: WaybillModelQuestion;
 };
+
+export type WaybillModelQuestion = { make: CsddOption | null; candidates: CsddModelChoice[] };
 
 export type WaybillRequestsDoc = {
   version: 1;
@@ -223,8 +239,8 @@ export function parseWaybillRequest(raw: unknown): WaybillRequest | null {
     createdAt,
     updatedAt: str(o.updatedAt, 40) || createdAt,
     vehicle: parseWaybillRequestVehicle(o.vehicle),
-    routeFrom: str(o.routeFrom, 80),
-    routeTo: str(o.routeTo, 80),
+    routeFrom: str(o.routeFrom, 160),
+    routeTo: str(o.routeTo, 160),
     validDays,
     validHours,
     validFrom: str(o.validFrom, 40),
@@ -250,7 +266,7 @@ export function parseWaybillRequest(raw: unknown): WaybillRequest | null {
     waitStopWaybillNo: normalizeActiveWaybillNo(o.waitStopWaybillNo),
     autoDisabled: o.autoDisabled === true,
     tradeAct: o.tradeAct === true,
-    representative: o.tradeAct === true ? str(o.representative, 60) : "",
+    representative: o.tradeAct === true || parseCsddRepresentative(o.csddRepresentative) ? str(o.representative, 60) : "",
     stage: isWaybillWorkerStage(o.stage) ? o.stage : "",
     stageAt: str(o.stageAt, 40),
     dropboxPath: str(o.dropboxPath, 300),
@@ -260,7 +276,23 @@ export function parseWaybillRequest(raw: unknown): WaybillRequest | null {
     handoffCheckCsdd: o.handoffCheckCsdd === true,
     handoffAt: str(o.handoffAt, 40),
     clientRequestId: parseWaybillClientRequestId(o.clientRequestId),
+    ...parseSelection(o),
+    ...(status === "error" ? modelQuestionField(o.modelQuestion) : {}),
   };
+}
+
+function parseSelection(o: Record<string, unknown>): Pick<WaybillRequest, "csddModel" | "address" | "office" | "csddRepresentative"> {
+  const csddModel = parseCsddModelChoice(o.csddModel);
+  const address = parseWaybillAddress(o.address);
+  const office = parseWaybillOffice(o.office);
+  const csddRepresentative = parseCsddRepresentative(o.csddRepresentative);
+  return { ...(csddModel ? { csddModel } : {}), ...(address ? { address } : {}), ...(office ? { office } : {}), ...(csddRepresentative ? { csddRepresentative } : {}) };
+}
+
+/** Worker `choice` vai saglabātais jautājums -> pieprasījuma lauks. */
+export function modelQuestionField(raw: unknown): Pick<WaybillRequest, "modelQuestion"> {
+  const q = parseModelQuestion(raw && typeof raw === "object" ? { kind: "model", ...raw } : null);
+  return q ? { modelQuestion: { make: q.make, candidates: q.candidates } } : {};
 }
 
 function normalizeActiveWaybillNo(value: unknown): string {

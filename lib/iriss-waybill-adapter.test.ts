@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AUTO_WAYBILL_PLATES } from "@/lib/iriss-waybill-auto";
 import { scriptInput } from "@/scripts/iriss-ttr/waybill-worker-core.mjs";
 import loginGuardMod from "@/scripts/iriss-ttr/csdd-login-guard.cjs";
+import * as addressCore from "@/scripts/iriss-ttr/csdd-address-core.mjs";
+import * as modelsCore from "@/scripts/iriss-ttr/csdd-models-core.mjs";
 import * as csddCore from "@/scripts/iriss-ttr/csdd-waybills-core.mjs";
 import {
   createLedger,
@@ -85,8 +87,10 @@ const MODELS: Record<string, Opt[]> = {
     { value: "5101", text: "330" },
   ],
 };
-/** Adrešu koks: Tukuma novads (324393) > TUKUMS > R > RĪGAS IELA > 7 > 75. */
+/** Adrešu koks: Tukuma novads (324393) > TUKUMS > R > RĪGAS IELA > 7 > 75; RĪGA > BRĪVĪBAS GATVE; pagasts ar mājām pēc nosaukuma. */
 const TREE: Record<string, [string, "setKavSel" | "expand", string][]> = {
+  "500": [["501", "expand", "H"]],
+  "501": [["502", "setKavSel", '&quot;HERMAŅI 1&quot;']],
   "324393": [
     ["1001", "setKavSel", "TUKUMS"],
     ["1002", "setKavSel", "TALSI"],
@@ -107,6 +111,15 @@ const TREE: Record<string, [string, "setKavSel" | "expand", string][]> = {
 };
 const treeHtml = (id: string) =>
   (TREE[id] || []).map(([i, fn, t]) => `<a class="lp" id="i01_a${i}" onclick="return ${fn}('i01',${i})" href="#" title="${t}">${t}</a>`).join("\n");
+
+/** Ko CSDD ieraksta adreses laukā pēc mezgla izvēles (27. un 3ae8. ekrānuzņēmums). */
+const ADDRESS_TEXT: Record<string, string> = {
+  "3001": "TUKUMA NOVADS, TUKUMS, RĪGAS IELA",
+  "345777": "TUKUMA NOVADS, TUKUMS, RĪGAS IELA 75",
+  "700": "RĪGA, BRĪVĪBAS GATVE",
+  "500": "TUKUMA NOVADS, SMĀRDES PAGASTS",
+  "502": 'TUKUMA NOVADS, SMĀRDES PAGASTS, "HERMAŅI 1"',
+};
 
 type Company = "iriss" | "dza";
 
@@ -132,6 +145,8 @@ function fakeCsdd(
     makes?: Opt[];
     /** «Saglabāt» izpildās, bet atbilde nepienāk (taimauts pēc klikšķa). */
     saveTimesOut?: boolean;
+    /** CSDD adreses laukā ieraksta šo (nevis izvēlētā mezgla adresi). */
+    addressText?: string;
   } = {},
 ) {
   const company = opts.company || "iriss";
@@ -162,7 +177,7 @@ function fakeCsdd(
     if (sel === "select[name=gprs_id_kom_parstavis]") return company === "iriss" ? IRISS_REPS : DZA_REPS;
     if (sel === "#kmod_id") return opts.makes ?? MAKES;
     if (sel === "#kmod_id_mod") return s.form.__kmodLoaded ? MODELS[s.form.kmod_id] || [] : [];
-    if (sel === "select[name=ans_kiest_id]") return [{ value: "24", text: "TUKUMS, Vilkājas iela 9A" }, { value: "1", text: "RĪGA" }];
+    if (sel === "select[name=ans_kiest_id]") return [{ value: "24", text: "TUKUMS, Vilkājas iela 9A" }, { value: "1", text: "RĪGA, Sergeja Eizenšteina iela 6" }, { value: "", text: "" }];
     return [];
   };
   const nameOf = (sel: string) => (/name=(\w+)/.exec(sel) || /#(\w+)/.exec(sel) || [])[1] || sel;
@@ -176,6 +191,9 @@ function fakeCsdd(
     loc: (sel: string) => sel,
     safeClick: async () => {},
     csdd: csddCore,
+    models: modelsCore,
+    addresses: addressCore,
+    noLogin: false,
   };
   const nextNo = () => {
     const max = Math.max(2809, ...s.waybills.map((w) => Number(w.no.slice(1))));
@@ -219,7 +237,7 @@ function fakeCsdd(
     has: async (sel: string) => {
       if (sel === "#vards") return s.view === "login";
       if (sel === "select[name=kiest_id]") return s.choosingCompany;
-      if (sel === "form[name=lapv_form]" || sel === "select[name=rn]") return s.view === "lapv";
+      if (sel === "form[name=lapv_form]" || sel === "select[name=rn]" || sel === "#kmod_id" || sel === "#kmod_id_mod") return s.view === "lapv";
       if (sel === "#lapv_num") return s.view === "tl" && !(opts.tlBrokenAfterSave && s.saves > 0);
       return false;
     },
@@ -241,9 +259,11 @@ function fakeCsdd(
         kmod_id__text: txt("#kmod_id", f.kmod_id),
         kmod_id_mod__text: txt("#kmod_id_mod", f.kmod_id_mod),
         ans_kiest_id__text: txt("select[name=ans_kiest_id]", f.ans_kiest_id),
-        __adr: f.i01_kav_id ? "TUKUMA NOV., TUKUMS, RĪGAS IELA" + (f.i01_kav_id === "345777" ? " 75" : "") : "",
+        __adr: opts.addressText ?? ADDRESS_TEXT[f.i01_kav_id] ?? "",
       };
     },
+    setSelect: async (sel: string, v: string) => (selectOpts(sel).some((o) => o.value === v) ? (s.form[nameOf(sel)] = v) : ""),
+    formTreeHtml: async () => treeHtml("324393"),
     value: async (sel: string) =>
       sel === "#lapv_id" && s.view === "saved" && !opts.saveHidesNumber ? "991122" : sel === "#lapv_id" && s.view === "card" && s.card ? s.card.id : "",
     p1Text: async () => {
@@ -446,7 +466,7 @@ describe("waybill-adapter: ĪRISS jauna standarta pavadzīme", () => {
   it("numurs nav izvēlams (aizņemts) -> kļūda, nekas netiek pārtraukts", async () => {
     const fake = fakeCsdd({ freePlates: ["B762-7"] });
     const out = await refill({ input: input(iriss), ledger: ledger(), driver: setup(fake) });
-    expect(out).toMatchObject({ ok: false, error: expect.stringContaining("aktīva pavadzīme") });
+    expect(out).toMatchObject({ ok: false, error: expect.stringContaining("nav izvēlams") });
     expect(fake.s.saves).toBe(0);
     expect(onlyAllowedEx(fake.s.exCalls)).toBe(true);
   });
@@ -480,78 +500,6 @@ describe("waybill-adapter: ĪRISS jauna standarta pavadzīme", () => {
     const job = { ...iriss, vehicle: { ...iriss.vehicle, plate: "B192-7" } };
     const out = await refill({ input: input(job), ledger: ledger(), driver: setup(fake) });
     expect(out).toMatchObject({ ok: false, error: expect.stringContaining("nav ĪRISS") });
-  });
-});
-
-describe("waybill-adapter: marka un modelis (19.11)", () => {
-  const { resolveMakeIn, resolveModelIn } = adapterMod;
-  const makes = [
-    { value: "", text: "" },
-    { value: "875", text: "VW" },
-    { value: "900", text: "MERCEDES BENZ" },
-    { value: "910", text: "BMW" },
-    { value: "920", text: "LAND ROVER" },
-  ];
-
-  it("VW / Volkswagen -> CSDD «VW» (07.11: VW Golf, Volkswagen Golf, VW Arteon, VW Touran)", () => {
-    for (const [bm, model] of [
-      ["VW Golf", "GOLF"],
-      ["Volkswagen Golf", "GOLF"],
-      ["VW Arteon", "ARTEON"],
-      ["VW Touran", "TOURAN"],
-    ]) {
-      expect(resolveMakeIn(makes, bm)).toMatchObject({ make: { value: "875" }, model });
-    }
-  });
-
-  it("ja sarakstā būtu VOLKSWAGEN, arī VW atrod to; abi reizē -> neviennozīmīgi", () => {
-    expect(resolveMakeIn([{ value: "1", text: "VOLKSWAGEN" }], "VW Golf")).toMatchObject({ make: { value: "1" } });
-    expect(() => resolveMakeIn([{ value: "1", text: "VOLKSWAGEN" }, { value: "2", text: "VW" }], "VW Golf")).toThrow(/neviennozīmīga/);
-  });
-
-  it("MB / Mercedes / Mercedes-Benz -> «MERCEDES BENZ»; divu vārdu markas; nezināma -> kļūda", () => {
-    for (const bm of ["MB E350", "Mercedes E350", "Mercedes-Benz E350", "Mercedes Benz E350"]) {
-      expect(resolveMakeIn(makes, bm)).toMatchObject({ make: { value: "900" }, model: "E350" });
-    }
-    expect(resolveMakeIn(makes, "Land Rover Discovery Sport")).toMatchObject({ make: { value: "920" }, model: "DISCOVERY SPORT" });
-    expect(() => resolveMakeIn(makes, "TESTS VW Golf")).toThrow(/marka nav atrasta/);
-    expect(() => resolveMakeIn(makes, "Tesla Model 3")).toThrow(/marka nav atrasta/);
-  });
-
-  it("BMW «3ER 325D»: modeļa kods, ja tāds sarakstā; citādi sērija «3ER»", () => {
-    const withCode = [
-      { value: "1", text: "320D" },
-      { value: "2", text: "325D" },
-      { value: "3", text: "3ER" },
-    ];
-    expect(resolveModelIn(withCode, "3ER 325D", "BMW")).toMatchObject({ value: "2" });
-    const seriesOnly = [
-      { value: "3", text: "3ER" },
-      { value: "5", text: "5ER" },
-      { value: "6", text: "X5" },
-    ];
-    expect(resolveModelIn(seriesOnly, "3ER 325D", "BMW")).toMatchObject({ value: "3" });
-    expect(resolveModelIn(seriesOnly, "325d", "BMW")).toMatchObject({ value: "3" });
-    expect(resolveModelIn([{ value: "9", text: "3 SERIES" }], "3 Series 325d Touring", "BMW")).toMatchObject({ value: "9" });
-    expect(resolveModelIn(seriesOnly, "X5 xDrive30d", "BMW")).toMatchObject({ value: "6" });
-  });
-
-  it("BMW: vairāki kandidāti vienā līmenī vai nekā -> kļūda (Aivaram), neminam", () => {
-    expect(() => resolveModelIn([{ value: "3", text: "3ER" }, { value: "4", text: "3 SERIES" }], "3ER 325D", "BMW")).toThrow(/neviennozīmīgs/);
-    expect(() => resolveModelIn([{ value: "5", text: "5ER" }], "3ER 325D", "BMW")).toThrow(/nav atrasts/);
-    expect(() => resolveModelIn([{ value: "1", text: "330" }, { value: "2", text: "330" }], "330", "BMW")).toThrow(/neviennozīmīgs/);
-  });
-
-  it("Mercedes: «E 350» -> «E350», citādi klase «E-KLASSE»; «V-KLASSE» precīzi", () => {
-    expect(resolveModelIn([{ value: "1", text: "E350" }, { value: "2", text: "E-KLASSE" }], "E 350", "MERCEDES BENZ")).toMatchObject({ value: "1" });
-    expect(resolveModelIn([{ value: "2", text: "E-KLASSE" }], "E350 CDI", "MERCEDES BENZ")).toMatchObject({ value: "2" });
-    expect(resolveModelIn([{ value: "7", text: "V-KLASSE" }], "V-Klasse", "MERCEDES BENZ")).toMatchObject({ value: "7" });
-    expect(() => resolveModelIn([{ value: "2", text: "C-KLASSE" }], "E 350", "MERCEDES BENZ")).toThrow(/nav atrasts/);
-  });
-
-  it("citām markām tikai precīzs teksts (VW Golf), bez minēšanas", () => {
-    expect(resolveModelIn([{ value: "1", text: "GOLF" }], "Golf", "VW")).toMatchObject({ value: "1" });
-    expect(() => resolveModelIn([{ value: "1", text: "GOLF" }], "Golf GTI", "VW")).toThrow(/nav atrasts/);
   });
 });
 
@@ -941,5 +889,169 @@ describe("22.12: aizstāšana - visu jauno pārbauda PIRMS vecās «Pārtraukt»
     expect(await run()).toMatchObject({ ok: true, waybillNo: "P02812" });
     expect(fake.s.annulled).toEqual(["P02812"]);
     expect(fake.s.saves).toBe(0);
+  });
+});
+
+describe("22.12: jebkurš auto, jebkura adrese (izvēle no CSDD kataloga)", () => {
+  const rigaAddress = { kavId: "700", path: ["RĪGA", "BRĪVĪBAS GATVE"], houseName: "", houseNo: "275" };
+  const farm = { kavId: "500", path: ["TUKUMA NOVADS", "SMĀRDES PAGASTS"], houseName: "Hermaņi", houseNo: "1" };
+  const rigaOffice = { id: "1", name: "RĪGA, Sergeja Eizenšteina iela 6" };
+  const none = { id: "", name: "" };
+  const withRoute = (address: object, office: { id: string; name: string } = none, more: object = {}) => ({
+    ...iriss,
+    address,
+    office,
+    routeFrom: addressCore.waybillAddressText(address as typeof rigaAddress),
+    routeTo: office.name,
+    ...more,
+  });
+  const saveJob = async (job: object, fakeOpts: Parameters<typeof fakeCsdd>[0] = {}, wrap?: (d: ReturnType<typeof setup>, f: ReturnType<typeof fakeCsdd>) => object) => {
+    const fake = fakeCsdd(fakeOpts);
+    const driver = setup(fake);
+    // Katrs mēģinājums ir atsevišķs darbs (savs žurnāls).
+    const own = createLedger(fs.mkdtempSync(path.join(dir, "state-")));
+    const out = await runSave({ input: input(job as typeof iriss), ledger: own, driver: wrap ? wrap(driver, fake) : driver });
+    return { fake, out };
+  };
+
+  it("Rīga, Brīvības gatve 275 (mājas kokā nav) ar CSDD nodaļu un bez tās", async () => {
+    for (const office of [rigaOffice, none]) {
+      const { fake, out } = await saveJob(withRoute(rigaAddress, office));
+      expect(out).toMatchObject({ ok: true, waybillNo: "P02810" });
+      expect(fake.s.form).toMatchObject({ i01_kav_id: "700", mn_m1: "275", ans_kiest_id: office.id });
+      expect(fake.s.form.mnos_m1).toBeUndefined();
+      expect(onlyAllowedEx(fake.s.exCalls)).toBe(true);
+    }
+  });
+
+  it("māja kokā ir atsevišķs mezgls -> izvēlas to, lauki tukši; citādi mājas nosaukums un numurs laukos", async () => {
+    const inTree = await saveJob(withRoute(farm));
+    expect(inTree.out.ok).toBe(true);
+    expect(inTree.fake.s.form).toMatchObject({ i01_kav_id: "502" });
+    expect(inTree.fake.s.form.mnos_m1 ?? inTree.fake.s.form.mn_m1).toBeUndefined();
+    const typed = await saveJob(withRoute({ ...farm, houseName: "Kalniņi", houseNo: "" }));
+    expect(typed.out.ok).toBe(true);
+    expect(typed.fake.s.form).toMatchObject({ i01_kav_id: "500", mnos_m1: "Kalniņi" });
+  });
+
+  it("CSDD formā uzrakstīta cita adrese, cita nodaļa vai cita māja -> Saglabāt netiek spiests", async () => {
+    const wrongText = await saveJob(withRoute(rigaAddress), { addressText: "RĪGA, BRĪVĪBAS IELA" });
+    expect(wrongText.out).toMatchObject({ ok: false, outcome: "not_created", error: expect.stringContaining("routeFrom") });
+    expect(wrongText.fake.s.saves).toBe(0);
+    for (const [field, value, bad] of [
+      ["i01_kav_id", "3001", "routeFrom"],
+      ["mn_m1", "27", "routeFrom"],
+      ["mnos_m1", "Cita", "routeFrom"],
+      ["ans_kiest_id", "24", "routeTo"],
+    ]) {
+      const { fake, out } = await saveJob(withRoute(rigaAddress), {}, (d, f) => ({
+        ...d,
+        fillForm: async (v: unknown) => {
+          await d.fillForm(v);
+          f.s.form[field] = value;
+        },
+      }));
+      expect(out, field).toMatchObject({ ok: false, outcome: "not_created", error: expect.stringContaining(bad) });
+      expect(fake.s.saves).toBe(0);
+    }
+  });
+
+  it("nodaļa ar citu nosaukumu nekā izvēlēta vai nederīga adrese -> kļūda, nekad noklusējums", async () => {
+    const { fake, out } = await saveJob(withRoute(rigaAddress, { id: "1", name: "LIEPĀJA" }));
+    expect(out).toMatchObject({ ok: false, error: expect.stringContaining("nodaļa nav sarakstā") });
+    expect(fake.s.saves).toBe(0);
+    expect(() => input({ ...withRoute(rigaAddress), address: { kavId: "700" } } as unknown as typeof iriss)).toThrow(/adrese nederīga/);
+  });
+
+  it("izvēlēts modelis: pēc id un nosaukuma; id mainījies -> pēc nosaukuma; tāda vairs nav -> kļūda", async () => {
+    const chosen = { makeId: "875", make: "VW", modelId: "45000", model: "GOLF" };
+    const job = (csddModel: object) => ({ ...iriss, vehicle: { ...iriss.vehicle, brandModel: "VW GOLF" }, csddModel });
+    const ok = await saveJob(job(chosen));
+    expect(ok.out).toMatchObject({ ok: true, csddModel: chosen });
+    expect(ok.fake.s.form).toMatchObject({ kmod_id: "875", kmod_id_mod: "45000" });
+    expect((await saveJob(job({ ...chosen, modelId: "99999" }))).fake.s.form.kmod_id_mod).toBe("45000");
+    // Id pieder citam modelim: noteicošais ir nosaukums, ko cilvēks redzēja.
+    expect((await saveJob(job({ ...chosen, modelId: "45036" }))).fake.s.form.kmod_id_mod).toBe("45000");
+    const gone = await saveJob(job({ ...chosen, model: "GOLF IX", modelId: "45000" }));
+    expect(gone.out).toMatchObject({ ok: false, outcome: "not_created", choice: { kind: "model", make: { name: "VW" } } });
+    expect(gone.fake.s.saves).toBe(0);
+  });
+
+  it("nedrošs modelis aizstāšanā: jautājums ar kandidātiem, vecā paliek spēkā", async () => {
+    const old: FakeWaybill = { no: "P02812", plate: "B193-7", status: "Derīgs", until: Date.now() + 30 * HOUR, brand: "VW GOLF", id: "902812" };
+    const fake = fakeCsdd({ waybills: [...historyWaybills(), old], freePlates: ["B762-7"] });
+    const job = { ...iriss, vehicle: { ...iriss.vehicle, brandModel: "VW Golf Alltrack" } };
+    const inp = parseJobInput(JSON.stringify({ ...scriptInput(job), replaceWaybillNo: "P02812" }));
+    const out = await runStop({ input: inp, ledger: ledger(), driver: setup(fake) });
+    expect(out).toMatchObject({
+      ok: false,
+      nothingStopped: true,
+      choice: { kind: "model", make: { id: "875", name: "VW" }, candidates: [{ makeId: "875", make: "VW", modelId: "45000", model: "GOLF" }] },
+    });
+    expect(fake.s.annulled).toEqual([]);
+  });
+
+  it("numura pārbaudē jau zināmi pārtrauktās kartītes vēlreiz neatver; derīgo vienmēr atrod", async () => {
+    const active: FakeWaybill = { no: "P02810", plate: "B762-7", status: "Derīgs", until: Date.now() + 5 * HOUR, brand: "VW GOLF", id: "902810" };
+    const fake = fakeCsdd({ waybills: [...historyWaybills(), active] });
+    const driver = setup(fake);
+    await driver.open(input(iriss));
+    const q = { plates: ["B193-7", "B762-7"], known: ["P02808", "P02809"] };
+    const first = await driver.readActiveWaybills(q);
+    expect(first).toMatchObject({ ok: true, closed: ["P02808", "P02809"], maxNumber: "P02810" });
+    const second = await driver.readActiveWaybills({ ...q, closed: first.closed });
+    expect(second).toMatchObject({ ok: true, plates: first.plates, maxNumber: "P02810" });
+    expect(second.checked).toBe(first.checked - 2);
+  });
+
+  it("cits pārstāvis no CSDD saraksta: jaunā un akta pavadzīmē; nav sarakstā vai cita firma -> kļūda", async () => {
+    const rep = { id: "77", name: "CITS CILVĒKS" };
+    const job = { ...iriss, csddRepresentative: rep, representative: rep.name };
+    const ok = await saveJob(job);
+    expect(ok.out.ok).toBe(true);
+    expect(ok.fake.s.form.gprs_id_kom_parstavis).toBe("77");
+    const gone = await saveJob({ ...job, csddRepresentative: { id: "78", name: rep.name } });
+    expect(gone.out).toMatchObject({ ok: false, error: expect.stringContaining("pārstāvis CSDD sarakstā nav atrasts") });
+    // Formā paliek noklusējuma pārstāvis -> nesaglabā.
+    const wrong = await saveJob(job, {}, (d, f) => ({ ...d, fillForm: async (v: unknown) => (await d.fillForm(v), (f.s.form.gprs_id_kom_parstavis = "1065584")) }));
+    expect(wrong.out).toMatchObject({ ok: false, outcome: "not_created", error: expect.stringContaining("plate") });
+    expect(gone.fake.s.saves + wrong.fake.s.saves).toBe(0);
+    const act = parseJobInput(JSON.stringify(scriptInput({ ...job, tradeAct: true })));
+    expect(act).toMatchObject({ flow: "tradeAct", representative: rep.name, csddRepresentative: rep, address: null });
+  });
+
+  it("beforeSave: jautā, kad forma jau pārbaudīta; «nē» -> Saglabāt nespiež un darbu drīkst sākt vēlreiz", async () => {
+    const fake = fakeCsdd();
+    const own = ledger();
+    const asked: string[] = [];
+    const args = { input: input(iriss), ledger: own, driver: setup(fake) };
+    const out = await runSave({ ...args, beforeSave: async () => (asked.push(fake.s.form.kmod_id_mod), false) } as Parameters<typeof runSave>[0]);
+    expect(out).toMatchObject({ ok: false, outcome: "not_created", cancelled: true });
+    expect(asked).toEqual(["45036"]);
+    expect(fake.s.saves).toBe(0);
+    expect(own.hasLock(iriss.id)).toBe(false);
+    expect(await runSave({ ...args, beforeSave: async () => true } as Parameters<typeof runSave>[0])).toMatchObject({ ok: true, waybillNo: "P02810" });
+    expect(fake.s.saves).toBe(1);
+  });
+
+  it("katalogs: tikai atver tukšu formu un ielādē modeļus un koku; neko nepilda un nesaglabā", async () => {
+    const fake = fakeCsdd();
+    fake.h.ttrDir = dir;
+    const a = adapterMod.createAdapter(() => fake.ops, { env: guardEnv() });
+    await a.open({}, input(iriss), fake.h);
+    const lists = await a.readFormLists({}, fake.h);
+    expect(lists.makes).toContainEqual({ id: "875", name: "VW" });
+    expect(lists.offices).toContainEqual({ id: "24", name: "TUKUMS, Vilkājas iela 9A" });
+    expect(lists.tree).toEqual([{ id: "1001", sel: true, t: "TUKUMS" }, { id: "1002", sel: true, t: "TALSI" }]);
+    expect(await a.readMakeModels({}, "875", fake.h)).toContainEqual({ id: "45000", name: "GOLF" });
+    expect(await a.readTreeNode({}, "501", fake.h)).toEqual([{ id: "502", sel: true, t: '"HERMAŅI 1"' }]);
+    expect(fake.s.exCalls).toEqual(["lapv|0|a=3", "lapv_kmod"]);
+    expect(fake.s.clicks.map((c) => c.why)).toEqual(["login"]);
+    // Sesija beigusies un pieslēgties nav atļauts -> kļūda pirms formas nosūtīšanas.
+    const again = fakeCsdd();
+    again.h.ttrDir = dir;
+    again.h.noLogin = true;
+    await expect(adapterMod.createAdapter(() => again.ops, { env: guardEnv() }).open({}, input(iriss), again.h)).rejects.toThrow(/sesija beigusies/);
+    expect(again.s.clicks).toEqual([]);
   });
 });

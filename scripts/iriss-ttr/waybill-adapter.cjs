@@ -2,7 +2,7 @@
 // CSDD TTR (ows.csdd.gov.lv:7775) adapteris waybill-driver.mjs soļiem: JAUNA standarta pavadzīme, kā Aivara skriptos
 // (save-v50-b193-6h.js, save-dza-e350-b192.js): pieslēgšanās (#vards/#parole), DZA firmas izvēle (kiest_id 5092),
 // forma ex('lapv',0,'a=3'), der_stundas, lra_id, rn, pārstāvis, marka ex('lapv_kmod') + modelis, adrešu koks setKavSel,
-// tuvākā CSDD (ans_kiest_id 24), Saglabāt, numurs no #p1, PDF ?main=1&pdf=lapv&id=<lapv_id>.
+// CSDD nodaļa (ans_kiest_id; noklusējums 24, drīkst arī tukša), Saglabāt, numurs no #p1, PDF ?main=1&pdf=lapv&id=<lapv_id>.
 //
 // Akta plūsma (input.flow "tradeAct", kā Aivara fill-gdz00303.js / save-e350-gdz00303-b762.js): rep_lapt_tl saraksts ->
 // rinda ar šo VIN -> ex('lapt',0,'a=11&lapt_id=<id>') (akts "Derīgs") -> ex('lapv',0,'a=0') "Noformēt pavadzīmi" ->
@@ -60,6 +60,9 @@ const ROUTE = {
   house: "75",
   csddKiestId: "24",
 };
+/** «Mājas numurs» un «Mājas nosaukums» (formas HTML 22.12). */
+const HOUSE_NO_FIELD = "mn_m1";
+const HOUSE_NAME_FIELD = "mnos_m1";
 
 /** Vienīgās CSDD lapas darbības, ko adapteris drīkst izsaukt (ex(...)). Viss cits (piem. lapv_par = pārtraukt) - kļūda. */
 const ALLOWED_EX = new Set(["lapv|0|a=3", "lapv_kmod", "rep_lapt_tl", "tl", "rep_lapv", "rep_lapv|1|"]);
@@ -83,76 +86,6 @@ const TRADE_ACT_PAGES = 8;
 
 function exAllowed(key) {
   return ALLOWED_EX.has(key) || ALLOWED_EX_PATTERNS.some((re) => re.test(key));
-}
-
-/**
- * Marku aizstājvārdu grupas (salīdzina compact formā). 19.11: CSDD sarakstā Volkswagen ir «VW» (akts GDZ00220:
- * «VW ARTEON»), Mercedes - «MERCEDES BENZ». Agrāk VW tika pārvērsts par «VOLKSWAGEN» -> «marka nav atrasta».
- * Tagad meklē visus grupas nosaukumus; sarakstā jāatrod tieši VIENA opcija, citādi kļūda.
- */
-const MAKE_ALIAS_GROUPS = [
-  ["VW", "VOLKSWAGEN"],
-  ["MB", "MERCEDES", "MERCEDES-BENZ", "MERCEDES BENZ"],
-];
-/**
- * 22.12: CSDD sarakstā ir gan «MERCEDES BENZ», gan vēl kāds šīs grupas nosaukums, tāpēc kopš 20.11 (#1052) katrs Mercedes bija
- * «marka neviennozīmīga». Pavadzīmes un akti vienmēr ir «MERCEDES BENZ» - to ņem vispirms, pārējos tikai, ja tās nav.
- */
-const MAKE_PREFERRED = ["MERCEDESBENZ"];
-/** Meklējamie nosaukumi pa kārtām (compact). */
-function makeCandidateTiers(raw) {
-  const c = compact(raw);
-  const group = MAKE_ALIAS_GROUPS.find((g) => g.some((n) => compact(n) === c));
-  if (!group) return [[c]];
-  const names = [...new Set(group.map(compact))];
-  const first = names.filter((n) => MAKE_PREFERRED.includes(n));
-  return first.length ? [first, names.filter((n) => !first.includes(n))] : [names];
-}
-
-/** Mercedes klases burti («E 350» -> «E350», klase «E-KLASSE»). */
-const MB_CLASS_RE = /^(A|B|C|E|S|G|V|X|CL|CLA|CLK|CLS|GL|GLA|GLB|GLC|GLE|GLK|GLS|ML|SL|SLC|SLK|R)$/;
-/** BMW sērija: «3ER», «3-SERIES», «3 SERIJA». */
-const BMW_SERIES_RE = /^(\d)(ER|SERIES|SERIE|SERIJA)$/;
-/** BMW modeļa kods: «325D», «520I», «X5», «M3», «I4». */
-const BMW_CODE_RE = /^(\d{3}[A-Z]{0,2}|[XZMI]\d{1,2}[A-Z]?)$/;
-
-/**
- * Modeļa kandidāti pa līmeņiem (19.11, «3ER 325D»). 0: pilns teksts; 1: precīzais modelis (BMW kods «325D», MB «E350»);
- * 2: sērija/klase («3ER», «3 SERIES», «E-KLASSE»). Nekas netiek minēts - kandidāts der tikai, ja tieši tāds ir CSDD sarakstā.
- */
-function modelCandidateTiers(makeText, model) {
-  const mk = compact(makeText);
-  const tokens = String(model || "").toUpperCase().trim().split(/\s+/).filter(Boolean);
-  const tiers = [[compact(model)], [], []];
-  if (mk === "BMW") {
-    // «3ER 325D» / «3 SERIES 325D» / «3-SERIES»: sērija no pirmā vārda (vai «3» + «SERIES»).
-    let series = "";
-    const t0 = compact(tokens[0] || "");
-    const m0 = BMW_SERIES_RE.exec(t0);
-    if (m0) series = m0[1];
-    else if (/^\d$/.test(t0) && /^(ER|SERIES|SERIE|SERIJA)$/.test(compact(tokens[1] || ""))) series = t0;
-    const code = tokens.map(compact).find((t) => BMW_CODE_RE.test(t));
-    if (code) tiers[1].push(code);
-    if (!series && code && /^\d/.test(code)) series = code[0];
-    if (series) tiers[2].push(`${series}ER`, `${series}SERIES`, `${series}SERIJA`, `${series}SERIE`);
-  } else if (mk === "MERCEDESBENZ" || mk === "MERCEDES" || mk === "MB") {
-    const c0 = compact(tokens[0] || "");
-    const c1 = compact(tokens[1] || "");
-    let cls = "";
-    if (MB_CLASS_RE.test(c0) && /^\d{2,3}[A-Z]?$/.test(c1)) {
-      cls = c0;
-      tiers[1].push(c0 + c1);
-    } else {
-      const m = /^([A-Z]{1,3})(\d{2,3}[A-Z]?)$/.exec(c0);
-      if (m && MB_CLASS_RE.test(m[1])) cls = m[1];
-      else if (MB_CLASS_RE.test(c0) && tokens.length === 1) cls = c0;
-      if (m && MB_CLASS_RE.test(m[1])) tiers[1].push(c0);
-    }
-    const kl = /^([A-Z]{1,3})(KLASSE|CLASS|KLASE)$/.exec(c0);
-    if (kl && MB_CLASS_RE.test(kl[1])) cls = kl[1];
-    if (cls) tiers[2].push(`${cls}KLASSE`, `${cls}CLASS`, `${cls}KLASE`);
-  }
-  return tiers.map((t) => [...new Set(t.filter(Boolean))]);
 }
 
 /** Salīdzināšanai: bez diakritikas, atstarpēm un defisēm ("T-ROC" = "T ROC", "ŠKODA" = "SKODA"). */
@@ -182,7 +115,7 @@ function parseKavTree(html) {
   return [...String(html).matchAll(/<a class="lp" id="i01_a(\w+)" onclick="return (setKavSel|expand)[^>]*title="([^"]*)"/g)].map((m) => ({
     id: m[1],
     sel: m[2] === "setKavSel",
-    t: m[3],
+    t: m[3].replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, "&"),
   }));
 }
 
@@ -201,6 +134,14 @@ function playwrightOps(page, h) {
     loginPage: () => page.evaluate(readLoginPageInBrowser),
     fill: (sel, v) => page.fill(sel, v),
     select: (sel, v) => page.selectOption(sel, v),
+    /** Vērtība bez notikuma; atgriež, kas tiešām izvēlēts. */
+    setSelect: (sel, v) =>
+      page.evaluate(([s, x]) => {
+        const el = document.querySelector(s);
+        if (!el) return "";
+        el.value = x;
+        return el.value;
+      }, [sel, v]),
     options: (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s} option`)].map((o) => ({ value: o.value, text: o.text.trim() })), sel),
     formValues: () =>
       page.evaluate(() => {
@@ -216,6 +157,8 @@ function playwrightOps(page, h) {
         o.__adr = a ? a.value : "";
         return o;
       }),
+    /** Adrešu koka saknes mezgli, kas jau ir atvērtajā formā (katalogam). */
+    formTreeHtml: () => page.evaluate(() => (document.getElementById("i01_adr") || document.getElementById("p1") || document.body).innerHTML),
     value: (sel) => page.evaluate((s) => (document.querySelector(s) || {}).value || "", sel),
     p1Text: () => page.evaluate(() => (document.getElementById("p1") || document.body).innerText),
     /**
@@ -281,35 +224,23 @@ function playwrightOps(page, h) {
   };
 }
 
-/** Marka pēc garākā prefiksa (ar aizstājvārdu grupām). Tieši viena CSDD opcija, citādi kļūda (jādara cilvēkam). */
-function resolveMakeIn(makeOptions, brandModel) {
-  const tokens = String(brandModel || "").toUpperCase().trim().split(/\s+/).filter(Boolean);
-  for (let k = tokens.length - 1; k >= 1; k--) {
-    const raw = tokens.slice(0, k).join(" ");
-    for (const want of makeCandidateTiers(raw)) {
-      const hits = makeOptions.filter((o) => o.value && want.includes(compact(o.text)));
-      const unique = [...new Map(hits.map((o) => [o.value, o])).values()];
-      if (unique.length === 1) return { make: unique[0], model: tokens.slice(k).join(" ") };
-      if (unique.length > 1) throw new Error(`marka neviennozīmīga: ${raw}`);
-    }
-  }
-  throw new Error(`marka nav atrasta CSDD sarakstā: ${String(brandModel).slice(0, 40)}`);
+const asOptions = (opts) => opts.filter((o) => o.value).map((o) => ({ id: String(o.value), name: o.text }));
+
+/** Marka vai modelis nav drošs: neko nesaglabā un vecā paliek spēkā. choice (tikai kandidāti) ļauj cilvēkam izvēlēties portālā. */
+function modelError(message, make, candidates) {
+  const err = new Error(message);
+  err.choice = {
+    kind: "model",
+    make: make ? { id: make.id, name: make.name } : null,
+    candidates: candidates.map((c) => ({ makeId: make.id, make: make.name, modelId: c.id, model: c.name })),
+  };
+  return err;
 }
 
-/**
- * Modelis: vispirms precīzs teksts, tad drošie kandidāti pa līmeņiem (modelCandidateTiers). Pirmais līmenis ar
- * atbilstībām uzvar; ja tajā ir vairākas dažādas opcijas -> «neviennozīmīgs» (darbs Aivaram). Nekā -> «nav atrasts».
- */
-function resolveModelIn(modelOptions, model, makeText) {
-  const opts = modelOptions.filter((o) => o.value);
-  for (const tier of modelCandidateTiers(makeText || "", model)) {
-    if (!tier.length) continue;
-    const hits = opts.filter((o) => tier.includes(compact(o.text)));
-    const unique = [...new Map(hits.map((o) => [o.value, o])).values()];
-    if (unique.length === 1) return unique[0];
-    if (unique.length > 1) throw new Error(`modelis neviennozīmīgs: ${String(model).slice(0, 30)}`);
-  }
-  throw new Error(`modelis nav atrasts: ${String(model).slice(0, 30)}`);
+/** Izvēlētais ieraksts pēc id; nosaukumam jāsakrīt (id CSDD var mainīties - tad pēc nosaukuma, ja tāds ir tieši viens). */
+function pickChosen(opts, id, name) {
+  const same = opts.filter((o) => compact(o.name) === compact(name));
+  return same.find((o) => o.id === String(id)) || (same.length === 1 ? same[0] : null);
 }
 
 /** @param {(page: unknown, h: object) => ReturnType<typeof playwrightOps>} makeOps */
@@ -337,7 +268,11 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
       const f = a.find((x) => !x.sel && x.t === letter);
       return f ? kids(f.id) : a;
     }
-    return { ops, base, ttrDir, ex, kids, kidsL };
+    const core = (name) => {
+      if (!h[name]) throw new Error(`adapteris: nav ${name} (draiveris)`);
+      return h[name];
+    };
+    return { ops, base, ttrDir, ex, kids, kidsL, models: () => core("models"), addresses: () => core("addresses") };
   }
 
   function need() {
@@ -351,28 +286,82 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
     return f[0];
   }
 
+  /** Mezgls, ko izvēlēties, un mājas lauku vērtības, ja māja kokā nav atsevišķs mezgls. */
   async function resolveRoute(c, input) {
-    if (!ROUTE.fromRe.test(norm(input.routeFrom)) || !ROUTE.toRe.test(norm(input.routeTo))) {
+    if (input.address) return resolveAddress(c, input.address);
+    if (!ROUTE.fromRe.test(norm(input.routeFrom)) || (!input.office && !ROUTE.toRe.test(norm(input.routeTo)))) {
       throw new Error("maršruts nav standarta (Tukums, Rīgas iela -> Tukuma CSDD)");
     }
     const tuk = pick(await c.kids(ROUTE.treeRoot), ROUTE.city, "Tukums");
     const iela = pick(await c.kidsL(tuk.id, ROUTE.streetLetter), ROUTE.street, "Rīgas iela");
-    const houses = (await c.kidsL(iela.id, ROUTE.house[0])).filter((x) => x.sel && x.t === ROUTE.house);
-    if (houses.length === 1) return { target: houses[0].id, house: "" };
-    if (!iela.sel) throw new Error("adrešu kokā nav Rīgas iela 75");
-    return { target: iela.id, house: ROUTE.house };
+    return houseTarget(c, iela.id, iela.sel, { kavId: iela.id, path: ["TUKUMS", "RĪGAS IELA"], houseName: "", houseNo: ROUTE.house });
   }
 
-  /** Marka pēc garākā prefiksa (ar aizstājvārdu grupām VW/VOLKSWAGEN, MB/MERCEDES-BENZ). Neviennozīmīgi -> kļūda. */
-  function resolveMake(makeOptions, brandModel) {
-    return resolveMakeIn(makeOptions, brandModel);
+  /** Portālā izvēlēta adrese: mezgla id no kataloga; ka CSDD to saprata tieši tāpat, pārbauda readForm pēc adreses teksta. */
+  async function resolveAddress(c, address) {
+    return houseTarget(c, address.kavId, true, address);
   }
 
-  function resolveModel(modelOptions, model, makeText) {
-    return resolveModelIn(modelOptions, model, makeText);
+  async function houseTarget(c, nodeId, selectable, address) {
+    const want = address.houseName || address.houseNo;
+    if (want) {
+      const houses = (await c.kidsL(nodeId, compact(want)[0])).filter((x) => x.sel && c.addresses().isHouseNode(x.t, address));
+      if (houses.length === 1) return { target: String(houses[0].id), houseName: "", houseNo: "", address, houseInTree: true };
+      if (houses.length > 1) throw new Error("adrešu kokā nav viennozīmīgi: māja");
+    }
+    if (!selectable) throw new Error("adrešu kokā nav šīs mājas");
+    return { target: String(nodeId), houseName: address.houseName, houseNo: address.houseNo, address, houseInTree: false };
   }
 
-  function pickRepresentative(opts, company) {
+  /** CSDD nodaļa formā: portālā izvēlētā, tukša («maršrutā nav obligāti») vai noklusējums Tukums. */
+  async function resolveOffice(c, input) {
+    const opts = asOptions(await c.ops.options("select[name=ans_kiest_id]"));
+    if (!input.office) {
+      if (!opts.some((o) => o.id === ROUTE.csddKiestId)) throw new Error("CSDD Tukums nav sarakstā");
+      return ROUTE.csddKiestId;
+    }
+    if (!input.office.id) return "";
+    const hit = opts.find((o) => o.id === input.office.id && compact(o.name) === compact(input.office.name));
+    if (!hit) throw new Error(`CSDD nodaļa nav sarakstā: ${input.office.name.slice(0, 40)}`);
+    return hit.id;
+  }
+
+  /** Marka: portālā izvēlētā (id un nosaukums) vai no teksta. */
+  async function resolveMake(c, input) {
+    const makes = asOptions(await c.ops.options("#kmod_id"));
+    if (input.csddModel) {
+      const make = pickChosen(makes, input.csddModel.makeId, input.csddModel.make);
+      if (!make) throw modelError(`marka nav atrasta CSDD sarakstā: ${input.csddModel.make.slice(0, 40)}`, null, []);
+      return { make, rest: "" };
+    }
+    const m = c.models().matchCsddMake(makes, input.brandModel);
+    if (m.ambiguous) throw modelError(`marka neviennozīmīga: ${m.ambiguous.slice(0, 40)}`, null, []);
+    if (!m.make) throw modelError(`marka nav atrasta CSDD sarakstā: ${String(input.brandModel).slice(0, 40)}`, null, []);
+    return m;
+  }
+
+  /** Modelis atvērtās markas sarakstā. Nav drošs -> kļūda ar kandidātiem (Nils 22.12: pajautā, vecā paliek spēkā). */
+  async function resolveModel(c, input, { make, rest }) {
+    const models = asOptions(await c.ops.options("#kmod_id_mod"));
+    if (input.csddModel) {
+      const model = pickChosen(models, input.csddModel.modelId, input.csddModel.model);
+      if (!model) throw modelError(`modelis nav atrasts: ${input.csddModel.model.slice(0, 30)}`, make, []);
+      return model;
+    }
+    const m = c.models().matchCsddModel(models, make.name, rest);
+    if (m.status === "sure") return m.model;
+    throw modelError(m.status === "choose" ? `modelis neviennozīmīgs: ${rest.slice(0, 30)}` : `modelis nav atrasts: ${rest.slice(0, 30)}`, make, m.candidates);
+  }
+
+  function pickRepresentative(opts, company, input) {
+    const chosen = input.csddRepresentative;
+    if (chosen) {
+      // Portālā izvēlēts cits firmas pārstāvis: CSDD sarakstā jābūt tieši šim id ar šo vārdu.
+      if (company !== COMPANIES[1]) throw new Error(`pārstāvi var izvēlēties tikai ${COMPANIES[1].name}`);
+      const hit = opts.find((o) => o.value === chosen.id && compact(o.text) === compact(chosen.name));
+      if (!hit) throw new Error("izvēlētais pārstāvis CSDD sarakstā nav atrasts");
+      return hit;
+    }
     const r = company.representative;
     const hits = opts.filter((o) => o.value && (r.id ? o.value === r.id : r.re.test(o.text)));
     if (hits.length !== 1) throw new Error(`pārstāvis nav viennozīmīgs (${company.name})`);
@@ -435,6 +424,7 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
 
   /** Akta pavadzīmes pārstāvis: tikai firmas pārstāvis (ĪRISS - Nils Valainis, DZA - Taivo Batiņš). */
   function checkActRepresentative(input, company) {
+    if (input.csddRepresentative) return; // pārbauda pickRepresentative CSDD sarakstā
     const want = compact(input.representative);
     const ok = company === COMPANIES[1] ? want === compact("NILS VALAINIS") : want === compact("TAIVO BATINS");
     if (!ok) throw new Error(`pārstāvis nav ${company.name} pārstāvis`);
@@ -481,12 +471,13 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
   }
 
   /** TIKAI LASA: aktīvās pavadzīmes šīs firmas numuriem (arī ar roku izrakstītās). */
-  async function readActive(c, h, plates, known) {
+  async function readActive(c, h, plates, known, closed) {
     const core = csddCore(h);
     const res = await core.collectActiveWaybills({
       plates,
       listRows: await listRows(c, h),
       known: known || [],
+      closed: closed || [],
       lookup: (no) => lookupWaybill(c, h, no),
       nowMs: Date.now(),
     });
@@ -496,6 +487,7 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
 
   async function login(c, company, h) {
     if (await c.ops.has("#vards")) {
+      if (h.noLogin) throw new Error("CSDD sesija beigusies - bez atļaujas vēlreiz nepieslēdzos");
       await h.setPhase("login");
       await guardedLogin({
         guard: loginGuard(h.log),
@@ -517,18 +509,13 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
     await h.setPhase("fill");
   }
 
-  async function expected(c, input, company) {
-    const make = resolveMake(await c.ops.options("#kmod_id"), input.brandModel);
-    return { make, route: await resolveRoute(c, input), company };
-  }
-
   /** Tirdzniecības vieta un pārstāvis atvērtajā formā (lasa, neko neizvēlas). Akta forma vietu var nerādīt (fromAct). */
-  async function formParties(c, company, { fromAct = false } = {}) {
+  async function formParties(c, company, input, { fromAct = false } = {}) {
     if (!fromAct || (await c.ops.has("select[name=lra_id]"))) {
       const lra = await c.ops.options("select[name=lra_id]");
       if (!lra.some((o) => o.value === company.lraId)) throw new Error(`tirdzniecības vieta ${company.lraId} nav sarakstā - nepareiza firma?`);
     }
-    return pickRepresentative(await c.ops.options("select[name=gprs_id_kom_parstavis]"), company);
+    return pickRepresentative(await c.ops.options("select[name=gprs_id_kom_parstavis]"), company, input);
   }
 
   async function formActAddress(c) {
@@ -537,15 +524,19 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
     return before;
   }
 
-  /** Jaunas pavadzīmes marka, maršruts un CSDD nodaļa; tad ielādē un atrod modeli. Neko nesaglabā. */
-  async function resolveNewForm(c, input, company) {
-    const exp = await expected(c, input, company);
-    const ans = await c.ops.options("select[name=ans_kiest_id]");
-    if (!ans.some((o) => o.value === ROUTE.csddKiestId)) throw new Error("CSDD Tukums nav sarakstā");
-    await c.ops.select("#kmod_id", exp.make.make.value);
+  /** Markas izvēle bez onchange: tas pats izsauktu lapv_kmod, un katra marka CSDD maksātu divus pieprasījumus. */
+  async function loadModels(c, makeId) {
+    if ((await c.ops.setSelect("#kmod_id", makeId)) !== makeId) throw new Error("marka formā nav izvēlama");
     await c.ex("lapv_kmod");
-    const model = resolveModel(await c.ops.options("#kmod_id_mod"), exp.make.model, exp.make.make.text);
-    return { exp, model };
+  }
+
+  /** Jaunas pavadzīmes marka, modelis, maršruts un CSDD nodaļa ar to pašu kodu aizpildot un pārbaudot. Neko nesaglabā. */
+  async function resolveNewForm(c, input) {
+    const m = await resolveMake(c, input);
+    const route = await resolveRoute(c, input);
+    const office = await resolveOffice(c, input);
+    await loadModels(c, m.make.id);
+    return { make: m.make, model: await resolveModel(c, input, m), route, office };
   }
 
   async function openNewForm(c, input) {
@@ -581,26 +572,61 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
     },
 
     /**
-     * TIKAI LASA: vai numurs CSDD ir aizņemts. Divas pārbaudes: (1) CSDD pavadzīmju kartītes (arī ar roku izrakstītās,
-     * incidents 23.10: B193-7 bija izvēlams formā, lai gan P02812 bija derīga); (2) numurs nav izvēlams jaunā pavadzīmē.
-     * Nevar nolasīt -> kļūda (darbs Aivaram pirms Saglabāt). Nekas netiek pārtraukts.
+     * TIKAI LASA: vai numurs CSDD ir aizņemts - derīgo pavadzīmju atskaite un kartītes (arī ar roku izrakstītās, incidents 23.10:
+     * B193-7 bija izvēlams formā, lai gan P02812 bija derīga). Nevar nolasīt -> kļūda pirms Saglabāt. Nekas netiek pārtraukts.
      */
     async findActiveWaybill(page, input, h) {
       const c = ctxOf(page, h);
-      const res = await readActive(c, h, [input.plate].map((p) => csddCore(h).dealerPlate(p) || p), input.knownWaybills);
+      const res = await readActive(c, h, [input.plate].map((p) => csddCore(h).dealerPlate(p) || p), input.knownWaybills, input.closedWaybills);
       if (!res.ok) throw new Error(`CSDD numura statusu nevarēja nolasīt: ${res.error}`);
       const hit = (res.plates[csddCore(h).dealerPlate(input.plate)] || [])[0];
       if (hit) return { waybillNo: hit.waybillNo, validUntil: hit.validUntil, brandModel: hit.brandModel };
-      await c.ex("lapv", 0, "a=3");
-      const rn = await c.ops.options("select[name=rn]");
-      if (!rn.some((o) => compact(o.value) === compact(input.plate))) return { waybillNo: "(numurs CSDD nav brīvs)" };
+      // Formas numuru saraksts brīvību nepierāda: 22.12 tajā bija abi aizņemtie numuri. Izšķir tikai derīgās pavadzīmes.
       return null;
     },
 
     /** TIKAI LASA: sinhronizācija - aktīvās pavadzīmes visiem šīs firmas numuriem (sync.js). */
-    async readActiveWaybills(page, { plates, known }, h) {
-      const res = await readActive(ctxOf(page, h), h, plates, known);
+    async readActiveWaybills(page, { plates, known, closed }, h) {
+      const res = await readActive(ctxOf(page, h), h, plates, known, closed);
       return { ...res, platesChecked: plates };
+    },
+
+    /**
+     * TIKAI LASA (csdd-catalog-read.mjs): atver tukšu jaunas pavadzīmes formu un nolasa tās sarakstus. Laukus nepilda, neko
+     * nesaglabā. tree - adrešu koka sākuma mezgli, kas jau ir formā.
+     */
+    async readFormLists(page, h) {
+      const c = ctxOf(page, h);
+      await c.ex("lapv", 0, "a=3");
+      if (!(await c.ops.has("form[name=lapv_form]")) || !(await c.ops.has("#kmod_id"))) throw new Error("negaidīta lapa: nav jaunas pavadzīmes formas");
+      const list = async (sel) => asOptions(await c.ops.options(sel));
+      return {
+        makes: await list("#kmod_id"),
+        offices: await list("select[name=ans_kiest_id]"),
+        places: await list("select[name=lra_id]"),
+        representatives: await list("select[name=gprs_id_kom_parstavis]"),
+        tree: parseKavTree(await c.ops.formTreeHtml()),
+      };
+    },
+
+    /** TIKAI LASA: vienas markas modeļi atvērtajā formā (lapv_kmod). */
+    async readMakeModels(page, makeId, h) {
+      const c = ctxOf(page, h);
+      if (!(await c.ops.has("form[name=lapv_form]"))) throw new Error("negaidīta lapa: nav jaunas pavadzīmes formas");
+      await loadModels(c, String(makeId));
+      if (!(await c.ops.has("#kmod_id_mod"))) throw new Error("negaidīta lapa pēc modeļu ielādes");
+      return asOptions(await c.ops.options("#kmod_id_mod"));
+    },
+
+    /** TIKAI LASA: adrešu koka viena mezgla bērni (GET). */
+    async readTreeNode(page, id, h) {
+      if (!/^\w{1,20}$/.test(String(id))) throw new Error("adrešu koka id nederīgs");
+      const c = ctxOf(page, h);
+      const r = await c.ops.httpGet(`${c.base}/?main=1&ix=1&v=kav&d=0&instance=i01&id=${encodeURIComponent(id)}`);
+      const html = await r.text();
+      const nodes = parseKavTree(html);
+      if (r.status !== 200 || (!nodes.length && /id="?parole|<form/i.test(html))) throw new Error(`negaidīta lapa adrešu kokā (${r.status})`);
+      return nodes;
     },
 
     /** TIKAI LASA: viena pavadzīme pēc numura (csdd-check.mjs, pārbaude pēc Saglabāt). */
@@ -706,12 +732,12 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
         await openTradeActWaybill(c, input);
         state.laptId = "";
         await formActAddress(c);
-        await formParties(c, company, { fromAct: true });
+        await formParties(c, company, input, { fromAct: true });
         return;
       }
       await openNewForm(c, input);
-      await formParties(c, company);
-      await resolveNewForm(c, input, company);
+      await formParties(c, company, input);
+      await resolveNewForm(c, input);
     },
 
     async fillForm(page, values, h) {
@@ -723,7 +749,7 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
         // Akta pavadzīme (Nils 23.10): TIKAI laiks + komersanta pārstāvis (+ numurs, tirdzniecības vieta, ja forma prasa).
         // Maršrutu/pilsētu neaiztiek; ja akta forma prasa tukšu adresi - kļūda pirms Saglabāt (Aivaram), nevis fiksēts maršruts.
         const before = await formActAddress(c);
-        const rep = await formParties(c, company, { fromAct: true });
+        const rep = await formParties(c, company, input, { fromAct: true });
         await c.ops.fill("#der_stundas", String(values.validHours));
         if (await c.ops.has("select[name=lra_id]")) await c.ops.select("select[name=lra_id]", company.lraId);
         await c.ops.select("select[name=rn]", plate.value);
@@ -734,17 +760,18 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
         }
         return;
       }
-      const rep = await formParties(c, company);
-      const { exp, model } = await resolveNewForm(c, input, company);
+      const rep = await formParties(c, company, input);
+      const want = await resolveNewForm(c, input);
       await c.ops.fill("#der_stundas", String(values.validHours));
       await c.ops.select("select[name=lra_id]", company.lraId);
       await c.ops.select("select[name=rn]", plate.value);
       await c.ops.select("select[name=gprs_id_kom_parstavis]", rep.value);
-      await c.ops.select("#kmod_id_mod", model.value);
-      await c.ops.setKavSel(exp.route.target);
+      await c.ops.select("#kmod_id_mod", want.model.id);
+      await c.ops.setKavSel(want.route.target);
       await c.ops.waitJx();
-      if (exp.route.house) await c.ops.fill("input[name=mn_m1]", exp.route.house);
-      await c.ops.select("select[name=ans_kiest_id]", ROUTE.csddKiestId);
+      if (want.route.houseName) await c.ops.fill(`input[name=${HOUSE_NAME_FIELD}]`, want.route.houseName);
+      if (want.route.houseNo) await c.ops.fill(`input[name=${HOUSE_NO_FIELD}]`, want.route.houseNo);
+      await c.ops.select("select[name=ans_kiest_id]", want.office);
     },
 
     /** Nolasa formu un pārbauda pret šo darbu; sakritības gadījumā atgriež darba vērtības (core compareFields). */
@@ -757,7 +784,7 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
         // Akta forma: tai jābūt tieši šim aktam (state.laptId), ja tas ir zināms šajā procesā.
         const actOk = input.flow === "tradeAct" && (!state.laptId || v.lapt_id === state.laptId);
         const companyOk = !("lra_id" in v) || v.lra_id === company.lraId;
-        const repOk = v.gprs_id_kom_parstavis === pickRepresentative(await c.ops.options("select[name=gprs_id_kom_parstavis]"), company).value;
+        const repOk = v.gprs_id_kom_parstavis === pickRepresentative(await c.ops.options("select[name=gprs_id_kom_parstavis]"), company, input).value;
         // Akta pavadzīmei maršruts nav darba daļa: salīdzina tikai aktu, firmu, pārstāvi, numuru un laiku.
         return {
           plate: actOk && companyOk && repOk ? v.rn : `${v.rn || ""}?akts`,
@@ -767,26 +794,37 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
         };
       }
       if (input.flow === "tradeAct") return { plate: "?akts", validHours: v.der_stundas };
-      const exp = await expected(c, input, company);
-      const modelOpts = await c.ops.options("#kmod_id_mod");
+      const m = await resolveMake(c, input);
+      const route = await resolveRoute(c, input);
+      const office = await resolveOffice(c, input);
       // Tas pats atlases noteikums kā aizpildot (22.12): «E350 CDI» formā ir «E350»; precīza teksta salīdzināšana to noraidīja.
-      let modelOk = false;
+      let model = null;
       try {
-        modelOk = v.kmod_id === exp.make.make.value && resolveModel(modelOpts, exp.make.model, exp.make.make.text).value === v.kmod_id_mod;
+        model = v.kmod_id === m.make.id ? await resolveModel(c, input, m) : null;
       } catch {
         // modelis formā nav atrodams -> nesakrīt
       }
+      const modelOk = Boolean(model) && model.id === v.kmod_id_mod;
+      // Adrese: tieši šis koka mezgls, CSDD pats tam uzrakstījis šo pašu pilsētu un ielu, un mājas lauki ir tādi, kā prasīts.
+      const houseName = String(v[HOUSE_NAME_FIELD] || "").trim();
+      const houseNo = String(v[HOUSE_NO_FIELD] || "").trim();
       const routeOk =
-        v.i01_kav_id === String(exp.route.target) && /R[ĪI]GAS/i.test(v.__adr || "") && (!exp.route.house || v.mn_m1 === exp.route.house);
-      // Cita firmas tirdzniecības vieta -> numurs neatbilst (core compareFields atteiks).
-      const companyOk = v.lra_id === company.lraId;
+        v.i01_kav_id === route.target &&
+        c.addresses().addressTextMatches(v.__adr, route.address, route.houseInTree) &&
+        houseName === route.houseName &&
+        houseNo === route.houseNo;
+      // Cita firmas tirdzniecības vieta vai pārstāvis -> numurs neatbilst (core compareFields atteiks).
+      const repId = pickRepresentative(await c.ops.options("select[name=gprs_id_kom_parstavis]"), company, input).value;
+      const companyOk = v.lra_id === company.lraId && v.gprs_id_kom_parstavis === repId;
       return {
         plate: companyOk ? v.rn : `${v.rn || ""}?lra`,
         validHours: v.der_stundas,
         // «?» = nesakrīt (compareFields): citādi «VW GOLF» derētu darbam «VW T-ROC», jo sakrīt pirmais vārds.
         brandModel: modelOk ? input.brandModel : `?${v.kmod_id__text || ""} ${v.kmod_id_mod__text || ""}`.trim(),
-        routeFrom: routeOk ? input.routeFrom : v.__adr || "?",
-        routeTo: v.ans_kiest_id === ROUTE.csddKiestId ? input.routeTo : v.ans_kiest_id__text || "?",
+        routeFrom: routeOk ? input.routeFrom : `?${v.__adr || ""}`,
+        routeTo: String(v.ans_kiest_id || "") === office ? input.routeTo : `?${v.ans_kiest_id__text || ""}`,
+        // Ko CSDD tiešām saglabās - serveris no tā mācās (teksts un VIN -> modelis).
+        csddModel: modelOk ? { makeId: m.make.id, make: m.make.name, modelId: model.id, model: model.name } : null,
       };
     },
 
@@ -837,6 +875,3 @@ module.exports.ANNUL_EX = ANNUL_EX;
 module.exports.COMPANIES = COMPANIES;
 module.exports.readCredentialFile = readCredentialFile;
 module.exports.parseKavTree = parseKavTree;
-module.exports.resolveMakeIn = resolveMakeIn;
-module.exports.resolveModelIn = resolveModelIn;
-module.exports.modelCandidateTiers = modelCandidateTiers;

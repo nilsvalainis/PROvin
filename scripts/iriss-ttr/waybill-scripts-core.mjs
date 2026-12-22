@@ -6,6 +6,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { parseCsddRepresentative, parseWaybillAddress, parseWaybillOffice } from "./csdd-address-core.mjs";
+import { parseCsddModelChoice } from "./csdd-models-core.mjs";
 
 /** Pārtraukt / anulēt / beigt / dzēst / atcelt. Elementu ar tādu tekstu, value, id, name, title vai onclick nespiež nekad. */
 export const FORBIDDEN_ACTION_RE =
@@ -90,6 +92,9 @@ function normText(s) {
   return String(s || "").toLocaleLowerCase("lv").replace(/\s+/g, " ").trim();
 }
 
+/** Tikai derīgi pavadzīmju numuri. */
+const numbers = (list, max) => (Array.isArray(list) ? list.map((x) => String(x).toUpperCase()).filter((x) => /^P\d{5,6}$/.test(x)).slice(0, max) : []);
+
 /** IRISS_JOB_JSON -> pārbaudīts darbs. Met kļūdu, ja kaut kas trūkst (pirms jebkādas pārlūka darbības). */
 export function parseJobInput(raw) {
   let j;
@@ -118,6 +123,13 @@ export function parseJobInput(raw) {
   const representative = String(j.representative || "").replace(/\s+/g, " ").trim().slice(0, 60);
   if (flow === "tradeAct" && !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) throw new Error("aktam vajag VIN");
   if (flow === "tradeAct" && !representative) throw new Error("aktam vajag pārstāvi");
+  // Izvēle no CSDD kataloga: dota, bet nederīga -> kļūda, nekad klusi noklusējums (citādi dokumentā būtu cita adrese vai modelis).
+  const chosen = (key, parse, what, act = false) => {
+    if (j[key] == null || (flow === "tradeAct" && !act)) return null;
+    const v = parse(j[key]);
+    if (!v) throw new Error(`${what} nederīga`);
+    return v;
+  };
   return {
     jobId: String(j.jobId),
     plate: String(j.plate).trim(),
@@ -138,7 +150,13 @@ export function parseJobInput(raw) {
     // Tikai «Pārtraukt» (poga «Pārtraukt»), jauna pavadzīme netiek rakstīta - to arī nepārbauda.
     stopOnly: j.stopOnly === true,
     // Iepriekš zināmie CSDD numuri (sinhronizācija), lai pārbaudītu arī tos.
-    knownWaybills: Array.isArray(j.knownWaybills) ? j.knownWaybills.map((x) => String(x).toUpperCase()).filter((x) => /^P\d{5,6}$/.test(x)).slice(0, 12) : [],
+    knownWaybills: numbers(j.knownWaybills, 12),
+    // Šajā pašā darbā jau nolasītas kā pārtrauktas vai beigušās (tādas vairs nekļūst derīgas): kartītes vēlreiz neatver.
+    closedWaybills: numbers(j.closedWaybills, 40),
+    csddModel: chosen("csddModel", parseCsddModelChoice, "modeļa izvēle"),
+    address: chosen("address", parseWaybillAddress, "adrese"),
+    office: chosen("office", parseWaybillOffice, "CSDD nodaļa"),
+    csddRepresentative: chosen("csddRepresentative", parseCsddRepresentative, "pārstāvja izvēle", true),
   };
 }
 
@@ -156,9 +174,9 @@ export function parseSyncInput(raw, platesForCtx) {
   const want = Array.isArray(j.plates) && j.plates.length ? j.plates.map(compactPlate) : own.map(compactPlate);
   const plates = own.filter((p) => want.includes(compactPlate(p)));
   if (!plates.length) throw new Error("nav numuru sinhronizācijai");
-  const known = Array.isArray(j.known) ? j.known.map((x) => String(x).toUpperCase()).filter((x) => /^P\d{5,6}$/.test(x)).slice(0, 12) : [];
+  const known = numbers(j.known, 12);
   const jobId = JOB_ID_RE.test(String(j.jobId || "")) ? String(j.jobId) : `sync-${ctx}`;
-  return { jobId, ctx, plates, known, plate: plates[0], brandModel: "-", flow: "new", representative: "" };
+  return { jobId, ctx, plates, known, closed: numbers(j.closed, 40), plate: plates[0], brandModel: "-", flow: "new", representative: "" };
 }
 
 /** Datums Rīgas laikā formā "dd.MM.yyyy HH:mm" (vai cits formāts ar tiem pašiem marķieriem). */
@@ -241,6 +259,10 @@ export function compareFields(input, fields) {
   if (fields.validHours !== input.validHours) bad.push("validHours");
   if (fields.vin && input.vin && fields.vin !== input.vin) bad.push("vin");
   if (fields.brandModel.startsWith("?") || (fields.brandModel && !normText(fields.brandModel).includes(normText(input.brandModel).split(" ")[0]))) bad.push("brandModel");
+  // «?» sākumā = adapteris pierādīja, ka nesakrīt (arī tad, ja darbā CSDD nodaļas nav, bet formā tā ir).
+  if (fields.routeFrom.startsWith("?")) bad.push("routeFrom");
+  if (fields.routeTo.startsWith("?")) bad.push("routeTo");
+  if (bad.includes("routeFrom") || bad.includes("routeTo")) return bad;
   if (fields.routeFrom && input.routeFrom && normText(fields.routeFrom) !== normText(input.routeFrom)) bad.push("routeFrom");
   if (fields.routeTo && input.routeTo && normText(fields.routeTo) !== normText(input.routeTo)) bad.push("routeTo");
   return bad;
@@ -413,6 +435,9 @@ async function fillSteps(input, driver, dateFormat) {
   return mode;
 }
 
+/** Kļūda ar jautājumu cilvēkam (adapteris: modelis nav drošs) -> rezultāta lauks `choice`. */
+const askOf = (err) => (err?.choice ? { choice: err.choice } : {});
+
 /** refill.js: aizpilda jaunu pavadzīmi, NESPIEŽ Saglabāt. */
 export async function runRefill({ input, ledger, driver, dateFormat = undefined, log = () => {} }) {
   const prev = ledger.read(input.jobId);
@@ -436,6 +461,9 @@ export async function runRefill({ input, ledger, driver, dateFormat = undefined,
     ledger.markFilled(input.jobId, { plate: input.plate, mode });
     log("filled", { jobId: input.jobId, mode });
     return { ok: true, fields };
+  } catch (err) {
+    if (!err?.choice) throw err;
+    return { ok: false, error: err.message, ...askOf(err) };
   } finally {
     await driver.close({ keepPage: true }).catch(() => {});
   }
@@ -445,9 +473,10 @@ export async function runRefill({ input, ledger, driver, dateFormat = undefined,
  * save.js: pārbauda formu (vajadzības gadījumā aizpilda vēlreiz), vienreiz spiež Saglabāt, nolasa numuru un PDF.
  * ok:false vienmēr ar `outcome` (22.12): "not_created" - pierādīts, ka pavadzīmes nav (Saglabāt nav spiests vai CSDD atteica un
  * pārbaude to apstiprina); "unknown" - var būt izveidota, Saglabāt vairs nedrīkst atkārtot.
+ * beforeSave (tikai siltais worker): jautā tieši pirms klikšķa; false -> lietotājs atcēla vai solis jau pārtraukts, Saglabāt nespiež.
  * @returns {Promise<{ ok: boolean, outcome?: "not_created" | "unknown", waybillNo?: string, pdfPath?: any, repeated?: boolean, notCreated?: boolean, error?: any }>}
  */
-export async function runSave({ input, ledger, driver, dateFormat = undefined, log = () => {} }) {
+export async function runSave({ input, ledger, driver, dateFormat = undefined, log = () => {}, beforeSave = null }) {
   const prev = ledger.read(input.jobId);
   if (prev?.state === "saved" && prev.waybillNo) {
     log("already_saved", { jobId: input.jobId, waybillNo: prev.waybillNo });
@@ -466,15 +495,26 @@ export async function runSave({ input, ledger, driver, dateFormat = undefined, l
   try {
     await driver.open(input);
     const active = driver.findActiveWaybill ? await driver.findActiveWaybill(input) : null;
-    if (active) throw new Error(`numuram jau ir aktīva pavadzīme ${active.waybillNo || ""}`.trim());
-    let mode = await driver.formMode();
-    let fields = normalizeFields(await driver.readForm(), mode);
-    if (!mode || compareFields(input, fields).length) {
-      mode = await fillSteps(input, driver, dateFormat);
-      fields = normalizeFields(await driver.readForm(), mode);
+    if (active) {
+      const err = new Error(`numuram jau ir aktīva pavadzīme ${active.waybillNo || ""}`.trim());
+      err.busy = { waybillNo: active.waybillNo || "", validUntil: active.validUntil || "" };
+      throw err;
     }
-    const bad = compareFields(input, fields);
+    // Aizpildīta forma (refill.js) paliek tikai CDP režīmā; citādi numura pārbaude to ir aizvērusi un forma jāpilda šeit.
+    let mode = await driver.formMode();
+    let raw = mode ? await driver.readForm().catch(() => ({})) : {};
+    if (!mode || compareFields(input, normalizeFields(raw, mode)).length) {
+      mode = await fillSteps(input, driver, dateFormat);
+      raw = await driver.readForm();
+    }
+    const bad = compareFields(input, normalizeFields(raw, mode));
     if (bad.length) throw new Error(`lauki nesakrīt: ${bad.join(", ")}`);
+    log("filled", { jobId: input.jobId, mode });
+    if (beforeSave && (await beforeSave()) !== true) {
+      const err = new Error("pirms Saglabāt darbs apturēts");
+      err.cancelled = true;
+      throw err;
+    }
     ledger.markClicking(input.jobId);
     clicked = true;
     // Kļūda klikšķa laikā (taimauts) neko nepasaka par CSDD: pavadzīme var būt. Meklē to, bet «nav» no tā nesecina.
@@ -500,12 +540,20 @@ export async function runSave({ input, ledger, driver, dateFormat = undefined, l
     }
     if (pdfPath) ledger.markSaved(input.jobId, { waybillNo, pdfPath, mode });
     log("saved", { jobId: input.jobId, waybillNo, mode });
-    return { ok: true, waybillNo, pdfPath };
+    return { ok: true, waybillNo, pdfPath, ...(raw.csddModel ? { csddModel: raw.csddModel } : {}) };
   } catch (err) {
     const msg = (err instanceof Error ? err.message : String(err)).slice(0, 240);
     ledger.abortSave(input.jobId, msg, { provenNotCreated: notCreated });
     if (clicked && !notCreated) return { ok: false, outcome: "unknown", error: `${msg} - pārbaudi CSDD` };
-    return { ok: false, outcome: "not_created", ...(notCreated ? { notCreated: true } : {}), error: msg };
+    return {
+      ok: false,
+      outcome: "not_created",
+      ...(notCreated ? { notCreated: true } : {}),
+      ...(err?.busy ? { busy: err.busy } : {}),
+      ...(err?.cancelled ? { cancelled: true } : {}),
+      ...askOf(err),
+      error: msg,
+    };
   } finally {
     await driver.close({ keepPage: false }).catch(() => {});
   }
@@ -522,7 +570,7 @@ export async function runSync({ input, driver, log = () => {} }) {
   try {
     await driver.open(input);
     if (!driver.readActiveWaybills) return { ok: false, error: "draiverim nav readActiveWaybills", platesChecked: input.plates };
-    const res = await driver.readActiveWaybills({ plates: input.plates, known: input.known });
+    const res = await driver.readActiveWaybills({ plates: input.plates, known: input.known, closed: input.closed });
     log("synced", { ctx: input.ctx, ok: res.ok, checked: res.checked, maxNumber: res.maxNumber });
     return { ...res, platesChecked: input.plates };
   } finally {
@@ -595,7 +643,7 @@ export async function runStop({ input, ledger, driver, log = () => {} }) {
     // Pirms klikšķa - drīkst mēģināt vēlreiz; citādi stāvoklis paliek "sākts".
     const nothingStopped = !started || err?.nothingStopped === true || /neko nepārtraucu/.test(msg);
     if (started && nothingStopped) ledger.writeStop(input.jobId, { ...ledger.readStop(input.jobId), started: false, error: msg });
-    return { ok: false, ...(nothingStopped ? { nothingStopped: true } : {}), error: msg };
+    return { ok: false, ...(nothingStopped ? { nothingStopped: true, ...askOf(err) } : {}), error: msg };
   } finally {
     await driver.close({ keepPage: false }).catch(() => {});
   }
@@ -608,7 +656,7 @@ export function replaceStopEnabled(raw) {
 }
 
 /** Kopīgs CLI ietvars: rezultāts vienmēr pēdējā stdout rindā kā JSON; žurnāls uz stderr. */
-export async function runCli(step, { env, makeDriver, ledgerDir, dateFormat = undefined, stdout, stderr, platesForCtx = null }) {
+export async function runCli(step, { env, makeDriver, ledgerDir, dateFormat = undefined, stdout, stderr, platesForCtx = null, beforeSave = null }) {
   const log = (msg, extra = {}) => stderr.write(`${JSON.stringify({ t: new Date().toISOString(), step, msg, ...extra })}\n`);
   let out;
   try {
@@ -630,7 +678,7 @@ export async function runCli(step, { env, makeDriver, ledgerDir, dateFormat = un
       const input = parseJobInput(env.IRISS_JOB_JSON);
       const ledger = createLedger(ledgerDir);
       const driver = await makeDriver(step === "save" ? "save" : "fill");
-      out = step === "save" ? await runSave({ input, ledger, driver, dateFormat, log }) : await runRefill({ input, ledger, driver, dateFormat, log });
+      out = step === "save" ? await runSave({ input, ledger, driver, dateFormat, log, beforeSave }) : await runRefill({ input, ledger, driver, dateFormat, log });
     }
   } catch (err) {
     out = { ok: false, error: (err instanceof Error ? err.message : String(err)).slice(0, 200) };

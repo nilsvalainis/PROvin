@@ -2,7 +2,7 @@
 // iriss-waybill-worker: automātiski izraksta STANDARTA CSDD pavadzīmes no rindas (akts "Noformēt pavadzīmi" vai jauna).
 // Ik 2-10 s (adaptīvi): GET /api/iriss/aivars/waybill-requests?scope=auto&live=0|1 (serveris dod tikai standarta darbus; live = sirdspuksts UI)
 // -> lokāla pārbaude -> VPN /status (Nils lieto VPN -> neko nedara) -> claim (serveris pārbauda vēlreiz) -> VPN lease (iriss-vpn-ctl)
-// -> sync.js (numura statuss CSDD, momentuzņēmums -> POST /api/iriss/aivars/waybill-plates) -> [stop.js + sync.js] -> refill.js -> save.js -> PDF -> result
+// -> sync.js (numura statuss CSDD, momentuzņēmums -> POST /api/iriss/aivars/waybill-plates) -> [stop.js + sync.js] -> save.js (aizpilda un saglabā) -> PDF -> result
 // -> VPN release (vienmēr, finally). Katrs solis tiek ziņots serverim (events stage), UI rāda tikai reālos soļus.
 // Nestandarta darbus neaiztiek (Aivars). Nekad neanulē. Aizstāšana (Nils 20.11, A): stop.js «Pārtraukt» TIKAI lietotāja
 // apstiprinātai vecajai pavadzīmei, tad jaunā; IRISS_WAYBILL_REPLACE_STOP=0 to izslēdz. annul.js worker nelieto.
@@ -155,7 +155,7 @@ async function vpnRelease() {
 }
 
 /** Palaiž tikai allowlist skriptu; darbu nodod caur env IRISS_JOB_JSON, rezultāts = pēdējā stdout JSON rinda. */
-async function runScript(step, input) {
+async function runScript(step, input, hooks = {}) {
   // annul.js worker nepalaiž nekad (annulEnabled netiek padots); aizstāšana = stop.js.
   const file = resolveWorkerScript(step, { replaceStopEnabled: REPLACE_STOP });
   if (WARM) {
@@ -171,6 +171,7 @@ async function runScript(step, input) {
       log,
       replaceStopEnabled: REPLACE_STOP,
       stderr: process.stderr,
+      beforeSave: hooks.beforeSave,
     });
   }
   const child = run("node", [path.join(TTR_DIR, file)], {
@@ -249,6 +250,8 @@ async function tick() {
         vpnBusyNotified,
         accountBlocked,
         journal,
+        // Siltajā sesijā save.js pats aizpilda formu un tieši pirms Saglabāt pajautā (hooks); atsevišķs refill.js to darītu divreiz.
+        fillInSave: WARM,
       });
       log("job_done", { id: job.id, warm: WARM, ...res });
       if (res.outcome !== "skipped" && res.outcome !== "dry_run") lastJobAtMs = Date.now();

@@ -7,6 +7,8 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import * as addresses from "./csdd-address-core.mjs";
+import * as models from "./csdd-models-core.mjs";
 import * as csdd from "./csdd-waybills-core.mjs";
 import {
   ANNUL_BUTTON_RE,
@@ -134,7 +136,7 @@ async function installGuards(session, log) {
  * @param {string} step
  * @param {{ cfg: any, adapter: any, session: any, ttrDir: string, log: Function, prepare: (input: any) => Promise<void>, finish: (o: {keepPage: boolean}) => Promise<void> }} o
  */
-function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish }) {
+function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish, noLogin = false }) {
   if (!STEPS.has(step)) throw new Error(`nezināms solis: ${step}`);
   const sel = cfg.selectors || {};
   const timeout = Number(cfg.timeoutMs || 30000);
@@ -186,7 +188,7 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish 
     }
   }
 
-  const helpers = { loc: (s, v) => loc(page(), s, v), safeClick, setPhase, log, cfg, ttrDir, csdd };
+  const helpers = { loc: (s, v) => loc(page(), s, v), safeClick, setPhase, log, cfg, ttrDir, csdd, models, addresses, noLogin };
 
   return {
     async open(input) {
@@ -211,6 +213,15 @@ function stepDriver(step, { cfg, adapter, session, ttrDir, log, prepare, finish 
     },
     // Tikai adapteris (CSDD TTR) prot lasīt pavadzīmju kartītes un pārtraukt; bez tā - nav (worker tad neko nedara).
     readActiveWaybills: adapter.readActiveWaybills ? (q) => adapter.readActiveWaybills(page(), q, helpers) : undefined,
+    // Katalogs (csdd-catalog-read.mjs): tikai solī "sync", kur Saglabāt un «Pārtraukt» nav iespējami.
+    readFormLists: adapter.readFormLists && step === "sync" ? () => adapter.readFormLists(page(), helpers) : undefined,
+    readMakeModels: adapter.readMakeModels && step === "sync" ? (id) => adapter.readMakeModels(page(), id, helpers) : undefined,
+    readTreeNode: adapter.readTreeNode && step === "sync" ? (id) => adapter.readTreeNode(page(), id, helpers) : undefined,
+    /** Sesijas sīkdatnes failā (600), lai to pašu CSDD sesiju turpinātu bez jaunas pieslēgšanās. */
+    async saveSession(file) {
+      const state = await session.context.storageState();
+      fs.writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+    },
     lookupWaybill: adapter.lookupWaybill ? (no) => adapter.lookupWaybill(page(), no, helpers) : undefined,
     verifySavedWaybill: adapter.verifySavedWaybill ? (input) => adapter.verifySavedWaybill(page(), input, helpers) : undefined,
     annulWaybill: adapter.annulWaybill && step === "annul" ? (q) => adapter.annulWaybill(page(), q, helpers) : undefined,
@@ -328,9 +339,10 @@ function newSession(env) {
  * Aukstais režīms (vecā uzvedība, IRISS_WAYBILL_WARM_BROWSER=0 vai refill.js/save.js kā atsevišķs process):
  * katram solim savs pārlūks (vai CDP cilne, ja waybill-ui.json browserUrl) un sava pieslēgšanās.
  * @param {"fill" | "save" | "sync" | "annul" | "stop"} step
- * @param {{ ttrDir: string, env: Record<string, string | undefined>, log: (m: string, e?: object) => void }} opts
+ * @param {{ ttrDir: string, env: Record<string, string | undefined>, log: (m: string, e?: object) => void, storageState?: string, noLogin?: boolean }} opts
+ *   storageState - saglabātas sesijas fails (tikai savā pārlūkā, ne CDP); noLogin - ja sesija beigusies, nepieslēdzas, bet met kļūdu.
  */
-export async function createPlaywrightDriver(step, { ttrDir, env, log }) {
+export async function createPlaywrightDriver(step, { ttrDir, env, log, storageState = "", noLogin = false }) {
   const cfg = loadConfig(ttrDir);
   const adapter = loadAdapter(ttrDir, false);
   const { chromium } = await loadPlaywright(ttrDir);
@@ -342,6 +354,7 @@ export async function createPlaywrightDriver(step, { ttrDir, env, log }) {
     session,
     ttrDir,
     log,
+    noLogin,
     async prepare(input) {
       if (cfg.browserUrl) {
         session.browser = cfg.browserUrl.startsWith("ws") ? await chromium.connect(cfg.browserUrl) : await chromium.connectOverCDP(cfg.browserUrl);
@@ -353,7 +366,7 @@ export async function createPlaywrightDriver(step, { ttrDir, env, log }) {
       } else {
         own = true;
         session.browser = await chromium.launch({ headless: true });
-        session.context = await session.browser.newContext({ ignoreHTTPSErrors: cfg.ignoreTls === true });
+        session.context = await session.browser.newContext({ ignoreHTTPSErrors: cfg.ignoreTls === true, ...(storageState ? { storageState } : {}) });
       }
       const reuse = Boolean(session.page);
       session.page = session.page || (await session.context.newPage());

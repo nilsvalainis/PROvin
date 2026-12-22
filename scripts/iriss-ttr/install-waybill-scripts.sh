@@ -7,13 +7,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 ttr=/root/iriss-ttr
 bk="/root/backup-pavadzimes-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$bk"
-for f in refill.js save.js sync.js stop.js annul.js waybill-ui.json waybill-adapter.cjs ctl/waybill-run.mjs ctl/waybill-driver.mjs ctl/waybill-scripts-core.mjs ctl/csdd-waybills-core.mjs ctl/csdd-check.mjs ctl/csdd-login-guard.cjs ctl/csdd-login-ctl.mjs; do
+for f in refill.js save.js sync.js stop.js annul.js waybill-ui.json waybill-adapter.cjs ctl/waybill-run.mjs ctl/waybill-driver.mjs ctl/waybill-scripts-core.mjs ctl/csdd-waybills-core.mjs ctl/csdd-models-core.mjs ctl/csdd-address-core.mjs ctl/csdd-check.mjs ctl/csdd-login-guard.cjs ctl/csdd-login-ctl.mjs; do
   [ -e "$ttr/$f" ] && { mkdir -p "$bk/$(dirname "$f")"; cp -a "$ttr/$f" "$bk/$f"; }
 done
 echo "backup: $bk"
 mkdir -p "$ttr/ctl" "$ttr/state/waybill-jobs" "$ttr/pdf"
 chmod 700 "$ttr/state" "$ttr/state/waybill-jobs"
-install -m 644 "$here/waybill-run.mjs" "$here/waybill-driver.mjs" "$here/waybill-scripts-core.mjs" "$here/csdd-waybills-core.mjs" "$here/csdd-check.mjs" "$here/csdd-login-guard.cjs" "$here/csdd-login-ctl.mjs" "$ttr/ctl/"
+install -m 644 "$here/waybill-run.mjs" "$here/waybill-driver.mjs" "$here/waybill-scripts-core.mjs" "$here/csdd-waybills-core.mjs" "$here/csdd-models-core.mjs" "$here/csdd-address-core.mjs" "$here/csdd-check.mjs" "$here/csdd-catalog-core.mjs" "$here/csdd-catalog-read.mjs" "$here/csdd-login-guard.cjs" "$here/csdd-login-ctl.mjs" "$ttr/ctl/"
 install -m 755 "$here/refill.js" "$here/save.js" "$here/sync.js" "$here/stop.js" "$here/annul.js" "$ttr/"
 install -m 644 "$here/waybill-ui.example.json" "$ttr/ctl/"
 install -m 644 "$here/waybill-adapter.cjs" "$ttr/waybill-adapter.cjs"

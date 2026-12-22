@@ -30,7 +30,7 @@ export function ctxNumber(ctx) {
 
 /**
  * Viens solis worker procesā ar silto draiveri. Atgriež to pašu JSON, ko skripts izrakstītu stdout pēdējā rindā.
- * deps: { pool, runCli, env, ledgerDir, dateFormat, platesForCtx, timeoutMs, log, replaceStopEnabled, stderr }.
+ * deps: { pool, runCli, env, ledgerDir, dateFormat, platesForCtx, timeoutMs, log, replaceStopEnabled, stderr, beforeSave? }.
  * - Allowlist: resolveWorkerScript (tas pats, kas aukstajā režīmā) + WARM_STEPS. annul -> kļūda pirms jebkā.
  * - Timeout: sesija tiek aizvērta (aptur Playwright darbības, kā process kill), soļa kļūda tiek mesta (kā execFile timeout).
  * - Kļūda vai ok:false: sesija tiek aizvērta (nākamais solis sāk tīri, ar jaunu pieslēgšanos).
@@ -60,6 +60,7 @@ export async function runStepInProcess(step, input, deps) {
     stdout,
     stderr,
     platesForCtx: deps.platesForCtx,
+    beforeSave: deps.beforeSave,
   });
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {

@@ -7,6 +7,8 @@
 // Neskaidrs rezultāts pēc Saglabāt vai «Pārtraukt» = darbs apstājas, automātiski nekad neatkārto (22.12).
 // annul.js aizstāšanā netiek lietots nekad (arī ar IRISS_WAYBILL_ANNUL_LIVE=1). Citi skripti tiek atteikti pirms spawn.
 
+import { parseCsddRepresentative, parseWaybillAddress, parseWaybillOffice, waybillAddressText } from "./csdd-address-core.mjs";
+import { parseCsddModelChoice } from "./csdd-models-core.mjs";
 import { isCsddSyncWindow } from "./csdd-sync-schedule.mjs";
 
 export const ALLOWED_SCRIPTS = Object.freeze({ fill: "refill.js", save: "save.js", sync: "sync.js" });
@@ -126,15 +128,28 @@ export function localStandardCheck(job, nowMs = Date.now(), opts = {}) {
     if (!m || m[1] !== plate.slice(1, 4) || m[2] !== norm(brand)) return { ok: false, reason: "komentārs" };
   }
   const company = PLATES[plate];
+  // Izvēlēts pārstāvis: tikai ĪRISS numuriem; ka tāds CSDD ir, pārbauda adapteris formā.
+  const rep = job.csddRepresentative == null ? null : parseCsddRepresentative(job.csddRepresentative);
+  if (job.csddRepresentative != null && (!rep || company !== "iriss" || normName(job.representative) !== normName(rep.name))) return { ok: false, reason: "cits pārstāvis" };
   if (job.tradeAct === true) {
     if (job.auto.flow !== "tradeAct") return { ok: false, reason: "plūsma nesakrīt" };
     if (!VIN_RE.test(String(job.vehicle?.vin || "").trim().toUpperCase())) return { ok: false, reason: "aktam vajag VIN" };
-    if (!REPRESENTATIVES[company].includes(normName(jobRepresentative(job)))) return { ok: false, reason: "cits pārstāvis" };
+    if (!rep && !REPRESENTATIVES[company].includes(normName(jobRepresentative(job)))) return { ok: false, reason: "cits pārstāvis" };
     return { ok: true, company, flow: "tradeAct" };
   }
   if (job.auto.flow !== "new") return { ok: false, reason: "plūsma nesakrīt" };
-  if (job.routeFrom !== ROUTE_FROM || job.routeTo !== ROUTE_TO) return { ok: false, reason: "cits maršruts" };
+  if (!routeOk(job)) return { ok: false, reason: "cits maršruts" };
+  if (job.csddModel != null && !parseCsddModelChoice(job.csddModel)) return { ok: false, reason: "nederīga modeļa izvēle" };
   return { ok: true, company, flow: "new" };
+}
+
+/** Noklusējuma maršruts vai no CSDD kataloga izvēlēta adrese un nodaļa. Lietotājam rādītais teksts ir tieši šīs izvēles teksts. */
+function routeOk(job) {
+  const address = job.address == null ? null : parseWaybillAddress(job.address);
+  const office = job.office == null ? null : parseWaybillOffice(job.office);
+  const fromOk = job.address == null ? job.routeFrom === ROUTE_FROM : Boolean(address) && job.routeFrom === waybillAddressText(address);
+  const toOk = job.office == null ? job.routeTo === ROUTE_TO : Boolean(office) && job.routeTo === office.name;
+  return fromOk && toOk;
 }
 
 /** Poga «Pārtraukt»: numurs, numurzīme un servera klasifikācija. Ka tā ir īstā pavadzīme uz šīs zīmes, pārbauda stop.js CSDD. */
@@ -188,13 +203,18 @@ export function scriptInput(job) {
     preferTradeAct: flow === "tradeAct",
     // Iepriekš zināmie CSDD numuri (serveris), lai pārbaude CSDD sāktos no tiem.
     knownWaybills: Array.isArray(job.knownWaybills) ? job.knownWaybills.slice(0, 12) : [],
+    // Izvēle no CSDD kataloga (adapteris to pārbauda formā); bez tās - teksts un noklusējuma maršruts, kā līdz šim.
+    ...(flow === "new" && job.csddModel ? { csddModel: job.csddModel } : {}),
+    ...(flow === "new" && job.address ? { address: job.address } : {}),
+    ...(flow === "new" && job.office ? { office: job.office } : {}),
+    ...(job.csddRepresentative ? { csddRepresentative: job.csddRepresentative } : {}),
   };
 }
 
 /** sync.js ievade vienai firmai. */
-export function syncInput(ctx, known = []) {
+export function syncInput(ctx, known = [], closed = []) {
   const n = Number(String(ctx ?? "").replace(/^ctx/i, ""));
-  return { jobId: `sync-ctx${n}`, ctx: n, plates: platesOfCtx(n), known: known.slice(0, 12) };
+  return { jobId: `sync-ctx${n}`, ctx: n, plates: platesOfCtx(n), known: known.slice(0, 12), ...(closed.length ? { closed } : {}) };
 }
 
 /** sync.js rezultāti -> Vercel momentuzņēmums (POST /api/iriss/aivars/waybill-plates). */
@@ -381,7 +401,10 @@ export async function recoverJobs(deps) {
 }
 
 /**
- * Viena darba apstrāde. deps: { api, vpnStatus, vpnLease, vpnRelease, runScript, readPdfBase64, now, log, dryRun, replaceStopEnabled, journal? }.
+ * Viena darba apstrāde. deps: { api, vpnStatus, vpnLease, vpnRelease, runScript, readPdfBase64, now, log, dryRun, replaceStopEnabled, journal?, fillInSave? }.
+ * fillInSave (siltais pārlūks, 22.12): save.js pats aizpilda, pārbauda un tieši pirms Saglabāt pajautā (beforeSave: lietotājs nav
+ * atcēlis). Atsevišķs refill.js solis to pašu darīja divreiz (~8 s): save.js pirms Saglabāt numuru pārbauda vēlreiz, un forma aizveras.
+ * Modelis nav drošs -> not_created ar `choice` (kandidāti cilvēkam); vecā pavadzīme vēl nav aiztikta.
  * UI redz reālos soļus: claim (serveris: "claimed") -> stage vpn -> checking -> [annulling] -> filling -> saving -> pdf -> result.
  * - checking: numura statuss no CSDD (sync.js, arī ar roku izrakstītās) tieši pirms darba; momentuzņēmums uz Vercel.
  *   Aizņemts un nav apstiprināta aizstāšana -> result ok:false ar skaidru tekstu (jaunā nav izveidota).
@@ -468,9 +491,16 @@ export async function processJob(job, deps) {
   let leased = false;
   /** CSDD darbība (stop/fill/save) sākta: pēc rezultāta numuru sinhronizē vēlreiz. */
   let touchedCsdd = false;
+  /** Šajā darbā nolasītās pārtrauktās un beigušās pavadzīmes: nākamie soļi to kartītes vairs neatver. */
+  let closed = [];
+  /** Jautājums cilvēkam no skripta (modelis jāizvēlas). */
+  let choice = null;
+  /** Solis beidzies (arī taimauts): novēlots save.js vairs nedrīkst spiest Saglabāt. */
+  let ended = false;
   /** CSDD numura statuss (tikai lasa) + momentuzņēmums Vercel. */
   const syncPlate = async () => {
-    const res = await deps.runScript("sync", syncInput(job.auto.ctx, job.knownWaybills || []));
+    const res = await deps.runScript("sync", syncInput(job.auto.ctx, job.knownWaybills || [], closed));
+    if (res?.ok && Array.isArray(res.closed)) closed = res.closed;
     if (deps.api.plates) await deps.api.plates(plateSnapshot([res], new Date(deps.now()).toISOString())).catch(() => {});
     if (!res?.ok) throw new Error(`CSDD numura statusu nevarēja nolasīt${res?.error ? `: ${res.error}` : ""}`);
     return res.plates?.[displayPlate(plate)] || [];
@@ -481,7 +511,10 @@ export async function processJob(job, deps) {
     touchedCsdd = true;
     stopState = "unknown";
     const stopped = await deps.runScript("stop", input);
-    if (stopped?.ok === false && stopped.nothingStopped === true) stopState = "";
+    if (stopped?.ok === false && stopped.nothingStopped === true) {
+      stopState = "";
+      choice = stopped.choice || null;
+    }
     if (!stopped?.ok) throw new Error(stopped?.error || "kļūda");
     if (String(stopped.waybillNo || no).toUpperCase() !== no) throw new Error(`pārtraukta nav ${no} - pārbaudi CSDD`);
     stopState = "done";
@@ -520,27 +553,42 @@ export async function processJob(job, deps) {
       await deps.api.event(job.id, { kind: "message", text: `Iepriekšējā pavadzīme ${replaceNo} CSDD pārtraukta. Izraksta jauno.`, by: "auto" }).catch(() => {});
     }
     if ((await stage("filling")) === "cancelled") throw cancelledError();
-    const input = scriptInput(job);
+    const input = { ...scriptInput(job), ...(closed.length ? { closedWaybills: closed } : {}) };
     touchedCsdd = true;
-    const filled = await deps.runScript("fill", input);
-    if (filled?.busy?.waybillNo && stopState !== "done") {
-      await finish(failure("not_created", plateBusyText(displayPlate(plate), [filled.busy]), { activeWaybillNo: filled.busy.waybillNo }));
-      return { outcome: "plate_busy", active: [filled.busy.waybillNo] };
+    const busyResult = async (busy) => {
+      await finish(failure("not_created", plateBusyText(displayPlate(plate), [busy]), { activeWaybillNo: busy.waybillNo }));
+      return { outcome: "plate_busy", active: [busy.waybillNo] };
+    };
+    const startSaving = async () => {
+      if (ended || (await stage("saving")) === "cancelled" || ended) return false;
+      // No šejienes jebkas bez skaidra outcome "not_created" (arī taimauts, sabojāta atbilde) ir nezināms rezultāts.
+      saveStarted = true;
+      marks.filled = deps.now();
+      return true;
+    };
+    if (!deps.fillInSave) {
+      const filled = await deps.runScript("fill", input);
+      if (filled?.busy?.waybillNo && stopState !== "done") return await busyResult(filled.busy);
+      choice = filled?.choice || null;
+      if (!filled?.ok) throw new Error(filled?.error || "forma netika aizpildīta");
+      const verified = verifyFilledFields(job, filled.fields);
+      if (!verified.ok) throw new Error(verified.reason);
+      if (!(await startSaving())) throw cancelledError();
     }
-    if (!filled?.ok) throw new Error(filled?.error || "forma netika aizpildīta");
-    const verified = verifyFilledFields(job, filled.fields);
-    if (!verified.ok) throw new Error(verified.reason);
-    marks.filled = deps.now();
-    if ((await stage("saving")) === "cancelled") throw cancelledError();
-    // No šejienes jebkas bez skaidra outcome "not_created" (arī taimauts, sabojāta atbilde) ir nezināms rezultāts.
-    saveStarted = true;
-    const saved = await deps.runScript("save", input);
-    if (saved?.ok === false && saved.outcome === "not_created") saveStarted = false;
+    const saved = await deps.runScript("save", input, deps.fillInSave ? { beforeSave: startSaving } : undefined);
+    // Agrāks šī darba Saglabāt ar neskaidru rezultātu: nezināms arī tad, ja šoreiz līdz klikšķim netika.
+    if (saved?.outcome === "unknown") saveStarted = true;
+    if (saved?.ok === false && saved.outcome === "not_created") {
+      saveStarted = false;
+      if (saved.cancelled) throw cancelledError();
+      if (saved.busy?.waybillNo && stopState !== "done") return await busyResult(saved.busy);
+      choice = saved.choice || choice;
+    }
     if (!saved?.ok || !saved.waybillNo) throw new Error(saved?.error || "Saglabāt neizdevās");
     marks.saved = deps.now();
     await stage("pdf");
     marks.pdf = deps.now();
-    await finish({ ok: true, waybillNo: saved.waybillNo, pdfPath: saved.pdfPath || "", by: "auto" });
+    await finish({ ok: true, waybillNo: saved.waybillNo, pdfPath: saved.pdfPath || "", by: "auto", ...(saved.csddModel ? { csddModel: saved.csddModel } : {}) });
     marks.result = deps.now();
     const timings = formatTimings(marks);
     deps.log("issued", { id: job.id, waybillNo: saved.waybillNo, flow: check.flow, ...timings });
@@ -551,6 +599,7 @@ export async function processJob(job, deps) {
     await deps.api.event(job.id, { kind: "message", text: doneText, by: "auto" }).catch(() => {});
     return { outcome: "issued", waybillNo: saved.waybillNo, timings, stoppedWaybillNo: replaced ? replaceNo : "" };
   } catch (err) {
+    ended = true;
     const reason = (err instanceof Error ? err.message : String(err)).slice(0, 200);
     deps.log("job_failed", { id: job.id, reason, saveStarted, stopState, ...formatTimings(marks) });
     if (err && err.cancelled && !saveStarted) {
@@ -574,11 +623,11 @@ export async function processJob(job, deps) {
       return { outcome: "unknown", reason };
     }
     if (stopState === "done") {
-      await finish(failure("stopped_not_created", stoppedNotCreatedText({ plate, replaceNo, reason: why })));
+      await finish(failure("stopped_not_created", stoppedNotCreatedText({ plate, replaceNo, reason: why }), choice ? { choice } : {}));
       return { outcome: "stopped_not_created", reason };
     }
     const text = stopNo ? `${stopNo} NAV pārtraukta: ${sentence(why)}` : `Pavadzīme NAV izveidota: ${sentence(why)}${replaceNo ? ` Vecā ${replaceNo} paliek spēkā.` : ""}`;
-    await finish(failure("not_created", text));
+    await finish(failure("not_created", text, choice ? { choice } : {}));
     return { outcome: blocked ? "account_suspended" : "not_created", reason };
   } finally {
     // Sync pēc rezultāta (numurs tagad aizņemts / pārtraukts / nemainīts) - kamēr VPN vēl ir mūsu.

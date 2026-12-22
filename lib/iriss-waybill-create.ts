@@ -5,6 +5,7 @@
  */
 
 import type { AutoparksOwner } from "@/lib/iriss-autoparks";
+import type { CsddModelChoice, CsddOption, WaybillAddress, WaybillOffice } from "@/lib/iriss-csdd-catalog";
 import { isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 import type { WaybillRequest } from "@/lib/iriss-waybill-requests";
 import {
@@ -89,6 +90,16 @@ export type CreateWaybillInput = {
   tradeAct: boolean;
   /** Komersanta pārstāvis (tikai tradeAct). */
   representative: string;
+} & WaybillCsddSelection;
+
+/** Izvēles no CSDD kataloga (lib/iriss-waybill-selection.ts). Nav lauka = teksts un noklusējuma maršruts, kā līdz šim. */
+export type WaybillCsddSelection = {
+  csddModel?: CsddModelChoice;
+  address?: WaybillAddress;
+  /** Tukšs id - maršrutā CSDD nodaļas nav (CSDD to neprasa). */
+  office?: WaybillOffice;
+  /** Komersanta pārstāvis no CSDD saraksta (ĪRISS numuri). Nav lauka - numura firmas noklusējums. Der arī akta pavadzīmei. */
+  csddRepresentative?: CsddOption;
 };
 
 export type AivarsCreateWaybillAction = {
@@ -122,7 +133,7 @@ export type AivarsCreateWaybillAction = {
    * Nav laukā = parasts darbs.
    */
   handoff?: { from: "auto"; reason: string; checkCsddFirst: boolean };
-};
+} & WaybillCsddSelection;
 
 export type CreateWaybillParseResult =
   | { ok: true; value: CreateWaybillInput }
@@ -366,7 +377,7 @@ export function toAivarsCreateWaybillAction(request: WaybillRequest): AivarsCrea
       brandModel: request.vehicle.brandModel,
     },
     routeFrom: request.tradeAct ? "" : request.routeFrom || DEFAULT_WAYBILL_ROUTE_FROM,
-    routeTo: request.tradeAct ? "" : request.routeTo || DEFAULT_WAYBILL_ROUTE_TO,
+    routeTo: request.tradeAct ? "" : request.office ? request.office.name : request.routeTo || DEFAULT_WAYBILL_ROUTE_TO,
     validFrom: request.validFrom,
     validUntil: request.validUntil,
     validDays: request.validDays ?? calendarDaysInclusive(request.validFrom, request.validUntil) ?? Math.ceil(validHours / 24),
@@ -374,9 +385,20 @@ export function toAivarsCreateWaybillAction(request: WaybillRequest): AivarsCrea
     comment_untrusted: comment,
     note_untrusted: comment,
     tradeAct: request.tradeAct,
-    representative: request.tradeAct ? request.representative : "",
+    representative: request.tradeAct || request.csddRepresentative ? request.representative : "",
     replaceWaybillNo: request.plateBusyAtCreate ? (request.replaceWaybillNo ?? "") : "",
+    ...waybillCsddSelection(request),
     ...aivarsHandoff(request),
+  };
+}
+
+/** Tikai izvēlētie lauki (bez undefined atslēgām). */
+export function waybillCsddSelection(v: WaybillCsddSelection): WaybillCsddSelection {
+  return {
+    ...(v.csddModel ? { csddModel: v.csddModel } : {}),
+    ...(v.address ? { address: v.address } : {}),
+    ...(v.office ? { office: v.office } : {}),
+    ...(v.csddRepresentative ? { csddRepresentative: v.csddRepresentative } : {}),
   };
 }
 

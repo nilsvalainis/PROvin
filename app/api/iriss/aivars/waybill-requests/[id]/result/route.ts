@@ -5,6 +5,8 @@ import { isWaybillStopRequest } from "@/lib/iriss-waybill-stop";
 import { completeWaybillRequest, readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 import { autoFailureOutcome, plateBusyActiveWaybillNo } from "@/lib/iriss-waybill-requests";
 import { wakeAivars } from "@/lib/iriss-aivars-wake";
+import { rememberCsddModel } from "@/lib/iriss-csdd-catalog-store";
+import { parseCsddModelChoice } from "@/scripts/iriss-ttr/csdd-models-core.mjs";
 import { uploadIrissPavadzime } from "@/lib/iriss-pavadzimes-store";
 import { ensureWaybillRequestInDropbox } from "@/lib/iriss-waybill-dropbox";
 import { waybillDropboxFileName } from "@/lib/iriss-waybill-pdf";
@@ -36,6 +38,8 @@ export async function POST(req: Request, ctx: Ctx) {
     validTo?: unknown;
     activeWaybillNo?: unknown;
     outcome?: unknown;
+    choice?: unknown;
+    csddModel?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -91,6 +95,8 @@ export async function POST(req: Request, ctx: Ctx) {
     // 22.12: automātikas kļūda paliek «Kļūda» ar godīgu tekstu; pieprasītājs (un pie nezināma / steidzama - Nils) saņem ziņu.
     outcome: !ok && by === "auto" ? autoFailureOutcome(body.outcome, errorReason) : undefined,
     // «Numurs CSDD aizņemts»: aktīvā pavadzīme pieprasījumā -> UI «Pārrakstīt (pārtraukt P0xxxx un izrakstīt jaunu)».
+    // Modelis nav drošs: worker neko nesaglabāja un neko nepārtrauca -> UI rāda kandidātus (action choose_model).
+    modelQuestion: !ok && by === "auto" ? body.choice : undefined,
     activeWaybillNo: ok ? "" : plateBusyActiveWaybillNo({ activeWaybillNo: body.activeWaybillNo, errorReason }),
   });
   if (!request) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -101,6 +107,9 @@ export async function POST(req: Request, ctx: Ctx) {
     );
     for (const row of requeued) after(() => wakeAivars(row.id));
   }
+  // Ko CSDD tiešām ierakstīja: nākamreiz šis teksts un šis auto (VIN) vairs nav jājautā.
+  const issuedModel = ok && !alreadyIssued && !request.tradeAct && !isWaybillStopRequest(request) ? parseCsddModelChoice(body.csddModel) : null;
+  if (issuedModel) after(() => rememberCsddModel({ text: request.vehicle.brandModel, vin: request.vehicle.vin, choice: issuedModel }));
   // Izdotās pavadzīmes PDF -> Dropbox /Pavadzīmes_IRISS (idempotenti, pārbaudīts); kļūdu cron mēģina vēlreiz.
   if (request.status === "issued" && !isWaybillStopRequest(request) && !request.dropboxPath) {
     after(() => ensureWaybillRequestInDropbox(request.id));

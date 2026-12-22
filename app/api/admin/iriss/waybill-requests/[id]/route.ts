@@ -17,6 +17,8 @@ import {
   replaceBusyWaybillRequest,
   retryWaybillRequest,
 } from "@/lib/iriss-waybill-requests-store";
+import { catalogModelChoice, type CsddModelChoice } from "@/lib/iriss-csdd-catalog";
+import { readCsddCatalog, rememberCsddModel } from "@/lib/iriss-csdd-catalog-store";
 import { waybillAutoContext } from "@/lib/iriss-waybill-auto-server";
 import { canSeeWaybillOrders } from "@/lib/iriss-pavadzimes-list";
 import { isWaybillOnlyActor, requireIrissSectionApi, waybillOnlyForbidden, waybillPdfViewer } from "@/lib/staff-auth";
@@ -62,9 +64,10 @@ export async function POST(req: Request, ctx: Ctx) {
   const gate = await requireIrissSectionApi("pavadzimes");
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
-  let body: { action?: string; replaceWaybillNo?: unknown };
+  type Body = { action?: string; replaceWaybillNo?: unknown; csddModel?: unknown };
+  let body: Body;
   try {
-    body = (await req.json()) as { action?: string; replaceWaybillNo?: unknown };
+    body = (await req.json()) as Body;
   } catch {
     return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400, ...NO_STORE });
   }
@@ -73,6 +76,7 @@ export async function POST(req: Request, ctx: Ctx) {
     body.action !== "cancel" &&
     body.action !== "dropbox" &&
     body.action !== "dismiss" &&
+    body.action !== "choose_model" &&
     body.action !== "replace"
   ) {
     return NextResponse.json({ error: "Nederīga darbība." }, { status: 400, ...NO_STORE });
@@ -228,7 +232,21 @@ export async function POST(req: Request, ctx: Ctx) {
     if (before?.status === "error" && before.handoffCheckCsdd) {
       return NextResponse.json({ error: WAYBILL_RETRY_CHECK_CSDD_TEXT }, { status: 409, ...NO_STORE });
     }
-    const request = await retryWaybillRequest({ id, actorId, actorName });
+    // «Izvēlies modeli»: tas pats pieprasījums vēlreiz ar cilvēka izvēlēto CSDD modeli (kandidāts vai jebkurš no kataloga).
+    let csddModel: CsddModelChoice | undefined;
+    if (body.action === "choose_model") {
+      const want = body.csddModel && typeof body.csddModel === "object" ? (body.csddModel as { makeId?: unknown; modelId?: unknown }) : {};
+      csddModel =
+        before?.modelQuestion?.candidates.find((c) => c.makeId === want.makeId && c.modelId === want.modelId) ??
+        catalogModelChoice(await readCsddCatalog(), want) ??
+        undefined;
+      if (!csddModel) return NextResponse.json({ error: "Šāda modeļa CSDD sarakstā nav. Izvēlies vēlreiz." }, { status: 400, ...NO_STORE });
+    }
+    const request = await retryWaybillRequest({ id, actorId, actorName, csddModel });
+    if (request && csddModel) {
+      const choice = csddModel;
+      after(() => rememberCsddModel({ text: request.vehicle.brandModel, vin: request.vehicle.vin, choice }));
+    }
     if (!request) return NextResponse.json({ error: "Šo pieprasījumu nevar atkārtot." }, { status: 409, ...NO_STORE });
     after(() => wakeAivars(request.id));
     const doc = await readWaybillRequestsDoc();
