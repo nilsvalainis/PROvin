@@ -78,7 +78,7 @@ describe("CSDD daļiņas: vērtējums no pēdējās apskates bloka", () => {
 
   it("vērtējums 2, nezināms vērtējums un robežas pārsniegums paliek brīdinājums", () => {
     expect(flag({ ...csdd, prevInspectionBlock: { ...csdd.prevInspectionBlock, ratingLabel: "2 - Ar būtiskiem defektiem", ratingLevel: 2 } })).toBe("yellow");
-    expect(flag({ ...csdd, prevInspectionBlock: { ...csdd.prevInspectionBlock, ratingLabel: "", ratingLevel: null } })).toBe("yellow");
+    expect(flag({ ...csdd, prevInspectionBlock: { ...csdd.prevInspectionBlock, ratingLabel: "", ratingLevel: null as unknown as number } })).toBe("yellow");
     expect(flag({ ...csdd, particulateMatter: "1 200 000" })).toBe("red");
   });
 });
