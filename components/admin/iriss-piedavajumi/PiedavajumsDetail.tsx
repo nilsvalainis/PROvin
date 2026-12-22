@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IrissUnsavedChangesGuard } from "@/components/admin/IrissUnsavedChangesGuard";
+import { irissPdEffectiveSource } from "@/lib/iriss-piedavajumi-list-display";
 import {
   clearIrissLocalBackup,
   formatIrissBackupTime,
@@ -1039,7 +1040,7 @@ export function PiedavajumsDetail({
             <div className="pd-fld w3">
               <span className="lbl">Avots</span>
               <div className="ro">
-                <span className="pd-src">{IRISS_PD_SOURCE_LV[rec.source]}</span>
+                <span className="pd-src">{IRISS_PD_SOURCE_LV[irissPdEffectiveSource(rec.source, rec.sourceUrl)]}</span>
                 {rec.sourceUrl ? (
                   <a className="pd-el pd-lnk" href={rec.sourceUrl} target="_blank" rel="noreferrer noopener">
                     {rec.sourceUrl.replace(/^https:\/\/(www\.)?/, "")}

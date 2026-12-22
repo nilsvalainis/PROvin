@@ -1,4 +1,5 @@
 /** LIST kartītes darbības: viena rinda, vienāds augstums, neitrālas ikonas. */
+import { irissPdDisplayVin } from "@/lib/iriss-piedavajumi-list-display";
 
 export const IRISS_LISTING_CARD_ACTION_ORDER = "Pasūtījuma detaļas" as const;
 /** Paliek kā palīga etiķete; kartītē pogu nerāda. */
@@ -78,8 +79,9 @@ export function irissListingSalonHref(v: {
   const model = make && title.toLowerCase().startsWith(make.toLowerCase()) ? title.slice(make.length).trim() : title;
   if (model) p.set("modelis", model.slice(0, 80));
   if (typeof v.mileageKm === "number" && v.mileageKm > 0) p.set("km", String(Math.round(v.mileageKm)));
-  const vin = (v.vin ?? "").trim().toUpperCase();
-  if (/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) p.set("vin", vin);
+  // Izsoles iekšējais ID (17 zīmju hash) nav VIN: no Loģistikas tas nonāktu Autoparkā un pavadzīmēs.
+  const vin = irissPdDisplayVin(v.vin);
+  if (vin) p.set("vin", vin);
   return `/admin/iriss/logistika?${p.toString()}`;
 }
 
@@ -99,7 +101,7 @@ export function irissLogistikaPurchasePrefill(params: { get(name: string): strin
   const get = (k: string, max: number) => (params.get(k) ?? "").trim().slice(0, max);
   const link = get("saite", 2048);
   const km = get("km", 9).replace(/[^\d]/g, "");
-  const vin = get("vin", 17).toUpperCase();
+  const vin = irissPdDisplayVin(get("vin", 17));
   return {
     source: get("avots", 10) === "private" ? "private" : "auction",
     auction: get("izsole", 20) || "cits",
@@ -107,6 +109,6 @@ export function irissLogistikaPurchasePrefill(params: { get(name: string): strin
     make: get("marka", 60),
     model: get("modelis", 80),
     km,
-    vin: /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? vin : "",
+    vin,
   };
 }
