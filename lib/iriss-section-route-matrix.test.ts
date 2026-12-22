@@ -247,6 +247,7 @@ const SECTION_ROUTES: { key: string; query?: string; allow: RoleLabel[] }[] = [
   { key: "GET /api/admin/iriss-autoparks-v2/pamatdati", allow: ["ap_pamatdati"] },
   { key: "GET /api/admin/iriss-autoparks-v2/serviss/[id]", allow: ["ap_serviss"] },
   { key: "GET /api/admin/iriss-autoparks-v2/vesture/[id]", allow: [] },
+  { key: "GET /api/admin/iriss-autoparks-v2/trukst", allow: [] },
   { key: "GET /api/admin/change-history", allow: [] },
   { key: "GET /api/admin/change-history", query: "?kind=iriss-waybill", allow: ["Loģistika + Pavadzīmes"] },
   { key: "GET /api/admin/change-history", query: "?kind=iriss-order", allow: ["Pasūtījumi"] },
