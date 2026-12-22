@@ -77,6 +77,9 @@ function latest(dates) {
   return dates.reduce((a, b) => (!a || b.ms > a.ms ? b : a), null);
 }
 
+/** CSDD pavadzīmes statusi. Meklēšanas lapā aiz «Statuss» ir cits teksts vai nekā. */
+const CARD_STATUS_RE = /^(ne)?der[iī]g|^p[aā]rtrauk|^anul|^beidz|^beig/i;
+
 function field(text, labelRe) {
   const m = new RegExp(`${labelRe.source}\\s*[:.]?\\s*([^\\n]+)`, "i").exec(String(text || ""));
   return m ? m[1].trim() : "";
@@ -84,6 +87,8 @@ function field(text, labelRe) {
 
 /**
  * Pavadzīmes kartīte -> {waybillNo, status, active, plate, validUntil, vin, brandModel}. null, ja tā nav šī numura kartīte.
+ * Numurs vien nav kartīte (22.12): meklēšanas lapas laukā «Pavadzīmes numurs» paliek ierakstītais numurs, tāpēc vajag arī
+ * pazīstamu statusu vai numurzīmi kopā ar datumu - citādi katrs neesošs numurs «eksistē».
  * Derīguma beigas: lauks "Derīga līdz" / "Derīguma termiņš" (ja ir), citādi vēlākais datums kartītē (izdošana ir agrāk).
  */
 export function parseWaybillDetail(text, expectedNo = "") {
@@ -99,6 +104,7 @@ export function parseWaybillDetail(text, expectedNo = "") {
   const plateField = field(t, /(?:Tirdzniec[iī]bas\s+numurs|Numura\s+z[iī]me|Reģistrācijas\s+numurs)/).toUpperCase();
   const plateM = /\b([A-Z]\d{3})\s?-\s?(\d)\b/.exec(plateField) || /\b([A-Z]\d{3})\s?-\s?(\d)\b/.exec(t.toUpperCase());
   const vinM = /\b([A-HJ-NPR-Z0-9]{17})\b/.exec(t.toUpperCase());
+  if (!CARD_STATUS_RE.test(status) && !(plateM && until)) return null;
   const brandModel = field(t, /(?:Marka(?:,?\s*modelis)?|Transportl[iī]dzek[lļ]a\s+marka)/).slice(0, 80);
   return {
     waybillNo,
@@ -196,38 +202,41 @@ export async function collectActiveWaybills({ plates, listRows = [], known = [],
 }
 
 /**
- * Pēc Saglabāt numurs nav nolasīts: meklē jaunu pavadzīmi pēc numura, kas bija lielākais pirms saglabāšanas.
- * - {found:true, waybillNo}: jauna derīga pavadzīme uz šī numura ar to pašu VIN (ja abi zināmi) un derīgumu ~ now + validHours;
- * - {found:false, checked:true}: CSDD pēc beforeMax šim numuram jaunas pavadzīmes NAV (droši: nav izveidota);
- * - {found:false, checked:false}: nevar pateikt (nav atskaites punkta vai ir jauna, bet neatbilst) - cilvēkam jāpārbauda.
- * @param {{ input: { plate: string, vin?: string, validHours?: number }, beforeMax: string, lookup: (no: string) => Promise<WaybillDetail | null>, nowMs?: number, maxProbe?: number }} args
- * @returns {Promise<{ found: boolean, checked: boolean, waybillNo?: string }>}
+ * Pēc Saglabāt numurs nav nolasīts. Trīs rezultāti (22.12), meklējot no lielākā numura pirms saglabāšanas:
+ * - created: jauna derīga pavadzīme uz šī numura ar to pašu VIN (ja abi zināmi) un derīgumu ~ now + validHours;
+ * - not_created TIKAI, ja viss kopā: CSDD lapā pateica atteikumu (refused), nākamie PROBE_MISSES numuri neeksistē un tā pati
+ *   meklēšana tajā brīdī atrod zināmo beforeMax (citādi «neatrada» neko nepierāda);
+ * - unknown: viss pārējais. Saglabāt vairs automātiski nespiež, jāpārbauda cilvēkam.
+ * @param {{ input: { plate: string, vin?: string, validHours?: number }, beforeMax: string, refused?: boolean, lookup: (no: string) => Promise<WaybillDetail | null>, nowMs?: number, maxProbe?: number }} args
+ * @returns {Promise<{ outcome: "created" | "not_created" | "unknown", waybillNo?: string }>}
  */
-export async function findNewWaybillAfterSave({ input, beforeMax, lookup, nowMs = Date.now(), maxProbe = 6 }) {
-  if (!seq(beforeMax)) return { found: false, checked: false };
+export async function findNewWaybillAfterSave({ input, beforeMax, refused = false, lookup, nowMs = Date.now(), maxProbe = 9 }) {
+  if (!seq(beforeMax)) return { outcome: "unknown" };
   const plate = compactPlate(input.plate);
   const vin = String(input.vin || "").toUpperCase();
   const wantUntil = nowMs + Number(input.validHours || 0) * 3_600_000;
   let probe = nextWaybillNo(beforeMax);
   let misses = 0;
-  let samePlate = 0;
-  for (let i = 0; i < maxProbe && misses < 2; i++, probe = nextWaybillNo(probe)) {
+  let samePlate = false;
+  for (let i = 0; i < maxProbe && misses < PROBE_MISSES; i++, probe = nextWaybillNo(probe)) {
     const d = await lookup(probe);
     if (!d) {
       misses += 1;
       continue;
     }
     misses = 0;
-    if (compactPlate(d.plate) !== plate) continue;
-    samePlate += 1;
-    if (!occupiesPlate(d, nowMs)) continue;
+    // Kartīte bez nolasītas numurzīmes var būt arī šī.
+    if (d.plate && compactPlate(d.plate) !== plate) continue;
+    samePlate = true;
+    if (!d.plate || !occupiesPlate(d, nowMs)) continue;
     const vinOk = !vin || !d.vin || d.vin === vin;
     const until = Date.parse(d.validUntil);
     const slack = d.validUntilDateOnly ? 26 * 3_600_000 : 2 * 3_600_000;
     const hoursOk = !Number.isFinite(until) || Math.abs(until - wantUntil) <= slack;
-    if (vinOk && hoursOk) return { found: true, waybillNo: d.waybillNo };
+    if (vinOk && hoursOk) return { outcome: "created", waybillNo: d.waybillNo };
   }
-  return samePlate ? { found: false, checked: false } : { found: false, checked: true };
+  if (samePlate || misses < PROBE_MISSES || !refused) return { outcome: "unknown" };
+  return (await lookup(beforeMax)) ? { outcome: "not_created" } : { outcome: "unknown" };
 }
 
 /** CSDD kļūdas/brīdinājuma teksts lapā pēc Saglabāt (īss, bez personas datiem). */

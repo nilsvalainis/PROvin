@@ -135,6 +135,8 @@ export function parseJobInput(raw) {
     preferTradeAct: flow === "tradeAct" || (Boolean(j.preferTradeAct) && Boolean(vin)),
     // Lietotājs apstiprināja: "anulēt iepriekšējo un izveidot jaunu" - TIKAI šis numurs (annul.js).
     replaceWaybillNo: /^P\d{5,6}$/.test(String(j.replaceWaybillNo || "").toUpperCase()) ? String(j.replaceWaybillNo).toUpperCase() : "",
+    // Tikai «Pārtraukt» (poga «Pārtraukt»), jauna pavadzīme netiek rakstīta - to arī nepārbauda.
+    stopOnly: j.stopOnly === true,
     // Iepriekš zināmie CSDD numuri (sinhronizācija), lai pārbaudītu arī tos.
     knownWaybills: Array.isArray(j.knownWaybills) ? j.knownWaybills.map((x) => String(x).toUpperCase()).filter((x) => /^P\d{5,6}$/.test(x)).slice(0, 12) : [],
   };
@@ -238,7 +240,7 @@ export function compareFields(input, fields) {
   if (fields.plate !== compactPlate(input.plate)) bad.push("plate");
   if (fields.validHours !== input.validHours) bad.push("validHours");
   if (fields.vin && input.vin && fields.vin !== input.vin) bad.push("vin");
-  if (fields.brandModel && !normText(fields.brandModel).includes(normText(input.brandModel).split(" ")[0])) bad.push("brandModel");
+  if (fields.brandModel.startsWith("?") || (fields.brandModel && !normText(fields.brandModel).includes(normText(input.brandModel).split(" ")[0]))) bad.push("brandModel");
   if (fields.routeFrom && input.routeFrom && normText(fields.routeFrom) !== normText(input.routeFrom)) bad.push("routeFrom");
   if (fields.routeTo && input.routeTo && normText(fields.routeTo) !== normText(input.routeTo)) bad.push("routeTo");
   return bad;
@@ -253,8 +255,9 @@ export function extractWaybillNo(text, re) {
 
 /**
  * Darbu žurnāls (idempotence). Viens fails uz darbu `<dir>/<jobId>.json` + atomisks lock `<jobId>.save.lock` (open "wx").
- * Stāvokļi: filled -> saving (clicked:false) -> saving (clicked:true) -> saved. Ja Saglabāt nospiests un rezultāts nav
- * zināms, lock paliek: atkārtota save.js atsakās (cilvēks pārbauda CSDD un dzēš lock).
+ * Stāvokļi: filled -> saving (clicked:false) -> saving (clicked:true) -> saved | not_created. Ja Saglabāt nospiests un rezultāts
+ * nav zināms, lock paliek: atkārtota save.js atsakās. not_created (pierādīts) lock noņem - cilvēks drīkst spiest «Atkārtot».
+ * `<jobId>.job.json`: paņemtais darbs un tā rezultāts, līdz serveris to apstiprinājis (22.12, avārija vai servera 500).
  */
 export function createLedger(dir, fsImpl = fs, now = () => Date.now()) {
   fsImpl.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -296,13 +299,22 @@ export function createLedger(dir, fsImpl = fs, now = () => Date.now()) {
       write(id, { ...data, state: "filled" });
     },
     /** Cits darbs ar to pašu numuru saglabāts pēdējās 30 min -> nesaglabājam (dublikāta aizsardzība). */
-    recentSameplate(id, plate) {
+    recentSameplate(id, plate, ignoreNos = []) {
       const want = compactPlate(plate);
-      for (const name of fsImpl.readdirSync(dir)) {
-        if (!name.endsWith(".json") || name.endsWith(".annul.json") || name.endsWith(".stop.json") || name === `${id}.json`) continue;
+      const names = fsImpl.readdirSync(dir);
+      // Paša pārtrauktās pavadzīmes numuru vairs neaizņem (05.12: vecā pārtraukta, sargs to vēl skaitīja, jaunā netika izrakstīta).
+      const stopped = new Set(ignoreNos.filter(Boolean));
+      for (const name of names) {
+        const m = /^([A-Za-z0-9_-]+)\.stop\.json$/.exec(name);
+        const st = m ? readSide(m[1], "stop") : null;
+        if (st?.done && st.waybillNo) stopped.add(st.waybillNo);
+      }
+      for (const name of names) {
+        if (!/^[A-Za-z0-9_-]+\.json$/.test(name) || name === `${id}.json`) continue;
         const rec = read(name.slice(0, -5));
         if (!rec || compactPlate(rec.plate) !== want) continue;
         if (rec.state !== "saved" && !(rec.state === "saving" && rec.clicked)) continue;
+        if (rec.waybillNo && stopped.has(rec.waybillNo)) continue;
         if (now() - Date.parse(rec.at) < SAME_PLATE_WINDOW_MS) return rec;
       }
       return null;
@@ -339,14 +351,34 @@ export function createLedger(dir, fsImpl = fs, now = () => Date.now()) {
     writeStop(id, rec) {
       writeSide(id, "stop", rec);
     },
-    /** Kļūda pirms klikšķa: drīkst mēģināt vēlreiz (lock noņem). Pēc klikšķa lock paliek. */
-    abortSave(id, error) {
+    /** Paņemtais darbs (`<jobId>.job.json`): {plate, brandModel, validHours, replaceNo, stopNo}. */
+    startJob(id, data) {
+      writeSide(id, "job", { ...data, startedAt: new Date(now()).toISOString(), sent: false });
+    },
+    /** Rezultāts pirms sūtīšanas serverim (bez PDF satura, tikai ceļš). */
+    setJobResult(id, result) {
+      writeSide(id, "job", { ...readSide(id, "job"), result, sent: false });
+    },
+    markJobSent(id) {
+      writeSide(id, "job", { ...readSide(id, "job"), sent: true });
+    },
+    /** Darbi, kuru rezultātu serveris vēl nav apstiprinājis. */
+    openJobs() {
+      return fsImpl
+        .readdirSync(dir)
+        .map((name) => /^([A-Za-z0-9_-]+)\.job\.json$/.exec(name)?.[1])
+        .filter(Boolean)
+        .map((id) => ({ ...readSide(id, "job"), id }))
+        .filter((rec) => rec.sent === false);
+    },
+    /** Kļūda pirms klikšķa vai pierādīts (provenNotCreated): drīkst mēģināt vēlreiz (lock noņem). Citādi pēc klikšķa lock paliek. */
+    abortSave(id, error, { provenNotCreated = false } = {}) {
       const rec = read(id) || {};
-      if (rec.clicked) {
+      if (rec.clicked && !provenNotCreated) {
         write(id, { ...rec, error });
         return;
       }
-      write(id, { ...rec, state: "filled", error });
+      write(id, { ...rec, state: rec.clicked ? "not_created" : "filled", clicked: false, error });
       try {
         fsImpl.unlinkSync(lock(id));
       } catch {
@@ -360,6 +392,7 @@ export function createLedger(dir, fsImpl = fs, now = () => Date.now()) {
  * Draivera līgums (waybill-driver.mjs vai adapteris uz main.js):
  *   open(input)                          pieslēdzas, izvēlas firmu (ctx), atgriež lapu darbam
  *   findActiveWaybill(input)  (neobl.)   TIKAI LASA: vai šim numuram jau ir aktīva pavadzīme -> {waybillNo} | null
+ *   preflightNew(input)       (stop)     viss jaunajai pavadzīmei atrasts (tikai lasa); kļūda = veco nepārtrauc
  *   openFromTradeAct(input) -> boolean   akts pēc VIN -> "Noformēt pavadzīmi"; false, ja akta nav
  *   openNewWaybill(input)                "Jauna pavadzīme"
  *   fillForm(values)                     ievada laukus, NESPIEŽ Saglabāt
@@ -408,19 +441,25 @@ export async function runRefill({ input, ledger, driver, dateFormat = undefined,
   }
 }
 
-/** save.js: pārbauda formu (vajadzības gadījumā aizpilda vēlreiz), vienreiz spiež Saglabāt, nolasa numuru un PDF. */
+/**
+ * save.js: pārbauda formu (vajadzības gadījumā aizpilda vēlreiz), vienreiz spiež Saglabāt, nolasa numuru un PDF.
+ * ok:false vienmēr ar `outcome` (22.12): "not_created" - pierādīts, ka pavadzīmes nav (Saglabāt nav spiests vai CSDD atteica un
+ * pārbaude to apstiprina); "unknown" - var būt izveidota, Saglabāt vairs nedrīkst atkārtot.
+ * @returns {Promise<{ ok: boolean, outcome?: "not_created" | "unknown", waybillNo?: string, pdfPath?: any, repeated?: boolean, notCreated?: boolean, error?: any }>}
+ */
 export async function runSave({ input, ledger, driver, dateFormat = undefined, log = () => {} }) {
   const prev = ledger.read(input.jobId);
   if (prev?.state === "saved" && prev.waybillNo) {
     log("already_saved", { jobId: input.jobId, waybillNo: prev.waybillNo });
     return { ok: true, waybillNo: prev.waybillNo, pdfPath: prev.pdfPath || "", repeated: true };
   }
+  if (ledger.hasLock(input.jobId)) return { ok: false, outcome: "unknown", error: "saglabāšana šim darbam jau sākta - pārbaudi CSDD, vai pavadzīme izveidota" };
   const other = ledger.recentSameplate(input.jobId, input.plate);
-  if (other) return { ok: false, error: `numuram nesen saglabāta cita pavadzīme (${other.jobId}) - pārbaudi CSDD` };
+  if (other) return { ok: false, outcome: "not_created", error: recentSameplateText(other) };
   try {
-    ledger.beginSave(input.jobId, { plate: input.plate });
+    ledger.beginSave(input.jobId, { plate: input.plate, clicked: false });
   } catch (err) {
-    return { ok: false, error: `${err.message} - pārbaudi CSDD, vai pavadzīme izveidota` };
+    return { ok: false, outcome: "unknown", error: `${err.message} - pārbaudi CSDD, vai pavadzīme izveidota` };
   }
   let clicked = false;
   let notCreated = false;
@@ -438,36 +477,44 @@ export async function runSave({ input, ledger, driver, dateFormat = undefined, l
     if (bad.length) throw new Error(`lauki nesakrīt: ${bad.join(", ")}`);
     ledger.markClicking(input.jobId);
     clicked = true;
-    await driver.clickSave();
-    let waybillNo = await driver.readWaybillNo().catch(() => "");
+    // Kļūda klikšķa laikā (taimauts) neko nepasaka par CSDD: pavadzīme var būt. Meklē to, bet «nav» no tā nesecina.
+    const clickError = await driver.clickSave().then(() => "", (err) => (err instanceof Error ? err.message : String(err)) || "kļūda");
+    let waybillNo = clickError ? "" : await driver.readWaybillNo().catch(() => "");
     if (!waybillNo) {
-      // Numurs lapā nav nolasīts (incidents 23.10): pārbauda CSDD pēc numuriem, vai jaunā pavadzīme tiešām ir.
       const v = driver.verifySavedWaybill ? await driver.verifySavedWaybill(input).catch(() => null) : null;
-      log("save_verify", { jobId: input.jobId, found: Boolean(v?.found), checked: Boolean(v?.checked) });
-      if (v?.found) waybillNo = v.waybillNo;
-      else if (v?.checked) {
+      log("save_verify", { jobId: input.jobId, outcome: v?.outcome || "unknown", clickError: Boolean(clickError) });
+      const said = v?.message ? `: ${v.message}` : "";
+      if (v?.outcome === "created" && v.waybillNo) waybillNo = v.waybillNo;
+      else if (v?.outcome === "not_created" && !clickError) {
         notCreated = true;
-        throw new Error(`CSDD pavadzīmi nesaglabāja${v.message ? `: ${v.message}` : ""}. CSDD sarakstā jaunas pavadzīmes nav`);
-      } else throw new Error("Saglabāt nospiests, bet pavadzīmes numurs nav nolasīts");
+        throw new Error(`CSDD pavadzīmi nesaglabāja${said}`);
+      } else throw new Error(`Saglabāt nospiests, bet rezultāts nav nolasīts${clickError ? ` (${clickError.slice(0, 80)})` : said}`);
     }
+    // Numurs zināms: uzreiz diskā, vēl pirms PDF (avārija PDF laikā nedrīkst to pazaudēt).
+    ledger.markSaved(input.jobId, { waybillNo, pdfPath: "", mode });
     let pdfPath = "";
     try {
       pdfPath = await driver.downloadPdf(`${input.jobId}-${waybillNo.replace(/[^A-Za-z0-9-]/g, "_")}`);
     } catch (err) {
       log("pdf_failed", { jobId: input.jobId, err: err instanceof Error ? err.message : String(err) });
     }
-    ledger.markSaved(input.jobId, { waybillNo, pdfPath, mode });
+    if (pdfPath) ledger.markSaved(input.jobId, { waybillNo, pdfPath, mode });
     log("saved", { jobId: input.jobId, waybillNo, mode });
     return { ok: true, waybillNo, pdfPath };
   } catch (err) {
-    const msg = (err instanceof Error ? err.message : String(err)).slice(0, 200);
-    ledger.abortSave(input.jobId, msg);
-    // notCreated: CSDD sarakstā pārbaudīts - pavadzīme nav izveidota (skaidrs statuss, nevis "pārbaudi CSDD").
-    if (notCreated) return { ok: false, notCreated: true, error: msg };
-    return { ok: false, error: clicked ? `${msg} - pārbaudi CSDD` : msg };
+    const msg = (err instanceof Error ? err.message : String(err)).slice(0, 240);
+    ledger.abortSave(input.jobId, msg, { provenNotCreated: notCreated });
+    if (clicked && !notCreated) return { ok: false, outcome: "unknown", error: `${msg} - pārbaudi CSDD` };
+    return { ok: false, outcome: "not_created", ...(notCreated ? { notCreated: true } : {}), error: msg };
   } finally {
     await driver.close({ keepPage: false }).catch(() => {});
   }
+}
+
+function recentSameplateText(other) {
+  return other.waybillNo
+    ? `numuram pirms mazāk nekā 30 min izrakstīta ${other.waybillNo}`
+    : "numuram pirms mazāk nekā 30 min bija saglabāšana ar nezināmu rezultātu - pārbaudi CSDD";
 }
 
 /** sync.js: TIKAI LASA aktīvās pavadzīmes šīs firmas numuriem CSDD (arī ar roku izrakstītās). */
@@ -512,31 +559,43 @@ export async function runAnnul({ input, ledger, driver, log = () => {} }) {
 }
 
 /**
- * stop.js (Nils 20.11, A): aizstāšanas darbā vispirms CSDD «Pārtraukt» (lapv_par -> "Pārtraukt!") TIKAI lietotāja
- * apstiprinātajai vecajai pavadzīmei input.replaceWaybillNo uz input.plate. Nekad «Anulēt», nekad «Paziņot klientam»,
- * Saglabāt nespiež. Tas pats CSDD solis, ko Aivars dara «Pārtraukt» darbam (driver.stopWaybill), bet NE annul.js.
+ * stop.js (Nils 20.11, A): CSDD «Pārtraukt» (lapv_par -> "Pārtraukt!") TIKAI lietotāja apstiprinātajai pavadzīmei
+ * input.replaceWaybillNo uz input.plate. Nekad «Anulēt», nekad «Paziņot klientam», Saglabāt nespiež. NE annul.js.
+ * Aizstāšanai (22.12) vispirms atrod visu jaunajai pavadzīmei (driver.preflightNew) - ja kaut kā nav, veco neaiztiek.
+ * input.stopOnly (poga «Pārtraukt») jauno nepārbauda, jo tās nebūs.
  * Vienreiz uz darbu (ledger `<jobId>.stop.json`); atkārtojums atgriež iepriekšējo rezultātu.
+ * ok:false ar nothingStopped:true - droši nekas nav pārtraukts; bez tā - nav zināms, jāpārbauda CSDD.
  */
 export async function runStop({ input, ledger, driver, log = () => {} }) {
   const no = String(input.replaceWaybillNo || "").toUpperCase();
-  if (!/^P\d{5,6}$/.test(no)) return { ok: false, error: "nav apstiprinātas pārtraucamās pavadzīmes" };
+  const refuse = (error) => ({ ok: false, nothingStopped: true, error });
+  if (!/^P\d{5,6}$/.test(no)) return refuse("nav apstiprinātas pārtraucamās pavadzīmes");
   const prev = ledger.readStop(input.jobId);
   if (prev?.done) return { ok: true, repeated: true, waybillNo: prev.waybillNo };
   if (prev?.started) return { ok: false, error: `${prev.waybillNo} pārtraukšana jau sākta - pārbaudi CSDD` };
-  if (!driver.stopWaybill) return { ok: false, error: "draiverim nav stopWaybill" };
+  if (!driver.stopWaybill) return refuse("draiverim nav stopWaybill");
+  if (!input.stopOnly) {
+    if (!driver.preflightNew) return refuse("draiverim nav preflightNew");
+    if (ledger.hasLock(input.jobId) || ledger.read(input.jobId)?.state === "saved") return refuse("šim darbam pavadzīme jau saglabāta vai saglabāšana sākta");
+    const other = ledger.recentSameplate(input.jobId, input.plate, [no]);
+    if (other) return refuse(recentSameplateText(other));
+  }
+  let started = false;
   try {
     await driver.open(input);
+    if (!input.stopOnly) await driver.preflightNew(input);
     ledger.writeStop(input.jobId, { waybillNo: no, plate: input.plate, started: true });
+    started = true;
     const res = await driver.stopWaybill({ waybillNo: no, plate: input.plate });
     ledger.writeStop(input.jobId, { waybillNo: no, plate: input.plate, started: true, done: true, ...res });
     log("stopped", { jobId: input.jobId, waybillNo: no, already: Boolean(res.already) });
     return { ok: true, waybillNo: no, already: Boolean(res.already), statusAfter: res.statusAfter || "" };
   } catch (err) {
     const msg = (err instanceof Error ? err.message : String(err)).slice(0, 200);
-    const rec = ledger.readStop(input.jobId);
-    // Pirms klikšķa (nav atrasts / cits numurs) - drīkst mēģināt vēlreiz; citādi stāvoklis paliek "sākts".
-    if (rec && /neko nepārtraucu/.test(msg)) ledger.writeStop(input.jobId, { ...rec, started: false, error: msg });
-    return { ok: false, error: msg };
+    // Pirms klikšķa - drīkst mēģināt vēlreiz; citādi stāvoklis paliek "sākts".
+    const nothingStopped = !started || err?.nothingStopped === true || /neko nepārtraucu/.test(msg);
+    if (started && nothingStopped) ledger.writeStop(input.jobId, { ...ledger.readStop(input.jobId), started: false, error: msg });
+    return { ok: false, ...(nothingStopped ? { nothingStopped: true } : {}), error: msg };
   } finally {
     await driver.close({ keepPage: false }).catch(() => {});
   }

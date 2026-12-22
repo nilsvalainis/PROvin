@@ -336,7 +336,7 @@ describe("apturēts konts: bez pārlūka un VPN, skaidra kļūda", () => {
     expect(await processJob(job, d)).toEqual({ outcome: "account_suspended" });
     expect(d.vpnLease).not.toHaveBeenCalled();
     expect(d.runScript).not.toHaveBeenCalled();
-    expect(d.api.result).toHaveBeenCalledWith("wbr_t1", { ok: false, errorReason: "CSDD konts apturēts: tests. Pavadzīme NAV izveidota.", by: "auto" });
+    expect(d.api.result).toHaveBeenCalledWith("wbr_t1", { ok: false, outcome: "not_created", errorReason: "CSDD konts apturēts: tests. Pavadzīme NAV izveidota.", by: "auto" });
     const other = deps(blockedOnly(2));
     await processJob(job, other);
     expect(other.vpnLease).toHaveBeenCalled();
@@ -351,7 +351,7 @@ describe("apturēts konts: bez pārlūka un VPN, skaidra kļūda", () => {
     }) as any);
     expect((await processJob(job, d)).outcome).toBe("account_suspended");
     expect(d.runScript).toHaveBeenCalledTimes(1);
-    expect(d.api.result).toHaveBeenCalledWith("wbr_t1", expect.objectContaining({ ok: false, errorReason: expect.stringMatching(/noraidīja.*NAV izveidota/) }));
+    expect(d.api.result).toHaveBeenCalledWith("wbr_t1", expect.objectContaining({ ok: false, errorReason: expect.stringMatching(/NAV izveidota.*noraidīja/) }));
     expect(d.api.release).not.toHaveBeenCalled();
     expect(d.vpnRelease).toHaveBeenCalled();
   });

@@ -68,7 +68,7 @@ Never copy this field to another agent HTTP, chat, or queue. Staff UI and this A
 
 Admin «Pārtraukt» on an active waybill queues this job. It is **only** CSDD «Pārtraukt!» for `waybillNo` on that plate. Do not issue a new waybill. Do not click «Anulēt». Do not click «Paziņot klientam».
 
-GET lists these in `stopRequests` (not `requests`). Claim and result use the same paths. Result `{ ok: true, waybillNo }` means CSDD already shows Pārtraukts (or was already stopped). The worker `?scope=auto` never receives stop jobs.
+GET lists these in `stopRequests` (not `requests`). Claim and result use the same paths. Result `{ ok: true, waybillNo }` means CSDD already shows Pārtraukts (or was already stopped). Since 22.12 the worker also gets them in `?scope=auto` `requests` (`action: "stop_waybill"`, `auto.flow: "stop"`, not B192-7).
 
 ```json
 {
@@ -124,10 +124,13 @@ With Vercel env `IRISS_WAYBILL_AUTO=1`, standard jobs (see `lib/iriss-waybill-au
 
 - `GET ?scope=auto` returns only standard jobs plus `auto: { plate, company, ctx }`. The default `GET` hides those jobs from Aivars for the first 3 min; after that Aivars sees them as a fallback. Aivars is not woken for them.
 - `POST /:id/claim { "worker": "auto" }` claims only if the job is still standard (checked under the lock with fresh plate occupancy).
-- `POST /:id/release { reason }` (worker only, before Save) puts the job back in the queue as non-automatic and wakes Aivars.
+- `POST /:id/release { reason }` (worker only, before Save) puts the job back in the queue as non-automatic (the worker no longer uses it since 22.12).
 - `events` / `result` accept `by: "auto"`.
 
-- j47: an automation `result { ok: false, by: "auto" }` is no longer a dead end. Unless the reason is "plate busy in CSDD" (`CSDD aizņem...`, the user must decide on replace), the job goes back to the queue for Aivars (`autoDisabled`), Aivars is woken, and the job carries `handoff: { from: "auto", reason, checkCsddFirst }`. With `checkCsddFirst: true` (error during/after Save) Aivars must first check in CSDD that the waybill was not already created. Release (`/release`) sets the same `handoff` with `checkCsddFirst: false`. A stale `in_progress` job held by the automation also carries `handoff` when it reappears in GET.
+- 22.12: an automation failure carries `outcome` and the request stays "Kļūda" with an honest text (nothing goes back to Aivars):
+  `not_created` (proven, "Atkārtot" gives it back to the worker), `unknown` (may exist in CSDD - never repeated, a human checks CSDD),
+  `stopped_not_created` (old one stopped, no new one - urgent). Jobs the worker will not take show "Vajag cilvēku"; the requester and Nils get a push (email if no device).
+- `POST /api/iriss/aivars/ttr { csddAccountStopped: { account, kind, at, text } }` -> `{ notified }`: one push + email to Nils per stop; `notified: false` = the worker reports again.
 - The 15 min cron retries a failed wake (HTTP/network) on the next run; a missing/invalid `IRISS_AIVARS_WAKE_URL` is logged as an error (`aivars_wake_not_configured`).
 
 A busy plate (`confirmBusy`) is never standard: ending an active waybill needs Nils's "jā" through Aivars. The worker never runs stop/cancel scripts.
