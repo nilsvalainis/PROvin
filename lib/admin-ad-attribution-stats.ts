@@ -10,6 +10,7 @@ import { eachIsoDateInclusive, type AdSpendProduct, type AdSpendRow } from "@/li
 import type { HeardAboutPeriod } from "@/lib/admin-heard-about-stats";
 import { rigaCalendarDayKey } from "@/lib/admin-riga-calendar";
 import { sumAdVisits, type AdVisitDoc } from "@/lib/admin-ad-visits";
+import { csvCell } from "@/lib/csv-cell";
 
 export type AdsAttributionOrder = {
   id: string;
@@ -440,7 +441,7 @@ export function adsAttributionExportCsv(stats: AdsAttributionStats, spend: reado
     lines.push(
       [
         section,
-        row.key,
+        csvCell(row.key),
         csvCell(row.label),
         row.spendEur.toFixed(2),
         String(row.orders),
@@ -493,9 +494,4 @@ export function adsAttributionExportCsv(stats: AdsAttributionStats, spend: reado
     );
   }
   return `${lines.join("\n")}\n`;
-}
-
-function csvCell(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
 }

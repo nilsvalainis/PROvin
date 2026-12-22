@@ -58,6 +58,7 @@
       "step1Both": "Bitte geben Sie eine gültige VIN oder ein gültiges Kennzeichen ein.",
       "vin": "Bitte geben Sie eine gültige VIN (17 Zeichen) oder ein Kennzeichen (3-6 Zeichen) ein.",
       "vinLength": "Die VIN muss 17 Zeichen lang sein. Bitte prüfen Sie die VIN.",
+      "vinLetters": "Eine VIN enthält nie die Buchstaben I, O oder Q.",
       "vinCheckDigit": "Das 9. Zeichen stimmt nicht mit der ISO-3779-Prüfziffer überein. Bei europäischen Autos ist das normal, Sie können trotzdem bestellen.",
       "required": "Dieses Feld ist ein Pflichtfeld.",
       "url": "Bitte geben Sie eine gültige Inserat-URL ein.",

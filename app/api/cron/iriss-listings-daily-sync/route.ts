@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { formatFetchError } from "@/lib/iriss-listings-fetch-error";
 import { irissListingsAutomaticSlot, irissListingsClockInContinuationWindow } from "@/lib/iriss-listings-schedule";
 import { runIrissListingsDailySync } from "@/lib/iriss-listings-sync";
@@ -17,7 +18,7 @@ function isAuthorized(req: Request): { ok: true } | { ok: false; status: number;
   if (candidates.length === 0) return { ok: false, status: 503, error: "missing_cron_secret" };
   const auth = req.headers.get("authorization")?.trim() ?? "";
   if (!auth) return { ok: false, status: 401, error: "missing_authorization" };
-  if (!candidates.some((s) => auth === `Bearer ${s}`)) return { ok: false, status: 403, error: "forbidden" };
+  if (!bearerMatchesAnySecret(auth, candidates)) return { ok: false, status: 403, error: "forbidden" };
   return { ok: true };
 }
 

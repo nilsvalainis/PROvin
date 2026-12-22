@@ -352,7 +352,8 @@ export function parseB2bWallet(raw: unknown): B2bWallet {
   }
   return {
     version: 1,
-    balanceCents: Math.max(0, int(o.balanceCents) ?? 0),
+    // Var būt negatīvs pēc Stripe korekcijas.
+    balanceCents: int(o.balanceCents) ?? 0,
     topupTotalCents: Math.max(0, int(o.topupTotalCents) ?? 0),
     spentTotalCents: int(o.spentTotalCents) ?? 0,
     updatedAt: str(o.updatedAt, 40) || new Date(0).toISOString(),

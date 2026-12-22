@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   created: [] as B2bPartnerInviteRecord[],
   open: null as B2bPartnerInviteRecord | null,
   consume: vi.fn(),
+  settle: vi.fn(async (..._args: unknown[]) => undefined),
   createPartner: vi.fn(),
 }));
 
@@ -32,6 +33,7 @@ vi.mock("@/lib/b2b-partner-invite-store", () => ({
   },
   getOpenB2bInvite: async (token: string) => (state.open && state.open.token === token ? state.open : null),
   consumeB2bInvite: (...args: unknown[]) => state.consume(...args),
+  settleB2bInviteClaim: (...args: unknown[]) => state.settle(...args),
 }));
 vi.mock("@/lib/b2b-partner-store", () => ({
   createB2bPartner: (...args: unknown[]) => state.createPartner(...args),
@@ -154,7 +156,9 @@ describe("public B2B invite redeem API", () => {
     };
     expect(opts.walletPrices).toEqual({ business: 6999, dealer_raw: null, dealer_pro: 1999 });
     expect(opts.prices).toEqual({ business1: 5000, business10: null, dealer1: null, dealer10: null });
-    expect(state.consume).toHaveBeenCalledWith("inv_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "ptr_0123456789abcdef");
+    const claimId = state.consume.mock.calls[0]![1] as string;
+    expect(state.consume.mock.invocationCallOrder[0]!).toBeLessThan(state.createPartner.mock.invocationCallOrder[0]!);
+    expect(state.settle).toHaveBeenCalledWith("inv_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", claimId, "ptr_0123456789abcdef");
   });
 
   it("creates a partner with catalog defaults when the invite has no custom prices", async () => {
@@ -178,6 +182,35 @@ describe("public B2B invite redeem API", () => {
     };
     expect(opts.walletPrices).toEqual(emptyB2bInvitePricing().walletPrices);
     expect(opts.prices).toEqual(emptyB2bInvitePricing().prices);
+  });
+
+  const register = async () => {
+    const { POST } = await import("@/app/api/partner/register/route");
+    return POST(
+      new Request("http://localhost/api/partner/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(REGISTER_BODY),
+      }),
+    );
+  };
+
+  it("two simultaneous registrations with one invite create one partner", async () => {
+    let free = true;
+    state.consume.mockImplementation(async () => {
+      const won = free;
+      free = false;
+      return won;
+    });
+    const statuses = (await Promise.all([register(), register()])).map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 400]);
+    expect(state.createPartner).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases the invite when the account is not created", async () => {
+    state.createPartner.mockResolvedValue({ ok: false, error: "email_taken" });
+    expect((await register()).status).toBe(409);
+    expect(state.settle).toHaveBeenCalledWith("inv_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", state.consume.mock.calls[0]![1], null);
   });
 
   it("does not create a partner for an invalid or missing invite", async () => {

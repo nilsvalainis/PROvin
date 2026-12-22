@@ -2,6 +2,7 @@
  * Dīlera pārbaužu saraksts: ko saglabāt, kam rādīt, kā filtrēt un eksportēt.
  * Tīra loģika. OneAuto rēķinu noteikumi paliek esošajā klientā.
  */
+import { csvCell } from "@/lib/csv-cell";
 import { ADMIN_GOOGLE_ALLOWED_EMAIL, ADMIN_GOOGLE_SESSION_VIA } from "@/lib/admin-session-token";
 import { rigaCalendarDayKey } from "@/lib/admin-riga-calendar";
 import { emptyCsddTechData, type CsddTechData } from "@/lib/csdd-tech-data";
@@ -201,13 +202,7 @@ export function filterDealerCheckList(
   return out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1));
 }
 
-/** Teksta šūna, ko izklājlapa uztvertu kā formulu (`=`, `+`, `-`, `@`), saņem priekšā apostrofu. */
-export function csvCell(value: string | number): string {
-  let s = String(value);
-  if (typeof value === "string" && (/^[=+@\t\r]/.test(s) || /^-(?!\d*(?:[.,]\d+)?$)/.test(s))) s = `'${s}`;
-  if (/[",\n\r;]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
+export { csvCell };
 
 export function dealerCheckListToCsv(entries: readonly DealerCheckHistoryEntry[]): string {
   const header = [

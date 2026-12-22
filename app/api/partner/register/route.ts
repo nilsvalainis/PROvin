@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { B2bPartnerWriteInput } from "@/lib/b2b-partner-account";
-import { consumeB2bInvite, getOpenB2bInvite } from "@/lib/b2b-partner-invite-store";
+import { consumeB2bInvite, getOpenB2bInvite, settleB2bInviteClaim } from "@/lib/b2b-partner-invite-store";
 import { isSafeB2bInviteToken, partnerPricingFromInvite } from "@/lib/b2b-partner-invite";
 import { createB2bPartner } from "@/lib/b2b-partner-store";
 import { B2B_PARTNER_TERMS_VERSION, isB2bPartnerTermsAccepted } from "@/lib/b2b-partner-terms";
@@ -61,20 +62,29 @@ export async function POST(req: Request) {
   }
 
   const pricing = partnerPricingFromInvite(invite, raw);
-  const result = await createB2bPartner(readWriteInput(raw), password, {
-    requireEmailVerification: true,
-    termsVersion: B2B_PARTNER_TERMS_VERSION,
-    walletPrices: pricing.walletPrices,
-    prices: pricing.prices,
+  const claimId = `claim_${randomUUID()}`;
+  if (!(await consumeB2bInvite(token, claimId))) {
+    return NextResponse.json({ error: "invalid_invite" }, { status: 400 });
+  }
+  let result: Awaited<ReturnType<typeof createB2bPartner>>;
+  try {
+    result = await createB2bPartner(readWriteInput(raw), password, {
+      requireEmailVerification: true,
+      termsVersion: B2B_PARTNER_TERMS_VERSION,
+      walletPrices: pricing.walletPrices,
+      prices: pricing.prices,
+    });
+  } catch (err) {
+    await settleB2bInviteClaim(token, claimId, null);
+    throw err;
+  }
+  // Konts jau ir izveidots: ielūguma ieraksta kļūda vairs nedrīkst nogāzt reģistrāciju (ielūgums paliek izmantots).
+  await settleB2bInviteClaim(token, claimId, result.ok ? result.partner.id : null).catch((err) => {
+    console.error("[partner-register] invite settle:", err instanceof Error ? err.message.slice(0, 160) : "error");
   });
   if (!result.ok) {
     const status = result.error === "email_taken" ? 409 : 400;
     return NextResponse.json({ error: result.error }, { status });
-  }
-
-  const consumed = await consumeB2bInvite(token, result.partner.id);
-  if (!consumed) {
-    return NextResponse.json({ error: "invalid_invite" }, { status: 400 });
   }
 
   if (result.verifyToken) {

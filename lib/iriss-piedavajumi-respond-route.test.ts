@@ -150,7 +150,7 @@ describe("PD saite: noraidīt, jautājums, atjaunot", () => {
     expect(again.data).toMatchObject({ ok: false, state: "declined" });
     expect((await t.read()).status).toBe("declined");
     expect(t.lib.buildIrissPdPublicView(await t.read(), "link", Date.parse(AT)).state).toBe("declined");
-  });
+  }, 20_000); // pirmais tests ielādē visus maršruta moduļus (~4 s), zem slodzes 5 s nepietiek
 
   it("noraidīt bez iemesla un dubultklikšķis: viens lēmums, viens paziņojums", async () => {
     const t = await setup();

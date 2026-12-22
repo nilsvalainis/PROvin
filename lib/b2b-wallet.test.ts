@@ -8,6 +8,7 @@ import {
   applyB2bWalletPurchase,
   applyB2bWalletRefund,
   attachB2bWalletPurchaseOrder,
+  applyB2bWalletStripeCorrection,
   applyB2bWalletTopup,
   b2bWalletDiscountPct,
   B2B_WALLET_PRICED_PRODUCT_IDS,
@@ -346,5 +347,38 @@ describe("Individuāla cena virs kataloga (Nils 18.12)", () => {
 
   it("Business nevar iestatīt zem 69,99 €", () => {
     expect(validateB2bWalletPriceInput({ business: "65,00" })).toMatchObject({ ok: false, product: "business", reason: "below_min" });
+  });
+});
+
+describe("maka parāds pēc Stripe korekcijas", () => {
+  const roundTrip = (w: B2bWallet) => parseB2bWallet(JSON.parse(JSON.stringify(w)));
+
+  it("negatīvs atlikums saglabājas krātuvē un nākamais papildinājums to vispirms sedz", () => {
+    const topped = funded(6000);
+    const bought = applyB2bWalletPurchase(topped, {
+      product: "business",
+      priceCents: 5000,
+      idempotencyKey: "debt-test-1",
+      vin: "WVWZZZ1KZAW000001",
+    });
+    if (!bought.ok) throw new Error("purchase");
+    const corrected = applyB2bWalletStripeCorrection(bought.wallet, {
+      sessionId: "cs_test_seed",
+      targetCents: 6000,
+      note: "atmaksa",
+    }).wallet;
+    expect(corrected.balanceCents).toBe(-5000);
+
+    const stored = roundTrip(corrected);
+    expect(stored.balanceCents).toBe(-5000);
+    const again = applyB2bWalletTopup(stored, { amountCents: 6000, sessionId: "cs_test_second" }).wallet;
+    expect(roundTrip(again).balanceCents).toBe(1000);
+    expect(
+      applyB2bWalletPurchase(stored, { product: "business", priceCents: 1, idempotencyKey: "debt-test-2", vin: "X" }).ok,
+    ).toBe(false);
+  });
+
+  it("bojāta atlikuma vērtība joprojām ir 0", () => {
+    expect(parseB2bWallet({ balanceCents: "x", txns: [] }).balanceCents).toBe(0);
   });
 });

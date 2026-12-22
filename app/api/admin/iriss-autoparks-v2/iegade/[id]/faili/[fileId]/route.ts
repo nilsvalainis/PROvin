@@ -6,6 +6,7 @@ import { IEGADE_DOC_TYPE_OPTIONS } from "@/lib/iriss-autoparks-v2-iegade-files";
 import { readAutoparksV2Car } from "@/lib/iriss-autoparks-v2-store";
 import type { CabinetDocType } from "@/lib/iriss-logistics-cabinet";
 import { getCabinetDocument, renameCabinetDocument, setCabinetDocumentDropboxPath, setCabinetDocumentType, softDeleteCabinetDocument } from "@/lib/iriss-logistics-cabinet-store";
+import { storedFileHeaders } from "@/lib/safe-file-headers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,8 +37,7 @@ export async function GET(req: Request, ctx: Ctx) {
   const dl = new URL(req.url).searchParams.get("dl") === "1";
   return new NextResponse(new Uint8Array(got.bytes), {
     headers: {
-      "Content-Type": got.contentType || "application/octet-stream",
-      "Content-Disposition": `${dl ? "attachment" : "inline"}; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      ...storedFileHeaders({ contentType: got.contentType, fileName: name, download: dl }),
       "Cache-Control": "private, no-store",
     },
   });

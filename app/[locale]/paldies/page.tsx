@@ -7,7 +7,7 @@ import { GoogleAdsPurchaseConversion } from "@/components/GoogleAdsPurchaseConve
 import { MetaPurchaseConversion } from "@/components/MetaPurchaseConversion";
 import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
-import { getPaidCheckoutConversionValueEur } from "@/lib/google-ads-purchase-value";
+import { getCheckoutPaidState } from "@/lib/google-ads-purchase-value";
 import { resolveThanksPageConversion } from "@/lib/google-ads-thanks-conversion";
 import {
   THANKS_SESSION_COOKIE_NAME,
@@ -49,45 +49,58 @@ export default async function ThanksPage({ searchParams, params }: Props) {
   const sid =
     fromQuery ?? (await readThanksSessionIdFromToken(cookieStore.get(THANKS_SESSION_COOKIE_NAME)?.value));
   // Konversija tikai apmaksātai Stripe sesijai (neapmaksāta / viltota / Stripe kļūda = nekā).
-  const paidValue = sid ? await getPaidCheckoutConversionValueEur(sid) : null;
+  const checkout = sid ? await getCheckoutPaidState(sid) : null;
+  const paidValue = checkout?.valueEur ?? null;
   const conversion = await resolveThanksPageConversion({
     sessionId: sid,
     label: getGoogleAdsPurchaseLabel(),
     getPaidValueEur: async () => paidValue,
   });
 
+  // «Maksājumu neredzam» tikai tad, ja to skaidri pasaka Stripe (vai sesijas nav) - ne tad, ja Stripe neatbild.
+  const paid = checkout != null && checkout.status !== "missing";
+
   return (
     <div className={`home-page-canvas-root ${productHeroStyles.demoRoot} ${tp5Styles.homePageCanvas}`}>
       <div className="demo-design-dir flex min-h-0 min-w-0 flex-col bg-transparent text-zinc-100">
         <div className={styles.wrap}>
-          <svg className={styles.check} viewBox="0 0 80 80" aria-hidden>
-            <circle cx="40" cy="40" r="36" />
-            <path d="M24 41l11 11 21-23" />
-          </svg>
-          <h1 className={styles.title}>{t("title")}</h1>
-          <p className={styles.lead}>{t("body")}</p>
-          <ol className={styles.steps}>
-            {steps.map((step, j) => (
-              <li key={step.title} className={styles.step} style={{ ["--j" as string]: j }}>
-                <i className={styles.dot} aria-hidden>
-                  {j === 0 ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                  ) : null}
-                </i>
-                <b className={styles.stepTitle}>{step.title}</b>
-                {step.note ? <span className={styles.stepNote}>{step.note}</span> : null}
-              </li>
-            ))}
-          </ol>
-          {sid && (
-            <p className={styles.session}>
-              {t("sessionLabel")} {sid}
-            </p>
+          {paid ? (
+            <>
+            <svg className={styles.check} viewBox="0 0 80 80" aria-hidden>
+              <circle cx="40" cy="40" r="36" />
+              <path d="M24 41l11 11 21-23" />
+            </svg>
+            <h1 className={styles.title}>{t("title")}</h1>
+            <p className={styles.lead}>{t("body")}</p>
+            <ol className={styles.steps}>
+              {steps.map((step, j) => (
+                <li key={step.title} className={styles.step} style={{ ["--j" as string]: j }}>
+                  <i className={styles.dot} aria-hidden>
+                    {j === 0 ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    ) : null}
+                  </i>
+                  <b className={styles.stepTitle}>{step.title}</b>
+                  {step.note ? <span className={styles.stepNote}>{step.note}</span> : null}
+                </li>
+              ))}
+            </ol>
+            {sid && (
+              <p className={styles.session}>
+                {t("sessionLabel")} {sid}
+              </p>
+            )}
+            </>
+          ) : (
+            <>
+              <h1 className={styles.title}>{t("unpaidTitle")}</h1>
+              <p className={styles.lead}>{t("unpaidBody")}</p>
+            </>
           )}
           <div className={styles.actions}>
-            {sid && (
+            {sid && paid && (
               // PDF lejupielāde (API), ne lapas navigācija.
               // eslint-disable-next-line @next/next/no-html-link-for-pages
               <a href="/api/invoice/download" className={`${styles.btnSolid} provin-press`}>
