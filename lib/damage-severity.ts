@@ -27,7 +27,7 @@ export const DAMAGE_SEVERITY_LV: Record<DamageSeverity, string> = {
 };
 const RANK: Record<DamageSeverity, number> = { unknown: 0, cosmetic: 1, medium: 2, structural: 3, total_loss: 4 };
 
-const TOTAL_LOSS_RE = /total\s*loss|totalschaden|pilnīg\p{L}*\s+zaudējum|noraksti?t|norakstīšan|bojāej/iu;
+const TOTAL_LOSS_RE = /total\s*loss|totalschaden|pilnīg\p{L}*\s+zaudējum|norakst[iī]t|norakstīšan|bojāej/iu;
 const STRUCTURAL_RE =
   /nesoš|(?<!\p{L})rām(?:is|ja|im|i)(?!\p{L})|lonžeron|statn|drošības\s+spilven|airbag|apgāz|rollover|applūd|flood|ugunsgrēk|(?<!\p{L})(?:fire|burn)(?!\p{L})|struktur|structural|šasij|(?<!\p{L})frame(?!\p{L})|noņemts\s+no\s+reģistra\s+bojājuma/iu;
 
@@ -39,11 +39,19 @@ function amountBounds(raw: string | null | undefined): { lo: number; hi: number 
   return parseLossAmountEurBounds((raw ?? "").replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "$1"));
 }
 
+const NEGATED_RE = /(?<!\p{L})(?:nav|nebija|netika|bez|neviens|not|no|non|never|without|nicht|kein\p{L}*|ohne)(?!\p{L})/iu;
+
 /** Viena ieraksta klase pēc apraksta un summas (diapazonam - augšējā robeža). */
 export function damageSeverityOf(row: { descriptionLv?: string; amount?: string }): DamageSeverity {
   const desc = row.descriptionLv ?? "";
-  if (TOTAL_LOSS_RE.test(desc)) return "total_loss";
-  if (STRUCTURAL_RE.test(desc)) return "structural";
+  // Noliegta daļa («spilveni nav nostrādājuši», «Not a total loss») nav bojājums; durvju / loga rāmis nav nesošā daļa.
+  const affirmed = desc
+    .split(/[.;,\n]|\s-\s/)
+    .filter((c) => !NEGATED_RE.test(c))
+    .join(". ")
+    .replace(/(?:durvju|loga|logu|stikla|lūkas|numura\p{L}*|door|window|licen[cs]e\s+plate)\s+(?:rām\p{L}*|frame)/giu, " ");
+  if (TOTAL_LOSS_RE.test(affirmed)) return "total_loss";
+  if (STRUCTURAL_RE.test(affirmed)) return "structural";
   const hi = amountBounds(row.amount)?.hi ?? 0;
   if (hi > COSMETIC_MAX_EUR) return "medium";
   if (hi > 0 || MINOR_DESCRIPTION_RE.test(desc)) return "cosmetic";

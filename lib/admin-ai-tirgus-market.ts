@@ -18,6 +18,7 @@ import {
   enforceMarketNumbers,
   marketFactsPromptBlock,
   marketFactsToTirgusFields,
+  marketTextWarnings,
 } from "@/lib/market-facts";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
@@ -27,6 +28,8 @@ export type TirgusMarketAiResult = {
   listingCreated: string;
   priceDrop: string;
   comments: string;
+  /** Skaitļi, kas nesakrīt ar kodu - tikai piezīmes operatoram. */
+  warnings?: string[];
 };
 
 function parseTirgusMarketComment(raw: string): string {
@@ -91,9 +94,8 @@ Sagatavo tirgus komentāru latviešu valodā. Dienas pārdošanā, cenas izmaiņ
     temperature: 0.25,
   });
 
-  const aiComment = parseTirgusMarketComment(raw);
-  const comments = enforceMarketNumbers(aiComment, market) || aiComment;
-  const parsed: TirgusMarketAiResult = { ...marketFactsToTirgusFields(market), comments };
+  const comments = enforceMarketNumbers(parseTirgusMarketComment(raw), market, input.manualBasePlain ?? "");
+  const parsed: TirgusMarketAiResult = { ...marketFactsToTirgusFields(market), comments, warnings: marketTextWarnings(comments, market) };
 
   if (!parsed.comments.trim()) {
     throw new Error("empty_tirgus_comment");

@@ -25,7 +25,7 @@ import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatche
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
 import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv } from "@/lib/service-standstill";
-import { INTERMEDIARY_REPLACEMENT_SENTENCE, findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
+import { INTERMEDIARY_REPLACEMENT_SENTENCE, findSellerHistoryAsks, rewriteSellerAskSentence } from "@/lib/intermediary-import-guard";
 import {
   AI_DEREGISTERED_NOT_EXPORT_RULES,
   AI_FACTS_THREE_SOURCES_RULES,
@@ -55,6 +55,7 @@ import {
   findOilExceededClaims,
   findUncheckedNegativeClaims,
   odometerCorrectionHint,
+  oilNotSkippedSaid,
   type OdometerLawFacts,
 } from "@/lib/law-order-guards";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
@@ -248,7 +249,7 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         });
       }
     }
-    if (!oilNotSkippedNotePresent(text)) {
+    if (!oilNotSkippedSaid(text)) {
       const last = findOilExceededClaims(text).pop();
       if (last) {
         add({
@@ -261,6 +262,7 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
       }
     }
   }
+  // `replace` = `find`: tikai brīdinājums (`isWarningOnlyFinding`) - teikumā ir arī pareizi fakti, dzēst tos nedrīkst ieteikt.
   if (ctx.odometer) {
     for (const m of findOdometerCorrectionMismatches(text, ctx.odometer)) {
       add({
@@ -268,7 +270,7 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         kind: "fakts",
         reason: `Odometra korekcijas km (${m.km}) nesakrīt - ${odometerCorrectionHint(ctx.odometer)}.`,
         find: m.sentence,
-        replace: "",
+        replace: m.sentence,
       });
     }
   }
@@ -284,11 +286,11 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
   }
   if (sit?.damageSeverity) {
     for (const m of findDamageSeverityMismatches(text, sit.damageSeverity)) {
-      add({ fieldId: field.id, kind: "fakts", reason: `Bojājumu smagums pēc datiem: ${DAMAGE_SEVERITY_LV[m.actual]}.`, find: m.sentence, replace: "" });
+      add({ fieldId: field.id, kind: "fakts", reason: `Bojājumu smagums pēc datiem: ${DAMAGE_SEVERITY_LV[m.actual]}.`, find: m.sentence, replace: m.sentence });
     }
   }
   for (const m of findDamageAmountMixups(text, sit?.damageAmounts ?? [])) {
-    add({ fieldId: field.id, kind: "fakts", reason: `${m.amount} € - ${m.reason}.`, find: m.sentence, replace: "" });
+    add({ fieldId: field.id, kind: "fakts", reason: `${m.amount} € - ${m.reason}.`, find: m.sentence, replace: m.sentence });
   }
   const seen = new Map<string, number>();
   const numberCount = new Map<string, number>();
@@ -399,7 +401,8 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
       kind: "situacija",
       reason: "Auto nāk caur starpniekiem - pārdevējs iepriekšējo vēsturi nav redzējis; jautāt viņam nav jēgas (Nils 17.12).",
       find: ask,
-      replace: text.includes(INTERMEDIARY_REPLACEMENT_SENTENCE) ? "" : INTERMEDIARY_REPLACEMENT_SENTENCE,
+      // Fakts teikumā paliek; ja lūgumu nevar izņemt bez fakta - tikai brīdinājums.
+      replace: rewriteSellerAskSentence(ask, !text.includes(INTERMEDIARY_REPLACEMENT_SENTENCE)) ?? ask,
     });
   }
   return out;

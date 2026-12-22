@@ -98,10 +98,12 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     temperature: 0.35,
   });
   // 16.12 (Nils): «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams».
-  const lowGuarded = applyOdometerLowReadingGuard(softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input)), input);
-  const rated = opts.manualField ? lowGuarded : applyMileageRateAnomalyGuard(lowGuarded, input);
-  // 17.12 / 22.12 (Nils): starpnieku ķēdē nobraukuma vēsturi pārdevējam nejautā arī šajā laukā.
-  const guarded = rewriteSellerHistoryAsks(rated, buildSituationMap(input).intermediaryImport, input.manualBasePlain ?? "");
+  const softened = softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input));
+  // 17.12 / 22.12 (Nils): starpnieku ķēdē nobraukuma vēsturi pārdevējam nejautā arī šajā laukā. PIRMS anomāliju sargiem -
+  // tie pēc tam pārbauda, ka kritums / tempa anomālija tekstā ir.
+  const asked = rewriteSellerHistoryAsks(softened, buildSituationMap(input).intermediaryImport, input.manualBasePlain ?? "");
+  const lowGuarded = applyOdometerLowReadingGuard(asked, input);
+  const guarded = opts.manualField ? lowGuarded : applyMileageRateAnomalyGuard(lowGuarded, input);
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);

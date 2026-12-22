@@ -2,6 +2,7 @@
 
 import {
   FLASH_MAX_REVIEW_KIND_LABEL,
+  isWarningOnlyFinding,
   type FlashMaxReviewFinding,
   type FlashMaxReviewState,
 } from "@/lib/flash-max-final-review";
@@ -62,29 +63,39 @@ export function AdminFlashMaxReviewPanel({
               {state.fieldLabels[f.fieldId] ?? f.fieldId} · {FLASH_MAX_REVIEW_KIND_LABEL[f.kind]}
             </p>
             <p className="mt-1 text-[14px] leading-snug text-[var(--color-apple-text)] md:text-[12px]">{f.reason}</p>
-            {f.find ? (
+            {isWarningOnlyFinding(f) ? (
+              <p className="mt-2 whitespace-pre-line rounded-lg bg-slate-50 px-2 py-1.5 text-[14px] leading-snug text-slate-800 md:text-[12px]">
+                {f.find}
+              </p>
+            ) : f.find ? (
               <p className="mt-2 whitespace-pre-line rounded-lg bg-red-50 px-2 py-1.5 text-[14px] leading-snug text-red-900 line-through decoration-red-400/60 md:text-[12px]">
                 {f.find}
               </p>
             ) : null}
-            <p className="mt-1.5 whitespace-pre-line rounded-lg bg-emerald-50 px-2 py-1.5 text-[14px] leading-snug text-emerald-950 md:text-[12px]">
-              {f.find ? "" : "Pievienot: "}
-              {f.replace}
-            </p>
+            {isWarningOnlyFinding(f) ? (
+              <p className="mt-1.5 text-[13px] text-slate-600 md:text-[11px]">Tikai brīdinājums - ja vajag, labo laukā ar roku.</p>
+            ) : (
+              <p className="mt-1.5 whitespace-pre-line rounded-lg bg-emerald-50 px-2 py-1.5 text-[14px] leading-snug text-emerald-950 md:text-[12px]">
+                {f.find ? "" : "Pievienot: "}
+                {f.replace}
+              </p>
+            )}
             {decision ? (
               <p className="mt-2 text-[13px] font-medium text-slate-600 md:text-[11px]">
                 {decision === "accepted" ? "Pieņemts" : "Noraidīts"}
               </p>
             ) : (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className={`${btn} bg-teal-600 text-white hover:bg-teal-700`}
-                  disabled={stale}
-                  onClick={() => onAccept(f)}
-                >
-                  Pieņemt
-                </button>
+                {isWarningOnlyFinding(f) ? null : (
+                  <button
+                    type="button"
+                    className={`${btn} bg-teal-600 text-white hover:bg-teal-700`}
+                    disabled={stale}
+                    onClick={() => onAccept(f)}
+                  >
+                    Pieņemt
+                  </button>
+                )}
                 <button type="button" className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`} onClick={() => onReject(f)}>
                   Noraidīt
                 </button>

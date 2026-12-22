@@ -416,7 +416,7 @@ const LOOSE_NOT_SKIPPED_RE = [
   /bedeutet\s+nicht,?\s+dass\s+[^.!?]{0,60}?Ölwechsel[^.!?]{0,30}?nicht\s+durchgeführt/iu,
 ];
 
-function findLooseNotSkippedSentence(text: string): { start: number; end: number } | null {
+export function findLooseNotSkippedSentence(text: string): { start: number; end: number } | null {
   for (const re of LOOSE_NOT_SKIPPED_RE) {
     const m = new RegExp(re.source, "iu").exec(text);
     if (!m) continue;

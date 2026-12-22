@@ -13,7 +13,7 @@ import { isHypotheticalNegationSentence } from "@/lib/fact-check-context";
 import { lawSentencesOf } from "@/lib/law-text-guards";
 import { splitIntoSentences } from "@/lib/lv-sentences";
 import { odometerCorrectionKms, odometerCorrectionProvisional } from "@/lib/odometer-correction-estimate";
-import { OIL_NOT_SKIPPED_NOTE, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { OIL_NOT_SKIPPED_NOTE, findLooseNotSkippedSentence, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { SAFETY_GATE_TAG } from "@/lib/vin-scan-evidence";
 import { checkSummaryShape, summaryParagraphs } from "@/lib/summary-shape";
 import { splitRiskSections, wordPrefixSet, prefixes } from "@/lib/tech-risk-text-postprocess";
@@ -56,13 +56,21 @@ const OTHER_COMPONENT_RE =
   /(?<!\p{L})(?:kārb|pārnesumkārb|ātrumkārb|dsg|haldex|sadales|reduktor|diferenciāļ|bremž|dzesē|siksn|zobsiksn|ķēd|svec|akumulator|adblue|hidrotransform)\p{L}*|(?<!\p{L})(?:ZF|Aisin|Getrag|Jatco|ATF)(?!\p{L})/iu;
 const MANUFACTURER_RE = /(?<!\p{L})(?:ražotāj\p{L}*|rūpnīc\p{L}*|OEM|long\s?life)(?!\p{L})/iu;
 const INTERVAL_RE = /interv\p{L}*|(?<!\p{L})ik\s+(?:pēc|pa|\d)|(?<!\p{L})reizi\s+/iu;
-const KM_OR_TIME_RE = /\d{1,3}(?:[ \u00a0\u202f.]\d{3})+\s*km|\d{4,6}\s*km|\d+\s*tūkst|\d+\s*(?:mēn|gad)|(?:reizi|ik\s+pēc)\s+(?:gad|div|vien)/iu;
+const FIGURE = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{4,6}|\d+\s*tūkst\.?)\s*km|\d+\s*(?:mēn|gad)\p{L}*\.?|(?:gad[au]|diviem\s+gadiem|vien[au]\s+gad[au])`;
+/** Skaitlis pieder tieši intervālam («intervāls ir 30 000 km», «30 000 km intervāls», «ik pēc 15 000 km»). */
+const INTERVAL_FIGURE_RE = new RegExp(
+  String.raw`interv\p{L}*[^.!?,;]{0,40}?(?:${FIGURE})|(?:${FIGURE})\s+(?:\p{L}+\s+)?interv|(?<!\p{L})(?:ik|reizi)\s+(?:pēc\s+|pa\s+)?(?:\d+\s*-\s*)?(?:${FIGURE})`,
+  "iu",
+);
+/** «Biežāk par ražotāja intervālu - ik pēc 10 000 km» ir PROVIN ieteikums, ne ražotāja norma. */
+const STRICTER_ADVICE_RE = /(?<!\p{L})(?:biežāk|īsāk\p{L}*|ātrāk)(?!\p{L})/iu;
 
 function isOemOilIntervalClaim(s: string): boolean {
   if (!MANUFACTURER_RE.test(s) || !INTERVAL_RE.test(s) || !OIL_OR_SERVICE_RE.test(s) || OTHER_COMPONENT_RE.test(s)) return false;
   // «Ražotāja intervāls nav droši zināms; starp maiņām nobraukti līdz 32 000 km» - godīgs teikums.
   if (/nav\s+(?:droši\s+)?zinām/iu.test(s)) return false;
-  return KM_OR_TIME_RE.test(s) || oilTextClaimsExceeded(s);
+  if (STRICTER_ADVICE_RE.test(s)) return false;
+  return INTERVAL_FIGURE_RE.test(s) || oilTextClaimsExceeded(s);
 }
 
 /** Teikumi ar ražotāja eļļas intervālu vai tā pārsniegumu (nepareizi tikai tad, ja intervāls «nav droši zināms»). */
@@ -72,7 +80,8 @@ export function findOemOilIntervalClaims(text: string): string[] {
 
 /** `keep` - ar roku rakstīts teksts: tā teikumus kods nemaina (par tiem brīdina pārbaude pirms PDF). */
 export function stripOemOilIntervalClaims(text: string, keep = ""): string {
-  return dropSentences(text, (s) => isOemOilIntervalClaim(s) && !keep.includes(s));
+  // Teikumā ar gadskaitli ir vēl cits fakts (kad mainīta eļļa) - to kods neizmet, par to tikai brīdina.
+  return dropSentences(text, (s) => isOemOilIntervalClaim(s) && !/(?:19|20)\d{2}/.test(s) && !keep.includes(s));
 }
 
 /** Pārsniegums tieši eļļas / apkopes intervālam («nobraukums pārsniedz 300 000 km» nav šis likums). */
@@ -84,9 +93,18 @@ export function findOilExceededClaims(text: string): string[] {
   return lawSentencesOf(text).filter(isOilExceededClaim);
 }
 
+/** Piebilde jau pateikta - kanoniskā vai īsā forma («…, bet tas nenozīmē, ka maiņa nav veikta»). */
+export function oilNotSkippedSaid(text: string): boolean {
+  return (
+    oilNotSkippedNotePresent(text) ||
+    findLooseNotSkippedSentence(text) != null ||
+    /nenozīmē,?\s+ka\s+(?:\p{L}+\s+){0,3}?(?:maiņa|apkope)\s+(?:nav|netika)\s+veikt/iu.test(text)
+  );
+}
+
 /** Pēc AI: aiz pēdējā pārsnieguma teikuma kanoniskā piebilde, ja tās tekstā nav (vienreiz). */
 export function ensureOilNotSkippedNote(text: string, keep = ""): string {
-  if (!text || oilNotSkippedNotePresent(text)) return text;
+  if (!text || oilNotSkippedSaid(text)) return text;
   const claims = findOilExceededClaims(text);
   const last = claims[claims.length - 1];
   if (!last || keep.includes(last)) return text;
@@ -108,6 +126,10 @@ const CORRECTION_TOPIC_RE = /korekcij\p{L}*|manipulācij\p{L}*|(?<!\p{L})attīt\
 const KM_VALUE_RE = /(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{4,7})\s*km(?!\s*(?:gadā|mēnesī|\/))/giu;
 /** Koda teksti noapaļo līdz 1 000 km («~14 000 km»). */
 const CORRECTION_TOLERANCE_KM = 500;
+/** «ap / aptuveni / ~ / gandrīz / vairāk nekā 210 000 km» - rupjāka pielaide. */
+const APPROX_BEFORE_RE = /(?:~|≈|(?<!\p{L})(?:ap|aptuveni|apmēram|gandrīz|virs|vismaz|līdz|vairāk\s+(?:nekā|par)))\s*$/iu;
+const APPROX_SHARE = 0.05;
+const RANGE_BEFORE_RE = /(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{4,7})\s*(?:km\s*)?(?:-|līdz)\s*$/u;
 
 export type OdometerCorrectionMismatch = { sentence: string; km: number };
 
@@ -131,7 +153,13 @@ export function findOdometerCorrectionMismatches(text: string, facts: OdometerLa
     if (!CORRECTION_TOPIC_RE.test(sentence)) continue;
     for (const m of sentence.matchAll(KM_VALUE_RE)) {
       const km = extractKmLikeNumbers(m[1]!)[0];
-      if (km == null || allowed.some((a) => Math.abs(a - km) <= CORRECTION_TOLERANCE_KM)) continue;
+      if (km == null) continue;
+      const before = sentence.slice(0, m.index);
+      const tolerance = APPROX_BEFORE_RE.test(before) ? Math.max(CORRECTION_TOLERANCE_KM, km * APPROX_SHARE) : CORRECTION_TOLERANCE_KM;
+      if (allowed.some((a) => Math.abs(a - km) <= tolerance)) continue;
+      // Diapazons ir pareizs, ja faktu lapas skaitlis ir tajā iekšā.
+      const low = extractKmLikeNumbers(RANGE_BEFORE_RE.exec(before)?.[1] ?? "")[0];
+      if (low != null && allowed.some((a) => a >= low && a <= km)) continue;
       // Posms starp diviem rādījumiem («pēc korekcijas nobraukti 21 000 km») ir aprēķins no tiem pašiem faktiem.
       if (isDerivedKmDifference(km, sentence, readings, facts.latestKm)) continue;
       out.push({ sentence, km });
