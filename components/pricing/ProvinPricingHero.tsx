@@ -87,6 +87,8 @@ type Props = {
   sectionId?: string;
   mobileTitleId?: string;
   desktopTitleId?: string;
+  /** Telefonā lauki un poga redzami uzreiz, bez paketes izvēles (makets `/makets-sakums`). Noklusēti nē. */
+  fieldsOpen?: boolean;
 };
 
 export function ProvinPricingHero({
@@ -94,6 +96,7 @@ export function ProvinPricingHero({
   sectionId = "provin-pricing-hero",
   mobileTitleId: _mobileTitleId = "provin-pricing-hero-title",
   desktopTitleId = "provin-pricing-hero-title-desktop",
+  fieldsOpen = false,
 }: Props) {
   const locale = useLocale();
   const uiCopy = getTp5UiCopy(locale);
@@ -460,7 +463,7 @@ export function ProvinPricingHero({
             <HeroOrderCardV6
               activeId={activeId}
               onSelect={selectService}
-              picked={picked}
+              picked={picked || fieldsOpen}
               vin={vin}
               listingUrl={listingUrl}
               errors={errors}

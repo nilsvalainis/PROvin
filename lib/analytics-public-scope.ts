@@ -18,6 +18,8 @@ export function isPublicSiteAnalyticsPath(pathname: string): boolean {
 
   const rest = stripLocalePrefix(path);
   if (rest === "/demo" || rest.startsWith("/demo/")) return false;
+  // Sākumlapas maketa testa lapa: nekādu mērījumu.
+  if (rest === "/makets-sakums") return false;
 
   return true;
 }

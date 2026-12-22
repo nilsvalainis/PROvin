@@ -94,8 +94,19 @@ function syncConsentedAttribution(consentAt: string): void {
   reportConsentedAdVisit(cookie?.last ?? visit);
 }
 
-export function CookieConsent() {
+/**
+ * `compact` (makets `/makets-sakums`): telefonā viens teikums un divas vienādas pogas, garais teksts iestatījumos.
+ * Datorā josla paliek kā bija. Piekrišanas loģika abos variantos ir tā pati.
+ */
+export type CookieConsentCompact = { link: string; text: string; acceptAll: string };
+
+const INLINE_LINK = "font-medium text-white underline decoration-white/30 underline-offset-2";
+const EQUAL_BTN_MOBILE = "max-[760px]:px-1 max-[760px]:text-[12px] max-[760px]:border-white max-[760px]:bg-white max-[760px]:text-[#0a0a0a]";
+
+export function CookieConsent({ compact = null }: { compact?: CookieConsentCompact | null } = {}) {
   const t = useTranslations("Cookies");
+  /** Maketā lapā ir arī izkārtojuma josla - id nedrīkst dublēties. */
+  const idp = compact ? "cookie-consent-compact" : "cookie-consent";
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -166,22 +177,36 @@ export function CookieConsent() {
 
   return (
     <div
-      className="cookie-consent-panel provin-cookie-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] left-[max(1.25rem,env(safe-area-inset-left,0px))] z-[100] w-[min(27.5rem,calc(100vw-1.5rem))] rounded-[18px] border border-white/12 bg-[#14151a]/96 px-[18px] pb-4 pt-[18px] shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-md max-[760px]:left-3 max-[760px]:right-3 max-[760px]:w-auto"
+      className={`cookie-consent-panel provin-cookie-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] left-[max(1.25rem,env(safe-area-inset-left,0px))] z-[100] w-[min(27.5rem,calc(100vw-1.5rem))] rounded-[18px] border border-white/12 bg-[#14151a]/96 px-[18px] pb-4 pt-[18px] shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-md max-[760px]:left-3 max-[760px]:right-3 max-[760px]:w-auto${compact ? " max-[760px]:bottom-[max(0.625rem,env(safe-area-inset-bottom,0px))] max-[760px]:px-4 max-[760px]:pb-2.5 max-[760px]:pt-3" : ""}`}
+      data-cookie-variant={compact ? "compact" : undefined}
       role="dialog"
-      aria-labelledby="cookie-consent-title"
+      aria-labelledby={`${idp}-title`}
     >
       <div className="flex flex-col gap-2">
         <div className="min-w-0">
           <h2
-            id="cookie-consent-title"
-            className="cookie-consent-panel__title text-[14px] font-bold leading-tight text-white"
+            id={`${idp}-title`}
+            className={`cookie-consent-panel__title text-[14px] font-bold leading-tight text-white${compact && !settingsOpen ? " max-[760px]:sr-only" : ""}`}
           >
             {t("bannerTitle")}
           </h2>
-          <p className="cookie-consent-panel__body mt-1.5 text-[12.5px] leading-[1.55] text-zinc-400">
+          {compact && !settingsOpen ? (
+            <p className="cookie-consent-panel__body text-[13px] leading-[1.45] text-zinc-300 min-[761px]:hidden">
+              <Link href="/privatuma-politika" className={INLINE_LINK}>
+                {compact.link}
+              </Link>{" "}
+              {compact.text}{" "}
+              <button type="button" onClick={() => setSettingsOpen(true)} aria-expanded={false} className={INLINE_LINK}>
+                {t("settings")}
+              </button>
+            </p>
+          ) : null}
+          <p
+            className={`cookie-consent-panel__body mt-1.5 text-[12.5px] leading-[1.55] text-zinc-400${compact && !settingsOpen ? " max-[760px]:hidden" : ""}`}
+          >
             {t("bannerText")}
           </p>
-          <p className="mt-1.5 text-[12.5px] leading-none">
+          <p className={`mt-1.5 text-[12.5px] leading-none${compact && !settingsOpen ? " max-[760px]:hidden" : ""}`}>
             <Link
               href="/privatuma-politika"
               className="cookie-consent-panel__link font-medium text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
@@ -196,7 +221,7 @@ export function CookieConsent() {
               type="button"
               onClick={() => setSettingsOpen((open) => !open)}
               aria-expanded={settingsOpen}
-              aria-controls="cookie-consent-categories"
+              aria-controls={`${idp}-categories`}
               className="cookie-consent-panel__link font-medium text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
             >
               {t("settings")}
@@ -204,12 +229,12 @@ export function CookieConsent() {
           </p>
         </div>
         {settingsOpen ? (
-        <fieldset id="cookie-consent-categories" className="flex flex-col gap-1.5 border-t border-white/[0.08] pt-2">
+        <fieldset id={`${idp}-categories`} className="flex flex-col gap-1.5 border-t border-white/[0.08] pt-2">
           <legend className="sr-only">{t("categoriesLegend")}</legend>
           {(
             [
-              ["cookie-consent-analytics", analyticsOn, setAnalyticsOn, "categoryAnalytics", "categoryAnalyticsDesc"],
-              ["cookie-consent-ads", adsOn, setAdsOn, "categoryAds", "categoryAdsDesc"],
+              [`${idp}-analytics`, analyticsOn, setAnalyticsOn, "categoryAnalytics", "categoryAnalyticsDesc"],
+              [`${idp}-ads`, adsOn, setAdsOn, "categoryAds", "categoryAdsDesc"],
             ] as const
           ).map(([id, on, setOn, label, desc]) => (
             <label key={id} htmlFor={id} className="flex cursor-pointer items-start gap-2">
@@ -233,7 +258,7 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={onNecessary}
-            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[40px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
+            className={`cookie-consent-panel__btn-secondary provin-press flex min-h-[40px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white${compact ? ` ${EQUAL_BTN_MOBILE}` : ""}`}
           >
             {t("reject")}
           </button>
@@ -252,7 +277,14 @@ export function CookieConsent() {
             onClick={onAcceptAll}
             className={`provin-press flex min-h-[40px] w-full items-center justify-center rounded-full bg-white px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-[#0a0a0a] transition hover:-translate-y-px ${settingsOpen ? "col-span-2" : ""}`}
           >
-            {t("acceptAnalytics")}
+            {compact ? (
+              <>
+                <span className="min-[761px]:hidden">{compact.acceptAll}</span>
+                <span className="max-[760px]:hidden">{t("acceptAnalytics")}</span>
+              </>
+            ) : (
+              t("acceptAnalytics")
+            )}
           </button>
         </div>
       </div>
