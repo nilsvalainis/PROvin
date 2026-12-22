@@ -58,6 +58,7 @@
       "step1Both": "Lūdzu, aizpildiet derīgu VIN kodu vai numurzīmi.",
       "vin": "Lūdzu, ievadiet derīgu VIN kodu (17 zīmes) vai valsts numurzīmi (3-6 zīmes).",
       "vinLength": "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru",
+      "vinLetters": "VIN kodā nav burtu I, O un Q.",
       "vinCheckDigit": "Kontrolcipars (9. zīme) neatbilst ISO 3779. Eiropas auto tas ir normāli, pasūtīt var.",
       "required": "Šis lauks ir obligāts.",
       "url": "Lūdzu, ievadiet derīgu saiti uz sludinājumu.",

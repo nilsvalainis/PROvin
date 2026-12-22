@@ -40,9 +40,11 @@ function buildHeroStep2FieldMessages(
       ? t("validation.fieldEmpty")
       : vinKind === "vinLength"
         ? t("validation.vinLength")
-        : vinKind === "vin"
-          ? t("validation.vin")
-          : null;
+        : vinKind === "vinLetters"
+          ? t("validation.vinLetters")
+          : vinKind === "vin"
+            ? t("validation.vin")
+            : null;
   const listingMsg =
     listingTrim && !isPlausibleListingUrl(listingTrim) ? t("validation.listing") : null;
   const et = emailTrim.trim();
@@ -158,7 +160,9 @@ export function OrderForm({
           ? t("validation.fieldEmpty")
           : vinKind === "vinLength"
             ? t("validation.vinLength")
-            : t("validation.vin");
+            : vinKind === "vinLetters"
+              ? t("validation.vinLetters")
+              : t("validation.vin");
     const listingMsg =
       listingTrim && !isPlausibleListingUrl(listingTrim) ? t("validation.listing") : null;
 
@@ -207,7 +211,7 @@ export function OrderForm({
     } else {
       const fieldError = validateOrderFields({ vin: vinTrim, listingUrl: listingTrim, email: emailTrim, phone: phoneTrim });
       if (fieldError) {
-        setError(fieldError === "vinLength" ? t("validation.vinLength") : t(`validation.${fieldError}`));
+        setError(t(`validation.${fieldError}`));
         return;
       }
     }

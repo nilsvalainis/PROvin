@@ -25,6 +25,8 @@
         "title": "Phone consultation",
         "note": "if needed"
       }
-    ]
+    ],
+    "unpaidTitle": "We don't see a payment here.",
+    "unpaidBody": "Check your email or write to us."
   }
 }

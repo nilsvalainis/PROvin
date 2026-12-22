@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isBulkVinFormatValid } from "@/lib/b2b-partner-bulk-vin";
-import { getVinOrPlateErrorKind, isValidVin } from "@/lib/order-field-validation";
+import { getVinOrPlateErrorKind, isValidVin, validateOrderFields } from "@/lib/order-field-validation";
+import { validateTp5InlineFields } from "@/lib/test-pricing-5-inline-checkout";
 import { hasIso3779CheckDigit, vinNeedsCheckDigitWarning } from "@/lib/vin-iso3779";
 
 // Eiropas VIN bieži nav ISO 3779 kontrolcipara (9. zīme). Tas nedrīkst bloķēt pirkumu.
@@ -43,5 +44,22 @@ describe("ISO 3779 kontrolcipars nekad nebloķē pirkumu", () => {
       expect(src, rel).not.toContain("order-hero-vin-checkdigit");
       expect(src, rel).not.toContain("data-vin-hint");
     }
+  });
+});
+
+describe("VIN burti I, O, Q", () => {
+  it("17 zīmju kods ar I/O/Q dod atsevišķu kļūdas veidu, 16 zīmes paliek garuma kļūda", () => {
+    expect(getVinOrPlateErrorKind("WVWZZZ3CZME13825O")).toBe("vinLetters");
+    expect(getVinOrPlateErrorKind("WVWZZZ3CZME13825I")).toBe("vinLetters");
+    expect(getVinOrPlateErrorKind("WVWZZZ3CZME13825")).toBe("vinLength");
+    expect(getVinOrPlateErrorKind(EU_VIN)).toBeNull();
+  });
+
+  it("vienotajā pasūtīšanas kartītē kļūda ir tikai pie lauka un nosauc burtus", () => {
+    const res = validateTp5InlineFields("", "WVWZZZ3CZME13825O", "lv");
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.errors.vin).toBe("VIN kodā nav burtu I, O un Q.");
+    expect(validateOrderFields({ vin: "WVWZZZ3CZME13825O", listingUrl: "", email: "", phone: "" })).toBe("vinLetters");
+    expect(validateTp5InlineFields("", EU_VIN, "lv").ok).toBe(true);
   });
 });
