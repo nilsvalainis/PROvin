@@ -33,7 +33,7 @@ export function MobileOrderViewTabs({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.id)}
-            className={`min-h-10 rounded px-2 text-[13px] font-semibold ${
+            className={`min-h-11 rounded px-2 text-[13px] font-semibold ${
               on ? "bg-slate-900 text-white" : "bg-transparent text-slate-600"
             }`}
           >
@@ -91,7 +91,7 @@ export function MobileCommentsView({
             type="button"
             aria-pressed={showEmpty}
             onClick={() => setShowEmpty((v) => !v)}
-            className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-[12px] font-semibold text-slate-700"
+            className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-[12px] font-semibold text-slate-700"
           >
             {showEmpty ? "Slēpt tukšos" : "Rādīt tukšos"}
           </button>
@@ -113,7 +113,7 @@ export function MobileCommentsView({
               <span className="min-w-0 flex-1 truncate">{r.title}</span>
               <span
                 className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold ${
-                  r.filled ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-500"
+                  r.filled ? "bg-[#1c1c1e] text-white" : "bg-slate-100 text-slate-500"
                 }`}
               >
                 {r.filled ? "Ir" : "Tukšs"}

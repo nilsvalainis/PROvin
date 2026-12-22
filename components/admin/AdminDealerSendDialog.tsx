@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { dealerEmailSignalRows, type EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -582,7 +583,7 @@ export function AdminDealerSendDialog({
       else window.open(prepared.downloadUrl, "_blank", "noopener,noreferrer");
     } catch (e) {
       phonePre?.close();
-      setErr(e instanceof Error ? e.message : "PDF netika izveidots.");
+      setErr(adminErrorLv(e, "PDF netika izveidots."));
     } finally {
       setBusy(null);
     }
@@ -738,7 +739,7 @@ export function AdminDealerSendDialog({
           }
           // null - fona darbi nav pieejami: tālāk vecais ceļš.
         } catch (e) {
-          setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+          setErr(adminErrorLv(e, "Neizdevās nosūtīt."));
           return;
         } finally {
           setBusy(null);
@@ -770,7 +771,7 @@ export function AdminDealerSendDialog({
           if (navErr) window.alert(navErr);
         }
       } catch (e) {
-        setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+        setErr(adminErrorLv(e, "Neizdevās nosūtīt."));
       } finally {
         setBusy(null);
       }

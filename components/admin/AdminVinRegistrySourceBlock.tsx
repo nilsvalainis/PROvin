@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { useState } from "react";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
@@ -248,7 +249,7 @@ export function AdminVinRegistrySourceBlock({
       });
       setStatus(data.message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Ielāde neizdevās");
+      setError(adminErrorLv(e, "Ielāde neizdevās"));
     } finally {
       setBusy(false);
     }
@@ -1107,7 +1108,7 @@ export function AdminEstoniaVinRegistryPair({
       ];
       setStatus(parts.join(" · "));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Ielāde neizdevās");
+      setStatus(adminErrorLv(e, "Ielāde neizdevās"));
     } finally {
       setBusy(false);
     }

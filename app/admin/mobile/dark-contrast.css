@@ -79,6 +79,8 @@
   /* Blāvi elementi tumšajā zem 4,5:1: cilnes skaitlis (opacity-70), «i» ikona (opacity-50). */
   body:has(.admin-m[data-section="pro"]) [role="tab"] [class~="opacity-70"] { opacity: 0.9 !important; }
   body:has(.admin-m[data-section="pro"]) .admin-info-tip > summary { opacity: 0.85 !important; }
+  /* «+» (Jauns pasūtījums): tumša poga kļūst pelēka, tāpēc zīme balta, nevis melna. */
+  body:has(.admin-m[data-section="pro"]) [data-pro-create] button { color: #ffffff !important; }
   /* Neapmaksātās rindas: 0,55 necaurspīdīgums tumšajā par blāvu. */
   body:has(.admin-m[data-section="pro"]) .amx-list > li[class*="opacity-[0.55]"] { opacity: 0.75 !important; }
 
@@ -254,6 +256,10 @@
     [class~="bg-[#fff]"],
     [class~="bg-[#ffffff]"],
     [class~="bg-[#FFFFFF]"],
+    [class~="bg-[#f0f0f3]"],
+    [class~="bg-[#f7f7f9]"],
+    [class~="bg-[#e6e8ee]"],
+    [class~="bg-[#e8eaf0]"],
     [class~="bg-[var(--admin-ios-bg)]"]
   ):not(:where([style*="background"], [class*="[color-scheme:light]"], [class*="amx-"])) {
     background-color: var(--admin-dk-s2) !important;
@@ -504,7 +510,8 @@
     [class~="bg-[#FFF5F5]"],
     [class~="bg-[#fef2f2]"],
     [class~="bg-[#fff1f2]"],
-    [class~="bg-[#fee2e2]"]
+    [class~="bg-[#fee2e2]"],
+    [class~="bg-[#fde4e1]"]
   ):not(:where([style*="background"], [class*="[color-scheme:light]"], [class*="amx-"])) {
     background-color: rgba(255, 107, 97, 0.16) !important;
   }
@@ -1490,6 +1497,10 @@
     [class~="bg-[#fff]"],
     [class~="bg-[#ffffff]"],
     [class~="bg-[#FFFFFF]"],
+    [class~="bg-[#f0f0f3]"],
+    [class~="bg-[#f7f7f9]"],
+    [class~="bg-[#e6e8ee]"],
+    [class~="bg-[#e8eaf0]"],
     [class~="bg-[var(--admin-ios-bg)]"]
   ):not(:where([style*="background"], [class*="[color-scheme:light]"], [class*="amx-"])) {
     background-color: var(--admin-dk-s2) !important;
@@ -1740,7 +1751,8 @@
     [class~="bg-[#FFF5F5]"],
     [class~="bg-[#fef2f2]"],
     [class~="bg-[#fff1f2]"],
-    [class~="bg-[#fee2e2]"]
+    [class~="bg-[#fee2e2]"],
+    [class~="bg-[#fde4e1]"]
   ):not(:where([style*="background"], [class*="[color-scheme:light]"], [class*="amx-"])) {
     background-color: rgba(255, 107, 97, 0.16) !important;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useState } from "react";
 
 type Props = {
@@ -36,7 +37,7 @@ export function LoginForm({ devPrefill = null, postLoginPath = "/admin", emailPr
         redirect?: string;
       };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās pieteikties");
+        setError(adminErrorLv(data.error, "Neizdevās pieteikties"));
         return;
       }
       if (data.totpRequired && data.challenge) {

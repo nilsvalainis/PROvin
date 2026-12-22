@@ -14,10 +14,10 @@ export default async function AdminPartnerLeadsPage() {
   await requireAdminPage();
   const leads = await listB2bPartnerLeads();
   return (
-    <div className="w-full max-w-none">
+    <div className="w-full max-w-none max-md:px-4">
       <AdminDashboardHeaderWithMenu>
         <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">
-          <Link href="/admin/partneri" className="hover:text-[var(--color-apple-text)]">
+          <Link href="/admin/partneri" className="hover:text-[var(--color-apple-text)] max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
             Partneri
           </Link>
         </p>

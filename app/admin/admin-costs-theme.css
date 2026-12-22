@@ -257,3 +257,10 @@
   background: var(--costs-tab-on-bg);
   color: var(--costs-tab-on-fg);
 }
+
+/* Telefonā mēneša cilnes 44 px (augstums 32 px iepriekš pārrakstīja `max-md:h-11`). */
+@media (max-width: 767px) {
+  .admin-costs-tab {
+    height: 44px;
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { adminErrorLv } from "@/lib/admin-error-lv";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import {
@@ -113,7 +114,7 @@ export function AdminAdsAttributionCard({
       if (!res.ok || !data.rows) throw new Error(data.error || "Neizdevās saglabāt.");
       await refresh(data.rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Neizdevās saglabāt.");
+      setError(adminErrorLv(e, "Neizdevās saglabāt."));
     } finally {
       setBusy(false);
     }
@@ -149,7 +150,7 @@ export function AdminAdsAttributionCard({
       if (!res.ok || !data.rows) throw new Error(data.error || "Neizdevās dzēst.");
       await refresh(data.rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Neizdevās dzēst.");
+      setError(adminErrorLv(e, "Neizdevās dzēst."));
     } finally {
       setBusy(false);
     }
