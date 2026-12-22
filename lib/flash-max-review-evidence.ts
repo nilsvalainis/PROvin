@@ -109,12 +109,15 @@ export function buildFlashMaxReviewSourceEvidence(
   const add = (label: string, text: string, max: number, dedupe = false) => {
     const room = FLASH_MAX_REVIEW_SOURCES_MAX_CHARS - total;
     if (room <= 200) return;
-    const lines = text.split("\n").map((line) => ({ line, key: line.replace(/\s+/g, " ").trim() }));
+    const keyOf = (line: string) => line.replace(/\s+/g, " ").trim();
+    const lines = text.split("\n").map((line) => ({ line, key: keyOf(line) }));
     const isRepeat = (key: string) => dedupe && key.length >= DEDUPE_LINE_MIN && seenLines.has(key);
     const kept = lines.filter((l) => !isRepeat(l.key));
     const note = kept.length < lines.length ? `\n(${lines.length - kept.length} rindas jau ir avotos augstāk)` : "";
-    const body = `${clip(kept.map((l) => l.line).join("\n"), Math.min(max, room))}${note}`.trim();
-    for (const l of lines) seenLines.add(l.key);
+    const shown = clip(kept.map((l) => l.line).join("\n"), Math.min(max, room));
+    const body = `${shown}${note}`.trim();
+    // Tikai tas, kas tiešām nosūtīts - apgrieztā rinda nav «redzēta».
+    for (const line of shown.split("\n")) seenLines.add(keyOf(line));
     if (!body) return;
     total += body.length;
     parts.push(`### ${label}\n${body}`);
@@ -123,9 +126,9 @@ export function buildFlashMaxReviewSourceEvidence(
   const paste = (blocks.listing_analysis.listingPasteRaw ?? "").trim();
   if (paste) add("Sludinājuma teksts (pārdevēja apraksts, aprīkojuma saraksts)", paste, LISTING_MAX_CHARS);
 
-  // Īss un blīvs - pirms garajiem PDF tekstiem, lai kopējie griesti to nenogriež.
+  // Virsrakstā nav tēmu («atsaukumi» u.c.) - tas pats skaitītos kā pārbaudes pierādījums. Īss un blīvs - pirms garajiem PDF tekstiem, lai kopējie griesti to nenogriež.
   const vinScan = vinScanEvidenceText(opts.vinScan, VIN_SCAN_MAX_CHARS);
-  if (vinScan) add("VIN SCAN (bezmaksas reģistri, atsaukumi, ES Safety Gate; Safety Gate ir modeļa līmenī)", vinScan, VIN_SCAN_MAX_CHARS);
+  if (vinScan) add("VIN SCAN (bezmaksas reģistri)", vinScan, VIN_SCAN_MAX_CHARS);
 
   for (const { key, max } of SOURCE_ORDER) {
     let text = "";

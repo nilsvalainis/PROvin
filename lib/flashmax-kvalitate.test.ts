@@ -6,6 +6,7 @@ import golden from "@/lib/ai-eval/fixtures/golden-comments.json";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import { runDeterministicCritic } from "@/lib/ai-critic";
 import { FLASH_MAX_REVIEW_SOURCES_MAX_CHARS, buildFlashMaxReviewSourceEvidence, shareCharBudget } from "@/lib/flash-max-review-evidence";
+import { findUncheckedNegativeClaims } from "@/lib/law-order-guards";
 import type { OrderVinScanRecord } from "@/lib/order-vin-scan";
 import { dropRiskInspectionDuplicates, findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { vinScanEvidenceText } from "@/lib/vin-scan-evidence";
@@ -67,6 +68,21 @@ describe("FLASH MAX pierādījumi", () => {
     expect(ev).toContain("(20 rindas jau ir avotos augstāk)");
     expect(ev).toContain("Jauns fakts 2024. gadā.");
     expect(ev.length).toBeLessThan(FLASH_MAX_REVIEW_SOURCES_MAX_CHARS);
+  });
+
+  it("rinda, kas nosauktajā avotā tika apgriezta, «Citos avotos» paliek", () => {
+    const b = citi("");
+    const lost = "Unikāla rinda par garantijas remontu 14.08.2022. ar pilnu aprakstu";
+    b.csdd = { ...b.csdd, rawUnprocessedData: `${lines(200, "CSDD")}\n${lost}` };
+    b.citi_avoti = citi(lost).citi_avoti;
+    expect(buildFlashMaxReviewSourceEvidence(b)).toContain(lost);
+  });
+
+  it("VIN SCAN bez atbildējuša atsaukumu avota nav atsaukumu pārbaude; Safety Gate ir tikai modelis", () => {
+    const ev = buildFlashMaxReviewSourceEvidence(createDefaultSourceBlocks(), { vinScan: SCAN });
+    expect(findUncheckedNegativeClaims("Neizpildītu atsaukumu nav.", ev).map((x) => x.topic.id)).toEqual(["recall"]);
+    expect(findUncheckedNegativeClaims("Zādzības nav fiksētas.", ev)).toEqual([]);
+    expect(findUncheckedNegativeClaims("Šim modelim jaunu atsaukumu nav.", ev)).toEqual([]);
   });
 
   it("budžeta dalīšana: īsie saņem visu, garie dala atlikumu", () => {
