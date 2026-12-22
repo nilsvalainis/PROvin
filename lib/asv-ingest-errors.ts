@@ -1,4 +1,5 @@
 /** Admin ASV (VIN Audit / One Auto) kļūdu teksti latviski. */
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 
 export function asvFetchErrorLv(code: string): string {
   switch (code) {
@@ -13,7 +14,7 @@ export function asvFetchErrorLv(code: string): string {
     case "no_products_selected":
       return "Atzīmē vismaz vienu produktu.";
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     case "pending":
       return "VIN Audit vēl apstrādā pieprasījumu. Pagaidi un spied Ielādēt vēlreiz.";
     case "service_not_enabled":

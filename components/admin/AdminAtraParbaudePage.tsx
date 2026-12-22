@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminVinHandoffBinder } from "@/components/admin/AdminVinHandoffBinder";
@@ -281,7 +282,7 @@ export function AdminAtraParbaudePage({
       });
       const data: unknown = await res.json().catch(() => null);
       if (!res.ok || !isCsddTechDataResult(data)) {
-        const status = res.status === 401 ? "Nav admin sesijas" : "CSDD vaicājums neizdevās";
+        const status = res.status === 401 ? ADMIN_SESSION_EXPIRED_TEXT : "CSDD vaicājums neizdevās";
         return { view: { ok: false, vin: "", make: "", model: "", year: "", status }, data: null };
       }
       return { view: formatCsddPlateLookup(data), data: data.found ? data.data : null };
@@ -457,7 +458,7 @@ export function AdminAtraParbaudePage({
       const orderId = typeof data?.orderId === "string" ? data.orderId : "";
       if (!res.ok || !orderId) {
         setCreateError(
-          res.status === 401 ? "Nav admin sesijas" : typeof data?.error === "string" ? data.error : "Neizdevās izveidot pasūtījumu",
+          res.status === 401 ? ADMIN_SESSION_EXPIRED_TEXT : typeof data?.error === "string" ? data.error : "Neizdevās izveidot pasūtījumu",
         );
         return;
       }

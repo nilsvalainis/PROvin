@@ -4,6 +4,7 @@
  * «Neizdevās saglabāt PDF.»). Tīrs modulis - der gan klientam, gan serverim.
  */
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES } from "@/lib/notify-report-email-limits";
 
 /** Lielākais PDF, ko pieņem arhīvs (tas pats griests kā e-pasta portfelim). */
@@ -30,7 +31,7 @@ export function partnerArchiveErrorMessage(
   const msg = typeof data?.message === "string" ? data.message.trim() : "";
   if (status === 413 || data?.error === "attachments_too_large") return partnerArchiveTooLargeMessage(fileBytes);
   if (msg) return msg;
-  if (status === 401) return "Admin sesija beigusies - pieslēdzies vēlreiz.";
+  if (status === 401) return ADMIN_SESSION_EXPIRED_TEXT;
   if (status === 404) return "Pasūtījums nav atrasts.";
   if (status >= 500) return `Serveris neatbildēja (${status}). Mēģini vēlreiz.`;
   return `Neizdevās saglabāt PDF (${status}).`;

@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { useEffect, useRef, useState } from "react";
 import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
 import { JOJ_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
@@ -23,7 +24,7 @@ function jojFetchErrorLv(code: string): string {
     case "missing_joj_credentials":
       return "Serverī nav JOJ_API_KEY.";
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     default:
       return "JoJ API neatbildēja. Mēģini vēlreiz.";
   }

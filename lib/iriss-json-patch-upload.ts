@@ -2,6 +2,8 @@
  * PATCH ar JSON ķermeni un reālu augšupielādes progresu (XMLHttpRequest.upload).
  * `fetch` API progresu augšupielādē nesniedz.
  */
+import { isAdminApiUrl, isAdminSessionExpired, noteAdminApiResponse } from "@/lib/admin-session-expired";
+
 export type JsonPatchProgress = (loaded: number, total: number) => void;
 
 export type JsonPatchResult =
@@ -23,6 +25,7 @@ export function patchJsonWithUploadProgress(
   const payload = JSON.stringify(body);
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
+    const startedExpired = isAdminSessionExpired();
     xhr.open("PATCH", url);
     xhr.withCredentials = true;
     xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8");
@@ -49,6 +52,7 @@ export function patchJsonWithUploadProgress(
         data = {};
       }
       const status = xhr.status;
+      if (isAdminApiUrl(url, window.location.origin)) noteAdminApiResponse(status, data, startedExpired);
       const snippet =
         t.length > 0
           ? t.length > 320

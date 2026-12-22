@@ -244,6 +244,8 @@ export function autoistorijaPreviewToParse(preview: AutoistorijaPreview, openUrl
   };
 }
 
+const AUTOISTORIJA_NO_DATA_RE = /nerad(?:ome|ta)\s+pakankamai\s+duomen/i;
+
 /** HTTP atbilde (bez sekošanas pārsūtījumam) -> VIN SCAN rinda. */
 export function classifyAutoistorijaResponse(input: {
   vin: string;
@@ -272,6 +274,10 @@ export function classifyAutoistorijaResponse(input: {
   }
   if (input.status !== 200) return { status: "unknown", summary: `autoistorija.lt: HTTP ${input.status}`, openUrl };
   const preview = parseAutoistorijaPreview(input.html, input.vin);
+  // «Neradome pakankamai duomenų» = avots atbildēja, ka par šo auto datu nav (nevis nolasīšanas kļūda).
+  if (!preview && AUTOISTORIJA_NO_DATA_RE.test(textOf(input.html.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, " ")))) {
+    return { status: "none", summary: "autoistorija.lt: par šo auto nav pietiekami datu", openUrl };
+  }
   if (!preview) return { status: "unknown", summary: "autoistorija.lt: lapa nav atpazīta - atver pārlūkā", openUrl };
   return autoistorijaPreviewToParse(preview, openUrl);
 }

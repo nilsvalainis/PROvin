@@ -222,6 +222,12 @@ export function checkcarPhotoSession(kind: CheckcarTargetKind, id: string): stri
   return kind === "order" ? id : quickEvalCheckcarPhotoSession(id);
 }
 
+/** Mērķa pašreizējais `cc_vin` bloks (tikai lasa). */
+export async function readCheckcarBlock(kind: CheckcarTargetKind, id: string): Promise<CcVinBlockState> {
+  const raw = kind === "quick_eval" ? (await readQuickEval(id))?.sourceBlocks : (await readOrderDraft(id))?.workspace?.sourceBlocks;
+  return mergeSourceBlocksWithDefaults(raw ?? createDefaultSourceBlocks()).cc_vin;
+}
+
 /** Nolasa jaunāko stāvokli, maina tikai `cc_vin` un ieraksta atpakaļ. */
 export async function writeCheckcarBlock(
   kind: CheckcarTargetKind,
