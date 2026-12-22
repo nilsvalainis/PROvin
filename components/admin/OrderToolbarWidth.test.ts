@@ -10,7 +10,7 @@ const src = readFileSync(path.resolve(__dirname, "OrderDetailWorkspace.tsx"), "u
 
 describe("pasūtījuma rīkjoslas platums", () => {
   it("soļu pārslēdzējam garantēts minimālais platums (pārlūzt jaunā rindā, nevis saspiežas)", () => {
-    expect(src).toMatch(/order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-\[34rem\]/);
+    expect(src).toMatch(/order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-\[min\(34rem,100%\)\]/);
   });
 
   it("VIN kartīte vairs nav rīkjoslā - pārcelta laika joslas galvenē (29.11 makets A)", () => {
