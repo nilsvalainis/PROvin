@@ -1241,6 +1241,8 @@ type OwnerChangeCandidate = {
   odometer: string;
   /** Īpašnieku numuri šajā dienā pilnajā reģistra sarakstā (divi īpašnieki vienā dienā → [2, 3]). */
   ordinals?: number[];
+  /** Oficiālā reģistra rindas piezīme (`details`) - rāda kartītē. */
+  note?: string;
 };
 
 function monthStartMs(ms: number): number {
@@ -1316,7 +1318,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
     const defaultCountry = b.marketCountry || REGISTRY_DEFAULT_COUNTRY[b.title] || "";
     const estonian = b.title === SOURCE_BLOCK_LABELS.mnt_ee || b.title === SOURCE_BLOCK_LABELS.lkf_ee;
     const ownerList: number[] = [];
-    const push = (rawDate: string, country: string, odometer: string, listEntry: boolean) => {
+    const push = (rawDate: string, country: string, odometer: string, listEntry: boolean, note = "") => {
       const ms = parseLifecycleTimeMs(rawDate);
       if (ms <= 0) return;
       const label = normalizeCountryNameLv(country) || country.trim();
@@ -1331,6 +1333,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
         registry: !informational,
         monthPrecision: isCarVerticalSource(b.title),
         odometer,
+        ...(note ? { note } : {}),
       });
       if (listEntry) ownerList.push(ms);
     };
@@ -1352,6 +1355,8 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
         t.country || defaultCountry,
         informational ? "" : (t.odometer ?? ""),
         !informational && OWNER_LIST_ENTRY_RE.test(description),
+        // 19.12 (Histovec): «Tajā pašā dienā reģistrā fiksēta arī tirgotāja pārņemšana» kartītē pazuda.
+        informational ? "" : stripRegistryPersonNames(t.details ?? "").trim(),
       );
     }
     if (informational) continue;
@@ -1408,6 +1413,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
       }
       if (c.ordinals) host.ordinals = [...new Set([...(host.ordinals ?? []), ...c.ordinals])];
       if (!host.odometer && c.odometer) host.odometer = c.odometer;
+      if (!host.note && c.note) host.note = c.note;
       continue;
     }
     kept.push({ ...c, sources: [...c.sources] });
@@ -1438,7 +1444,7 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
         kind: "owner_change",
         rawDate: c.monthPrecision ? monthYearLabel(c.time) : c.rawDate,
         title: "Īpašnieka maiņa",
-        detail: ownerOrdinalDetail(c.ordinals, c.country),
+        detail: [ownerOrdinalDetail(c.ordinals, c.country), c.note].filter(Boolean).join(". "),
         country: c.country,
         odometer: c.odometer,
         timelineInformational: !c.registry,
@@ -1846,6 +1852,11 @@ function preferMergedCountry(a: LifecycleEvent, b: LifecycleEvent): string {
   return a.country || b.country;
 }
 
+function unknownCountryLabel(country: string): boolean {
+  const t = country.trim();
+  return !t || t === "-" || /^nezinām/i.test(t);
+}
+
 /**
  * Tas pats datums un veids no dažādiem avotiem, atšķiras tikai valsts (CarVertical „Kanāda”
  * pret Copart Luiziānu) → viena rinda ar piezīmi, ne divas kartītes un ne robežšķērsošana.
@@ -1867,7 +1878,14 @@ function mergeSameDateTypeCountryDisagreement(events: LifecycleEvent[]): Lifecyc
     }
     const sameCountry =
       normalizeCountryNameLv(prev.country).toLowerCase() === normalizeCountryNameLv(e.country).toLowerCase();
-    if (sameCountry || !prev.country || !e.country) {
+    // 09.12 (BMW E60): «Avoti atšķiras valstī: Vācija / Nezināmā» - nezināma valsts nav pretruna, der zināmā.
+    if (unknownCountryLabel(prev.country) !== unknownCountryLabel(e.country)) {
+      if (unknownCountryLabel(prev.country)) {
+        prev.country = e.country;
+        prev.countryUnverified = e.countryUnverified;
+      }
+    }
+    if (sameCountry || unknownCountryLabel(prev.country) || unknownCountryLabel(e.country)) {
       if (!prev.odometer && e.odometer) prev.odometer = e.odometer;
       if (!prev.detail && e.detail) prev.detail = e.detail;
       if (!prev.body && e.body) prev.body = e.body;

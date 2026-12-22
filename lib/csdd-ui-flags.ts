@@ -35,12 +35,19 @@ export function getParticulateMatterUiFlag(
 
 type InspectionRowLike = { ratingLabel?: string; ratingLevel?: number | null; particleNumber?: string };
 
-/** CSDD kopvērtējums (0-3) apskatei, kurā mērīts `particulateMatter` (vai jaunākajai); nav zināms - null. */
+/**
+ * CSDD kopvērtējums (0-3) apskatei, kurā mērīts `particulateMatter` (vai jaunākajai); nav zināms - null.
+ * 22.12 (BMW F11, vērtējums 1): apskašu vēsture bieži ir tukša, bet pēdējā apskate ir `prevInspectionBlock` - bez tā
+ * pie «Ar pieļaujamiem defektiem» rādījās «daļiņu pārsniegums».
+ */
 export function particulateInspectionRating(form: {
   particulateMatter?: string;
   technicalInspectionHistory?: readonly InspectionRowLike[];
+  prevInspectionBlock?: InspectionRowLike | null;
 }): number | null {
-  const rows = form.technicalInspectionHistory ?? [];
+  const last = form.prevInspectionBlock;
+  const lastKnown = last && ((last.ratingLabel ?? "").trim() || last.ratingLevel != null);
+  const rows = [...(form.technicalInspectionHistory ?? []), ...(lastKnown ? [last] : [])];
   const pm = (form.particulateMatter ?? "").replace(/\D/g, "");
   const row = (pm ? rows.find((r) => (r.particleNumber ?? "").replace(/\D/g, "") === pm) : undefined) ?? rows[0];
   if (!row) return null;

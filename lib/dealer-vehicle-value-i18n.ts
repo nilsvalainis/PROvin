@@ -724,6 +724,14 @@ export function translateDealerVehicleValue(
 
   const guardPartial = lang !== "en" && PARTIAL_TRANSLATION_GUARD_FIELDS.has(String(field));
 
+  // 13.12 (VW OE VIN Lookup): «5-speed manual transmission (G0C) · LEG» - tas, kas aiz iekavām, nav iekavu saturs
+  // («(G0C) · LEG)»). Daļas aiz «·» tulko atsevišķi.
+  const afterParen = /^([^·]*\([^()]*\))((?:\s*·\s*[^·()]+)+)$/.exec(t);
+  if (afterParen) {
+    const rest = afterParen[2]!.split("·").map((x) => x.trim()).filter(Boolean);
+    return [afterParen[1]!, ...rest].map((x) => translateDealerVehicleValue(field, x, lang)).join(" · ");
+  }
+
   if (t.includes("(") && t.includes(")")) {
     const inner = t.replace(/^[^(]+\(/, "").replace(/\)\s*$/, "");
     const outer = t.slice(0, t.indexOf("(")).trim();

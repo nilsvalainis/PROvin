@@ -16,7 +16,6 @@ import type {
   CsddFormFields,
   TirgusFormFields,
 } from "@/lib/admin-source-blocks";
-import { ltabRowHasData } from "@/lib/admin-source-blocks";
 import { ltabNoClaimsConfirmed } from "@/lib/ltab-auto-logic";
 import type {
   ProvinAlertBanner,
@@ -541,24 +540,37 @@ function buildListingTile(input: PdfSummaryInput): PdfSummaryTile {
   };
 }
 
+const SERVICE_SECTION_RE = /apkop|servis|service|remont|dīler|dealer|eļļ/i;
+const INSPECTION_ROW_RE = /apskat|inspekc|inspection|contr[oô]le technique|hauptuntersuchung/i;
+
+/**
+ * Citu avotu sadaļas km rindas, kas tiešām ir apkopes. 19.12 (Tiguan, Histovec): sešas Francijas tehniskās apskates
+ * kartītē rādījās kā «Serviss 6 ieraksti», lai gan servisa datu nav. Rindu skaita tikai, ja sadaļa runā par servisu
+ * un tajā pašā dienā nav apskates; negadījumi nav serviss.
+ */
+function citiAvotiServiceRows(input: PdfSummaryInput) {
+  return (input.citiAvoti?.sections ?? []).flatMap((s) => {
+    const timeline = s.vehicleHistoryTimeline ?? [];
+    const text = [s.label, s.comments, ...timeline.map((t) => t.description)].filter(Boolean).join("\n");
+    if (!SERVICE_SECTION_RE.test(text)) return [];
+    const inspections = new Set(timeline.filter((t) => INSPECTION_ROW_RE.test(t.description)).map((t) => t.date.trim()));
+    return (s.serviceHistory ?? []).filter((r) => autoRecordsRowHasData(r) && !inspections.has(r.date.trim()));
+  });
+}
+
 function buildServiceTile(input: PdfSummaryInput): PdfSummaryTile {
   const ar = input.autoRecordsBlock;
   // Dīlera vizītes: darbu saraksts un nobraukuma rindas apraksta tās pašas vizītes - nesaskaitīt abus
   // (Business audits 23.11: 17 + 15 = «32 ieraksti», bet dīlera sadaļā «Vizītes 15»).
   const dealerWorks = (ar?.serviceWorks ?? []).filter(autoRecordsServiceWorkRowIsPrintable).length;
   const dealer = dealerWorks > 0 ? dealerWorks : (ar?.serviceHistory ?? []).filter(autoRecordsRowHasData).length;
-  const others = (input.citiAvoti?.sections ?? []).reduce(
-    (sum, s) =>
-      sum +
-      (s.serviceHistory ?? []).filter(autoRecordsRowHasData).length +
-      (s.incidents ?? []).filter(ltabRowHasData).length,
-    0,
-  );
+  const citiRows = citiAvotiServiceRows(input);
+  const others = citiRows.length;
   const total = dealer + others;
   const latest = [
     ...(ar?.serviceWorks ?? []).filter(autoRecordsServiceWorkRowIsPrintable).map((r) => r.date),
     ...(ar?.serviceHistory ?? []).filter(autoRecordsRowHasData).map((r) => r.date),
-    ...(input.citiAvoti?.sections ?? []).flatMap((s) => (s.serviceHistory ?? []).filter(autoRecordsRowHasData).map((r) => r.date)),
+    ...citiRows.map((r) => r.date),
   ]
     .map((date) => ({ date: date.trim(), ms: parseDotOrIsoDateToMs(date) }))
     .filter((d) => d.date && d.ms > 0)
