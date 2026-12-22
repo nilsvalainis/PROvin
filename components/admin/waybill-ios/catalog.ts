@@ -12,7 +12,8 @@ export type CatalogBase = {
 };
 export type ModelChoice = { makeId: string; make: string; modelId: string; model: string };
 export type ModelMatch = { status: "sure" | "choose" | "none" | "unknown"; choice: ModelChoice | null; candidates: ModelChoice[]; make: Opt | null };
-export type AddrNode = { kavId: string; text: string; sel: boolean; hasChildren: boolean };
+/** typeStreet: šīs pilsētas ielas nav nolasītas - ielu raksta ar roku. street un houseNo: jau uzrakstīts meklēšanā. */
+export type AddrNode = { kavId: string; text: string; sel: boolean; hasChildren: boolean; typeStreet?: boolean; street?: string; houseNo?: string };
 
 const URL_BASE = "/api/admin/iriss/waybill-catalog";
 type J = Record<string, unknown>;
@@ -46,6 +47,11 @@ export async function fetchModelMatch(text: string, vin = ""): Promise<ModelMatc
   return { status: (j.status as ModelMatch["status"]) ?? "unknown", choice: (j.choice as ModelChoice | null) ?? null, candidates: arr(j.candidates), make: (j.make as Opt | null) ?? null };
 }
 
+export async function fetchMakes(q: string): Promise<Opt[] | null> {
+  const j = await get(`?makes=${encodeURIComponent(q)}`);
+  return j ? arr<Opt>(j.makes) : null;
+}
+
 export async function fetchMakeModels(makeId: string, q = ""): Promise<{ read: boolean; models: Opt[] } | null> {
   const j = await get(`?makeId=${encodeURIComponent(makeId)}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
   return j ? { read: j.read === true, models: arr(j.models) } : null;
@@ -58,7 +64,7 @@ export async function fetchAddresses(opts: { q?: string; parentId?: string }): P
 }
 
 const RECENT_KEY = "wbios-recent-v1";
-export type Recents = { models: string[]; addresses: Array<{ text: string; kavId: string; houseName: string; houseNo: string }> };
+export type Recents = { models: string[]; addresses: Array<{ text: string; kavId: string; street?: string; houseName: string; houseNo: string }> };
 
 export function readRecents(): Recents {
   try {

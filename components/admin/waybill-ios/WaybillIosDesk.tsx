@@ -81,7 +81,11 @@ function formFromRequest(r: WaybillRequest, cars: ReturnType<typeof useWaybillDe
   const plate = displayDealerPlate(r.vehicle.plate) || IRISS_DEALER_PLATES[0];
   const hours = r.validHours ?? 48;
   const known = cars?.find((c) => (r.vehicle.vin && c.vin === r.vehicle.vin) || c.brandModel === r.vehicle.brandModel);
-  const f = newIosForm(plate, { hours });
+  // Izvēlētā adrese paliek formā, lai atkārtojot tā nemanot nekļūst par noklusējumu (Tukums).
+  const route = r.address
+    ? { addr: { ...r.address, text: r.routeFrom }, officeId: r.office?.id ?? null, officeName: r.office?.name ?? "" }
+    : {};
+  const f = { ...newIosForm(plate, { hours }), ...route };
   if (r.tradeAct && known) {
     return { ...f, car: { id: known.id, brandModel: known.brandModel, vin: known.vin, accepted: known.accepted, owner: known.owner }, rep: r.representative };
   }
@@ -507,6 +511,11 @@ export function WaybillIosDesk(props: DeskProps) {
               const res = await desk.chooseModel(r.id, c);
               if (!res.ok) say(res.error || "Neizdevās.");
             }}
+            onChooseAddress={async (kavId) => {
+              if (!r) return;
+              const res = await desk.chooseAddress(r.id, kavId);
+              if (!res.ok) say(res.error || "Neizdevās.");
+            }}
             onBrowseModels={() => r && push({ v: "models", reqId: r.id })}
             onBrowseMake={(make) => r && push({ v: "brand", make, reqId: r.id })}
           />
@@ -837,6 +846,7 @@ function JobView({
   onCheck,
   onRetryForm,
   onChooseModel,
+  onChooseAddress,
   onBrowseModels,
   onBrowseMake,
 }: {
@@ -850,6 +860,7 @@ function JobView({
   onCheck: () => void;
   onRetryForm: () => void;
   onChooseModel: (c: ModelChoice) => void;
+  onChooseAddress: (kavId: string) => void;
   onBrowseModels: () => void;
   onBrowseMake: (m: Opt) => void;
 }) {
@@ -959,6 +970,30 @@ function JobView({
           <Btn onClick={onCheck} disabled={desk.checking || waitCool}>
             {desk.checking ? "Pārbauda CSDD..." : "Pārbaudīt CSDD"}
           </Btn>
+        )}
+      </>
+    );
+  } else if (outcome === "choose" && r.addressQuestion) {
+    title = "Izvēlies ielu";
+    const list = r.addressQuestion.candidates;
+    body = (
+      <>
+        <div className={s.msg}>
+          <h2>Kura iela ir īstā?</h2>
+          <p>
+            {list.length
+              ? `CSDD sarakstā nav tieši «${r.address?.street ?? ""}». Kad izvēlēsies, pavadzīmi izrakstīs uzreiz.`
+              : `CSDD sarakstā nav ielas «${r.address?.street ?? ""}». Pārbaudi pilno nosaukumu un izraksti no jauna.`}
+          </p>
+        </div>
+        {list.length ? (
+          <Grp>
+            {list.map((c) => (
+              <Row key={c.id} tt={c.name} chv onClick={() => onChooseAddress(c.id)} />
+            ))}
+          </Grp>
+        ) : (
+          <Btn onClick={onRetryForm}>Izrakstīt vēlreiz</Btn>
         )}
       </>
     );

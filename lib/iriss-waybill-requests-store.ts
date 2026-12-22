@@ -11,7 +11,7 @@ import {
   waybillPushMessage,
   waybillPushRecipients,
 } from "@/lib/iriss-waybill-push";
-import type { CsddModelChoice } from "@/lib/iriss-csdd-catalog";
+import { waybillAddressText, type CsddModelChoice, type WaybillAddress } from "@/lib/iriss-csdd-catalog";
 import { sanitizeNoteUntrusted, waybillCsddSelection, waybillValidityWindow, type CreateWaybillInput } from "@/lib/iriss-waybill-create";
 import {
   emptyWaybillRequestsDoc,
@@ -322,12 +322,21 @@ export async function queueWaybillStop(input: QueueWaybillStopInput): Promise<Qu
   return result;
 }
 
+/** Iela vairs nav brīvs teksts: koka mezgls un tā CSDD nosaukums. */
+function chosenStreet(address: WaybillAddress, street: { id: string; name: string }): Pick<WaybillRequest, "address" | "routeFrom"> {
+  const { street: _typed, ...rest } = address;
+  const next = { ...rest, kavId: street.id, path: [...address.path, street.name] };
+  return { address: next, routeFrom: waybillAddressText(next) };
+}
+
 export async function retryWaybillRequest(input: {
   id: string;
   actorId: string;
   actorName: string;
   /** Cilvēka izvēlēts modelis: tikai pieprasījumam, kas to jautā (modelQuestion). Apstiprinātā aizstāšana paliek, kāda bija. */
   csddModel?: CsddModelChoice;
+  /** Izvēlētā iela no jautājuma kandidātiem (addressQuestion). */
+  addressId?: string;
 }): Promise<WaybillRequest | null> {
   const updated = await mutateDoc((doc) => {
     const current = doc.requests.find((r) => r.id === input.id);
@@ -343,6 +352,8 @@ export async function retryWaybillRequest(input: {
     // 22.12: nezināms rezultāts pēc Saglabāt / «Pārtraukt» - šo darbu vairs neatkārto (sk. WAYBILL_RETRY_CHECK_CSDD_TEXT).
     if (current.status === "error" && current.handoffCheckCsdd) return { value: null };
     if (input.csddModel && !(current.status === "error" && current.modelQuestion)) return { value: null };
+    const street = input.addressId ? current.addressQuestion?.candidates.find((c) => c.id === input.addressId) : undefined;
+    if (input.addressId && !(current.status === "error" && street && current.address)) return { value: null };
     const now = new Date().toISOString();
     // Pārējām kļūdām nekas CSDD nav izveidots: atkal parasts darbs automātikai, derīgums no šī brīža (kā settleResubmitAfterStop).
     const validity = current.status === "error" && current.validHours ? waybillValidityWindow(current.validHours, new Date(now)) : null;
@@ -361,10 +372,12 @@ export async function retryWaybillRequest(input: {
       ...current,
       ...handoff,
       ...(input.csddModel ? { csddModel: input.csddModel } : {}),
+      ...(street && current.address ? chosenStreet(current.address, street) : {}),
       status: "queued",
       errorReason: "",
       activeWaybillNo: "",
       modelQuestion: undefined,
+      addressQuestion: undefined,
       lastReplyText: wasWorking
         ? `Atkārtots (mēģinājums ${current.attempts + 1}). Vispirms jāpārbauda CSDD, vai pavadzīme jau nav izveidota - to dara cilvēks.`
         : `Atkārtots (mēģinājums ${current.attempts + 1}).`,
@@ -792,6 +805,7 @@ export async function appendWaybillRequestEvent(input: {
         ? {
             handoffCheckCsdd: input.outcome === "unknown",
             modelQuestion: undefined,
+            addressQuestion: undefined,
             ...(input.outcome === "unknown" ? {} : modelQuestionField(input.modelQuestion)),
             ...(input.outcome === "stopped_not_created" ? { plateBusyAtCreate: false, replaceWaybillNo: "" } : {}),
           }

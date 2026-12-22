@@ -32,7 +32,7 @@ export type SubmitBody = {
   tradeAct: boolean;
   representative: string;
   csddModel?: { makeId: string; modelId: string };
-  address?: { kavId: string; houseName: string; houseNo: string };
+  address?: { kavId: string; street?: string; houseName: string; houseNo: string };
   csddOfficeId?: string;
   csddRepresentativeId?: string;
 };
@@ -335,6 +335,8 @@ export function useWaybillDesk() {
   const retryDropbox = useCallback((id: string) => post(id, { action: "dropbox" }, "Neizdevās saglabāt Dropbox."), [post]);
   const chooseModel = useCallback((id: string, c: { makeId: string; modelId: string }) => post(id, { action: "choose_model", csddModel: { makeId: c.makeId, modelId: c.modelId } }, "Neizdevās nosūtīt izvēli."), [post]);
 
+  const chooseAddress = useCallback((id: string, kavId: string) => post(id, { action: "choose_address", kavId }, "Neizdevās nosūtīt izvēli."), [post]);
+
   const csddAction = useCallback(
     async (action: "check" | "try_login"): Promise<ActionResult & { unavailable?: boolean }> => {
       try {
@@ -443,6 +445,7 @@ export function useWaybillDesk() {
     replace,
     retryDropbox,
     chooseModel,
+    chooseAddress,
     check,
     tryLogin,
     displayPlate: displayDealerPlate,

@@ -7,6 +7,7 @@ import type { WaybillMobileCar } from "@/lib/iriss-waybill-mobile-form";
 import {
   fetchAddresses,
   fetchMakeModels,
+  fetchMakes,
   fetchModelMatch,
   pushRecent,
   readRecents,
@@ -127,7 +128,20 @@ export function ModelsView({
     };
   }, [query, base?.ready]);
 
-  const makes = (base?.makes ?? []).filter((m) => !query || searchMatches(m.name, query));
+  // Bez meklēšanas tikai nolasītās markas; meklē visās (CSDD sarakstā to ir vairāk nekā 5000).
+  const [found, setFound] = useState<{ q: string; list: Opt[] } | null>(null);
+  useEffect(() => {
+    if (!query || !base?.ready) return setFound(null);
+    let off = false;
+    const t = window.setTimeout(() => {
+      void fetchMakes(query).then((list) => !off && list && setFound({ q: query, list }));
+    }, 250);
+    return () => {
+      off = true;
+      window.clearTimeout(t);
+    };
+  }, [query, base?.ready]);
+  const makes = query ? (found?.list ?? (base?.makes ?? []).filter((m) => searchMatches(m.name, query))) : (base?.makes ?? []);
   return (
     <Page title={title} onBack={onBack}>
       <SearchBox value={q} onChange={setQ} placeholder="Piemēram, audi a4" autoFocus />
@@ -151,7 +165,7 @@ export function ModelsView({
       ) : null}
       {base?.ready && makes.length ? (
         <>
-          <Gh>{query ? "Markas" : "Visas markas"}</Gh>
+          <Gh>{query ? "Markas" : "Biežākās markas"}</Gh>
           <Grp>
             {makes.slice(0, 80).map((m) => (
               <Row key={m.id} tt={m.name} chv onClick={() => onBrand(m)} />
@@ -264,7 +278,7 @@ export function AddrView({ base, current, onPick, onBack }: { base: CatalogBase 
       {nodes && nodes !== "error" && nodes.length ? (
         <Grp>
           {nodes.map((n) => (
-            <Row key={n.kavId} tt={n.text} chv={n.hasChildren || n.sel} disabled={!n.hasChildren && !n.sel} onClick={() => choose(n)} />
+            <Row key={n.kavId} tt={n.street ? `${n.text}, ${n.street}${n.houseNo ? ` ${n.houseNo}` : ""}` : n.text} chv={n.hasChildren || n.sel} disabled={!n.hasChildren && !n.sel} onClick={() => choose(n)} />
           ))}
         </Grp>
       ) : null}
@@ -274,13 +288,17 @@ export function AddrView({ base, current, onPick, onBack }: { base: CatalogBase 
 }
 
 function HouseView({ node, onBack, onDone }: { node: AddrNode; onBack: () => void; onDone: (a: IosAddress) => void }) {
-  const [no, setNo] = useState("");
+  const [no, setNo] = useState(node.houseNo ?? "");
   const [name, setName] = useState("");
-  const ok = Boolean(no.trim() || name.trim());
+  const [street, setStreet] = useState(node.street ?? "");
+  const byHand = node.typeStreet === true;
+  const parish = /pagasts$/i.test(node.text);
+  const ok = Boolean(no.trim() || name.trim()) && (!byHand || parish || Boolean(street.trim()));
   const done = () => {
     const a: IosAddress = {
-      text: [node.text, [name.trim(), no.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", "),
+      text: [node.text, street.trim(), [name.trim(), no.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", "),
       kavId: node.kavId,
+      ...(byHand && street.trim() ? { street: street.trim() } : {}),
       houseName: name.trim(),
       houseNo: no.trim(),
     };
@@ -290,9 +308,15 @@ function HouseView({ node, onBack, onDone }: { node: AddrNode; onBack: () => voi
   return (
     <Page title={node.text} onBack={onBack}>
       <Grp>
+        {byHand ? (
+          <label className={`${s.row} ${s.fr}`}>
+            <span>Iela</span>
+            <input className={s.fld} value={street} onChange={(e) => setStreet(e.target.value.slice(0, 80))} placeholder={parish ? "Nav obligāti" : "Ostas iela"} autoComplete="off" autoFocus />
+          </label>
+        ) : null}
         <label className={`${s.row} ${s.fr}`}>
           <span>Mājas numurs</span>
-          <input className={s.fld} value={no} onChange={(e) => setNo(e.target.value.slice(0, 20))} inputMode="numeric" autoComplete="off" autoFocus />
+          <input className={s.fld} value={no} onChange={(e) => setNo(e.target.value.slice(0, 20))} inputMode="numeric" autoComplete="off" autoFocus={!byHand} />
         </label>
         <label className={`${s.row} ${s.fr}`}>
           <span>Mājas nosaukums</span>

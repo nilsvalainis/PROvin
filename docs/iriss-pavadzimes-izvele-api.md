@@ -6,10 +6,11 @@ Visi ceļi prasa sadaļu `pavadzimes`. Uz CSDD no šiem ceļiem neviens piepras�
 
 | Parametri | Atbilde |
 | --- | --- |
-| nav | `ready` (false - katalogs vēl nav nolasīts), `makes[{id,name,read}]`, `offices[{id,name}]`, `representatives[{id,name}]` (B193-7 un B762-7), `defaults{routeFrom, csddOfficeId:"24", validHours:48}` |
-| `model=<teksts>&vin=` | `status`: `sure` (ar `choice`), `choose` (2-3 `candidates`), `none` (`make` vai null), `unknown` (katalogā nav - sūtīt tāpat) |
+| nav | `ready` (false - katalogs vēl nav nolasīts), `makes[{id,name,read}]` (tikai nolasītās, biežākās pirmās), `offices[{id,name}]`, `representatives[{id,name}]` (B193-7 un B762-7), `defaults{routeFrom, csddOfficeId:"24", validHours:48}` |
+| `model=<teksts>&vin=` | `status`: `sure` (ar `choice`), `choose` (2-3 `candidates`), `none` (modeļa nav; `make` zināma), `unknown` (marka vai tās modeļi katalogā nav - sūtīt tāpat, pārbauda worker) |
+| `makes=<teksts>` | `makes[]` no visa CSDD saraksta, nolasītās pirmās, līdz 60 |
 | `makeId=<id>&q=` | `read`, `models[{id,name}]` |
-| `address=<teksts>` | `addresses[{kavId,text,sel,hasChildren}]`, līdz 30; izvēlēties drīkst tikai `sel: true` |
+| `address=<teksts>` | `addresses[{kavId,text,sel,hasChildren,typeStreet,street?,houseNo?}]`, līdz 30; izvēlēties drīkst tikai `sel: true`. `typeStreet: true` - ielas nav nolasītas: ielu raksta ar roku (`street`, `houseNo` - jau uzrakstītais) |
 | `parentId=<kavId>` (tukšs - novadi un valstspilsētas) | tas pats, vienu līmeni |
 
 ## `POST /api/admin/iriss/waybill-requests` (jaunie, neobligātie lauki)
@@ -20,6 +21,7 @@ Visi ceļi prasa sadaļu `pavadzimes`. Uz CSDD no šiem ceļiem neviens piepras�
 
 - Bez šiem laukiem viss ir kā līdz šim: Rīgas iela 75, Tukums, CSDD Tukums. Derīgums `validHours` 1-48 (noklusējums 48).
 - `csddOfficeId: ""` - bez CSDD nodaļas. Ja ir `address`, tas ir obligāts (arī tukšs), citādi 400.
+- Kur `typeStreet: true`, `address` ir arī `street` («Ostas iela»); pilsētā obligāta, pagastā ne. Worker to atrod CSDD kokā.
 - **422 `needsModel: true`**: `{ error, make, candidates[] }`. Nekas nav izveidots un nekas nav pārtraukts. Pēc izvēles sūta to pašu
   ķermeni ar `csddModel`. Tukšs `candidates` - rādīt markas (`make`) modeļu sarakstu; `make: null` - vispirms marku.
 - 409 `busy` ar `confirmBusy` + `confirmWaybillNo` nav mainīts un nāk pēc modeļa jautājuma.
@@ -32,6 +34,9 @@ Ja modeli katalogā nevarēja pārbaudīt, to pārbauda worker CSDD formā, arī
 `modelQuestion: { make, candidates[] }`. Izvēle: `POST /api/admin/iriss/waybill-requests/:id`
 `{ "action": "choose_model", "csddModel": { "makeId", "modelId" } }` -> tas pats pieprasījums rindā, apstiprinātā aizstāšana paliek.
 400 - tāda modeļa nav, 409 - pieprasījums vairs nejautā.
+
+Tāpat ielai, kas CSDD kokā nav viennozīmīga: `addressQuestion: { candidates[{id,name}] }` -> `{ "action": "choose_address", "kavId": "<id>" }`
+(tikai no kandidātiem; tukšs saraksts - ielas nav, jāizraksta no jauna ar pareizu nosaukumu).
 
 Pieprasījumā (`requests[]`) ir arī `csddModel`, `address`, `office`; `routeFrom` / `routeTo` ir gatavs teksts (`routeTo` drīkst būt tukšs).
 

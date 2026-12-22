@@ -99,7 +99,7 @@ export function requestOutcome(r: WaybillRequest): RequestOutcome {
   if (r.status === "queued" || r.status === "in_progress") return "running";
   if (r.status === "issued") return "issued";
   if (r.status === "cancelled") return "cancelled";
-  if (r.modelQuestion) return "choose";
+  if (r.modelQuestion || r.addressQuestion) return "choose";
   if (r.handoffCheckCsdd === true) return "unknown";
   if (/^STEIDZAMI:/.test(r.errorReason.trim())) return "stopped";
   return "failed";
@@ -212,7 +212,7 @@ export function buildTodo(input: {
     if (latestByPlate.get(compactDealerPlate(r.vehicle.plate))?.id !== r.id) continue;
     const plate = displayDealerPlate(r.vehicle.plate) || r.vehicle.plate;
     const sub = `${plate}, ${carOf(r)}`;
-    if (outcome === "choose") items.push({ key: `choose:${r.id}`, kind: "choose", title: "Jāizvēlas modelis", sub, requestId: r.id });
+    if (outcome === "choose") items.push({ key: `choose:${r.id}`, kind: "choose", title: r.addressQuestion ? "Jāizvēlas iela" : "Jāizvēlas modelis", sub, requestId: r.id });
     else if (outcome === "unknown") items.push({ key: `unknown:${r.id}`, kind: "unknown", title: "Nav zināms, vai pavadzīme ir izrakstīta", sub, requestId: r.id, plate });
     else if (outcome === "stopped") items.push({ key: `stopped:${r.id}`, kind: "stopped", title: `${plate} ir bez pavadzīmes`, sub: "Iepriekšējā ir pārtraukta, bet jauno CSDD neizrakstīja.", requestId: r.id, plate });
     else items.push({ key: `failed:${r.id}`, kind: "failed", title: r.kind === "stop" ? "CSDD nepārtrauca pavadzīmi" : "CSDD neizrakstīja pavadzīmi", sub, requestId: r.id });

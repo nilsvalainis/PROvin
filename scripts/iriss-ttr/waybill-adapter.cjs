@@ -259,7 +259,7 @@ function pickChosen(opts, id, name) {
 /** @param {(page: unknown, h: object) => ReturnType<typeof playwrightOps>} makeOps */
 function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
   /** Šī procesa darbs (open izsauc pirmo; refill.js un save.js ir atsevišķi procesi). */
-  const state = { input: null, company: null, lapvId: "", laptId: "", maxNumber: "", annulArmed: "" };
+  const state = { input: null, company: null, lapvId: "", laptId: "", maxNumber: "", annulArmed: "", street: null };
 
   function ctxOf(page, h) {
     const ops = makeOps(page, h);
@@ -312,7 +312,28 @@ function createAdapter(makeOps = playwrightOps, { env = process.env } = {}) {
 
   /** Portālā izvēlēta adrese: mezgla id no kataloga; ka CSDD to saprata tieši tāpat, pārbauda readForm pēc adreses teksta. */
   async function resolveAddress(c, address) {
-    return houseTarget(c, address.kavId, true, address);
+    if (!address.street) return houseTarget(c, address.kavId, true, address);
+    const key = `${address.kavId}|${address.street}`;
+    // Vienā solī adresi vajag divreiz (aizpilda un pārbauda): koku lasa vienreiz.
+    if (state.street?.key !== key) state.street = { key, node: await findStreet(c, address) };
+    const { node } = state.street;
+    const { street: _street, ...rest } = address;
+    return houseTarget(c, node.id, true, { ...rest, kavId: String(node.id), path: [...address.path, node.t] });
+  }
+
+  /** Ar roku rakstīta iela dzīvajā kokā: tieši viens mezgls, citādi jautājums ar kandidātiem (vecā pavadzīme nav aiztikta). */
+  async function findStreet(c, address) {
+    const core = c.addresses();
+    const top = await c.kids(address.kavId);
+    const initial = compact(address.street)[0];
+    const nodes = [...top];
+    // «Š» un «S» kokā ir atsevišķas grupas, bet cilvēks raksta arī bez garumzīmēm.
+    for (const g of top.filter((n) => core.isTreeGroup(n) && compact(n.t) === initial)) nodes.push(...(await c.kids(g.id)));
+    const { node, candidates } = core.matchStreet(nodes, address.street);
+    if (node) return node;
+    const err = new Error(candidates.length ? `iela nav viennozīmīga: ${address.street}` : `iela CSDD sarakstā nav atrasta: ${address.street}`);
+    err.choice = { kind: "address", candidates };
+    throw err;
   }
 
   async function houseTarget(c, nodeId, selectable, address) {

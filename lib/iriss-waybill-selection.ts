@@ -66,7 +66,7 @@ export function applyWaybillSelection(
   if (body.address != null) {
     const address = catalogAddress(catalog, body.address);
     const text = address ? waybillAddressText(address) : "";
-    if (!address || text.length > WAYBILL_ADDRESS_TEXT_MAX) return { ok: false, status: 400, error: "Adrese nav derīga. Izvēlies pilsētu un ielu no saraksta." };
+    if (!address || text.length > WAYBILL_ADDRESS_TEXT_MAX) return { ok: false, status: 400, error: "Adrese nav pilna. Izvēlies pilsētu, tad ielu un māju." };
     if (body.csddOfficeId === undefined) return { ok: false, status: 400, error: "Izvēlies CSDD nodaļu vai atstāj to tukšu." };
     next.address = address;
     next.routeFrom = text;

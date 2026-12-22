@@ -3,7 +3,7 @@ import { buildWaybillMobilePayload, initialWaybillMobileForm, type WaybillMobile
 import { clampHours } from "@/lib/iriss-waybill-ios";
 import type { SubmitBody } from "./useWaybillDesk";
 
-export type IosAddress = { text: string; kavId: string; houseName: string; houseNo: string };
+export type IosAddress = { text: string; kavId: string; street?: string; houseName: string; houseNo: string };
 export type IosForm = {
   plate: string;
   src: "list" | "other";
@@ -63,7 +63,7 @@ export function buildIosPayload(f: IosForm, defaults: { csddOfficeId: string }):
   if (!formTradeAct(f)) {
     if (other && f.model?.makeId && f.model.modelId) body.csddModel = { makeId: f.model.makeId, modelId: f.model.modelId };
     if (f.addr?.kavId) {
-      body.address = { kavId: f.addr.kavId, houseName: f.addr.houseName, houseNo: f.addr.houseNo };
+      body.address = { kavId: f.addr.kavId, ...(f.addr.street ? { street: f.addr.street } : {}), houseName: f.addr.houseName, houseNo: f.addr.houseNo };
       // Ar adresi nodaļa ir obligāta (arī tukša).
       body.csddOfficeId = f.officeId ?? defaults.csddOfficeId;
     } else if (f.officeId !== null) body.csddOfficeId = f.officeId;
