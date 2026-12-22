@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import { assessVinBeforePurchase, paidConfirmText, vinPurchaseWarningText } from "@/lib/vin-purchase-check";
 import { dsbScanFromParts } from "@/lib/vin-scan/parse";
-import type { VinScanIndicator, VinScanSourceId, VinScanStatus } from "@/lib/vin-scan/types";
+import type { VinScanSourceId } from "@/lib/vin-scan/catalog";
+import type { VinScanIndicator, VinScanStatus } from "@/lib/vin-scan/types";
 
 /** W212 forma; 9. zīme nav ISO kontrolcipars (Eiropas Mercedes tas nav obligāts). */
 const VIN = "WDD2122981A000001";
