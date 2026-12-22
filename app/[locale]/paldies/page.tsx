@@ -7,7 +7,7 @@ import { GoogleAdsPurchaseConversion } from "@/components/GoogleAdsPurchaseConve
 import { MetaPurchaseConversion } from "@/components/MetaPurchaseConversion";
 import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
-import { getPaidCheckoutConversionValueEur } from "@/lib/google-ads-purchase-value";
+import { getCheckoutPaidState } from "@/lib/google-ads-purchase-value";
 import { resolveThanksPageConversion } from "@/lib/google-ads-thanks-conversion";
 import {
   THANKS_SESSION_COOKIE_NAME,
@@ -49,14 +49,16 @@ export default async function ThanksPage({ searchParams, params }: Props) {
   const sid =
     fromQuery ?? (await readThanksSessionIdFromToken(cookieStore.get(THANKS_SESSION_COOKIE_NAME)?.value));
   // Konversija tikai apmaksātai Stripe sesijai (neapmaksāta / viltota / Stripe kļūda = nekā).
-  const paidValue = sid ? await getPaidCheckoutConversionValueEur(sid) : null;
+  const checkout = sid ? await getCheckoutPaidState(sid) : null;
+  const paidValue = checkout?.valueEur ?? null;
   const conversion = await resolveThanksPageConversion({
     sessionId: sid,
     label: getGoogleAdsPurchaseLabel(),
     getPaidValueEur: async () => paidValue,
   });
 
-  const paid = paidValue != null;
+  // «Maksājumu neredzam» tikai tad, ja to skaidri pasaka Stripe (vai sesijas nav) - ne tad, ja Stripe neatbild.
+  const paid = checkout != null && checkout.status !== "missing";
 
   return (
     <div className={`home-page-canvas-root ${productHeroStyles.demoRoot} ${tp5Styles.homePageCanvas}`}>
