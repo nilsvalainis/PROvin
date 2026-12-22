@@ -4,7 +4,7 @@
  */
 
 import { displayDealerPlate } from "@/lib/iriss-waybill-plates";
-import { isDutyProblemCode, type DutyProblemCode, type DutyTextInput } from "@/lib/iriss-waybill-duty-texts";
+import { isDutyProblemCode, type DutyProblemCode, type DutyReader, type DutyTextInput } from "@/lib/iriss-waybill-duty-texts";
 
 export type DutyReport = { key: string; code: DutyProblemCode; requestId: string; konts: "IRISS" | "DZA" | ""; plate: string; car: string; waybillNo: string };
 
@@ -33,6 +33,8 @@ export const emptyDutyDoc = (): DutyDoc => ({ version: 1, updatedAt: "", reporte
 export type DutyConfig = {
   /** Otrā cilvēka darbinieka id; tukšs - otrā nav. */
   second: string;
+  /** Otrajam ir savs CSDD pieslēgums: viņam cits teksts. Kamēr nav zināms - nav. */
+  secondCsdd: boolean;
   escalateMs: number;
   /** Stundas Rīgas laikā, kad otrajam drīkst ziņot, arī ja neviens negaida. */
   dayFrom: number;
@@ -52,6 +54,7 @@ export function dutyConfig(env: Record<string, string | undefined> = process.env
   const min = Number(env.IRISS_WAYBILL_DUTY_ESCALATE_MIN);
   return {
     second: env.IRISS_WAYBILL_DUTY_SECOND?.trim() ?? "",
+    secondCsdd: env.IRISS_WAYBILL_DUTY_SECOND_CSDD?.trim() === "1",
     escalateMs: (Number.isFinite(min) && min >= 5 && min <= 240 ? min : 20) * 60_000,
     dayFrom: clock(env.IRISS_WAYBILL_DUTY_DAY_FROM, 7.5),
     dayTo: clock(env.IRISS_WAYBILL_DUTY_DAY_TO, 21),
@@ -179,6 +182,10 @@ export const problemTextInput = (p: DutyProblem, waiting: readonly DutyWaiting[]
   waybillNo: p.waybillNo,
   waiting: affected(p, waiting).length,
 });
+
+/** Kādu tekstu rādīt šim cilvēkam. */
+export const dutyReader = (actor: { id: string; admin: boolean }, config: Pick<DutyConfig, "second" | "secondCsdd">): DutyReader =>
+  actor.admin ? "first" : config.secondCsdd && actor.id === config.second ? "csdd" : "no_csdd";
 
 /** Kurš problēmu redz lapā: Nils vienmēr; otrais, kad ziņots arī viņam; pieprasītājs - savu. */
 export function dutyVisible(p: DutyProblem, actor: { id: string; admin: boolean }, second: string, waiting: readonly DutyWaiting[]): boolean {

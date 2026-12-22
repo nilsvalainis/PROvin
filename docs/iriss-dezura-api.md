@@ -14,6 +14,8 @@ Prasa sadaļu `pavadzimes`. Uz CSDD no šejienes neviens pieprasījums neiet.
 
 - Saraksts jau ir filtrēts: admins redz visu, otrais cilvēks to, par ko viņam ziņots, pieprasītājs savu. Tukšs - nekas nav jādara.
 - `text` rāda, kāds tas ir: `waybill` izcelt (vai pavadzīme ir), `steps` numurēti, `dont` zem «Nedarīt».
+- «Atcelt» tagad der arī statusā «Kļūda» (`waybillRequestCancellable`) (`action: "cancel"`): soļos tas vienmēr ir pirms pavadzīmes ar roku, tāpēc pogai jābūt redzamai.
+- Soļos ir poga «Pievienot ar roku izrakstītu» (#1886).
 - `requestId` nav tukšs - problēma pieder šim pieprasījumam.
 - `ackBy` nav tukšs - pogas vietā «Risina <vārds>».
 - `konts_*` problēmas ir arī `waybill-papers` laukā `accounts` (`key` `csdd:<konts>:...`): rādīt vienu, dežūras ierakstu.

@@ -4,165 +4,342 @@
 
 ## Kad vajadzīgs cilvēks (vispirms Nils, pēc 20 min Toms)
 
-Tā, kā to lasa Toms. Nilam «pasaki Nilam» vietā ir «pasaki galvenajam Claude».
+Tomam ir divi varianti: ar savu CSDD pieslēgumu un bez tā. Kurš der, iestata; kamēr nav zināms, lieto «bez pieslēguma».
 
 ### CSDD nepieņem SIA ĪRISS pieslēgšanos
 
-**Telefonā:** CSDD nepieņem SIA ĪRISS pieslēgšanos. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.
+CSDD noraidīja SIA ĪRISS konta pieslēgšanos. Automātika apstājās un vairs nemēģina. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** CSDD noraidīja SIA ĪRISS konta pieslēgšanos. Automātika apstājās un vairs nemēģina. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
 1. Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.
 2. Ja konts ir bloķēts, zvani CSDD un lūdz to atbloķēt.
-3. Kad atrisināts, pasaki Nilam. Automātika pati turpinās pēc tam, kad kontu atļauj serverī.
-4. Ja tev CSDD atveras un pavadzīmi vajag tūlīt, izraksti to ar roku un pieprasījumu portālā atcel.
+3. Kad atrisināts, pasaki galvenajam Claude: kontu vēl jāatļauj serverī.
+4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: CSDD nepieņem servera pieslēgšanos.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+
+Telefonā (Nilam): CSDD nepieņem SIA ĪRISS pieslēgšanos. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Vienu reizi pieslēdzies CSDD pats savā pārlūkā un izlasi, ko CSDD raksta.
 
 ### CSDD prasa jaunu paroli: SIA ĪRISS
 
-**Telefonā:** CSDD prasa jaunu paroli: SIA ĪRISS. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Nomaini paroli CSDD lapā my.csdd.gov.lv.
+SIA ĪRISS CSDD konta parole ir beigusies vai jāmaina. Automātika apstājās. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** SIA ĪRISS CSDD konta parole ir beigusies vai jāmaina. Automātika apstājās. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
 1. Nomaini paroli CSDD lapā my.csdd.gov.lv.
-2. Jauno paroli ieliek 1Password, nevis čatā vai e-pastā.
-3. Pasaki Nilam, ka parole ir nomainīta: to vēl jāieraksta serverī.
-4. Ja tev CSDD atveras un pavadzīmi vajag tūlīt, izraksti to ar roku un pieprasījumu portālā atcel.
+2. Jauno paroli ieliec 1Password, nevis čatā vai e-pastā.
+3. Pasaki galvenajam Claude, ka parole ir nomainīta: to vēl jāieraksta serverī.
+4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Nesūti paroli ziņā. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: CSDD prasa jaunu paroli.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Nesūti paroli ziņā. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+
+Telefonā (Nilam): CSDD prasa jaunu paroli: SIA ĪRISS. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Nomaini paroli CSDD lapā my.csdd.gov.lv.
 
 ### CSDD konts apturēts: SIA ĪRISS
 
-**Telefonā:** CSDD konts apturēts: SIA ĪRISS. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Vienu reizi pieslēdzies CSDD pats savā pārlūkā.
+Pēc SIA ĪRISS pieslēgšanās CSDD atvērās negaidīta lapa vai atbilde nepienāca. Drošības dēļ automātika apstājās. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** Pēc SIA ĪRISS pieslēgšanās CSDD atvērās negaidīta lapa vai atbilde nepienāca. Drošības dēļ automātika apstājās. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
 1. Vienu reizi pieslēdzies CSDD pats savā pārlūkā.
 2. Ja CSDD rāda paziņojumu, izlasi to un izpildi, ko tas prasa.
-3. Kad atrisināts, pasaki Nilam. Automātika pati turpinās pēc tam, kad kontu atļauj serverī.
-4. Ja tev CSDD atveras un pavadzīmi vajag tūlīt, izraksti to ar roku un pieprasījumu portālā atcel.
+3. Kad atrisināts, pasaki galvenajam Claude: kontu vēl jāatļauj serverī.
+4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: servera CSDD konts ir apturēts.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+
+Telefonā (Nilam): CSDD konts apturēts: SIA ĪRISS. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Vienu reizi pieslēdzies CSDD pats savā pārlūkā.
 
 ### Nav savienojuma ar CSDD (VPN)
 
-**Telefonā:** Nav savienojuma ar CSDD (VPN). Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Pārbaudi, vai CSDD VPN strādā tavā datorā.
+Serveris nevar pieslēgties CSDD VPN. Divas reizes neizdevās, tāpēc vairs nemēģina. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** Serveris nevar pieslēgties CSDD VPN. Divas reizes neizdevās, tāpēc vairs nemēģina. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
 1. Pārbaudi, vai CSDD VPN strādā tavā datorā.
 2. Ja nestrādā arī tev, zvani CSDD: traucējums ir pie viņiem.
-3. Ja tev strādā, pasaki Nilam: jāpārbauda servera VPN konts.
-4. Ja pavadzīmi vajag tūlīt, izraksti to CSDD ar roku un pieprasījumu portālā atcel.
+3. Ja tev strādā, pasaki galvenajam Claude: jāpārbauda servera VPN konts.
+4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Nemaini servera VPN paroli pats. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: serverim nav CSDD VPN savienojuma.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemaini servera VPN paroli. Nespied «Anulēt».
+
+Telefonā (Nilam): Nav savienojuma ar CSDD (VPN). Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Pārbaudi, vai CSDD VPN strādā tavā datorā.
 
 ### CSDD ilgstoši neatbild
 
-**Telefonā:** CSDD ilgstoši neatbild. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Atver CSDD savā pārlūkā un paskaties, vai tas strādā.
+CSDD vairākas reizes pēc kārtas neatbildēja vai atvēra kļūdas lapu. Automātika turpina mēģināt retāk. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** CSDD vairākas reizes pēc kārtas neatbildēja vai atvēra kļūdas lapu. Automātika turpina mēģināt retāk. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
 1. Atver CSDD savā pārlūkā un paskaties, vai tas strādā.
 2. Ja nestrādā, pagaidi: automātika turpinās pati.
-3. Ja tev strādā, bet automātikai ne, pasaki Nilam.
-4. Ja pavadzīmi vajag tūlīt, izraksti to CSDD ar roku un pieprasījumu portālā atcel.
+3. Ja tev strādā, bet automātikai ne, pasaki galvenajam Claude.
+4. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Neveido otru pavadzīmi, kamēr nav pārbaudīts CSDD. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: automātikai CSDD neatbild.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nespied «Anulēt».
+
+Telefonā (Nilam): CSDD ilgstoši neatbild. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Atver CSDD savā pārlūkā un paskaties, vai tas strādā.
 
 ### Pavadzīmju programma serverī nestrādā
 
-**Telefonā:** Pavadzīmju programma serverī nestrādā. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Pasaki Nilam: programma jāapskata serverī.
+Programma apstājās, un pēc vairākām restartēšanas reizēm tā joprojām nestrādā. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** Programma apstājās, un pēc vairākām restartēšanas reizēm tā joprojām nestrādā. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
-1. Pasaki Nilam: programma jāapskata serverī.
-2. Ja pavadzīmi vajag tūlīt, izraksti to CSDD ar roku un pieprasījumu portālā atcel.
+1. Pasaki galvenajam Claude: programma jāapskata serverī.
+2. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Neveido otru pavadzīmi, kamēr nav pārbaudīts CSDD. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: pavadzīmju programma serverī nestrādā.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nespied «Anulēt».
+
+Telefonā (Nilam): Pavadzīmju programma serverī nestrādā. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Pasaki galvenajam Claude: programma jāapskata serverī.
 
 ### Serveris neatbild
 
-**Telefonā:** Serveris neatbild. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Pasaki Nilam: jāpārbauda, vai serveris strādā.
+No pavadzīmju servera vairāk nekā 10 minūtes nav ziņu. Iespējams, tas ir izslēgts vai bez interneta. Ja kāds pieprasījums bija darbā, vispirms CSDD paskaties, vai pavadzīme jau nav izrakstīta. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
 
-**E-pastā un lapā:** No pavadzīmju servera vairāk nekā 10 minūtes nav ziņu. Iespējams, tas ir izslēgts vai bez interneta. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi.
+Nilam:
 
-1. Pasaki Nilam: jāpārbauda, vai serveris strādā.
-2. Ja kāds pieprasījums bija darbā, vispirms paskaties CSDD, vai pavadzīme jau nav izrakstīta.
-3. Ja pavadzīmi vajag tūlīt, izraksti to CSDD ar roku un pieprasījumu portālā atcel.
+1. Pasaki galvenajam Claude: jāpārbauda, vai serveris strādā.
+2. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Neveido otru pavadzīmi, kamēr nav pārbaudīts CSDD. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: pavadzīmju serveris neatbild.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, pieprasījumu neatcel un auto lai nebrauc: kad traucējums beigsies, automātika mēģinās vēlreiz.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nespied «Anulēt».
+
+Telefonā (Nilam): Serveris neatbild. Pavadzīmes NAV izrakstītas: gaida 2 pieprasījumi. Pasaki galvenajam Claude: jāpārbauda, vai serveris strādā.
 
 ### Pārbaudi CSDD: rezultāts nav zināms
 
-**Telefonā:** Pārbaudi CSDD: rezultāts nav zināms. NAV ZINĀMS, vai pavadzīme ir izrakstīta. CSDD atver izrakstītās pavadzīmes un atrodi numurzīmi B193-7.
+VOLVO V60, B193-7: darbs apstājās tieši saglabāšanas vai pārtraukšanas brīdī, un pārbaude CSDD atbildi nedeva. NAV ZINĀMS, vai pavadzīme ir izrakstīta.
 
-**E-pastā un lapā:** VOLVO V60, B193-7: darbs apstājās tieši saglabāšanas vai pārtraukšanas brīdī, un pārbaude CSDD atbildi nedeva. NAV ZINĀMS, vai pavadzīme ir izrakstīta.
+Nilam:
 
-1. CSDD atver izrakstītās pavadzīmes un atrodi numurzīmi B193-7.
-2. Ja derīga pavadzīme ir, lieto to: jaunu nevajag.
-3. Ja tās nav, portālā izveido jaunu pieprasījumu.
+1. CSDD izrakstītajās pavadzīmēs atrodi numurzīmi B193-7. Ja ir derīga pavadzīme, lieto to: jaunu nevajag.
+2. Ja tās nav, portālā pieprasījumu atcel.
+3. Tikai tad izraksti pavadzīmi CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Neveido otru pavadzīmi, kamēr nav pārbaudīts CSDD. Nespied «Atkārtot» vecajam pieprasījumam. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. CSDD izrakstītajās pavadzīmēs atrodi numurzīmi B193-7. Ja ir derīga pavadzīme, lieto to: jaunu nevajag.
+2. Ja tās nav, portālā pieprasījumu atcel.
+3. Tikai tad izraksti pavadzīmi CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam, kas CSDD bija redzams.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums: lai paskatās, vai numurzīmei B193-7 ir derīga pavadzīme.
+2. Ja ir, lieto to: jaunu nevajag.
+3. Ja nav, portālā pieprasījumu atcel, un tikai tad lai viņš raksta CSDD ar roku. Pēc tam lapā spied «Pievienot ar roku izrakstītu».
+4. Kamēr nav skaidrs, auto lai nebrauc.
+
+Nedarīt: Neraksti otru pavadzīmi, kamēr nav pārbaudīts CSDD. Nespied «Atkārtot». Nespied «Anulēt».
+
+Telefonā (Nilam): Pārbaudi CSDD: rezultāts nav zināms. NAV ZINĀMS, vai pavadzīme ir izrakstīta. CSDD izrakstītajās pavadzīmēs atrodi numurzīmi B193-7. Ja ir derīga pavadzīme, lieto to: jaunu nevajag.
 
 ### STEIDZAMI: auto ir bez pavadzīmes
 
-**Telefonā:** STEIDZAMI: auto ir bez pavadzīmes. Jaunā pavadzīme NAV izrakstīta. Ar šo numurzīmi šobrīd braukt nedrīkst. Pasaki šoferim, lai nebrauc.
+VOLVO V60, B193-7: iepriekšējā pavadzīme P01234 ir pārtraukta, bet jauno izrakstīt neizdevās. Jaunā pavadzīme NAV izrakstīta.
 
-**E-pastā un lapā:** VOLVO V60, B193-7: iepriekšējā pavadzīme P01234 ir pārtraukta, bet jauno izrakstīt neizdevās. Jaunā pavadzīme NAV izrakstīta. Ar šo numurzīmi šobrīd braukt nedrīkst.
+Nilam:
 
-1. Pasaki šoferim, lai nebrauc.
-2. Portālā atver pieprasījumu un spied «Atkārtot».
-3. Ja pēc 5 minūtēm pavadzīmes nav, izraksti to CSDD ar roku.
+1. Portālā atver pieprasījumu un izlasi iemeslu.
+2. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: vecā pavadzīme tika pārtraukta, bet jauno automātika neizrakstīja.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, auto lai nebrauc: automātika šo pati vairs neizrakstīs.
+
+Nedarīt: Šoferis lai nebrauc, kamēr jaunās pavadzīmes nav. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nespied «Anulēt».
+
+Telefonā (Nilam): STEIDZAMI: auto ir bez pavadzīmes. Jaunā pavadzīme NAV izrakstīta. Portālā atver pieprasījumu un izlasi iemeslu.
 
 ### B192-7 pavadzīme jāizraksta ar roku
 
-**Telefonā:** B192-7 pavadzīme jāizraksta ar roku. Pavadzīme NAV izrakstīta. Pieslēdzies CSDD ar SIA Dzintarzeme Auto kontu.
+VOLVO V60, B192-7: SIA Dzintarzeme Auto pavadzīmes automātika pagaidām neraksta. Pavadzīme NAV izrakstīta.
 
-**E-pastā un lapā:** VOLVO V60, B192-7: SIA Dzintarzeme Auto pavadzīmes automātika pagaidām neraksta. Pavadzīme NAV izrakstīta.
+Nilam:
 
-1. Pieslēdzies CSDD ar SIA Dzintarzeme Auto kontu.
-2. Izraksti pavadzīmi numurzīmei B192-7.
-3. Pieprasījumu portālā atcel.
+1. Portālā pieprasījumu atcel.
+2. Izraksti pavadzīmi CSDD ar SIA Dzintarzeme Auto kontu.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Neizmanto SIA ĪRISS kontu šai numurzīmei. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel.
+2. Izraksti pavadzīmi CSDD ar SIA Dzintarzeme Auto kontu.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums ar SIA Dzintarzeme Auto kontu, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, auto lai nebrauc.
+
+Nedarīt: Neizmanto SIA ĪRISS kontu šai numurzīmei. Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nemēģini pieslēgties atkārtoti: pēc vairākām kļūdām CSDD kontu bloķē. Nespied «Anulēt».
+
+Telefonā (Nilam): B192-7 pavadzīme jāizraksta ar roku. Pavadzīme NAV izrakstīta. Portālā pieprasījumu atcel.
 
 ### Pavadzīme jāizraksta ar roku
 
-**Telefonā:** Pavadzīme jāizraksta ar roku. Pavadzīme NAV izrakstīta. Portālā atver pieprasījumu un izlasi iemeslu.
+VOLVO V60, B193-7: automātika pavadzīmi izrakstīt nevarēja un droša labojuma nav. Iemesls ir redzams pieprasījumā. Pavadzīme NAV izrakstīta.
 
-**E-pastā un lapā:** VOLVO V60, B193-7: automātika pavadzīmi izrakstīt nevarēja un droša labojuma nav. Pavadzīme NAV izrakstīta.
+Nilam:
 
 1. Portālā atver pieprasījumu un izlasi iemeslu.
 2. Ja vari to izlabot, atcel šo un izveido jaunu pieprasījumu.
-3. Ja nevari, izraksti pavadzīmi CSDD ar roku un pieprasījumu atcel.
+3. Ja pavadzīmi vajag tūlīt: portālā pieprasījumu atcel, tad izraksti CSDD ar roku un lapā spied «Pievienot ar roku izrakstītu».
 
-Nedarīt: Neveido otru pavadzīmi, kamēr nav pārbaudīts CSDD. Nespied «Anulēt».
+Tomam, ja ir CSDD pieslēgums:
+
+1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.
+2. Izraksti pavadzīmi CSDD ar roku.
+3. Pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Kad Nils sasniedzams, pasaki viņam: šo pieprasījumu automātika nevarēja izrakstīt.
+
+Tomam, ja pieslēguma nav:
+
+1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums, un palūdz izrakstīt pavadzīmi ar roku.
+2. Ja viņš var, portālā pieprasījumu atcel, un tikai tad lai viņš raksta.
+3. Kad pavadzīme ir, pavadzīmju lapā spied «Pievienot ar roku izrakstītu».
+4. Ja neviena nav, auto lai nebrauc: automātika šo pati vairs neizrakstīs.
+
+Nedarīt: Neraksti ar roku, kamēr pieprasījums nav atcelts: to var izrakstīt otrreiz. Nespied «Anulēt».
+
+Telefonā (Nilam): Pavadzīme jāizraksta ar roku. Pavadzīme NAV izrakstīta. Portālā atver pieprasījumu un izlasi iemeslu.
 
 ### Pavadzīme ir, bet PDF trūkst
 
-**Telefonā:** Pavadzīme ir, bet PDF trūkst. Pavadzīme P01234 IR izrakstīta un derīga. CSDD atver pavadzīmi P01234 un saglabā PDF.
+VOLVO V60, B193-7: PDF failu pavadzīmei P01234 neizdevās saglabāt. Pavadzīme P01234 IR izrakstīta un derīga.
 
-**E-pastā un lapā:** VOLVO V60, B193-7: PDF failu pavadzīmei P01234 neizdevās saglabāt. Pavadzīme P01234 IR izrakstīta un derīga.
+Nilam:
 
 1. CSDD atver pavadzīmi P01234 un saglabā PDF.
 2. Ieliec PDF Dropbox mapē «Pavadzīmes_IRISS».
 
 Nedarīt: Neraksti pavadzīmi no jauna. Nespied «Anulēt».
 
+Telefonā (Nilam): Pavadzīme ir, bet PDF trūkst. Pavadzīme P01234 IR izrakstīta un derīga. CSDD atver pavadzīmi P01234 un saglabā PDF.
+
 ### Dežūraģents nav pieejams
 
-**Telefonā:** Dežūraģents nav pieejams. Parastās pavadzīmes tiek izrakstītas. Pārbaudi Claude limitu. Ja tas ir beidzies, pietiek pagaidīt.
+Claude nestrādā (limits vai pieslēgšanās). Programma turpina rakstīt parastās pavadzīmes, bet neskaidros pieprasījumus atdod cilvēkam. Parastās pavadzīmes tiek izrakstītas.
 
-**E-pastā un lapā:** Claude nestrādā (limits vai pieslēgšanās). Programma turpina rakstīt parastās pavadzīmes, bet neskaidros pieprasījumus atdod cilvēkam. Parastās pavadzīmes tiek izrakstītas.
+Nilam:
 
 1. Pārbaudi Claude limitu. Ja tas ir beidzies, pietiek pagaidīt.
 2. Ja limits ir, serverī jāatjauno Claude pieslēgšanās.
 
 Nedarīt: Nepērc papildu limitu bez vajadzības.
+
+Telefonā (Nilam): Dežūraģents nav pieejams. Parastās pavadzīmes tiek izrakstītas. Pārbaudi Claude limitu. Ja tas ir beidzies, pietiek pagaidīt.
 
 ## Pieprasītājam (pieprasījums atdots)
 

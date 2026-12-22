@@ -46,8 +46,9 @@ Kamēr dežūra strādā un sūtīšana ieslēgta, tūlītējo «jāizraksta ar 
 | `IRISS_WAYBILL_DUTY_PUSH` | izslēgts | `1` - sūta telefona paziņojumus |
 | `IRISS_WAYBILL_DUTY_EMAIL` | izslēgts | `1` - sūta e-pastus |
 | `IRISS_WAYBILL_DUTY_SECOND` | tukšs | otrā cilvēka darbinieka id; e-pastu ņem no viņa konta |
+| `IRISS_WAYBILL_DUTY_SECOND_CSDD` | nav | `1` - otrajam ir savs CSDD pieslēgums: soļi «izraksti pats», citādi «piezvani kādam, kam ir» |
 | `IRISS_WAYBILL_DUTY_ESCALATE_MIN`, `_DAY_FROM`, `_DAY_TO` | 20, 07:30, 21:00 | |
-| `IRISS_WAYBILL_DUTY_SMTP_USER`, `_SMTP_PASS`, `_SMTP_HOST` | tukšs, tukšs, mail.inbox.lv (465) | SIA ĪRISS pasts (Sensitive); adresi ar «provin» kods noraida |
+| `IRISS_WAYBILL_DUTY_SMTP_USER`, `_SMTP_PASS`, `_SMTP_HOST` | tukšs, tukšs, mail.inbox.lv | SIA ĪRISS pasts (Sensitive), ports 587 ar STARTTLS; lietotājs ir pilna adrese, parole ir lietotnes parole; adresi ar «provin» kods noraida |
 
 ## Uzstādīšana (nekas netiek ieslēgts)
 

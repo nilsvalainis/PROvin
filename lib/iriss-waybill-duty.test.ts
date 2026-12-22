@@ -10,7 +10,7 @@ import { parseWaybillRequest, type WaybillRequest } from "@/lib/iriss-waybill-re
 import { localStandardCheck } from "@/scripts/iriss-ttr/waybill-worker-core.mjs";
 import { toAivarsCreateWaybillAction } from "@/lib/iriss-waybill-create";
 
-const h = vi.hoisted(() => ({ docs: {} as Record<string, unknown>, push: [] as { key: string; title: string; body: string }[], mail: [] as { to: string; from: string; subject: string; text: string }[], staff: {} as Record<string, unknown>, devices: true }));
+const h = vi.hoisted(() => ({ docs: {} as Record<string, unknown>, push: [] as { key: string; title: string; body: string }[], mail: [] as { to: string; from: string; subject: string; text: string }[], staff: {} as Record<string, unknown>, devices: true, smtp: {} as object }));
 
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => void fn() }));
 vi.mock("@/lib/b2b-json-doc-store", () => ({
@@ -31,7 +31,7 @@ vi.mock("@/lib/admin-push", () => ({
     return { sent: h.devices ? 1 : 0, removed: 0 };
   },
 }));
-vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: async (m: (typeof h.mail)[number]) => void h.mail.push(m) }) } }));
+vi.mock("nodemailer", () => ({ default: { createTransport: (o: object) => ((h.smtp = o), { sendMail: async (m: (typeof h.mail)[number]) => void h.mail.push(m) }) } }));
 vi.mock("@/lib/notify", () => ({ getAdminOrderNotifyEmail: () => "nils@example.lv" }));
 vi.mock("@/lib/iriss-aivars-api-token", () => ({ irissAivarsApiTokenConfigured: () => true, verifyIrissAivarsApiToken: (v: string | null) => v === "Bearer t" }));
 vi.mock("@/lib/iriss-waybill-auto-server", () => ({ waybillAutoContext: async () => ({ mode: "live", isStandard: () => false, reasonFor: () => "cits maršruts" }) }));
@@ -302,6 +302,24 @@ describe("API", () => {
       expect(h.mail).toHaveLength(1);
       expect(h.push).toHaveLength(2);
     });
+    it("Toms bez CSDD pieslēguma un ar to saņem citus soļus; pasts tikai pa 587 ar STARTTLS", async () => {
+      await report(0);
+      await report(21);
+      expect(h.mail[0].text).toContain("1. Piezvani Nilam vai citam, kam ir CSDD pieslēgums");
+      expect(h.smtp).toMatchObject({ host: "mail.inbox.lv", port: 587, secure: false, requireTLS: true });
+      vi.stubEnv("IRISS_WAYBILL_DUTY_SECOND_CSDD", "1");
+      await report(60, []);
+      await report(100);
+      await report(121);
+      expect(h.mail[1].text).toContain("1. Portālā pieprasījumu atcel, lai to neizraksta otrreiz.");
+    });
+    it("«Kļūda» ir atceļama, un pēc tam to neatdzīvina ne dežūra, ne «Pārtraukt» rezultāts", async () => {
+      const { cancelWaybillRequest } = await import("@/lib/iriss-waybill-requests-store");
+      put(failed({ waitStopId: "wbr_s1", waitStopWaybillNo: "P01999" }));
+      expect(await cancelWaybillRequest({ id: "wbr_a1", actorId: "usr_toms", actorName: "" })).toMatchObject({ ok: true });
+      expect(stored()).toMatchObject({ status: "cancelled", waitStopId: "" });
+      expect(await (await post({ id: "wbr_a1", expected: stored().updatedAt, act: { action: "retry" } })).json()).toMatchObject({ ok: false });
+    });
     it("«Es risinu» aptur eskalāciju; pazudusi problēma aizveras", async () => {
       await report(0);
       const ack = await page.POST(new Request("https://x", { method: "POST", body: JSON.stringify({ action: "ack", key: "konts:IRISS" }) }));
@@ -370,7 +388,7 @@ describe("kad ziņo otrajam", () => {
     expect(due(night, waits("usr_toms", 90), null)).toBe(false);
   });
   it("iestatījumi: 20 min, 07:30-21:00, sūtīšana izslēgta", () => {
-    expect(dutyConfig({})).toEqual({ second: "", escalateMs: 1_200_000, dayFrom: 7.5, dayTo: 21, push: false, email: false });
+    expect(dutyConfig({})).toEqual({ second: "", secondCsdd: false, escalateMs: 1_200_000, dayFrom: 7.5, dayTo: 21, push: false, email: false });
     expect(dutyConfig({ IRISS_WAYBILL_DUTY_ESCALATE_MIN: "1", IRISS_WAYBILL_DUTY_DAY_FROM: "8:15" })).toMatchObject({ escalateMs: 1_200_000, dayFrom: 8.25 });
   });
   it("īss pārrāvums nav jauna problēma; pieprasītājs redz tikai savu", () => {
@@ -401,8 +419,23 @@ describe("teksti", () => {
       if (code.startsWith("konts_")) expect(t.dont.join(" ")).toMatch(/Nemēģini pieslēgties atkārtoti/);
     }
   });
-  it("Nilam neiesaka pateikt Nilam", () => {
-    for (const code of DUTY_PROBLEM_CODES) expect(dutyText(code, { first: true }).steps.join(" "), code).not.toMatch(/Nilam/);
+  it("soļi: Nilam bez «pasaki Nilam»; Tomam pirmais solis ir pavadzīme, nevis «pasaki Nilam»; atcel PIRMS raksta ar roku", () => {
+    for (const code of DUTY_PROBLEM_CODES) {
+      if (code === "pdf" || code === "ai") continue;
+      for (const reader of ["first", "csdd", "no_csdd"] as const) {
+        const { steps } = dutyText(code, { konts: "IRISS", plate: "B193-7", waiting: 1, reader });
+        const all = steps.join(" ");
+        const where = `${code} ${reader}`;
+        expect(steps.length, where).toBeLessThanOrEqual(4);
+        expect(all, where).toContain("«Pievienot ar roku izrakstītu»");
+        const cancel = all.indexOf("pieprasījumu atcel");
+        expect(cancel, where).toBeGreaterThanOrEqual(0);
+        expect(all.search(reader === "no_csdd" ? /tikai tad lai viņš raksta/ : /izraksti (pavadzīmi )?CSDD/i), where).toBeGreaterThan(cancel);
+        if (reader === "first") expect(all, where).not.toMatch(/Nil[sa]/);
+        else expect(steps[0], where).not.toMatch(/pasaki/i);
+        if (reader === "csdd") expect(steps.slice(0, -1).join(" "), where).not.toMatch(/Nil[sa]/);
+      }
+    }
   });
   it("rīta ziņa tikai, ja kaut ko laboja", () => {
     const none = { retried: 0, chosen: 0, restarted: 0, verified: 0, pdf: 0 };

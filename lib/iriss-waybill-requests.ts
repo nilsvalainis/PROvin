@@ -456,11 +456,12 @@ export function inProgressIsStale(req: WaybillRequest, nowMs = Date.now()): bool
 
 /**
  * "Atcelt" (07.11, B762): jebkurā stāvoklī pirms "Izdota" - Gaida, pie automātikas vai pie Aivara.
- * Izdotas, kļūdainas un jau atceltas neaiztiek. Ja darbs jau bija sākts un CSDD paspēja saglabāt, rezultāts
+ * Izdotas un jau atceltas neaiztiek. Ja darbs jau bija sākts un CSDD paspēja saglabāt, rezultāts
  * tomēr tiek ierakstīts kā Izdota (sk. appendWaybillRequestEvent) - patiesība nepazūd.
  */
 export function waybillRequestCancellable(req: Pick<WaybillRequest, "status">): boolean {
-  return req.status === "queued" || req.status === "in_progress";
+  // «Kļūda» (dežūra): to var atkārtot automātiski, tāpēc pirms pavadzīmes ar roku pieprasījumam jābūt atceļamam.
+  return req.status === "queued" || req.status === "in_progress" || req.status === "error";
 }
 
 /** Atcelšanas loga teksts: gaidošam - vienkārši; sāktam - godīgi, ka CSDD varbūt jau saglabāja. */

@@ -585,6 +585,9 @@ export async function cancelWaybillRequest(input: {
       status: "cancelled",
       updatedAt: now,
       lastReplyText: text,
+      // «Pārrakstīt» gaidīja «Pārtraukt»: atceltu pieprasījumu tas vairs neatgriež rindā.
+      waitStopId: "",
+      waitStopWaybillNo: "",
       stage: "",
       stageAt: "",
     };

@@ -18,6 +18,7 @@ import {
   applyDutyReports,
   dutyConfig,
   dutyDue,
+  dutyReader,
   dutyVisible,
   emptyDutyDoc,
   openProblems,
@@ -176,12 +177,14 @@ async function waitingRequests(nowMs: number): Promise<DutyWaiting[]> {
 async function sendIrissEmail(to: string, t: DutyText): Promise<boolean> {
   const user = process.env.IRISS_WAYBILL_DUTY_SMTP_USER?.trim() ?? "";
   const pass = process.env.IRISS_WAYBILL_DUTY_SMTP_PASS?.trim() ?? "";
-  if (!to || !user || !pass || /provin/i.test(user)) return false;
+  if (!to || !user.includes("@") || !pass || /provin/i.test(user)) return false;
   const { subject, body } = dutyEmailText(t, `${getSiteOrigin()}${WAYBILL_PUSH_URL}`);
   const transport = nodemailer.createTransport({
     host: process.env.IRISS_WAYBILL_DUTY_SMTP_HOST?.trim() || "mail.inbox.lv",
-    port: 465,
-    secure: true,
+    // Pārbaudīts 22.12: 587 ar STARTTLS un lietotnes paroli; lietotājs ir pilnā adrese.
+    port: 587,
+    secure: false,
+    requireTLS: true,
     auth: { user, pass },
     tls: { minVersion: "TLSv1.2" },
     connectionTimeout: 15_000,
@@ -202,7 +205,7 @@ async function firstAlreadyTold(p: DutyProblem): Promise<boolean> {
 async function deliver(p: DutyProblem, who: "first" | "second", waiting: DutyWaiting[], nowMs: number): Promise<DutyDelivery> {
   if (who === "first" && (await firstAlreadyTold(p))) return { at: new Date(nowMs).toISOString(), push: "sent", email: "none" };
   const config = dutyConfig();
-  const t = dutyText(p.code, { ...problemTextInput(p, waiting), first: who === "first" });
+  const t = dutyText(p.code, { ...problemTextInput(p, waiting), reader: dutyReader({ id: config.second, admin: who === "first" }, config) });
   const userKey = who === "first" ? "admin" : waybillPushUserKey(config.second);
   const push = config.push
     ? (await sendAdminPush({ ...dutyPushText(t), url: WAYBILL_PUSH_URL, tag: `dezura-${p.key}`, audience: "iriss" }, userKey).catch(() => ({ sent: 0 }))).sent > 0
@@ -331,7 +334,7 @@ export async function dutyPageItems(actor: { id: string; admin: boolean }, nowMs
       requestId: p.requestId,
       since: p.since,
       severe: p.code !== "ai" && p.code !== "pdf",
-      text: dutyText(p.code, { ...problemTextInput(p, waiting), first: actor.admin }),
+      text: dutyText(p.code, { ...problemTextInput(p, waiting), reader: dutyReader(actor, dutyConfig()) }),
       ackBy: p.ack?.name ?? "",
       ackAt: p.ack?.at ?? "",
       secondNotified: Boolean(p.second),
