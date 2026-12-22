@@ -26,7 +26,7 @@ export function AdminInfoTip({
         i
       </summary>
       <div
-        className={`absolute top-[calc(100%+6px)] z-30 w-[min(18rem,80vw)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-[12px] font-normal normal-case leading-snug tracking-normal text-slate-700 shadow-md max-md:fixed max-md:inset-x-4 max-md:top-auto max-md:mt-1.5 max-md:w-auto max-md:text-[13px] ${
+        className={`absolute top-[calc(100%+6px)] z-30 w-[min(18rem,80vw)] rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-[12px] font-normal normal-case leading-snug tracking-normal text-slate-700 shadow-md max-md:fixed max-md:inset-x-4 max-md:top-auto max-md:mt-1.5 max-md:w-auto ${
           align === "end" ? "right-0" : "left-0"
         }`}
       >

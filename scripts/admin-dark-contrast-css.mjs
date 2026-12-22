@@ -186,12 +186,8 @@ out.push(`${first ? HEADER : `\n/* ${NOTE} */`}
   /* Blāvi elementi tumšajā zem 4,5:1: cilnes skaitlis (opacity-70), «i» ikona (opacity-50). */
   ${P} [role="tab"] [class~="opacity-70"] { opacity: 0.9 !important; }
   ${P} .admin-info-tip > summary { opacity: 0.85 !important; }
-${first ? `  /* Peldošā cilņu josla: gaišais stikls tumšajā bija pelēks ar neredzamām ikonām. */
-  ${P} .am-capsule { background: rgba(44, 44, 46, 0.86); box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 10px 30px rgba(0, 0, 0, 0.5); }
-  /* «+» (Jauns pasūtījums): tumša poga kļūst pelēka, tāpēc zīme balta, nevis melna. */
+${first ? `  /* «+» (Jauns pasūtījums): tumša poga kļūst pelēka, tāpēc zīme balta, nevis melna. */
   ${P} [data-pro-create] button { color: #ffffff !important; }
-  ${P} .am-capsule .admin-nav-link { color: #c7c7cc; }
-  ${P} .am-capsule .admin-nav-link[aria-current="page"] { color: #ffffff; background: rgba(255, 255, 255, 0.14); }
 ` : ""}  /* Neapmaksātās rindas: 0,55 necaurspīdīgums tumšajā par blāvu. */
   ${P} .amx-list > li[class*="opacity-[0.55]"] { opacity: 0.75 !important; }
 

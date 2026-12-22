@@ -592,7 +592,7 @@ export function AdminConsultationDetailView({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Link
               href="/admin/konsultacijas"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm max-md:min-h-11 max-md:px-3.5 max-md:text-[13px] transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm max-md:min-h-11 transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
             >
               <span aria-hidden>←</span> Konsultācijas
             </Link>
@@ -601,7 +601,7 @@ export function AdminConsultationDetailView({
                 href={`/api/admin/invoice/${encodeURIComponent(order.id)}/pdf`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-apple-text)] shadow-sm max-md:min-h-11 max-md:px-3.5 max-md:text-[13px] transition hover:border-[var(--color-provin-accent)]/35 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-apple-text)] shadow-sm max-md:min-h-11 transition hover:border-[var(--color-provin-accent)]/35 hover:bg-slate-50"
               >
                 Rēķins
               </a>

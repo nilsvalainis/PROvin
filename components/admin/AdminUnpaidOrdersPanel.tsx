@@ -217,7 +217,7 @@ export function AdminUnpaidOrdersPanel({
                       disabled={!o.remindable}
                       title={sendDisabledTitle(o)}
                       onClick={() => void openPreview(o)}
-                      className="inline-flex h-11 items-center rounded-lg bg-[#1d1d1f] px-3 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-11 items-center rounded-lg bg-[#1d1d1f] px-2.5 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Sūtīt atgādinājumu
                     </button>

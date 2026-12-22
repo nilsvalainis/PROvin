@@ -37,7 +37,7 @@ export default async function AdminPretrunuStatistikaPage({
           <Link
             key={d}
             href={`/admin/pretrunu-statistika?days=${d}`}
-            className={`rounded-lg px-2.5 py-1 font-medium max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center max-md:px-3.5 max-md:text-[14px] ${
+            className={`rounded-lg px-2.5 py-1 font-medium max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center ${
               d === days ? "bg-[var(--color-apple-text)] text-white" : "bg-slate-100 text-[var(--color-apple-text)] hover:bg-slate-200"
             }`}
           >

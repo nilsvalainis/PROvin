@@ -288,7 +288,7 @@ export function AdminMessageTemplatesPage() {
         ))}
       </div>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[250px_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[290px_minmax(0,1fr)_400px]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[290px_1fr_400px]">
         <div className="rounded-[14px] border border-[#e5e5ea] bg-white p-4">
           {groups.map(([group, items]) => (
             <div key={group} className="mb-3">
