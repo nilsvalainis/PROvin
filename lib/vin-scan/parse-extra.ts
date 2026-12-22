@@ -408,6 +408,9 @@ export const NICB_STOLEN_RE =
 const NICB_TOTAL_LOSS_RE =
   /(this|the|your|subject) vehicle (has been|was|is) (reported|listed) as (a )?(total loss|salvage)|\b(\d+|one|a)\s+(nicb\s+)?(vincheck\s+)?(total loss|salvage) records?\s+(was|were|has been|have been)?\s*found|total loss record from/i;
 
+const NICB_THEFT_COUNT_RE = /\b(?:[1-9]\d*|one)\s+(?:nicb\s+)?(?:vincheck\s+)?theft records?\s+(?:was\s+|were\s+|has been\s+|have been\s+)?found/i;
+const NICB_LOSS_COUNT_RE = /\b(?:[1-9]\d*|one)\s+(?:nicb\s+)?(?:vincheck\s+)?(?:total loss|salvage) records?\s+(?:was\s+|were\s+|has been\s+|have been\s+)?found/i;
+
 /** Redzamais teksts: bez <script>/<style>, kur VIN ir URL/iestatījumos, nevis rezultātā. */
 export function nicbVisibleText(html: string): string {
   return html
@@ -421,6 +424,13 @@ export function nicbVisibleText(html: string): string {
 export function classifyNicbText(text: string, vin: string): VinScanParse | null {
   const upperVin = vin.trim().toUpperCase();
   const hasVin = Boolean(upperVin) && text.toUpperCase().includes(upperVin);
+  // Skaits nosaukts tieši («1 theft record found. No total loss records found») - tas ir stiprāks par otra saraksta «nav».
+  if (hasVin && NICB_THEFT_COUNT_RE.test(text)) {
+    return { status: "found", summary: "NICB: iespējams zagts", flags: { stolen: true } };
+  }
+  if (hasVin && NICB_LOSS_COUNT_RE.test(text)) {
+    return { status: "found", summary: "NICB: total loss / salvage ieraksts" };
+  }
   // Tīrā NICB lapa satur gan VIN, gan vārdu „stolen” („not listed as stolen”). Negatīvo frāzi jāpārbauda pirmo.
   if (NICB_CLEAN_RE.test(text)) {
     return { status: "none", summary: "NICB sarakstā nav" };

@@ -2154,7 +2154,10 @@ export function carfaxBlockForClient(raw: CarfaxBlockState): CarfaxBlockState {
     ...b,
     ...(b.incidents ? { incidents: mergeCarfaxIncidentRows(b.incidents) } : {}),
     ...(b.damageDetails ? { damageDetails: mergeCarfaxDamageDetails(b.damageDetails) } : {}),
-    ...(b.vehicleHistoryTimeline ? { vehicleHistoryTimeline: mergeCarfaxDamageTimeline(b.vehicleHistoryTimeline) } : {}),
+    ...(b.vehicleHistoryTimeline ? {
+          // No PDF izņemtu rindu izmet pirms apvienošanas - citādi tās teksts nonāktu redzamajā rindā.
+          vehicleHistoryTimeline: mergeCarfaxDamageTimeline(b.vehicleHistoryTimeline.filter((r) => r.includeInPdf !== false)),
+        } : {}),
   };
 }
 

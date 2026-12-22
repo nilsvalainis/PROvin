@@ -172,10 +172,12 @@ function fieldPrinted(field: string, kind: PreSendPdfKind, vis: PdfVisibilitySet
 }
 
 /** Avoti / kopējie lauki, par kuriem dati ir, bet teksts tukšs. */
-function emptyFieldsWithData(input: PreSendCheckInput): string[] {
+function emptyFieldsWithData(input: PreSendCheckInput): { sources: string[]; main: string[] } {
   const { kind, visibility: vis, texts } = input;
   const blocks = mergeSourceBlocksWithDefaults(texts.sourceBlocks);
-  const out: string[] = [];
+  /** Avota komentārs bieži apzināti tukšs (avots neko neatrada) - tikai informācija. */
+  const sources: string[] = [];
+  const main: string[] = [];
   for (const key of AI_SOURCE_COMMENT_BLOCK_KEYS) {
     if (kind === "dealer" && key !== "auto_records") continue;
     if (kind === "asv" && key !== "asv") continue;
@@ -183,7 +185,7 @@ function emptyFieldsWithData(input: PreSendCheckInput): string[] {
     if (key === "citi_avoti") {
       blocks.citi_avoti.sections.forEach((s, i) => {
         const only = { ...blocks, citi_avoti: { ...blocks.citi_avoti, sections: [{ ...s, comments: "" }] } };
-        if (!plain(s.comments) && sourceBlockHasDataExcludingComments(key, only)) out.push(`${SOURCE_BLOCK_LABELS.citi_avoti} ${i + 1}`);
+        if (!plain(s.comments) && sourceBlockHasDataExcludingComments(key, only)) sources.push(`${SOURCE_BLOCK_LABELS.citi_avoti} ${i + 1}`);
       });
       continue;
     }
@@ -191,18 +193,18 @@ function emptyFieldsWithData(input: PreSendCheckInput): string[] {
     const filled =
       plain(sourceBlockCommentsPlain(key, blocks)) ||
       (key === "auto_records" && (plain(ar.oilChangeIntervalNotes) || plain(ar.serviceHistoryNotes)));
-    if (!filled && sourceBlockHasDataExcludingComments(key, blocks)) out.push(SOURCE_BLOCK_LABELS[key]);
+    if (!filled && sourceBlockHasDataExcludingComments(key, blocks)) sources.push(SOURCE_BLOCK_LABELS[key]);
   }
-  if (isolated(kind)) return out;
-  if (vis.mileageComment && !plain(texts.mileageComment) && orderHasMileageDataForAi(blocks)) out.push(ADMIN_MILEAGE_HISTORY_COMMENT_LABEL);
-  if (vis.incidentsSummary && !plain(texts.incidentsComment) && orderHasIncidentDataForAi(blocks)) out.push(ADMIN_INCIDENTS_SUMMARY_LABEL);
+  if (isolated(kind)) return { sources, main };
+  if (vis.mileageComment && !plain(texts.mileageComment) && orderHasMileageDataForAi(blocks)) main.push(ADMIN_MILEAGE_HISTORY_COMMENT_LABEL);
+  if (vis.incidentsSummary && !plain(texts.incidentsComment) && orderHasIncidentDataForAi(blocks)) main.push(ADMIN_INCIDENTS_SUMMARY_LABEL);
   const synthesis: [boolean, string, string][] = [
     [vis.irissTechnicalRisks && !input.b2b, texts.tehniskoRiskuAnalize, ADMIN_SUMMARY_SECTION_RISK_HEADING],
     [vis.irissInspection && !input.b2b, texts.apskatesPlāns, ADMIN_SUMMARY_SECTION_INSPECTION_HEADING],
     [vis.irissSummary, texts.iriss, ADMIN_SUMMARY_SECTION_SUMMARY_HEADING],
   ];
-  for (const [on, text, label] of synthesis) if (on && !plain(text)) out.push(label);
-  return out;
+  for (const [on, text, label] of synthesis) if (on && !plain(text)) main.push(label);
+  return { sources, main };
 }
 
 const short = (s: string, max = 200) => {
@@ -258,7 +260,8 @@ export function preSendCheck(input: PreSendCheckInput): PreSendResult {
 
   // 4. Avotiem ar datiem aizpildīti lauki.
   const empty = emptyFieldsWithData(input);
-  if (empty.length) add("empty_fields", "warn", "Dati ir, bet lauks ir tukšs", ["Lauki", empty.join(", ")]);
+  if (empty.main.length) add("empty_fields", "warn", "Dati ir, bet lauks ir tukšs", ["Lauki", empty.main.join(", ")]);
+  if (empty.sources.length) add("empty_source_comments", "info", "Avotam nav komentāra", ["Avoti", empty.sources.join(", ")]);
 
   // 5. Pretrunas starp avotiem: kritiskās pa vienai, pārējās vienā informatīvā rindā.
   reasons.push(...criticalSourceIssues(input.sourceIssues));

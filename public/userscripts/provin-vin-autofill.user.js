@@ -2089,6 +2089,9 @@
       return null;
     }
     if (id === "nicb") {
+      // Skaits nosaukts tieši ir stiprāks par otra saraksta «nav» (kā serverī `classifyNicbText`).
+      if (hasVin && /\b(?:[1-9]\d*|one)\s+(?:nicb\s+)?(?:vincheck\s+)?theft records?\s+(?:was\s+|were\s+|has been\s+|have been\s+)?found/i.test(text)) return { status: "found", summary: "NICB: iespējams zagts" };
+      if (hasVin && /\b(?:[1-9]\d*|one)\s+(?:nicb\s+)?(?:vincheck\s+)?(?:total loss|salvage) records?\s+(?:was\s+|were\s+|has been\s+|have been\s+)?found/i.test(text)) return { status: "found", summary: "NICB: total loss / salvage ieraksts" };
       if (hasVin && /no records|not found|clean record|no match|is not listed|not listed as stolen|no theft records|does not appear|has not been reported|not been reported as (stolen|a theft)|no\b[^.\n]{0,40}\b(theft|total loss|salvage)\b[^.\n]{0,20}\brecords?\b[^.\n]{0,20}\b(were|was|found)/i.test(text)) return { status: "none", summary: "NICB sarakstā nav" };
       if (hasVin && /(this|the|your|subject) vehicle (has been|was|is) (reported|listed) as stolen|\b(\d+|one|a)\s+(nicb\s+)?(vincheck\s+)?theft records?\s+(was|were|has been|have been)?\s*found|theft record found|\bstolen\s*(status)?\s*:\s*yes\b/i.test(text)) return { status: "found", summary: "NICB: iespējams zagts" };
       if (hasVin && /(this|the|your|subject) vehicle (has been|was|is) (reported|listed) as (a )?(total loss|salvage)|\b(\d+|one|a)\s+(nicb\s+)?(vincheck\s+)?(total loss|salvage) records?\s+(was|were|has been|have been)?\s*found|total loss record from/i.test(text)) return { status: "found", summary: "NICB: total loss / salvage ieraksts" };

@@ -1,7 +1,7 @@
 /** 22.12.2026: CARFAX Europe + ASV PDF no pasta dublēja bojājumus klienta PDF. Visi dati izdomāti. */
 import { describe, expect, it } from "vitest";
 
-import { emptyCarfaxBlock, toPdfCarfaxBlock, type CarfaxBlockState } from "@/lib/admin-source-blocks";
+import { carfaxBlockForClient, emptyCarfaxBlock, toPdfCarfaxBlock, type CarfaxBlockState } from "@/lib/admin-source-blocks";
 import { mergeCarfaxDamageDetails, mergeCarfaxDamageTimeline, mergeCarfaxIncidentRows } from "@/lib/carfax-damage-merge";
 import { applyCarfaxReportObject } from "@/lib/carfax-report";
 import { emptyCarfaxReport, type CarfaxDamage, type CarfaxHistoryEvent, type CarfaxReport } from "@/lib/carfax-report-parse";
@@ -86,5 +86,11 @@ describe("CARFAX: atšķirīgus notikumus neapvieno", () => {
   it("zonas un detaļu grupas apvieno bez atkārtojumiem", () => {
     const d = (damagedSides: string, damageGroups: string) => ({ date: "12.03.2019", country: "ASV", lossAmount: "", damagedSides, damageGroups });
     expect(mergeCarfaxDamageDetails([d("Priekša", "Stikli"), d("priekša, Aizmugure", "Šasija")])).toEqual([d("Priekša, Aizmugure", "Stikli, Šasija")]);
+  });
+  it("no PDF izņemtas rindas teksts neparādās apvienotajā redzamajā rindā", () => {
+    const row = (description: string, includeInPdf: boolean) => ({ date: "12.03.2019", country: "ASV", description, includeInPdf });
+    const b = { ...emptyCarfaxBlock(), vehicleHistoryTimeline: [row("Ziņots par bojājumu: priekša", true), row("Ziņots par bojājumu: SLĒPTS", false)] };
+    const out = carfaxBlockForClient(b as CarfaxBlockState).vehicleHistoryTimeline!;
+    expect(out.map((r) => r.description)).toEqual(["Ziņots par bojājumu: priekša"]);
   });
 });

@@ -80,6 +80,11 @@ describe("vienam avotam viena bilžu mape (22.12)", () => {
       [[], "Foto - CSDD"],
     ] as [string[], string][]) expect(existingOrderPhotoFolder(present, want)).toBe(want);
   });
+  it("divas datētas izsoļu mapes - admina bildes neliek nejaušā; datētai izsolei neder nedatēta, ja ir arī citas", () => {
+    const two = ["Foto - Autobid 03.05.2024", "Foto - Autobid 12.10.2026"];
+    expect(existingOrderPhotoFolder(two, "Foto - Autobid 22.12.2026", { uploadDate: true })).toBe("Foto - Autobid 22.12.2026");
+    expect(existingOrderPhotoFolder(["Foto - Autobid", "Foto - Autobid 03.05.2024"], "Foto - Autobid 12.10.2026")).toBe("Foto - Autobid 12.10.2026");
+  });
   it("admina augšupielāde citā dienā nerada otru tā paša avota mapi", () => {
     const o = { uploadDate: true };
     expect(existingOrderPhotoFolder(["Foto - CSDD 20.12.2026"], "Foto - CSDD 22.12.2026", o)).toBe("Foto - CSDD 20.12.2026");

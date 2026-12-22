@@ -97,11 +97,10 @@ export function existingOrderPhotoFolder(
     const p = photoFolderParts(name);
     return p && p.source === want.source ? [{ name, date: p.date }] : [];
   });
-  const byDate = same.find((c) => c.date === want.date) ?? same.find((c) => !c.date);
+  const byDate = same.find((c) => c.date === want.date) ?? (opts.uploadDate || !want.date || same.length === 1 ? same.find((c) => !c.date) : undefined);
   if (byDate) return byDate.name;
-  // Bez sava datuma: der vienīgā šī avota mape; admina failam - jebkura (pirmā sarakstā).
-  if (opts.uploadDate) return same[0]?.name ?? desired;
-  return !want.date && same.length === 1 ? same[0]!.name : desired;
+  // Bez sava notikuma datuma: der vienīgā šī avota mape. Ja to ir vairākas (dažādas izsoles), nav zināms, kura - jauna.
+  return (opts.uploadDate || !want.date) && same.length === 1 ? same[0]!.name : desired;
 }
 
 function photosOf(raw: unknown): RawPhoto[] {

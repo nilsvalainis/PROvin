@@ -398,9 +398,14 @@ export function buildDealerServiceVisitsHtml(
   const drops = new Map(
     findDealerOdometerDrops(printable.filter((r) => !obviousOutliers.has(r))).map((d) => [d.row, d]),
   );
-  const kindWorksByVisit = new Map(
-    printableDealerServiceWorks([...(opts?.factsRows ?? rows), ...extra], { includeKmOnly: !condense }).map((r) => [visitRowKey(r), r.works]),
-  );
+  // Tulkotam PDF vizītes veidu nosaka oriģinālie darbi. Vairākas vizītes vienā dienā bez km - pāro pēc secības.
+  const kindWorksByVisit = new Map<string, string[]>();
+  if (opts?.factsRows && opts.factsRows !== rows) {
+    for (const r of printableDealerServiceWorks([...opts.factsRows, ...extra], { includeKmOnly: !condense })) {
+      const key = visitRowKey(r);
+      kindWorksByVisit.set(key, [...(kindWorksByVisit.get(key) ?? []), r.works]);
+    }
+  }
   let lastYear = "";
   let yearOpen = false;
 
@@ -426,7 +431,7 @@ export function buildDealerServiceVisitsHtml(
       opts?.termMake ?? null,
       opts?.termBev === true,
       obviousOutliers.has(row),
-      kindWorksByVisit.get(visitRowKey(row)) ?? row.works,
+      kindWorksByVisit.get(visitRowKey(row))?.shift() ?? row.works,
     );
     // Periods bez ierakstiem - tikai starp servisa vizītēm (informatīvie ieraksti nav vizītes; 03.12).
     const older = isDealerInfoOnlyWorks(row.works) ? undefined : printable.slice(i + 1).find((r) => !isDealerInfoOnlyWorks(r.works));

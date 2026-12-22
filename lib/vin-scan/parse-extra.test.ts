@@ -1,3 +1,4 @@
+import { classifyNicbText } from "@/lib/vin-scan/parse-extra";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -213,6 +214,13 @@ describe("Traficom", () => {
 });
 
 describe("NICB un vegvesen", () => {
+  it("NICB: viens saraksts tīrs, otrā ieraksts - nav «sarakstā nav»; skaits 0 paliek tīrs", () => {
+    const v = "1FTEX1EP5KFA00001";
+    expect(classifyNicbText(`VIN ${v} 1 theft record found. No total loss records found.`, v)?.flags).toEqual({ stolen: true });
+    expect(classifyNicbText(`VIN ${v} No theft records found. 1 total loss record was found.`, v)?.status).toBe("found");
+    expect(classifyNicbText(`VIN ${v} 0 theft records found. No total loss records found.`, v)?.status).toBe("none");
+    expect(classifyNicbText(`VIN ${v} No theft records found. No total loss records found.`, v)?.status).toBe("none");
+  });
   it("NICB forma / captcha ir atver pārlūkā, ne lapa nav atpazīta", () => {
     expect(parseNicbHtml("<html>VINCheck Check a VIN g-recaptcha form_build_id</html>", "WBA5R1C0XLFH42873").summary).toMatch(
       /atver pārlūkā/,

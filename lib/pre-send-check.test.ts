@@ -112,8 +112,11 @@ describe("avotiem ar datiem aizpildīti lauki", () => {
     const b = blocks();
     b.autodna = { ...b.autodna, comments: "" };
     const t = text({ texts: { sourceBlocks: b, mileageComment: "<p></p>", iriss: "" } });
-    expect(ids({ texts: { sourceBlocks: b, mileageComment: "", iriss: "" } })).toEqual(["empty_fields"]);
-    expect(t).toMatch(/AutoDNA.*NOBRAUKUMA VĒSTURES KOMENTĀRS.*Kopsavilkums/i);
+    expect(ids({ texts: { sourceBlocks: b, mileageComment: "", iriss: "" } })).toEqual(["empty_fields", "empty_source_comments"]);
+    expect(t).toMatch(/NOBRAUKUMA VĒSTURES KOMENTĀRS.*Kopsavilkums/i);
+    expect(t).toMatch(/AutoDNA/);
+    // Tukšs tikai avota komentārs - informācija, pasūtījums ir gatavs.
+    expect(preSendCheck(input({ texts: { sourceBlocks: b } })).ready).toBe(true);
     expect(t).not.toContain("CSDD");
   });
   it("PDF izslēgts avots un citi lauki dīlera PDF nav jāaizpilda", () => {
