@@ -44,6 +44,7 @@ export type HomeProps = {
   extra?: ReactNode;
 };
 
+const PLATES = ["B193-7", "B762-7", "B192-7"];
 const TODO_ACTION: Partial<Record<TodoItem["kind"], string>> = {
   unknown: "Pārbaudīt CSDD",
   choose: "Izvēlēties modeli",
@@ -83,12 +84,13 @@ export function WaybillIosHome(p: HomeProps) {
       ) : null}
       {p.state === "ready" && p.loadError ? <p className={s.offline}>Statusu nevar atjaunot. Redzamais var būt novecojis.</p> : null}
 
+      {p.state === "error" ? null : (
       <div className={s.rings} aria-busy={loading}>
         {(loading ? [0, 1, 2] : p.rings).map((r, i) =>
           typeof r === "number" ? (
             <div key={i} className={s.rg} aria-hidden>
               <Ring text="..." share={0} />
-              <b>&nbsp;</b>
+              <b>{PLATES[i]}</b>
               <i>&nbsp;</i>
             </div>
           ) : (
@@ -100,6 +102,7 @@ export function WaybillIosHome(p: HomeProps) {
           ),
         )}
       </div>
+      )}
 
       {p.todo.length || p.duty?.length ? (
         <>
@@ -114,7 +117,7 @@ export function WaybillIosHome(p: HomeProps) {
       ) : null}
 
       <div style={{ marginBottom: 28 }}>
-        <Btn id="new" onClick={p.onNew} disabled={p.suspended || loading}>
+        <Btn id="new" onClick={p.onNew} disabled={p.suspended || loading || p.state === "error"}>
           Jauna pavadzīme
         </Btn>
       </div>

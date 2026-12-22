@@ -850,3 +850,9 @@ button.row:active {
 .seg button.on {
   background: var(--segon);
 }
+
+.big .plateT {
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: 0;
+}
