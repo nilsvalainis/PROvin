@@ -146,6 +146,7 @@
     "payLoading": "Sagatavo apmaksu…",
     "payError": "Neizdevās atvērt apmaksu. Mēģiniet vēlreiz.",
     "payNetwork": "Savienojuma kļūda. Mēģiniet vēlreiz.",
+    "orderRateLimited": "Pārāk daudz pasūtījumu īsā laikā. Uzgaidiet dažas minūtes un mēģiniet vēlreiz. Kredīti nav norakstīti.",
     "profileTitle": "Profils",
     "navProfile": "Profils",
     "chooseService": "Izvēlieties pakalpojumu",

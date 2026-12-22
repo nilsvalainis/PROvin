@@ -295,6 +295,10 @@ export function B2bPartnerHome({
         setServiceError(t("needService"));
         return;
       }
+      if (res.status === 429) {
+        setFormError(t("orderRateLimited"));
+        return;
+      }
       if (!res.ok || !data.ok) {
         setFormError(t("payNetwork"));
         return;

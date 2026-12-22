@@ -384,6 +384,10 @@ export function B2bPartnerBulkVin({
         setFormError(t("dealerDisabled"));
         return;
       }
+      if (res.status === 429) {
+        setFormError(t("orderRateLimited"));
+        return;
+      }
       if (!res.ok || !data.ok) {
         setFormError(t("payNetwork"));
         return;
