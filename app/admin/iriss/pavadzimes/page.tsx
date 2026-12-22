@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
 import { IrissPavadzimesListClient } from "@/components/admin/IrissPavadzimesListClient";
-import { IrissVpnControl } from "@/components/admin/IrissVpnControl";
-import { IrissWaybillPapers } from "@/components/admin/IrissWaybillPapers";
 import { canSeeWaybillOrders, loadIrissPavadzimesPageData } from "@/lib/iriss-pavadzimes-list";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { isWaybillOnlyStaff } from "@/lib/staff-roles";
@@ -24,13 +22,7 @@ export default async function IrissPavadzimesPage() {
 
   return (
     <div className="relative min-h-full w-full max-w-none pb-24 sm:pb-8">
-      {/* Datorā VPN paliek augšā; telefonā tas ir lapas apakšā kā liela kartīte (IrissPavadzimesListClient). Tikai administratoram. */}
-      {isAdmin ? (
-        <div className="mb-2 max-md:hidden">
-          <IrissVpnControl />
-        </div>
-      ) : null}
-      <IrissWaybillPapers />
+      {/* VPN, apliecības un OCTA ir pašā lapā (WaybillIosDesk), tāpēc šeit tikai saraksts. */}
       <IrissPavadzimesListClient initial={data} isAdmin={isAdmin} />
     </div>
   );

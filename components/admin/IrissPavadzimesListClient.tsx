@@ -1,23 +1,19 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
+import { ChevronLeft, FileText } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminChangeHistoryButton } from "@/components/admin/AdminChangeHistoryButton";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { AdminPushToggle } from "@/components/admin/AdminPushToggle";
-import { IrissKomandaAivaramChat } from "@/components/admin/IrissKomandaAivaramChat";
 import { IrissWaybillCalendar } from "@/components/admin/IrissWaybillCalendar";
-import { IrissWaybillGauges } from "@/components/admin/IrissWaybillGauges";
-import { IrissWaybillStopConfirm } from "@/components/admin/IrissWaybillStopConfirm";
-import { useWaybillStop } from "@/components/admin/useWaybillStop";
+import { WaybillIosDesk } from "@/components/admin/waybill-ios/WaybillIosDesk";
+import { WaybillIosPdfSheet } from "@/components/admin/waybill-ios/WaybillIosPdfSheet";
 import { IrissWaybillRequestArchive } from "@/components/admin/IrissWaybillMobileForm";
-import { IrissWaybillPdfSheet } from "@/components/admin/IrissWaybillPdfSheet";
 import { IrissVpnControl } from "@/components/admin/IrissVpnControl";
-import { IrissWaybillSarunaButton, IrissWaybillSarunaOverlay } from "@/components/admin/IrissWaybillSarunaOverlay";
+import { IrissWaybillSarunaOverlay } from "@/components/admin/IrissWaybillSarunaOverlay";
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
-import { IrissChip } from "@/components/admin/iriss-ui/IrissUi";
 import { waybillHistoryForVin } from "@/lib/iriss-waybill-calendar";
 import { formatIrissWaybillChip } from "@/lib/admin-mobile-ds";
 import { AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
@@ -25,7 +21,6 @@ import { sortWaybillsNewestFirst, waybillLifecycleLabel } from "@/lib/iriss-pava
 import { formatWaybillDateTime } from "@/lib/iriss-pavadzimes-parse";
 import type { IrissPavadzimeListRow, IrissPavadzimeValidityTone } from "@/lib/iriss-pavadzimes-types";
 import type { WaybillVehicleChip } from "@/lib/iriss-waybill-vehicles";
-import type { WaybillGauge } from "@/lib/iriss-waybill-gauges";
 import { useWaybillPageOpenAtTop } from "@/components/admin/useWaybillPageOpenAtTop";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { waybillDeleteConfirmText } from "@/lib/iriss-pavadzimes-delete";
@@ -96,11 +91,6 @@ function WaybillStatusChip({ row }: { row: IrissPavadzimeListRow }) {
       ))}
     </>
   );
-}
-
-/** Telefonā (< md) sākums ir apļi + forma; Kalendārs un Arhīvs ir sadaļā "Vēl". */
-function isPhoneViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 }
 
 function dash(v: string): string {
@@ -224,11 +214,10 @@ export function IrissPavadzimesListClient({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [view, setView] = useState<WaybillView>("current");
   const [extendVehicle, setExtendVehicle] = useState<WaybillVehicleChip | null>(null);
-  const [pdfPreview, setPdfPreview] = useState<{ href: string; title: string } | null>(null);
+  const [draft, setDraft] = useState<{ nonce: number; brandModel: string; vin: string; plate: string } | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{ href: string; title: string; fileName?: string } | null>(null);
   const [historyVin, setHistoryVin] = useState<string | null>(null);
   const [sarunaOpen, setSarunaOpen] = useState(false);
-  /** Numuru vidžets tikai vienā izskatā (josla datorā, apļi telefonā), lai nav divu paralēlu ielāžu. */
-  const [wide, setWide] = useState<boolean | null>(null);
   const [sarunaSeenAt, setSarunaSeenAt] = useState<string | null>(null);
   const [sarunaNotes, setSarunaNotes] = useState<SarunaFeedItem[]>([]);
   const refreshRef = useRef<() => Promise<unknown>>(async () => undefined);
@@ -260,9 +249,6 @@ export function IrissPavadzimesListClient({
       setDeleteBusy(false);
     }
   };
-  const stop = useWaybillStop(() => {
-    void refreshRef.current().catch(() => undefined);
-  });
 
   const chipFromRow = (row: IrissPavadzimeListRow): WaybillVehicleChip => ({
     chip: row.brandModel.split(/\s+/).slice(0, 2).join(" ") || row.number,
@@ -272,42 +258,26 @@ export function IrissPavadzimesListClient({
     orderId: row.order?.id ?? "",
   });
 
-  /** Pavadzīme no CSDD bez indeksa ieraksta (nav PDF): Pagarināt aizpilda formu no numura un auto. */
-  const chipFromGauge = (g: WaybillGauge): WaybillVehicleChip => ({
-    chip: g.brandModel.split(/\s+/).slice(0, 2).join(" ") || g.number || g.plate,
-    brandModel: g.brandModel,
-    vin: "",
-    plate: g.plate,
-    orderId: "",
-  });
-
   /** Atkārtot ar vienu pieskārienu: Aivara pieprasījums aizpildīts ar to pašu numuru, auto un VIN. */
   const repeatWaybill = (row: IrissPavadzimeListRow) => {
     setExtendVehicle(chipFromRow(row));
-    if (isPhoneViewport()) setView("current");
-    window.setTimeout(() => document.getElementById("komanda-aivaram")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    setView("current");
   };
   const openPdf = (row: IrissPavadzimeListRow) => {
     if (!hasIndexedWaybill(row)) return;
-    setPdfPreview({ href: `/api/admin/iriss-pavadzimes/${encodeURIComponent(row.id)}/pdf`, title: `${row.number || "Pavadzīme"} · ${row.brandModel}`.trim() });
+    setPdfPreview({ href: `/api/admin/iriss-pavadzimes/${encodeURIComponent(row.id)}/pdf`, title: `${row.number || "Pavadzīme"} · ${row.brandModel}`.trim(), fileName: `${row.number || "pavadzime"}.pdf` });
   };
-  const onDraftConsumed = useCallback(() => setExtendVehicle(null), []);
-  const askStop = (row: Pick<IrissPavadzimeListRow, "id" | "number" | "plate">) => {
-    if (!row.id || !row.number) return;
-    stop.ask({ id: row.id, number: row.number, plate: row.plate });
-  };
+  const onDraftConsumed = useCallback(() => setDraft(null), []);
+  // «Atkārtot» un ?extend=: melnraksts nonāk pie jaunās pavadzīmes formas.
+  useEffect(() => {
+    if (!extendVehicle) return;
+    setDraft({ nonce: Date.now(), brandModel: extendVehicle.brandModel, vin: extendVehicle.vin, plate: extendVehicle.plate });
+    setExtendVehicle(null);
+  }, [extendVehicle]);
 
   useEffect(() => {
     setData(initial);
   }, [initial]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const sync = () => setWide(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     setSarunaSeenAt(readSarunaSeenAt(sarunaSeenStorage()));
@@ -378,71 +348,62 @@ export function IrissPavadzimesListClient({
     setSarunaSeenAt(iso);
     writeSarunaSeenAt(iso, sarunaSeenStorage());
   };
-  const sarunaBtnProps = { open: sarunaOpen, unreadCount: sarunaUnread, onClick: openSaruna };
+  const backRow = (
+    <div className="px-4 md:px-0">
+      <button
+        type="button"
+        onClick={() => setView("current")}
+        className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-[15px] font-semibold text-[var(--acc,#3d5bd9)]"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden />
+        Pavadzīmes
+      </button>
+      <p className="pb-1 text-[20px] font-bold text-[var(--ink,#0b0c10)]">{VIEW_LABEL[view]}</p>
+    </div>
+  );
 
   return (
     <div className="md:mx-auto md:max-w-[1200px]">
       <div className="md:hidden">
-        <AdminMobileTopBar title="Pavadzīmes" trailing={<IrissWaybillSarunaButton {...sarunaBtnProps} className="h-11 w-11" />} />
+        <AdminMobileTopBar title="Pavadzīmes" />
       </div>
       <Suspense fallback={null}>
         <PavadzimeSearchFocus rows={data.rows} onExtend={(row) => setExtendVehicle(chipFromRow(row))} />
       </Suspense>
-      <div className="mt-2 flex max-w-full flex-wrap items-center justify-between gap-2 max-md:hidden">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h1 className="mr-2 text-[22px] font-bold tracking-[-0.01em] text-[var(--iriss-ink)]">Pavadzīmes</h1>
-        <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Pavadzīmju filtrs">
-          {(["current", "calendar", "archive"] as const).map((v) => (
-            <IrissChip key={v} pressed={view === v} count={v === "calendar" ? undefined : viewCount(v)} onClick={() => setView(v)}>
-              {VIEW_LABEL[v]}
-            </IrissChip>
-          ))}
-        </div>
-        {data.pendingParse > 0 ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--iriss-ink-3)]" aria-hidden /> : null}
-        </div>
-        <IrissWaybillSarunaButton {...sarunaBtnProps} />
-      </div>
       {data.dropboxError ? <p className="mt-1 text-right text-[11px] text-red-600 max-md:px-4">{data.dropboxError}</p> : null}
 
-      {view !== "current" ? (
-        <div className="px-4 md:hidden">
-          <button
-            type="button"
-            onClick={() => setView("current")}
-            className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-[15px] font-semibold text-[var(--acc,#3d5bd9)]"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden />
-            Pavadzīmes
-          </button>
-          <p className="pb-1 text-[20px] font-bold text-[var(--ink,#0b0c10)]">{VIEW_LABEL[view]}</p>
-        </div>
-      ) : null}
+      {/* Aktīvās: iOS izkārtojums (gredzeni, Jārīkojas, jauna pavadzīme). Paliek uzstādīts arī Kalendārā un Arhīvā, lai nav atkārtotas ielādes. */}
+      <div hidden={view !== "current"}>
+        <WaybillIosDesk
+          rows={data.rows}
+          isAdmin={isAdmin}
+          draft={draft}
+          onDraftConsumed={onDraftConsumed}
+          archiveCount={viewCount("archive")}
+          syncing={data.pendingParse > 0}
+          sarunaUnread={sarunaUnread}
+          onSaruna={openSaruna}
+          onCalendar={() => setView("calendar")}
+          onArchive={() => setView("archive")}
+          onOpenPdf={(href, title, fileName) => setPdfPreview({ href, title, fileName })}
+          onRowsChanged={() => void refreshRef.current().catch(() => undefined)}
+          pdfOpen={Boolean(pdfPreview)}
+          extra={
+            isAdmin ? (
+              <div className="mt-2 grid gap-4">
+                <AdminPushToggle hint="Paziņojums telefonā, kad pavadzīme izdota vai neizdevās." />
+                <IrissVpnControl variant="card" />
+              </div>
+            ) : null
+          }
+        />
+      </div>
 
-      {/* Nils 27.10: datorā kā telefonā, 2 kolonnās - pa kreisi apļi + forma, pa labi aktīvās pavadzīmes (agrāk ~25 700 px gara lapa). */}
-      {view === "current" && wide ? (
-        <div className="mt-4 max-md:hidden">
-          <IrissWaybillGauges
-            chrome="strip"
-            allHref={null}
-            onExtend={(g) => {
-              const row = g.id ? data.rows.find((r) => r.id === g.id) : undefined;
-              setExtendVehicle(row ? chipFromRow(row) : chipFromGauge(g));
-              window.setTimeout(() => document.getElementById("komanda-aivaram")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-            }}
-            onStop={(g) => askStop({ id: g.id, number: g.number, plate: g.plate })}
-            onOpenPdf={(g) => {
-              const row = data.rows.find((r) => r.id === g.id);
-              if (row) openPdf(row);
-            }}
-          />
-        </div>
-      ) : null}
-      <div
-        className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 max-md:mt-2 max-md:gap-3"
-      >
-        {/* Aktīvās datorā ir numuru kartītēs augšā (makets A); šī kolonna - Kalendārs un Arhīvs. */}
-        <div className={`min-w-0 ${view === "current" ? "hidden" : ""}`}>
-      {view === "current" ? null : view === "calendar" ? (
+      {view !== "current" ? (
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3">
+          {backRow}
+          <div className="min-w-0">
+      {view === "calendar" ? (
         <IrissWaybillCalendar rows={data.rows} nowMs={nowMs} onOpen={openPdf} />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--iriss-line)] bg-white px-6 py-12 text-center shadow-sm">
@@ -627,82 +588,10 @@ export function IrissPavadzimesListClient({
           <IrissWaybillRequestArchive />
         </div>
       ) : null}
-        </div>
-        <div
-          id="komanda-aivaram"
-          className={`min-w-0 scroll-mt-4 max-md:px-4 ${view === "current" ? "" : "hidden"}`}
-        >
-          {wide === false ? (
-          <div className="mb-3 md:hidden">
-            <IrissWaybillGauges
-              chrome="float"
-              allHref={null}
-              selectable
-              onExtend={(g) => {
-                const row = g.id ? data.rows.find((r) => r.id === g.id) : undefined;
-                setExtendVehicle(row ? chipFromRow(row) : chipFromGauge(g));
-              }}
-              onStop={(g) => askStop({ id: g.id, number: g.number, plate: g.plate })}
-              onOpenPdf={(g) => {
-                const row = data.rows.find((r) => r.id === g.id);
-                if (row) openPdf(row);
-              }}
-            />
           </div>
-          ) : null}
-          {/* Tā pati forma un dzīvais statuss kā telefonā; gara sarakste ar Aivaru - pogā «Saruna». */}
-          <IrissKomandaAivaramChat
-            draftVehicle={extendVehicle}
-            onDraftConsumed={onDraftConsumed}
-            onOpenArchive={() => setView("archive")}
-            plateInGauges={!wide}
-            layout={wide ? "row" : "stack"}
-            compact
-          />
         </div>
-        {view === "current" ? (
-          <div className="px-4 pb-6 md:hidden">
-            <p className="px-1 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--ink2,#8e8e93)]">Vēl</p>
-            <div className="overflow-hidden rounded-[14px] bg-[var(--s1,#fff)]">
-              <button
-                type="button"
-                onClick={() => setView("calendar")}
-                className="flex min-h-12 w-full items-center gap-2.5 px-3.5 text-left text-[15px] text-[var(--ink,#0b0c10)]"
-              >
-                <span className="flex-1">Kalendārs</span>
-                <ChevronRight className="h-4 w-4 text-[var(--ink3, #63686f)]" aria-hidden />
-              </button>
-            </div>
-            {isAdmin ? (
-              <>
-                <div className="mt-3">
-                  <AdminPushToggle hint="Paziņojums telefonā, kad pavadzīme izdota vai neizdevās." />
-                </div>
-                {/* VPN un servera stāvoklis - pašā apakšā, liela poga (tikai telefonā; datorā augšā kā agrāk). */}
-                <div className="mt-6">
-                  <IrissVpnControl variant="card" />
-                </div>
-              </>
-            ) : null}
-            {/* Beigušās un vecās pavadzīmes nav pirmajā lapā - tikai maza saite pašā apakšā. */}
-            <button
-              type="button"
-              onClick={() => setView("archive")}
-              className="mx-auto mt-5 flex min-h-11 items-center px-3 text-[13px] font-medium text-[var(--ink2,#5e636e)]"
-            >
-              Arhīvs ({viewCount("archive")}) ›
-            </button>
-          </div>
-        ) : null}
-        {stop.target ? (
-          <IrissWaybillStopConfirm
-            target={stop.target}
-            busy={stop.busy}
-            error={stop.error}
-            onYes={() => void stop.confirm()}
-            onNo={stop.cancel}
-          />
-        ) : null}
+      ) : null}
+
         {askDelete && isAdmin ? (
           <WaybillDeleteDialog
             text={waybillDeleteConfirmText(askDelete)}
@@ -712,7 +601,7 @@ export function IrissPavadzimesListClient({
             onNo={closeDelete}
           />
         ) : null}
-        <IrissWaybillPdfSheet href={pdfPreview?.href ?? null} title={pdfPreview?.title ?? ""} onClose={() => setPdfPreview(null)} />
+        <WaybillIosPdfSheet href={pdfPreview?.href ?? null} title={pdfPreview?.title ?? ""} fileName={pdfPreview?.fileName} onClose={() => setPdfPreview(null)} />
         <IrissWaybillSarunaOverlay
           open={sarunaOpen}
           onClose={() => setSarunaOpen(false)}
@@ -751,7 +640,6 @@ export function IrissPavadzimesListClient({
             ))}
           </ul>
         </AdminMobileSheet>
-      </div>
     </div>
   );
 }
