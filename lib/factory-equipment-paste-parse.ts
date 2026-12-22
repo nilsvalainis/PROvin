@@ -102,7 +102,7 @@ function pickOriginalDescription(candidates: string[]): string {
 }
 
 const CV_FUNCTION_STOP_RE =
-  /^(odometra\s+r[āa]d[īi]j|boj[āa]jumu\s+ieraksti|transportl[īi]dzek[ļl]a\s+specifik|ieteicamais\s+apkopes|datu\s+avoti|nov[ēe]rt[ēe]jums|tirgus\s+v[ēe]rt|juridisk[āa]|fiks[ēe]ts\s+nov[ēe]rt)/i;
+  /^(laikposms$|odometra\s+r[āa]d[īi]j|boj[āa]jumu\s+ieraksti|transportl[īi]dzek[ļl]a\s+specifik|ieteicamais\s+apkopes|datu\s+avoti|nov[ēe]rt[ēe]jums|tirgus\s+v[ēe]rt|juridisk[āa]|fiks[ēe]ts\s+nov[ēe]rt)/i;
 
 /**
  * CarVertical PDF sadaļa „Funkciju saraksts” / „Informācija saņemta no ražotāja”.
@@ -122,6 +122,9 @@ export function parseCarverticalFunctionList(text: string): OutvinEquipmentLine[
     if (isNoiseLine(line) && !isCvFeatureCode(line)) continue;
     slice.push(line);
   }
+
+  const bmw = parseCvBmwSaColumns(slice);
+  if (bmw.length >= 8) return bmw;
 
   const glued = parseCvGluedPrColumns(slice);
 
@@ -154,6 +157,38 @@ export function parseCarverticalFunctionList(text: string): OutvinEquipmentLine[
   return gm.length >= 8 && gm.length > best.length ? uniqueByCode(gm) : best;
 }
 
+/** BMW SA kods carVertical PDF: «S0» + 3 zīmes (S01CB, S0205, S04UR) - platums nemainīgs, tāpēc kolonnas dala pēc koda. */
+const CV_BMW_SA_CODE_RE = /S0[0-9A-Z]{3}/g;
+
+/**
+ * 22.12 (BMW F11, 59 no 71 koda): servera PDF teksts salīmē kodu ar aprakstu un abas kolonnas -
+ * `S01CBCO2 equipmentS01CCAuto start/stop function`. VW dalītājs nolasīja «S01» + «CBCO2…» un atstāja astes «…S0».
+ * Rindu dala pie katra koda; pārlauztu angļu aprakstu turpina nākamajā rindā, LV tulkojumu izlaiž.
+ */
+function parseCvBmwSaColumns(slice: string[]): OutvinEquipmentLine[] {
+  const out: OutvinEquipmentLine[] = [];
+  const seen = new Set<string>();
+  let last: OutvinEquipmentLine | null = null;
+  for (const line of slice) {
+    const hits = /^S0[0-9A-Z]{3}/.test(line) ? [...line.matchAll(CV_BMW_SA_CODE_RE)] : [];
+    if (hits.length === 0) {
+      if (last && !looksTranslatedScript(line) && DANGLING_END_RE.test(last.description)) {
+        last.description = `${last.description} ${line.trim()}`.replace(/\s+/g, " ").slice(0, DESC_MAX);
+      }
+      last = null;
+      continue;
+    }
+    for (let k = 0; k < hits.length; k++) {
+      const from = hits[k]!.index!;
+      const code = hits[k]![0];
+      const before = out.length;
+      pushLine(out, seen, code, line.slice(from + code.length, hits[k + 1]?.index ?? line.length));
+      last = out.length > before ? out[out.length - 1]! : null;
+    }
+  }
+  return out;
+}
+
 /** VW PR kods: 3 zīmes, vismaz viens cipars (0AG, 1X1, KK2, EA0). */
 const CV_GLUED_PR_CODE_RE = /^(?=[0-9A-Z]*[0-9])[0-9A-Z]{3}$/;
 
@@ -176,12 +211,14 @@ function parseCvGluedPrColumns(slice: string[]): OutvinEquipmentLine[] {
     for (let i = 0; i + 4 < line.length; i++) {
       if (i > 0 && /\s/.test(line[i - 1]!)) continue;
       if (!CV_GLUED_PR_CODE_RE.test(line.slice(i, i + 3))) continue;
-      if (!/[A-Z]/.test(line[i + 3]!)) continue;
+      // «frontG1D7-speed» / «cover3ZB3-point»: apraksts sākas ar skaitli un domuzīmi - tikai, ja kods pielipis pie vārda.
+      const numericDesc = i > 0 && /[a-z)]/.test(line[i - 1]!) && /^\d{1,2}-[a-z]/.test(line.slice(i + 3));
+      if (!numericDesc && !/[A-Z]/.test(line[i + 3]!)) continue;
       // Parasti kodam seko «Lielais+mazais» («0AGFront»); «8IZLED» (akronīms) - tikai tad, ja kods pielipis pie
       // iepriekšējā apraksta beigām (mazais burts / iekava), citādi «A4QUATTRO» u.tml. tiktu pārdalīts.
       const nextLower = /[a-z]/.test(line[i + 4]!);
       const nextAcronym = /[A-Z]/.test(line[i + 4]!) && i > 0 && /[a-z)]/.test(line[i - 1]!) && /[0-9]/.test(line.slice(i, i + 3));
-      if (!nextLower && !nextAcronym) continue;
+      if (!numericDesc && !nextLower && !nextAcronym) continue;
       starts.push(i);
       i += 2;
     }

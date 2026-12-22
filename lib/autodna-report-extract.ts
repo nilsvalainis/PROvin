@@ -16,6 +16,7 @@ import type { CarVerticalTimelineRow } from "@/lib/carvertical-pdf-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import { convertAmountTextToEur, describeEurConversion } from "@/lib/currency-eur-convert";
 import { sanitizeDealerVehicleInfo } from "@/lib/dealer-vehicle-info-en";
+import { keepLossAmountQualifier } from "@/lib/loss-amount-format";
 import type { OutvinVehicleInfo } from "@/lib/outvin-dealer-types";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
 import type { CountryTimelineEntry } from "@/lib/vehicle-country-timeline";
@@ -304,7 +305,7 @@ export function extractAutodnaReport(rawText: string): VendorReportExtract {
       if (conversion) {
         incidents.push({
           csngDate: event.incidentDate,
-          lossAmount: conversion.display,
+          lossAmount: keepLossAmountQualifier(lossRaw, conversion.display),
           incidentNo: country,
         });
         const note = describeEurConversion(lossRaw, conversion);

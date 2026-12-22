@@ -84,6 +84,16 @@ export function splitLossAmountQualifier(raw: string): { word: LossAmountQualifi
 }
 
 /**
+ * 22.12 (AutoDNA «Summa <=100 EUR»): pārrēķins (`convertAmountTextToEur`) atgriež tikai skaitli - robežas zīmi
+ * no avota teksta pieliek atpakaļ («līdz 100 €»), citādi «līdz 100» izskatās pēc precīzas summas.
+ */
+export function keepLossAmountQualifier(raw: string, display: string): string {
+  const { word } = splitLossAmountQualifier(raw);
+  if (!word || !display || splitLossAmountQualifier(display).word) return display;
+  return `${word} ${display}`;
+}
+
+/**
  * Summa ar prefiksu (piem. „>4000.00 €”, „virs 4 000 €”): vārds + robežas.
  * Bez prefiksa vai neparsējamai summai null.
  */

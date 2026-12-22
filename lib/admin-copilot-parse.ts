@@ -108,6 +108,8 @@ function parseAction(raw: unknown): CopilotAction | null {
     const description = asString(o.description, 500);
     if (!date || !description) return null;
     const odometer = asString(o.odometer, 32);
+    const location = asString(o.location, 200);
+    const details = asString(o.details, 600);
     return {
       type: "upsert_vehicle_history_timeline_row",
       source,
@@ -115,6 +117,8 @@ function parseAction(raw: unknown): CopilotAction | null {
       description,
       country: asString(o.country, 80),
       ...(odometer ? { odometer } : {}),
+      ...(location ? { location } : {}),
+      ...(details ? { details } : {}),
       confidence,
       ...(note ? { note } : {}),
     };

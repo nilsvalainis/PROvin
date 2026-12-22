@@ -169,6 +169,8 @@ export function buildVendorCopilotActions(
         description: row.description,
         country: row.country,
         ...(row.odometer?.trim() ? { odometer: row.odometer } : {}),
+        ...(row.location?.trim() ? { location: row.location.trim() } : {}),
+        ...(row.details?.trim() ? { details: row.details.trim() } : {}),
         confidence: "high",
         note: `Laikposma fakts no ${vendorLabel(extract.vendor)} atskaites`,
       });

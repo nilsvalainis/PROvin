@@ -74,6 +74,9 @@ export type CopilotVehicleHistoryTimelineAction = {
   description: string;
   country: string;
   odometer?: string;
+  /** Notikuma vieta un pārējie avota lauki (īpašnieka veids, dīlera cena, iepriekšējā valsts) - sk. CarVerticalTimelineRow. */
+  location?: string;
+  details?: string;
   confidence: CopilotConfidence;
   note?: string;
 };
