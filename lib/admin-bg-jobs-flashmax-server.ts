@@ -46,6 +46,8 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const { buildCanonicalFacts } = await import("@/lib/canonical-facts-sheet");
   const { buildSituationMap } = await import("@/lib/ai-situation-map");
   const { isAiCriticEnabled, mergeCriticFindings, runAiCritic, runDeterministicCritic } = await import("@/lib/ai-critic");
+  const { oilOemUnknownFromFacts } = await import("@/lib/law-order-guards");
+  const { vinScanEvidenceText } = await import("@/lib/vin-scan-evidence");
   const guard = await assertAiAllowedForSession(sessionId);
   if (!guard.ok) return { status: "error", error: guard.detail || guard.error };
   const clipped = clipFlashMaxReviewFields(fields);
@@ -77,8 +79,11 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const factsSheet = [situation.text, facts.sheet].filter((t) => t.trim()).join("\n\n");
   const { timingCheckContextFromOrder } = await import("@/lib/tech-risk-verify");
   const deterministic = runDeterministicCritic(clipped, {
-    evidenceText: [factsSheet, sourceEvidence].join("\n"),
+    // VIN SCAN: «atsaukumi nav konstatēti» ir pamatots, ja to pārbaudīja bezmaksas avoti.
+    evidenceText: [factsSheet, sourceEvidence, vinScanEvidenceText(draft?.vinScan)].join("\n"),
     intermediary: situation.intermediaryImport,
+    oilOemUnknown: oilOemUnknownFromFacts(facts),
+    odometer: facts,
     // 17.12 (D): «ķēde» pret «siksna» ar tabulu visos FLASH MAX laukos.
     ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: ws?.technicalRiskMap?.timing_drive }),
   });

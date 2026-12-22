@@ -53,6 +53,8 @@ export type PrePdfContradictionInput = {
   clientTextFields?: readonly ClientPrintedTextField[] | null;
   /** 17.12 (D): sadales piedziņas sargs (tabula / kartē saglabātā verifikācija). */
   timing?: AiLintContext["timing"];
+  /** 22.12: pasūtījuma aprēķini likumu pārbaudei (`buildLawOrderContext`). */
+  order?: AiLintContext["order"];
 };
 
 function flag(
@@ -265,6 +267,7 @@ export function checkPrePdfContradictions(input: PrePdfContradictionInput): Fact
       totalLossFound: loss.found,
       isBev: /elektr|electric|\bBEV\b/i.test(input.summaryInput.csddForm?.fuelType ?? ""),
       timing: input.timing ?? null,
+      order: input.order ?? null,
     }),
   );
 

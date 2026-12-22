@@ -1,0 +1,76 @@
+/**
+ * Pasūtījuma konteksts likumu pārbaudei pirms PDF (22.12.2026, 2. daļa): tie paši aprēķini, ko redz AI
+ * (faktu lapa, SITUĀCIJAS KARTE, tirgus aprēķins), lai arī ar roku labotu tekstu salīdzina ar tiem pašiem faktiem.
+ *
+ * Tīrs fails (klients + serveris).
+ */
+import { buildSituationMap } from "@/lib/ai-situation-map";
+import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
+import { mergeSourceBlocksWithDefaults, type TirgusFormFields, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import { buildFlashMaxReviewSourceEvidence } from "@/lib/flash-max-review-evidence";
+import { oilOemUnknownFromFacts, type OdometerLawFacts } from "@/lib/law-order-guards";
+import { computeMarketFacts, type MarketFacts } from "@/lib/market-facts";
+import type { OrderVinScanRecord } from "@/lib/order-vin-scan";
+import type { PdfVisibilitySettings } from "@/lib/pdf-visibility";
+import { vinScanEvidenceText } from "@/lib/vin-scan-evidence";
+
+export type LawOrderContext = {
+  /** Auto ievests caur starpniekiem (SITUĀCIJAS KARTE). */
+  intermediary: boolean;
+  clientKind: "b2b" | "private";
+  /** Eļļas faktu lapā «Ražotāja intervāls: nav droši zināms». */
+  oilOemUnknown: boolean;
+  odometer: OdometerLawFacts;
+  /** Avotu dati + VIN SCAN bez AI komentāriem. */
+  evidence: string;
+  /** Kuri «Kopsavilkuma» lauki un sludinājuma sadaļa šajā PDF drukājas. */
+  printed: { risks: boolean; inspection: boolean; summary: boolean; listing: boolean };
+  /** Drukātie sludinājuma teksti (pārdevēja portrets, foto analīze, tirgus komentārs). */
+  listingText: string;
+  market: MarketFacts;
+  tirgus: Pick<TirgusFormFields, "listedForSale" | "priceDrop" | "priceHistory">;
+};
+
+export type LawOrderContextInput = {
+  sourceBlocks: WorkspaceSourceBlocks;
+  vin: string | null;
+  notes?: string | null;
+  listingUrl?: string | null;
+  vinScan?: Pick<OrderVinScanRecord, "indicators"> | null;
+  pdfVisibility?: Pick<PdfVisibilitySettings, "irissTechnicalRisks" | "irissInspection" | "irissSummary" | "sludinajums"> | null;
+  now?: Date;
+};
+
+export function buildLawOrderContext(input: LawOrderContextInput): LawOrderContext {
+  const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
+  const orderInput = {
+    vin: input.vin,
+    sourceBlocks: input.sourceBlocks,
+    notes: input.notes ?? null,
+    listingUrl: input.listingUrl ?? null,
+  };
+  const facts = buildCanonicalFacts(orderInput);
+  const situation = buildSituationMap(orderInput, { facts, ...(input.now ? { now: input.now } : {}) });
+  const vis = input.pdfVisibility;
+  const la = blocks.listing_analysis;
+  return {
+    intermediary: situation.intermediaryImport,
+    clientKind: situation.clientKind,
+    oilOemUnknown: oilOemUnknownFromFacts(facts),
+    odometer: facts,
+    evidence: [buildFlashMaxReviewSourceEvidence(input.sourceBlocks), vinScanEvidenceText(input.vinScan)].filter(Boolean).join("\n"),
+    printed: {
+      risks: vis?.irissTechnicalRisks ?? true,
+      inspection: vis?.irissInspection ?? true,
+      summary: vis?.irissSummary ?? true,
+      listing: vis?.sludinajums ?? true,
+    },
+    listingText: [la.sellerPortrait, la.photoAnalysis, blocks.tirgus.comments]
+      .map((t) => adminRichHtmlToPlainText(t ?? "").trim())
+      .filter(Boolean)
+      .join("\n"),
+    market: computeMarketFacts({ tirgus: blocks.tirgus, ...(input.now ? { now: input.now } : {}) }),
+    tirgus: blocks.tirgus,
+  };
+}

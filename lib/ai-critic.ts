@@ -4,7 +4,7 @@
  * 1) Deterministiskie sargi (bez AI, bez maksas) - Nila likumi, kurus var pārbaudīt ar kodu:
  *    - risku sadaļā «Stiprās puses / Plusi» (TIKAI RISKS, 16.12);
  *    - avotu nosaukumi (KBA, NHTSA, Safety Gate, EUCARIS, Car-Pass, RAPEX) klienta tekstā, kuru nav avotu datos;
- *    - «nav uzrādīta zādzība / norakstīšana» bez šādas pārbaudes avotu datos;
+ *    - «nav uzrādīta zādzība / norakstīšana / atsaukumi» bez šādas pārbaudes avotu datos;
  *    - «citos avotos nav iespējams / nav pieejams» - apgalvojums par citiem avotiem, ko neviens avots nesaka;
  *    - «pajautājiet / lūdziet pārdevējam» starpnieku ķēdē (17.12);
  *    - «izvests / eksportēts», ja avotos nav eksporta (09.12);
@@ -44,6 +44,14 @@ import {
   findEurAmountSentences,
   rewriteExportClaimSentence,
 } from "@/lib/law-text-guards";
+import {
+  findOdometerCorrectionMismatches,
+  findOemOilIntervalClaims,
+  findOilExceededClaims,
+  findUncheckedNegativeClaims,
+  odometerCorrectionHint,
+  type OdometerLawFacts,
+} from "@/lib/law-order-guards";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { OIL_NOT_SKIPPED_NOTE, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { USD_TO_EUR_RATE } from "@/lib/currency-eur-convert";
@@ -65,6 +73,10 @@ export type CriticContext = {
    */
   engineCode?: string | null;
   timingDrive?: TimingDriveFact | null;
+  /** 22.12: eļļas faktu lapā «Ražotāja intervāls: nav droši zināms». */
+  oilOemUnknown?: boolean;
+  /** 22.12: odometra korekcija un rādījumi no faktu lapas. */
+  odometer?: OdometerLawFacts | null;
 };
 
 /** Lauki, kuros eļļas intervāla piebilde ir likumīga (eļļas un dīlera servisa lauki). */
@@ -92,21 +104,6 @@ export const CRITIC_SOURCE_NAMES: ReadonlyArray<{ label: string; re: RegExp }> =
 
 const STRENGTHS_HEADING_RE = /^\s*(?:stiprās\s+puses|plusi|pozitīvie\s+aspekti|pozitīvais|priekšrocības)\s*[:.]?\s*$/iu;
 const STRENGTHS_INLINE_RE = /^\s*(?:stiprās\s+puses|plusi|priekšrocības)\s*:/iu;
-
-/** Negatīvs apgalvojums par pārbaudi, kuras avotu datos nav (CARFAX «zādzības / norakstīšanas nav uzrādīti»). */
-const NEGATIVE_CHECK_TOPICS: ReadonlyArray<{ label: string; claim: RegExp; evidence: RegExp }> = [
-  {
-    label: "zādzība",
-    claim: /zādzīb\p{L}*/iu,
-    evidence: /zādzīb|theft|stolen|gestohlen|varastet|vargus|meklēšan/iu,
-  },
-  {
-    label: "norakstīšana",
-    claim: /norakstīt\p{L}*|norakstīšan\p{L}*|bojāej\p{L}*|total\s*loss/iu,
-    evidence: /norakst|total\s*loss|salvage|write.?off|junk|totalschaden|bojāej/iu,
-  },
-];
-const NEGATION_RE = /(?<!\p{L})(?:nav|netika|netiek|neuzrāda|nav\s+uzrādīt\p{L}*|nav\s+konstatēt\p{L}*|nav\s+fiksēt\p{L}*)(?!\p{L})/iu;
 
 const OTHER_SOURCES_CLAIM_RE =
   /(?:citos?\s+avot\p{L}*|citi\s+avoti|citur)[^.!?\n]{0,60}?(?:nav\s+iespējam\p{L}*|nav\s+pieejam\p{L}*|neuzrāda|nav\s+redzam\p{L}*|nav\s+atrodam\p{L}*)|(?:nav\s+iespējam\p{L}*|nevar)\s+(?:pārbaudīt|noskaidrot)[^.!?\n]{0,40}?citos?\s+avot/iu;
@@ -229,6 +226,43 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
       replace: `${s0} ${OIL_NOT_SKIPPED_NOTE.lv}`,
     });
   }
+  // 22.12 (2. daļa): likumi, kam vajag pasūtījuma aprēķinus (tie paši, ko AI saņēma pirms rakstīšanas).
+  if (!OIL_FIELD_IDS.has(field.id)) {
+    if (ctx.oilOemUnknown) {
+      for (const s of findOemOilIntervalClaims(text)) {
+        add({
+          fieldId: field.id,
+          kind: "nepamatots",
+          reason: "Ražotāja eļļas intervāls šim auto «nav droši zināms» - skaitli un pārsniegumu neraksta (Nils 06.12).",
+          find: s,
+          replace: "",
+        });
+      }
+    }
+    if (!oilNotSkippedNotePresent(text)) {
+      const last = findOilExceededClaims(text).pop();
+      if (last) {
+        add({
+          fieldId: field.id,
+          kind: "likums",
+          reason: "Pārsniegts eļļas intervāls bez piebildes «Tas nenozīmē, ka eļļas maiņa nav veikta …» (Nils 26.11).",
+          find: last,
+          replace: `${last} ${OIL_NOT_SKIPPED_NOTE.lv}`,
+        });
+      }
+    }
+  }
+  if (ctx.odometer) {
+    for (const m of findOdometerCorrectionMismatches(text, ctx.odometer)) {
+      add({
+        fieldId: field.id,
+        kind: "fakts",
+        reason: `Odometra korekcijas km (${m.km}) nesakrīt - ${odometerCorrectionHint(ctx.odometer)}.`,
+        find: m.sentence,
+        replace: "",
+      });
+    }
+  }
   const seen = new Map<string, number>();
   const numberCount = new Map<string, number>();
   for (const s of sentences) {
@@ -244,16 +278,14 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         break;
       }
     }
-    for (const topic of NEGATIVE_CHECK_TOPICS) {
-      if (topic.claim.test(s) && NEGATION_RE.test(s) && !topic.evidence.test(evidence)) {
-        add({
-          fieldId: field.id,
-          kind: "nepamatots",
-          reason: `Avotu datos nav «${topic.label}» pārbaudes - nevar rakstīt, ka tā nav uzrādīta.`,
-          find: s,
-          replace: "",
-        });
-      }
+    for (const { topic } of findUncheckedNegativeClaims(s, evidence)) {
+      add({
+        fieldId: field.id,
+        kind: "nepamatots",
+        reason: `Avotu datos nav «${topic.label}» pārbaudes - nevar rakstīt, ka tā nav uzrādīta.`,
+        find: s,
+        replace: "",
+      });
     }
     if (OTHER_SOURCES_CLAIM_RE.test(s)) {
       add({

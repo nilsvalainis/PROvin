@@ -20,6 +20,17 @@ import {
   findSourceCountClaims,
   lawSentencesOf,
 } from "@/lib/law-text-guards";
+import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
+import type { LawOrderContext } from "@/lib/law-order-context";
+import {
+  findOdometerCorrectionMismatches,
+  findOemOilIntervalClaims,
+  findOilExceededClaims,
+  findUncheckedNegativeClaims,
+  odometerCorrectionHint,
+  summaryMissesRiskParagraph,
+} from "@/lib/law-order-guards";
+import { findMarketNumberMismatches } from "@/lib/market-facts";
 import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
@@ -35,6 +46,8 @@ export type AiLintContext = {
   isBev?: boolean;
   /** 17.12 (D): dzinēja kods + sadales piedziņas fakts - «ķēde» pret «siksna» arī ar roku labotos laukos. */
   timing?: { engineCode: string; timingDrive: TimingDriveFact | null } | null;
+  /** 22.12 (2. daļa): pasūtījuma aprēķini - tie paši, ko redz AI (`buildLawOrderContext`). */
+  order?: LawOrderContext | null;
 };
 
 const ENGLISH_STAMP_RE = /\b(?:inspected|approved|checked|verified)\s+by\s+iriss\b/i;
@@ -95,7 +108,9 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
         first(findOilSkippedClaims(text)),
       );
     }
-    if (oilTextClaimsExceeded(text) && !oilNotSkippedNotePresent(text)) {
+    // Ārpus eļļas laukiem «pārsniedz» var būt par nobraukumu - tur skaita tikai eļļas / apkopes intervālu.
+    const claimsExceeded = OIL_FIELD_LABELS.has(f.label) ? oilTextClaimsExceeded(text) : findOilExceededClaims(text).length > 0;
+    if (claimsExceeded && !oilNotSkippedNotePresent(text)) {
       push(
         "law_oil_note_missing",
         "pārsniegts eļļas intervāls bez piebildes «Tas nenozīmē, ka eļļas maiņa nav veikta …» (Nils 26.11).",
@@ -123,6 +138,81 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
           hit.sentence.slice(0, 160),
         );
       }
+    }
+  }
+  return flags;
+}
+
+/** Drukātie sludinājuma teksti B2B brīdinājumam. */
+const LISTING_LABEL = SOURCE_BLOCK_LABELS.listing_analysis;
+
+/**
+ * 22.12 (Nila likumi kā formulas, 2. daļa): teksts pret pasūtījuma aprēķiniem. Tekstu NEmaina - tikai brīdina.
+ */
+export function checkOrderLawLint(
+  fields: readonly ClientPrintedTextField[] | null | undefined,
+  order: LawOrderContext,
+): FactCheckFlag[] {
+  const flags: FactCheckFlag[] = [];
+  const push = (label: string, id: string, message: string, quote: string) =>
+    flags.push(lintFlag(id, `Laukā „${label}”: ${message}`, label, quote.slice(0, 160)));
+  const textOf = (label: string) => (fields ?? []).find((f) => f.label === label)?.text.trim() ?? "";
+
+  for (const f of fields ?? []) {
+    const text = (f.text ?? "").trim();
+    if (!text || f.label === ADMIN_SOURCES_COMPARISON_LABEL) continue;
+    if (order.oilOemUnknown && SYNTHESIS_LABELS.has(f.label)) {
+      const hit = findOemOilIntervalClaims(text)[0];
+      if (hit) {
+        push(f.label, "law_oil_oem_unknown", "ražotāja eļļas intervāls šim auto «nav droši zināms» - skaitli un pārsniegumu neraksta (Nils 06.12).", hit);
+      }
+    }
+    if (order.intermediary) {
+      const ask = findSellerHistoryAsks(text)[0];
+      if (ask) {
+        push(
+          f.label,
+          "law_intermediary_ask",
+          "auto nāk caur starpniekiem - pārdevējs veco vēsturi nav redzējis; raksti fizisku pārbaudi un pieejamos dokumentus (Nils 17.12).",
+          ask,
+        );
+      }
+    }
+    const km = findOdometerCorrectionMismatches(text, order.odometer)[0];
+    if (km) {
+      push(f.label, "law_odometer_correction_km", `odometra korekcijas km nesakrīt - ${odometerCorrectionHint(order.odometer)} (Nils 03.12).`, km.sentence);
+    }
+    const seen = new Set<string>();
+    for (const c of findUncheckedNegativeClaims(text, order.evidence)) {
+      if (seen.has(c.topic.id)) continue;
+      seen.add(c.topic.id);
+      push(f.label, `law_unchecked_${c.topic.id}`, `«nav» par tēmu «${c.topic.label}», bet avotu datos šādas pārbaudes nav.`, c.sentence);
+    }
+    if (f.label === SOURCE_BLOCK_LABELS.tirgus) {
+      const m = findMarketNumberMismatches(text, order.market, order.tirgus)[0];
+      if (m) {
+        const what = m.kind === "days" ? `dienas pārdošanā tekstā ${m.found}, aprēķināts ${m.expected}` : `cenas izmaiņa tekstā ${m.found} €, aprēķināts ${m.expected} €`;
+        push(f.label, "law_market_numbers", `${what}.`, m.sentence);
+      }
+    }
+  }
+
+  if (order.clientKind === "b2b") {
+    const b2b = (label: string, text: string) => {
+      if (text) push(label, "law_b2b_field", "B2B atskaitē risku, apskates un sludinājuma tekstu nedrukā - izslēdz lauku PDF.", text);
+    };
+    if (order.printed.risks) b2b(ADMIN_SUMMARY_SECTION_RISK_HEADING, textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING));
+    if (order.printed.inspection) b2b(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, textOf(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING));
+    if (order.printed.listing) b2b(LISTING_LABEL, order.listingText);
+  } else if (order.printed.risks && order.printed.summary) {
+    const summary = textOf(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING);
+    if (summary && summaryMissesRiskParagraph(summary, textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING))) {
+      push(
+        ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
+        "law_summary_no_risk",
+        "privātpircējam nav rindkopas par svarīgāko tehnisko risku, kaut „Risku analīze” ir aizpildīta (Nils 17.12).",
+        "tehniskais risks nav minēts",
+      );
     }
   }
   return flags;
@@ -195,5 +285,6 @@ export function checkAiCommentLint(
     }
   }
   flags.push(...checkLawLint(fields));
+  if (ctx.order) flags.push(...checkOrderLawLint(fields, ctx.order));
   return flags;
 }
