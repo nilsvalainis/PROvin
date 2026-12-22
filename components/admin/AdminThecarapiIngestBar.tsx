@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { useEffect, useRef, useState } from "react";
 import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
 import { THECARAPI_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
@@ -43,7 +44,7 @@ function errorLv(code: string, summary?: string): string {
     case "monthly_cap":
       return "Šomēnes TheCarApi limits ir sasniegts. Jauns izsaukums netika sūtīts.";
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     default:
       return summary || "TheCarApi neatbildēja. Mēģini vēlreiz.";
   }

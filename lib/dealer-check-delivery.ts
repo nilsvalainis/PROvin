@@ -3,6 +3,7 @@
  * un piegādes (servera PDF, Autoparks + STOCK, e-pasts) UI palīgi.
  * Tīra loģika bez I/O: droši gan serverī (PDF), gan klientā («Lielie darbi» redaktors).
  */
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { emptyAutoRecordsBlock, type AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 import { emptyOneautoBlock, type OneautoBlockState } from "@/lib/oneauto-block";
 import { applyOneautoToAutoRecords, emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
@@ -61,7 +62,7 @@ export function dealerCheckServerPdfHref(id: string): string {
 export function dealerCheckDeliveryErrorLv(code: string): string {
   switch (code) {
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     case "not_found":
       return "Pārbaude nav saglabāta sarakstā.";
     case "not_in_autoparks":

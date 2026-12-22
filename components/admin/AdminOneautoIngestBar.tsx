@@ -2,6 +2,7 @@
 
 import { AdminVinPurchaseWarning, useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import { paidConfirmText } from "@/lib/vin-purchase-check";
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { formatRigaIsoShort } from "@/lib/riga-datetime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
@@ -45,7 +46,7 @@ function oneautoFetchErrorLv(code: string): string {
     case "no_products_selected":
       return "Atzīmē vismaz vienu produktu.";
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return ADMIN_SESSION_EXPIRED_TEXT;
     case "pending":
       return "OEM vēl apstrādā pieprasījumu. Pagaidi un spied Ielādēt datus vēlreiz. Atkārtota pārbaude parasti neiekasē jaunu maksu.";
     case "no_data":

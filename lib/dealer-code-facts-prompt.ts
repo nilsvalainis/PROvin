@@ -22,6 +22,7 @@ import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
 import { detectDealerTaxiSignals } from "@/lib/dealer-review-score";
 import { getAutoRecordsOutvinBundle } from "@/lib/outvin-admin-sync";
 import { extractVehicleDrivetrain, formatRegistryDrivetrainFactLine } from "@/lib/registry-drivetrain";
+import { looksLikeNonWorkshopServiceProvider } from "@/lib/service-provider-plausibility";
 import { resolveVehicleDisplayName } from "@/lib/vehicle-display-name";
 
 function groupDigits(n: number): string {
@@ -30,25 +31,6 @@ function groupDigits(n: number): string {
 
 function kmLabel(odometer: string): string {
   return formatServiceWorkOdometer(odometer) || "km nav";
-}
-
-/**
- * Pazīmes, ka „service_provider” nav autoserviss (masāžas prakse, ķegļu klubs, biedrība u.tml.).
- * Tikai skaidras ne-auto pazīmes: dīleris ar personas uzvārdu („Albert Bauer GmbH”) NAV atzīmēts.
- */
-const NON_WORKSHOP_RE =
-  /massage|massagepraxis|therapie|therapeut|physio|praxis\b|spezialpraxis|bindegewebs|arztpraxis|zahnarzt|\bkegel|kegelclub|kegelklub|gut\s+holz|\be\.\s?v\.?(?=\s|,|$)|\bverein\b|sportverein|\bclub\b|\bklub\b|restaurant|gaststätte|hotel|friseur|kosmetik|apotheke|kirche|schule\b|kindergarten/iu;
-
-/** Auto / servisa pazīmes nosaukumā - tad vieta noteikti ir serviss. */
-const WORKSHOP_HINT_RE =
-  /auto|kfz|car\b|cars\b|motor|garage|werkstatt|workshop|service|servis|reifen|tyre|tire|karosserie|lackier|niederlassung|\bbmw\b|mercedes|benz|\bmini\b|audi|volkswagen|\bvw\b|opel|ford|renault|nissan|toyota|volvo|skoda|seat|porsche|peugeot|citro[eë]n|fiat|hyundai|\bkia\b|mazda|honda|land\s+rover|jaguar|tesla/iu;
-
-/** Vai servisa vietas nosaukums acīmredzami nav autoserviss (sk. `NON_WORKSHOP_RE`). */
-export function looksLikeNonWorkshopServiceProvider(location: string): boolean {
-  const name = (location ?? "").split(",")[0]!.replace(/\s+/g, " ").trim();
-  if (!name) return false;
-  if (WORKSHOP_HINT_RE.test(name)) return false;
-  return NON_WORKSHOP_RE.test(location ?? "");
 }
 
 function dealerRows(sourceBlocks: WorkspaceSourceBlocks): AutoRecordsServiceWorkRow[] {
@@ -217,8 +199,7 @@ export function buildDealerCodeFactsForPrompt(
 
   for (const r of rows) {
     if (!looksLikeNonWorkshopServiceProvider(r.location)) continue;
-    const name = r.location.split(",")[0]!.trim();
-    lines.push(`- Vieta ${r.date} „${name}” nav autoserviss (OneAuto norāde) - nesauc par oficiālo servisu.`);
+    lines.push(`- Vieta ${r.date}: avotā norādītais uzņēmums nav autoserviss - nosaukumu klientam neraksti un nesauc par oficiālo servisu.`);
   }
   return lines.join("\n");
 }

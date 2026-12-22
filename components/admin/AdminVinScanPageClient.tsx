@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_SESSION_EXPIRED_TEXT } from "@/lib/admin-session-expired";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AdminMobilePrimaryButton,
@@ -220,7 +221,7 @@ export function AdminVinScanPageClient({
           make: "",
           model: "",
           year: "",
-          status: res.status === 401 ? "Nav admin sesijas" : "CSDD vaicājums neizdevās",
+          status: res.status === 401 ? ADMIN_SESSION_EXPIRED_TEXT : "CSDD vaicājums neizdevās",
         };
         setPlate(next);
         setCsddData(null);
@@ -292,7 +293,7 @@ export function AdminVinScanPageClient({
       if (!res.ok || !orderId) {
         setCreateError(
           res.status === 401
-            ? "Nav admin sesijas"
+            ? ADMIN_SESSION_EXPIRED_TEXT
             : typeof data?.error === "string"
               ? data.error
               : "Neizdevās izveidot pasūtījumu",

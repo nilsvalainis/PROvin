@@ -68,7 +68,12 @@ const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
 };
 
-export type CheckcarImportGroupInput = { label: string; urls: string[] };
+export type CheckcarImportGroupInput = {
+  label: string;
+  urls: string[];
+  /** Lapa pati pie šīm bildēm raksta, ka tās ir ilustratīvas / līdzīga auto (nevis šī VIN). */
+  illustrative?: boolean;
+};
 
 export type CheckcarImportInput = {
   vin: string;
@@ -81,6 +86,17 @@ export type CheckcarImportInput = {
 };
 
 export type CheckcarPhotoGroupPlan = { title: string; urls: string[] };
+
+/** Avota paša atzīme pie bildes. Tikai skaidras frāzes - šaubu gadījumā bilde paliek. */
+const ILLUSTRATIVE_RE =
+  /\billustrat(?:ive|ion)\b|\bfor\s+reference\s+only\b|\b(?:photos?|images?|pictures?)\s+of\s+(?:a\s+)?similar\b|\bsimilar\s+(?:car|vehicle)\s+(?:photos?|images?|pictures?)\b|\bnot\s+(?:the\s+)?actual\s+(?:car|vehicle|photo|image)\b|\bstock\s+(?:photo|image)s?\b/i;
+/** Garāks bloks var saturēt arī īstās bildes, tāpēc uz visu bloku atzīmi neattiecina. */
+const ILLUSTRATIVE_CAPTION_MAX = 160;
+
+export function isIllustrativeCaption(text: string): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length > 0 && t.length <= ILLUSTRATIVE_CAPTION_MAX && ILLUSTRATIVE_RE.test(t);
+}
 
 export type CheckcarParsedImport = {
   parsed: CcVinParsedReport;
@@ -290,12 +306,12 @@ export function normalizeCheckcarGroups(raw: unknown): CheckcarImportGroupInput[
   let total = 0;
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
-    const o = item as { label?: unknown; urls?: unknown };
+    const o = item as { label?: unknown; urls?: unknown; illustrative?: unknown };
     const label = typeof o.label === "string" ? o.label.replace(/\s+/g, " ").trim().slice(0, 600) : "";
     const urls = cleanUrls(o.urls).slice(0, Math.max(0, CHECKCAR_IMPORT_URLS_MAX - total));
     if (!urls.length) continue;
     total += urls.length;
-    out.push({ label, urls });
+    out.push({ label, urls, ...(o.illustrative === true || isIllustrativeCaption(label) ? { illustrative: true } : {}) });
     if (out.length >= CHECKCAR_IMPORT_GROUPS_MAX || total >= CHECKCAR_IMPORT_URLS_MAX) break;
   }
   return out;
@@ -309,6 +325,7 @@ export function planCheckcarPhotoGroups(
   const byTitle = new Map<string, string[]>();
   const seen = new Set<string>();
   for (const g of groups) {
+    if (g.illustrative) continue;
     const title = checkcarPhotoGroupTitle(g.label, fallbackDate);
     const list = byTitle.get(title) ?? [];
     for (const url of g.urls) {
@@ -339,7 +356,12 @@ export function parseCheckcarImport(input: CheckcarImportInput): CheckcarParsedI
       };
     }
   }
-  const groups = planCheckcarPhotoGroups(normalizeCheckcarGroups(input.groups), parsed.reportDate);
+  const inputGroups = normalizeCheckcarGroups(input.groups);
+  const groups = planCheckcarPhotoGroups(inputGroups, parsed.reportDate);
+  const illustrative = inputGroups.reduce((n, g) => n + (g.illustrative ? g.urls.length : 0), 0);
+  if (illustrative > 0) {
+    parsed = { ...parsed, notes: [...parsed.notes, `Izlaistas ilustratīvas (līdzīga auto) bildes: ${illustrative}.`] };
+  }
   const dataText = checkcarReportDataToText(data);
   const rawText = [text.trim(), dataText].filter(Boolean).join("\n\n").slice(0, CHECKCAR_IMPORT_TEXT_MAX);
   return { parsed, fallbackRows, groups, rawText };

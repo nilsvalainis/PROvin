@@ -11,7 +11,8 @@
  *      šis VIN (citādi 409 hint_vin_mismatch; ar confirmHint=true ieliek tur tik un tā); bez lapas - jaunākais,
  *      ieraksta `cc_vin` vēstures rindas + RAW tekstu, atgriež foto grupu plānu un jau zināmos foto URL.
  * multipart POST { action: "photo", kind, id, file } -> viens JPEG mērķa cc_vin krātuvē (ūdenszīmes kā ir).
- * JSON POST { action: "attach", kind, id, photos: [{title, id, sourceUrl}] } -> foto piesaiste grupām.
+ * JSON POST { action: "attach", kind, id, photos: [{title, id, sourceUrl}] } -> foto piesaiste grupām; pilnīgi
+ *   identiskas bildes (cits URL / izmērs) neliek otrreiz (`duplicates`).
  * GET ?kind=quick_eval&id=&photoId= -> ātrā vērtējuma CheckCar foto (pasūtījumam - /api/admin/cc-vin-photo).
  */
 import { NextResponse } from "next/server";
@@ -39,12 +40,18 @@ import {
   parseCheckcarImport,
   type CheckcarAttachPhoto,
 } from "@/lib/checkcar-full-report";
+import {
+  applyCheckcarPhotoReplacements,
+  noteCheckcarPhotoUploaded,
+  planCheckcarPhotoDedupe,
+} from "@/lib/checkcar-photo-dedupe";
 import type { CheckcarTargetKind } from "@/lib/checkcar-import-orders";
 import {
   checkcarPhotoSession,
   checkcarTargetExists,
   findCheckcarTarget,
   readAutobidOriginalHint,
+  readCheckcarBlock,
   writeCheckcarBlock,
 } from "@/lib/checkcar-import-server";
 import { CHECKCAR_REPORT_DATA_MAX } from "@/lib/checkcar-report-data";
@@ -164,7 +171,9 @@ async function photo(form: FormData) {
   if (!normalized.ok) return bad(normalized.error);
   const photoId = makeCcVinPhotoId();
   try {
-    await writeCcVinPhotoJpeg(checkcarPhotoSession(target.kind, target.id), photoId, normalized.jpeg);
+    const session = checkcarPhotoSession(target.kind, target.id);
+    await writeCcVinPhotoJpeg(session, photoId, normalized.jpeg);
+    await noteCheckcarPhotoUploaded(session, photoId, normalized.jpeg);
   } catch (e) {
     return bad(`write_failed:${e instanceof Error ? e.message : "unknown"}`, 503);
   }
@@ -191,14 +200,19 @@ async function attach(b: Record<string, unknown>) {
   if (!(await checkcarTargetExists(target.kind, target.id))) return bad("not_found", 404);
   const photos = parsePhotos(b.photos);
   if (photos.length === 0) return NextResponse.json({ ok: true, added: 0 });
+  const current = await readCheckcarBlock(target.kind, target.id);
+  const plan = await planCheckcarPhotoDedupe(checkcarPhotoSession(target.kind, target.id), current, photos).catch((e) => {
+    console.warn("[checkcar-import] dedupe", e instanceof Error ? e.message : e);
+    return { keep: photos, replace: new Map<string, CheckcarAttachPhoto>(), dropped: 0 };
+  });
   let added = 0;
   const written = await writeCheckcarBlock(target.kind, target.id, (prev) => {
-    const r = attachCheckcarPhotos(prev, photos);
+    const r = attachCheckcarPhotos(applyCheckcarPhotoReplacements(prev, plan.replace), plan.keep);
     added = r.added;
     return r.block;
   });
   if (!written.ok) return bad(`write_failed:${written.error}`, 503);
-  return NextResponse.json({ ok: true, added });
+  return NextResponse.json({ ok: true, added, duplicates: plan.dropped });
 }
 
 export async function POST(req: Request) {

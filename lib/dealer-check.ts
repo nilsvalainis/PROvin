@@ -2,6 +2,7 @@
  * PRO ADMIN sadaļa «Dīlera datu pārbaude»: tīra loģika bez I/O.
  * Iekšēja OneAuto ielāde bez klienta pasūtījuma. Speckr nav.
  */
+import { plausibleServiceLocation } from "@/lib/service-provider-plausibility";
 import { translateVehicleSpecValue } from "@/lib/dealer-vehicle-value-i18n";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { isValidPlateNumber, isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
@@ -374,7 +375,7 @@ export function dealerCheckServiceRowsFromDisplay(
       date: row.date,
       km: Number.isFinite(km) && km > 0 ? formatKmGrouped(km) : row.odometer,
       works: row.works,
-      dealer: formatDealerPlace(row.location),
+      dealer: formatDealerPlace(plausibleServiceLocation(row.location)),
     };
   });
 }

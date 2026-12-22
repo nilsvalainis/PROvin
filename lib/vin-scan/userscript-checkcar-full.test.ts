@@ -63,6 +63,22 @@ describe("checkcar.vin pilnā atskaite: poga «Nosūtīt uz PROVIN»", () => {
     expect(sendButton(run)).toBeUndefined();
   });
 
+  it("lapas atzīmētu ilustratīvu bildi nodod ar atzīmi, parastās - bez", () => {
+    const run = runUserscriptAt(REPORT_URL, {
+      bodyText: REPORT_TEXT,
+      elements: [
+        photo("https://cdn.checkcar.vin/stock/1.jpg", "Photo of a similar vehicle, for reference only"),
+        photo("https://cdn.checkcar.vin/lots/1.jpg", "Autobid auction 14/03/2025"),
+      ],
+      globals: { FileReader: FakeFileReader },
+    });
+    sendButton(run)!.emit("click");
+    expect(gmJson(run, "provin_ccfull_job").groups).toEqual([
+      { label: "", urls: ["https://cdn.checkcar.vin/stock/1.jpg"], illustrative: true },
+      { label: "Autobid auction 14/03/2025", urls: ["https://cdn.checkcar.vin/lots/1.jpg"] },
+    ]);
+  });
+
   it("pēc klikšķa nodod darbu adminam, lejupielādē foto savā pārlūkā un sūta partijās", async () => {
     const run = runUserscriptAt(REPORT_URL, {
       bodyText: REPORT_TEXT,

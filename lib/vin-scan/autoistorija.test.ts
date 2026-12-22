@@ -178,4 +178,11 @@ describe("autoistorija.lt katalogā", () => {
     const group = atraFreeGroups(false).find((g) => g.items.some((i) => i.id === "autoistorija_lt"));
     expect(group?.id).toBe("izsoles");
   });
+
+  it("«Neradome pakankamai duomenų» = nav datu, nevis neatpazīta lapa", () => {
+    const vin = "WVWZZZ1KZ00000000";
+    const page = (body: string) => classifyAutoistorijaResponse({ vin, status: 200, html: `<html><body>${body}</body></html>` });
+    expect(page("<h1>Atsiprašome</h1><p>Neradome pakankamai&nbsp;duomenų apie šį automobilį</p>").status).toBe("none");
+    expect(page("<script>var t='Neradome pakankamai duomenų';</script><h1>Kraunama</h1>").status).toBe("unknown");
+  });
 });
