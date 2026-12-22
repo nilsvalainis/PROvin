@@ -23,6 +23,8 @@ export type MarketFacts = {
   /** Jaunākā mīnus pirmā cena; null, ja nav vismaz divu cenu punktu. */
   priceChangeEur: number | null;
   priceChangePct: number | null;
+  /** Starpības starp visiem zināmajiem cenas punktiem (absolūtās) - tekstā drīkst nosaukt arī atsevišķu soli. */
+  priceStepsEur: number[];
   comparison: MarketComparison | null;
 };
 
@@ -130,6 +132,8 @@ export function computeMarketFacts(input: MarketFactsInput): MarketFacts {
   const pricePoints = points.length + (livePrice != null ? 1 : 0);
   const priceChangeEur =
     pricePoints >= 2 && firstPriceEur != null && currentPriceEur != null ? currentPriceEur - firstPriceEur : null;
+  const prices = [...points.map((p) => p.price), ...(livePrice != null ? [livePrice] : [])];
+  const priceStepsEur = [...new Set(prices.flatMap((a, i) => prices.slice(i + 1).map((b) => Math.abs(b - a))))].filter((n) => n > 0);
   return {
     firstSeen,
     daysListed,
@@ -137,6 +141,7 @@ export function computeMarketFacts(input: MarketFactsInput): MarketFacts {
     currentPriceEur,
     priceChangeEur,
     priceChangePct: priceChangeEur != null && firstPriceEur ? Math.round((priceChangeEur / firstPriceEur) * 100) : null,
+    priceStepsEur,
     comparison: currentPriceEur != null ? compareWithListings(currentPriceEur, input) : null,
   };
 }
@@ -173,12 +178,17 @@ export function marketFactsPromptBlock(f: MarketFacts): string {
 // Pārbaude pēc AI / pirms PDF
 // -------------------------------------------------------------------------------------------
 
-const DAYS_CLAIM_RE =
-  /(?:pārdošan\p{L}*|sludinājum\p{L}*|platform\p{L}*|tirg(?:ū|us)|publicēt\p{L}*|izvietot\p{L}*)[^.!?\n]{0,60}?(?<!\d)(\d{1,4})\s+(?:dien\p{L}*|d\.)|(?<!\d)(\d{1,4})\s+dien\p{L}*[^.!?\n]{0,40}?(?:pārdošan|sludinājum|platform|tirg(?:ū|us))/giu;
+/**
+ * Tikai nepārprotama forma par ŠO auto: «(ir) pārdošanā N dienas» / «N dienas pārdošanā». «Atjaunots pirms 5 dienām»,
+ * «14 dienu garantija» un tirgus vidējais nav šī sludinājuma ilgums.
+ */
+const DAYS_ON_SALE_RE =
+  /(?<=(?<!\p{L})pārdošanā\s+(?:(?:ir|jau|ap|aptuveni|kopumā)\s+){0,2})(\d{1,4})(?=\s+dien(?:a|as|u)(?!\p{L}))|(?<!\d)(\d{1,4})(?=\s+dien(?:a|as)\s+(?:ir\s+|jau\s+)?pārdošanā(?!\p{L}))/giu;
+const NOT_THIS_CAR_RE = /vidēj\p{L}*|līdzīg\p{L}*|parasti|tipisk\p{L}*|cit[iua]\p{L}*\s+(?:auto|sludināj)|konkur/iu;
 const EUR = String.raw`(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d{3,6})\s?(?:€|EUR|eiro)`;
 /** «cena samazināta par 1 500 €», «cenas kritums 1 500 €». «Samazināta līdz 8 390 €» ir jaunā cena, ne izmaiņa. */
 const PRICE_CHANGE_RE = new RegExp(
-  String.raw`cen\p{L}*[^.!?\n]{0,50}?(?:(?:samazinā|pazemin|nokrit|krit|kāp|pieaug|paaugstin|palielin)\p{L}*\s+(?:kopumā\s+)?par|kritums(?:\s+(?:ir|bija|kopumā))?|samazinājums(?:\s+(?:ir|bija|kopumā))?)\s+(?:ap\s+|aptuveni\s+)?-?${EUR}`,
+  String.raw`(?<!\p{L})cen(?:a|u|as|ai|ām)(?!\p{L})[^.!?\n]{0,50}?(?:(?:samazinā|pazemin|nokrit|krit|kāp|pieaug|paaugstin|palielin)\p{L}*\s+(?:kopumā\s+)?par|kritums(?:\s+(?:ir|bija|kopumā))?|samazinājums(?:\s+(?:ir|bija|kopumā))?)\s+(?:ap\s+|aptuveni\s+)?-?${EUR}`,
   "giu",
 );
 
@@ -198,14 +208,15 @@ export function findMarketNumberMismatches(
   const days = [f.daysListed, Number.isFinite(fieldDays) ? fieldDays : null].filter((n): n is number => n != null);
   const fieldChange = parseEurInt(normalizeSignedEurText(field?.priceDrop ?? ""));
   const total = f.priceChangeEur != null ? Math.abs(f.priceChangeEur) : null;
-  const changes = [total, fieldChange, ...(field?.priceHistory ?? []).map((r) => Math.abs(r.delta))].filter(
+  // Derīgs ir jebkurš kritums starp diviem zināmiem cenas punktiem, ne tikai kopējais.
+  const changes = [total, fieldChange, ...f.priceStepsEur, ...(field?.priceHistory ?? []).map((r) => Math.abs(r.delta))].filter(
     (n): n is number => n != null,
   );
   for (const line of (text ?? "").split("\n")) {
     for (const raw of splitIntoSentences(line)) {
       const sentence = raw.trim();
-      if (days.length) {
-        for (const m of sentence.matchAll(DAYS_CLAIM_RE)) {
+      if (days.length && !NOT_THIS_CAR_RE.test(sentence)) {
+        for (const m of sentence.matchAll(DAYS_ON_SALE_RE)) {
           const n = Number(m[1] ?? m[2]);
           if (!days.some((d) => Math.abs(d - n) <= 1)) out.push({ kind: "days", sentence, found: n, expected: days[0]! });
         }
@@ -221,39 +232,32 @@ export function findMarketNumberMismatches(
   return out;
 }
 
-/** Cenas novirze («par 12 % zem tirgus», «1 200 € virs vidējās cenas»), ja kods to nav varējis aprēķināt vai skaitlis atšķiras. */
-const DEVIATION_RE =
-  /(?<![\d,.])(\d{1,2})(?:[.,]\d+)?\s?%[^.!?\n]{0,40}?(?:tirg|vidēj|mediān)|(?:tirg|vidēj|mediān)\p{L}*[^.!?\n]{0,40}?(?<![\d,.])(\d{1,2})(?:[.,]\d+)?\s?%/giu;
-
-export function findUnsupportedPriceDeviation(text: string, f: MarketFacts): string[] {
-  const out: string[] = [];
-  const ok = f.comparison ? Math.abs(f.comparison.deviationPct) : null;
-  for (const line of (text ?? "").split("\n")) {
-    for (const raw of splitIntoSentences(line)) {
-      const s = raw.trim();
-      if (!/cen\p{L}*/iu.test(s)) continue;
-      const hits = [...s.matchAll(DEVIATION_RE)].map((m) => Number(m[1] ?? m[2]));
-      if (hits.some((n) => ok == null || Math.abs(n - ok) > 1)) out.push(s);
-    }
-  }
-  return out;
+/**
+ * Pēc AI: izlabo TIKAI nepārprotamu «pārdošanā N dienas». Cenas izmaiņas un procentus kods tekstā nemaina (par tiem brīdina
+ * `marketTextWarnings`). `keep` - ar roku rakstīts teksts, to neaiztiek.
+ */
+export function enforceMarketNumbers(text: string, f: MarketFacts, keep = ""): string {
+  const days = f.daysListed;
+  if (!text || days == null) return text;
+  return text
+    .split("\n")
+    .map((line) =>
+      splitIntoSentences(line)
+        .map((s) =>
+          NOT_THIS_CAR_RE.test(s) || (keep && keep.includes(s.trim()))
+            ? s
+            : s.replace(DAYS_ON_SALE_RE, (n) => (Math.abs(Number(n) - days) <= 1 ? n : String(days))),
+        )
+        .join(""),
+    )
+    .join("\n");
 }
 
-/** Pēc AI: teikumi ar nepareizu dienu skaitu / cenas izmaiņu saņem koda skaitli; neaprēķināta novirze - ārā. */
-export function enforceMarketNumbers(text: string, f: MarketFacts): string {
-  let out = text;
-  for (const m of findMarketNumberMismatches(text, f)) {
-    const digits = String(m.found);
-    const grouped = formatAdifyGroupedNumber(m.found);
-    const esc = [...new Set([grouped.replace(/ /g, "[ \\u00a0\\u202f]"), digits])].join("|");
-    const unit = m.kind === "days" ? String.raw`(?=\s+(?:dien|d\.))` : String.raw`(?=\s?(?:€|EUR|eiro))`;
-    const fixed = m.sentence.replace(new RegExp(`(?<!\\d)(?<!\\d )(?:${esc})${unit}`, "u"), formatAdifyGroupedNumber(m.expected));
-    out = out.split(m.sentence).join(fixed);
-  }
-  for (const s of findUnsupportedPriceDeviation(out, f)) out = out.split(s).join("");
-  return out
-    .replace(/[ \t]{2,}/g, " ")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+/** Piezīmes operatoram pēc ģenerēšanas (teksts netiek mainīts). */
+export function marketTextWarnings(text: string, f: MarketFacts): string[] {
+  return findMarketNumberMismatches(text, f).map((m) =>
+    m.kind === "days"
+      ? `Dienas pārdošanā tekstā ${m.found}, aprēķināts ${m.expected}. «${m.sentence.slice(0, 120)}»`
+      : `Cenas izmaiņa tekstā ${m.found} €, aprēķināts ${m.expected} €. «${m.sentence.slice(0, 120)}»`,
+  );
 }

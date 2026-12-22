@@ -57,5 +57,5 @@ Novērtē cenas atbilstību Latvijas lietotu auto tirgum (ss.lv), salīdzinot ar
     userPrompt,
     temperature: 0.35,
   });
-  return enforceMarketNumbers(raw, market) || raw;
+  return enforceMarketNumbers(raw, market, input.manualBasePlain ?? "");
 }

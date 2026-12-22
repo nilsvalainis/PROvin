@@ -29,6 +29,7 @@ import {
   findOilExceededClaims,
   findUncheckedNegativeClaims,
   odometerCorrectionHint,
+  oilNotSkippedSaid,
   summaryMissesRiskParagraph,
 } from "@/lib/law-order-guards";
 import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
@@ -115,7 +116,7 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
     }
     // Ārpus eļļas laukiem «pārsniedz» var būt par nobraukumu - tur skaita tikai eļļas / apkopes intervālu.
     const claimsExceeded = OIL_FIELD_LABELS.has(f.label) ? oilTextClaimsExceeded(text) : findOilExceededClaims(text).length > 0;
-    if (claimsExceeded && !oilNotSkippedNotePresent(text)) {
+    if (claimsExceeded && !(OIL_FIELD_LABELS.has(f.label) ? oilNotSkippedNotePresent(text) : oilNotSkippedSaid(text))) {
       push(
         "law_oil_note_missing",
         "pārsniegts eļļas intervāls bez piebildes «Tas nenozīmē, ka eļļas maiņa nav veikta …» (Nils 26.11).",

@@ -426,9 +426,10 @@ export function mileageMustMention(facts: Pick<CanonicalFacts, "odometerLowReadi
 function collectStandstills(
   blocks: WorkspaceSourceBlocks,
   lv: Pick<SituationMap, "importedFromLv" | "lvFirstRegDate" | "lvFirstRegDerived">,
+  readings: readonly { date: string; km: number }[],
 ): Standstill[] {
   const rows = dealerServiceWorksFromSources({ oneauto: blocks.oneauto, autoRecords: blocks.auto_records });
-  const before = beforeSaleStandstill({ ...lv, listingCreated: blocks.tirgus.listingCreated });
+  const before = beforeSaleStandstill({ ...lv, listingCreated: blocks.tirgus.listingCreated, readings });
   return [...serviceStandstills(rows), ...(before ? [before] : [])];
 }
 
@@ -574,7 +575,10 @@ export function buildSituationMapFromFacts(
     missingSources,
     mustMention: mileageMustMention(facts),
     practicallyNew: isPracticallyNewCar({ ageMonths, km: facts.latestKm ?? facts.listingMileage?.km ?? null }),
-    standstills: collectStandstills(blocks, { importedFromLv, lvFirstRegDate, lvFirstRegDerived }),
+    standstills: collectStandstills(blocks, { importedFromLv, lvFirstRegDate, lvFirstRegDerived }, [
+      ...(facts.mileageReadings ?? []),
+      ...(facts.listingMileage ? [facts.listingMileage] : []),
+    ]),
     damageSeverity: damageSeverityFacts(facts),
     damageAmounts: damageAmountFacts(blocks),
   };

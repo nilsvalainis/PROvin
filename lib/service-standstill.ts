@@ -2,7 +2,8 @@
  * Slēptā uzturēšanās servisā / stāvēšana pirms pārdošanas ilgāk par 3 nedēļām - kā formula (22.12.2026).
  *
  * - `service`: divi secīgi dīlera ieraksti ar praktiski to pašu nobraukumu (≤ 50 km) un vairāk nekā 21 dienu starpā;
- * - `before_sale`: ievestam auto starp apstiprinātu pirmo LV reģistrāciju un sludinājuma ievietošanu > 21 diena.
+ * - `before_sale`: ievestam auto starp apstiprinātu pirmo LV reģistrāciju un sludinājuma ievietošanu > 21 diena UN
+ *   rādījumi abos galos ir zināmi un nav būtiski auguši (citādi īpašnieks ar auto vienkārši brauca).
  * Kods tikai nosauc abus datumus un nedēļas; iemeslu neviens neminē («iemesls datos nav redzams»).
  *
  * Tīrs fails (klients + serveris).
@@ -13,6 +14,10 @@ export const STANDSTILL_MIN_DAYS = 21;
 /** Ilgāks par gadu nav «serviss» - to nosauc nobraukuma tempa anomālijas un datu robi. */
 export const STANDSTILL_MAX_DAYS = 365;
 const SAME_KM_TOLERANCE = 50;
+/** Pirms pārdošanas auto drīkst nobraukt līdz apskatei / fotografēšanai. */
+const SALE_KM_TOLERANCE = 500;
+/** Rādījums «pie datuma» - ne tālāk par tik dienām. */
+const NEAR_DATE_DAYS = 30;
 /** Pirmspārdošanas sagatavošana jaunam auto (pāris km) nav remonts. */
 const MIN_KM = 500;
 const DAY_MS = 86_400_000;
@@ -56,11 +61,25 @@ export function serviceStandstills(rows: readonly { date: string; odometer: stri
 }
 
 /** Tikai ievestam auto ar apstiprinātu LV datumu; citādi periods ir īpašnieka lietošana, ne stāvēšana. */
-export function beforeSaleStandstill(input: { importedFromLv: string; lvFirstRegDate: string; lvFirstRegDerived: boolean; listingCreated: string }): Standstill | null {
+export function beforeSaleStandstill(input: {
+  importedFromLv: string;
+  lvFirstRegDate: string;
+  lvFirstRegDerived: boolean;
+  listingCreated: string;
+  /** Datēti rādījumi (arī sludinājuma) - bez tiem nevar zināt, vai auto stāvēja vai ar to brauca. */
+  readings: readonly { date: string; km: number }[];
+}): Standstill | null {
   if (!input.importedFromLv || input.lvFirstRegDerived) return null;
   const from = fullDateMs(input.lvFirstRegDate);
   const to = fullDateMs(input.listingCreated);
-  return from != null && to != null ? span("before_sale", from, to) : null;
+  if (from == null || to == null) return null;
+  const pts = input.readings.map((r) => ({ t: fullDateMs(r.date), km: r.km })).filter((p): p is { t: number; km: number } => p.t != null && p.km > 0);
+  const near = (t: number) =>
+    pts.filter((p) => Math.abs(p.t - t) <= NEAR_DATE_DAYS * DAY_MS).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
+  const start = near(from);
+  const end = near(to);
+  if (!start || !end || start === end || end.t <= start.t || Math.abs(end.km - start.km) > SALE_KM_TOLERANCE) return null;
+  return span("before_sale", from, to);
 }
 
 export function standstillSentenceLv(s: Standstill): string {

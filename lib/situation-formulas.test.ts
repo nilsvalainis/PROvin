@@ -57,7 +57,7 @@ describe("stāvēšana ilgāk par 3 nedēļām", () => {
   });
 
   it("pirms pārdošanas: tikai ievestam auto ar apstiprinātu LV datumu", () => {
-    const base = { importedFromLv: "Vācija", lvFirstRegDate: "01.09.2026", lvFirstRegDerived: false, listingCreated: "15.11.2026" };
+    const base = { importedFromLv: "Vācija", lvFirstRegDate: "01.09.2026", lvFirstRegDerived: false, listingCreated: "15.11.2026", readings: [{ date: "03.09.2026", km: 90_000 }, { date: "15.11.2026", km: 90_120 }] };
     expect(beforeSaleStandstill(base)).toMatchObject({ kind: "before_sale", weeks: 11 });
     expect(beforeSaleStandstill({ ...base, importedFromLv: "" })).toBeNull();
     expect(beforeSaleStandstill({ ...base, lvFirstRegDerived: true })).toBeNull();

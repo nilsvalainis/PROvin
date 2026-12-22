@@ -68,6 +68,11 @@ export type FlashMaxReviewFinding = {
   replace: string;
 };
 
+/** Ieteikums bez izmaiņas (`replace` = `find`): tikai brīdinājums, operators labo pats. Pieņemot teksts nemainās. */
+export function isWarningOnlyFinding(f: Pick<FlashMaxReviewFinding, "find" | "replace">): boolean {
+  return Boolean(f.find) && f.find === f.replace;
+}
+
 export type FlashMaxReviewState =
   | { status: "idle" }
   | { status: "running" }

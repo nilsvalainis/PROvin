@@ -33,6 +33,22 @@ describe("FLASH MAX noslēguma pārbaudes panelis", () => {
     expect(html).toContain("Noraidīt");
   });
 
+  it("tikai brīdinājums (bija = būs): bez «Pieņemt» un bez svītrojuma", () => {
+    const html = renderHtml(
+      <AdminFlashMaxReviewPanel
+        state={{ status: "done", findings: [{ ...finding, replace: finding.find }], fieldLabels: {} }}
+        handled={{}}
+        unappliable={new Set()}
+        onAccept={noop}
+        onReject={noop}
+      />,
+    );
+    expect(html).toContain("Tikai brīdinājums");
+    expect(html).not.toContain("Pieņemt");
+    expect(html).not.toContain("line-through");
+    expect(html).toContain("Noraidīt");
+  });
+
   it("bez atradumiem - īsa atzīme; izlemtam ieteikumam pogu nav; mainītam laukam Pieņemt atslēgts", () => {
     const clean = renderHtml(
       <AdminFlashMaxReviewPanel

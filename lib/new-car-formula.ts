@@ -20,6 +20,8 @@ export const NEW_CAR_MAP_LINE =
 
 const POWERTRAIN_RE =
   /(?<!\p{L})(?:dzinēj|motor(?!stund)|ātrumkārb|pārnesumkārb|kārb|turb|sajūg|zobsiksn|ķēd|spararat|DPF|EGR|iesmidz|inžektor|kompresij)\p{L}*/iu;
+/** Virsbūves daļas ar mehānikas vārdu nosaukumā. */
+const BODY_PART_RE = /(?:motora|dzinēja)\s+(?:pārseg|vāk)\p{L}*|motorpārseg\p{L}*/giu;
 const FOCUS_RE =
   /jāpārbaud\p{L}*|pārbaudīt|jāklaus\p{L}*|klausīties|jāvērtē|novērtēt|nolietoj\p{L}*|nodil\p{L}*|raksturīg\p{L}*|tipisk\p{L}*|jānomain\p{L}*|nomaiņ\p{L}*/iu;
 const TEST_DRIVE_RE = /testa\s+brauc\p{L}*|izmēģinājuma\s+brauc\p{L}*/iu;
@@ -28,7 +30,8 @@ const DATA_BASED_RE = /(?:19|20)\d{2}|atsaukum\p{L}*|kampaņ\p{L}*|garantij\p{L}
 
 /** Teikumi, kas praktiski jaunam auto liek akcentu uz mehāniku. */
 export function findNewCarPowertrainFocus(text: string): string[] {
-  return lawSentencesOf(text).filter(
-    (s) => !DATA_BASED_RE.test(s) && (TEST_DRIVE_RE.test(s) || (POWERTRAIN_RE.test(s) && FOCUS_RE.test(s))),
-  );
+  return lawSentencesOf(text).filter((raw) => {
+    const s = raw.replace(BODY_PART_RE, " ");
+    return !DATA_BASED_RE.test(s) && (TEST_DRIVE_RE.test(s) || (POWERTRAIN_RE.test(s) && FOCUS_RE.test(s)));
+  });
 }

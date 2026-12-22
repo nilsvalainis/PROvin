@@ -4,9 +4,9 @@ import {
   computeMarketFacts,
   enforceMarketNumbers,
   findMarketNumberMismatches,
-  findUnsupportedPriceDeviation,
   marketFactsPromptBlock,
   marketFactsToTirgusFields,
+  marketTextWarnings,
 } from "@/lib/market-facts";
 
 const NOW = new Date("2026-12-22T10:00:00Z");
@@ -66,28 +66,43 @@ describe("tirgus skaitļi kodā (22.12)", () => {
 describe("tirgus teksts pret kodu", () => {
   const f = computeMarketFacts({ tirgus: HISTORY, now: NOW });
 
-  it("nepareizas dienas un cenas kritums tiek atrasti un izlaboti", () => {
+  it("kods izlabo tikai «pārdošanā N dienas»; cenas izmaiņu tikai brīdina", () => {
     const bad = "Auto ir pārdošanā 45 dienas. Cena samazināta par 2 000 €.";
     expect(findMarketNumberMismatches(bad, f).map((m) => [m.kind, m.found, m.expected])).toEqual([["days", 45, 30], ["price_change", 2_000, 1_500]]);
-    expect(enforceMarketNumbers(bad, f)).toBe("Auto ir pārdošanā 30 dienas. Cena samazināta par 1 500 €.");
+    expect(enforceMarketNumbers(bad, f)).toBe("Auto ir pārdošanā 30 dienas. Cena samazināta par 2 000 €.");
+    expect(enforceMarketNumbers("Jau 45 dienas pārdošanā.", f)).toBe("Jau 30 dienas pārdošanā.");
+    expect(marketTextWarnings(bad, f)).toHaveLength(2);
   });
 
-  it("pareizs teksts, atsevišķs cenas solis, jaunā cena un tirgus lauka vērtība - bez trauksmes", () => {
+  it("pareizus tekstus nemaina un par tiem nebrīdina (pārskats 22.12)", () => {
     for (const t of [
       "Auto ir pārdošanā 30 dienas, cena samazināta par 1 500 €.",
-      "Sludinājums ievietots pirms 31 dienas.",
-      "Cena 01.12.2026 samazināta par 1 000 €.",
+      "Cenas kritums 1 000 € novembrī un 500 € decembrī.",
+      "Sludinājums atjaunots pirms 5 dienām.",
+      "Sludinājumā norādīta 14 dienu garantija.",
+      "Tirgū līdzīgi auto vidēji tiek pārdoti 45 dienās.",
+      "Līdzīgi auto ir pārdošanā 45 dienas.",
+      "Cena ietver PVN 21 % un ir tirgus līmenī.",
+      "Finansējuma procenti 5 % ir zem tirgus vidējā.",
+      "Cena samazināta par 10 % no sākotnējās, tirgus vidējā līmenī.",
       "Cena samazināta līdz 13 500 €.",
-      "Apskates termiņš beidzas pēc 45 dienām.",
     ]) {
-      expect(findMarketNumberMismatches(t, f, HISTORY), t).toEqual([]);
+      expect(enforceMarketNumbers(t, f), t).toBe(t);
+      expect(marketTextWarnings(t, f), t).toEqual([]);
     }
-    expect(findMarketNumberMismatches("Pārdošanā 45 dienas.", f, { ...HISTORY, listedForSale: "45" })).toEqual([]);
   });
 
-  it("neaprēķināta novirze procentos - ārā; bez novirzes teikums paliek", () => {
-    expect(findUnsupportedPriceDeviation("Cena ir 12 % zem tirgus vidējās.", f)).toHaveLength(1);
-    expect(enforceMarketNumbers("Cena ir 12 % zem tirgus vidējās. Auto ir Latvijā.", f)).toBe("Auto ir Latvijā.");
-    expect(findUnsupportedPriceDeviation("Tirgū līdzīgi auto ir dārgāki.", f)).toEqual([]);
+  it("cena nokrita un atgriezās - solis ir pareizs, nekāds «0 €»", () => {
+    const g = computeMarketFacts({ tirgus: tirgus({ priceHistory: [row("12.12.2026", 15_000), row("01.12.2026", 14_000), row("22.11.2026", 15_000)] }), now: NOW });
+    expect(g.priceChangeEur).toBe(0);
+    const t = "Cena samazināta par 1 000 €, vēlāk atjaunota.";
+    expect(enforceMarketNumbers(t, g)).toBe(t);
+    expect(marketTextWarnings(t, g)).toEqual([]);
+  });
+
+  it("ar roku rakstītu teikumu nemaina; tirgus lauka vērtība ir derīga", () => {
+    const manual = "Auto ir pārdošanā 45 dienas.";
+    expect(enforceMarketNumbers(`${manual} Jauns teksts.`, f, manual)).toBe(`${manual} Jauns teksts.`);
+    expect(findMarketNumberMismatches(manual, f, { ...HISTORY, listedForSale: "45" })).toEqual([]);
   });
 });

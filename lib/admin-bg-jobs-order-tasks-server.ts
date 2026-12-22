@@ -356,6 +356,7 @@ export const aiFieldHandler: BgJobHandler = {
     let technicalRiskMap: Record<string, unknown> | null = null;
     let lintWarning: string | undefined;
     let operatorFlags: string[] | undefined;
+    let marketWarnings: string[] = [];
     let tirgus: { listedForSale: string; listingCreated: string; priceDrop: string } | undefined;
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
@@ -400,6 +401,7 @@ export const aiFieldHandler: BgJobHandler = {
         throw e;
       }
       text = (r.comments ?? "").trim();
+      marketWarnings = r.warnings ?? [];
       tirgus = { listedForSale: (r.listedForSale ?? "").trim(), listingCreated: (r.listingCreated ?? "").trim(), priceDrop: (r.priceDrop ?? "").trim() };
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
@@ -592,6 +594,7 @@ export const aiFieldHandler: BgJobHandler = {
     } catch {
       criticNotes = [];
     }
+    criticNotes = [...marketWarnings, ...criticNotes].slice(0, 8);
     const criticDetail = criticNotes.length ? `Pārbaudītājs: ${criticNotes.length} piezīme(s) - ${criticNotes[0]}` : undefined;
     return asResult({
       title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),
