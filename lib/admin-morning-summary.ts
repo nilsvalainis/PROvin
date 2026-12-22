@@ -2,7 +2,7 @@ import {
   auditDeadlineMs,
   formatAuditDeadlineRemaining,
   isAdminOrderInactive,
-  orderPreparationWindowMs,
+  orderDeadlineAnchor,
   type AuditDeadlineStatus,
 } from "@/lib/admin-audit-deadline";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
@@ -19,6 +19,8 @@ export type MorningSummaryOrderInput = {
   id: string;
   created: number;
   deadlineFromUnix?: number | null;
+  /** «Steidzami»: solītais termiņš (48 h / 24 h vietā). */
+  urgentDeadlineIso?: string | null;
   auditComplete?: boolean;
   isB2bPack?: boolean;
   /** Audits 20.11: pilnībā atmaksāts vai zaudēts strīds - nav aktīvs. */
@@ -54,6 +56,8 @@ export type MorningQueueItem = {
   product?: string;
   deadlineStatus: AuditDeadlineStatus | null;
   deadlineLabel: string | null;
+  /** Termiņa brīdis (ms) - nokavētos kārto no senākā. */
+  deadlineMs?: number | null;
   dueToday: boolean;
   isNew: boolean;
   unanswered: boolean;
@@ -143,13 +147,21 @@ export function morningProductLabel(order: Pick<MorningSummaryOrderInput, "check
   return "";
 }
 
-function deadlineUnix(order: MorningSummaryOrderInput): number {
-  return order.deadlineFromUnix ?? order.created;
+function auditItemDeadlineMs(order: MorningSummaryOrderInput): number {
+  const { startUnix, windowMs } = orderDeadlineAnchor(order);
+  return auditDeadlineMs(startUnix, windowMs);
+}
+
+/** Sadaļa «Nokavētie»: visi nepabeigtie auditi un ātrie vērtējumi pēc termiņa, ilgāk kavētais pirmais. */
+export function morningOverdueItems(s: Pick<MorningSummary, "overdueAudits" | "unansweredPeeks">): MorningQueueItem[] {
+  return [...s.overdueAudits, ...s.unansweredPeeks.filter((p) => p.deadlineStatus === "overdue")].sort(
+    (a, b) => (a.deadlineMs ?? 0) - (b.deadlineMs ?? 0),
+  );
 }
 
 export function isAuditDueToday(order: MorningSummaryOrderInput, nowMs: number): boolean {
   if (!isActiveAudit(order)) return false;
-  return rigaCalendarDayKey(auditDeadlineMs(deadlineUnix(order), orderPreparationWindowMs(order))) === rigaCalendarDayKey(nowMs);
+  return rigaCalendarDayKey(auditItemDeadlineMs(order)) === rigaCalendarDayKey(nowMs);
 }
 
 function sortQueue(a: MorningQueueItem, b: MorningQueueItem): number {
@@ -161,7 +173,8 @@ function sortQueue(a: MorningQueueItem, b: MorningQueueItem): number {
 }
 
 function toAuditItem(order: MorningSummaryOrderInput, nowMs: number): MorningQueueItem {
-  const sla = formatAuditDeadlineRemaining(deadlineUnix(order), nowMs, orderPreparationWindowMs(order));
+  const { startUnix, windowMs } = orderDeadlineAnchor(order);
+  const sla = formatAuditDeadlineRemaining(startUnix, nowMs, windowMs);
   const email = (order.customerEmail ?? "").trim();
   const vin = (order.vin ?? "").trim();
   const product = morningProductLabel(order);
@@ -174,6 +187,7 @@ function toAuditItem(order: MorningSummaryOrderInput, nowMs: number): MorningQue
     ...(product ? { product } : {}),
     deadlineStatus: sla.status,
     deadlineLabel: sla.label,
+    deadlineMs: auditItemDeadlineMs(order),
     dueToday: isAuditDueToday(order, nowMs),
     isNew: false,
     unanswered: false,
@@ -201,6 +215,7 @@ function toPeekItem(peek: MorningSummaryPeekInput, nowMs: number): MorningQueueI
     subtitle: [vin, email].filter(Boolean).join(" · "),
     deadlineStatus: sla?.status ?? null,
     deadlineLabel: sla?.label ?? null,
+    deadlineMs: (listingPeekCreatedMs(peek.createdAt) ?? 0) + LISTING_PEEK_REPLY_DEADLINE_MS,
     dueToday: false,
     isNew: peek.status === "new",
     unanswered,

@@ -1350,7 +1350,8 @@ export function morningSummaryEmailHtml(opts: {
   openAudits: number;
   openPeeks: number;
   newPeeksLast24h: number;
-  overdueAudits: MorningSummaryEmailLine[];
+  /** Visi nokavētie (auditi + ātrie vērtējumi), bez saraksta griestiem. */
+  overdueItems: MorningSummaryEmailLine[];
   dueTodayAudits: MorningSummaryEmailLine[];
   newPeeks: MorningSummaryEmailLine[];
   failingSources?: MorningSummaryEmailLine[];
@@ -1367,8 +1368,8 @@ export function morningSummaryEmailHtml(opts: {
     ? `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(opts.dealerShadowLine)}</p>`
     : "";
   const empty =
-    opts.overdueAudits.length + opts.dueTodayAudits.length + opts.newPeeks.length === 0
-      ? `<p style="margin:20px 0 0;font-size:15px;color:${MUTED};">Kavētu auditu nav, un pēdējās 24 h nav jaunu vērtējumu.</p>`
+    opts.overdueItems.length + opts.dueTodayAudits.length + opts.newPeeks.length === 0
+      ? `<p style="margin:20px 0 0;font-size:15px;color:${MUTED};">Nokavētu pasūtījumu nav, un pēdējās 24 h nav jaunu vērtējumu.</p>`
       : "";
   const inner = `
 <p style="margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-0.02em;">Rīta kopsavilkums</p>
@@ -1384,13 +1385,13 @@ export function morningSummaryEmailHtml(opts: {
 <p style="margin:0;font-size:22px;font-weight:700;color:${INK};">${opts.urgent}</p>
 </td>
 <td style="width:33%;padding:10px 8px;background:#fef2f2;border-radius:10px;text-align:center;">
-<p style="margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED};">Kavēti</p>
+<p style="margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${MUTED};">Nokavēti</p>
 <p style="margin:0;font-size:22px;font-weight:700;color:${INK};">${opts.overdue}</p>
 </td>
 </tr>
 </table>
 <p style="margin:12px 0 0;font-size:13px;color:${MUTED};">Atvērtie auditi: ${opts.openAudits} · ātrie vērtējumi: ${opts.openPeeks} · jauni pēdējās 24 h: ${opts.newPeeksLast24h}</p>
-${morningSummaryEmailSection("Kavētie auditi (48 h, dīleri 24 h)", opts.overdueAudits)}
+${morningSummaryEmailSection(`Nokavētie (${opts.overdueItems.length})`, opts.overdueItems)}
 ${morningSummaryEmailSection("Šodienas termiņi", opts.dueTodayAudits)}
 ${morningSummaryEmailSection("Jauni ātrie vērtējumi (24 h)", opts.newPeeks)}
 ${morningSummaryEmailSection("Datu avoti ar kļūdām 3 reizes pēc kārtas (pārbaudi piekļuvi)", opts.failingSources ?? [])}

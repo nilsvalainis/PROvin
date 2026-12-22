@@ -92,9 +92,9 @@ describe("admin-morning-summary-email", () => {
     );
     const mail = buildMorningSummaryEmail(summary, { pageUrl: PAGE, nowMs: NOW });
 
-    expect(mail.subject).toBe("PROVIN: rīta kopsavilkums, 13. oktobris, 1 kavēti");
+    expect(mail.subject).toBe("PROVIN: rīta kopsavilkums, 13. oktobris, 1 nokavēti");
     expect(mail.text).toContain("Atvērti: 3");
-    expect(mail.text).toContain("Kavētie auditi (48 h, dīleri 24 h)");
+    expect(mail.text).toContain("Nokavētie (1)");
     expect(mail.text).toContain("Audi A4");
     expect(mail.text).toContain("Šodienas termiņi");
     expect(mail.text).toContain("VINURGENT");
@@ -104,7 +104,7 @@ describe("admin-morning-summary-email", () => {
     expect(mail.html).toContain("Rīta kopsavilkums");
     expect(mail.html).toContain("Atvērti");
     expect(mail.html).toContain("Steidzami");
-    expect(mail.html).toContain("Kavēti");
+    expect(mail.html).toContain("Nokavēti");
     expect(mail.html).toContain("Audi A4");
     expect(mail.html).toContain("VINURGENT");
     expect(mail.html).toContain("ss.com");
@@ -121,8 +121,8 @@ describe("admin-morning-summary-email", () => {
     const summary = buildMorningSummary([{ id: "ok", created, customerName: "Jānis" }], [], NOW);
     const mail = buildMorningSummaryEmail(summary, { pageUrl: PAGE, nowMs: NOW });
     expect(mail.subject).toBe("PROVIN: rīta kopsavilkums, 13. oktobris");
-    expect(mail.text).toContain("Kavētu auditu nav, un pēdējās 24 h nav jaunu vērtējumu.");
-    expect(mail.html).toContain("Kavētu auditu nav, un pēdējās 24 h nav jaunu vērtējumu.");
+    expect(mail.text).toContain("Nokavētu pasūtījumu nav, un pēdējās 24 h nav jaunu vērtējumu.");
+    expect(mail.html).toContain("Nokavētu pasūtījumu nav, un pēdējās 24 h nav jaunu vērtējumu.");
     expect(mail.html).toContain(PAGE);
     expectCleanCopy(mail.subject);
     expectCleanCopy(mail.text);

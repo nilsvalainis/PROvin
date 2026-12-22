@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { AuditDeadlineStatus } from "@/lib/admin-audit-deadline";
 import { formatAdminCostUsd } from "@/lib/admin-costs";
-import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
+import { morningOverdueItems, type MorningQueueItem, type MorningSummary } from "@/lib/admin-morning-summary";
 
 const TONE: Record<AuditDeadlineStatus, string> = {
   ok: "bg-[#f2f2f7] text-[#3a3a3c]",
@@ -91,6 +91,7 @@ export function AdminMorningSummaryView({
   stripeError: string | null;
 }) {
   const { counts } = summary;
+  const overdue = morningOverdueItems(summary);
   const empty =
     summary.overdueAudits.length +
       summary.dueTodayAudits.length +
@@ -103,7 +104,7 @@ export function AdminMorningSummaryView({
       <div className="flex gap-2" data-amx-counts>
         <CountTile label="Atvērti" value={counts.open} tone="ok" />
         <CountTile label="Steidzami" value={counts.urgent} tone="urgent" />
-        <CountTile label="Kavēti" value={counts.overdue} tone="overdue" />
+        <CountTile label="Nokavēti" value={counts.overdue} tone="overdue" />
       </div>
       <p className="mt-2 px-0.5 text-[12px] text-[#8e8e93]">
         Auditi {counts.openAudits} · vērtējumi {counts.openPeeks}
@@ -122,10 +123,10 @@ export function AdminMorningSummaryView({
         </p>
       ) : null}
 
-      <Section title="Kavētie auditi" items={summary.overdueAudits} />
+      <Section title="Nokavētie" items={overdue} />
       <Section title="Šodienas termiņi" items={summary.dueTodayAudits} />
       <Section title="Steidzamie auditi" items={summary.urgentAudits} />
-      <Section title="Jauni un neatbildētie vērtējumi" items={summary.unansweredPeeks} />
+      <Section title="Jauni un neatbildētie vērtējumi" items={summary.unansweredPeeks.filter((p) => p.deadlineStatus !== "overdue")} />
 
       {(summary.costAlerts ?? []).length > 0 ? (
         <section className="mt-6">

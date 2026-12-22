@@ -5,7 +5,7 @@
 import {
   formatAuditDeadlineRemaining,
   isAdminOrderInactive,
-  orderPreparationWindowMs,
+  orderDeadlineAnchor,
   type OrderDeadlineProduct,
 } from "@/lib/admin-audit-deadline";
 
@@ -30,11 +30,12 @@ export function adminOrdersDeadlineFilterLabel(f: AdminOrdersDeadlineFilter): st
 
 /** "steidzams" ietver arī nokavētos: abiem jāpievēršas tagad. */
 export function matchesAdminOrdersDeadlineFilter(
-  o: { created: number; deadlineFromUnix?: number | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean } & OrderDeadlineProduct,
+  o: { created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean } & OrderDeadlineProduct,
   f: AdminOrdersDeadlineFilter,
   nowMs: number,
 ): boolean {
   if (isAdminOrderInactive(o)) return false;
-  const { status } = formatAuditDeadlineRemaining(o.deadlineFromUnix ?? o.created, nowMs, orderPreparationWindowMs(o));
+  const { startUnix, windowMs } = orderDeadlineAnchor(o);
+  const { status } = formatAuditDeadlineRemaining(startUnix, nowMs, windowMs);
   return f === "overdue" ? status === "overdue" : status === "overdue" || status === "urgent";
 }

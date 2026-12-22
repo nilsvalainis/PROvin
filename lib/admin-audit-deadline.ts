@@ -70,6 +70,24 @@ export function shouldSendAuditSlaWarning(
   return alreadyWarnedDeadlineUnix !== deadlineUnix;
 }
 
+/** «Nokavēts 5 h», no 48 h - dienās. Viens formulējums sarakstam, telefonam, kopsavilkumam un e-pastam. */
+export function formatOverdueLabel(overdueMs: number): string {
+  const h = Math.max(1, Math.ceil(overdueMs / (60 * 60 * 1000)));
+  return h >= 48 ? `Nokavēts ${Math.floor(h / 24)} d` : `Nokavēts ${h} h`;
+}
+
+/**
+ * Pasūtījuma termiņa sākums un garums. «Steidzami» - solītais brīdis (garums 0), citādi pasūtījums / piepirkuma
+ * apmaksa + produkta termiņš.
+ */
+export function orderDeadlineAnchor(
+  o: { created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null } & OrderDeadlineProduct,
+): { startUnix: number; windowMs: number } {
+  const urgentMs = o.urgentDeadlineIso ? Date.parse(o.urgentDeadlineIso) : NaN;
+  if (Number.isFinite(urgentMs)) return { startUnix: Math.floor(urgentMs / 1000), windowMs: 0 };
+  return { startUnix: o.deadlineFromUnix ?? o.created, windowMs: orderPreparationWindowMs(o) };
+}
+
 export function formatAuditDeadlineRemaining(
   createdUnixSec: number,
   nowMs = Date.now(),
@@ -77,16 +95,7 @@ export function formatAuditDeadlineRemaining(
 ): { label: string; status: AuditDeadlineStatus } {
   const remainingMs = auditDeadlineMs(createdUnixSec, windowMs) - nowMs;
   if (remainingMs <= 0) {
-    const overdueH = Math.ceil(Math.abs(remainingMs) / (60 * 60 * 1000));
-    return {
-      label:
-        overdueH <= 1
-          ? "Termiņš beidzies"
-          : overdueH >= 48
-            ? `Kavējas ${Math.floor(overdueH / 24)} d`
-            : `Kavējas ${overdueH} h`,
-      status: "overdue",
-    };
+    return { label: formatOverdueLabel(-remainingMs), status: "overdue" };
   }
   const totalMin = Math.floor(remainingMs / 60_000);
   const h = Math.floor(totalMin / 60);

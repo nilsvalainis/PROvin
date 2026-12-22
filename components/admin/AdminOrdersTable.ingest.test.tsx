@@ -84,7 +84,7 @@ describe("Pasūtījumu saraksts telefonā - stikla saraksts (2. posms)", () => {
     expect(t).not.toContain("PROVIN AUDITS");
     expect(t).not.toContain("Atlikušas");
     // Termiņa aprēķins atkarīgs no pulksteņa (CI) - pārbaudām formu, ne precīzas stundas.
-    expect(html).toMatch(/<span class="amx-chip amx-chip--err">Kavē \d+ [hd]<\/span>/);
+    expect(html).toMatch(/<span class="amx-chip amx-chip--err">Nokavēts \d+ [hd]<\/span>/);
     expect(html).toMatch(/<span class="amx-chip amx-chip--neutral">\d+ (?:h|min)<\/span>/);
   });
 

@@ -97,7 +97,7 @@ export function AdminAuditDeadlineCell({
       title={isComplete ? "Izpildīts - klikšķis atceļ" : "Atzīmēt auditu kā izpildītu"}
     >
       {calm && !isComplete && status === "overdue" ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff3b30]" aria-hidden /> : null}
-      {isComplete ? (calm ? "✓ Izpildīts" : "Izpildīts") : calm ? label.replace(/^Kavējas /, "Kavē ") : label}
+      {isComplete ? (calm ? "✓ Izpildīts" : "Izpildīts") : label}
     </button>
   );
 }
