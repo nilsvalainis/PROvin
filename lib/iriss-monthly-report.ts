@@ -9,6 +9,7 @@ import { formatIrissClientName } from "@/lib/iriss-pasutijumi-list-row";
 import { formatIrissReportClientName } from "@/lib/iriss-monthly-report-view";
 import type { IrissOrderStage, IrissOrderStageSignals, IrissPasutijumsListStatus } from "@/lib/iriss-pasutijumi-types";
 import { irissOrderStage } from "@/lib/iriss-order-stage";
+import { csvCell } from "@/lib/csv-cell";
 
 /**
  * TODO(multi-tenant): kad IRISS B2B dīleru tenanti būs, filtrēt pēc tenantId.
@@ -134,12 +135,6 @@ export function buildIrissMonthlyReport(
     pdfGenerationsTracked: false,
     rows,
   };
-}
-
-function csvCell(value: string | number): string {
-  const s = String(value);
-  if (/[",\n;]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
 }
 
 export function formatIrissMonthlyReportCsv(report: IrissMonthlyReport): string {

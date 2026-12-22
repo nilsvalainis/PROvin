@@ -30,3 +30,33 @@ describe("mobile.de listing fetch stays off this process", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain("mobile.de");
   });
 });
+
+describe("sludinājuma ielase tikai no publiskām adresēm", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("iekšēju adresi neatver ne tieši, ne caur releju", async () => {
+    const fetchMock = vi.fn(async () => new Response("<html>x</html>", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    for (const u of ["http://127.0.0.1/x", "http://169.254.169.254/latest/meta-data", "http://svc.internal/a"]) {
+      expect((await fetchListingAiSnapshot(u)).ok, u).toBe(false);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("neseko pāradresācijai uz iekšēju adresi", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        seen.push(url);
+        if (url.startsWith("https://r.jina.ai/")) return new Response("", { status: 503 });
+        return new Response(null, { status: 302, headers: { location: "http://127.0.0.1/x" } });
+      }),
+    );
+    expect((await fetchListingAiSnapshot("https://dealer.example/auto/1")).ok).toBe(false);
+    expect(seen.some((u) => u.startsWith("http://127.0.0.1"))).toBe(false);
+  });
+});

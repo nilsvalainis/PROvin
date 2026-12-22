@@ -123,3 +123,19 @@ export async function consumeB2bInvite(token: string, partnerId: string): Promis
     return { value: true, next: { ...doc, invites } };
   });
 }
+
+/**
+ * Reģistrācija ielūgumu vispirms aizņem (`consumeB2bInvite` ar `claimId`), tad izveido kontu. Šeit
+ * aizņemto ielūgumu pabeidz (`partnerId`) vai atbrīvo (`null`, konts netika izveidots).
+ */
+export async function settleB2bInviteClaim(token: string, claimId: string, partnerId: string | null): Promise<void> {
+  await mutateInvites(async (doc) => {
+    const idx = doc.invites.findIndex((item) => item.token === token.trim() && item.usedPartnerId === claimId);
+    if (idx < 0) return { value: undefined };
+    const invites = doc.invites.slice();
+    invites[idx] = partnerId
+      ? { ...invites[idx]!, usedPartnerId: partnerId }
+      : { ...invites[idx]!, usedAt: null, usedPartnerId: null };
+    return { value: undefined, next: { ...doc, invites } };
+  });
+}

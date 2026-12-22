@@ -6,6 +6,7 @@ import {
   parseLogisticsListingHtml,
   type LogisticsParsedListing,
 } from "@/lib/iriss-logistics-listing-parse";
+import { fetchPublicUrl, isPublicHttpUrl } from "@/lib/public-url-fetch";
 
 /**
  * Tikai bezmaksas HTML. Nav maksas ielādes un nav Chrome releja.
@@ -14,7 +15,7 @@ import {
 export async function fetchAndParseLogisticsListing(rawUrl: string): Promise<LogisticsParsedListing> {
   const url = rawUrl.trim();
   const empty = parseLogisticsListingHtml("", url);
-  if (!isLogisticsListingUrl(url)) {
+  if (!isLogisticsListingUrl(url) || !isPublicHttpUrl(url)) {
     return { ...empty, ok: false, note: "Nederīga saite." };
   }
 
@@ -29,8 +30,7 @@ async function fetchDirect(url: string): Promise<string | null> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 12_000);
   try {
-    const res = await fetch(url, {
-      redirect: "follow",
+    const res = await fetchPublicUrl(url, {
       signal: ctrl.signal,
       headers: {
         "User-Agent":

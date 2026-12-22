@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { purgeExpiredMarketplaceListings } from "@/lib/marketplace/store";
 
 export const runtime = "nodejs";
@@ -11,7 +12,7 @@ function isAuthorized(req: Request): boolean {
   ].filter(Boolean);
   if (candidates.length === 0) return false;
   const auth = req.headers.get("authorization")?.trim() ?? "";
-  return candidates.some((s) => auth === `Bearer ${s}`);
+  return bearerMatchesAnySecret(auth, candidates);
 }
 
 /** Tikai TTL tīrīšana. Jaunu maksas ielādi nekad nesāk. */
