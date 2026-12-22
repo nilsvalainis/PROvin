@@ -127,14 +127,14 @@ export function RingSvg({ share, tone, spin }: { share: number; tone?: "ok" | "s
   );
 }
 
-export function Ring({ ring, big, text, share, tone, spin }: { ring?: PlateRing; big?: boolean; text?: string; share?: number; tone?: "ok" | "soon" | "idle"; spin?: boolean }) {
+export function Ring({ ring, big, text, share, tone, spin, plate }: { ring?: PlateRing; big?: boolean; plate?: boolean; text?: string; share?: number; tone?: "ok" | "soon" | "idle"; spin?: boolean }) {
   const t = text ?? ring?.center ?? "";
   const small = ring ? ring.state !== "busy" : false;
   const minutes = ring ? ring.state === "busy" && ring.minutes < 60 : false;
   return (
     <span className={cx(s.ring, big && s.big)}>
       <RingSvg share={share ?? ring?.share ?? 0} tone={tone ?? ring?.tone} spin={spin ?? ring?.state === "issuing"} />
-      <span className={cx(s.ringC, small && (ring?.state === "issuing" ? s.t2 : s.t), minutes && s.m)}>{t}</span>
+      <span className={cx(s.ringC, small && (ring?.state === "issuing" ? s.t2 : s.t), minutes && s.m, plate && s.plateT)}>{t}</span>
     </span>
   );
 }

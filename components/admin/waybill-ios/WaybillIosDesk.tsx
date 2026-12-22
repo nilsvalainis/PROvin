@@ -879,7 +879,7 @@ function JobView({
     const queued = r.status === "queued";
     body = (
       <>
-        <Ring big text={plate} share={(step + 0.5) / steps.length} tone="idle" />
+        <Ring big plate text={plate} share={(step + 0.5) / steps.length} tone="idle" />
         <p className={s.msg} style={{ padding: "0 8px 12px", fontSize: 15 }}>
           {car}
           {stop ? "" : r.validHours ? `, ${r.validHours} h` : ""}
@@ -911,7 +911,7 @@ function JobView({
     const save = row?.savePdfHref;
     body = (
       <>
-        <Ring big text={plate} share={stop ? 0 : 1} tone={stop ? "idle" : "ok"} />
+        <Ring big plate text={plate} share={stop ? 0 : 1} tone={stop ? "idle" : "ok"} />
         <div className={s.msg}>
           <h2>{stop ? `Pavadzīme ${no} ir pārtraukta` : `Pavadzīme ${no} ir gatava`}</h2>
           <p>
@@ -1008,7 +1008,7 @@ function JobView({
         {r.errorReason ? (
           <div className={s.quote}>
             <small>CSDD atbilde</small>
-            {r.errorReason.replace(/^STEIDZAMI:\s*/, "")}
+            {r.errorReason.replace(/^STEIDZAMI:\s*/, "").replace(/\s*Spied\s+«Atkārtot»\.?\s*$/i, "")}
           </div>
         ) : null}
         {!stop ? <Btn onClick={onRetryForm}>Labot un mēģināt vēlreiz</Btn> : null}
@@ -1023,7 +1023,7 @@ function JobView({
   if (canRetry) actions.push(<Row key="r" tt="Atkārtot tieši tā" act chv onClick={() => void desk.retry(r.id)} />);
   if (replaceNo) actions.push(<Row key="p" tt={waybillReplaceButtonText(replaceNo).replace("Pārrakstīt", "Pārtraukt un izrakstīt jaunu")} act chv onClick={() => onAsk({ k: "replace", id: r.id, no: replaceNo, stale: Boolean(row?.plateStatusStale) })} />);
   if (outcome === "issued" && row?.dropboxError && desk.canReplace) actions.push(<Row key="d" tt="Saglabāt Dropbox vēlreiz" act chv onClick={() => void desk.retryDropbox(r.id)} />);
-  if (row?.canDismiss && outcome !== "running") actions.push(<Row key="x" tt="Noņemt no saraksta" act chv onClick={() => onAsk({ k: "dismiss", id: r.id })} />);
+  if (row?.canDismiss && outcome !== "running" && !(outcome === "unknown" && !checked)) actions.push(<Row key="x" tt="Noņemt no saraksta" act chv onClick={() => onAsk({ k: "dismiss", id: r.id })} />);
 
   return (
     <>
