@@ -2612,9 +2612,10 @@ function buildAutoRecordsAvotuSubsection(
   });
   const outvinInner = bundleInner.trim() || legacyInner.trim();
   const showEquipment = vis.autoRecordsEquipment !== false;
+  const equipmentOpts = { lang, makeModel, highlights: b.equipmentHighlights, translations: b.equipmentTranslations };
   const equipmentHtml = showEquipment
-    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel, highlights: b.equipmentHighlights }).trim() ||
-      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel, highlights: b.equipmentHighlights }).trim()
+    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, equipmentOpts).trim() ||
+      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, equipmentOpts).trim()
     : "";
   const dealerFacts = extractDealerFactsFromServiceWorks(
     b.serviceWorks ?? [],

@@ -47,7 +47,6 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const { buildSituationMap } = await import("@/lib/ai-situation-map");
   const { isAiCriticEnabled, mergeCriticFindings, runAiCritic, runDeterministicCritic } = await import("@/lib/ai-critic");
   const { oilOemUnknownFromFacts } = await import("@/lib/law-order-guards");
-  const { vinScanEvidenceText } = await import("@/lib/vin-scan-evidence");
   const guard = await assertAiAllowedForSession(sessionId);
   if (!guard.ok) return { status: "error", error: guard.detail || guard.error };
   const clipped = clipFlashMaxReviewFields(fields);
@@ -71,7 +70,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     sourceBlocks,
   );
   const fieldLabels = Object.fromEntries(clipped.map((f) => [f.id, f.label]));
-  const sourceEvidence = buildFlashMaxReviewSourceEvidence(sourceBlocks);
+  const sourceEvidence = buildFlashMaxReviewSourceEvidence(sourceBlocks, { vinScan: draft?.vinScan });
 
   // 17.12 LOĢIKAS PĀRBAUDĪTĀJS: vispirms deterministiskie sargi (bez AI), tad (karogs) lēts AI critic, tad Opus.
   const facts = buildCanonicalFacts(context);
@@ -79,8 +78,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const factsSheet = [situation.text, facts.sheet].filter((t) => t.trim()).join("\n\n");
   const { timingCheckContextFromOrder } = await import("@/lib/tech-risk-verify");
   const deterministic = runDeterministicCritic(clipped, {
-    // VIN SCAN: «atsaukumi nav konstatēti» ir pamatots, ja to pārbaudīja bezmaksas avoti.
-    evidenceText: [factsSheet, sourceEvidence, vinScanEvidenceText(draft?.vinScan)].join("\n"),
+    evidenceText: [factsSheet, sourceEvidence].join("\n"),
     intermediary: situation.intermediaryImport,
     oilOemUnknown: oilOemUnknownFromFacts(facts),
     odometer: facts,

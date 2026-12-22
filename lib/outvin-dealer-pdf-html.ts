@@ -146,7 +146,13 @@ function vehicleInfoTable(
 /** Aprīkojuma bloks (kods + apraksts) - dīlera PDF liek zem komentāra. */
 export function buildOutvinDealerEquipmentPdfHtml(
   report: OutvinDealerReport | undefined | null,
-  opts?: { lang?: ClientReportLang; makeModel?: string; highlights?: EquipmentHighlightMap | null },
+  opts?: {
+    lang?: ClientReportLang;
+    makeModel?: string;
+    highlights?: EquipmentHighlightMap | null;
+    /** 22.12: nosaukums -> tulkojums (kešs pēc nosaukuma); nav - oriģināls. */
+    translations?: Readonly<Record<string, string>> | null;
+  },
 ): string {
   if (!report) return "";
   const equip = report.equipment.filter(outvinEquipmentLineHasData);
@@ -155,7 +161,7 @@ export function buildOutvinDealerEquipmentPdfHtml(
   // 24.11 audits #34: «S0» atliekas un salipušas rindas - atsevišķas pozīcijas; 03.12: admina zvaigzne pirmajai.
   const items = dealerEquipmentItemsFromLines(equip, opts?.highlights);
   // 03.12 (Nils, variants A): svarīgākais augšā, pārējais pa grupām divkolonnu sarakstā, kodi pelēki.
-  return buildGroupedEquipmentPdfHtml(items, { makeModel: opts?.makeModel ?? report.vehicleInfo?.model ?? "", lang });
+  return buildGroupedEquipmentPdfHtml(items, { makeModel: opts?.makeModel ?? report.vehicleInfo?.model ?? "", lang, translations: opts?.translations });
 }
 
 export function buildOutvinDealerReportPdfInnerHtml(

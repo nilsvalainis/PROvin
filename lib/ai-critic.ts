@@ -23,6 +23,7 @@ import { splitIntoSentences } from "@/lib/lv-sentences";
 import type { SituationMap } from "@/lib/ai-situation-map";
 import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
+import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv } from "@/lib/service-standstill";
 import { INTERMEDIARY_REPLACEMENT_SENTENCE, findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import {
@@ -425,6 +426,15 @@ export function runDeterministicCritic(fields: readonly FlashMaxReviewField[], c
   const out: FlashMaxReviewFinding[] = [];
   for (const f of fields) {
     criticFieldFindings(f, ctx).forEach((d, i) => out.push({ ...d, id: `${f.id}#c${i}` }));
+  }
+  // 22.12: gandrīz vienāds teikums riskos un apskatē - ieteikums dzēst apskatē.
+  const inspection = fields.find((f) => f.id === "inspection");
+  const risks = fields.find((f) => f.id === "technical_risks");
+  if (inspection && risks) {
+    findRiskInspectionDuplicates(inspection.text, risks.text).forEach((s, i) => {
+      if (!inspection.text.includes(s) || out.some((o) => o.fieldId === inspection.id && o.find === s)) return;
+      out.push({ id: `inspection#d${i}`, fieldId: inspection.id, kind: "atkartojums", reason: "Tas pats teikums jau ir risku sadaļā - apskatē tikai darbība.", find: s, replace: "" });
+    });
   }
   return out;
 }

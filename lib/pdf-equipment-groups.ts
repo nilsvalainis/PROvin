@@ -531,6 +531,12 @@ export function equipmentDisplayName(i: EquipmentItem & { label?: string }): str
   return (i.label ?? "").trim() || i.description.trim();
 }
 
+/** 22.12: PDF rindas nosaukums - AI tulkojums no keša, ja ir; citādi oriģināls. Grupas un ikonas nosaka pēc oriģināla. */
+function printedEquipmentName(i: EquipmentItem & { label?: string }, translations: Readonly<Record<string, string>> | null | undefined): string {
+  const name = equipmentDisplayName(i);
+  return translations?.[name] || name || i.code.trim();
+}
+
 export function buildEquipmentLayout(items: readonly EquipmentItem[], makeModel: string): EquipmentLayout {
   const brand = equipmentBrandOf(makeModel);
   const all = items.filter((i) => (i.code ?? "").trim() || (i.description ?? "").trim()).map((i) => classifyEquipmentItem(i, brand));
@@ -686,8 +692,8 @@ function codeHtml(code: string): string {
   return c ? `<span class="pdf-eqx-code">${esc(c)}</span>` : "";
 }
 
-function rowHtml(i: EquipmentItem & { label?: string }): string {
-  const d = equipmentDisplayName(i) || i.code.trim();
+function rowHtml(i: EquipmentItem & { label?: string }, translations?: Readonly<Record<string, string>> | null): string {
+  const d = printedEquipmentName(i, translations);
   return `<li class="pdf-eqx-li"><span class="pdf-eqx-nm">${esc(d)}</span>${i.description.trim() ? codeHtml(i.code) : ""}</li>`;
 }
 
@@ -698,7 +704,7 @@ function rowHtml(i: EquipmentItem & { label?: string }): string {
  */
 export function buildGroupedEquipmentPdfHtml(
   items: readonly EquipmentItem[],
-  opts: { makeModel?: string; lang?: ClientReportLang } = {},
+  opts: { makeModel?: string; lang?: ClientReportLang; translations?: Readonly<Record<string, string>> | null } = {},
 ): string {
   const lang = opts.lang ?? "lv";
   const layout = buildEquipmentLayout(items, opts.makeModel ?? "");
@@ -720,13 +726,13 @@ export function buildGroupedEquipmentPdfHtml(
       .map((i) => classifyEquipmentItem(i, brand))
       .filter((i) => !i.negative);
     if (flat.length === 0 && !missing) return "";
-    return `<div class="pdf-eqx" data-eq-layout="flat">${head}${flat.length ? `<ul class="pdf-eqx-ul">${flat.map(rowHtml).join("")}</ul>` : ""}${missing}</div>`;
+    return `<div class="pdf-eqx" data-eq-layout="flat">${head}${flat.length ? `<ul class="pdf-eqx-ul">${flat.map((i) => rowHtml(i, opts.translations)).join("")}</ul>` : ""}${missing}</div>`;
   }
   const hl = layout.highlights.length
     ? `<div class="pdf-eqx-hl"><p class="pdf-eqx-lab">${esc(equipmentT("highlights", lang))}</p><div class="pdf-eqx-sig">${layout.highlights
         .map(
           (i) =>
-            `<div class="pdf-eqx-sr"><span class="pdf-eqx-ico">${equipmentFeatureIconSvg(i.feature)}</span><b>${esc(equipmentDisplayName(i) || i.code.trim())}</b>${i.description.trim() ? codeHtml(i.code) : ""}</div>`,
+            `<div class="pdf-eqx-sr"><span class="pdf-eqx-ico">${equipmentFeatureIconSvg(i.feature)}</span><b>${esc(printedEquipmentName(i, opts.translations))}</b>${i.description.trim() ? codeHtml(i.code) : ""}</div>`,
         )
         .join("")}</div></div>`
     : "";
@@ -734,7 +740,7 @@ export function buildGroupedEquipmentPdfHtml(
     ? `<div class="pdf-eqx-gb">${layout.groups
         .map(
           (g) =>
-            `<section class="pdf-eqx-g"><p class="pdf-eqx-gl"><span class="pdf-eqx-dot"></span><span>${esc(equipmentT(g.id, lang))}</span><span class="pdf-eqx-gn">${g.items.length}</span></p><ul class="pdf-eqx-ul">${g.items.map(rowHtml).join("")}</ul></section>`,
+            `<section class="pdf-eqx-g"><p class="pdf-eqx-gl"><span class="pdf-eqx-dot"></span><span>${esc(equipmentT(g.id, lang))}</span><span class="pdf-eqx-gn">${g.items.length}</span></p><ul class="pdf-eqx-ul">${g.items.map((i) => rowHtml(i, opts.translations)).join("")}</ul></section>`,
         )
         .join("")}</div>`
     : "";
@@ -745,7 +751,7 @@ export function buildGroupedEquipmentPdfHtml(
   const otherMore = otherPlain.length - otherShown.length;
   const techCount = layout.other.length - otherPlain.length;
   const otherParts = otherShown.map(
-    (i) => `<span class="pdf-eqx-oi">${esc(equipmentDisplayName(i) || i.code.trim())}${i.description.trim() ? codeHtml(i.code) : ""}</span>`,
+    (i) => `<span class="pdf-eqx-oi">${esc(printedEquipmentName(i, opts.translations))}${i.description.trim() ? codeHtml(i.code) : ""}</span>`,
   );
   const plus = otherShown.length ? "+" : "";
   if (otherMore > 0) otherParts.push(`<span class="pdf-eqx-more">+${otherMore} ${esc(equipmentT("moreCodes", lang))}</span>`);

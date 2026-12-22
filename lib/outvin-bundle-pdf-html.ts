@@ -7,7 +7,6 @@ import {
   type OutvinDataBundle,
   type OutvinPdfSectionToggles,
 } from "@/lib/outvin-data-bundle";
-import type { EquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 import {
   buildOutvinDealerEquipmentPdfHtml,
   buildOutvinDealerReportPdfInnerHtml,
@@ -81,7 +80,7 @@ function europeanTable(
 export function buildOutvinBundleEquipmentPdfHtml(
   bundle: OutvinDataBundle | undefined | null,
   toggles?: OutvinPdfSectionToggles,
-  opts?: { lang?: ClientReportLang; makeModel?: string; highlights?: EquipmentHighlightMap | null },
+  opts?: Parameters<typeof buildOutvinDealerEquipmentPdfHtml>[1],
 ): string {
   if (!bundle) return "";
   const pdf = toggles ?? bundle.pdfSections;
@@ -90,6 +89,7 @@ export function buildOutvinBundleEquipmentPdfHtml(
     lang: opts?.lang,
     makeModel: opts?.makeModel,
     highlights: opts?.highlights,
+    translations: opts?.translations,
   });
 }
 

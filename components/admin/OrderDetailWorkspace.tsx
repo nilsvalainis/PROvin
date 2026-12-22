@@ -256,6 +256,7 @@ import {
 } from "@/components/admin/AdminListingAnalysisSectionChrome";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
 import { checkPrePdfContradictions } from "@/lib/pre-pdf-contradiction-check";
+import { dealerEquipmentNames, fetchEquipmentTranslations } from "@/lib/equipment-translate-client";
 import { buildLawOrderContext } from "@/lib/law-order-context";
 import { timingCheckContextFromOrder } from "@/lib/tech-risk-verify";
 import { odometerCorrectionConfirmedDropsFromBlocks } from "@/lib/canonical-facts-sheet";
@@ -5836,6 +5837,18 @@ export function OrderDetailWorkspace({
         }
       } catch (e) {
         console.warn("[pdf] izsoļu aprakstu tulkojums neizdevās", e instanceof Error ? e.message : e);
+      }
+    }
+
+    // 22.12 (Nils, ~0,01 €/pasūtījums): dīlera aprīkojuma nosaukumi atskaites valodā; kešs pēc nosaukuma, kļūda = oriģināls.
+    if (finalPayload.autoRecordsBlock && !asvOnly && (dealerOnly || (pdfVisibility.auto_records && pdfVisibility.autoRecordsEquipment !== false))) {
+      const equipmentTranslations = await fetchEquipmentTranslations({
+        sessionId: payload.sessionId,
+        lang: reportLang,
+        names: dealerEquipmentNames(finalPayload.autoRecordsBlock, wsPersistRef.current.sourceBlocks.csdd.makeModel, reportLang),
+      });
+      if (equipmentTranslations) {
+        finalPayload = { ...finalPayload, autoRecordsBlock: { ...finalPayload.autoRecordsBlock, equipmentTranslations } };
       }
     }
 

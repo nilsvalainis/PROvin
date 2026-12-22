@@ -13,7 +13,6 @@ import { oilOemUnknownFromFacts, type OdometerLawFacts } from "@/lib/law-order-g
 import { computeMarketFacts, type MarketFacts } from "@/lib/market-facts";
 import type { OrderVinScanRecord } from "@/lib/order-vin-scan";
 import type { PdfVisibilitySettings } from "@/lib/pdf-visibility";
-import { vinScanEvidenceText } from "@/lib/vin-scan-evidence";
 
 export type LawOrderContext = {
   /** Auto ievests caur starpniekiem (SITUĀCIJAS KARTE). */
@@ -62,7 +61,7 @@ export function buildLawOrderContext(input: LawOrderContextInput): LawOrderConte
     oilOemUnknown: oilOemUnknownFromFacts(facts),
     situation,
     odometer: facts,
-    evidence: [buildFlashMaxReviewSourceEvidence(input.sourceBlocks), vinScanEvidenceText(input.vinScan)].filter(Boolean).join("\n"),
+    evidence: buildFlashMaxReviewSourceEvidence(input.sourceBlocks, { vinScan: input.vinScan }),
     printed: {
       risks: vis?.irissTechnicalRisks ?? true,
       inspection: vis?.irissInspection ?? true,
