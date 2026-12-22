@@ -1,0 +1,1303 @@
+diff --git a/app/[locale]/paldies/paldies.module.css b/app/[locale]/paldies/paldies.module.css
+index d472642..b403cff 100644
+--- a/app/[locale]/paldies/paldies.module.css
++++ b/app/[locale]/paldies/paldies.module.css
+@@ -108,7 +108,7 @@
+ }
+ .stepNote {
+   font: 500 12.5px/1.2 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .session {
+   margin-top: 40px;
+diff --git a/app/[locale]/par-mums/AboutBlogTeaser.tsx b/app/[locale]/par-mums/AboutBlogTeaser.tsx
+index e552923..bc36b22 100644
+--- a/app/[locale]/par-mums/AboutBlogTeaser.tsx
++++ b/app/[locale]/par-mums/AboutBlogTeaser.tsx
+@@ -29,7 +29,7 @@ export async function AboutBlogTeaser({ locale }: { locale: string }) {
+               <BlogTypeCover slug={post.slug} title={content.title} className="!aspect-[16/7]" />
+               <p className="mt-4 flex gap-3.5 text-[11px] font-extrabold uppercase tracking-[0.16em]">
+                 <span className="text-[#5c9dff]">{post.category}</span>
+-                <time dateTime={post.publishedAt} className="text-zinc-500">{date}</time>
++                <time dateTime={post.publishedAt} className="text-[#8a8a94]">{date}</time>
+               </p>
+               <h3 className="mt-2.5 text-[19px] font-bold leading-[1.3] tracking-[-0.01em] text-white transition-colors">{content.title}</h3>
+             </Link>
+diff --git a/app/[locale]/public-a11y.css b/app/[locale]/public-a11y.css
+index 7b86c72..2a8fe81 100644
+--- a/app/[locale]/public-a11y.css
++++ b/app/[locale]/public-a11y.css
+@@ -50,3 +50,20 @@ html[data-site-theme="dark"] .home-footer-link:hover {
+ html[data-site-theme="dark"] .provin-select-section :where(.text-provin-accent, [class*="text-provin-accent"]) {
+   color: var(--color-provin-accent, #f59e0b);
+ }
++
++/**
++ * Pieskāriena laukums vismaz 44 x 44 px, nemainot izskatu: neredzams slānis ap mazu saiti vai pogu.
++ */
++/* !important: komponentēs ir `all: unset`; bez `relative` slānis pārklātu visu sadaļu. */
++.provin-tap {
++  position: relative !important;
++}
++.provin-tap::after {
++  content: "";
++  position: absolute;
++  left: 50%;
++  top: 50%;
++  width: max(100%, 44px);
++  height: max(100%, 44px);
++  transform: translate(-50%, -50%);
++}
+diff --git a/app/globals.css b/app/globals.css
+index 8034fc2..4fba1db 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -2341,6 +2341,7 @@ body.provin-menu-open .cookie-consent-panel {
+   all: unset;
+   box-sizing: border-box;
+   cursor: pointer;
++  min-height: 44px;
+   padding: 11px 2px;
+   border-radius: 999px;
+   text-align: center;
+@@ -2529,7 +2530,7 @@ body.provin-menu-open .cookie-consent-panel {
+   font: 700 10px/1 Inter, system-ui, sans-serif;
+   letter-spacing: 0.16em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .svc-goal {
+   margin: 8px auto 0;
+@@ -2646,14 +2647,14 @@ body.provin-menu-open .cookie-consent-panel {
+   background: #0d0e12;
+   text-align: center;
+   font: 500 11px/1.4 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .svc-pdf.is-soon::after {
+   display: none;
+ }
+ .svc-fan-cap {
+   font: 500 12px/1.4 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+   text-align: center;
+ }
+ .svc-features {
+diff --git a/components/CookieConsent.tsx b/components/CookieConsent.tsx
+index 655c814..4fdb4df 100644
+--- a/components/CookieConsent.tsx
++++ b/components/CookieConsent.tsx
+@@ -102,7 +102,7 @@ export function CookieConsent() {
+   /** Divas kategorijas (audits P6): noklusējumā izslēgtas, kā prasa ePrivacy. */
+   const [analyticsOn, setAnalyticsOn] = useState(false);
+   const [adsOn, setAdsOn] = useState(false);
+-  /** Slēdži aiz «Iestatījumi», lai aizvērtā josla nav augstāka par veco un neaizsedz hero CTA 390 px. */
++  /** Garais teksts un slēdži aiz «Iestatījumi»: aizvērtā josla telefonā ir zema un neaizsedz cenas. */
+   const [settingsOpen, setSettingsOpen] = useState(false);
+ 
+   useEffect(() => {
+@@ -166,7 +166,7 @@ export function CookieConsent() {
+ 
+   return (
+     <div
+-      className="cookie-consent-panel provin-cookie-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] left-[max(1.25rem,env(safe-area-inset-left,0px))] z-[100] w-[min(27.5rem,calc(100vw-1.5rem))] rounded-[18px] border border-white/12 bg-[#14151a]/96 px-[18px] pb-4 pt-[18px] shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-md max-[760px]:left-3 max-[760px]:right-3 max-[760px]:w-auto"
++      className="cookie-consent-panel provin-cookie-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom,0px))] left-[max(1.25rem,env(safe-area-inset-left,0px))] z-[100] w-[min(27.5rem,calc(100vw-1.5rem))] rounded-[18px] border border-white/12 bg-[#14151a]/96 px-[18px] pb-4 pt-[18px] max-[760px]:px-3.5 max-[760px]:pb-3 max-[760px]:pt-3 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-md max-[760px]:bottom-[max(0.5rem,env(safe-area-inset-bottom,0px))] max-[760px]:left-2 max-[760px]:right-2 max-[760px]:max-h-[calc(100svh-1rem)] max-[760px]:w-auto max-[760px]:overflow-y-auto"
+       role="dialog"
+       aria-labelledby="cookie-consent-title"
+     >
+@@ -174,17 +174,15 @@ export function CookieConsent() {
+         <div className="min-w-0">
+           <h2
+             id="cookie-consent-title"
+-            className="cookie-consent-panel__title text-[14px] font-bold leading-tight text-white"
++            className="cookie-consent-panel__title text-[14px] font-bold leading-tight text-white max-[760px]:sr-only"
+           >
+             {t("bannerTitle")}
+           </h2>
+-          <p className="cookie-consent-panel__body mt-1.5 text-[12.5px] leading-[1.55] text-zinc-400">
+-            {t("bannerText")}
+-          </p>
+-          <p className="mt-1.5 text-[12.5px] leading-none">
++          <p className="cookie-consent-panel__body mt-1.5 text-[12.5px] leading-[1.45] text-zinc-300 max-[760px]:mt-0">
++            {t("bannerShort")}{" "}
+             <Link
+               href="/privatuma-politika"
+-              className="cookie-consent-panel__link font-medium text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
++              className="cookie-consent-panel__link provin-tap font-medium text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
+             >
+               {t("privacyLink")}
+             </Link>
+@@ -197,7 +195,7 @@ export function CookieConsent() {
+               onClick={() => setSettingsOpen((open) => !open)}
+               aria-expanded={settingsOpen}
+               aria-controls="cookie-consent-categories"
+-              className="cookie-consent-panel__link font-medium text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
++              className="cookie-consent-panel__link provin-tap font-medium text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
+             >
+               {t("settings")}
+             </button>
+@@ -206,6 +204,7 @@ export function CookieConsent() {
+         {settingsOpen ? (
+         <fieldset id="cookie-consent-categories" className="flex flex-col gap-1.5 border-t border-white/[0.08] pt-2">
+           <legend className="sr-only">{t("categoriesLegend")}</legend>
++          <p className="text-[12px] leading-snug text-zinc-400">{t("bannerText")}</p>
+           {(
+             [
+               ["cookie-consent-analytics", analyticsOn, setAnalyticsOn, "categoryAnalytics", "categoryAnalyticsDesc"],
+@@ -233,7 +232,7 @@ export function CookieConsent() {
+           <button
+             type="button"
+             onClick={onNecessary}
+-            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[40px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
++            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[44px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
+           >
+             {t("reject")}
+           </button>
+@@ -241,7 +240,7 @@ export function CookieConsent() {
+           <button
+             type="button"
+             onClick={onSaveChoice}
+-            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[40px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
++            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[44px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
+           >
+             {t("saveChoice")}
+           </button>
+@@ -250,7 +249,7 @@ export function CookieConsent() {
+           <button
+             type="button"
+             onClick={onAcceptAll}
+-            className={`provin-press flex min-h-[40px] w-full items-center justify-center rounded-full bg-white px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-[#0a0a0a] transition hover:-translate-y-px ${settingsOpen ? "col-span-2" : ""}`}
++            className={`cookie-consent-panel__btn-secondary provin-press flex min-h-[44px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white ${settingsOpen ? "col-span-2" : ""}`}
+           >
+             {t("acceptAnalytics")}
+           </button>
+diff --git a/components/Footer.tsx b/components/Footer.tsx
+index 02d2ece..19fc4ca 100644
+--- a/components/Footer.tsx
++++ b/components/Footer.tsx
+@@ -10,7 +10,7 @@ import { homeFooterColumnClass } from "@/lib/home-layout";
+ const linkClass =
+   "home-footer-link text-[11px] font-semibold uppercase tracking-[0.16em] text-provin-accent no-underline transition hover:text-white";
+ 
+-const legalLinkClass = "home-footer-link font-semibold text-zinc-300 no-underline transition hover:text-white";
++const legalLinkClass = "provin-tap home-footer-link font-semibold text-zinc-300 no-underline transition hover:text-white";
+ 
+ const ctaBtn =
+   "provin-press inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-bold no-underline transition hover:-translate-y-0.5";
+@@ -107,7 +107,7 @@ export async function Footer({ variant = "public" }: { variant?: "public" | "b2b
+     <footer id="kontakti" className="home-footer-rule provin-footer relative scroll-mt-14 overflow-hidden bg-transparent sm:scroll-mt-16">
+       <div className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-white/[0.12] to-transparent" aria-hidden />
+       <div className={`${homeFooterColumnClass} pt-12 sm:pt-16 lg:pt-[4.5rem]`}>
+-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">{t("contacts")}</p>
++        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a8a94]">{t("contacts")}</p>
+         <p className="provin-footer-hint mt-4 text-[clamp(2.6rem,8vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.05em] text-white [text-wrap:balance]">
+           {hintA}
+           <br />
+@@ -130,7 +130,7 @@ export async function Footer({ variant = "public" }: { variant?: "public" | "b2b
+             <p className="home-footer-ink mt-3.5 max-w-[29rem] text-[15px] font-normal leading-[1.65] text-zinc-400">{t("body")}</p>
+           </div>
+           <nav aria-label={t("navAria")} className="min-w-0">
+-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">{t("pagesLabel")}</p>
++            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a8a94]">{t("pagesLabel")}</p>
+             <ul className="mt-1.5 grid grid-cols-2 gap-x-5 sm:gap-x-8">
+               {nav.map((n) => (
+                 <li key={n.href}>
+@@ -139,7 +139,7 @@ export async function Footer({ variant = "public" }: { variant?: "public" | "b2b
+                     className="home-footer-link group flex items-center justify-between border-b border-white/[0.08] py-3.5 text-[15px] font-semibold text-zinc-200 no-underline transition-[color,padding] hover:pl-1 hover:text-white"
+                   >
+                     {n.label}
+-                    <span className="text-zinc-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white">
++                    <span className="text-[#8a8a94] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white">
+                       <ArrowIcon />
+                     </span>
+                   </Link>
+@@ -150,8 +150,8 @@ export async function Footer({ variant = "public" }: { variant?: "public" | "b2b
+         </div>
+ 
+         <div role="region" aria-label={t("legalRegionLabel")} className="mt-10 space-y-4">
+-          <p className="home-footer-ink max-w-[860px] text-[12px] font-normal leading-[1.65] text-zinc-500">{t("disclaimer")}</p>
+-          <div className="flex flex-col gap-2.5 border-t border-white/[0.08] pt-4 text-[12px] leading-relaxed text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
++          <p className="home-footer-ink max-w-[860px] text-[12px] font-normal leading-[1.65] text-[#8a8a94]">{t("disclaimer")}</p>
++          <div className="flex flex-col gap-2.5 border-t border-white/[0.08] pt-4 text-[12px] leading-relaxed text-[#8a8a94] sm:flex-row sm:items-center sm:justify-between">
+             <p className="flex flex-wrap gap-x-[18px] gap-y-1">
+               <Link href="/lietosanas-noteikumi" className={legalLinkClass}>
+                 {t("termsOfService")}
+diff --git a/components/HeaderClient.tsx b/components/HeaderClient.tsx
+index 20ef4ce..30a8cbd 100644
+--- a/components/HeaderClient.tsx
++++ b/components/HeaderClient.tsx
+@@ -201,7 +201,7 @@ export function HeaderClient() {
+             <b>VIN</b>
+           </Link>
+         ) : (
+-          <Link href="/" className="provin-hdr-logo" aria-label="PROVIN">
++          <Link href="/" className="provin-hdr-logo provin-tap" aria-label="PROVIN">
+             <span>PRO</span>
+             <b>VIN</b>
+           </Link>
+@@ -239,7 +239,7 @@ export function HeaderClient() {
+           )}
+ 
+           {showHomeNavRail ? (
+-            <Link href="/partneriem" prefetch={false} className="provin-hdr-partner provin-press" aria-label={tRail("b2bLoginAria")}>
++            <Link href="/partneriem" prefetch={false} className="provin-hdr-partner provin-press provin-tap" aria-label={tRail("b2bLoginAria")}>
+               {partnerLabel} <span aria-hidden>→</span>
+             </Link>
+           ) : null}
+diff --git a/components/about/AboutB41.tsx b/components/about/AboutB41.tsx
+index f7bae79..82bea6e 100644
+--- a/components/about/AboutB41.tsx
++++ b/components/about/AboutB41.tsx
+@@ -86,7 +86,7 @@ function Video({ videoId, videoTitle, playLabel }: { videoId: string; videoTitle
+         </span>
+       </button>
+       <figcaption className="mt-3.5 flex flex-wrap items-center gap-3">
+-        <span className="text-[10px] font-extrabold tracking-[0.14em] text-zinc-500">YouTube</span>
++        <span className="text-[10px] font-extrabold tracking-[0.14em] text-[#8a8a94]">YouTube</span>
+         <b className="text-[13.5px] font-semibold text-zinc-300">{videoTitle}</b>
+       </figcaption>
+     </figure>
+@@ -135,12 +135,12 @@ export function AboutB41({ title, lead, social, duelA, duelB, blocks, videoId, v
+         <h1 className="text-[clamp(2.75rem,6vw,4.75rem)] font-extrabold leading-none tracking-[-0.045em] text-white">
+           {renderProvinText(title, { proAndSuffixClassName: "text-white" })}
+         </h1>
+-        <p className="mt-3.5 text-[12px] font-bold uppercase tracking-[0.16em] text-zinc-500">{lead}</p>
++        <p className="mt-3.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#8a8a94]">{lead}</p>
+         <div className="mt-[18px]">{social}</div>
+       </header>
+ 
+       <div className="about-duel about-reveal mt-14 grid items-center gap-[18px] sm:mt-20 lg:grid-cols-[1fr_auto_1fr] lg:gap-10">
+-        <p className="about-duel__a text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-zinc-600 lg:text-right">{duelA}</p>
++        <p className="about-duel__a text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#8a8a94] lg:text-right">{duelA}</p>
+         <i className="about-duel__line" aria-hidden />
+         <p className="about-duel__b text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-white">{duelB}</p>
+       </div>
+@@ -153,7 +153,7 @@ export function AboutB41({ title, lead, social, duelA, duelB, blocks, videoId, v
+             return (
+               <div key={b.label} id={b.id} className="about-reveal scroll-mt-16">
+                 <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#5c9dff]">{b.label}</span>
+-                <p className="mt-4 text-[16px] leading-[1.7] text-zinc-500">
++                <p className="mt-4 text-[16px] leading-[1.7] text-[#8a8a94]">
+                   <span className="mb-1.5 block text-[19px] font-semibold leading-[1.45] tracking-[-0.012em] text-white sm:text-[21px]">
+                     {words(first)}
+                   </span>
+diff --git a/components/blog/BlogIndex.tsx b/components/blog/BlogIndex.tsx
+index 2a388fc..fe91ea3 100644
+--- a/components/blog/BlogIndex.tsx
++++ b/components/blog/BlogIndex.tsx
+@@ -22,7 +22,7 @@ export async function BlogIndex({ locale }: Props) {
+             {t("sermonTitle")}
+           </p>
+           <h1 className="mt-3.5 text-[clamp(2.5rem,5vw,4rem)] font-extrabold leading-[1.04] tracking-[-0.04em] text-white [text-wrap:balance]">{t("indexH1")}</h1>
+-                    <p className="mx-auto mt-4 max-w-[min(100%,40rem)] text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 sm:mt-5 sm:text-[12px]">
++                    <p className="mx-auto mt-4 max-w-[min(100%,40rem)] text-[11px] font-semibold uppercase tracking-[0.22em] text-white/60 sm:mt-5 sm:text-[12px]">
+             {tIriss("pageLead")}
+           </p>
+           <div className="mt-6 flex justify-center sm:mt-7">
+@@ -54,14 +54,14 @@ export async function BlogIndex({ locale }: Props) {
+                       <div className="blog-row__text">
+                         <p className="flex flex-wrap gap-3.5 text-[11px] font-extrabold uppercase tracking-[0.16em]">
+                           <span className="text-[#5c9dff]">{post.category}</span>
+-                          <time dateTime={post.publishedAt} className="text-zinc-500">
++                          <time dateTime={post.publishedAt} className="text-[#8a8a94]">
+                             {formatPostDate(post.publishedAt, locale)}
+                           </time>
+                         </p>
+                         <h2 className="blog-row__title mt-4 text-[clamp(1.6rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.03em] text-white [text-wrap:balance]">
+                           {content.title.split(/(\s+)/).map((w, k) => (/\s+/.test(w) ? w : <span key={k} className="blog-w">{w}</span>))}
+                         </h2>
+-                        <p className="mt-3.5 max-w-[560px] text-[16.5px] leading-[1.65] text-zinc-500">{content.excerpt}</p>
++                        <p className="mt-3.5 max-w-[560px] text-[16.5px] leading-[1.65] text-[#8a8a94]">{content.excerpt}</p>
+                         <span className="blog-row__more mt-[22px] inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-white">
+                           {t("readMore")}
+                           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+diff --git a/components/blog/blog-post.module.css b/components/blog/blog-post.module.css
+index ee25518..6a323ca 100644
+--- a/components/blog/blog-post.module.css
++++ b/components/blog/blog-post.module.css
+@@ -36,7 +36,7 @@
+   color: #5c9dff;
+ }
+ .meta time {
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .title {
+   max-width: 960px;
+@@ -88,7 +88,7 @@
+   font: 700 11px/1 Inter, system-ui, sans-serif;
+   letter-spacing: 0.16em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .tocNav {
+   display: grid;
+diff --git a/components/home/HomeFaqSection.tsx b/components/home/HomeFaqSection.tsx
+index e4eeddc..f8cc97b 100644
+--- a/components/home/HomeFaqSection.tsx
++++ b/components/home/HomeFaqSection.tsx
+@@ -38,7 +38,7 @@ export async function HomeFaqSection() {
+               {t("homeEmail")}
+             </a>
+           </div>
+-          <Link href={faqPageHref()} className="mt-1 text-sm font-semibold text-[#5c9dff] no-underline transition hover:text-white">
++          <Link href={faqPageHref()} className="provin-tap mt-1 self-start text-sm font-semibold text-[#5c9dff] no-underline transition hover:text-white">
+             {t("homeAll")} →
+           </Link>
+         </div>
+@@ -51,7 +51,7 @@ export async function HomeFaqSection() {
+               className="group rounded-2xl border border-white/[0.08] bg-[#0b0c10] transition open:border-[#2563eb]/40 open:bg-[#2563eb]/[0.05]"
+             >
+               <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 sm:px-6 sm:py-5 [&::-webkit-details-marker]:hidden">
+-                <span className="w-6 shrink-0 font-mono text-[12px] text-zinc-500">{String(i + 1).padStart(2, "0")}</span>
++                <span className="w-6 shrink-0 font-mono text-[12px] text-[#8a8a94]">{String(i + 1).padStart(2, "0")}</span>
+                 <span className="flex-1 text-[15px] font-semibold leading-snug text-zinc-50 sm:text-base">{item.q}</span>
+                 <span
+                   aria-hidden
+diff --git a/components/home/HomeRiskAuditGuide.tsx b/components/home/HomeRiskAuditGuide.tsx
+index 67d10f1..67e5b5e 100644
+--- a/components/home/HomeRiskAuditGuide.tsx
++++ b/components/home/HomeRiskAuditGuide.tsx
+@@ -30,6 +30,11 @@ function safeTrack(event: string, data?: Record<string, string | number | boolea
+   }
+ }
+ 
++const FIELD_LABEL = "mt-1.5 text-left text-[13px] font-semibold leading-tight text-zinc-300";
++const FIELD_ERROR = "text-left !text-[12.5px] !text-[#fca5a5]";
++
++type PeekField = "listing" | "vin" | "email" | "phone" | "heard";
++
+ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: boolean }) {
+   const t = useTranslations("RiskAuditGuide");
+   const locale = useLocale();
+@@ -44,13 +49,14 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+   const [email, setEmail] = useState("");
+   const [phone, setPhone] = useState("");
+   const [formError, setFormError] = useState<string | null>(null);
++  /** Viena kļūda vienlaikus un tikai pie sava lauka; `formError` - vispārīgām (limits, tīkls). */
++  const [fieldError, setFieldError] = useState<{ field: PeekField; text: string } | null>(null);
+   const [rateLimited, setRateLimited] = useState(false);
+   const [success, setSuccess] = useState(false);
+   const [pending, startTransition] = useTransition();
+ 
+   const listingTrim = listingUrl.trim();
+   const listingOk = listingTrim.length > 0 && isPlausibleListingUrl(listingTrim);
+-  const listingTouchedInvalid = listingTrim.length > 0 && !listingOk;
+   const orderHref = homeHeroCheckoutHref("audits");
+ 
+   useEffect(() => {
+@@ -103,10 +109,34 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+     return () => window.removeEventListener("hashchange", fromHash);
+   }, [paused]);
+ 
++  function failField(field: PeekField, text: string) {
++    setFieldError({ field, text });
++    window.requestAnimationFrame(() => document.getElementById(`${baseId}-${field}`)?.focus());
++  }
++
++  function clearField(field: PeekField) {
++    setFieldError((prev) => (prev?.field === field ? null : prev));
++  }
++
++  function errorProps(field: PeekField) {
++    return fieldError?.field === field
++      ? ({ "aria-invalid": true, "aria-describedby": `${baseId}-${field}-error` } as const)
++      : {};
++  }
++
++  function fieldErrorNode(field: PeekField) {
++    return fieldError?.field === field ? (
++      <p id={`${baseId}-${field}-error`} className={`${tp5Styles.inlineFieldError} ${FIELD_ERROR}`}>
++        {fieldError.text}
++      </p>
++    ) : null;
++  }
++
+   function submitFree(e: FormEvent) {
+     e.preventDefault();
+     if (paused) return;
+     setFormError(null);
++    setFieldError(null);
+     setRateLimited(false);
+ 
+     const url = listingUrl.trim();
+@@ -114,8 +144,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+     const mail = email.trim();
+     const tel = phone.trim();
+     if (!url || !isPlausibleListingUrl(url)) {
+-      // Nederīgai saitei kļūda jau redzama pie lauka - apakšā to neatkārto.
+-      if (!url) setFormError(t("errors.listing"));
++      failField("listing", t("errors.listing"));
+       return;
+     }
+     const vinMsg = vinOrPlateErrorMessage(vinCode, {
+@@ -124,19 +153,19 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+       vinLetters: t("errors.vinLetters"),
+     });
+     if (vinMsg) {
+-      setFormError(vinMsg);
+-      return;
+-    }
+-    if (!isHeardAboutValue(heardAbout)) {
+-      setFormError(t("errors.heard"));
++      failField("vin", vinMsg);
+       return;
+     }
+     if (!mail || !isValidOrderEmail(mail)) {
+-      setFormError(t("errors.email"));
++      failField("email", t("errors.email"));
+       return;
+     }
+     if (!tel || !isValidOrderPhone(tel)) {
+-      setFormError(t("errors.phone"));
++      failField("phone", t("errors.phone"));
++      return;
++    }
++    if (!isHeardAboutValue(heardAbout)) {
++      failField("heard", t("errors.heard"));
+       return;
+     }
+ 
+@@ -178,12 +207,12 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+           return;
+         }
+         if (!res.ok) {
+-          if (data?.error === "invalid_listing") setFormError(t("errors.listing"));
+-          else if (data?.error === "vin_length") setFormError(t("errors.vinLength"));
+-          else if (data?.error === "invalid_vin") setFormError(t("errors.vin"));
+-          else if (data?.error === "invalid_heard") setFormError(t("errors.heard"));
+-          else if (data?.error === "invalid_email") setFormError(t("errors.email"));
+-          else if (data?.error === "invalid_phone") setFormError(t("errors.phone"));
++          if (data?.error === "invalid_listing") failField("listing", t("errors.listing"));
++          else if (data?.error === "vin_length") failField("vin", t("errors.vinLength"));
++          else if (data?.error === "invalid_vin") failField("vin", t("errors.vin"));
++          else if (data?.error === "invalid_heard") failField("heard", t("errors.heard"));
++          else if (data?.error === "invalid_email") failField("email", t("errors.email"));
++          else if (data?.error === "invalid_phone") failField("phone", t("errors.phone"));
+           else if (data?.error === "queue_paused") {
+             setPaused(true);
+             setExpanded(false);
+@@ -304,6 +333,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                         <motion.form
+                           key="form"
+                           onSubmit={submitFree}
++                          noValidate
+                           initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                           animate={{ opacity: 1, y: 0 }}
+                           exit={reduceMotion ? undefined : { opacity: 0 }}
+@@ -311,6 +341,9 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                           className="mx-auto max-w-md"
+                         >
+                           <div className={tp5Styles.inlineFields}>
++                            <label htmlFor={`${baseId}-listing`} className={FIELD_LABEL}>
++                              {t("form.listingLabel")}
++                            </label>
+                             <input
+                               id={`${baseId}-listing`}
+                               type="url"
+@@ -318,19 +351,23 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                               autoComplete="url"
+                               required
+                               placeholder={t("form.listingPlaceholder")}
+-                              aria-label={t("form.listingLabel")}
++                              {...errorProps("listing")}
+                               value={listingUrl}
+-                              onChange={(e) => setListingUrl(e.target.value)}
++                              onChange={(e) => {
++                                setListingUrl(e.target.value);
++                                clearField("listing");
++                              }}
+                               onBlur={() => {
+                                 if (listingTrim) {
+                                   safeTrack("risk_guide_listing_entered", { hasUrl: listingOk });
+                                 }
+                               }}
+-                              className={`${tp5Styles.inlineInput} ${listingTouchedInvalid ? tp5Styles.inlineInputError : ""}`}
++                              className={`${tp5Styles.inlineInput} ${fieldError?.field === "listing" ? tp5Styles.inlineInputError : ""}`}
+                             />
+-                            {listingTouchedInvalid ? (
+-                              <p className={tp5Styles.inlineFieldError}>{t("errors.listing")}</p>
+-                            ) : null}
++                            {fieldErrorNode("listing")}
++                            <label htmlFor={`${baseId}-vin`} className={FIELD_LABEL}>
++                              {t("form.vinLabel")}
++                            </label>
+                             <input
+                               id={`${baseId}-vin`}
+                               type="text"
+@@ -338,15 +375,23 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                               spellCheck={false}
+                               required
+                               placeholder={t("form.vinPlaceholder")}
+-                              aria-label={t("form.vinLabel")}
++                              {...errorProps("vin")}
+                               value={vin}
+-                              onChange={(e) => setVin(sanitizeVinInput(e.target.value))}
++                              onChange={(e) => {
++                                setVin(sanitizeVinInput(e.target.value));
++                                clearField("vin");
++                              }}
+                               onPaste={(e) => {
+                                 e.preventDefault();
+                                 setVin(sanitizeVinInput(e.clipboardData.getData("text")));
++                                clearField("vin");
+                               }}
+-                              className={`${tp5Styles.inlineInput} uppercase`}
++                              className={`${tp5Styles.inlineInput} uppercase placeholder:normal-case ${fieldError?.field === "vin" ? tp5Styles.inlineInputError : ""}`}
+                             />
++                            {fieldErrorNode("vin")}
++                            <label htmlFor={`${baseId}-email`} className={FIELD_LABEL}>
++                              {t("form.emailLabel")}
++                            </label>
+                             <input
+                               id={`${baseId}-email`}
+                               type="email"
+@@ -354,13 +399,20 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                               required
+                               lang={emailNative.lang}
+                               placeholder={t("form.emailPlaceholder")}
+-                              aria-label={t("form.emailLabel")}
++                              {...errorProps("email")}
+                               value={email}
+-                              onChange={(e) => setEmail(e.target.value)}
++                              onChange={(e) => {
++                                setEmail(e.target.value);
++                                clearField("email");
++                              }}
+                               onInvalid={emailNative.onInvalid}
+                               onInput={emailNative.onInput}
+-                              className={tp5Styles.inlineInput}
++                              className={`${tp5Styles.inlineInput} ${fieldError?.field === "email" ? tp5Styles.inlineInputError : ""}`}
+                             />
++                            {fieldErrorNode("email")}
++                            <label htmlFor={`${baseId}-phone`} className={FIELD_LABEL}>
++                              {t("form.phoneLabel")}
++                            </label>
+                             <input
+                               id={`${baseId}-phone`}
+                               type="tel"
+@@ -368,18 +420,28 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                               inputMode="tel"
+                               required
+                               placeholder={t("form.phonePlaceholder")}
+-                              aria-label={t("form.phoneLabel")}
++                              {...errorProps("phone")}
+                               value={phone}
+-                              onChange={(e) => setPhone(e.target.value)}
+-                              className={tp5Styles.inlineInput}
++                              onChange={(e) => {
++                                setPhone(e.target.value);
++                                clearField("phone");
++                              }}
++                              className={`${tp5Styles.inlineInput} ${fieldError?.field === "phone" ? tp5Styles.inlineInputError : ""}`}
+                             />
++                            {fieldErrorNode("phone")}
++                            <label htmlFor={`${baseId}-heard`} className={FIELD_LABEL}>
++                              {t("form.heardLabel")}
++                            </label>
+                             <select
+                               id={`${baseId}-heard`}
+                               required
+-                              aria-label={t("form.heardLabel")}
++                              {...errorProps("heard")}
+                               value={heardAbout}
+-                              onChange={(e) => setHeardAbout(e.target.value)}
+-                              className={tp5Styles.inlineInput}
++                              onChange={(e) => {
++                                setHeardAbout(e.target.value);
++                                clearField("heard");
++                              }}
++                              className={`${tp5Styles.inlineInput} ${fieldError?.field === "heard" ? tp5Styles.inlineInputError : ""}`}
+                             >
+                               <option value="">{t("form.heardPlaceholder")}</option>
+                               {HEARD_ABOUT_OPTION_VALUES.map((value) => (
+@@ -388,6 +450,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
+                                 </option>
+                               ))}
+                             </select>
++                            {fieldErrorNode("heard")}
+                           </div>
+ 
+                           {formError ? (
+diff --git a/components/home/v6/HomeDealerStory.tsx b/components/home/v6/HomeDealerStory.tsx
+index 6e71117..18ecbc8 100644
+--- a/components/home/v6/HomeDealerStory.tsx
++++ b/components/home/v6/HomeDealerStory.tsx
+@@ -200,7 +200,7 @@ export function HomeDealerStory({ className = "" }: { className?: string }) {
+                 href={TP5_DEALER_SAMPLE_REPORT_HREF}
+                 target="_blank"
+                 rel={publicAnchorRel(TP5_DEALER_SAMPLE_REPORT_HREF, "noopener noreferrer")}
+-                className={styles.sample}
++                className={`${styles.sample} provin-tap`}
+                 onClick={() => recordSampleReportClick()}
+               >
+                 📄 {getTp5UiCopy(locale).sampleReportLink}
+diff --git a/components/home/v6/HomeFreeCheckV6.tsx b/components/home/v6/HomeFreeCheckV6.tsx
+index aa93967..904b3f3 100644
+--- a/components/home/v6/HomeFreeCheckV6.tsx
++++ b/components/home/v6/HomeFreeCheckV6.tsx
+@@ -46,7 +46,7 @@ export function HomeFreeCheckV6({ decoderLabels, home }: { decoderLabels: VinDec
+         </div>
+         <p className={styles.freeNote}>
+           {c.note}{" "}
+-          <button type="button" className={styles.textBtn} onClick={() => openListing({ listingUrl: "" })}>
++          <button type="button" className={`${styles.textBtn} provin-tap`} onClick={() => openListing({ listingUrl: "" })}>
+             {c.listing} →
+           </button>
+         </p>
+diff --git a/components/home/v6/HomeReviewsV6.tsx b/components/home/v6/HomeReviewsV6.tsx
+index 92bb10c..fee343e 100644
+--- a/components/home/v6/HomeReviewsV6.tsx
++++ b/components/home/v6/HomeReviewsV6.tsx
+@@ -33,7 +33,7 @@ function ReviewCard({ author, text, readAll }: { author: string; text: string; r
+         „{text}”
+       </p>
+       {long && !open ? (
+-        <button type="button" className={styles.reviewMore} onClick={() => setOpen(true)}>
++        <button type="button" className={`${styles.reviewMore} provin-tap`} onClick={() => setOpen(true)}>
+           {readAll}
+         </button>
+       ) : null}
+diff --git a/components/home/v6/hero-v6.module.css b/components/home/v6/hero-v6.module.css
+index 96c5174..7f883de 100644
+--- a/components/home/v6/hero-v6.module.css
++++ b/components/home/v6/hero-v6.module.css
+@@ -252,7 +252,7 @@
+   font: 700 11px/1 Inter, system-ui, sans-serif;
+   letter-spacing: 0.12em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .input {
+   display: block;
+@@ -270,7 +270,7 @@
+   transition: border-color 0.2s;
+ }
+ .input::placeholder {
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .input:focus {
+   border-color: #5c9dff;
+@@ -490,8 +490,9 @@
+     margin-top: 14px;
+     font-size: 13.5px;
+   }
++  /* Zemā ekrānā (iPhone Safari ar joslām) karte dod vietu, lai cenas ir virs sīkdatņu joslas. */
+   .cardCol {
+-    margin-top: 220px;
++    margin-top: clamp(16px, calc(100svh - 624px), 220px);
+   }
+   .card {
+     padding: 16px;
+@@ -523,19 +524,12 @@
+   .isPicked .expand {
+     grid-template-rows: 1fr;
+   }
+-  .field > span {
+-    position: absolute;
+-    width: 1px;
+-    height: 1px;
+-    overflow: hidden;
+-    clip: rect(0 0 0 0);
+-  }
+   .field {
+-    margin-top: 10px;
++    margin-top: 12px;
+   }
+   .input {
+     height: 48px;
+-    margin-top: 0;
++    margin-top: 7px;
+   }
+   .incLink {
+     display: flex;
+@@ -641,7 +635,7 @@
+     display: inline-flex;
+     align-items: center;
+     gap: 6px;
+-    min-height: 40px;
++    min-height: 44px;
+     padding: 0 14px;
+     border-radius: 999px;
+     border: 1px solid rgba(255, 255, 255, 0.14);
+@@ -755,7 +749,7 @@
+   display: block;
+   margin-bottom: 5px;
+   font: 600 12px/1 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+   text-decoration: line-through;
+ }
+ .rDet {
+@@ -804,7 +798,7 @@
+   .card .option em.rPrice {
+     font-size: 17px;
+   }
+-  /* Ja rinda neietilpst (320 px, DE 390 px), tā pāriet jaunā rindā - cena vienmēr redzama. */
++  /* Ja rinda neietilpst (320 px, DE), tā pāriet jaunā rindā - cena vienmēr redzama. */
+   .rSub,
+   .rRefund {
+     gap: 5px;
+diff --git a/components/home/v6/home-case-timeline.module.css b/components/home/v6/home-case-timeline.module.css
+index e9788c7..3e6c4ba 100644
+--- a/components/home/v6/home-case-timeline.module.css
++++ b/components/home/v6/home-case-timeline.module.css
+@@ -16,7 +16,7 @@
+   font: 600 12px/1.4 Inter, system-ui, sans-serif;
+   letter-spacing: 0.12em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .title {
+   max-width: 16ch;
+@@ -112,7 +112,7 @@
+ .tab b {
+   font: 800 15px/1 Inter, system-ui, sans-serif;
+   letter-spacing: -0.02em;
+-  color: #71717a;
++  color: #8a8a94;
+   transition: color 0.25s;
+   overflow: hidden;
+   text-overflow: ellipsis;
+@@ -212,7 +212,7 @@
+     display: block;
+     grid-column: 1;
+     font: 500 13px/1.3 Inter, system-ui, sans-serif;
+-    color: #71717a;
++    color: #8a8a94;
+   }
+   .tab em {
+     display: block;
+@@ -224,7 +224,7 @@
+     border: 1px solid rgba(255, 255, 255, 0.1);
+     font: 700 12px/1 Inter, system-ui, sans-serif;
+     font-style: normal;
+-    color: #71717a;
++    color: #8a8a94;
+   }
+   .tri {
+     width: 30px;
+@@ -298,13 +298,13 @@
+ .event time {
+   display: block;
+   font: 600 12px/1 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .event b {
+   display: block;
+   margin-top: 8px;
+   font: 500 13px/1.35 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+   transition: color 0.25s;
+ }
+ .past i {
+@@ -453,7 +453,7 @@
+ }
+ .panel time {
+   font: 600 12.5px/1 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .panel h3 {
+   margin-top: 10px;
+@@ -497,7 +497,7 @@
+ }
+ .panel dt {
+   font: 500 13px/1.2 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .panel dd {
+   margin: 0;
+diff --git a/components/home/v6/home-dealer-story.module.css b/components/home/v6/home-dealer-story.module.css
+index 4b3713f..bd6aa1e 100644
+--- a/components/home/v6/home-dealer-story.module.css
++++ b/components/home/v6/home-dealer-story.module.css
+@@ -10,7 +10,7 @@
+   font: 600 12px/1.4 Inter, system-ui, sans-serif;
+   letter-spacing: 0.12em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .badge {
+   display: inline-block;
+@@ -59,7 +59,7 @@
+   max-width: 62ch;
+   margin-top: 10px;
+   font: 400 13px/1.5 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .grid {
+   display: grid;
+@@ -152,7 +152,7 @@
+ .note {
+   margin-top: 8px;
+   font: 500 12.5px/1.3 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .listCol {
+   min-width: 0;
+@@ -169,7 +169,7 @@
+   letter-spacing: 0.04em;
+   text-transform: none;
+   font-weight: 500;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .row {
+   padding: 9px 0;
+@@ -183,7 +183,7 @@
+ }
+ .row time {
+   font: 600 12px/1 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .row b {
+   font: 700 14px/1 Inter, system-ui, sans-serif;
+@@ -239,7 +239,7 @@
+   margin-top: 5px;
+   font: 500 11.5px/1 Inter, system-ui, sans-serif;
+   font-style: normal;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .row em.red {
+   color: #f87171;
+diff --git a/components/home/v6/sections-v6.module.css b/components/home/v6/sections-v6.module.css
+index 6bc6502..a2640e7 100644
+--- a/components/home/v6/sections-v6.module.css
++++ b/components/home/v6/sections-v6.module.css
+@@ -167,7 +167,7 @@
+   margin-top: 28px;
+   max-width: 80ch;
+   font: 400 13.5px/1.6 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ 
+ /* Bezmaksas VIN */
+@@ -188,7 +188,7 @@
+   margin-top: 16px;
+   text-align: center;
+   font: 400 13.5px/1.6 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .textBtn {
+   all: unset;
+@@ -353,7 +353,7 @@
+   display: block;
+   margin-top: 2px;
+   font: 400 12px/1 Inter, system-ui, sans-serif;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .trackNav {
+   display: flex;
+@@ -366,8 +366,8 @@
+   cursor: pointer;
+   display: grid;
+   place-items: center;
+-  width: 40px;
+-  height: 40px;
++  width: 44px;
++  height: 44px;
+   border-radius: 50%;
+   border: 1px solid rgba(255, 255, 255, 0.2);
+   font: 400 22px/1 Inter, system-ui, sans-serif;
+diff --git a/components/legal/legal.module.css b/components/legal/legal.module.css
+index f322f19..d373430 100644
+--- a/components/legal/legal.module.css
++++ b/components/legal/legal.module.css
+@@ -22,7 +22,7 @@
+   font: 600 12px/1.4 Inter, system-ui, sans-serif;
+   letter-spacing: 0.1em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .grid {
+   display: grid;
+@@ -51,7 +51,7 @@
+   font: 700 11px/1 Inter, system-ui, sans-serif;
+   letter-spacing: 0.16em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+ }
+ .tocNav {
+   display: grid;
+diff --git a/components/pricing/ProvinPricingHero.tsx b/components/pricing/ProvinPricingHero.tsx
+index 72f966a..0c0f7af 100644
+--- a/components/pricing/ProvinPricingHero.tsx
++++ b/components/pricing/ProvinPricingHero.tsx
+@@ -455,7 +455,7 @@ export function ProvinPricingHero({
+               {isDealer ? v6.dealerLeadFirst : v6.leadFirst}{" "}
+               <span className={heroStyles.leadRest}>{isDealer ? v6.dealerLeadRest : v6.leadRest}</span>{" "}
+               {leadOpen ? null : (
+-                <button type="button" className={heroStyles.readMore} onClick={() => setLeadOpen(true)}>
++                <button type="button" className={`${heroStyles.readMore} provin-tap`} onClick={() => setLeadOpen(true)}>
+                   {v6.readMore}
+                 </button>
+               )}
+diff --git a/components/seo/RelatedBlogLinks.tsx b/components/seo/RelatedBlogLinks.tsx
+index cf30608..c07b375 100644
+--- a/components/seo/RelatedBlogLinks.tsx
++++ b/components/seo/RelatedBlogLinks.tsx
+@@ -17,7 +17,7 @@ export async function RelatedBlogLinks() {
+   return (
+     <nav aria-label={t("relatedPostsTitle")} className="home-body-ink bg-transparent px-4 pb-12 sm:px-6 sm:pb-16">
+       <div className={`${homeContentMaxClass} svc-blog`}>
+-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-500">{t("relatedPostsTitle")}</p>
++        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a8a94]">{t("relatedPostsTitle")}</p>
+         <ul className="mt-3 flex flex-col">
+           {posts.slice(0, 3).map((post) => {
+             const { content } = resolveBlogLocale(post, locale);
+diff --git a/components/vin-decoder/VinDecoderTool.tsx b/components/vin-decoder/VinDecoderTool.tsx
+index 16cc39c..612c322 100644
+--- a/components/vin-decoder/VinDecoderTool.tsx
++++ b/components/vin-decoder/VinDecoderTool.tsx
+@@ -316,10 +316,10 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
+       >
+         <div className={inputStyles.toggle} role="group" aria-label={labels.inputLabel}>
+           <i className={inputStyles.knob} aria-hidden />
+-          <button type="button" aria-pressed={mode === "vin"} onClick={() => setMode("vin")}>
++          <button type="button" className="provin-tap" aria-pressed={mode === "vin"} onClick={() => setMode("vin")}>
+             {labels.modeVin}
+           </button>
+-          <button type="button" aria-pressed={mode === "plate"} onClick={() => setMode("plate")}>
++          <button type="button" className="provin-tap" aria-pressed={mode === "plate"} onClick={() => setMode("plate")}>
+             {labels.modePlate}
+           </button>
+         </div>
+@@ -432,8 +432,8 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
+                     [labels.rowCheck, result.checkDigitValid === null ? labels.checkNa : result.checkDigitValid ? labels.checkOk : labels.checkBad],
+                   ]}
+                 />
+-                {showYearHint ? <p className="text-[0.78rem] text-zinc-500">{labels.yearHint}</p> : null}
+-                {model ? <p className="text-[0.78rem] text-zinc-500">{labels.modelHint}</p> : null}
++                {showYearHint ? <p className="text-[0.78rem] text-[#8a8a94]">{labels.yearHint}</p> : null}
++                {model ? <p className="text-[0.78rem] text-[#8a8a94]">{labels.modelHint}</p> : null}
+               </div>
+             </>
+           ) : null}
+@@ -512,7 +512,7 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
+             </div>
+           ) : null}
+ 
+-          <p className="text-[12.5px] leading-relaxed text-zinc-500">{plateView ? labels.plateSourceLine : labels.vinSourceLine}</p>
++          <p className="text-[12.5px] leading-relaxed text-[#8a8a94]">{plateView ? labels.plateSourceLine : labels.vinSourceLine}</p>
+         </div>
+       ) : null}
+     </div>
+diff --git a/components/vin-decoder/vin-input.module.css b/components/vin-decoder/vin-input.module.css
+index 2d5eab8..cb9ed43 100644
+--- a/components/vin-decoder/vin-input.module.css
++++ b/components/vin-decoder/vin-input.module.css
+@@ -25,7 +25,7 @@
+   font: 700 12.5px/1 Inter, system-ui, sans-serif;
+   letter-spacing: 0.1em;
+   text-transform: uppercase;
+-  color: #71717a;
++  color: #8a8a94;
+   transition: color 0.3s;
+ }
+ .toggle button[aria-pressed="true"] {
+diff --git a/lib/dealer-data-availability.test.ts b/lib/dealer-data-availability.test.ts
+index 0511727..70f9fe9 100644
+--- a/lib/dealer-data-availability.test.ts
++++ b/lib/dealer-data-availability.test.ts
+@@ -52,7 +52,7 @@ describe("dīlera datu pieejamība (Nils 02.12)", () => {
+     expect(dealerUnavailableClientText("Volvo", "de")).toContain("derzeit nicht verfügbar");
+     expect(dealerUnavailableClientText("Volvo", "ru")).toContain("недоступны");
+     expect(dealerWeakCoverageClientText("lv")).toBe(
+-      "Šim auto oficiālā dīlera dati var būt nepilnīgi. Ja datu nebūs - 100% atmaksa.",
++      "Šim auto oficiālā dīlera dati var būt nepilnīgi. Ja neatradīsim nevienu ierakstu - 100% atmaksa.",
+     );
+     for (const l of ["lv", "en", "de", "ru"]) {
+       expect(dealerWeakCoverageClientText(l)).not.toMatch(/[—–]/);
+diff --git a/lib/dealer-data-availability.ts b/lib/dealer-data-availability.ts
+index dc37d4f..32dab60 100644
+--- a/lib/dealer-data-availability.ts
++++ b/lib/dealer-data-availability.ts
+@@ -113,17 +113,17 @@ const SWITCH_TO_AUDIT: Record<Lang, string> = {
+ };
+ 
+ const WEAK_TEXT: Record<Lang, string> = {
+-  lv: "Šim auto oficiālā dīlera dati var būt nepilnīgi. Ja datu nebūs - 100% atmaksa.",
+-  en: "Official dealer data for this car may be incomplete. If there is no data - 100% refund.",
+-  de: "Die offiziellen Händlerdaten für dieses Auto können unvollständig sein. Wenn keine Daten vorliegen - 100 % Erstattung.",
+-  ru: "Данные официального дилера по этому авто могут быть неполными. Если данных не будет - возврат 100%.",
++  lv: "Šim auto oficiālā dīlera dati var būt nepilnīgi. Ja neatradīsim nevienu ierakstu - 100% atmaksa.",
++  en: "Official dealer data for this car may be incomplete. If we find no records at all - 100% refund.",
++  de: "Die offiziellen Händlerdaten für dieses Auto können unvollständig sein. Finden wir keinen einzigen Eintrag - 100 % Erstattung.",
++  ru: "Данные официального дилера по этому авто могут быть неполными. Если не найдём ни одной записи - возврат 100%.",
+ };
+ 
+ const REFUND_TEXT: Record<Lang, string> = {
+-  lv: "Ja datu nebūs - 100% atmaksa.",
+-  en: "If there is no data - 100% refund.",
+-  de: "Wenn keine Daten vorliegen - 100 % Erstattung.",
+-  ru: "Если данных не будет - возврат 100%.",
++  lv: "Ja neatradīsim nevienu ierakstu - 100% atmaksa.",
++  en: "If we find no records at all - 100% refund.",
++  de: "Finden wir keinen einzigen Eintrag - 100 % Erstattung.",
++  ru: "Если не найдём ни одной записи - возврат 100%.",
+ };
+ 
+ /** Atmaksas teikums (pievieno zināšanu bāzes rindai vājiem gadījumiem). */
+diff --git a/lib/hero-dealer-notice.test.tsx b/lib/hero-dealer-notice.test.tsx
+index 693dd48..ac7fd5f 100644
+--- a/lib/hero-dealer-notice.test.tsx
++++ b/lib/hero-dealer-notice.test.tsx
+@@ -149,7 +149,7 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () =>
+     expect(rows).toHaveLength(2);
+     const dealerRowStart = html.indexOf('data-id="dealer"');
+     const dealerRow = html.slice(dealerRowStart, html.indexOf("</button>", dealerRowStart));
+-    expect(dealerRow).toContain("100% atmaksa, ja datu nav");
++    expect(dealerRow).toContain("100% atmaksa, ja nav ierakstu");
+     expect(dealerRow).toContain("Jaunums");
+     expect(dealerRow).not.toContain("Servisa apmeklējumi");
+     expect(dealerRow).not.toMatch(/-\s?20\s?%/);
+diff --git a/lib/home-hero-v6-copy.ts b/lib/home-hero-v6-copy.ts
+index 01a88c8..dac5227 100644
+--- a/lib/home-hero-v6-copy.ts
++++ b/lib/home-hero-v6-copy.ts
+@@ -58,8 +58,8 @@ const LV: HomeV6HeroCopy = {
+     "Apvienojot plašāko auto vēstures pārklājumu Eiropā ar padziļinātu izpratni par marku specifiku, tirgus viltībām un pārdevēju paņēmieniem, mēs atklājam tehniskos un slēptos riskus, ko citi mēdz noklusēt.",
+   dealerLeadFirst: "Ražotāja oficiālā servisa vēsture pēc VIN vai numurzīmes.",
+   dealerLeadRest:
+-    "Apkopes, remonti un nobraukums no autorizēto servisu sistēmām vienā saprotamā atskaitē - kā standarta vēstures atskaite, tikai ar oficiālā dīlera datiem. Ja datu nav, atmaksājam pilnu summu.",
+-  guaranteeShort: "100% atmaksa, ja datu nav",
++    "Apkopes, remonti un nobraukums no autorizēto servisu sistēmām vienā saprotamā atskaitē - kā standarta vēstures atskaite, tikai ar oficiālā dīlera datiem. Ja neatrodam nevienu ierakstu, atmaksājam pilnu summu.",
++  guaranteeShort: "100% atmaksa, ja nav ierakstu",
+   dealerFeatures: ["Servisa apmeklējumi ar nobraukumu", "Reģistrētās eļļas maiņas, remonti, atsaukumi"],
+   popularBadge: "Populārākais",
+   samplePill: "Atskaites piemērs",
+@@ -129,8 +129,8 @@ const EN: HomeV6HeroCopy = {
+     "By combining the widest car history coverage in Europe with in-depth knowledge of each make, market tricks and seller tactics, we uncover the technical and hidden risks that others tend to keep quiet about.",
+   dealerLeadFirst: "The manufacturer's official service history by VIN or licence plate.",
+   dealerLeadRest:
+-    "Maintenance, repairs and mileage from authorised service systems in one clear report - like a standard history report, but with official dealer data only. If there is no data, we refund the full amount.",
+-  guaranteeShort: "100% refund if there is no data",
++    "Maintenance, repairs and mileage from authorised service systems in one clear report - like a standard history report, but with official dealer data only. If we find no records at all, we refund the full amount.",
++  guaranteeShort: "100% refund if no records",
+   dealerFeatures: ["Service visits with mileage", "Recorded oil changes, repairs, recalls"],
+   popularBadge: "Most popular",
+   samplePill: "Sample report",
+@@ -200,8 +200,8 @@ const RU: HomeV6HeroCopy = {
+     "Сочетая самый широкий охват истории авто в Европе с глубоким знанием особенностей марок, рыночных уловок и приёмов продавцов, мы выявляем технические и скрытые риски, о которых другие предпочитают молчать.",
+   dealerLeadFirst: "Официальная сервисная история производителя по VIN или номерному знаку.",
+   dealerLeadRest:
+-    "ТО, ремонты и пробег из систем авторизованных сервисов в одном понятном отчёте - как стандартный отчёт об истории, но только с данными официального дилера. Если данных нет, вернём всю сумму.",
+-  guaranteeShort: "100% возврат, если данных нет",
++    "ТО, ремонты и пробег из систем авторизованных сервисов в одном понятном отчёте - как стандартный отчёт об истории, но только с данными официального дилера. Если не найдём ни одной записи, вернём полную сумму.",
++  guaranteeShort: "100% возврат, если записей нет",
+   dealerFeatures: ["Визиты в сервис с пробегом", "Учтённые замены масла, ремонты, отзывы"],
+   popularBadge: "Популярный",
+   samplePill: "Пример отчёта",
+@@ -271,8 +271,8 @@ const DE: HomeV6HeroCopy = {
+     "Wir verbinden die umfassendste Abdeckung von Fahrzeughistoriendaten in Europa mit fundiertem Wissen über Markenbesonderheiten, Markttricks und Verkäufertaktiken und decken so technische und versteckte Risiken auf, die andere gern verschweigen.",
+   dealerLeadFirst: "Die offizielle Servicehistorie des Herstellers per FIN oder Kennzeichen.",
+   dealerLeadRest:
+-    "Wartungen, Reparaturen und Kilometerstände aus den Systemen autorisierter Werkstätten in einem klaren Bericht - wie ein Standard-Historienbericht, nur mit offiziellen Händlerdaten. Gibt es keine Daten, erstatten wir den vollen Betrag.",
+-  guaranteeShort: "100 % Erstattung, wenn keine Daten vorliegen",
++    "Wartungen, Reparaturen und Kilometerstände aus den Systemen autorisierter Werkstätten in einem klaren Bericht - wie ein Standard-Historienbericht, nur mit offiziellen Händlerdaten. Finden wir keinen einzigen Eintrag, erstatten wir den vollen Betrag.",
++  guaranteeShort: "100 % Erstattung ohne Einträge",
+   dealerFeatures: ["Werkstattbesuche mit Kilometerstand", "Erfasste Ölwechsel, Reparaturen, Rückrufe"],
+   popularBadge: "Am beliebtesten",
+   samplePill: "Beispielbericht",
+diff --git a/lib/home-v6-copy.ts b/lib/home-v6-copy.ts
+index 6ab02be..83efe29 100644
+--- a/lib/home-v6-copy.ts
++++ b/lib/home-v6-copy.ts
+@@ -147,7 +147,7 @@ const LV: HomeV6Copy = {
+     overNorm: "+{km} virs normas",
+     guaranteeStrong: "100% naudas atmaksas garantija",
+     guaranteeText:
+-      "Ja oficiālā dīlera datu par auto nav, atmaksājam pilnu summu. Pasūtot pēc tam pilno auditu, 24,99\u00a0€ ieskaitām audita cenā.",
++      "Ja neatrodam nevienu ierakstu, atmaksājam pilnu summu. Pasūtot pēc tam pilno auditu, 24,99\u00a0€ ieskaitām audita cenā.",
+     sourceNote: DEALER_DATA_SOURCE_NOTE.lv,
+     cta: "Pasūtīt dīlera datus · 24,99\u00a0€",
+   },
+@@ -259,7 +259,7 @@ const EN: HomeV6Copy = {
+     overNorm: "+{km} over interval",
+     guaranteeStrong: "100% money-back guarantee",
+     guaranteeText:
+-      "If there is no official dealer data for the car, we refund the full amount. If you then order the full audit, the €24.99 is credited to the audit price.",
++      "If we find no records at all, we refund the full amount. If you then order the full audit, the €24.99 is credited to the audit price.",
+     sourceNote: DEALER_DATA_SOURCE_NOTE.en,
+     cta: "Order dealer data · €24.99",
+   },
+@@ -371,7 +371,7 @@ const RU: HomeV6Copy = {
+     overNorm: "+{km} сверх нормы",
+     guaranteeStrong: "100% гарантия возврата денег",
+     guaranteeText:
+-      "Если данных официального дилера по авто нет, вернём полную сумму. Если затем закажете полный аудит, 24,99\u00a0€ засчитаем в его цену.",
++      "Если не найдём ни одной записи, вернём полную сумму. Если затем закажете полный аудит, 24,99\u00a0€ засчитаем в его цену.",
+     sourceNote: DEALER_DATA_SOURCE_NOTE.ru,
+     cta: "Заказать данные дилера · 24,99\u00a0€",
+   },
+@@ -483,7 +483,7 @@ const DE: HomeV6Copy = {
+     overNorm: "+{km} über der Norm",
+     guaranteeStrong: "100 % Geld-zurück-Garantie",
+     guaranteeText:
+-      "Gibt es keine offiziellen Händlerdaten zum Fahrzeug, erstatten wir den vollen Betrag. Bestellen Sie danach das volle Audit, rechnen wir die 24,99\u00a0€ auf den Auditpreis an.",
++      "Finden wir keinen einzigen Eintrag, erstatten wir den vollen Betrag. Bestellen Sie danach das volle Audit, rechnen wir die 24,99\u00a0€ auf den Auditpreis an.",
+     sourceNote: DEALER_DATA_SOURCE_NOTE.de,
+     cta: "Händlerdaten bestellen · 24,99\u00a0€",
+   },
+diff --git a/lib/test-pricing-5-inline-checkout.ts b/lib/test-pricing-5-inline-checkout.ts
+index 6ca3de0..8025537 100644
+--- a/lib/test-pricing-5-inline-checkout.ts
++++ b/lib/test-pricing-5-inline-checkout.ts
+@@ -37,7 +37,7 @@ export const TP5_STRIPE_CHECKOUT_PRODUCT: Record<
+   dealer: {
+     productName: "Oficiālā dīlera servisa vēstures dati",
+     productDesc:
+-      "Oficiālie dīlera servisa vēstures ieraksti. Ja dati nav pieejami, 100% naudas atmaksa.",
++      "Oficiālie dīlera servisa vēstures ieraksti. Ja neatrodam nevienu ierakstu, 100% naudas atmaksa.",
+     amountCents: 2499,
+   },
+   koreaUsa: {
+@@ -115,7 +115,7 @@ const TP5_STRIPE_CHECKOUT_PRODUCT_EN: Record<
+   },
+   dealer: {
+     productName: "Official dealer service history data",
+-    productDesc: "Official dealer service history. 100% refund if no data is available.",
++    productDesc: "Official dealer service history. 100% refund if we find no records at all.",
+   },
+   koreaUsa: {
+     productName: "USA & KOREA",
+@@ -140,7 +140,7 @@ const TP5_STRIPE_CHECKOUT_PRODUCT_DE: Record<
+   },
+   dealer: {
+     productName: "Servicehistorie des offiziellen Händlers",
+-    productDesc: "Servicehistorie des offiziellen Händlers. 100 % Rückerstattung, wenn keine Daten vorliegen.",
++    productDesc: "Servicehistorie des offiziellen Händlers. 100 % Rückerstattung, wenn wir keinen einzigen Eintrag finden.",
+   },
+   koreaUsa: {
+     productName: "USA UND KOREA",
+@@ -165,7 +165,7 @@ const TP5_STRIPE_CHECKOUT_PRODUCT_RU: Record<
+   },
+   dealer: {
+     productName: "Сервисная история официального дилера",
+-    productDesc: "Сервисная история официального дилера. 100 % возврат, если данных нет.",
++    productDesc: "Сервисная история официального дилера. 100 % возврат, если не найдём ни одной записи.",
+   },
+   koreaUsa: {
+     productName: "США И КОРЕЯ",
+diff --git a/messages/de/faq.json b/messages/de/faq.json
+index fb7053f..f75c85f 100644
+--- a/messages/de/faq.json
++++ b/messages/de/faq.json
+@@ -32,7 +32,7 @@
+       {
+         "id": "dealer-data",
+         "q": "Was sind die Servicedaten des offiziellen Händlers?",
+-        "a": "Ein eigenständiges Produkt (24,99 €): die Serviceeinträge des offiziellen Händlers bzw. Herstellers. Dieser Bericht enthält ausschließlich Daten aus offiziellen Händlerdatenbanken. Bearbeitungszeit: 24 Stunden. Liegen in der offiziellen Händlerdatenbank keine Einträge vor, erstatten wir 100 % des Betrags.\n\nDie Daten stammen aus den Systemen offizieller Händler, die über internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde."
++        "a": "Ein eigenständiges Produkt (24,99 €): die Serviceeinträge des offiziellen Händlers bzw. Herstellers. Dieser Bericht enthält ausschließlich Daten aus offiziellen Händlerdatenbanken. Bearbeitungszeit: 24 Stunden. Finden wir keinen einzigen Eintrag, erstatten wir den vollen Betrag.\n\nDie Daten stammen aus den Systemen offizieller Händler, die über internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde."
+       },
+       {
+         "id": "delivery-time",
+diff --git a/messages/de/legal.json b/messages/de/legal.json
+index a36b315..a3bf271 100644
+--- a/messages/de/legal.json
++++ b/messages/de/legal.json
+@@ -198,6 +198,7 @@
+   },
+   "Cookies": {
+     "bannerTitle": "Cookies und Datenschutz",
++    "bannerShort": "Mit Ihrer Einwilligung nutzen wir Cookies für Analyse und Werbemessung.",
+     "bannerText": "Notwendige Cookies halten die Website funktionsfähig. Mit Ihrer Einwilligung nutzen wir außerdem Analyse (Google Analytics), um die Nutzung zu verstehen, und Werbemessung (Google Ads, Meta, TikTok) und speichern die Marketingquelle (UTM, gclid, fbclid, ttclid). Ohne Einwilligung erhält Google nur cookielose Signale.",
+     "reject": "Nur notwendige",
+     "acceptAnalytics": "Analyse und Werbung akzeptieren",
+diff --git a/messages/en/faq.json b/messages/en/faq.json
+index ae6714a..db31d54 100644
+--- a/messages/en/faq.json
++++ b/messages/en/faq.json
+@@ -32,7 +32,7 @@
+       {
+         "id": "dealer-data",
+         "q": "What is official dealer service history data?",
+-        "a": "It is a standalone product (€24.99): official dealer or manufacturer service history records. This report contains only data from official dealer databases. Delivery within 24 hours. If the official dealer database holds no records, you get a 100% refund.\n\nThe data comes from official dealer systems accessible through international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out."
++        "a": "It is a standalone product (€24.99): official dealer or manufacturer service history records. This report contains only data from official dealer databases. Delivery within 24 hours. If we find no records at all, we refund the full amount.\n\nThe data comes from official dealer systems accessible through international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out."
+       },
+       {
+         "id": "delivery-time",
+diff --git a/messages/en/legal.json b/messages/en/legal.json
+index 2d3a5c2..c428623 100644
+--- a/messages/en/legal.json
++++ b/messages/en/legal.json
+@@ -198,6 +198,7 @@
+   },
+   "Cookies": {
+     "bannerTitle": "Cookies and privacy",
++    "bannerShort": "With your consent we use cookies for analytics and ad measurement.",
+     "bannerText": "Essential cookies keep the website working. With your consent we also use analytics (Google Analytics) to understand how the site is used and advertising measurement (Google Ads, Meta, TikTok), and we store the marketing source (UTM, gclid, fbclid, ttclid). Without consent Google only receives cookieless signals.",
+     "reject": "Essential only",
+     "acceptAnalytics": "Accept analytics and advertising",
+diff --git a/messages/lv/faq.json b/messages/lv/faq.json
+index 0b5feb7..d4bb4c0 100644
+--- a/messages/lv/faq.json
++++ b/messages/lv/faq.json
+@@ -32,7 +32,7 @@
+       {
+         "id": "dealer-data",
+         "q": "Kas ir Oficiālā dīlera servisa vēstures dati?",
+-        "a": "Tas ir neatkarīgs produkts (24,99 €): oficiālie dīlera / ražotāja servisa vēstures ieraksti. Šajā atskaitē iekļauti tikai dati no oficiālo dīleru datubāzēm. Izpilde: 24h. Ja oficiālo dīleru datubāzē ieraksti nav pieejami, 100% naudas atmaksa.\n\nDati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts."
++        "a": "Tas ir neatkarīgs produkts (24,99 €): oficiālie dīlera / ražotāja servisa vēstures ieraksti. Šajā atskaitē iekļauti tikai dati no oficiālo dīleru datubāzēm. Izpilde: 24h. Ja neatrodam nevienu ierakstu, atmaksājam pilnu summu.\n\nDati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts."
+       },
+       {
+         "id": "delivery-time",
+diff --git a/messages/lv/legal.json b/messages/lv/legal.json
+index 57a6d11..5c57009 100644
+--- a/messages/lv/legal.json
++++ b/messages/lv/legal.json
+@@ -198,6 +198,7 @@
+   },
+   "Cookies": {
+     "bannerTitle": "Sīkdatnes un privātums",
++    "bannerShort": "Ar jūsu piekrišanu izmantojam sīkdatnes analītikai un reklāmas mērīšanai.",
+     "bannerText": "Nepieciešamās sīkdatnes nodrošina vietnes darbību. Ar jūsu piekrišanu izmantojam arī analītiku (Google Analytics), lai saprastu, kā vietne tiek lietota, un reklāmu mērīšanu (Google Ads, Meta, TikTok) un saglabājam mārketinga avotu (UTM, gclid, fbclid, ttclid). Bez piekrišanas Google saņem tikai bezsīkdatņu signālus.",
+     "reject": "Tikai nepieciešamās",
+     "acceptAnalytics": "Piekrītu analītikai un reklāmai",
+diff --git a/messages/ru/faq.json b/messages/ru/faq.json
+index 641e0f7..411f8e3 100644
+--- a/messages/ru/faq.json
++++ b/messages/ru/faq.json
+@@ -32,7 +32,7 @@
+       {
+         "id": "dealer-data",
+         "q": "Что такое данные сервисной истории официального дилера?",
+-        "a": "Это отдельный продукт (24,99 €): записи сервисной истории официального дилера или производителя. В этот отчёт входят только данные из баз официальных дилеров. Срок подготовки - 24 часа. Если в базе официальных дилеров записей нет, мы возвращаем 100% стоимости.\n\nДанные получены из систем официальных дилеров, доступных через международные реестры и поставщиков данных. В отдельных случаях записи могут быть неполными - во внутренней системе дилера может быть информация, которая нам недоступна. Отсутствие записи не означает, что работа не была выполнена."
++        "a": "Это отдельный продукт (24,99 €): записи сервисной истории официального дилера или производителя. В этот отчёт входят только данные из баз официальных дилеров. Срок подготовки - 24 часа. Если не найдём ни одной записи, вернём полную сумму.\n\nДанные получены из систем официальных дилеров, доступных через международные реестры и поставщиков данных. В отдельных случаях записи могут быть неполными - во внутренней системе дилера может быть информация, которая нам недоступна. Отсутствие записи не означает, что работа не была выполнена."
+       },
+       {
+         "id": "delivery-time",
+diff --git a/messages/ru/legal.json b/messages/ru/legal.json
+index 9c39440..350b079 100644
+--- a/messages/ru/legal.json
++++ b/messages/ru/legal.json
+@@ -198,6 +198,7 @@
+   },
+   "Cookies": {
+     "bannerTitle": "Файлы cookie и конфиденциальность",
++    "bannerShort": "С вашего согласия мы используем cookie для аналитики и измерения рекламы.",
+     "bannerText": "Необходимые cookie обеспечивают работу сайта. С вашего согласия мы также используем аналитику (Google Analytics), чтобы понимать, как используется сайт, и измерение рекламы (Google Ads, Meta, TikTok), а также сохраняем маркетинговый источник (UTM, gclid, fbclid, ttclid). Без согласия Google получает только сигналы без cookie.",
+     "reject": "Только необходимые",
+     "acceptAnalytics": "Разрешить аналитику и рекламу",

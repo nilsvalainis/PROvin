@@ -2,6 +2,8 @@
 
 Produkcijas kods nav mainīts. Šeit ir atradumi, ieviešanas plāns un trīs sākumlapas maketi.
 
+> **Papildināts 22.12.2026 (pēc Galvenā ziņas par Nila lēmumu):** trīs jaunie virzieni A, B un C neder, slīpējam esošo lapu. Maketi paliek tikai arhīvam. Redzamas izmaiņas ievieš tikai pēc Nila «jā»; gatavie priekšlikumi ir [šeit](#priekslikumi-kas-gaida-nila-ja).
+
 ## Īsumā
 
 1. **Telefonā jauns apmeklētājs neredz ne cenas, ne to, kā pasūtīt.** 390 un 320 px platumā sīkdatņu logs aizsedz pasūtījuma kartīti. Pēc loga aizvēršanas VIN lauks joprojām nav redzams, līdz klients pieskaras paketei.
@@ -174,3 +176,25 @@ Pirms 2. un 7. darba vērts pierakstīt pašreizējos skaitļus: cik telefona ap
 4. Vai IRISS jāizņem arī no «Par PROVIN», bloga un parauga PDF, vai tikai no reklāmas tekstiem?
 5. Vai VW Passat piemērs dīlera datu sadaļā ir īsts auto? Ja nav, tas jāaizstāj vai jāapzīmē kā ilustrācija.
 6. Vai VIN numuri iekšējos konceptos ir izdomāti?
+
+<a id="priekslikumi-kas-gaida-nila-ja"></a>
+
+## Priekšlikumi, kas gaida Nila «jā»
+
+Šīs izmaiņas ir uztaisītas un pārbaudītas lokāli, bet izņemtas no kļūdu zara, jo maina izskatu vai tekstu. Kreisajā pusē PIRMS, labajā PĒC. Kods: [patch](maketi/majaslapa-2026-12/priekslikums-A1-B8-B12-C1-C2.patch), liekams virs zara `fix/majaslapa-kludas`.
+
+**A1. Zema sīkdatņu josla telefonā.** Viens teikums, divas vienādas pogas, garais teksts iestatījumos. Zemā ekrānā pasūtījuma kartīte paceļas augstāk, tāpēc kartes laukums ir mazāks. 320 x 568 px josla joprojām daļēji aizsedz cenas.
+
+![A1 pirms un pēc](maketi/majaslapa-2026-12/attels/pirms-pec-sikdatnes.webp)
+
+**B12. Redzami lauku nosaukumi** pasūtījuma kartītē un bezmaksas sludinājuma formā.
+
+![B12 pasūtījums pirms un pēc](maketi/majaslapa-2026-12/attels/pirms-pec-lauki.webp)
+
+![B12 bezmaksas forma pirms un pēc](maketi/majaslapa-2026-12/attels/pirms-pec-bezmaksas-forma.webp)
+
+**B8. Atmaksas teksts.** PIRMS: «100% atmaksa, ja datu nav». PĒC: «100% atmaksa, ja nav ierakstu», garākajos tekstos «Ja neatrodam nevienu ierakstu, atmaksājam pilnu summu».
+
+**C1. Kontrasts.** Sekundārais pelēks `#71717a` kļūst `#8a8a94`; kontrasta kļūdu publiskajās lapās vairs nav.
+
+**C2. Pieskāriena laukumi.** Mazām pogām un saitēm neredzams 44 px laukums; redzami mainās tikai pakalpojumu cilnes, atsauksmju bultas un pogas zem pasūtījuma kartītes (par dažiem pikseļiem augstākas).
