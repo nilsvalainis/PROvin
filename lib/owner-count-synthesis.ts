@@ -14,7 +14,7 @@ import type { AsvBlockState } from "@/lib/asv-report";
 import { carfaxOwnerStats } from "@/lib/carfax-report";
 import type { CcVinBlockState } from "@/lib/cc-vin-report";
 
-export type OwnerCountryId = "latvia" | "sweden" | "denmark" | "estonia" | "finland" | "germany" | "other";
+export type OwnerCountryId = "latvia" | "sweden" | "denmark" | "estonia" | "finland" | "germany" | "belgium" | "netherlands" | "france" | "italy" | "czechia" | "austria" | "other";
 
 export type OwnerCountCandidate = {
   country: OwnerCountryId;
@@ -42,6 +42,12 @@ const COUNTRY_LOCATIVE: Record<OwnerCountryId, string> = {
   estonia: "Igaunijā",
   finland: "Somijā",
   germany: "Vācijā",
+  belgium: "Beļģijā",
+  netherlands: "Nīderlandē",
+  france: "Francijā",
+  italy: "Itālijā",
+  czechia: "Čehijā",
+  austria: "Austrijā",
   other: "ārvalstīs",
 };
 
@@ -52,10 +58,16 @@ const COUNTRY_ISO: Record<OwnerCountryId, string> = {
   estonia: "EE",
   finland: "FI",
   germany: "DE",
+  belgium: "BE",
+  netherlands: "NL",
+  france: "FR",
+  italy: "IT",
+  czechia: "CZ",
+  austria: "AT",
   other: "",
 };
 
-const DISPLAY_ORDER: OwnerCountryId[] = ["latvia", "sweden", "denmark", "estonia", "finland", "germany", "other"];
+const DISPLAY_ORDER: OwnerCountryId[] = ["latvia", "sweden", "denmark", "estonia", "finland", "germany", "belgium", "netherlands", "france", "italy", "czechia", "austria", "other"];
 
 const TITLE = {
   autodna: SOURCE_BLOCK_LABELS.autodna,
@@ -154,6 +166,13 @@ export function inferOwnerCountry(text: string, sourceHint?: string): OwnerCount
   if (/igaun|estonia|eesti/.test(blob)) return "estonia";
   if (/somij|finland|suomi/.test(blob)) return "finland";
   if (/vācij|vacij|germany|deutschland/.test(blob)) return "germany";
+  // 17.12 (Golf no Beļģijas): kartītē bija «Ārvalstīs 1» bez paskaidrojuma.
+  if (/beļģij|belģij|belgium|belgi[eë]|belgique/.test(blob)) return "belgium";
+  if (/nīderland|netherlands|nederland/.test(blob)) return "netherlands";
+  if (/francij|france/.test(blob)) return "france";
+  if (/itālij|italij|italy|italia/.test(blob)) return "italy";
+  if (/čehij|cehij|czech|česk/.test(blob)) return "czechia";
+  if (/austrij|austria|österreich/.test(blob)) return "austria";
   return "other";
 }
 
@@ -178,7 +197,7 @@ function choosePerCountry(candidates: OwnerCountCandidate[]): Partial<Record<Own
     chosen[id] = group[0];
   }
   /** Ja ir konkrētas ārvalsts reģistrs, vendor „ārvalstīs” kopsumma ir tas pats stāsts — nerāda otru skaitli. */
-  if (chosen.sweden || chosen.denmark || chosen.estonia || chosen.finland || chosen.germany) {
+  if (DISPLAY_ORDER.some((id) => id !== "latvia" && id !== "other" && chosen[id])) {
     delete chosen.other;
   }
   return chosen;
