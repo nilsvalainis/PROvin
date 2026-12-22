@@ -250,6 +250,7 @@ import { parseB2bWalletOrderMarks } from "@/lib/b2b-wallet";
 import { confirmUnlockB2bReportLang } from "@/lib/b2b-report-lang-lock";
 import {
   applyOrderPdfVisibilityDefaults,
+  isMiniPdfVisibilityOrder,
   ASV_ONLY_PDF_VISIBILITY,
   DEALER_ONLY_PDF_VISIBILITY,
   mergePdfVisibility,
@@ -260,7 +261,7 @@ import {
   ListingAnalysisSubsectionHeading,
 } from "@/components/admin/AdminListingAnalysisSectionChrome";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
-import { checkPrePdfContradictions } from "@/lib/pre-pdf-contradiction-check";
+import { checkPrePdfContradictions, type PrePdfContradictionInput } from "@/lib/pre-pdf-contradiction-check";
 import { dealerEquipmentNames, fetchEquipmentTranslations } from "@/lib/equipment-translate-client";
 import { buildLawOrderContext } from "@/lib/law-order-context";
 import { timingCheckContextFromOrder } from "@/lib/tech-risk-verify";
@@ -401,6 +402,7 @@ import { AdminOtherPdfMenu, orderOtherPdfEntries } from "@/components/admin/Admi
 import { renderReportPdfOnServer, uploadReportHtmlForServerPdf, type ServerReportPdfResult } from "@/lib/report-pdf-client";
 import {
   AdminSendReportDialog,
+  type PreSendChecker,
   type SendReportKind,
   type SendReportPrepared,
   type SendReportRecipientRole,
@@ -418,7 +420,9 @@ import {
   reportBasisFromServer,
   StaleReportError,
   type ReportBasis,
+  type ServerReportState,
 } from "@/lib/report-send-freshness";
+import { checkPreparedReportHtml, preSendCheck, type PreparedReportCheck } from "@/lib/pre-send-check";
 import { auditSendInitialLang, auditSendOrderKind, isAuditSendB2b } from "@/lib/audits-send-message";
 import { AdminOrderStickyActionRail } from "@/components/admin/AdminOrderStickyActionRail";
 import type { AdminAiSourceCommentSlot } from "@/components/admin/AdminSourceCommentField";
@@ -1304,6 +1308,8 @@ export function OrderDetailWorkspace({
   const pdfBusyRef = useRef(false);
   /** Dīlera «Signāli»: kura audita saite nonāca pēdējā PDF (lai sūtīšana zinātu, vai jāpārveido ar piedāvājumu). */
   const dealerSignalsPdfLinkRef = useRef<DealerSignalsAuditLink | null>(null);
+  /** Pēdējā sūtāmā PDF satura pārbaude (tulkojuma atlikumi u.c.) - brīdinājumam sūtīšanas logā. */
+  const preparedReportCheckRef = useRef<PreparedReportCheck | null>(null);
   const pdfTargetRef = useRef(0);
   /** Dīlera PDF «+ Extra» (Nils 26.11): tikai lapas stāvoklis - pasūtījumā netiek saglabāts, sākumā tukšs. */
   const [dealerExtra, setDealerExtraState] = useState<DealerExtraKey[]>([]);
@@ -5275,6 +5281,51 @@ export function OrderDetailWorkspace({
   const pdfFamilyBusy = (prefix: string) =>
     pdfJob && (pdfJob.key === prefix || pdfJob.key.startsWith(`${prefix}-`)) ? `${pdfJob.pct}%` : null;
 
+  /** Pasūtījuma dati pārbaudei pirms PDF un pirms sūtīšanas (viens ievads abām; teksta laukus pievieno izsaucējs). */
+  const prePdfCheckBase = (
+    cur: Pick<WorkspacePersist, "sourceBlocks" | "technicalRiskMap">,
+    opts: { dealerOnly?: boolean; asvOnly?: boolean },
+  ): Omit<PrePdfContradictionInput, "clientTextFields"> => ({
+    summaryInput: {
+      csddForm: cur.sourceBlocks.csdd,
+      autoRecordsBlock: cur.sourceBlocks.auto_records,
+      oneautoBlock: cur.sourceBlocks.oneauto,
+      ccVinBlock: cur.sourceBlocks.cc_vin,
+      asvBlock: cur.sourceBlocks.asv,
+      manualVendorBlocks: toPdfManualVendorBlocks(cur.sourceBlocks),
+      manualLtabBlock: toPdfLtabManualBlock(cur.sourceBlocks.ltab, { csdd: cur.sourceBlocks.csdd }),
+      citiAvoti: cur.sourceBlocks.citi_avoti,
+      tirgusForm: cur.sourceBlocks.tirgus,
+      listingUrl: payload.listingUrl ?? null,
+      odometerAnomalyOverrides,
+    },
+    overrides: odometerAnomalyOverrides,
+    manualBanners: opts.dealerOnly ? [] : manualBannersRef.current,
+    pdfBannerInclude: opts.dealerOnly ? {} : pdfBannerIncludeRef.current,
+    // 17.12 (D): «ķēde» pret «siksna» ar sadales piedziņas tabulu - arī ar roku labotos laukos.
+    timing: timingCheckContextFromOrder({
+      sourceBlocks: cur.sourceBlocks,
+      vin: payload.vin,
+      storedTimingDrive: cur.technicalRiskMap?.timing_drive,
+    }),
+    // 22.12: likumi, kam vajag pasūtījuma aprēķinus. Dīlera / ASV PDF drukā tikai savu sadaļu - tur tos nepārbauda.
+    order:
+      opts.dealerOnly || opts.asvOnly
+        ? null
+        : buildLawOrderContext({
+            sourceBlocks: cur.sourceBlocks,
+            vin: payload.vin,
+            notes: payload.notes,
+            b2b: isB2bInternationalClientReport({ notes: payload.notes, partnerId: payload.partnerId }),
+            listingUrl: payload.listingUrl ?? null,
+            vinScan: vinScanLive ?? payload.vinScan ?? null,
+            pdfVisibility: pdfVisibilityRef.current,
+          }),
+  });
+
+  const prePdfCheckBaseRef = useRef(prePdfCheckBase);
+  prePdfCheckBaseRef.current = prePdfCheckBase;
+
   const openPrintReport = async (opts?: {
     printInk?: boolean;
     dealerOnly?: boolean;
@@ -5347,22 +5398,7 @@ export function OrderDetailWorkspace({
         }),
       );
       const prePdfFlags = checkPrePdfContradictions({
-        summaryInput: {
-          csddForm: cur.sourceBlocks.csdd,
-          autoRecordsBlock: cur.sourceBlocks.auto_records,
-          oneautoBlock: cur.sourceBlocks.oneauto,
-          ccVinBlock: cur.sourceBlocks.cc_vin,
-          asvBlock: cur.sourceBlocks.asv,
-          manualVendorBlocks: toPdfManualVendorBlocks(cur.sourceBlocks),
-          manualLtabBlock: toPdfLtabManualBlock(cur.sourceBlocks.ltab, { csdd: cur.sourceBlocks.csdd }),
-          citiAvoti: cur.sourceBlocks.citi_avoti,
-          tirgusForm: cur.sourceBlocks.tirgus,
-          listingUrl: payload.listingUrl ?? null,
-          odometerAnomalyOverrides,
-        },
-        overrides: odometerAnomalyOverrides,
-        manualBanners: opts?.dealerOnly ? [] : manualBannersRef.current,
-        pdfBannerInclude: opts?.dealerOnly ? {} : pdfBannerIncludeRef.current,
+        ...prePdfCheckBase(cur, { dealerOnly: opts?.dealerOnly, asvOnly: opts?.asvOnly }),
         clientTextFields: [
           ...collectPrePdfClientTextFields({
             tehniskoRiskuAnalize: cur.tehniskoRiskuAnalize,
@@ -5375,24 +5411,6 @@ export function OrderDetailWorkspace({
           }),
           ...pdfExtraFields,
         ],
-        // 17.12 (D): «ķēde» pret «siksna» ar sadales piedziņas tabulu - arī ar roku labotos laukos.
-        timing: timingCheckContextFromOrder({
-          sourceBlocks: cur.sourceBlocks,
-          vin: payload.vin,
-          storedTimingDrive: cur.technicalRiskMap?.timing_drive,
-        }),
-        // 22.12: likumi, kam vajag pasūtījuma aprēķinus. Dīlera / ASV PDF drukā tikai savu sadaļu - tur tos nepārbauda.
-        order:
-          opts?.dealerOnly || opts?.asvOnly
-            ? null
-            : buildLawOrderContext({
-                sourceBlocks: cur.sourceBlocks,
-                vin: payload.vin,
-                notes: payload.notes,
-                listingUrl: payload.listingUrl ?? null,
-                vinScan: vinScanLive ?? payload.vinScan ?? null,
-                pdfVisibility: pdfVisibilityRef.current,
-              }),
       });
       for (const flag of openErrorFactCheckFlags(applyFeedbackToFactFlags(prePdfFlags, feedbackOptsRef.current), factCheckDismissed)) {
         errorItems.push({
@@ -5821,6 +5839,7 @@ export function OrderDetailWorkspace({
     }
 
     let finalPayload = reportPayload;
+    let translationComplete = true;
     bumpPdf(46);
     if (reportLang !== "lv") {
       try {
@@ -5831,6 +5850,7 @@ export function OrderDetailWorkspace({
           reportTranslationCacheRef.current,
         );
       } catch (e) {
+        translationComplete = false;
         alert(
           `Tulkošana neizdevās (${e instanceof Error ? e.message : "kļūda"}). Atskaite tiks atvērta latviski.`,
         );
@@ -5926,6 +5946,7 @@ export function OrderDetailWorkspace({
           }));
         }
       } catch (e) {
+        translationComplete = false;
         alert(
           `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,
         );
@@ -5934,6 +5955,15 @@ export function OrderDetailWorkspace({
       translatedHtml = applyPdfTextNormalization(translatedHtml);
       // 18.12: EN PDF - decimālpunkts pirms l / kW / kWh visā gatavajā HTML (vāks, izsoļu aprakstu tulkojumi, atlieku tulkojums).
       if (reportLang === "en") translatedHtml = normalizeEnglishLitreDecimals(translatedHtml);
+    }
+
+    if (opts?.serverPdf) {
+      try {
+        preparedReportCheckRef.current = checkPreparedReportHtml({ html: translatedHtml, lang: reportLang, translated: translationComplete });
+      } catch (e) {
+        // Pārbaude tikai brīdina - PDF no tās nav atkarīgs.
+        console.warn("[pre-send] PDF satura pārbaude neizdevās", e instanceof Error ? e.message : e);
+      }
     }
 
     // Viena funkcija visiem PDF nosaukumiem (Nils 25.11): valoda + «Izvilkums» + druka.
@@ -6804,6 +6834,99 @@ export function OrderDetailWorkspace({
     }
   };
 
+  /** Servera stāvoklis, kas redzēts pēc PDF sagatavošanas (atgriežoties cilnē, piem. pēc «Skatīt PDF»). */
+  const [serverReportSeen, setServerReportSeen] = useState<ServerReportState | null>(null);
+  const sendDialogOpen = sendReportOpen || auditSendOpen;
+  useEffect(() => {
+    if (!sendDialogOpen || !orderDraftPersistenceEnabled) return;
+    const onFocus = () => {
+      void fetchServerReportState(payload.sessionId)
+        .then(setServerReportSeen)
+        .catch(() => undefined);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [sendDialogOpen, orderDraftPersistenceEnabled, payload.sessionId]);
+
+  /**
+   * Pārbaude pirms sūtīšanas (22.12): «gatavs / nav gatavs» ar iemesliem abos sūtīšanas logos. Tikai brīdina -
+   * neko nebloķē un nemaina; ja pati pārbaude neizdodas, logs rāda kritiskās pretrunas kā līdz šim.
+   */
+  const checkPreSend = useCallback<PreSendChecker>(
+    ({ kind, lang, prepared }) => {
+      try {
+        const isolatedKind = kind === "dealer" || kind === "asv";
+        const cur = { ...ws, sourceBlocks: mergeSourceBlocksWithDefaults(ws.sourceBlocks) };
+        const manualWithoutProduct = isManualNotifyClientOrder(payload) && !(payload.checkoutLine ?? "").trim() && !b2bClientOrder;
+        const basis = prepared?.basis ?? null;
+        return preSendCheck({
+          kind,
+          lang,
+          orderKind: manualWithoutProduct ? null : sendReportDefaultKind,
+          b2b: b2bClientOrder,
+          mini: isMiniPdfVisibilityOrder({ checkoutLine: payload.checkoutLine, amountTotalCents: payload.amountTotal }),
+          // B2B diskrētajā režīmā noklusējums ir LV (Nils 30.11) - salīdzina tikai ar partnera fiksēto valodu.
+          // Bez vietnes valodas (manuāls pasūtījums) LV ir tikai noklusējums, ne zināma klienta valoda.
+          clientLang:
+            partnerReportLang ??
+            (auditSendB2b || (clientLangDecision.source === "site" && !payload.locale) ? null : clientLangDecision.lang),
+          visibility: pdfVisibility,
+          texts: {
+            tehniskoRiskuAnalize: cur.tehniskoRiskuAnalize,
+            iriss: cur.iriss,
+            apskatesPlāns: cur.apskatesPlāns,
+            mileageComment: mileageCommentDraft,
+            incidentsComment: internalCommentDraft,
+            sourceBlocks: cur.sourceBlocks,
+          },
+          prePdf: prePdfCheckBaseRef.current(cur, { dealerOnly: kind === "dealer", asvOnly: kind === "asv" }),
+          extraFields: collectPdfExtraFactCheckFields({
+            manualBanners: isolatedKind ? [] : manualBanners,
+            dealerSignals: kind === "dealer" ? dealerSignalsView : null,
+          }),
+          sourceIssues,
+          // Tulkojuma karodziņi - tikai sūtāmajai valodai; pārējie lauki dīlera / ASV PDF nav.
+          factFlags: Object.entries(factCheckByField).flatMap(([field, r]) => {
+            const translation = field.startsWith(`${PDF_TEXT_FACT_FIELD_PREFIX}translation.`);
+            if (translation) return field.endsWith(`.${lang}`) ? r.flags : [];
+            return isolatedKind || field === "sources_comparison" ? [] : r.flags;
+          }),
+          applyFeedback: (flags) => applyFeedbackToFactFlags(flags, feedbackOpts),
+          dismissed: factCheckDismissed,
+          pdf: prepared
+            ? {
+                basis,
+                current: basis && serverReportSeen && serverReportSeen.revision >= basis.revision ? serverReportSeen : null,
+                check: prepared.check ?? null,
+              }
+            : null,
+        });
+      } catch (e) {
+        console.warn("[pre-send] pārbaude neizdevās", e instanceof Error ? e.message : e);
+        return null;
+      }
+    },
+    [
+      ws,
+      payload,
+      b2bClientOrder,
+      auditSendB2b,
+      sendReportDefaultKind,
+      partnerReportLang,
+      clientLangDecision,
+      pdfVisibility,
+      mileageCommentDraft,
+      internalCommentDraft,
+      manualBanners,
+      dealerSignalsView,
+      sourceIssues,
+      factCheckByField,
+      feedbackOpts,
+      factCheckDismissed,
+      serverReportSeen,
+    ],
+  );
+
   /**
    * Sūtāmo PDF veido šī cilne - tāpēc vispirms saglabā tās izmaiņas un salīdzina ar serveri. Ja serverī ir jaunāki
    * dati (cits pārlūks, API / aģents), PDF neveido: logs rāda paziņojumu ar «Atsvaidzini».
@@ -6870,6 +6993,8 @@ export function OrderDetailWorkspace({
       }
       let settled = false;
       dealerSignalsPdfLinkRef.current = null;
+      preparedReportCheckRef.current = null;
+      setServerReportSeen(null);
       const opts = {
         dealerOnly: kind === "dealer",
         asvOnly: kind === "asv",
@@ -6885,6 +7010,7 @@ export function OrderDetailWorkspace({
           else if (r)
             resolve({
               ...(basis ? { basis } : {}),
+              ...(preparedReportCheckRef.current ? { check: preparedReportCheckRef.current } : {}),
               pdfPathname: r.pdfPathname,
               downloadUrl: r.downloadUrl,
               filename: r.filename,
@@ -7644,6 +7770,7 @@ export function OrderDetailWorkspace({
         onRefreshOrder={refreshOrderFromServer}
         send={sendPreparedReport}
         criticalIssues={criticalIssues}
+        checkPreSend={checkPreSend}
         undoComplete={async () => {
           if (!(await postAdminAuditComplete(payload.sessionId, false))) throw new Error("undo_failed");
         }}
@@ -7676,6 +7803,7 @@ export function OrderDetailWorkspace({
           onLangPersist={partnerReportLang ? undefined : (l) => setClientLang(l)}
           attachments={portfolio.map((p) => ({ id: p.id, name: p.name, size: p.size, mime: p.mime }))}
           criticalIssues={criticalIssues}
+          checkPreSend={checkPreSend}
           prepare={(kind, lang) => prepareSendReportPdf(kind, lang)}
           ensureFresh={requireFreshPreparedReport}
           onRefreshOrder={refreshOrderFromServer}

@@ -80,6 +80,22 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
     expect(renderText(dialog(false, { criticalIssues: issues }))).toContain("Kritiskas pretrunas: 1");
   });
 
+  it("pārbaude pirms sūtīšanas: iemesli tajā pašā sarakstā, sūtīšanu nebloķē; bez iemesliem - «gatavs»", () => {
+    const reasons = [{ id: "empty_fields", severity: "warn" as const, title: "Dati ir, bet lauks ir tukšs", values: [{ source: "Lauki", value: "AutoDNA" }] }];
+    const bad = dialog(false, { checkPreSend: () => ({ ready: false, reasons }) });
+    expect(renderText(bad)).toContain("Nav gatavs sūtīšanai, jāpārbauda: 1");
+    expect(renderText(bad)).toMatch(/Dati ir, bet lauks ir tukšs.*AutoDNA/);
+    expect(renderText(dialog(false, { checkPreSend: () => ({ ready: true, reasons: [] }) }))).toContain("Pārbaude: gatavs sūtīšanai");
+    // Pogas stāvoklis ir tāds pats kā bez pārbaudes.
+    const submit = (el: Parameters<typeof renderHtml>[0]) => /<button[^>]*data-audit-send-submit[^>]*>/.exec(renderHtml(el))?.[0];
+    expect(submit(bad)).toBe(submit(dialog(false)));
+  });
+
+  it("pārbaude neizdevās (null) - kritiskās pretrunas kā līdz šim", () => {
+    const issues = [{ id: "km", severity: "critical", title: "Nobraukums", detail: "x", sources: [], values: [] }] as never;
+    expect(renderText(dialog(false, { criticalIssues: issues, checkPreSend: () => null }))).toContain("Kritiskas pretrunas: 1");
+  });
+
   it("B2B diskrēts: čips, DE valoda (partnera), bez konsultācijas, temats bez PROVIN.LV, bez partnera nosaukuma", () => {
     const t = renderText(dialog(true));
     expect(t).toContain("B2B · diskrēts");

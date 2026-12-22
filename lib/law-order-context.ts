@@ -37,6 +37,8 @@ export type LawOrderContextInput = {
   sourceBlocks: WorkspaceSourceBlocks;
   vin: string | null;
   notes?: string | null;
+  /** B2B partnera pasūtījums, ja tas zināms no `partnerId` (piezīmēs partnera var nebūt). */
+  b2b?: boolean;
   listingUrl?: string | null;
   vinScan?: Pick<OrderVinScanRecord, "indicators"> | null;
   pdfVisibility?: Pick<PdfVisibilitySettings, "irissTechnicalRisks" | "irissInspection" | "irissSummary" | "sludinajums"> | null;
@@ -57,7 +59,7 @@ export function buildLawOrderContext(input: LawOrderContextInput): LawOrderConte
   const la = blocks.listing_analysis;
   return {
     intermediary: situation.intermediaryImport,
-    clientKind: situation.clientKind,
+    clientKind: input.b2b ? "b2b" : situation.clientKind,
     oilOemUnknown: oilOemUnknownFromFacts(facts),
     situation,
     odometer: facts,

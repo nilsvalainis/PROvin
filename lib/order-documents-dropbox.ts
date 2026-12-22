@@ -19,6 +19,7 @@ import { dropboxReportFilename } from "@/lib/client-report-sends-core";
 import { dropboxContentHash } from "@/lib/dropbox-content-hash";
 import { DropboxApiError, getDropboxClient, type DropboxClient } from "@/lib/dropbox-client";
 import { sanitizeDropboxName } from "@/lib/iriss-autoparks-dropbox-path";
+import { existingOrderPhotoFolder } from "@/lib/order-photo-dropbox-plan";
 import { currentOrderDropboxFolderPath, ensureOrderDropboxFolder } from "@/lib/order-dropbox";
 
 const LOG = "[order-documents-dropbox]";
@@ -28,7 +29,7 @@ function errCode(e: unknown): string {
   return e instanceof Error ? e.message.slice(0, 100) : "unknown";
 }
 
-type RootFiles = { folder: string; hashes: Set<string>; names: Set<string> };
+type RootFiles = { folder: string; hashes: Set<string>; names: Set<string>; folders: string[] };
 
 async function rootFiles(sessionId: string, client: DropboxClient): Promise<RootFiles | null> {
   const rec = await ensureOrderDropboxFolder(sessionId, { client, materialize: true });
@@ -37,9 +38,11 @@ async function rootFiles(sessionId: string, client: DropboxClient): Promise<Root
   if (!folder) return null;
   const hashes = new Set<string>();
   const names = new Set<string>();
+  const folders: string[] = [];
   try {
     const { entries } = await client.listAll(folder, { maxPages: 10 });
     for (const e of entries) {
+      if (e.tag === "folder") folders.push(e.name);
       if (e.tag !== "file") continue;
       if (e.contentHash) hashes.add(e.contentHash);
       names.add(e.name.toLowerCase());
@@ -47,7 +50,7 @@ async function rootFiles(sessionId: string, client: DropboxClient): Promise<Root
   } catch {
     /* tukša / tikko izveidota mape */
   }
-  return { folder, hashes, names };
+  return { folder, hashes, names, folders };
 }
 
 async function putDocument(
@@ -117,8 +120,13 @@ export async function saveOrderUploadToDropbox(
     const root = await rootFiles(sessionId, client);
     if (!root) return null;
     if (!photo) return { ...(await putDocument(client, root, file.name, file.bytes)), photo };
-    const folder = `${root.folder}/${orderUploadPhotoFolder(opts.photoSource ?? "", rigaDateLv(opts.now))}`;
+    const desired = orderUploadPhotoFolder(opts.photoSource ?? "", rigaDateLv(opts.now));
+    const folder = `${root.folder}/${existingOrderPhotoFolder(root.folders, desired, { uploadDate: true })}`;
     const name = sanitizeDropboxName(file.name, 140) || "foto.jpg";
+    const h = dropboxContentHash(file.bytes);
+    const present = await client.listAll(folder, { maxPages: 10 }).catch(() => null);
+    const duplicate = present?.entries.find((e) => e.tag === "file" && e.contentHash === h);
+    if (duplicate) return { path: duplicate.pathDisplay || `${folder}/${duplicate.name}`, duplicate: true, photo };
     // Dropbox `upload` pats izveido trūkstošo apakšmapi; tas pats saturs tajā pašā vietā - Dropbox to neliek otrreiz.
     const up = await client.upload(`${folder}/${name}`, file.bytes, "add", { autorename: true });
     return { path: up.pathDisplay || `${folder}/${name}`, duplicate: false, photo };

@@ -65,9 +65,14 @@ export function reportBasisFromServer(s: ServerReportState): ReportBasis {
   };
 }
 
-/** Pirms sūtīšanas: vai PDF joprojām atbilst serverī saglabātajam. */
-export function assertPreparedReportFresh(basis: ReportBasis, server: ServerReportState): void {
+/** Vai sagatavotais PDF joprojām atbilst serverī saglabātajam. */
+export function isPreparedReportFresh(basis: ReportBasis, server: ServerReportState): boolean {
   const now = reportBasisFromServer(server);
   const sameWorkspace = basis.checksum && now.checksum ? basis.checksum === now.checksum : basis.revision === now.revision;
-  if (!sameWorkspace || basis.edits !== now.edits) throw new StaleReportError();
+  return sameWorkspace && basis.edits === now.edits;
+}
+
+/** Pirms sūtīšanas: novecojis PDF netiek sūtīts. */
+export function assertPreparedReportFresh(basis: ReportBasis, server: ServerReportState): void {
+  if (!isPreparedReportFresh(basis, server)) throw new StaleReportError();
 }

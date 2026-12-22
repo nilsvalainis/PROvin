@@ -111,4 +111,16 @@ describe("pasūtījuma bildes -> Dropbox", () => {
     expect(rec.items[id(2)]).toMatchObject({ s: "failed", n: 1 });
     expect(rec.items[id(2)]!.next).toBeTruthy();
   });
+
+  it("avota mape jau ir bez datuma - bildes iet tajā, otra mape nerodas", async () => {
+    const base = "/P/AUDITI/2026-11-27 Renault";
+    const { client, uploads } = fakeClient();
+    const withFolder = {
+      ...client,
+      listAll: async (p: string) => (p === base ? { entries: [{ tag: "folder", name: "Foto - Autobid" }], cursor: "" } : { entries: [], cursor: "" }),
+    } as unknown as DropboxClient;
+    await syncOrderPhotosToDropbox(SID, { client: withFolder });
+    expect(uploads.length).toBeGreaterThan(0);
+    expect(uploads.every((p) => p.startsWith(`${base}/Foto - Autobid/`))).toBe(true);
+  });
 });

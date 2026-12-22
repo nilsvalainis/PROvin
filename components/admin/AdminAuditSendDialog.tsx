@@ -19,9 +19,9 @@ import {
   loadAdminMessageTemplatesDoc,
   type ClientSendChannel,
 } from "@/components/admin/AdminClientSendShell";
-import type { SendReportPrepared, SendReportRecipientRole, SendReportResult } from "@/components/admin/AdminSendReportDialog";
+import type { PreSendChecker, SendReportPrepared, SendReportRecipientRole, SendReportResult } from "@/components/admin/AdminSendReportDialog";
 import { AdminDealerSendExtraFiles, type DealerExtraItem } from "@/components/admin/AdminDealerSendExtraFiles";
-import { CriticalSourceIssuesAlert } from "@/components/admin/AdminSourceConsistencyBar";
+import { PreSendAlert } from "@/components/admin/AdminSourceConsistencyBar";
 import { ADMIN_MOBILE_MQ } from "@/lib/admin-mobile-shell";
 import { openWindowSyncThen, PDF_PREPARING_HTML } from "@/lib/admin-open-window";
 import { sendReportAttachmentDisplay, type SendReportAttachmentInput } from "@/lib/admin-send-report-attachments";
@@ -96,6 +96,8 @@ type Props = {
   onLangPersist?: (lang: ClientReportLang) => void;
   attachments: ReadonlyArray<SendReportAttachmentInput>;
   criticalIssues?: readonly SourceIssue[];
+  /** «Gatavs / nav gatavs» ar iemesliem (tikai brīdina). */
+  checkPreSend?: PreSendChecker;
   prepare: (kind: AuditSendPdfKind, lang: ClientReportLang) => Promise<SendReportPrepared>;
   /** WhatsApp ar jau sagatavotu PDF: met kļūdu, ja pasūtījums kopš tā mainīts (e-pastam to pārbauda `send`). */
   ensureFresh?: (prepared: SendReportPrepared) => Promise<void>;
@@ -161,6 +163,7 @@ export function AdminAuditSendDialog(props: Props) {
     onLangPersist,
     attachments,
     criticalIssues,
+    checkPreSend,
     prepare,
     ensureFresh,
     onRefreshOrder,
@@ -252,6 +255,10 @@ export function AdminAuditSendDialog(props: Props) {
 
   const langOptions = auditSendLangOptions(b2b);
   const pdfFresh = prepared && prepared.lang === lang && prepared.kind === kind ? prepared : null;
+  const preSend = useMemo(
+    () => (open ? (checkPreSend?.({ kind, lang, prepared: pdfFresh?.p ?? null }) ?? null) : null),
+    [open, checkPreSend, kind, lang, pdfFresh],
+  );
 
   const totals = useMemo(() => {
     const port = attachments.filter((a) => picked.has(a.id));
@@ -851,9 +858,9 @@ export function AdminAuditSendDialog(props: Props) {
             <div className="max-md:order-1">{segRow}</div>
             {kindRow ? <div className="max-md:order-2">{kindRow}</div> : null}
             <div className="max-md:order-2">{situationRow}</div>
-            {issues > 0 ? (
+            {issues > 0 || preSend ? (
               <div className="max-md:order-3">
-                <CriticalSourceIssuesAlert issues={criticalIssues} />
+                <PreSendAlert result={preSend} criticalIssues={criticalIssues} />
               </div>
             ) : null}
             <div className="max-md:order-4">{fields}</div>
