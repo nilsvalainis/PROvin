@@ -122,6 +122,7 @@ describe("carVertical mēnesis un AutoDNA cenas ieraksts laika joslā", () => {
       ...d.carvertical,
       vehicleHistoryTimeline: [
         { date: "01.05.2026", country: "Latvija", description: "Veikta tehniskā apskate", includeInPdf: true },
+        { date: "01.05.2026", country: "", description: "Ražots", includeInPdf: true },
       ],
     };
     return buildVehicleLifecycleEvents({ csddForm: d.csdd, manualVendorBlocks: toPdfManualVendorBlocks(d) });
@@ -133,6 +134,9 @@ describe("carVertical mēnesis un AutoDNA cenas ieraksts laika joslā", () => {
     const e = all.find((x) => x.kind === "inspection")!;
     expect(e.date).toBe("05.2026");
     expect(e.time).toBeGreaterThanOrEqual(all.find((x) => x.kind === "first_registration")!.time);
+    const at = (re: RegExp) => all.findIndex((x) => re.test(`${x.title} ${x.detail ?? ""}`));
+    expect(at(/Ražo/i)).toBeGreaterThanOrEqual(0);
+    expect(at(/Ražo/i)).toBeLessThan(at(/Pirmā reģistr/i));
   });
 
   it("cits mēnesis - datums nemainās", () => {

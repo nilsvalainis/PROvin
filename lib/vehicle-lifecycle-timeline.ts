@@ -1120,7 +1120,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
       const added = out[out.length - 1]!;
       if (isMonthPrecisionBeforeFirstRegistration(b.title, t.date, added.time, firstRegistrationMs)) {
         added.date = monthYearLabel(added.time);
-        added.time = firstRegistrationMs;
+        // Ražošana vienmēr ir pirms reģistrācijas - tai maina tikai datuma formu, ne vietu.
+        if (!/ražo|izgatavo|manufactur|produc|\bbuilt\b|hergestellt|baujahr/iu.test(description)) added.time = firstRegistrationMs;
       }
       const echo = vendorTimelineRowIsDamageRecord(description)
         ? "damage"
