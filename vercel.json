@@ -1,4 +1,14 @@
 {
+  "github": {
+    "silent": true
+  },
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "pakete/**": true
+    }
+  },
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "functions": {
     "app/api/admin/autodna/get-report/route.ts": {

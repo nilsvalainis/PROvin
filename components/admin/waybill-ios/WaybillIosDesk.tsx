@@ -158,7 +158,7 @@ export function WaybillIosDesk(props: DeskProps) {
   };
   const defaultHours = base?.defaults.validHours ?? 48;
   const newFor = (plate?: string, car?: WaybillMobileCar | null) => {
-    return newIosForm(plate ?? defaultIosPlate(rings, plateBlocked), { car, hours: defaultHours });
+    return newIosForm(plate ?? defaultIosPlate(rings, (p) => plateBlocked(p) !== null), { car, hours: defaultHours });
   };
   const plateBlocked = (plate: string) => plateBlockedByUnknown(plate, desk.requests, desk.plates, nowMs);
 
