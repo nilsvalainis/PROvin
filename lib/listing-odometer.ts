@@ -1,6 +1,7 @@
 /**
  * Sludinājuma odometra rinda — admin „Sludinājuma vēsture” + kopējais nobraukuma grafiks.
- * SS.LV: valsts vienmēr Latvija, datums vienmēr pirmā publicēšana (Adify oldest / Izveidots).
+ * SS.LV: valsts vienmēr Latvija; datums - kad sludinājumā pirmo reizi redzams TIEŠI šis nobraukums (cenu vēsture),
+ * bez vēstures - pirmā publicēšana (Adify oldest / Izveidots).
  */
 
 import type { TirgusPriceHistoryRow } from "@/lib/adify-listing-history";
@@ -46,6 +47,38 @@ export function pickAdifyListingMileageKm(rows: TirgusPriceHistoryRow[] | null |
   return null;
 }
 
+/** «21.12.2026» → kārtojams skaitlis; nederīgs - null. */
+function lvDayKey(raw: string | null | undefined): number | null {
+  const m = String(raw ?? "").trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  return m ? Number(m[3]) * 10_000 + Number(m[2]) * 100 + Number(m[1]) : null;
+}
+
+/**
+ * 22.12 (BMW F11): sludinājums izveidots 22.08 ar 187 000 km, bet 188 000 km pārdevējs ierakstīja tikai 21.12 -
+ * rādījums dabūja izveides datumu. Datums = vecākā vēstures rinda ar šo pašu km. Ja tāda km vēsturē nav, rādījums ir
+ * jaunāks par vēsturi: jaunākais no pēdējās rindas un `seenAt` (sludinājuma lapas / saglabātais datums).
+ * Tukšs, ja vēsturē nobraukuma nav (tad der pirmā publicēšana).
+ */
+export function listingMileageReadingDate(
+  rows: readonly TirgusPriceHistoryRow[] | null | undefined,
+  kmRaw: string | null | undefined,
+  seenAt?: string | null,
+): string {
+  const km = Number(String(kmRaw ?? "").replace(/\D/g, ""));
+  if (!km) return "";
+  const dated = (rows ?? [])
+    .filter((r) => r.mileage != null && r.mileage >= 100)
+    .map((r) => ({ date: r.date.trim(), key: lvDayKey(r.date), km: Math.round(r.mileage!) }))
+    .filter((r): r is { date: string; key: number; km: number } => r.key != null)
+    .sort((a, b) => a.key - b.key);
+  if (dated.length === 0) return "";
+  const same = dated.find((r) => r.km === km);
+  if (same) return same.date;
+  const newest = dated[dated.length - 1]!;
+  const seen = lvDayKey(seenAt);
+  return seen != null && seen > newest.key ? String(seenAt).trim() : newest.date;
+}
+
 export type ListingOdometerScrapeInput = {
   listingUrl?: string | null;
   scrapeKm?: string | null;
@@ -54,7 +87,7 @@ export type ListingOdometerScrapeInput = {
 
 /**
  * Aizpilda odometra rindu pēc Adify vēstures un/vai ss.lv scrape.
- * SS.LV: datums = listingCreated (pirmā publicēšana), valsts = Latvija.
+ * SS.LV: datums = šī nobraukuma pirmā rinda vēsturē (bez vēstures - listingCreated), valsts = Latvija.
  */
 export function applyListingOdometerToTirgus(
   prev: TirgusFormFields,
@@ -72,12 +105,13 @@ export function applyListingOdometerToTirgus(
   const firstPub = prev.listingCreated.trim() || scrapePosted || prev.listingMileageDate.trim();
   const listingCreated = prev.listingCreated.trim() || scrapePosted;
   const countryFromUrl = listingCountryFromUrl(input.listingUrl);
+  const readingDate = listingMileageReadingDate(prev.priceHistory, km, scrapePosted);
 
   return {
     ...prev,
     listingCreated,
     listingMileageOdometer: km,
-    listingMileageDate: ss ? firstPub : prev.listingMileageDate.trim() || firstPub,
+    listingMileageDate: ss ? readingDate || firstPub : prev.listingMileageDate.trim() || readingDate || firstPub,
     listingMileageCountry: ss
       ? LISTING_ODOMETER_COUNTRY_LV
       : prev.listingMileageCountry.trim() || countryFromUrl,
@@ -107,7 +141,7 @@ export function resolveListingCountry(
 
 /**
  * Viena sludinājuma odometra rinda kopējam grafikam.
- * SS.LV: datums vienmēr listingCreated (pirmā publicēšana), valsts vienmēr Latvija.
+ * SS.LV: datums - kad vēsturē pirmo reizi redzams šis km (bez vēstures listingCreated), valsts vienmēr Latvija.
  */
 export function resolveListingMileageChartRow(
   tirgus: TirgusFormFields | null | undefined,
@@ -119,7 +153,9 @@ export function resolveListingMileageChartRow(
 
   const ss = isSsLvListingUrl(listingUrl);
   const date = ss
-    ? tirgus.listingCreated.trim() || tirgus.listingMileageDate.trim()
+    ? listingMileageReadingDate(tirgus.priceHistory, odometer, tirgus.listingMileageDate) ||
+      tirgus.listingCreated.trim() ||
+      tirgus.listingMileageDate.trim()
     : tirgus.listingMileageDate.trim() || tirgus.listingCreated.trim();
   if (!date) return null;
 

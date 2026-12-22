@@ -39,6 +39,7 @@ import {
 import {
   applyListingOdometerToTirgus,
   isSsLvListingUrl,
+  listingMileageReadingDate,
   LISTING_ODOMETER_COUNTRY_LV,
 } from "@/lib/listing-odometer";
 import type { ListingMarketSnapshot } from "@/lib/listing-scrape";
@@ -117,7 +118,7 @@ export function AdminTirgusSourceBlock({
       onChange({
         ...val,
         listingCreated: v,
-        listingMileageDate: v,
+        listingMileageDate: listingMileageReadingDate(val.priceHistory, val.listingMileageOdometer) || v,
         listingMileageCountry: LISTING_ODOMETER_COUNTRY_LV,
       });
       return;
@@ -342,7 +343,9 @@ export function AdminTirgusSourceBlock({
     </div>
   );
 
-  const odoDate = ssLv ? val.listingCreated : val.listingMileageDate;
+  const odoDate = ssLv
+    ? listingMileageReadingDate(val.priceHistory, val.listingMileageOdometer, val.listingMileageDate) || val.listingCreated
+    : val.listingMileageDate;
   const odoCountry = ssLv ? LISTING_ODOMETER_COUNTRY_LV : val.listingMileageCountry;
   const odometerBlock = (
     <div
