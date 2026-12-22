@@ -1,0 +1,10 @@
+[Unit]
+Description=IRISS waybill duty watchdog every 2 min
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

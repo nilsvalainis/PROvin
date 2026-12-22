@@ -160,6 +160,9 @@ export function oneautoProductStatusLabel(result: OneautoResultLike): string {
   }
   if (oneautoResultIsUnavailable(result)) return "API nav pieejams";
   if (result.error === "service_not_enabled") return "Your Plan: slēdzis OFF (nav iekasēts)";
+  if (result.error === "upstream_error" || (typeof result.httpStatus === "number" && result.httpStatus >= 500)) {
+    return "OneAuto serveris īslaicīgi nepieejams (503) - atkārtosim automātiski · nav iekasēts";
+  }
   if (oneautoResultTone(result) === "ok") return "ielādēts";
   return result.error?.trim() || "kļūda";
 }

@@ -31,6 +31,8 @@ const catalog = parseCsddCatalog({
     { id: "501", parentId: "500", name: "RĪGAS IELA", sel: true },
     { id: "600", parentId: "", name: "RĪGA", sel: false },
     { id: "601", parentId: "600", name: "BRĪVĪBAS GATVE", sel: true },
+    { id: "700", parentId: "", name: "LIEPĀJA", sel: true },
+    { id: "701", parentId: "324393", name: "SMĀRDES PAGASTS", sel: true },
   ],
 });
 const learned = emptyCsddLearned();
@@ -71,7 +73,6 @@ describe("pieprasījuma izvēles no CSDD kataloga", () => {
       error: expect.stringContaining("Nekas nav izveidots un nekas nav pārtraukts"),
     });
     expect(select({ brandModel: "Volvo EX30" })).toMatchObject({ ok: false, status: 422, make: { name: "VOLVO" }, candidates: [] });
-    expect(select({ brandModel: "Tesla Model 3" })).toMatchObject({ ok: false, status: 422, make: null });
     expect(select({ brandModel: "BMW ix40" }, { registryText: "BMW IX XDRIVE40" })).toMatchObject({ ok: true, value: { csddModel: { modelId: "21" } } });
   });
 
@@ -82,6 +83,8 @@ describe("pieprasījuma izvēles no CSDD kataloga", () => {
   });
 
   it("katalogs vai marka vēl nav nolasīta -> kā līdz šim, modeli atrod worker", () => {
+    // Markas katalogā nav vispār: nebloķē, izlemj worker (22.12 VOLVO bija izkritis no nogriezta saraksta).
+    expect(select({ brandModel: "Tesla Model 3" })).toEqual({ ok: true, value: expect.not.objectContaining({ csddModel: expect.anything() }) });
     expect(select({ brandModel: "Zil 130" })).toEqual({ ok: true, value: expect.not.objectContaining({ csddModel: expect.anything() }) });
     expect(select({ brandModel: "BMW ix40" }, { catalog: emptyCsddCatalog() }).ok).toBe(true);
   });
@@ -101,6 +104,21 @@ describe("pieprasījuma izvēles no CSDD kataloga", () => {
     ]) {
       expect(select(bad), JSON.stringify(bad)).toMatchObject({ ok: false, status: 400 });
     }
+  });
+
+  it("pilsēta bez nolasītām ielām: iela ar roku līdz worker; nolasītā pilsētā iela tikai no saraksta", () => {
+    const liepaja = { address: { kavId: "700", street: "Ostas iela", houseNo: "1" }, csddOfficeId: "" };
+    expect(select(liepaja)).toMatchObject({ ok: true, value: { routeFrom: "LIEPĀJA, Ostas iela 1", address: { kavId: "700", path: ["LIEPĀJA"], street: "Ostas iela", houseNo: "1" } } });
+    const { auto, job } = toJob(liepaja);
+    expect(auto.standard).toBe(true);
+    expect(localStandardCheck(job, NOW.getTime()).ok).toBe(true);
+    expect(parseJobInput(JSON.stringify(scriptInput(job))).address).toMatchObject({ street: "Ostas iela" });
+    expect(select({ address: { kavId: "701", houseName: "Hermaņi" }, csddOfficeId: "" }).ok).toBe(true);
+    for (const address of [{ kavId: "700", houseNo: "1" }, { kavId: "600", street: "Ostas iela", houseNo: "1" }, { kavId: "324393", street: "X iela", houseNo: "1" }, { kavId: "700", street: "<b>", houseNo: "1" }]) {
+      expect(select({ address, csddOfficeId: "" }), JSON.stringify(address)).toMatchObject({ ok: false, status: 400 });
+    }
+    expect(searchCsddAddresses(catalog, { q: "liepāja, ostas iela 1" })).toEqual([{ kavId: "700", text: "LIEPĀJA", sel: true, hasChildren: false, typeStreet: true, street: "ostas iela", houseNo: "1" }]);
+    expect(searchCsddAddresses(catalog, { q: "liepaja" })[0]).toMatchObject({ typeStreet: true });
   });
 
   it("akta pavadzīmei modeli un adresi neprasa un neņem", () => {
@@ -161,9 +179,9 @@ describe("izvēle līdz CSDD skriptam", () => {
 
 describe("katalogs un iemācītā tabula", () => {
   it("adrešu meklēšana bez garumzīmēm un pa līmeņiem", () => {
-    expect(searchCsddAddresses(catalog, { q: "tukums rigas" })).toEqual([{ kavId: "501", text: "TUKUMA NOVADS, TUKUMS, RĪGAS IELA", sel: true, hasChildren: false }]);
+    expect(searchCsddAddresses(catalog, { q: "tukums rigas" })).toEqual([{ kavId: "501", text: "TUKUMA NOVADS, TUKUMS, RĪGAS IELA", sel: true, hasChildren: false, typeStreet: false }]);
     expect(searchCsddAddresses(catalog, { q: "riga" })[0]).toMatchObject({ kavId: "600", hasChildren: true });
-    expect(searchCsddAddresses(catalog, { parentId: "" }).map((a) => a.text)).toEqual(["RĪGA", "TUKUMA NOVADS"]);
+    expect(searchCsddAddresses(catalog, { parentId: "" }).map((a) => a.text)).toEqual(["LIEPĀJA", "RĪGA", "TUKUMA NOVADS"]);
     expect(catalogAddress(catalog, { kavId: "501", houseNo: "75" })?.path).toEqual(["TUKUMA NOVADS", "TUKUMS", "RĪGAS IELA"]);
   });
 

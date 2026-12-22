@@ -150,6 +150,23 @@ describe("Nila piemēri un robežgadījumi", () => {
     expect(match("Volvo V60 Cross Country").choice?.model).toBe("V60 CROSS COUNTRY");
   });
 
+  it("vienīgais modelis, kura visi vārdi ir uzrakstīti -> droši; ja uzrakstīts vārds paliek citam modelim - jautā", () => {
+    const MB = list(["E350", "E350 4MATIC", "E350 BLUETEC", "E350 BLUETEC 4MATIC", "E350 D 4MATIC"]);
+    const text = "E 350 CDI T 4Matic Avantgarde";
+    expect(matchCsddModel(MB, "MERCEDES BENZ", text)).toMatchObject({ status: "sure", model: { name: "E350 4MATIC" } });
+    expect(matchCsddModel([...MB, ...list(["E350 CDI"], 200)], "MERCEDES BENZ", text).status).toBe("choose");
+    expect(matchCsddModel(MB, "MERCEDES BENZ", "E 350 4Matic Kaut kas").status).toBe("choose");
+    expect(matchCsddModel(list(["C450 4MATIC", "C 450 AMG 4MATIC"]), "MERCEDES BENZ", "C450 AMG 4Matic Plus")).toMatchObject({ status: "sure", model: { name: "C 450 AMG 4MATIC" } });
+    expect(matchCsddModel(list(["V60", "V60 T6 TWIN ENGINE"]), "VOLVO", "V60 T6 Summum").status).toBe("choose");
+    expect(matchCsddModel(list(["CS", "3.0 CS"]), "BMW", "3.0 CS Sport")).toMatchObject({ status: "sure", model: { name: "3.0 CS" } });
+  });
+
+  it("tikai saimes nosaukums («iX») -> visa saime, bez līdzīgi sauktiem citiem auto", () => {
+    const m = matchCsddModel(list(["IX M60", "IX XDRIVE40", "IX XDRIVE50", "IX XDRIVE60", "IX3", "IX1 XDRIVE30"]), "BMW", "iX");
+    expect(m).toMatchObject({ status: "choose", model: null });
+    expect(m.candidates.map((c) => c.name)).toEqual(["IX M60", "IX XDRIVE40", "IX XDRIVE50", "IX XDRIVE60"]);
+  });
+
   it("nezināms papildu vārds -> jautā (nav pazīstama komplektācija)", () => {
     const m = match("VW Golf Alltrack");
     expect(m).toMatchObject({ status: "choose", choice: null });
@@ -218,11 +235,11 @@ describe("iemācītā tabula, VIN un reģistrs", () => {
 });
 
 describe("izvēles pārbaude", () => {
-  it("tikai pilna izvēle ar skaitļu id; jautājumā ne vairāk kā 3 kandidāti", () => {
+  it("tikai pilna izvēle ar skaitļu id; jautājumā ne vairāk kā 8 kandidāti", () => {
     const c = choiceOf("AUDI A4");
     expect(parseCsddModelChoice(c)).toEqual(c);
     for (const bad of [null, "x", { ...c, modelId: "a=1" }, { ...c, model: "" }, { ...c, make: "<b>" }]) expect(parseCsddModelChoice(bad)).toBeNull();
-    expect(parseModelQuestion({ kind: "model", make: { id: "1", name: "AUDI" }, candidates: [c, c, c, c, { bad: 1 }] })?.candidates).toHaveLength(3);
+    expect(parseModelQuestion({ kind: "model", make: { id: "1", name: "AUDI" }, candidates: [...Array(10).fill(c), { bad: 1 }] })?.candidates).toHaveLength(8);
     expect(parseModelQuestion({ kind: "x" })).toBeNull();
     expect(compactName("ŠKODA T-Roc")).toBe("SKODATROC");
   });

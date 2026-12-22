@@ -89,6 +89,11 @@ const MODELS: Record<string, Opt[]> = {
 };
 /** Adrešu koks: Tukuma novads (324393) > TUKUMS > R > RĪGAS IELA > 7 > 75; RĪGA > BRĪVĪBAS GATVE; pagasts ar mājām pēc nosaukuma. */
 const TREE: Record<string, [string, "setKavSel" | "expand", string][]> = {
+  "324359": [["0O", "expand", "O"], ["0S", "expand", "S"], ["00324359D0", "expand", "Š"], ["0K", "expand", "K"]],
+  "0O": [["9001", "setKavSel", "OSTAS IELA"], ["9002", "setKavSel", "OZOLU IELA"]],
+  "0S": [["9003", "setKavSel", "SAULES IELA"]],
+  "00324359D0": [["9004", "setKavSel", "ŠĶEDES IELA"]],
+  "0K": [["9005", "setKavSel", "KRIŠJĀŅA BARONA IELA"], ["9006", "setKavSel", "KUNGU IELA"], ["9007", "setKavSel", "KUNGU LAUKUMS"]],
   "500": [["501", "expand", "H"]],
   "501": [["502", "setKavSel", '&quot;HERMAŅI 1&quot;']],
   "324393": [
@@ -117,6 +122,8 @@ const ADDRESS_TEXT: Record<string, string> = {
   "3001": "TUKUMA NOVADS, TUKUMS, RĪGAS IELA",
   "345777": "TUKUMA NOVADS, TUKUMS, RĪGAS IELA 75",
   "700": "RĪGA, BRĪVĪBAS GATVE",
+  "9001": "LIEPĀJA, OSTAS IELA",
+  "9004": "LIEPĀJA, ŠĶEDES IELA",
   "500": "TUKUMA NOVADS, SMĀRDES PAGASTS",
   "502": 'TUKUMA NOVADS, SMĀRDES PAGASTS, "HERMAŅI 1"',
 };
@@ -1018,6 +1025,34 @@ describe("22.12: jebkurš auto, jebkura adrese (izvēle no CSDD kataloga)", () =
     expect(gone.fake.s.saves + wrong.fake.s.saves).toBe(0);
     const act = parseJobInput(JSON.stringify(scriptInput({ ...job, tradeAct: true })));
     expect(act).toMatchObject({ flow: "tradeAct", representative: rep.name, csddRepresentative: rep, address: null });
+  });
+
+  it("iela ar roku («Liepāja, Ostas iela 1»): atrod dzīvajā kokā un pārbauda CSDD uzrakstīto; arī bez garumzīmēm un bez «iela»", async () => {
+    for (const [street, id] of [["Ostas iela", "9001"], ["ostas", "9001"], ["Skedes iela", "9004"]]) {
+      const { fake, out } = await saveJob(withRoute({ kavId: "324359", path: ["LIEPĀJA"], street, houseName: "", houseNo: "1" }));
+      expect(out, street).toMatchObject({ ok: true });
+      expect(fake.s.form).toMatchObject({ i01_kav_id: id, mn_m1: "1" });
+      // Pilsētas saraksts un burta grupa vienreiz, nevis katrai pārbaudei no jauna.
+      expect(fake.s.gets.filter((u) => /id=324359$/.test(u))).toHaveLength(1);
+    }
+    const wrong = await saveJob(withRoute({ kavId: "324359", path: ["LIEPĀJA"], street: "Ostas iela", houseName: "", houseNo: "1" }), { addressText: "LIEPĀJA, OZOLU IELA" });
+    expect(wrong.out).toMatchObject({ ok: false, outcome: "not_created" });
+    expect(wrong.fake.s.saves).toBe(0);
+  });
+
+  it("iela nav viennozīmīga vai nav atrasta: jautājums ar kandidātiem pirms «Pārtraukt»", async () => {
+    const ask = async (street: string) => {
+      const old: FakeWaybill = { no: "P02812", plate: "B193-7", status: "Derīgs", until: Date.now() + 30 * HOUR, brand: "VW GOLF", id: "902812" };
+      const fake = fakeCsdd({ waybills: [...historyWaybills(), old] });
+      const job = withRoute({ kavId: "324359", path: ["LIEPĀJA"], street, houseName: "", houseNo: "1" });
+      const inp = parseJobInput(JSON.stringify({ ...scriptInput(job), replaceWaybillNo: "P02812" }));
+      const out = await runStop({ input: inp, ledger: createLedger(fs.mkdtempSync(path.join(dir, "s-"))), driver: setup(fake) });
+      expect(fake.s.annulled).toEqual([]);
+      return out;
+    };
+    expect(await ask("Kungu")).toMatchObject({ ok: false, nothingStopped: true, choice: { kind: "address", candidates: [{ id: "9006", name: "KUNGU IELA" }, { id: "9007", name: "KUNGU LAUKUMS" }] } });
+    expect(await ask("K. Barona iela")).toMatchObject({ nothingStopped: true, choice: { candidates: [{ id: "9005", name: "KRIŠJĀŅA BARONA IELA" }] } });
+    expect(await ask("Olimpijas iela")).toMatchObject({ nothingStopped: true, choice: { kind: "address", candidates: [] } });
   });
 
   it("beforeSave: jautā, kad forma jau pārbaudīta; «nē» -> Saglabāt nespiež un darbu drīkst sākt vēlreiz", async () => {

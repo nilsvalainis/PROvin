@@ -60,8 +60,10 @@ describe("IRISS / PRO mobile audit guards", () => {
     expect(src.logistika).toMatch(/AdminMobileSearchField/);
   });
 
-  it("wraps Pavadzīmes toolbar and list cards on phone", () => {
-    expect(src.pavadzimes).toMatch(/flex-wrap/);
+  it("Pavadzīmes lapa telefonā: teksts lauzas, nav fiksēta platuma, nav horizontālas ritināšanas", () => {
+    const css = readFileSync(new URL("../components/admin/waybill-ios/waybill-ios.module.css", import.meta.url), "utf8");
+    expect(css).toMatch(/overflow-wrap: break-word/);
+    expect(css).toMatch(/min-width: 0/);
     expect(src.pavadzimes).not.toMatch(/w-\[min\(100%,280px\)\]/);
   });
 

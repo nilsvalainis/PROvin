@@ -19,7 +19,8 @@ import {
   type WaybillRequest,
 } from "@/lib/iriss-waybill-requests";
 import { csddPlateSyncState, withCsddCheckInfo, type CsddPlateSyncState, type CsddPlatesDoc } from "@/lib/iriss-waybill-csdd-plates";
-import { ttrVpnStatus } from "@/lib/iriss-ttr-control";
+import { lastIrissCheckAt } from "@/lib/iriss-csdd-job";
+import { openCsddAccount, ttrVpnStatus } from "@/lib/iriss-ttr-control";
 import { noteWaybillPageSeen, readTtrControlDoc } from "@/lib/iriss-ttr-control-store";
 import { createWaybillRequest, readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 import { readDismissedWaybillIds } from "@/lib/iriss-waybill-dismissed-store";
@@ -125,6 +126,16 @@ async function plateSyncForOffers(
   return plates.map((plate) => ({ plate, state: csddPlateSyncState(csdd, plate, vpn) }));
 }
 
+/** Kļūda -> tukšs: tad lapa konta apturēšanu nerāda, bet worker to tāpat ievēro. */
+async function csddAlertsSafe() {
+  try {
+    return (await readTtrControlDoc()).csddAlerts;
+  } catch (err) {
+    console.error("[iriss-waybill] csdd_alerts_failed", err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
 function confirmBusy(body: unknown): boolean {
   return Boolean(body && typeof body === "object" && !Array.isArray(body) && (body as { confirmBusy?: unknown }).confirmBusy === true);
 }
@@ -187,6 +198,8 @@ export async function GET(req: Request) {
     // Partneris ("tikai Pavadzīmes") redz tikai savus pieprasījumus; numuru stāvoklis (plates) - no visiem.
     const visible = gate.actor.kind === "staff" && isWaybillOnlyActor(gate.actor) ? waybillDocForCreator(doc, gate.actor.user.id) : doc;
     const viewer = waybillPdfViewer(gate.actor);
+    const csddPlates = occupancy.csdd?.plates ?? [];
+    const stopped = openCsddAccount(await csddAlertsSafe(), csddPlates, "IRISS");
     const plateSync = await plateSyncForOffers(visible.requests, occupancy.csdd, viewer);
     return NextResponse.json(
       {
@@ -201,6 +214,9 @@ export async function GET(req: Request) {
         dismissedIds,
         // «Pārrakstīt» (pārtraukt aktīvo un izrakstīt jaunu): Nils, Toms, Ingus - jā; partneris - nē (serveris arī 403).
         canReplace: !viewer.waybillOnly,
+        // ĪRISS konts CSDD: apturētam izrakstīt un pārbaudīt nevar.
+        csddAccount: { stopped: Boolean(stopped), reason: stopped?.reason ?? "", at: stopped?.at ?? "" },
+        csddLastCheckedAt: lastIrissCheckAt(csddPlates),
         plateSync,
         ...(tradeCars ? { tradeCars: tradeCars.cars, tradeCarsSource: tradeCars.source } : {}),
       },

@@ -14,6 +14,8 @@ import {
   sortIrissPavadzimes,
   waybillIdFromNumber,
 } from "@/lib/iriss-pavadzimes-parse";
+import type { CsddPlateEntry } from "@/lib/iriss-waybill-csdd-plates";
+import { reconcileManualWaybills, type ManualWaybill } from "@/lib/iriss-waybill-manual";
 import { sameWaybill, waybillFirm } from "@/lib/iriss-waybill-plates";
 import { isIrissPavadzimeSyncBlocked } from "@/lib/iriss-pavadzimes-sync-blocklist";
 import {
@@ -250,6 +252,7 @@ function recordFromDropboxFile(file: DropboxWaybillFile, existing: IrissPavadzim
   const base = existing ?? emptyIrissPavadzimeRecord(id, nowIso);
   return {
     ...base,
+    manual: undefined,
     id,
     source: "dropbox",
     fileName: file.name,
@@ -521,6 +524,7 @@ export async function uploadIrissPavadzime(input: UploadWaybillInput): Promise<I
   const rec = applyParsedFields(
     {
       ...(existing ?? emptyIrissPavadzimeRecord(id, nowIso)),
+      manual: undefined,
       id,
       source: existing?.source === "dropbox" ? "dropbox" : "upload",
       fileName: input.fileName,
@@ -539,6 +543,27 @@ export async function uploadIrissPavadzime(input: UploadWaybillInput): Promise<I
     });
   }
   return rec;
+}
+
+/** Ar roku izrakstīta bez PDF. null - šīs firmas pavadzīme ar šo numuru jau ir. */
+export async function addManualWaybill(v: ManualWaybill): Promise<IrissPavadzimeRecord | null> {
+  const nowIso = new Date().toISOString();
+  const index = await readIndex();
+  if (index.items.some((x) => sameWaybill(x, v))) return null;
+  const id = newWaybillId(index.items, v.number, v.plate, `u-${crypto.randomUUID().slice(0, 12)}`);
+  // issuedAt = ievadīšanas brīdis: tikai jaunāks CSDD nolasījums to drīkst atsaukt.
+  const rec: IrissPavadzimeRecord = { ...emptyIrissPavadzimeRecord(id, nowIso), ...v, issuedAt: nowIso, manual: true };
+  const deleted = clearTombstonesForNumber(index.deleted, rec.number, rec.plate).filter((t) => t.id !== id);
+  await writeIndex({ version: 1, updatedAt: nowIso, items: sortIrissPavadzimes([...index.items, rec]), ...(deleted.length ? { deleted } : {}) });
+  return rec;
+}
+
+/** CSDD nolasījums ņem virsroku pār ar roku ievadīto derīgumu. Bez ar roku ievadītām neko neraksta. */
+export async function applyCsddToManualWaybills(entries: readonly CsddPlateEntry[]): Promise<void> {
+  const index = await readIndex();
+  const nowIso = new Date().toISOString();
+  const items = reconcileManualWaybills(index.items, entries, nowIso);
+  if (items) await writeIndex({ ...index, updatedAt: nowIso, items });
 }
 
 async function deletePdfBytes(blobPath: string): Promise<void> {
