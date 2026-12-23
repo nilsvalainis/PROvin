@@ -17,6 +17,7 @@ import { AlertBox, Btn, Chips, Dot, Field, Gh, Grp, Icon, IconBtn, LargeTitle, P
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { isReversedAndClosed } from "@/lib/admin-audit-deadline";
 import { AUDIT_RESULT_COLORS, type AuditResultColor } from "@/lib/admin-audit-result-color";
+import { postAuditResultColor } from "@/lib/admin-audit-result-color-client";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { adminIngestSentLabel, adminIngestShadowLabel, type AdminIngestFilter } from "@/lib/admin-mobile-ingest";
 import { adminMobileAuditFilterLabel, adminPhoneProductLabel, formatAdminMobileDeadlineTag, type AdminMobileDeadlineTag } from "@/lib/admin-mobile-ds";
@@ -244,7 +245,7 @@ export function AdminOrdersPhoneList(p: OrdersPhoneListProps) {
             <span className={s.sb}>{sub}</span>
             {extra.length ? <span className={cx(s.sb, s.sbStrong)}>{extra.join(" · ")}</span> : null}
           </span>
-          <span className={s.orderEnd}>{v.isPack ? formatMoneyEur(o.amountTotal, o.currency) : done && !isReversedAndClosed(o) ? phoneShortDate(o.created, nowMs).slice(0, 5) : nowMs == null ? "" : phoneDeadlineText(tag)}</span>
+          <span className={s.orderEnd}>{v.isPack ? formatMoneyEur(o.amountTotal, o.currency) : done && !isReversedAndClosed(o) ? phoneShortDate(o.created, nowMs).slice(0, 5) : nowMs == null ? "" : phoneDeadlineText(tag).replace(/^Nokavēts\s+/, "")}</span>
         </a>
         <button type="button" className={s.orderMore} aria-label={`Darbības: ${title}`} onClick={() => setMenuId(o.id)}>
           <Icon name="more" />
@@ -472,15 +473,7 @@ function OrderActionsSheet({ o, nowMs, props: p, onClose, onToast }: { o: OrderR
   const setColor = async (next: AuditResultColor | null) => {
     const prev = o.auditResultColor ?? null;
     p.onColor(o.id, next);
-    try {
-      const res = await fetch("/api/admin/audit-result-color", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: o.id, color: next }),
-      });
-      if (!res.ok) throw new Error("save");
-    } catch {
+    if (!(await postAuditResultColor(o.id, next))) {
       p.onColor(o.id, prev);
       setErr("Neizdevās saglabāt rezultātu.");
     }

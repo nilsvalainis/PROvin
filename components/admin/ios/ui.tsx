@@ -435,14 +435,36 @@ export function BottomBar({ actions, label, status }: { actions: readonly IosBar
   return (
     <div className={cx("ios-t", s.barWrap)} data-ios-bar="">
       {status}
-      <nav className={s.bar} aria-label={label}>
-        {actions.map((a) => (
-          <button key={a.id} type="button" className={cx(s.barBtn, a.primary && s.barPri)} onClick={a.onClick} disabled={a.disabled} aria-label={a.label}>
-            <Icon name={a.icon} />
-            <span>{a.label}</span>
-          </button>
-        ))}
-      </nav>
+      {actions.length ? (
+        <nav className={s.bar} aria-label={label}>
+          {actions.map((a) => (
+            <button key={a.id} type="button" className={cx(s.barBtn, a.primary && s.barPri)} onClick={a.onClick} disabled={a.disabled} aria-label={a.label}>
+              <Icon name={a.icon} />
+              <span>{a.label}</span>
+            </button>
+          ))}
+        </nav>
+      ) : null}
+    </div>
+  );
+}
+
+/** Darba statuss virs joslas (FLASH MAX, VIN SCAN, «nokopēts»): teksts, ne krāsains fons; kļūdai sarkans punkts. */
+export function BarStatus({ status, onDismiss }: { status: { text: string; tone?: "info" | "ok" | "error"; busy?: boolean; action?: { label: string; onClick: () => void } }; onDismiss?: () => void }) {
+  return (
+    <div className={s.barStatus} role="status" aria-live="polite" data-admin-dock-status={status.tone ?? "info"}>
+      {status.busy ? <span className={s.spinnerSm} aria-hidden /> : status.tone && status.tone !== "info" ? <Dot tone={status.tone === "error" ? "err" : "ok"} /> : null}
+      <span className={s.barStatusTx}>{status.text}</span>
+      {status.action && !status.busy ? (
+        <button type="button" onClick={status.action.onClick}>
+          {status.action.label}
+        </button>
+      ) : null}
+      {onDismiss && !status.busy ? (
+        <button type="button" aria-label="Aizvērt paziņojumu" onClick={onDismiss}>
+          <Icon name="close" size={18} />
+        </button>
+      ) : null}
     </div>
   );
 }

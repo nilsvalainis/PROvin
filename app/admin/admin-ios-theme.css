@@ -80,7 +80,7 @@ body:has(.admin-ios-theme) {
  * Melnais teksts tikai PRO. IRISS lieto 00-tema tokenus; šie #000 noteikumi
  * pārspēja chip/CTA `text-[var(--chip-active-fg)]` un tumšā režīma --ink.
  */
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) a:not(.iriss-listing-platform-chip):not(.admin-nav-link):not(.iriss-waybill-chip) {
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) a:not(:where([data-ios-page] *)):not(.iriss-listing-platform-chip):not(.admin-nav-link):not(.iriss-waybill-chip) {
   color: var(--admin-ios-force-ink, #000000);
 }
 
@@ -88,16 +88,16 @@ body:has(.admin-ios-theme) {
  * Žetons (.am-badge), ikona (.am-icon, krāsa = currentColor) un čipa skaitlis (.am-chip-count, manto čipa krāsu) - sava krāsa uz tumša fona.
  * Tumšās pogas/saites ar `text-white` (piem. «Jauna klienta saite», «Business saite», «+ Jauns»): to `span` teksts manto balto
  * (25.11 - agrāk šī kārtula to pārkrāsoja melnu uz melna). Pašam elementam ar `text-white` arī paliek sava krāsa.
- * Viss :where() iekšā - specifiskums nemainās.
+ * Viss :where() iekšā - specifiskums nemainās. `[data-ios-page]` (components/admin/ios) krāsas nāk no tokeniem, nevis no šejienes.
  */
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd):not(:where(.am-badge, .am-icon, .am-chip-count, [class*="text-white"], :is(a, button, [role="button"])[class*="text-white"] *)) {
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd):not(:where([data-ios-page] *, .am-badge, .am-icon, .am-chip-count, [class*="text-white"], :is(a, button, [role="button"])[class*="text-white"] *)) {
   color: var(--admin-ios-force-ink, #000000);
 }
 
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-slate-"],
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-zinc-"],
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-neutral-"],
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-gray-"] {
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-slate-"]:not(:where([data-ios-page] *)),
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-zinc-"]:not(:where([data-ios-page] *)),
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-neutral-"]:not(:where([data-ios-page] *)),
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-gray-"]:not(:where([data-ios-page] *)) {
   color: var(--admin-ios-force-ink, #000000) !important;
 }
 
@@ -145,7 +145,7 @@ body:has(.admin-ios-theme) {
   box-shadow: 0 0 0 3px rgb(0 122 255 / 0.2) !important;
 }
 
-.admin-ios-theme button,
+.admin-ios-theme button:not(:where([data-ios-page] *)),
 .admin-ios-theme .provin-btn,
 .admin-ios-theme .provin-btn-ghost {
   border-radius: 12px;
@@ -153,7 +153,7 @@ body:has(.admin-ios-theme) {
 }
 
 /* PRO saglabā pogu stiklu. IRISS: blur tikai joslai, cilņu joslai, apakšējai lapai. */
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) button,
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) button:not(:where([data-ios-page] *)),
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) .provin-btn,
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) .provin-btn-ghost {
   backdrop-filter: blur(12px);

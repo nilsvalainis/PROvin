@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openWindowSyncThen } from "@/lib/admin-open-window";
+import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { useAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import {
   Bot,
@@ -15,7 +16,9 @@ import {
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
 
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
-import { AdminMobileActionDock, type AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
+import { BarStatus, BottomBar } from "@/components/admin/ios/ui";
+import { useIosSubpages } from "@/components/admin/ios/subpages";
+import { type AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
 import { fetchAdminWhatsappPrefill } from "@/lib/admin-whatsapp-prefill-client";
 import {
   ADMIN_MOBILE_VIN_SCAN_EVENT,
@@ -331,6 +334,8 @@ export function AdminOrderMobileDock({
           : null;
   const dockStatus = flashStatus ?? notice ?? localNotice;
   const dockCovered = useAdminOverlayCover();
+  const phone = useAdminIsPhone();
+  const inSubpage = useIosSubpages().active !== null;
   useEffect(() => {
     if (dockCovered) setSheet(null);
   }, [dockCovered]);
@@ -377,40 +382,33 @@ export function AdminOrderMobileDock({
 
   return (
     <>
-      {dockCovered ? null : (
-        <AdminMobileActionDock
-          actions={[
-            { id: "vin", label: "Kopēt VIN", icon: "kopet", onClick: () => void copyVin(), disabled: !vin.trim() },
-            { id: "scan", label: "VIN SCAN", icon: "vinParbaude", onClick: runFreeVinScan, disabled: !vin.trim() },
-            {
-              id: "pdf",
-              label: pdfProgressKey ? `${pdfProgressPct ?? 0}%` : "PDF",
-              icon: "pdf",
-              onClick: () => setSheet("pdf"),
-              disabled: pdfProgressKey !== null,
-            },
-            // 22.11 makets v2: «Sūtīt» joslā; «Sludinājums» pārcelts uz «Vairāk» lapu.
-            onSend
-              ? { id: "send", label: "Sūtīt", icon: "sutit" as const, onClick: onSend, primary: true }
-              : {
-                  id: "listing",
-                  label: "Sludinājums",
-                  icon: "sludinajums" as const,
-                  href: listingHref ?? undefined,
-                  disabled: !listingHref,
-                },
-          ]}
-          glass
-          more={() => {
-            if (onMore) onMore();
-            else setSheet("more");
-          }}
-          status={dockStatus}
-          onDismissStatus={() => {
-            if (flashStatus) setFlashResultHidden(true);
-            else if (notice) onDismissNotice?.();
-            else showLocal(null);
-          }}
+      {dockCovered || !phone ? null : (
+        <BottomBar
+          label="Pasūtījuma darbības"
+          // Apakšlapā josla neaizņem vietu laukiem un tastatūrai - paliek tikai darba statuss.
+          actions={
+            inSubpage
+              ? []
+              : [
+                  { id: "vin", label: "Kopēt VIN", icon: "copy", onClick: () => void copyVin(), disabled: !vin.trim() },
+                  { id: "scan", label: "VIN SCAN", icon: "scan", onClick: runFreeVinScan, disabled: !vin.trim() },
+                  { id: "pdf", label: pdfProgressKey ? `${pdfProgressPct ?? 0}%` : "PDF", icon: "doc", onClick: () => setSheet("pdf"), disabled: pdfProgressKey !== null },
+                  ...(onSend ? [{ id: "send", label: "Sūtīt", icon: "send" as const, onClick: onSend, primary: true }] : []),
+                  { id: "more", label: "Vairāk", icon: "more", onClick: () => (onMore ? onMore() : setSheet("more")) },
+                ]
+          }
+          status={
+            dockStatus ? (
+              <BarStatus
+                status={dockStatus}
+                onDismiss={() => {
+                  if (flashStatus) setFlashResultHidden(true);
+                  else if (notice) onDismissNotice?.();
+                  else showLocal(null);
+                }}
+              />
+            ) : null
+          }
         />
       )}
 

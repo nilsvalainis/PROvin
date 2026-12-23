@@ -594,7 +594,7 @@ button.row:active {
   color: var(--ios-tx);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  padding: max(6px, env(safe-area-inset-top, 0px)) max(var(--ios-gap), env(safe-area-inset-right, 0px)) 28px max(var(--ios-gap), env(safe-area-inset-left, 0px));
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(var(--ios-gap), env(safe-area-inset-right, 0px)) 28px max(var(--ios-gap), env(safe-area-inset-left, 0px));
   min-width: 0;
   overflow-wrap: break-word;
   text-align: left;
@@ -885,6 +885,19 @@ button.row:active {
     font-size: 10px;
   }
 }
+.page :is(.row, .back, .field) {
+  font-size: 17px;
+  line-height: 22px;
+}
+.page .iconBtn {
+  border-radius: 22px !important;
+}
+.clamp1 {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* ---- Pasūtījumu saraksts ---- */
 .ordersPage {
   padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
@@ -1036,4 +1049,62 @@ button.row:active {
   .phoneOnly {
     display: block;
   }
+}
+.subHead {
+  margin: 0 0 14px;
+}
+.subHead h1 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.saveBtn {
+  min-height: 44px;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--ios-tx) !important;
+}
+.editorSub {
+  display: block;
+}
+.barStatus {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  max-width: 520px;
+  min-height: 48px;
+  margin: 0 auto 8px;
+  padding: 0 4px 0 16px;
+  border-radius: 14px;
+  background: var(--ios-card);
+  box-shadow: 0 0 0 0.5px var(--ios-sep), 0 6px 24px rgba(0, 0, 0, 0.12);
+  font-size: 15px;
+  line-height: 20px;
+}
+.barStatusTx {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  white-space: pre-line;
+}
+.barStatus button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+.spinnerSm {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ios-track);
+  border-top-color: var(--ios-grey);
+  animation: iosSpin 0.9s linear infinite;
 }

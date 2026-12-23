@@ -50,7 +50,6 @@ import type { DealerSendBridge } from "@/components/admin/AdminDealerSendDialog"
 import { MOBILE_DEALER_SEND_EVENT, MobileDealerOrderPanel } from "@/components/admin/mobile/MobileDealerOrderPanel";
 import { MobileOrderMoreSheet, type MobileOrderMoreGroup } from "@/components/admin/mobile/MobileOrderMoreSheet";
 import { generateAuctionArchiveReportPdf } from "@/components/admin/AdminAuctionArchiveReport";
-import { AdminMobileGlassSaveStatus } from "@/components/admin/mobile/AdminMobileGlass";
 import { AdminClientReportLinkControl } from "@/components/admin/AdminClientReportLinkControl";
 import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { AdminCcVinSourceBlock } from "@/components/admin/AdminCcVinSourceBlock";
@@ -71,10 +70,12 @@ import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import { assessVinBeforePurchase, vinPurchaseWarningText } from "@/lib/vin-purchase-check";
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
-import { MobileEmptySourcesToggle } from "@/components/admin/mobile/MobileEmptySourcesToggle";
+import { OrderPhoneHead, OrderPhoneOverview, OrderSendSheet, OrderSubRows, sentenceCase, type OrderPhoneItem } from "@/components/admin/mobile/OrderPhoneOverview";
+import { compactProvinWarnings } from "@/components/admin/AdminProvinAlertBanners";
+import { IosSub, useIosSubpages } from "@/components/admin/ios/subpages";
+import { iosStyles } from "@/components/admin/ios/cx";
+import { buildOrderSourceRows } from "@/lib/admin-order-phone-overview";
 import {
-  MobileCommentsView,
-  MobileOrderViewTabs,
   type MobileCommentRow,
 } from "@/components/admin/mobile/MobileCommentsView";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
@@ -82,18 +83,14 @@ import {
   buildMobileSourceCommentFields,
   mobileCommentFilled,
   type MobileCommentField,
-  type MobileCommentView,
 } from "@/lib/admin-mobile-comment-fields";
 import { useLiveElementById } from "@/lib/use-live-element-by-id";
 import {
-  ADMIN_MOBILE_ORDER_SECTIONS,
   ADMIN_MOBILE_PAID_SOURCE_BLOCK,
   requestOpenAdminBlock,
-  type AdminMobileOrderSectionId,
 } from "@/lib/admin-mobile-ds";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
 import type { AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
-import { AdminMobileSectionNav, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
 import { AdminOrderAiKnowledgeUsed } from "@/components/admin/AdminOrderAiKnowledgeUsed";
 import { applyVinScanAuctionsToCcVin, type OrderVinScanRecord } from "@/lib/order-vin-scan";
 import { applyVinScanCsddToBlock, applyVinScanListingToBlock } from "@/lib/order-vin-scan-apply";
@@ -1040,7 +1037,9 @@ export function OrderDetailWorkspace({
   serverOrderEditsNewer,
   pullServerOrderEdits,
   dashboardSlot,
-  mobileHeaderExtra,
+  phoneTop,
+  phoneOrderItems = [],
+  phoneHeadDomId,
   portfolioPortalDomId,
   portfolioPortalTargetInParent = false,
   serverWorkspaceJson = null,
@@ -1067,8 +1066,12 @@ export function OrderDetailWorkspace({
   pullServerOrderEdits?: () => Promise<boolean>;
   /** 0. solis — maksājums, transports, klients, pielikumi, komentārs (vecāka 2×2 režģis). */
   dashboardSlot?: ReactNode;
-  /** Telefonā galvenes otrā rinda (rezultāta krāsa, produkts, summa) - makets 06.11. */
-  mobileHeaderExtra?: ReactNode;
+  /** Telefons: pārskata pirmās rindas (termiņš, rezultāts, produkts, piezīme). */
+  phoneTop?: ReactNode;
+  /** Telefons: rindas «Pasūtījums» grupai (klients, auto, vēsture...). */
+  phoneOrderItems?: readonly OrderPhoneItem[];
+  /** Telefons: elements lapas augšā, kurā zīmē galveni («Atpakaļ», «Saglabāts»). */
+  phoneHeadDomId?: string;
   /** Ja norādīts, „1. Pielikumi” tiek renderēts šajā DOM elementā (kreisās kolonnas augšā). */
   portfolioPortalDomId?: string;
   /** Ja `true`, vecāka komponents jau renderē `<div id={portfolioPortalDomId} />` (bez dublikāta ID). */
@@ -1127,9 +1130,10 @@ export function OrderDetailWorkspace({
   const [pdfScanError, setPdfScanError] = useState<string | null>(null);
   const [wizardStep, setWizardStep] = useState(0);
   const phoneStack = useAdminIsPhone();
-  /** Telefons (makets 6A): «Dati» = esošais skats; «Komentāri» / «Kopsavilkumi» = visi komentāru lauki vienuviet. */
-  const [mobileCommentView, setMobileCommentView] = useState<MobileCommentView>("dati");
-  const commentView: MobileCommentView = phoneStack ? mobileCommentView : "dati";
+  /** Telefons: pārskats ar rindām, katrs bloks savā apakšlapā. Bloki paliek uzstādīti - teksts nepazūd. */
+  const { open: openPhoneSub, active: phoneSub } = useIosSubpages();
+  const phoneHeadEl = useLiveElementById(phoneStack ? phoneHeadDomId : undefined, payload.sessionId);
+  const [phoneSendOpen, setPhoneSendOpen] = useState(false);
   const [mobileMore, setMobileMore] = useState(false);
   /** Telefons: FLASH MAX izvēles atvēršana no „Darbības” un īss paziņojums virs doka. */
   const [mobileFlashRequest, setMobileFlashRequest] = useState(0);
@@ -1142,7 +1146,6 @@ export function OrderDetailWorkspace({
     setMobileNotice(next);
     if (next && ms > 0) mobileNoticeTimer.current = window.setTimeout(() => setMobileNotice(null), ms);
   }, []);
-  const [mobileSection, setMobileSection] = useState<AdminMobileOrderSectionId>(ADMIN_MOBILE_ORDER_SECTIONS[0].id);
   const [phrasesOpen, setPhrasesOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [copilotBusy, setCopilotBusy] = useState(false);
@@ -6685,8 +6688,9 @@ export function OrderDetailWorkspace({
     ) : null;
 
   // Ja portāla mērķa lapā nav (piem. telefonā sakļauta karte "Klients"), sadaļu rāda iekļauti lapā - kā līdz šim.
-  const showPortfolioInline = !portfolioPortalDomId || !portfolioPortalEl;
-  const showPortfolioPortal = Boolean(portfolioPortalDomId && portfolioPortalEl);
+  // Telefonā pielikumi ir sava apakšlapa, nevis klienta kartes daļa.
+  const showPortfolioInline = phoneStack || !portfolioPortalDomId || !portfolioPortalEl;
+  const showPortfolioPortal = !phoneStack && Boolean(portfolioPortalDomId && portfolioPortalEl);
 
   /** Telefonā bez brīdinājumiem sekcija paliek tukša balta kartīte, tāpēc to tur nerāda. */
   const alertsEmpty =
@@ -7246,7 +7250,7 @@ export function OrderDetailWorkspace({
       kfz={vinScanKfz}
       onRecordChange={setVinScanLive}
       // Nils 29.11: pārslēdzot avota cilni (datorā) vai sadaļu (telefonā), izvērstais VIN SCAN saraksts aizveras.
-      activeSourceKey={phoneStack ? `m:${mobileSection}` : `w:${wizardStep}`}
+      activeSourceKey={phoneStack ? `m:${phoneSub ?? ""}` : `w:${wizardStep}`}
       onImportAuction={async (scan) => {
         const applied = applyVinScanAuctionsToCcVin(wsPersistRef.current.sourceBlocks.cc_vin, scan.indicators);
         updateSourceBlock("cc_vin", applied.block);
@@ -7455,16 +7459,10 @@ export function OrderDetailWorkspace({
       ),
     );
   };
-  /** Dīlera pasūtījumam «Sūtīt» ved uz B1 bloku (tur ir «Sūtīt klientam»), citiem - «Sūtīt atskaiti» logs. */
-  const mobileSend = () => {
-    if (phoneStack && isDealerOrderForMobilePanel) {
-      // 03.12: doka «Sūtīt» atver dīlera «Sūtīt klientam» logu uzreiz (ja bloks vēl ielādējas - ritina līdz tam).
-      const panel = document.querySelector("[data-mobile-dealer-panel]");
-      if (panel) window.dispatchEvent(new CustomEvent(MOBILE_DEALER_SEND_EVENT));
-      else document.querySelector("#admin-order-block-auto-records")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    openSendReport();
+  /** Dīlera «Sūtīt klientam» logs (B1 panelis paliek uzstādīts arī, kad tā apakšlapa nav atvērta). */
+  const mobileSendDealer = () => {
+    if (document.querySelector("[data-mobile-dealer-panel]")) window.dispatchEvent(new CustomEvent(MOBILE_DEALER_SEND_EVENT));
+    else openPhoneSub("dileris");
   };
   /** «Izsoļu arhīvs» kā atsevišķs PDF (Nils 23.11): apakšējā josla + «Vairāk» + izsoļu bloks. Tikai LV. */
   const [archivePdfBusy, setArchivePdfBusy] = useState(false);
@@ -7494,26 +7492,13 @@ export function OrderDetailWorkspace({
                 disabled: prepareDraftBusy || !mobilePortfolioHasPdf,
                 onClick: () => {
                   void runPrepareDraft();
-                  // Statuss («Lasa PDF…», kļūda) ir Pielikumu blokā - parādām to.
-                  window.setTimeout(() => {
-                    const sec = document.getElementById("admin-order-section-pielikumi");
-                    const det = sec?.closest("details");
-                    if (det && !det.open) det.open = true;
-                    sec?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }, 60);
+                  // Statuss («Lasa PDF…», kļūda) ir Pielikumu apakšlapā - parādām to.
+                  openPhoneSub("pielikumi");
                 },
               },
             ]
           : []),
         { id: "pdf", label: "Ģenerēt PDF", sub: "LV · EN · RU · DE", onClick: () => setMobilePdfRequest((n) => n + 1) },
-        { id: "send-report", label: "Sūtīt atskaiti", onClick: () => openSendReport() },
-        {
-          id: "notify",
-          label: "Nosūtīt klientam",
-          sub: "E-pasts ar portfeļa failiem",
-          onClick: openNotifyClientDialog,
-          disabled: notifyPhase === "loading",
-        },
         { id: "print-ink", label: "Drukājamā versija", onClick: () => void openPrintReport({ printInk: true }) },
         {
           id: "auction-archive-pdf",
@@ -7557,7 +7542,7 @@ export function OrderDetailWorkspace({
         { id: "whatsapp", label: "WhatsApp klientam", onClick: handleWhatsAppOpen },
         { id: "listing", label: "Sludinājums", href: listingBarHref ?? undefined, disabled: !listingBarHref },
         { id: "plate", label: "Kopēt reģ. numuru", onClick: copyPlateMobile },
-        { id: "summary", label: "Pāriet uz kopsavilkumu", onClick: () => goWizardStep(WIZARD_SUMMARY_STEP) },
+        { id: "summary", label: "Pāriet uz kopsavilkumu", onClick: () => openPhoneSub("s:summary") },
         { id: "save", label: "Saglabāt tagad", onClick: saveWorkspaceNow, disabled: !workspaceHydrated || workspaceSaveBusy },
       ],
     },
@@ -7593,7 +7578,7 @@ export function OrderDetailWorkspace({
 
   /** Telefona «Komentāri»: avotu komentāru lauki no esošā avotu bloku saraksta (tas pats `updateSourceBlock`). */
   const mobileSourceRows: MobileCommentRow[] =
-    commentView !== "komentari"
+    !phoneStack
       ? []
       : buildMobileSourceCommentFields(blocksDisplaySafe, updateSourceBlock).map((f: MobileCommentField) => ({
           id: f.id,
@@ -7624,126 +7609,25 @@ export function OrderDetailWorkspace({
           ),
         }));
 
-  /** Telefona «Kopsavilkumi»: tie paši kopsavilkuma lauki un ģenerēšana kā cilnē «Kopsavilkums». */
-  const mobileSummaryRows: MobileCommentRow[] =
-    commentView !== "kopsavilkumi"
-      ? []
-      : (
-          [
-            {
-              id: "incidents",
-              title: ADMIN_INCIDENTS_SUMMARY_LABEL,
-              value: internalCommentDraft,
-              onChange: onInternalCommentChange,
-              pdfKey: "incidentsSummary",
-              err: aiIncidentsSummaryErr,
-              busy: aiIncidentsSummaryBusy,
-              disabled: !payload.aiAllowed,
-              genLabel: "Sagatavot atbildi",
-              tier: AI_ADMIN_FIELD_DEFAULT_TIER.incidents,
-              run: (n: string, t: AiAdminModelTier) => void runAiIncidentsSummary(n, t),
-            },
-            {
-              id: "mileage",
-              title: ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
-              value: mileageCommentDraft,
-              onChange: onMileageCommentChange,
-              pdfKey: "mileageComment",
-              err: aiMileageCommentErr,
-              busy: aiMileageCommentBusy,
-              disabled: !payload.aiAllowed || !hasMileageDataForAi,
-              genLabel: "Sagatavot atbildi",
-              tier: AI_ADMIN_FIELD_DEFAULT_TIER.mileage,
-              run: (n: string, t: AiAdminModelTier) => void runAiMileageComment(n, t),
-            },
-            {
-              id: "technical_risks",
-              title: ADMIN_SUMMARY_SECTION_RISK_HEADING,
-              value: ws.tehniskoRiskuAnalize ?? "",
-              onChange: (next: string) => updateWs({ tehniskoRiskuAnalize: next }),
-              pdfKey: "irissTechnicalRisks",
-              err: aiTechnicalRisksErr,
-              busy: aiTechnicalRisksBusy,
-              disabled: !payload.aiAllowed,
-              genLabel: "Ģenerēt analīzi",
-              tier: AI_ADMIN_FIELD_DEFAULT_TIER.technical_risks,
-              run: (n: string, t: AiAdminModelTier) => void runAiTechnicalRiskAnalysis(n, t),
-            },
-            {
-              id: "inspection",
-              title: ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
-              value: ws.apskatesPlāns ?? "",
-              onChange: (next: string) => updateWs({ apskatesPlāns: next }),
-              pdfKey: "irissInspection",
-              err: aiInspectionErr,
-              busy: aiInspectionBusy,
-              disabled: !payload.aiAllowed,
-              genLabel: "Ģenerēt ieteikumus",
-              tier: AI_ADMIN_FIELD_DEFAULT_TIER.inspection,
-              run: (n: string, t: AiAdminModelTier) => void runAiInspectionRecommendations(n, t),
-            },
-            {
-              id: "summary",
-              title: ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
-              value: ws.iriss ?? "",
-              onChange: setIrissSummary,
-              pdfKey: "irissSummary",
-              err: aiSummaryErr,
-              busy: aiSummaryBusy,
-              disabled: !payload.aiAllowed,
-              genLabel: "Sagatavot atbildi",
-              tier: AI_ADMIN_FIELD_DEFAULT_TIER.summary,
-              run: (n: string, t: AiAdminModelTier) => void runAiSummaryAnalysis(n, t),
-            },
-            {
-              id: "sources_comparison",
-              title: ADMIN_SOURCES_COMPARISON_LABEL,
-              value: sourcesComparisonCommentDraft,
-              onChange: onSourcesComparisonCommentChange,
-              pdfKey: null,
-              err: aiSourcesComparisonErr,
-              busy: aiSourcesComparisonBusy,
-              disabled: !payload.aiAllowed || !hasSourceDataForAi,
-              genLabel: "Salīdzināt avotus",
-              tier: AI_ADMIN_FIELD_DEFAULT_TIER.sources_comparison,
-              run: (n: string, t: AiAdminModelTier) => void runAiSourcesComparison(n, t),
-            },
-          ] as const
-        ).map((f) => ({
-          id: f.id,
-          title: f.title,
-          filled: mobileCommentFilled(f.value),
-          pdf:
-            f.pdfKey == null
-              ? null
-              : {
-                  checked: Boolean(pdfVisibility[f.pdfKey]),
-                  onChange: (next: boolean) =>
-                    onPdfVisibilityChange({ [f.pdfKey]: next } as Partial<PdfVisibilitySettings>),
-                },
-          editor: (
-            <div className="w-full min-w-0">
-              <AdminAiFieldError message={f.err} />
-              <AdminAiPolishRichCommentShell
-                compact
-                value={f.value}
-                onChange={f.onChange}
-                aria-label={`${f.title} - komentāri`}
-                actions={
-                  <AdminAiGenerateWithPrefill
-                    shortLabel="AI"
-                    label={f.genLabel}
-                    busy={f.busy}
-                    disabled={f.disabled}
-                    demoOnly={!payload.aiAllowed}
-                    recommendedTier={f.tier}
-                    onGenerate={f.run}
-                  />
-                }
-              />
-            </div>
-          ),
-        }));
+  /** Telefona «Teksti klientam»: kopsavilkuma lauki pa vienam (tie paši redaktori ar ģenerēšanu un faktu pārbaudi). */
+  const phoneSummaryItems: OrderPhoneItem[] = !phoneStack
+    ? []
+    : (
+        [
+          ["s:incidents", ADMIN_INCIDENTS_SUMMARY_LABEL, internalCommentDraft],
+          ["s:mileage", ADMIN_MILEAGE_HISTORY_COMMENT_LABEL, mileageCommentDraft],
+          ["s:technical_risks", ADMIN_SUMMARY_SECTION_RISK_HEADING, ws.tehniskoRiskuAnalize ?? ""],
+          ["s:inspection", ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, ws.apskatesPlāns ?? ""],
+          ["s:summary", ADMIN_SUMMARY_SECTION_SUMMARY_HEADING, ws.iriss ?? ""],
+          ["s:sources_comparison", ADMIN_SOURCES_COMPARISON_LABEL, sourcesComparisonCommentDraft],
+        ] as const
+      ).map(([sub, title, value]) => ({ sub, title: sentenceCase(title), val: mobileCommentFilled(value) ? "Ir" : "Tukšs" }));
+  const phoneSubTitles: Record<string, string> = Object.fromEntries([
+    ...phoneSummaryItems.map((x) => [x.sub, x.title]),
+    ...mobileSourceRows.map((x) => [`k:${x.id}`, x.title]),
+  ]);
+  const incidentPhotoCount = (ws.incidentPhotoGroups ?? []).reduce((n, g) => n + g.photos.length, 0);
+  const phoneSaveState = workspaceSaveBusy || workspaceAutosaveStatus === "saving" ? "busy" : workspaceAutosaveStatus === "error" ? "error" : "saved";
 
   return (
     <PdfFieldTogglesProvider
@@ -8152,7 +8036,7 @@ export function OrderDetailWorkspace({
             conflictNotice={conflictNotice}
             onConflictNoticeDismiss={() => setConflictNotice(null)}
           />
-          <div className="md:hidden">
+          <div className={phoneStack ? undefined : "hidden"}>
             <AdminWorkspaceRestoreMenu
               sessionId={payload.sessionId}
               backupStorageKey={storageKeyWorkspaceBackup(payload.sessionId)}
@@ -8173,53 +8057,68 @@ export function OrderDetailWorkspace({
           {WORKSPACE_SAVE_FAILED_LABEL} Teksts paliek pārlūkā. Mēģini saglabāt vēlreiz.
         </p>
       ) : null}
-      {/* 22.11 makets v2: galvene - atpakaļ, auto, VIN, rezultāts + produkts·cena, «Saglabāts» (nav sticky). */}
-      <div className="amx amx-ws md:hidden" data-amx-order-head>
-        <AdminMobileTopBar
-          title={mobileOrderTitle}
-          subtitle={vinBar || undefined}
-          backHref="/admin/dashboard"
-          wrapTitle
-          monoSubtitle
-          hideWorkspaceSwitch
-          // 03.12 (2. kārta): «Saglabāts» virsraksta rindā labajā pusē (agrāk - atsevišķa gandrīz tukša rinda).
-          trailing={
-            <AdminMobileGlassSaveStatus
-              saved={
-                (workspaceAutosaveStatus === "idle" || workspaceAutosaveStatus === "saved" || workspaceSaveFlash) &&
-                workspaceAutosaveStatus !== "error" &&
-                !workspaceSaveBusy
+      {/* Telefons: galvene un pārskats ar rindām (nekas nav sticky). */}
+      {phoneStack && phoneHeadEl
+        ? createPortal(
+            <OrderPhoneHead
+              title={mobileOrderTitle}
+              sub={[vinBar, plateBar].filter(Boolean).join(" · ") || undefined}
+              subTitles={phoneSubTitles}
+              onMore={() => setMobileMore(true)}
+              status={
+                phoneSaveState === "error" ? (
+                  <button type="button" className={iosStyles.saveBtn} onClick={saveWorkspaceNow} data-amx-save="error">
+                    Nav saglabāts
+                  </button>
+                ) : (
+                  <span role="status" data-amx-save={phoneSaveState}>
+                    {phoneSaveState === "busy" ? "Saglabā…" : "Saglabāts"}
+                  </span>
+                )
               }
-              failed={workspaceAutosaveStatus === "error"}
-              busy={workspaceSaveBusy || workspaceAutosaveStatus === "saving"}
-              onSave={saveWorkspaceNow}
-              iconOnlyWhenSaved
-            />
-          }
-          headerExtra={mobileHeaderExtra}
-        >
-          <AdminMobileSectionNav
-            items={ADMIN_MOBILE_ORDER_SECTIONS.map((s) => ({ id: s.id, label: s.label }))}
-            activeId={mobileSection}
-            onPick={(id) => {
-              const sec = ADMIN_MOBILE_ORDER_SECTIONS.find((s) => s.id === id);
-              if (!sec) return;
-              setMobileSection(sec.id);
-              goWizardStep(sec.wizard);
-              window.setTimeout(() => {
-                const el = document.getElementById(sec.id);
-                // `display: contents` (Nobraukums) nav kastes - ritinām uz pirmo bērnu.
-                const target = el && getComputedStyle(el).display === "contents" ? el.firstElementChild : el;
-                target?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }, 40);
-            }}
+            />,
+            phoneHeadEl,
+          )
+        : null}
+      {phoneStack ? (
+        <>
+          <OrderPhoneOverview
+            top={phoneTop}
+            warnings={compactProvinWarnings({ banners: provinAlertBanners, infoBanners: provinInfoBanners, summaryTiles: pdfSummaryTiles, manualBanners })}
+            sources={buildOrderSourceRows(blocksDisplaySafe, traffic, autoIngestChips)}
+            comments={{ filled: mobileSourceRows.filter((x) => x.filled).length, total: mobileSourceRows.length }}
+            summaries={phoneSummaryItems}
+            order={[
+              { sub: "pielikumi", title: "Pielikumi", val: portfolio.length || "Nav" },
+              { sub: "bojajumu-foto", title: "Bojājumu foto", val: incidentPhotoCount || "Nav" },
+              ...phoneOrderItems,
+            ]}
+            dealer={isDealerOrderForMobilePanel}
           />
-        </AdminMobileTopBar>
-        {alertsPortalDomId ? <div id={`${alertsPortalDomId}-m`} className="min-w-0 px-4 pt-1" /> : null}
-        <MobileOrderMoreSheet open={mobileMore} onClose={() => setMobileMore(false)} groups={mobileMoreGroups} />
-      </div>
+          <IosSub sub="bridinajumi">{alertsPortalDomId ? <div id={`${alertsPortalDomId}-m`} className="min-w-0" /> : null}</IosSub>
+          <IosSub sub="komentari">
+            <OrderSubRows group="comments" items={mobileSourceRows.map((x) => ({ sub: `k:${x.id}`, title: x.title, val: x.filled ? "Ir" : "Tukšs" }))} />
+          </IosSub>
+          {mobileSourceRows.map((x) => (
+            <IosSub key={x.id} lazy sub={`k:${x.id}`} data-ios-editor="">
+              {x.editor}
+              {x.pdf ? <AdminPdfIncludeToggle label="Iekļaut PDF" checked={x.pdf.checked} onChange={x.pdf.onChange} /> : null}
+            </IosSub>
+          ))}
+          <MobileOrderMoreSheet open={mobileMore} onClose={() => setMobileMore(false)} groups={mobileMoreGroups} />
+          <OrderSendSheet
+            open={phoneSendOpen}
+            onClose={() => setPhoneSendOpen(false)}
+            actions={[
+              ...(isDealerOrderForMobilePanel ? [{ id: "dealer", label: "Sūtīt dīlera datus klientam", sub: "Dīlera atskaite ar ziņu klientam", onClick: mobileSendDealer }] : []),
+              { id: "send-report", label: "Sūtīt atskaiti", sub: "Atskaites PDF, versija un «Izpildīts»", onClick: openSendReport },
+              { id: "notify", label: "Nosūtīt klientam pielikumus", sub: "E-pasts ar pielikumu failiem", onClick: openNotifyClientDialog, disabled: notifyPhase === "loading" },
+            ]}
+          />
+        </>
+      ) : null}
       <nav
-        className="sticky top-0 z-30 -mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm max-md:hidden"
+        className={`-mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 ${phoneStack ? "hidden" : ""}`}
         aria-label="Soli pa solim"
       >
         {flashMaxStatusOpen && flashMaxStatus ? (
@@ -8472,7 +8371,7 @@ export function OrderDetailWorkspace({
           setCopilotOpen(false);
           setPhrasesOpen(true);
         }}
-        onGoSummary={() => goWizardStep(WIZARD_SUMMARY_STEP)}
+        onGoSummary={() => openPhoneSub("s:summary")}
         izvilkums={pdfVisibility.izvilkums === true}
         onIzvilkumsChange={(next) => onPdfVisibilityChange({ izvilkums: next })}
         onGeneratePdf={() => void openPrintReport()}
@@ -8517,7 +8416,7 @@ export function OrderDetailWorkspace({
           window.setTimeout(() => setVinBarCopyFlash(false), 600);
         }}
         onMore={() => setMobileMore(true)}
-        onSend={mobileSend}
+        onSend={() => setPhoneSendOpen(true)}
         pdfRequest={mobilePdfRequest}
         flashRequest={mobileFlashRequest}
         flashMaxPhase={flashMaxPhase}
@@ -8563,14 +8462,11 @@ export function OrderDetailWorkspace({
 
       {/* 03.12 (audits nr. 11): telefona apakšējā rezerve (fiksētajam dokam) ir lapas beigās (AdminOrderDetailView), nevis tukšums pirms «Atsauksme» rindas. */}
       <div
-        className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 ${ADMIN_CONTENT_MAX}`}
-        data-m-view={phoneStack ? commentView : undefined}
+        className={`mx-auto w-full min-w-0 ${phoneStack ? "" : `provin-pro-content space-y-6 px-1 pt-4 ${ADMIN_CONTENT_MAX}`}`}
       >
-        {phoneStack ? <MobileOrderViewTabs view={commentView} onChange={setMobileCommentView} /> : null}
-        {phoneStack && commentView === "komentari" ? <MobileCommentsView rows={mobileSourceRows} /> : null}
-        {phoneStack && commentView === "kopsavilkumi" ? <MobileCommentsView rows={mobileSummaryRows} /> : null}
         {/* Telefons, dīlera pasūtījums: B1 «Darbību režģis» lapas augšā (22.11). Datorā nerāda. */}
         {phoneStack && isDealerOrderForMobilePanel ? (
+          <IosSub sub="dileris">
           <MobileDealerOrderPanel
             sessionId={payload.sessionId}
             orderVin={vinBar}
@@ -8595,7 +8491,9 @@ export function OrderDetailWorkspace({
               getExtraItems: getDealerExtraItems,
             }}
           />
+          </IosSub>
         ) : null}
+        <IosSub sub="laika-josla" className="min-w-0 empty:hidden">
         <AdminOrderCountryTimelineStrip
           sourceBlocks={ws.sourceBlocks}
           vin={vinBar}
@@ -8630,23 +8528,12 @@ export function OrderDetailWorkspace({
             </>
           }
         />
+        </IosSub>
         {portfolioPortalDomId && !portfolioPortalTargetInParent ? (
           <div id={portfolioPortalDomId} className="min-h-0 min-w-0" />
         ) : null}
         {showPortfolioInline ? (
-          phoneStack && isDealerOrderForMobilePanel ? (
-            // 03.12 (2. kārta): dīlera pasūtījumā telefonā AUDITS «Pielikumi» ar savām sūtīšanas pogām jauca
-            // (sūtīšana ir dīlera blokā). Funkcijas paliek - sakļautā rindā zem dīlera bloka.
-            <details className="amx-dealer-pielikumi" data-mobile-dealer-pielikumi>
-              <summary>
-                <span className="min-w-0 flex-1">Pielikumi (AUDITS)</span>
-                <span className="amx-dealer-pielikumi-sub">{portfolio.length ? `${portfolio.length} ${portfolio.length === 1 ? "fails" : "faili"}` : "faili, AUDITS sūtīšana"}</span>
-              </summary>
-              {portfolioSection}
-            </details>
-          ) : (
-            portfolioSection
-          )
+          <IosSub sub="pielikumi">{portfolioSection}</IosSub>
         ) : null}
 
         {/* Datorā VIN SCAN josla redzama jebkurā cilnē (Nils 27.11: «jābūt visur»), nav sticky. */}
@@ -8655,14 +8542,9 @@ export function OrderDetailWorkspace({
         ) : null}
 
         {(phoneStack || wizardStep === 0) ? (
-          <div id="admin-m-sec-kopsavilkums" className="space-y-6">
-            {!phoneStack || payload.checkoutLine === "provin_select" ? null : (
-              <div className="amx amx-src">
-              {vinScanCard}
-              </div>
-            )}
-            {/* Telefonā Pielikumi / Klients / Maksājums / Auto - kompaktas rindas vienā stikla sarakstā. */}
-            {dashboardSlot ? <div className="amx amx-meta">{dashboardSlot}</div> : null}
+          <div id="admin-m-sec-kopsavilkums" className={phoneStack ? undefined : "space-y-6"} data-ios-wrap="">
+            {!phoneStack || payload.checkoutLine === "provin_select" ? null : <IosSub sub="vinscan">{vinScanCard}</IosSub>}
+            {dashboardSlot}
           </div>
         ) : dashboardSlot ? (
           <div className="hidden" aria-hidden>
@@ -8671,9 +8553,8 @@ export function OrderDetailWorkspace({
         ) : null}
 
         {(phoneStack || wizardStep === 1) ? (
-          <div id="admin-m-sec-avoti" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src">
-            {phoneStack ? <MobileEmptySourcesToggle containerId="admin-m-sec-avoti" /> : null}
-            <div id="admin-order-block-csdd" className="flex min-h-0 min-w-0 flex-col">
+          <div id="admin-m-sec-avoti" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2" data-ios-wrap="">
+            <IosSub sub="csdd" id="admin-order-block-csdd" className="flex min-h-0 min-w-0 flex-col">
               <div id="admin-m-sec-nobraukums" className="contents">
               <AdminCsddSourceBlock
                 value={blocksDisplaySafe.csdd}
@@ -8704,8 +8585,8 @@ export function OrderDetailWorkspace({
                 }
               />
               </div>
-            </div>
-            <div id="admin-order-block-ltab" className="flex min-h-0 min-w-0 flex-col">
+            </IosSub>
+            <IosSub sub="ltab" id="admin-order-block-ltab" className="flex min-h-0 min-w-0 flex-col">
               <AdminLtabSourceBlock
                 value={blocksDisplaySafe.ltab}
                 readOnly={false}
@@ -8724,14 +8605,13 @@ export function OrderDetailWorkspace({
                   void commitGenericSourcePhotoGroups("ltab", next)
                 }
               />
-            </div>
+            </IosSub>
           </div>
         ) : null}
 
         {(phoneStack || wizardStep === 2) ? (
-          <div id="admin-m-sec-negadijumi" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src">
-            {phoneStack ? <MobileEmptySourcesToggle containerId="admin-m-sec-negadijumi" /> : null}
-            <div id="admin-order-block-autodna" className="flex min-h-0 min-w-0 flex-col">
+          <div id="admin-m-sec-negadijumi" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2" data-ios-wrap="">
+            <IosSub sub="autodna" id="admin-order-block-autodna" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="autodna"
                 autoPdfTimelineKeys={autoPdfTimelineKeysByBlock.get(SOURCE_BLOCK_LABELS.autodna)}
@@ -8751,8 +8631,8 @@ export function OrderDetailWorkspace({
                   void commitGenericSourcePhotoGroups("autodna", next)
                 }
               />
-            </div>
-            <div id="admin-order-block-carvertical" className="flex min-h-0 min-w-0 flex-col">
+            </IosSub>
+            <IosSub sub="carvertical" id="admin-order-block-carvertical" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="carvertical"
                 autoPdfTimelineKeys={autoPdfTimelineKeysByBlock.get(SOURCE_BLOCK_LABELS.carvertical)}
@@ -8771,12 +8651,12 @@ export function OrderDetailWorkspace({
                   void commitGenericSourcePhotoGroups("carvertical", next)
                 }
               />
-            </div>
+            </IosSub>
           </div>
         ) : null}
 
         {(phoneStack || wizardStep === WIZARD_CARFAX_STEP) ? (
-          <div id="admin-order-block-carfax" className="min-w-0 amx amx-src">
+          <IosSub sub="carfax" id="admin-order-block-carfax" className="min-w-0">
             <AdminCarfaxSourceBlock
               value={blocksDisplaySafe.carfax}
               autoPdfTimelineKeys={autoPdfTimelineKeysByBlock.get(SOURCE_BLOCK_LABELS.carfax)}
@@ -8793,11 +8673,11 @@ export function OrderDetailWorkspace({
                 void commitGenericSourcePhotoGroups("carfax", next)
               }
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 3) ? (
-          <div id="admin-order-block-auto-records" className="min-w-0 amx amx-src">
+          <IosSub sub="auto-records" id="admin-order-block-auto-records" className="min-w-0">
             <AdminAutoRecordsSourceBlock
               value={blocksDisplaySafe.auto_records}
               countryEvidence={workspaceCountryEvidence}
@@ -8845,11 +8725,11 @@ export function OrderDetailWorkspace({
                 ? { getDealerPhotoGalleries, onDealerPhotosCommit: commitDealerPhotos }
                 : {})}
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 5) ? (
-          <div id="admin-order-block-citi-avoti" className="min-w-0 amx amx-src">
+          <IosSub sub="citi-avoti" id="admin-order-block-citi-avoti" className="min-w-0">
             <AdminCitiAvotiSourceBlock
               value={blocksDisplaySafe.citi_avoti}
               autoPdfTimelineKeysByTitle={autoPdfTimelineKeysByBlock}
@@ -8868,11 +8748,11 @@ export function OrderDetailWorkspace({
               applyPatchedBlocks={applyCopilotPatchedBlocks}
               orderVin={vinBar}
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 4) ? (
-          <div id="admin-order-block-cc-vin" className="min-w-0 amx amx-src">
+          <IosSub sub="cc-vin" id="admin-order-block-cc-vin" className="min-w-0">
             <AdminCcVinSourceBlock
               value={blocksDisplaySafe.cc_vin}
               readOnly={false}
@@ -8892,11 +8772,11 @@ export function OrderDetailWorkspace({
               archiveRefreshKey={archiveRefreshKey}
               onMoveArchiveGroup={(groupId) => moveArchivePhotoGroup(groupId, "tirgus")}
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 11) ? (
-          <div id="admin-order-block-asv" className="min-w-0 amx amx-src">
+          <IosSub sub="asv" id="admin-order-block-asv" className="min-w-0">
             <AdminAsvSourceBlock
               value={blocksDisplaySafe.asv}
               readOnly={false}
@@ -8914,11 +8794,11 @@ export function OrderDetailWorkspace({
               getSourceBlocks={() => wsPersistRef.current.sourceBlocks}
               applyPatchedBlocks={applyCopilotPatchedBlocks}
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 6) ? (
-          <div id="admin-order-block-tjekbil" className="min-w-0 amx amx-src">
+          <IosSub sub="tjekbil" id="admin-order-block-tjekbil" className="min-w-0">
             <AdminVinRegistrySourceBlock
               blockKey="tjekbil"
               value={blocksDisplaySafe.tjekbil}
@@ -8935,11 +8815,11 @@ export function OrderDetailWorkspace({
                 void commitGenericSourcePhotoGroups("tjekbil", next)
               }
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 10) ? (
-          <div id="admin-order-block-finnik" className="min-w-0 amx amx-src">
+          <IosSub sub="finnik" id="admin-order-block-finnik" className="min-w-0">
             <AdminVinRegistrySourceBlock
               blockKey="finnik"
               value={blocksDisplaySafe.finnik}
@@ -8958,11 +8838,11 @@ export function OrderDetailWorkspace({
               getSourceBlocks={() => wsPersistRef.current.sourceBlocks}
               applyPatchedBlocks={applyCopilotPatchedBlocks}
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 9) ? (
-          <div id="admin-order-block-estonia" className="min-w-0 amx amx-src">
+          <IosSub sub="estonia" id="admin-order-block-estonia" className="min-w-0">
             <AdminEstoniaVinRegistryPair
               mnt={blocksDisplaySafe.mnt_ee}
               lkf={blocksDisplaySafe.lkf_ee}
@@ -8987,11 +8867,11 @@ export function OrderDetailWorkspace({
                 void commitGenericSourcePhotoGroups("lkf_ee", next)
               }
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 7) ? (
-          <div id="admin-order-block-carinfo" className="min-w-0 amx amx-src">
+          <IosSub sub="carinfo" id="admin-order-block-carinfo" className="min-w-0">
             <AdminVinRegistrySourceBlock
               blockKey="carinfo"
               value={blocksDisplaySafe.carinfo}
@@ -9008,11 +8888,11 @@ export function OrderDetailWorkspace({
                 void commitGenericSourcePhotoGroups("carinfo", next)
               }
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 8) ? (
-          <div id="admin-order-block-traficom-fi" className="min-w-0 amx amx-src">
+          <IosSub sub="traficom-fi" id="admin-order-block-traficom-fi" className="min-w-0">
             <AdminVinRegistrySourceBlock
               blockKey="traficom_fi"
               value={blocksDisplaySafe.traficom_fi}
@@ -9031,11 +8911,11 @@ export function OrderDetailWorkspace({
               getSourceBlocks={() => wsPersistRef.current.sourceBlocks}
               applyPatchedBlocks={applyCopilotPatchedBlocks}
             />
-          </div>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 12) ? (
-          <section id="admin-m-sec-foto" className="min-w-0">
+          <IosSub as="section" sub="sludinajums" id="admin-m-sec-foto" className="min-w-0">
             <AdminPhoneSectionCollapse
               sessionId={payload.sessionId}
               sectionId="sludinajums"
@@ -9127,11 +9007,11 @@ export function OrderDetailWorkspace({
               </div>
             </div>
             </AdminPhoneSectionCollapse>
-          </section>
+          </IosSub>
         ) : null}
 
         {(phoneStack || wizardStep === 13) ? (
-          <section id="admin-m-sec-komentari" className="min-w-0">
+          <section id="admin-m-sec-komentari" className="min-w-0" data-ios-wrap="">
             <AdminPhoneSectionCollapse
               sessionId={payload.sessionId}
               sectionId="kopsavilkums"
@@ -9145,15 +9025,15 @@ export function OrderDetailWorkspace({
                 </div>
               }
             >
-            <div className="amx amx-ai mt-1.5 overflow-hidden rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)] dark:shadow-[0_2px_22px_rgba(0,0,0,0.4)]">
+            <div data-ios-wrap="" className="mt-1.5 overflow-hidden rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)] dark:shadow-[0_2px_22px_rgba(0,0,0,0.4)]">
               <ListingAnalysisMainBlockTitleRow
                 icon={IRISS_CHROME_LUCIDE.mainSection}
                 title="APPROVED BY IRISS"
                 trafficStripClass=""
               />
-              <div className="space-y-2 bg-transparent px-2 pb-2 pt-1.5">
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-stretch">
-                <div className="min-h-0 min-w-0">
+              <div className="space-y-2 bg-transparent px-2 pb-2 pt-1.5" data-ios-wrap="">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-stretch" data-ios-wrap="">
+                <IosSub lazy sub="s:incidents" data-ios-editor="" className="min-h-0 min-w-0">
                   <AdminAiFieldError message={aiIncidentsSummaryErr} />
                   <AdminAiPolishRichCommentShell
                     compact
@@ -9198,8 +9078,8 @@ export function OrderDetailWorkspace({
                     }}
                     aiFix={factCheckAiFixFor(ADMIN_INCIDENTS_SUMMARY_LABEL, internalCommentDraft, onInternalCommentChange)}
                   />
-                </div>
-                <div className="min-h-0 min-w-0">
+                </IosSub>
+                <IosSub lazy sub="s:mileage" data-ios-editor="" className="min-h-0 min-w-0">
                   <AdminAiFieldError message={aiMileageCommentErr} />
                   <AdminAiPolishRichCommentShell
                     compact
@@ -9270,8 +9150,9 @@ export function OrderDetailWorkspace({
                       );
                     }}
                   />
+                </IosSub>
                 </div>
-                </div>
+                <IosSub sub="bojajumu-foto" className="min-w-0">
                 <AdminListingAnalysisPhotos
                   sessionId={payload.sessionId}
                   photoGroups={ws.incidentPhotoGroups ?? []}
@@ -9290,7 +9171,8 @@ export function OrderDetailWorkspace({
                     />
                   }
                 />
-                <div className="min-w-0">
+                </IosSub>
+                <IosSub lazy sub="s:technical_risks" data-ios-editor="" className="min-w-0">
                   <AdminAiFieldError message={aiTechnicalRisksErr} />
                   {powertrainCommentStale ? (
                     <p className="mb-1 text-[11px] text-amber-800">{POWERTRAIN_REGENERATE_PROMPT_LV}</p>
@@ -9356,8 +9238,8 @@ export function OrderDetailWorkspace({
                       });
                     }}
                   />
-                </div>
-                <div className="min-w-0">
+                </IosSub>
+                <IosSub lazy sub="s:inspection" data-ios-editor="" className="min-w-0">
                   <AdminAiFieldError message={aiInspectionErr} />
                   <AdminAiPolishRichCommentShell
                     value={ws.apskatesPlāns ?? ""}
@@ -9405,8 +9287,8 @@ export function OrderDetailWorkspace({
                       updateWs({ apskatesPlāns: html }),
                     )}
                   />
-                </div>
-                <div className="min-w-0">
+                </IosSub>
+                <IosSub lazy sub="s:summary" data-ios-editor="" className="min-w-0">
                   <AdminAiFieldError message={aiSummaryErr} />
                   <AdminAiPolishRichCommentShell
                     value={ws.iriss ?? ""}
@@ -9449,9 +9331,11 @@ export function OrderDetailWorkspace({
                     }}
                     aiFix={factCheckAiFixFor(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING, ws.iriss ?? "", setIrissSummary)}
                   />
-                </div>
+                </IosSub>
+                <IosSub sub="s:summary" className="min-w-0 empty:hidden">
                 <AdminOrderAiKnowledgeUsed sessionId={payload.sessionId} />
-                <div className="min-w-0">
+                </IosSub>
+                <IosSub lazy sub="s:sources_comparison" data-ios-editor="" className="min-w-0">
                   <AdminAiFieldError message={aiSourcesComparisonErr} />
                   <AdminAiPolishRichCommentShell
                     compact
@@ -9502,7 +9386,7 @@ export function OrderDetailWorkspace({
                       onSourcesComparisonCommentChange,
                     )}
                   />
-                </div>
+                </IosSub>
               </div>
             </div>
             </AdminPhoneSectionCollapse>

@@ -49,3 +49,12 @@
     --ios-red: #ff453a;
   }
 }
+
+[data-ios-page] {
+  /* Lauki: admin-ios-theme.css kārtula lieto šos tokenus; iOS rindā laukam nav savas kastes. */
+  --admin-field-radius: 0;
+  --admin-field-border: 0 none transparent;
+  --admin-field-bg: transparent;
+  --admin-field-ink: var(--ios-tx);
+  --admin-field-placeholder: var(--ios-tx2);
+}
