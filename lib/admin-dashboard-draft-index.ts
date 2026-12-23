@@ -367,7 +367,7 @@ async function writeBackfillChecked(
 }
 
 function missingFieldsMark(e: DashboardDraftIndexEntry): string {
-  return [e.makeModel ? "" : "m", e.vin ? "" : "v", e.notes ? "" : "n", e.vinScan ? "" : "s"].join("");
+  return [e.makeModel ? "" : "m", e.vin ? "" : "v", e.notes ? "" : "n", e.vinScan ? "" : "s", e.invoicePdfUrl || e.invoiceNumber ? "" : "i", e.clientReportReadyAt ? "" : "r"].join("");
 }
 
 /** Atstāj tikai melnrakstus, kas ir un kopš pēdējās pārbaudes mainījušies. `versions: null` = nezināms, lasa visus. */

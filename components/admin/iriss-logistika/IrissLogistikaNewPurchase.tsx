@@ -59,9 +59,12 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const geoTimer = useRef<number>(0);
+  /** Mainās, kad formu notīra: novēlota atbilde par iepriekšējo auto nedrīkst aizpildīt nākamo. */
+  const formNo = useRef(0);
 
   useEffect(() => {
-    if (!open || !prefill) return;
+    // Tikai logs, ko atvēra saite no Sludinājumiem - pēc saglabāšanas adresē paliek vecie parametri.
+    if (!prefillOpen || !prefill) return;
     setSource(prefill.source);
     setAuction((LOGISTICS_AUCTIONS as readonly string[]).includes(prefill.auction) ? (prefill.auction as LogisticsAuction) : "cits");
     if (prefill.link) setLink(prefill.link);
@@ -69,7 +72,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
     if (prefill.model) setModel(prefill.model);
     if (prefill.vin) setVin(prefill.vin);
     if (prefill.km) setKm(prefill.km);
-  }, [open, prefill]);
+  }, [prefillOpen, prefill]);
 
   useEffect(() => {
     if (!open) return;
@@ -91,6 +94,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
 
   async function geocode(q: string) {
     setGeoNotice("");
+    const mine = formNo.current;
     try {
       const res = await fetch("/api/admin/iriss-logistics/geocode", {
         method: "POST",
@@ -107,6 +111,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
         notice?: string;
         limited?: boolean;
       };
+      if (mine !== formNo.current) return;
       if (!body.ok) {
         setGeoNotice(body.notice || "Adresi neizdevās ģeokodēt.");
         return;
@@ -117,7 +122,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
       if (body.lat != null && body.lng != null) onPreviewCoords(body.lat, body.lng);
       if (body.status === "neprecizs") setGeoNotice("Precizitāte ir pilsētas līmenī - punktu var pārvietot pēc saglabāšanas.");
     } catch {
-      setGeoNotice("Ģeokodēšana neizdevās.");
+      if (mine === formNo.current) setGeoNotice("Ģeokodēšana neizdevās.");
     }
   }
 
@@ -125,6 +130,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
     const url = link.trim();
     if (!url.startsWith("http")) return;
     setParseBusy(true);
+    const mine = formNo.current;
     try {
       const res = await fetch("/api/admin/iriss-logistics/parse-listing", {
         method: "POST",
@@ -133,6 +139,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
         body: JSON.stringify({ url }),
       });
       const body = (await res.json()) as { parsed?: Parsed };
+      if (mine !== formNo.current) return;
       const p = body.parsed ?? {};
       setParsed(p);
       if (p.make) setMake(p.make);
@@ -142,13 +149,15 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
       if (p.mileageKm != null) setKm(String(p.mileageKm));
       if (p.address) setAddress(p.address);
     } finally {
-      setParseBusy(false);
+      if (mine === formNo.current) setParseBusy(false);
     }
   }
 
   /** Pēc saglabāšanas logs paliek ielādēts (tikai paslēpts) - nākamajam auto tam jābūt tukšam un aktīvam. */
   function resetForm() {
+    formNo.current += 1;
     setBusy(false);
+    setParseBusy(false);
     setSource("private");
     setAuction("cits");
     setParsed(null);

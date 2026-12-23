@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const NOW = Date.parse("2026-12-22T12:00:00Z");
+const NOW = Date.parse("2026-12-22T12:20:00Z");
 const H = 3600;
 const sec = (hoursAgo: number) => Math.floor(NOW / 1000) - hoursAgo * H;
 
@@ -102,4 +102,10 @@ describe("termiņa brīdinājumu cron (ik 15 min)", () => {
     expect(h.notified).toEqual(["cs_upsold"]);
     expect(h.sourceReads.sort()).toEqual(["cs_old", "cs_upsold"]);
   });
+});
+
+it("reizi 2 stundās termiņus pārbauda pilnībā no avota (indeksā ieraksts var būt pazudis)", async () => {
+  const { isFullSlaCheckRun } = await import("@/lib/admin-audit-sla-warning-run");
+  const runs = Array.from({ length: 96 }, (_, i) => isFullSlaCheckRun(Date.UTC(2026, 11, 23, 0, i * 15 + 1)));
+  expect(runs.filter(Boolean)).toHaveLength(12);
 });

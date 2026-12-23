@@ -11,7 +11,7 @@ export type LogisticsPurchaseNumbers =
 export function logisticsPurchaseNumbers(price: string, km: string): LogisticsPurchaseNumbers {
   const priceEur = price.trim() ? parseEurInput(price) : null;
   if (price.trim() && priceEur === null) return { ok: false, message: "Cenu neizdevās nolasīt - ievadi skaitli, piem., 12 500." };
-  const digits = km.replace(/km$/i, "").replace(/[\s\u00a0]/g, "").replace(/^(\d{1,3})((?:[.,]\d{3})+)$/, (m) => m.replace(/[.,]/g, ""));
+  const digits = km.replace(/[\s\u00a0]/g, "").replace(/km$/i, "").replace(/^(\d{1,3})((?:[.,]\d{3})+)$/, (m) => m.replace(/[.,]/g, ""));
   if (digits && !/^\d+$/.test(digits)) return { ok: false, message: "Nobraukumu neizdevās nolasīt - ievadi skaitli, piem., 120 000." };
   return { ok: true, priceEur, mileageKm: digits ? Number(digits) : null };
 }

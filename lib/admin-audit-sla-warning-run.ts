@@ -61,10 +61,19 @@ export function ordersNeedingSlaCheck<T extends { id: string; created: number }>
   });
 }
 
+/**
+ * Indeksu atjauno tikai atvērts admins. Ja kāds ieraksts tajā pazudis, brīdinājums nedrīkst klusēt ilgi -
+ * reizi 2 stundās visu lasa no avota.
+ */
+export function isFullSlaCheckRun(nowMs: number): boolean {
+  const d = new Date(nowMs);
+  return d.getUTCHours() % 2 === 0 && d.getUTCMinutes() < 15;
+}
+
 export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<AuditSlaWarningRunResult> {
   const durable = isAuditSlaWarningStoreDurable();
   const [{ rows }, flagsIndex] = await Promise.all([listAdminOrders(), readOrderFlagsIndex()]);
-  const orders = ordersNeedingSlaCheck(filterAdminOrdersForDashboard(rows, false), flagsIndex, nowMs);
+  const orders = ordersNeedingSlaCheck(filterAdminOrdersForDashboard(rows, false), isFullSlaCheckRun(nowMs) ? null : flagsIndex, nowMs);
   const ids = orders.map((o) => o.id);
   const [done, upsell] = await Promise.all([getAuditDeadlineCompleteMap(ids), readUpsellDisplayOffers(ids)]);
 
