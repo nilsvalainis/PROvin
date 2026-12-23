@@ -1,0 +1,84 @@
+/* Priekšskats pasūtījuma kartītē: tie paši toņi kā «Steidzami» blokam. */
+.panel {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+.title {
+  margin: 0;
+  font: 700 14px/1.3 Inter, system-ui, sans-serif;
+  color: #fff;
+}
+.note {
+  margin: 8px 0 0;
+  font: 400 12.5px/1.45 Inter, system-ui, sans-serif;
+  color: #a1a1aa;
+}
+.rows {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font: 500 14px/1.3 Inter, system-ui, sans-serif;
+  color: #e4e4e7;
+}
+.rows li:first-child {
+  border-top: 0;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+}
+.years {
+  font-size: 12.5px;
+  color: #a1a1aa;
+  white-space: nowrap;
+}
+.veil {
+  flex: none;
+  width: 32px;
+  height: 10px;
+  border-radius: 5px;
+  background: #d4d4d8;
+  opacity: 0.35;
+}
+.rows b {
+  flex: none;
+  min-width: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #fff;
+}
+.wait {
+  display: grid;
+  gap: 14px;
+  padding: 16px 0 8px;
+}
+.wait i {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  animation: vin-preview-wait 1.6s ease-in-out infinite;
+}
+.wait i:last-child {
+  width: 70%;
+}
+@keyframes vin-preview-wait {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait i {
+    animation: none;
+  }
+}

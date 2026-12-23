@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="lv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Makets: priekšskats pirms apmaksas</title><style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;background:#050608;color:#f4f4f5;font:400 15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1232px;margin:0 auto}
+h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.lead,.sub{margin:6px 0 0;color:#a1a1aa}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:36px 24px;margin-top:32px;align-items:start}
+@media(min-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+h2{margin:0;font-size:17px}.sub{font-size:13px;margin-bottom:12px}
+.card{padding:16px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:#0c0f14}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid #2563eb;background:rgba(37,99,235,.14)}
+.opt b{display:block}.opt small{color:#a1a1aa;font-size:12.5px}.opt em{font:800 18px/1 Inter,system-ui,sans-serif;white-space:nowrap}
+.input{height:48px;margin-top:10px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#07090c;font:500 16px/46px Inter,system-ui,sans-serif;overflow:hidden;white-space:nowrap}
+.ph{color:#71717a}
+.cta{margin-top:12px;height:52px;border-radius:999px;background:#1a6fd4;color:#fff;font:700 14px/52px Inter,system-ui,sans-serif;text-align:center}
+/* Tie paši stili kā components/vin-preview/vin-preview.module.css */
+.panel {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+.title {
+  margin: 0;
+  font: 700 14px/1.3 Inter, system-ui, sans-serif;
+  color: #fff;
+}
+.note {
+  margin: 8px 0 0;
+  font: 400 12.5px/1.45 Inter, system-ui, sans-serif;
+  color: #a1a1aa;
+}
+.rows {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font: 500 14px/1.3 Inter, system-ui, sans-serif;
+  color: #e4e4e7;
+}
+.rows li:first-child {
+  border-top: 0;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+}
+.years {
+  font-size: 12.5px;
+  color: #a1a1aa;
+  white-space: nowrap;
+}
+.veil {
+  flex: none;
+  width: 32px;
+  height: 10px;
+  border-radius: 5px;
+  background: #d4d4d8;
+  opacity: 0.35;
+}
+.rows b {
+  flex: none;
+  min-width: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #fff;
+}
+.wait {
+  display: grid;
+  gap: 14px;
+  padding: 16px 0 8px;
+}
+.wait i {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  animation: vin-preview-wait 1.6s ease-in-out infinite;
+}
+.wait i:last-child {
+  width: 70%;
+}
+@keyframes vin-preview-wait {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait i {
+    animation: none;
+  }
+}
+</style></head><body><main>
+<h1>Priekšskats pirms apmaksas</h1><p class="lead">Dati izdomāti. Bloks parādās, kad ievadīts pilns VIN.</p>
+<div class="grid"><section><h2>Atrasts daudz</h2><p class="sub">Vairāki datu veidi</p><div class="card">
+<div class="opt"><span><b>PROVIN audits</b><small>Visi avoti, analīze un konsultācija</small></span><em>99,99 €</em></div>
+<div class="input">WVWZZZ3CZJE123456</div><div class="input ph">Ielīmē saiti no ss.lv, mobile.de, autoplius...</div>
+<div class="panel"><p class="title">Par šo auto atrasts</p><ul class="rows"><li><span class="name">Nobraukuma ieraksti</span><span class="years">2018-2024</span><i class="veil"></i><b>12</b></li><li><span class="name">Tehniskās apskates</span><span class="years">2019-2023</span><i class="veil"></i><b>4</b></li><li><span class="name">Servisa ieraksti</span><span class="years">2018-2022</span><i class="veil"></i><b>7</b></li><li><span class="name">Bojājumi</span><span class="years">2021</span><i class="veil"></i><b>1</b></li><li><span class="name">Izsoļu foto</span><span class="years">2021</span><i class="veil"></i><b>24</b></li></ul><p class="note">Tas ir tikai bezmaksas avotos. PROVIN auditā pārbaudām arī maksas avotus.</p></div><div class="cta">PASŪTĪT PROVIN AUDITU 99,99 €</div></div></section><section><h2>Atrasts maz</h2><p class="sub">Viens datu veids. Pārējos nerādām kā nulles</p><div class="card">
+<div class="opt"><span><b>PROVIN audits</b><small>Visi avoti, analīze un konsultācija</small></span><em>99,99 €</em></div>
+<div class="input">WVWZZZ3CZJE123456</div><div class="input ph">Ielīmē saiti no ss.lv, mobile.de, autoplius...</div>
+<div class="panel"><p class="title">Par šo auto atrasts</p><ul class="rows"><li><span class="name">Nobraukuma ieraksti</span><span class="years">2023</span><i class="veil"></i><b>1</b></li></ul><p class="note">Tas ir tikai bezmaksas avotos. PROVIN auditā pārbaudām arī maksas avotus.</p></div><div class="cta">PASŪTĪT PROVIN AUDITU 99,99 €</div></div></section><section><h2>Nekas</h2><p class="sub">Tikai tad, ja visi avoti atbildēja</p><div class="card">
+<div class="opt"><span><b>PROVIN audits</b><small>Visi avoti, analīze un konsultācija</small></span><em>99,99 €</em></div>
+<div class="input">WVWZZZ3CZJE123456</div><div class="input ph">Ielīmē saiti no ss.lv, mobile.de, autoplius...</div>
+<div class="panel"><p class="title">Bezmaksas avotos ierakstu nav.</p><p class="note">Tas nenozīmē, ka auto nav bijis bojājumu.</p></div><div class="cta">PASŪTĪT PROVIN AUDITU 99,99 €</div></div></section><section><h2>Meklē</h2><p class="sub">Pirmās 2,5 sekundes</p><div class="card">
+<div class="opt"><span><b>PROVIN audits</b><small>Visi avoti, analīze un konsultācija</small></span><em>99,99 €</em></div>
+<div class="input">WVWZZZ3CZJE123456</div><div class="input ph">Ielīmē saiti no ss.lv, mobile.de, autoplius...</div>
+<div class="panel"><p class="title">Meklējam ierakstus par šo auto</p><div class="wait"><i></i><i></i></div></div><div class="cta">PASŪTĪT PROVIN AUDITU 99,99 €</div></div></section><section><h2>Lēns</h2><p class="sub">Pēc 2,5 sekundēm. Poga strādā visu laiku</p><div class="card">
+<div class="opt"><span><b>PROVIN audits</b><small>Visi avoti, analīze un konsultācija</small></span><em>99,99 €</em></div>
+<div class="input">WVWZZZ3CZJE123456</div><div class="input ph">Ielīmē saiti no ss.lv, mobile.de, autoplius...</div>
+<div class="panel"><p class="title">Meklējam ierakstus par šo auto</p><div class="wait"><i></i><i></i></div><p class="note">Vēl meklējam. Pasūtīt vari jau tagad.</p></div><div class="cta">PASŪTĪT PROVIN AUDITU 99,99 €</div></div></section><section><h2>Kļūda</h2><p class="sub">Priekšskats pazūd, kļūdas tekstu nerādām</p><div class="card">
+<div class="opt"><span><b>PROVIN audits</b><small>Visi avoti, analīze un konsultācija</small></span><em>99,99 €</em></div>
+<div class="input">WVWZZZ3CZJE123456</div><div class="input ph">Ielīmē saiti no ss.lv, mobile.de, autoplius...</div>
+<div class="cta">PASŪTĪT PROVIN AUDITU 99,99 €</div></div></section></div></main></body></html>

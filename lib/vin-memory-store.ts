@@ -35,14 +35,17 @@ export function isVinMemoryStoreDurable(): boolean {
   return Boolean(getOrderDraftStorageDir()) && process.env.VERCEL !== "1";
 }
 
-async function readShard(wmi: string): Promise<VinMemoryTable> {
+/** `strict`: krātuves kļūda ir kļūda, nevis «ierakstu nav» (publiskais priekšskats). */
+async function readShard(wmi: string, strict = false): Promise<VinMemoryTable> {
   const rel = relPath(wmi);
   const blob = getOrderDraftBlobConfig();
   if (blob) {
     try {
       const res = await get(`${blob.prefix}${rel}`, { access: "private", token: blob.token, useCache: false });
       if (res?.statusCode === 200 && res.stream) return parseVinMemoryTable(JSON.parse(await new Response(res.stream).text()));
-    } catch {
+      if (strict && res) throw new Error("vin_memory_unreadable");
+    } catch (err) {
+      if (strict) throw err;
       /* nav vēl */
     }
     if (process.env.VERCEL === "1") return {};
@@ -51,7 +54,8 @@ async function readShard(wmi: string): Promise<VinMemoryTable> {
   if (dir && process.env.VERCEL !== "1") {
     try {
       return parseVinMemoryTable(JSON.parse(await fs.readFile(path.join(dir, rel), "utf8")));
-    } catch {
+    } catch (err) {
+      if (strict && (err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
       /* nav vēl */
     }
   }
@@ -95,6 +99,14 @@ export async function readVinMemory(vinRaw: string): Promise<VinMemoryEntry | nu
   const vin = normalizeVin(vinRaw);
   if (!WMI_RE.test(vin.slice(0, 3))) return null;
   const shard = await readShard(vin.slice(0, 3));
+  return shard[vin] ?? null;
+}
+
+/** Kā `readVinMemory`, bet krātuves kļūda (vai nekonfigurēta krātuve) met kļūdu; `null` = tiešām nav ierakstu. */
+export async function readVinMemoryStrict(vinRaw: string): Promise<VinMemoryEntry | null> {
+  if (!isVinMemoryStoreDurable()) throw new Error("vin_memory_not_configured");
+  const vin = normalizeVin(vinRaw);
+  const shard = await readShard(vin.slice(0, 3), true);
   return shard[vin] ?? null;
 }
 

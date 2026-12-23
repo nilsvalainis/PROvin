@@ -45,6 +45,8 @@ import {
   DEALER_COVERAGE_HINT_PREVIEW_PARAM,
   dealerCoverageHint,
 } from "@/lib/dealer-coverage-kb";
+import { trackVinPreview, useVinPreview } from "@/hooks/useVinPreview";
+import { vinPreviewEnabled, vinPreviewTestRequested } from "@/lib/vin-preview";
 import { dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
 
 /**
@@ -252,6 +254,11 @@ export function ProvinPricingHero({
   }, []);
   const vinHighlight = Boolean(prefilledVin) && vin === prefilledVin;
 
+  /** Priekšskats (Nils «Sāc» 23.12): tikai PROVIN auditam - MINI un dīlera atskaitē šo avotu nav. */
+  const vinPreviewLive = vinPreviewEnabled();
+  const vinPreview = useVinPreview(vin, activeId === "audits" && (vinPreviewLive || vinPreviewTestRequested(searchParams)), vinPreviewLive);
+  const vinPreviewStatus = vinPreviewLive ? vinPreview?.status : undefined;
+
   const submitCheckout = useCallback(
     async (planId: TestPricingPlanId, customerEmail?: string) => {
       setGlobalError(null);
@@ -262,6 +269,7 @@ export function ProvinPricingHero({
       }
       setErrors({});
       trackMetaLead();
+      if (vinPreviewStatus === "found" || vinPreviewStatus === "empty") trackVinPreview(`checkout_${vinPreviewStatus}`);
       setLoading(true);
       try {
         const res = await fetch("/api/checkout/test-pricing", {
@@ -314,6 +322,7 @@ export function ProvinPricingHero({
       urgentProductNow,
       urgentQuoteNow,
       vin,
+      vinPreviewStatus,
     ],
   );
 
@@ -468,6 +477,7 @@ export function ProvinPricingHero({
               dealerNotice={dealerNotice}
               dealerConsent={dealerConsent}
               urgent={urgentProp}
+              vinPreview={vinPreview}
             />
             <div className={heroStyles.pills}>
               <PillLink href={HERO_SAMPLE_TARGET[activeId] ?? HERO_SAMPLE_TARGET.audits!} className={`${heroStyles.pill} ${heroStyles.pillSample}`}>
