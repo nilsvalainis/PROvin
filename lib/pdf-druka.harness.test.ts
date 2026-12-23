@@ -7,7 +7,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
-import { PDF_PRINT_SAMPLES, pdfPrintSampleHtml, type PdfPrintSample } from "@/lib/pdf-druka.fixtures";
+import { PDF_PRINT_PHOTO_COUNT, PDF_PRINT_SAMPLES, pdfPrintSampleHtml, type PdfPrintSample } from "@/lib/pdf-druka.fixtures";
+import { syntheticPhotos } from "@/lib/pdf-druka.photos";
 import { PDF_REGRESSION_NOW } from "@/lib/pdf-regresija.fixtures";
 import { renderReportHtmlToPdf } from "@/lib/report-pdf-server";
 
@@ -33,7 +34,10 @@ describe.skipIf(!OUT)("drukas paraugi", () => {
   it.each(PDF_PRINT_SAMPLES.filter((s) => !only.length || only.includes(s)).map((s) => [s]))("%s", async (s: PdfPrintSample) => {
     mkdirSync(OUT!, { recursive: true });
     vi.useFakeTimers({ toFake: ["Date"], now: PDF_REGRESSION_NOW });
-    const html = pdfPrintSampleHtml(s, await photo());
+    const many = s === "foto" ? await syntheticPhotos(PDF_PRINT_PHOTO_COUNT) : [await photo()];
+    let html = pdfPrintSampleHtml(s, (i) => many[i % many.length]!);
+    // A/B: cik gradienti maksā drukā (viens gaišs tonis gradienta vietā).
+    if (process.env.PDF_DRUKA_PLAKANS) html = html.replace(/linear-gradient\((?:\d+deg|to \w+),\s*(#[0-9a-f]{3,6})[^;{}]*?\)(?=[;!}\s])/gi, (m, c: string) => (/^#[ef]/i.test(c) ? (m.match(/#[0-9a-f]{3,6}/gi)![1] ?? c) : c));
     vi.useRealTimers();
     writeFileSync(path.join(OUT!, `${s}.html`), html);
     const r = await renderReportHtmlToPdf(html);

@@ -48,7 +48,7 @@ table.ipdf-kv tr:last-child th, table.ipdf-kv tr:last-child td{border-bottom:non
 .ipdf-eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
 @media (max-width: 560px){.ipdf-eval-grid{grid-template-columns:1fr;}}
 .ipdf-cl-item{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid #e7e7e7;background:#fff;box-shadow:none;}
-.ipdf-cl-item--off{opacity:0.55;}
+.ipdf-cl-item--off{color:#595959;}
 td.ipdf-check-end-cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;font-size:0.82rem;font-weight:500;color:#000000;border-bottom:1px solid #e7e7e7;background:#fff;}
 td.ipdf-check-end-cell .ipdf-check{width:16px;height:16px;margin-top:0;flex-shrink:0;}
 .ipdf-check{width:18px;height:18px;flex-shrink:0;margin-top:1px;}
@@ -73,7 +73,7 @@ td.ipdf-check-end-cell .ipdf-check{width:16px;height:16px;margin-top:0;flex-shri
 .ipdf-photo img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;}
 .ipdf-meta{margin:0;font-size:0.68rem;font-weight:500;color:#000000;line-height:1.45;letter-spacing:0.011em;}
 .ipdf-footer{margin-top:26px;}
-.ipdf-footer-card{position:relative;border:1px solid #000000;border-radius:12px;padding:14px 16px 14px 17px;background:linear-gradient(165deg, #f8fafc 0%, #ffffff 58%);box-shadow:none;overflow:hidden;}
+.ipdf-footer-card{position:relative;border:1px solid #000000;border-radius:12px;padding:14px 16px 14px 17px;background:linear-gradient(165deg, #fafafa 0%, #ffffff 58%);background-origin:border-box;background-repeat:no-repeat;box-shadow:none;overflow:hidden;}
 .ipdf-footer-accent{position:absolute;left:0;top:0;bottom:0;width:2px;background:#000000 !important;}
 .ipdf-footer-brand{margin:0 0 10px;font-size:0.72rem;font-weight:900;letter-spacing:0.132em;text-transform:uppercase;color:#000000;}
 .ipdf-footer-body{display:flex;flex-direction:column;gap:6px;}
@@ -170,7 +170,7 @@ table.ipdf-kv tr:last-child th, table.ipdf-kv tr:last-child td{border-bottom:non
 .ipdf-eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
 @media (max-width: 560px){.ipdf-eval-grid{grid-template-columns:1fr;}}
 .ipdf-cl-item{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid #e7e7e7;background:#fff;box-shadow:none;}
-.ipdf-cl-item--off{opacity:0.55;}
+.ipdf-cl-item--off{color:#595959;}
 td.ipdf-check-end-cell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;font-size:0.82rem;font-weight:500;color:#000000;border-bottom:1px solid #e7e7e7;background:#fff;}
 td.ipdf-check-end-cell .ipdf-check{width:16px;height:16px;margin-top:0;flex-shrink:0;}
 .ipdf-check{width:18px;height:18px;flex-shrink:0;margin-top:1px;}
@@ -195,7 +195,7 @@ td.ipdf-check-end-cell .ipdf-check{width:16px;height:16px;margin-top:0;flex-shri
 .ipdf-photo img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;}
 .ipdf-meta{margin:0;font-size:0.68rem;font-weight:500;color:#000000;line-height:1.45;letter-spacing:0.011em;}
 .ipdf-footer{margin-top:26px;}
-.ipdf-footer-card{position:relative;border:1px solid #000000;border-radius:12px;padding:14px 16px 14px 17px;background:linear-gradient(165deg, #f8fafc 0%, #ffffff 58%);box-shadow:none;overflow:hidden;}
+.ipdf-footer-card{position:relative;border:1px solid #000000;border-radius:12px;padding:14px 16px 14px 17px;background:linear-gradient(165deg, #fafafa 0%, #ffffff 58%);background-origin:border-box;background-repeat:no-repeat;box-shadow:none;overflow:hidden;}
 .ipdf-footer-accent{position:absolute;left:0;top:0;bottom:0;width:2px;background:#000000 !important;}
 .ipdf-footer-brand{margin:0 0 10px;font-size:0.72rem;font-weight:900;letter-spacing:0.132em;text-transform:uppercase;color:#000000;}
 .ipdf-footer-body{display:flex;flex-direction:column;gap:6px;}

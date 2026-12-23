@@ -33,14 +33,62 @@ function longCase(): PdfRegressionCase {
     },
     autodna: { ...byId("pretruna-negadijumi").autodna, ...c.autodna },
     auctions: { photos: true, sales: SALES },
-    texts: byId("gari-teksti").texts,
+    texts: Object.fromEntries(Object.entries(byId("gari-teksti").texts!).map(([k, v]) => [k, `${v}\n\n${v}`])),
   };
 }
 
-export const PDF_PRINT_SAMPLES = ["iss", "videjs", "gars", "dileris", "business", "izsoles", "kritums", "maz-datu", "arhivs"] as const;
+const hexId = (prefix: string, n: number) => `${prefix}_${n.toString(16).padStart(24, "0")}`;
+
+/** Cik foto ir paraugā `foto`: izsoļu arhīvs 3x13, sludinājums 25, ASV 1 + 7, dīleris 9, servisa / citi avoti 8. */
+export const PDF_PRINT_PHOTO_COUNT = 89;
+
+/** Īsta kļūda 23.12 bija tieši te: daudz dažādu proporciju foto vairākās galerijās (2 kolonnas, pilns platums, pielikums). */
+function photoReportHtml(at: (i: number) => string): string {
+  let i = 0;
+  const group = (pre: string, n: number, title: string, urls: Map<string, string>) => {
+    const photos = Array.from({ length: n }, () => {
+      const id = hexId(`${pre}_ph`, i + 1);
+      urls.set(id, at(i++));
+      return { id };
+    });
+    return { id: hexId(`${pre}_phg`, i), title, photos };
+  };
+  const cc = new Map<string, string>();
+  const la = new Map<string, string>();
+  const asv = new Map<string, string>();
+  const ar = new Map<string, string>();
+  const sbp = new Map<string, string>();
+  const p = pdfRegressionPayload({ ...byId("bmw-audits-pilns"), auctions: { sales: SALES.slice(0, 3) }, citi: [{ label: "Cits avots", comments: "Foto no cita avota" }] }) as unknown as Record<string, Record<string, unknown>>;
+  const payload = {
+    ...p,
+    ccVinBlock: { ...p.ccVinBlock, photoGroups: SALES.slice(0, 3).map(([d, v]) => group("ih", 13, `${v} · ${d.split(".").reverse().join("-")}`, cc)) },
+    listingAnalysis: { ...p.listingAnalysis, photoGroups: [group("la", 25, "Sludinājuma foto", la)] },
+    asvBlock: { ...p.asvBlock, photoGroups: [group("asv", 1, "Viens foto", asv), group("asv", 7, "Pārējie foto", asv)] },
+    autoRecordsBlock: { ...p.autoRecordsBlock, photoGroups: [group("ar", 9, "Dīlera foto", ar)] },
+    citiAvoti: { sections: (p.citiAvoti!.sections as Record<string, unknown>[]).map((s) => ({ ...s, photoGroups: [group("sbp", 8, "Cita avota foto", sbp)] })) },
+  };
+  return buildClientReportDocumentHtml({
+    payload: payload as unknown as Parameters<typeof buildClientReportDocumentHtml>[0]["payload"],
+    lang: "lv",
+    portfolio: [],
+    pdfInsights: [],
+    dateFmt: new Intl.DateTimeFormat(clientReportDateLocale("lv"), { dateStyle: "short", timeZone: "UTC" }),
+    formatBytes: (n) => `${n} B`,
+    ccVinPhotoDataUrls: cc,
+    listingAnalysisPhotoDataUrls: la,
+    asvPhotoDataUrls: asv,
+    autoRecordsPhotoDataUrls: ar,
+    sourceBlockPhotoDataUrls: sbp,
+  });
+}
+
+export const PDF_PRINT_SAMPLES = ["iss", "videjs", "gars", "dileris", "business", "izsoles", "kritums", "maz-datu", "furgons", "foto", "arhivs"] as const;
 export type PdfPrintSample = (typeof PDF_PRINT_SAMPLES)[number];
 
-export function pdfPrintSampleHtml(sample: PdfPrintSample, photo = PDF_REGRESSION_PHOTO): string {
+export function pdfPrintSampleHtml(sample: PdfPrintSample, photoSrc: string | ((i: number) => string) = PDF_REGRESSION_PHOTO): string {
+  const at = typeof photoSrc === "string" ? () => photoSrc : photoSrc;
+  const photo = at(0);
+  if (sample === "foto") return photoReportHtml(at);
   if (sample === "arhivs") {
     const record = lvResidueAuctionRecord();
     const photos = Array.from({ length: 6 }, (_, i) => ({ id: `ih_ph_${String(i).padStart(24, "0")}`, auctionKey: `auto1:${record.id}`, date: "2026-10-07", site: "auto1" })) as unknown as AuctionArchivePhoto[];
@@ -68,6 +116,7 @@ export function pdfPrintSampleHtml(sample: PdfPrintSample, photo = PDF_REGRESSIO
     dileris: () => byId("mercedes-dileris-ru-darbi"),
     business: () => byId("bmw-business"),
     kritums: () => byId("odometra-kritums"),
+    furgons: () => byId("furgons-komercauto"),
     "maz-datu": () => byId("nekadu-datu"),
   };
   const c = sample === "izsoles" ? null : reg[sample]!();

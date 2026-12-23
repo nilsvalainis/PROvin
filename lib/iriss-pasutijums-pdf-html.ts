@@ -337,7 +337,7 @@ function irissPrintShell(accent: string, title: string, body: string, opts?: { m
       background: #fff;
       box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
     }
-    .ipdf-cl-item--off { opacity: 0.55; }
+    .ipdf-cl-item--off { color: #595959; }
     td.ipdf-check-end-cell {
       display: flex;
       align-items: center;

@@ -273,7 +273,7 @@ import {
   PROVIN_REPORT_PRINT_INK_CLASS,
 } from "@/lib/client-report-print-ink-css";
 import { buildSourceMileageSparkHtml } from "@/lib/unified-mileage-chart";
-import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
+import { applyPdfPrintPalette, pdfHatchCssImage } from "@/lib/report-pdf-print-palette";
 import { applyPdfTextNormalization } from "@/lib/client-report-pdf-lint";
 import { buildDamageZoneSilhouetteSvg, damageZoneCanonicalLabels } from "@/lib/damage-zones";
 import {
@@ -3795,7 +3795,7 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-break .pdf-life-rail{grid-column:2;}
       .pdf-life-rail--dash{
-        background:repeating-linear-gradient(to bottom,#C9D1DC 0,#C9D1DC 3px,#fff 3px,#fff 7px)!important;
+        background:none!important;width:0;border-left:1px dashed #C9D1DC;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-break__chip{
@@ -4034,7 +4034,7 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-dealer-cover-bar-key--estimated{
         border:1px solid #9EC3EE;
-        background:repeating-linear-gradient(125deg,#A6C8EF 0 1px,#F6F9FD 1px 4px);
+        background:#F6F9FD ${pdfHatchCssImage("#A6C8EF")};
       }
       .pdf-dealer-cover-bar-key--partial{
         border:1px solid #66A0E4;background:#F0F6FC;
@@ -4601,7 +4601,7 @@ ${sourceDotColorCss()}
       .pdf-svc-hl__ico{width:12px;height:12px;flex:none;display:block;}
       .pdf-svc-gap{
         display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;
-        margin:4px 0 4px 106px;padding:6px 10px;border-radius:8px;background:#F8FAFC;border:1px dashed #C5CBD3;
+        margin:4px 0 4px 106px;padding:6px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #D9DDE3;
         color:#64748b;font-size:10.5px;line-height:1.35;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
