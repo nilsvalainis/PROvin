@@ -4,6 +4,7 @@ import { useContext, useEffect, useId, useState, type KeyboardEvent } from "reac
 import { useLocale } from "next-intl";
 import tp5Styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { Tp5VinHighlightContext } from "@/components/test-pricing-5/Tp5MobilePricingCard";
+import type { CheckoutVinNotice } from "@/lib/checkout-vin-notice";
 import { getHomeV6HeroCopy, heroV6OptionIds } from "@/lib/home-hero-v6-copy";
 import { sanitizeVinInput } from "@/lib/order-field-validation";
 import { recordSampleReportClick } from "@/lib/sample-report-click-client";
@@ -104,6 +105,9 @@ type Props = {
   globalError: string | null;
   loading: boolean;
   onVinChange: (value: string) => void;
+  onVinLeave?: () => void;
+  /** Viena rinda zem VIN (Nils 23.12): CSDD marka / modelis vai neitrāls brīdinājums. Pasūtīšanu neaiztur. */
+  vinNotice?: CheckoutVinNotice;
   onListingUrlChange: (value: string) => void;
   onSubmit: () => void;
   /**
@@ -138,6 +142,8 @@ export function HeroOrderCardV6({
   globalError,
   loading,
   onVinChange,
+  onVinLeave,
+  vinNotice = null,
   onListingUrlChange,
   onSubmit,
   dealerNotice = null,
@@ -322,6 +328,7 @@ export function HeroOrderCardV6({
                 e.preventDefault();
                 onVinChange(sanitizeVinInput(e.clipboardData.getData("text")));
               }}
+              onBlur={onVinLeave}
               placeholder={copy.vinPlaceholder}
               aria-invalid={errors.vin ? true : undefined}
               aria-describedby={errors.vin ? `${uid}-vin` : undefined}
@@ -334,6 +341,10 @@ export function HeroOrderCardV6({
               {errors.vin}
             </p>
           ) : null}
+          {/* Rinda ir vienmēr DOM, lai ekrāna lasītājs paziņo CSDD atbildi. */}
+          <p className={styles.vinNote} data-vin-notice={vinNotice && !errors.vin ? vinNotice.kind : undefined} aria-live="polite">
+            {vinNotice && !errors.vin ? vinNotice.text : null}
+          </p>
           {activeId === "dealer" && dealerNotice ? (
             dealerNotice.kind === "blocked" ? (
               <div className={styles.dealerNoteBlocked} role="alert" data-dealer-notice="blocked">

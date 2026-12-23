@@ -16,6 +16,8 @@ import {
   ECSDD_TADATI_URL,
   extractTadatiText,
   formatTadatiPanels,
+  hasTadatiVehicleData,
+  isTadatiHelpPage,
   isEcsddHost,
   isPayText,
   isSsoHost,
@@ -537,6 +539,11 @@ export function createEcsddBrowser({
         if (!rawText) {
           await saveDebug("tadati-empty", snap);
           throw new EcsddFlowError("page_changed", "tadati: tukšs teksts");
+        }
+        if (!hasTadatiVehicleData(rawText)) {
+          await saveDebug("tadati-no-fields", snap);
+          if (isTadatiHelpPage(rawText)) return { status: "not_found" };
+          throw new EcsddFlowError("page_changed", "tadati: lapā nav neviena auto lauka");
         }
         return { status: "found", rawText };
       }

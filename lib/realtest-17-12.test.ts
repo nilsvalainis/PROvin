@@ -21,6 +21,7 @@ import {
   stripStrengthsSections,
 } from "@/lib/tech-risk-text-postprocess";
 import { orderKnownIssuesByCodePriority } from "@/lib/unit-facts/known-issue-priority";
+import { formatApplicableUnitFactsForPrompt } from "@/lib/unit-facts/check";
 import { UNIT_FACTS } from "@/lib/unit-facts/facts";
 import {
   applyReportOpeningSentence,
@@ -248,9 +249,12 @@ describe("4) sadaļu secība pēc koda kaišu prioritātes", () => {
     const out = postprocessTechnicalRiskText(GOLF_RISK, { codeKnownIssues: GOLF_KI, recalls: GOLF_RECALLS, engineCode: "CGGA" });
     expect(splitRiskSections(out)[0]!.heading).toBe("Zobsiksna");
   });
-  it("faktu bāzē N57 skriemelis ir draft (2 neatkarīgu N57 avotu nav) - promptā/pārbaudē netiek lietots", () => {
-    const f = UNIT_FACTS.find((x) => x.id === "bmw_n57_crank_pulley_damper");
-    expect(f?.status).toBe("draft");
+  it("N57 skriemelis (demferis) faktu blokā promptam: piesardzīgi, tikai N57 (Nils 23.12)", () => {
+    const facts = (engine: string) => formatApplicableUnitFactsForPrompt({ contextText: `Dzinēja kods: ${engine}`, vehicleLabel: "BMW 530d", year: 2012 });
+    expect(facts("N57D30")).toMatch(/skriemelis \(demferis\)[^\n]*var atslāņoties[^\n]*nevis konstatēts bojājums/);
+    expect(facts("N47D20")).not.toMatch(/skriemel/);
+    expect(facts("B57D30")).not.toMatch(/skriemel/);
+    expect(UNIT_FACTS.find((x) => x.id === "bmw_n57_crank_pulley_damper")?.status).toBe("verified");
   });
 });
 

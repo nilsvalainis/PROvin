@@ -26,7 +26,8 @@ import { auctionCardCount, auctionCardText, auctionDamagesHaveAmounts, auctionPr
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { auctionRecordsLookLikeVan, currentVehicleTopDataUri, DAMAGE_VAN_TOP_DATA_URI, withVehicleSilhouette } from "@/lib/van-top-svg";
+import { auctionRecordsLookLikeVan, currentVehicleIsVan, withVehicleSilhouette } from "@/lib/van-top-svg";
+import { vehicleTopGridSvg, vehicleTopImageSvg } from "@/lib/vehicle-top-drawing";
 import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
 import { DAMAGE_PANEL_PINS, damagePanelPathFor, panelsFromOneLabel, type DamagePanelId } from "@/lib/damage-silhouette-panels";
 import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDamage, type ThecarapiPdfModel } from "@/lib/thecarapi-pdf-model";
@@ -259,7 +260,7 @@ export function auctionDamagePlaceRows(list: readonly ThecarapiPdfDamage[], lang
   return rows;
 }
 
-/** Esošais PROVIN siluets (`damage-car-top`) ar detaļām viegli zilā un numuriem ārpus virsbūves ar tievu līniju. */
+/** Kopīgais siluets (`vehicle-top-drawing.ts`, tas pats kā bojājumu kartītē) ar detaļām viegli zilā un numuriem ārpus virsbūves ar tievu līniju. */
 function damageSilhouetteSvg(rows: readonly PlaceRow[]): string {
   const placed = rows.filter((r) => r.panel);
   if (placed.length === 0) return "";
@@ -290,13 +291,12 @@ function damageSilhouetteSvg(rows: readonly PlaceRow[]): string {
       );
     }
   }
-  const car = currentVehicleTopDataUri();
   return `<svg class="ah-dmg__svg" viewBox="-28 0 236 270" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-hidden="true">
-<rect x="0" y="0" width="180" height="270" fill="#ffffff"/>
-<image href="${car}" xlink:href="${car}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
+${vehicleTopImageSvg()}
+${vehicleTopGridSvg()}
 ${panels
     .map((p) => {
-      const d = damagePanelPathFor(p, car === DAMAGE_VAN_TOP_DATA_URI);
+      const d = damagePanelPathFor(p, currentVehicleIsVan());
       return `${hatchInShapeSvg(`ah-dmg-${p}`, `<path d="${d}"/>`, "#8CB9EB", 1.1, 2.5)}<path d="${d}" fill="none" stroke="#73A7E6" stroke-width="1.2"/>`;
     })
     .join("")}

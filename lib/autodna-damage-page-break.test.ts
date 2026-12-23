@@ -65,6 +65,56 @@ Valsts Latvija
   });
 });
 
+describe("AutoDNA lapas galvene bez atstarpēm: «<hešs><datums><laiks> UTC +0200Lapa N» (23.12)", () => {
+  const VIN = "WVWZZZ00000000001";
+  const HASH = "9f3b6c1e0a7d4e2b8c5f1a9d3e7b6c40";
+  const header = (hash: string) =>
+    [`Auto Vēstures Atskaite autoDNA ${VIN}`, "Pārbaudiet ziņojuma oriģinalitāti - noskenējiet galvenē redzamo QR kodu.", VIN, `${hash}2026-12-1814:21:15 UTC +0200Lapa 7`];
+  const text = (page: string[], glue = "\n") =>
+    [
+      "05.2022",
+      "Transportlīdzekļa zaudējumu apjoms",
+      "Summa 1 300 - 1 400 EUR",
+      "Rezultāts",
+      "VIRSBŪVES BOJĀJUMS",
+      "Detaļu grupa",
+      "- Virsbūves ārējās daļas",
+      "Bojājumu zona",
+      ["- Priekšpuse", ...page].join(glue),
+      "- Labā sāna priekšpuse",
+      "Valsts Vācija",
+      "08.2023",
+      "Transportlīdzekļa zaudējumu apjoms",
+      "Summa 500 - 600 EUR",
+      "Valsts Latvija",
+    ].join("\n");
+  // Heša beigas nosaka, kur sākas datums: cipars, burts, cits garums, ar defisēm.
+  const HASHES = [HASH, HASH.slice(0, 31) + "f", "a41c9e07-b3d2-5f68-e1c0-b9a7d4f3e2c1", `${HASH}${HASH}`];
+
+  it.each(HASHES)("ieraksts pāri lapām paliek vesels (hešs %s)", (hash) => {
+    for (const glue of ["\n", " "]) {
+      const raw = text(header(hash), glue);
+      const row = parseAutodnaDamageDetails(raw)[0];
+      expect(row).toEqual(parseAutodnaDamageDetails(text([]))[0]);
+      expect(row?.damagedSides).toMatch(/Priekšpuse.*Labā sāna priekšpuse/);
+      expect(row?.country).toBe("Vācija");
+      expect(JSON.stringify(parseAutodnaDamageDetails(raw))).not.toMatch(/UTC|21:15|Lapa|autoDNA|oriģinalit/);
+      expect(parseAutodnaDamageEvents(raw)).toEqual(parseAutodnaDamageEvents(text([])));
+    }
+  });
+
+  it("«Valsts» nākamajā lapā uzreiz aiz galvenes", () => {
+    const raw = `05.2022\nTransportlīdzekļa zaudējumu apjoms\nSumma 1 300 - 1 400 EUR\nDetaļu grupa\n- Ārējais apgaismojums\n${header(HASH).join("\n")}\nValsts Vācija`;
+    expect(parseAutodnaDamageDetails(raw)[0]).toMatchObject({ country: "Vācija", damageGroups: "Ārējais apgaismojums" });
+    expect(parseAutodnaDamageEvents(raw)[0]?.incidentNo).toBe("Vācija");
+  });
+
+  it.each([`${HASH}2026-12-18 14:21:15 UTC +0200 Lapa 7`, "2026-12-18 14:21:15 UTC +0200Lapa 7", ":21:15 UTC +0200", "2026-12-1814:21:15 UTC +0200Page 3"])(
+    "laika zīmogs %j ir troksnis",
+    (line) => expect(stripAutodnaPageNoise(`- Priekšpuse\n${line}\nValsts Vācija`)).toBe("- Priekšpuse\nValsts Vācija"),
+  );
+});
+
 describe("AutoDNA page noise lines (LV, EN, LT)", () => {
   it.each([
     "Pārbaudiet ziņojuma oriģinalitāti - noskenējiet galvenē redzamo QR kodu.",

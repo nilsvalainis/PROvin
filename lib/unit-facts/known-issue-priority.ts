@@ -5,8 +5,8 @@
  * BMW N57 testā karte lika «klaņu gultņu ieliktņi» pirms «sadales ķēde (aizmugurē)». N47/N57 dzinēju
  * raksturīgākā un dārgākā kaite ir sadales ķēde dzinēja aizmugurē (nomaiņai jāizņem dzinējs vai kārba) -
  * pārbaudīts fakts `bmw_n57_b47_chain_rear` (facts.ts, 3 avoti) un timing-drive.ts tabula.
- * Kloķvārpstas skriemelis (vibrāciju slāpētājs) ir otrais, JA karte to nosauc (faktu bāzē tas ir `draft`:
- * 17.12 atrasts BMW TSB tikai B4x/B5x dzinējiem un N57 foruma ziņojumi - 2 neatkarīgu N57 avotu nav).
+ * Kloķvārpstas skriemelis (demferis) ir otrais, JA karte to nosauc (fakts `bmw_n57_crank_pulley_damper`,
+ * N57 - īpašnieka lēmums 23.12.2026; ražotāja biļetens ir tikai B4x/B5x dzinējiem).
  *
  * Tabula nosaka tikai SECĪBU starp kartes kaitēm - tā nepievieno kaites, kuru kartē nav.
  * Tīrs fails.
