@@ -16,7 +16,7 @@ import {
   AI_FIELD_EMPTY_DATA_ERRORS,
   type AiFieldJobField,
   type AiSourceCommentJobTargetField,
-} from "@/lib/admin-bg-jobs-order-tasks";
+} from "@/lib/admin-bg-jobs-order-task-types";
 import {
   FLASH_MAX_JOBS,
   parseCitiAvotiFlashMaxJobId,

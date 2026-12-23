@@ -2,6 +2,7 @@
  * Īsi, faktiski avota komentāri (PDF imports, AI Plan B, ✨ avota komentāri).
  * Hibrīds: objektīvs konteksts + skaidri atzīmētas datu neatbilstības.
  */
+import { applyProvinHumanDashes } from "@/lib/provin-human-dashes";
 import type { LtabIncidentRow } from "@/lib/admin-source-blocks";
 import { applyReportLanguageFixes } from "@/lib/report-language-fixes";
 import {
@@ -359,20 +360,7 @@ export const PROVIN_COMMENT_BREVITY_RULES = `BREVITY & FOCUS (mandatory for ever
 - Cut: greetings, restating the section title, „kopumā var secināt”, „svarīgi atzīmēt”, „ko tas nozīmē šim darījumam”, „tomēr līdzās šim atrodama arī”, generic „jāpārbauda klātienē” without naming the component, closing paragraphs that repeat earlier content.
 - Write facts, then the buyer’s next step. Do not stretch a fact into a second sentence of atmosphere. A short, precise comment is the goal, not filling space.`;
 
-const UNICODE_DASH_CHAR_RE = /[\u2012\u2013\u2014\u2015\u2212]/g;
-
-/** Unicode em/en dashes look like AI; client copy uses ASCII hyphen. */
-export function applyProvinHumanDashes(text: string): string {
-  if (!text) return text;
-  return text.replace(UNICODE_DASH_CHAR_RE, (_ch, offset: number) => {
-    const prev = offset > 0 ? text[offset - 1] ?? "" : "";
-    const next = offset + 1 < text.length ? text[offset + 1] ?? "" : "";
-    if (/\d/.test(prev) && /\d/.test(next)) return "-";
-    if (/\s/.test(prev) && /\s/.test(next)) return "-";
-    if (/\p{L}/u.test(prev) && /\p{L}/u.test(next)) return " - ";
-    return "-";
-  });
-}
+export { applyProvinHumanDashes };
 
 /**
  * Drošības tīkls priekš "1. Tehnisko risku analīze", apskates ieteikumiem un kopsavilkuma —

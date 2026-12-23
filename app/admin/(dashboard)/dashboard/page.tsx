@@ -10,6 +10,8 @@ import { previousOrdersByEmail } from "@/lib/admin-client-orders";
 import { listListingPeeks } from "@/lib/listing-peek-store";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { getOrderFlags } from "@/lib/admin-orders-flags";
+import { readOrderFlagsIndex } from "@/lib/admin-orders-flags-index-store";
+import { prefetchDashboardDraftIndex } from "@/lib/admin-dashboard-draft-index";
 import { upsellListOverlay } from "@/lib/order-upsell";
 import { AdminBusinessLinkButton } from "@/components/admin/AdminBusinessLinkButton";
 import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton";
@@ -25,11 +27,11 @@ import { headers } from "next/headers";
 import { loadAdminOrderIngests } from "@/lib/admin-orders-ingest-load";
 import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { AUCTION_ARCHIVE_STATUS_LV, AUCTION_ARCHIVE_STATUS_TONE, type AuctionArchiveStatus } from "@/lib/auction-archive-offer";
-import { readAuctionArchiveOffer } from "@/lib/auction-archive-offer-store";
+import { readAuctionArchiveOffers } from "@/lib/auction-archive-offer-store";
 import { AdminOrdersSearchBar } from "@/components/admin/AdminOrdersSearchBar";
 import { reviewQueueCandidateRows } from "@/lib/review-queue";
 import Link from "next/link";
-import { getB2bPartnerByEmail, getB2bPartnerById } from "@/lib/b2b-partner-store";
+import { getB2bPartnerByEmail, getB2bPartnerById, prefetchB2bPartners } from "@/lib/b2b-partner-store";
 import {
   isB2bPackAdminOrder,
   isPartnerHighlightAdminOrder,
@@ -71,6 +73,10 @@ export default async function AdminOrdersPage({
     );
   }
   const ordersQuery = parseAdminOrdersQuery(sp, { mobile: isMobileUserAgent((await headers()).get("user-agent")) });
+  // Indeksi nav atkarīgi no pasūtījumu saraksta - sāk uzreiz, lai pirmais saturs gaida vienu Blob posmu, ne piecus.
+  prefetchDashboardDraftIndex();
+  prefetchB2bPartners();
+  const flagsIndexP = readOrderFlagsIndex();
   const [{ rows: allOrders, stripeError }, peeks] = await Promise.all([
     listAdminOrders(),
     listListingPeeks(500).catch(() => [] as Awaited<ReturnType<typeof listListingPeeks>>),
@@ -82,7 +88,7 @@ export default async function AdminOrdersPage({
   // „Izpildīts”, krāsa, upsell — no karodziņu indeksa (1 lasījums), nevis 3×N Blob failu.
   const [draftSummaries, { complete: auditCompleteMap, color: auditResultColorMap, upsell: upsellOffers }] = await Promise.all([
     readOrderDraftSummaries(orderIds),
-    getOrderFlags(orderIds),
+    getOrderFlags(orderIds, flagsIndexP),
   ]);
   const partnerIds = new Set<string>();
   const packEmails = new Set<string>();
@@ -155,7 +161,31 @@ export default async function AdminOrdersPage({
     };
   });
   // Dīlera datu ielases problēmas sarakstā (Nils 20.11) + telefona ielases indikācija (22.11 makets v3).
-  const ingestInfo = await loadAdminOrderIngests(ordersWithInvoice, draftSummaries);
+  const ingestInfoP = loadAdminOrderIngests(ordersWithInvoice, draftSummaries);
+  // «Steidzami» (Nils 05.12): automātiskās piemaksas atmaksas atzīme (tikai steidzamie - maz failu).
+  const urgentRefundsP = readUrgentRefundMap(ordersWithInvoice.filter((o) => o.urgent).map((o) => o.id)).catch(
+    () => new Map<string, { status: string }>(),
+  );
+  // Izsoļu arhīva piedāvājumi (Nils 23.11): statuss sarakstā; «Nav nosūtīts» vietā, ja piedāvājums ir.
+  const dealerAlertSince = Math.floor(Date.now() / 1000) - 60 * 24 * 3600;
+  const archiveIds = ordersWithInvoice
+    .filter(
+      (o) =>
+        !o.isB2bPack &&
+        o.created >= dealerAlertSince &&
+        isDealerDataAutoFetchOrder({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal }),
+    )
+    .map((o) => o.id);
+  const archiveStatus = new Map<string, AuctionArchiveStatus>();
+  const [ingestInfo, archiveOffers, urgentRefunds] = await Promise.all([
+    ingestInfoP,
+    readAuctionArchiveOffers(archiveIds),
+    urgentRefundsP,
+  ]);
+  for (const id of archiveIds) {
+    const doc = archiveOffers.get(id);
+    if (doc && doc.status !== "withdrawn") archiveStatus.set(id, doc.status);
+  }
   const ordersWithDealerAlert = ordersWithInvoice.map((o) => {
     const info = ingestInfo.get(o.id);
     const label = info?.dealerJobAlert ?? null;
@@ -168,23 +198,6 @@ export default async function AdminOrdersPage({
       ...(ctrTodo ? { ctrTodo } : {}),
     };
   });
-  // Izsoļu arhīva piedāvājumi (Nils 23.11): statuss sarakstā; «Nav nosūtīts» vietā, ja piedāvājums ir.
-  const dealerAlertSince = Math.floor(Date.now() / 1000) - 60 * 24 * 3600;
-  const archiveIds = ordersWithInvoice
-    .filter(
-      (o) =>
-        !o.isB2bPack &&
-        o.created >= dealerAlertSince &&
-        isDealerDataAutoFetchOrder({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal }),
-    )
-    .map((o) => o.id);
-  const archiveStatus = new Map<string, AuctionArchiveStatus>();
-  await Promise.all(
-    archiveIds.map(async (id) => {
-      const doc = await readAuctionArchiveOffer(id).catch(() => null);
-      if (doc && doc.status !== "withdrawn") archiveStatus.set(id, doc.status);
-    }),
-  );
   const ordersWithArchive = ordersWithDealerAlert.map((o) => {
     const st = archiveStatus.get(o.id);
     if (!st) return o;
@@ -233,10 +246,6 @@ export default async function AdminOrdersPage({
   );
   // Filtrs ?arh=pending|chose_archive|chose_refund|archive_sent (makets 5. solis).
   const archFilter = typeof sp.arh === "string" && archiveStatus.size > 0 ? sp.arh : "";
-  // «Steidzami» (Nils 05.12): automātiskās piemaksas atmaksas atzīme (tikai steidzamie - maz failu).
-  const urgentRefunds = await readUrgentRefundMap(ordersWithUpsell.filter((o) => o.urgent).map((o) => o.id)).catch(
-    () => new Map<string, { status: string }>(),
-  );
   const tableOrders = sortAdminOrdersIncompleteFirst(
     serializeAdminOrderTableRows(
       ordersWithUpsell

@@ -16,7 +16,7 @@ import {
   isValidVinOrPlate,
   normalizeVin,
 } from "@/lib/order-field-validation";
-import { formatEurFromCents } from "@/lib/order-upsell";
+import { formatEurFromCents } from "@/lib/format-eur-from-cents";
 
 /**
  * PROVIN Business unikālā pirkuma saite (`/b/[token]`).

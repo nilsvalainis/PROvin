@@ -26,7 +26,7 @@ vi.mock("@/lib/b2b-partner-store", async (orig) => ({
   ...((await orig()) as object),
   getB2bPartnerById: async (id: string) => ({ id, companyName: "SIA Paraugs Partneris" }),
 }));
-vi.mock("@/lib/admin-customer-history-load", () => ({ loadCustomerHistoryForOrder: async () => ({ orders: [] }) }));
+vi.mock("@/lib/admin-customer-history-load", () => ({ loadCustomerHistoryForOrder: async () => ({ orders: [] }), prefetchCustomerHistorySources: () => undefined }));
 vi.mock("@/lib/admin-audit-result-color-store", () => ({ getAuditResultColor: async () => null }));
 vi.mock("@/lib/admin-auth", async (orig) => ({ ...((await orig()) as object), getAdminSession: async () => ({ ok: true }) }));
 

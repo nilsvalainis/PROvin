@@ -171,6 +171,9 @@ describe("izsoļu arhīva krātuve", () => {
     });
     expect(created.ok).toBe(true);
     expect(await s.listAuctionArchiveOfferSessionIds()).toEqual([SID]);
+    const many = await s.readAuctionArchiveOffers([SID, "cs_test_bez_piedavajuma"]);
+    expect([...many.keys()]).toEqual([SID]);
+    expect(many.get(SID)?.status).toBe("pending");
 
     await s.deleteAuctionArchiveOffer(SID);
     expect(walk(dir)).toEqual([]);

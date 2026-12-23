@@ -7,7 +7,6 @@ import { GTAG_CONSENT_DEFAULT_SNIPPET } from "@/lib/google-consent";
 import { htmlLangForLocale } from "@/lib/seo-public-metadata";
 import { SiteThemeProvider } from "@/components/providers/SiteThemeProvider";
 import { SITE_THEME_COOKIE_KEY, SITE_THEME_STORAGE_KEY } from "@/lib/site-theme";
-import "@/app/globals.css";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext", "cyrillic"],
@@ -18,6 +17,8 @@ const inter = Inter({
 });
 
 /**
+ * Globālo CSS importē katrs saknes izkārtojums pats: `[locale]` - `globals-public.css` (bez admina klasēm), pārējie - `globals.css`.
+ *
  * Kopīgais <html>/<body> apvalks. Agrāk app/layout.tsx lasīja `headers()` (lang + host), kas visas publiskās
  * lapas padarīja dinamiskas (`cache-control: private, no-store`, CDN MISS). Tagad katrs saknes izkārtojums
  * ([locale], admin) padod `lang` pats — publiskās lapas paliek statiskas un CDN kešojamas.

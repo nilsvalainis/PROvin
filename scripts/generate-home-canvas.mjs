@@ -138,7 +138,7 @@ function quantizeNaive(src) {
 
 async function writeGrayPng(file, pixels, w, h) {
   await sharp(pixels, { raw: { width: w, height: h, channels: 1 } })
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .png({ compressionLevel: 9, effort: 10 })
     .toFile(file);
 }
 
@@ -170,7 +170,7 @@ async function writePreview(desktop) {
     }
   }
   await sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
-    .png()
+    .png({ compressionLevel: 9, effort: 10 })
     .toFile("/tmp/home-canvas-dither-preview.png");
 }
 

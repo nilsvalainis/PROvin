@@ -3,12 +3,16 @@ import "server-only";
 import { getAuditDeadlineCompleteMap } from "@/lib/admin-audit-complete-store";
 import { getAuditResultColorMap } from "@/lib/admin-audit-result-color-store";
 import {
+  canStampOrderFlags,
   missingOrderFlagIds,
   needsOrderFlagsRebuild,
+  orderFlagsSourceVersion,
   withOrderFlagEntries,
   type OrderFlagsEntry,
+  type OrderFlagsIndexDoc,
+  type OrderFlagsSourceFiles,
 } from "@/lib/admin-orders-flags-index-core";
-import { readOrderFlagsIndex, writeOrderFlagsIndex } from "@/lib/admin-orders-flags-index-store";
+import { listOrderFlagsSourceFiles, readOrderFlagsIndex, writeOrderFlagsIndex } from "@/lib/admin-orders-flags-index-store";
 import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 import type { UpsellOfferSnapshot } from "@/lib/order-upsell";
@@ -29,15 +33,46 @@ async function readFromSource(ids: string[]): Promise<Record<string, OrderFlagsE
 }
 
 /**
+ * Periodiskā pārbūve: 3 `list` izsaukumi parāda, kuriem pasūtījumiem avota faili mainījušies; lasa tikai tos.
+ * Agrāk ik 10 min lasīja 3 failus katram pasūtījumam (300 pasūtījumi = 900 GET). Ja `list` neizdodas - pa vecam.
+ */
+async function readChangedFromSource(
+  doc: OrderFlagsIndexDoc | null,
+  ids: string[],
+): Promise<Record<string, OrderFlagsEntry>> {
+  const files = await listOrderFlagsSourceFiles().catch((e: unknown) => {
+    console.warn("[orders-flags] source list failed", e instanceof Error ? e.message : e);
+    return null;
+  });
+  if (!files) return readFromSource(ids);
+  const filesOf = (id: string): OrderFlagsSourceFiles => ({
+    complete: files.complete.get(id),
+    color: files.color.get(id),
+    upsell: files.upsell.get(id),
+  });
+  const changed = ids.filter((id) => doc?.entries[id]?.src !== orderFlagsSourceVersion(filesOf(id)));
+  const read = await readFromSource(changed);
+  for (const [id, e] of Object.entries(read)) {
+    const f = filesOf(id);
+    if (canStampOrderFlags(e, f)) e.src = orderFlagsSourceVersion(f);
+  }
+  return read;
+}
+
+/**
  * „Izpildīts”, rezultāta krāsa un upsell vairākiem pasūtījumiem — no indeksa (1 Blob lasījums),
  * trūkstošos no avota (un ieraksta atpakaļ). Ja indekss vecāks par 10 min — pārbūve fonā.
  */
-export async function getOrderFlags(ids: string[]): Promise<{
+export async function getOrderFlags(
+  ids: string[],
+  /** Jau sākta indeksa lasīšana (lai tā notiek paralēli pasūtījumu sarakstam, nevis pēc tā). */
+  indexPromise?: Promise<OrderFlagsIndexDoc | null>,
+): Promise<{
   complete: Map<string, boolean>;
   color: Map<string, AuditResultColor | null>;
   upsell: Map<string, UpsellOfferSnapshot[]>;
 }> {
-  const doc = await readOrderFlagsIndex();
+  const doc = await (indexPromise ?? readOrderFlagsIndex());
   const missing = missingOrderFlagIds(doc, ids);
   const fresh = await readFromSource(missing);
   const entries = { ...(doc?.entries ?? {}), ...fresh };
@@ -45,7 +80,7 @@ export async function getOrderFlags(ids: string[]): Promise<{
 
   if (needsOrderFlagsRebuild(doc, Date.now())) {
     scheduleBackground(async () => {
-      const all = await readFromSource(ids);
+      const all = await readChangedFromSource(doc, ids);
       const latest = await readOrderFlagsIndex();
       await writeOrderFlagsIndex(withOrderFlagEntries(latest, all, new Date().toISOString(), true));
     });

@@ -386,6 +386,8 @@ export async function runCsddPaidAutoSweep(
   let processed = 0;
   for (;;) {
     const jobs = await runnable();
+    // Bez darbiem (gandrīz visas ik 5 min palaišanas) otrreiz indeksu nelasa.
+    if (jobs.length === 0) return { processed, open: 0 };
     for (const job of jobs) {
       if (Date.now() > deadlineMs - 60_000) return { processed, open: jobs.length };
       await runCsddPaidAutoOnce(job.sessionId);

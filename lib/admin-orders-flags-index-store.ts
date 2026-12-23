@@ -3,6 +3,7 @@ import "server-only";
 import fs from "fs/promises";
 import path from "path";
 import { get, put } from "@vercel/blob";
+import { listBlobJsonVersions } from "@/lib/blob-list-versions";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import {
   parseOrderFlagsIndex,
@@ -34,6 +35,21 @@ export async function readOrderFlagsIndex(): Promise<OrderFlagsIndexDoc | null> 
   } catch {
     return null;
   }
+}
+
+/** Avota mapes (tās pašas, ko raksta `admin-audit-complete-store`, `admin-audit-result-color-store`, `order-upsell-store`). */
+const SOURCE_DIRS = { complete: "audit_complete", color: "audit_result_color", upsell: "order_upsell" } as const;
+
+/** Avota failu versijas visiem pasūtījumiem; `null` = bez Blob (lokāli), tad lasa pa vecam. */
+export async function listOrderFlagsSourceFiles(): Promise<Record<keyof typeof SOURCE_DIRS, Map<string, string>> | null> {
+  const blob = enabled()?.blob;
+  if (!blob) return null;
+  const [complete, color, upsell] = await Promise.all(
+    [SOURCE_DIRS.complete, SOURCE_DIRS.color, SOURCE_DIRS.upsell].map((d) =>
+      listBlobJsonVersions(`${blob.prefix}${d}/`, blob.token),
+    ),
+  );
+  return { complete: complete!, color: color!, upsell: upsell! };
 }
 
 export async function writeOrderFlagsIndex(doc: OrderFlagsIndexDoc): Promise<void> {

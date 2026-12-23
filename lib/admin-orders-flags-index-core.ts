@@ -14,6 +14,8 @@ export type OrderFlagsEntry = {
   upsell: UpsellOfferSnapshot[];
   /** Avota nolasīšanas sākuma laiks (ms). Vecāks ieraksts nekad nepārraksta jaunāku. */
   at?: number;
+  /** Avota failu versijas (`orderFlagsSourceVersion`), no kurām ieraksts nolasīts. Nav = pārbūvē jālasa no jauna. */
+  src?: string;
 };
 
 export type OrderFlagsIndexDoc = {
@@ -23,6 +25,21 @@ export type OrderFlagsIndexDoc = {
 };
 
 export const ORDER_FLAGS_REBUILD_MS = 10 * 60_000;
+
+/** Triju avota failu versijas vienam pasūtījumam; `undefined` = faila nav. */
+export type OrderFlagsSourceFiles = { complete?: string; color?: string; upsell?: string };
+
+export function orderFlagsSourceVersion(f: OrderFlagsSourceFiles): string {
+  return [f.complete, f.color, f.upsell].map((v) => v ?? "-").join("|");
+}
+
+/**
+ * Vai ierakstam drīkst pielikt versiju (un nākamajās pārbūvēs to vairs nelasīt, kamēr faili nemainās).
+ * Avotu lasītāji Blob kļūdu pārvērš par «nav», tāpēc: ja fails ir, bet vērtība tukša, versiju neliek un lasa vēlreiz.
+ */
+export function canStampOrderFlags(e: OrderFlagsEntry, f: OrderFlagsSourceFiles): boolean {
+  return (!f.complete || e.complete) && (!f.color || e.color !== null) && (!f.upsell || e.upsell.length > 0);
+}
 
 export function emptyOrderFlagsIndex(nowIso: string): OrderFlagsIndexDoc {
   return { v: 1, builtAt: nowIso, entries: {} };

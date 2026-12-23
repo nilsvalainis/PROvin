@@ -8,6 +8,7 @@ import { AdminOrderNoteDot } from "@/components/admin/AdminOrderNote";
 import { AdminBusinessLinkButton } from "@/components/admin/AdminBusinessLinkButton";
 import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton";
 import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManualOrderButton";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { Check, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { formatMoneyEur } from "@/lib/format-money";
@@ -69,7 +70,6 @@ import {
 } from "@/components/admin/AdminAuditResultColorControl";
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
-import { AdminReviewRequestQueue } from "@/components/admin/AdminReviewRequestQueue";
 import { CtrListTag } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { AdminVinNotSeventeenFlag } from "@/components/admin/AdminVinNotSeventeenFlag";
@@ -81,6 +81,15 @@ import {
   AUDIT_RESULT_COLOR_LABEL_LV,
   type AuditResultColor,
 } from "@/lib/admin-audit-result-color";
+
+/**
+ * Līdz servera atbildei rinda neko nerāda (arī līdz šim), tāpēc to ielādē atsevišķi: citādi saraksts telefonā
+ * gaida visas sūtīšanas veidnes un dīlera darbu bibliotēkas.
+ */
+const AdminReviewRequestQueue = dynamic(
+  () => import("@/components/admin/AdminReviewRequestQueue").then((m) => m.AdminReviewRequestQueue),
+  { ssr: false },
+);
 
 export type AdminOrdersTableRow = SerializedAdminOrderTableRow;
 

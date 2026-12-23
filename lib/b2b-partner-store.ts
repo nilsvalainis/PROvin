@@ -104,6 +104,11 @@ async function readDocCached(): Promise<B2bPartnerDoc> {
   return readInflight;
 }
 
+/** Sāk partneru dokumenta lasīšanu laikus (viens fails); rezultātu paņem `getB2bPartnerById` / `ByEmail`. */
+export function prefetchB2bPartners(): void {
+  void readDocCached().catch(() => undefined);
+}
+
 let writeChain: Promise<unknown> = Promise.resolve();
 
 function withLock<T>(fn: () => Promise<T>): Promise<T> {

@@ -9,7 +9,7 @@ import {
   type DealerShadowFeedback,
   type DealerShadowGate,
 } from "@/lib/dealer-shadow-types";
-import { oneautoPayloadIsNoData, oneautoResultTone } from "@/lib/oneauto-catalog";
+import { oneautoPayloadIsNoData, oneautoResultTone } from "@/lib/oneauto-products";
 
 export type DealerDataJobStatus =
   /** Apmaksāts, ielase vēl nav sākta. */

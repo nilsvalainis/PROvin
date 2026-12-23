@@ -5,7 +5,7 @@ import {
   orderTaskJobSourceLabel,
   orderTaskRunningTitle,
   type OrderTaskJobType,
-} from "@/lib/admin-bg-jobs-order-tasks";
+} from "@/lib/admin-bg-jobs-order-task-types";
 import { formatRigaDateTime } from "@/lib/order-client-marks";
 import { FLASHMAX_CHAIN_JOB_TYPE, FLASHMAX_RESUME_CONFIRM, flashMaxBannerLine, flashMaxProgress } from "@/lib/admin-bg-jobs-flashmax";
 

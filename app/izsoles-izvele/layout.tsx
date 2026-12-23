@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { RootHtml } from "@/components/RootHtml";
+import "@/app/globals.css";
 
 export const dynamic = "force-dynamic";
 
