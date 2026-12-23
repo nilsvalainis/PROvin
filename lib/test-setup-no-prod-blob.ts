@@ -18,6 +18,11 @@ if (process.env.VITEST_ALLOW_PROD_BLOB !== "1") {
     "SMTP_PASS",
     "RESEND_API_KEY",
     "STRIPE_SECRET_KEY",
+    // 23.12: mākoņa vidē bija īstas Dropbox atslēgas.
+    "DROPBOX_ACCESS_TOKEN",
+    "DROPBOX_REFRESH_TOKEN",
+    "DROPBOX_APP_KEY",
+    "DROPBOX_APP_SECRET",
   ]) {
     delete process.env[key];
   }
