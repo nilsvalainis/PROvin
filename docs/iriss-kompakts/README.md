@@ -76,7 +76,7 @@ Datu modelis, API, aprēķini, PDF, filtru un atbilstības loģika nav mainīti.
 | Klikšķis uz kartītes atver izsoli | Poga «Atvērt izsolē» sludinājuma lapā |
 | Saglabāt, Nav interesanti | Pavilkšana pa labi un pa kreisi, datorā ikonas rindā, abiem arī lapā |
 | Statusu grupas un cenas filtrs divās rindās un logā | Viena čipu rinda |
-| Kritēriju josla un logs «Visi kritēriji» | «Filtri un ielāde» -> tās pašas pasūtījuma sadaļas |
+| Kritēriju josla un logs «Visi kritēriji» | Viena rinda virs sludinājumiem; atver «Filtri un ielāde» -> tās pašas pasūtījuma sadaļas |
 | «Saglabāt un filtrēt», «Filtrs ieslēgts» | Čips «Pēc kritērijiem» |
 | Tirgus ielāde, Atvērt meklētājā | «Filtri un ielāde» |
 | Atbilstība, dublikāti, cenu vēsture, izmaiņu vēsture, portālu saites | Sludinājuma lapa |
@@ -141,5 +141,8 @@ node scripts/iriss-pasutijums/serve.mjs <datu mape>
 node scripts/iriss-pasutijums/cels.mjs http://localhost:4600 - <mape> pec 320,390,1280 light,dark
 node scripts/iriss-pasutijums/parbaude.mjs http://localhost:4600 <mape>
 ```
+
+Sapludinot ar #1937 (`fix/izsolu-filtri-2`), konflikti ir `IrissOrderRoom.tsx` un `IrissSludinajumiListClient.tsx`. Vieta tā tekstiem: pielaide («km +12 000») - `ListingRow` īpašība `note`;
+«Paslēpti N auto ārpus kritērijiem» - rinda tūlīt aiz `ListingRows`.
 
 Nav izdarīts (2. kārta): Autoparks, Loģistika, Piedāvājumu saraksts.

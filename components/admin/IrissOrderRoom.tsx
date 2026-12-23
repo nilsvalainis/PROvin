@@ -893,6 +893,9 @@ function IrissOrderRoomInner({
           { id: "kriteriji", label: "Pēc kritērijiem", on: criteriaOn, onClick: () => setCriteriaOn((v) => !v) },
         ]}
       />
+      <Grp>
+        <Row tt={irissOrderCriteriaLines(allTiles).filter((x) => x.id === "auto" || x.id === "tech").map((x) => x.text).join(", ")} clamp={1} chv onClick={() => setViewSheet("filter")} data="kriteriji" />
+      </Grp>
       {shownHits.length === 0 ? (
         <StateBox kind="empty" title={listingsCache === "off" ? "Kešā nav ko rādīt." : "Šajā statusā nav sludinājumu."} action={{ label: "Tirgus ielāde", onClick: () => setViewSheet("load") }} />
       ) : null}
