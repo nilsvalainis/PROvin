@@ -37,6 +37,8 @@ import {
   getTp5UiCopy,
 } from "@/lib/test-pricing-5-ui-copy";
 import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
+import { VinPreviewPanel } from "@/components/vin-preview/VinPreviewPanel";
+import type { VinPreviewView } from "@/hooks/useVinPreview";
 import { ctaLabelWithUrgent, formatUrgentEur, getUrgentCopy } from "@/lib/urgent-order-copy";
 import styles from "./hero-v6.module.css";
 import consentStyles from "@/components/dealer-consent/dealer-consent.module.css";
@@ -126,6 +128,8 @@ type Props = {
     selected: boolean;
     onSelect: (selected: boolean) => void;
   } | null;
+  /** Kas par šo auto jau atrasts (aiz karoga `NEXT_PUBLIC_VIN_PREVIEW`). Pasūtīšanu neietekmē. */
+  vinPreview?: VinPreviewView | null;
 };
 
 export function HeroOrderCardV6({
@@ -143,6 +147,7 @@ export function HeroOrderCardV6({
   dealerNotice = null,
   dealerConsent = null,
   urgent = null,
+  vinPreview = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -374,7 +379,7 @@ export function HeroOrderCardV6({
               ) : null}
             </>
           )}
-
+          {vinPreview ? <VinPreviewPanel view={vinPreview} locale={locale} /> : null}
         </div>
       </div>
 

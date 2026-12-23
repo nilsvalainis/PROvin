@@ -30,6 +30,10 @@ export type VinCheckModel = (typeof VIN_CHECK_MODEL)[number];
 export const VIN_CHECK_CTAS = ["cta_audit", "cta_free"] as const;
 export type VinCheckCta = (typeof VIN_CHECK_CTAS)[number];
 
+/** Priekšskats pirms apmaksas (`lib/vin-preview.ts`): parādīts ar ierakstiem / bez, un turpināts uz apmaksu. */
+export const VIN_PREVIEW_STEPS = ["shown_found", "shown_empty", "checkout_found", "checkout_empty"] as const;
+export type VinPreviewStep = (typeof VIN_PREVIEW_STEPS)[number];
+
 export const CSDD_CALL_OUTCOMES = ["found", "not_found", "error"] as const;
 export type CsddCallOutcome = (typeof CSDD_CALL_OUTCOMES)[number];
 export const CSDD_CALL_CALLERS = ["decoder", "checkout", "admin"] as const;
@@ -47,6 +51,7 @@ export type VinCheckEvent =
       memoryHit?: boolean;
     }
   | { type: "cta"; cta: VinCheckCta; source: VinCheckSource }
+  | { type: "preview"; step: VinPreviewStep }
   | { type: "csdd"; outcome: CsddCallOutcome; caller: CsddCallCaller };
 
 /** Vienas dienas skaitītāji: atslēga -> skaits (piem. "check:plate:ok", "region:europe"). */
@@ -54,6 +59,7 @@ export type VinCheckDay = { date: string; counts: Record<string, number> };
 
 export function eventKeys(e: VinCheckEvent): string[] {
   if (e.type === "cta") return [`cta:${e.cta}`, `cta_src:${e.source}:${e.cta}`];
+  if (e.type === "preview") return [`preview:${e.step}`];
   if (e.type === "csdd") return [`csdd:${e.caller}:${e.outcome}`];
   const keys = [`check:${e.kind}:${e.outcome}`, `src:${e.source}`];
   if (e.outcome === "ok") {
@@ -91,6 +97,7 @@ export type VinCheckSummary = {
   bySource: Record<string, number>;
   memoryHits: number;
   cta: Record<VinCheckCta, number>;
+  preview: Record<VinPreviewStep, number>;
   csdd: Record<CsddCallCaller, Record<CsddCallOutcome, number>>;
   csddTotal: number;
 };
@@ -113,6 +120,7 @@ export function summarizeVinCheckDays(days: VinCheckDay[]): VinCheckSummary {
     bySource: {},
     memoryHits: 0,
     cta: { cta_audit: 0, cta_free: 0 },
+    preview: { shown_found: 0, shown_empty: 0, checkout_found: 0, checkout_empty: 0 },
     csdd: { decoder: zeroCsdd(), checkout: zeroCsdd(), admin: zeroCsdd() },
     csddTotal: 0,
   };
@@ -127,6 +135,7 @@ export function summarizeVinCheckDays(days: VinCheckDay[]): VinCheckSummary {
       else if (a === "src" && b) s.bySource[b] = (s.bySource[b] ?? 0) + n;
       else if (a === "memory" && b === "hit") s.memoryHits += n;
       else if (a === "cta" && (b === "cta_audit" || b === "cta_free")) s.cta[b] += n;
+      else if (a === "preview" && (VIN_PREVIEW_STEPS as readonly string[]).includes(b)) s.preview[b as VinPreviewStep] += n;
       else if (a === "csdd" && (CSDD_CALL_CALLERS as readonly string[]).includes(b) && (CSDD_CALL_OUTCOMES as readonly string[]).includes(c)) {
         s.csdd[b as CsddCallCaller][c as CsddCallOutcome] += n;
         s.csddTotal += n;

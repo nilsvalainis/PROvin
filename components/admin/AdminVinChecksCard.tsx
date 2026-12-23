@@ -106,6 +106,10 @@ export function AdminVinChecksCard({ last30, today, month }: Props) {
             ...Object.entries(last30.bySource).map(([k, v]) => [SOURCE_LV[k] ?? k, v] as [string, number]),
             ["Arhīvā bija ieraksti", last30.memoryHits],
             ["Klikšķis: bezmaksas sludinājums", last30.cta.cta_free],
+            ["Priekšskats: parādīti ieraksti", last30.preview.shown_found],
+            ["Priekšskats: ierakstu nav", last30.preview.shown_empty],
+            ["Priekšskats ar ierakstiem → apmaksa", last30.preview.checkout_found],
+            ["Priekšskats bez ierakstiem → apmaksa", last30.preview.checkout_empty],
           ]}
         />
       </div>
