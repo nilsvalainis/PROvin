@@ -553,7 +553,7 @@ function ScanQueue({
                     {lapasLv(q.pages.length)} ·{" "}
                     {q.state === "uploading"
                       ? `${Math.round(q.progress * 100)}%`
-                      : new Date(q.createdAt).toLocaleTimeString("lv-LV", {
+                      : new Date(q.createdAt).toLocaleTimeString("lv-LV", { timeZone: "Europe/Riga",
                           hour: "2-digit",
                           minute: "2-digit",
                         })}

@@ -35,7 +35,7 @@ export function formatB2bArchiveAmount(cents: number | null | undefined, currenc
 export function formatB2bPartnerOrderDate(iso: string, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(b2bDateLocale(locale), {
+  return new Intl.DateTimeFormat(b2bDateLocale(locale), { timeZone: "Europe/Riga",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

@@ -170,5 +170,5 @@ export function BlogComments({ slug, labels }: Props) {
 function formatCommentDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("lv-LV", { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga", year: "numeric", month: "short", day: "numeric" });
 }

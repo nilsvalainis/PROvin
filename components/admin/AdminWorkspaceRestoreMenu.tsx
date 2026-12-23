@@ -10,7 +10,7 @@ type LocalBackupEntry = { savedAt: string; data: string };
 function formatBackupTime(iso: string): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return iso;
-  return new Date(t).toLocaleString("lv-LV", {
+  return new Date(t).toLocaleString("lv-LV", { timeZone: "Europe/Riga",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

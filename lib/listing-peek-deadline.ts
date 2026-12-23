@@ -14,7 +14,7 @@ export function listingPeekCreatedMs(createdAt: string): number | null {
 export function formatListingPeekSubmittedAt(createdAt: string): string {
   const ms = listingPeekCreatedMs(createdAt);
   if (ms == null) return createdAt;
-  return new Date(ms).toLocaleString("lv-LV", {
+  return new Date(ms).toLocaleString("lv-LV", { timeZone: "Europe/Riga",
     dateStyle: "short",
     timeStyle: "short",
   });

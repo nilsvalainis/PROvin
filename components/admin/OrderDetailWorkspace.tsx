@@ -5546,7 +5546,7 @@ export function OrderDetailWorkspace({
 
     const dateFmt = new Intl.DateTimeFormat(
       opts?.lang === "en" ? "en-GB" : opts?.lang === "de" ? "de-DE" : opts?.lang === "ru" ? "ru-RU" : "lv-LV",
-      { dateStyle: "long", timeStyle: "short" },
+      { timeZone: "Europe/Riga", dateStyle: "long", timeStyle: "short" },
     );
     const flatSources = blocksToLegacyFlatFields(blocksForPdf);
     const listingBlocks = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks);

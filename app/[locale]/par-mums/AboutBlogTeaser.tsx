@@ -23,7 +23,7 @@ export async function AboutBlogTeaser({ locale }: { locale: string }) {
           const d = new Date(`${post.publishedAt}T12:00:00`);
           const date = Number.isNaN(d.getTime())
             ? post.publishedAt
-            : d.toLocaleDateString(b2bDateLocale(locale), { year: "numeric", month: "long", day: "numeric" });
+            : d.toLocaleDateString(b2bDateLocale(locale), { timeZone: "Europe/Riga", year: "numeric", month: "long", day: "numeric" });
           return (
             <Link key={post.slug} href={blogPostHref(post.slug)} locale={blogLinkLocale(post, locale)} className="blog-mini block text-inherit no-underline">
               <BlogTypeCover slug={post.slug} title={content.title} className="!aspect-[16/7]" />

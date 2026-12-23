@@ -24,7 +24,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const stored = await readIrissPasutijums(id);
   if (!stored) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const rec = await hydrateIrissPasutijumsImages(stored);
-  const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "long" });
+  const dateFmt = new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", dateStyle: "long" });
   const generated = dateFmt.format(new Date());
   const url = new URL(req.url);
   const pdfCache =

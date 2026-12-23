@@ -22,7 +22,7 @@ export function formatSecondsAgo(s: number): string {
 
 export function formatLocalTime(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return "";
-  return new Date(ms).toLocaleString("lv-LV", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleString("lv-LV", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
 export type LocalRestoreOffer = {

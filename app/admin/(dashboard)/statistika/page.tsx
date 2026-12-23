@@ -124,7 +124,7 @@ export default async function AdminStatistikaPage({
   const heardOrders = statOrders.heard;
   const nowSec = Math.floor(Date.now() / 1000);
   const sampleLastLabel = sampleClicks.lastClickedAt
-    ? new Date(sampleClicks.lastClickedAt).toLocaleString("lv-LV", {
+    ? new Date(sampleClicks.lastClickedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga",
         dateStyle: "medium",
         timeStyle: "short",
       })

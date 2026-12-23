@@ -397,7 +397,7 @@ export function AdminMessageTemplatesPage() {
               {err ? <p className="mt-2 text-[12px] text-red-600">{err}</p> : null}
               {selected.override ? (
                 <p className="mt-3 text-[12px] text-[#6e6e73]">
-                  Pēdējā saglabāšana: {new Date(selected.override.updatedAt).toLocaleString("lv-LV")} ·{" "}
+                  Pēdējā saglabāšana: {new Date(selected.override.updatedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })} ·{" "}
                   {selected.override.updatedBy}
                 </p>
               ) : (
@@ -411,7 +411,7 @@ export function AdminMessageTemplatesPage() {
                   <ul className="max-h-40 space-y-1 overflow-y-auto">
                     {history.map((h) => (
                       <li key={h.ts} className="flex flex-wrap items-center gap-2 text-[12px] text-[#3a3a3c]">
-                        <span className="tabular-nums">{new Date(h.ts).toLocaleString("lv-LV")}</span>
+                        <span className="tabular-nums">{new Date(h.ts).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })}</span>
                         <span className="text-[#8e8e93]">{h.updatedBy}</span>
                         <button
                           type="button"
@@ -434,7 +434,7 @@ export function AdminMessageTemplatesPage() {
                   {historyPreview ? (
                     <div className="mt-3 rounded-lg border border-[#d2d2d7] bg-white p-2.5">
                       <p className="mb-1 text-[11px] text-[#8e8e93]">
-                        Priekšskatījums ({new Date(historyPreview.ts).toLocaleString("lv-LV")})
+                        Priekšskatījums ({new Date(historyPreview.ts).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })})
                       </p>
                       <pre className="max-h-32 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed">
                         {historyPreview.body}

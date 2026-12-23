@@ -225,7 +225,7 @@ function photoSessionsOf(doc: QuickEvalDoc): string[] {
 function withLtabMark(doc: QuickEvalDoc): WorkspaceSourceBlocks {
   if (!doc.ltab || doc.sourceBlocks.ltab.comments.trim()) return doc.sourceBlocks;
   const d = new Date(doc.ltab.at);
-  const when = Number.isFinite(d.getTime()) ? d.toLocaleDateString("lv-LV") : "";
+  const when = Number.isFinite(d.getTime()) ? d.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga" }) : "";
   const text = `LTAB pārbaudīts ātrajā vērtējumā${when ? ` (${when})` : ""}: ${doc.ltab.mark === "clean" ? "zaudējumu nav" : "ir zaudējumi"}.`;
   return { ...doc.sourceBlocks, ltab: { ...doc.sourceBlocks.ltab, comments: text } };
 }
