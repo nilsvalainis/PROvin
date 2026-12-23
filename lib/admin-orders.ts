@@ -289,11 +289,12 @@ async function resolvePaidCheckoutSessions(): Promise<AdminOrderRow[]> {
     if (shouldRefreshStripePaidIndexInBackground(index)) {
       try {
         const { after } = await import("next/server");
-        after(() => {
-          void refreshStripePaidIndexFromStripe().catch((err) => {
+        // Atgriež solījumu: `after` tur instanci dzīvu, līdz indekss tiešām ir pārrakstīts.
+        after(() =>
+          refreshStripePaidIndexFromStripe().catch((err) => {
             console.warn("[admin-orders] background stripe index refresh failed", err);
-          });
-        });
+          }),
+        );
       } catch {
         /* test / non-next runtime */
       }
@@ -362,7 +363,12 @@ export async function listAdminOrders(): Promise<{
   let real: AdminOrderRow[] = [];
   let stripeError: string | null = null;
   // Trīs neatkarīgi dokumenti - visus sāk uzreiz (agrāk viens pēc otra: 3 Blob turp-atpakaļ).
-  const manualP = listManualOrders().catch(() => [] as ManualOrderRecord[]);
+  let manualFailed = false;
+  const manualP = listManualOrders().catch((err) => {
+    console.error("[admin-orders] manual orders read failed", err instanceof Error ? err.message : err);
+    manualFailed = true;
+    return [] as ManualOrderRecord[];
+  });
   const adjustmentsP = readPaymentAdjustmentsSafe();
   try {
     real = await listPaidCheckoutSessions();
@@ -375,6 +381,8 @@ export async function listAdminOrders(): Promise<{
 
   /** Ja Stripe saraksts neizdodas, rādām demo pat tad, ja ADMIN_DEMO_ORDERS=0 — lai admin nav tukšs. */
   const includeDemo = isDemoOrdersEnabled() || stripeError !== null;
+  // Lasīšanas kļūda nav «manuālo pasūtījumu nav» - admins to redz.
+  if (manualFailed && !stripeError) stripeError = "Neizdevās nolasīt manuālos pasūtījumus - saraksts ir nepilnīgs. Pārlādē lapu.";
   const demo = includeDemo ? (getDemoOrderRows() as AdminOrderRow[]) : [];
   /** Visi apmaksātie Checkout (`audit`, `consultation`, `provin_select`) — PROVIN SELECT arī `/admin/konsultacijas`, bet šeit kopējā plūsma. Paraugi (isDemo) nav piesprausti augšā — tieši starp pārējiem pēc datuma. B2B paka paliek kā informatīva rinda. */
   const rows = [...demo, ...manual, ...(await withPaymentAdjustments(real, adjustmentsP))].sort((a, b) => b.created - a.created);

@@ -4,6 +4,7 @@ import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { adminHtmlDocumentHeaders } from "@/lib/csp";
 import { buildInvoiceHtml, toInvoiceOrderPayload } from "@/lib/generate-invoice-html";
 import { getOrCreateInvoiceNumber } from "@/lib/invoice-number";
+import { INVOICE_UNAVAILABLE_MESSAGE } from "@/lib/invoice-storage";
 import { applyInvoiceBuyerOverride } from "@/lib/invoice-buyer";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 
@@ -34,7 +35,13 @@ export async function GET(_req: Request, ctx: RouteContext) {
     );
   }
 
-  const invoiceNumber = await getOrCreateInvoiceNumber(order.id, order.created);
+  let invoiceNumber: string;
+  try {
+    invoiceNumber = await getOrCreateInvoiceNumber(order.id, order.created);
+  } catch (error) {
+    console.error("[api/admin/invoice] number failed:", error);
+    return NextResponse.json({ error: "invoice_unavailable", message: INVOICE_UNAVAILABLE_MESSAGE }, { status: 503 });
+  }
 
   const draft = await readOrderDraft(sessionId);
   const html = buildInvoiceHtml(applyInvoiceBuyerOverride(toInvoiceOrderPayload(order, invoiceNumber), draft));

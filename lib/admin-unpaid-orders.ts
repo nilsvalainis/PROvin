@@ -148,7 +148,12 @@ export async function listUnpaidAdminOrders(nowMs = Date.now()): Promise<{
   }
   const [paid, reminders] = await Promise.all([
     paidIdentitiesForUnpaidFilter().catch(() => [] as PaidOrderIdentity[]),
-    listUnpaidReminderRecords().catch(() => []),
+    listUnpaidReminderRecords().catch((err) => {
+      // Bez šī saraksta paslēptie un jau atgādinātie izskatītos jauni.
+      console.error("[unpaid-orders] reminder records read failed", err instanceof Error ? err.message : err);
+      stripeError ??= "Neizdevās nolasīt atgādinājumu sarakstu - var parādīties jau paslēpti pasūtījumi.";
+      return [];
+    }),
   ]);
   const rows = buildUnpaidOrderRows(candidates, { paid, reminders, nowMs });
   return { rows, stripeError };

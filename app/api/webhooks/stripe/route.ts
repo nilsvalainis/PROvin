@@ -186,11 +186,14 @@ async function fulfillPaidCheckoutSession(
     });
 
     let persistedInvoice: { invoiceNumber: string } | null = null;
+    let invoiceError: unknown = null;
     try {
       persistedInvoice = await persistPaidOrderInvoice(session.id);
     } catch (err) {
       console.error("invoice persist:", err);
-      throw err;
+      if (isWalletTopup) throw err;
+      // Rēķina kļūda neaptur pasūtījuma sākšanu; pēc tās - 500, un Stripe atkārto tikai rēķinu un klienta e-pastu.
+      invoiceError = err;
     }
 
     if (isWalletTopup && persistedInvoice) {
@@ -285,6 +288,7 @@ async function fulfillPaidCheckoutSession(
     await runStripeFulfillmentStepOnce("downstream", session.id, () =>
       startPaidOrderDownstream(session, { order, email, phone, fulfillStartedAt }),
     );
+    if (invoiceError) throw invoiceError;
 
     await sendCustomerConfirmation();
     console.info("PROVIN order:", orderLogSummary(payload));

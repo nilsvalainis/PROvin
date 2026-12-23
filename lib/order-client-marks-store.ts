@@ -3,6 +3,7 @@ import "server-only";
 import fs from "fs/promises";
 import path from "path";
 import { get, put } from "@vercel/blob";
+import { readOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
@@ -57,6 +58,12 @@ export async function readOrderClientMarks(sessionId: string): Promise<OrderClie
     }
   }
   return {};
+}
+
+/** Naudas lēmumiem: `{}` tikai tad, ja faila droši nav; lasīšanas kļūda tiek mesta. */
+export async function readOrderClientMarksStrict(sessionId: string): Promise<OrderClientMarks> {
+  if (!isSafeOrderDraftSessionId(sessionId)) return {};
+  return parseOrderClientMarks((await readOrderDraftJsonDoc(`${SUBDIR}/${sessionId}.json`)) ?? {});
 }
 
 export async function writeOrderClientMarks(sessionId: string, marks: OrderClientMarks): Promise<boolean> {

@@ -1,9 +1,9 @@
 import "server-only";
 
 import {
+  assignOrderDraftInvoiceNumber,
   isOrderDraftStorageDurable,
   readOrderDraft,
-  upsertOrderDraftInvoiceFields,
 } from "@/lib/admin-order-draft-store";
 import { nextInvoiceSequenceForYear } from "@/lib/invoice-counter";
 
@@ -20,8 +20,9 @@ export function fallbackInvoiceNumber(sessionId: string, created: number): strin
 }
 
 /**
- * Vienreiz piešķir PRV-YYYY-XXXX un saglabā pasūtījuma JSON, ja glabātuve pieejama.
- * Ja glabātuves nav — atgriež deterministisku numuru (tas pats sesijai).
+ * Vienreiz piešķir PRV-YYYY-XXXX un saglabā pasūtījuma JSON.
+ * Noturīgā krātuvē skaitītāja vai saglabāšanas kļūda tiek mesta (webhook 500 -> Stripe atkārto): rezerves numurs
+ * paliktu klienta PDF, bet pasūtījumam vēlāk piešķirtu citu. Deterministisks numurs tikai videi bez krātuves.
  */
 export async function getOrCreateInvoiceNumber(sessionId: string, created: number): Promise<string> {
   const draft = await readOrderDraft(sessionId);
@@ -32,17 +33,6 @@ export async function getOrCreateInvoiceNumber(sessionId: string, created: numbe
   }
 
   const year = new Date(created * 1000).getFullYear();
-  let seq: number;
-  try {
-    seq = await nextInvoiceSequenceForYear(year);
-  } catch {
-    return fallbackInvoiceNumber(sessionId, created);
-  }
-
-  const num = `PRV-${year}-${String(seq).padStart(4, "0")}`;
-  const res = await upsertOrderDraftInvoiceFields(sessionId, { invoiceNumber: num });
-  if (!res.ok) {
-    return fallbackInvoiceNumber(sessionId, created);
-  }
-  return num;
+  const seq = await nextInvoiceSequenceForYear(year);
+  return assignOrderDraftInvoiceNumber(sessionId, `PRV-${year}-${String(seq).padStart(4, "0")}`);
 }
