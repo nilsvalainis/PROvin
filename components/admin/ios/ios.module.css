@@ -1250,6 +1250,9 @@ button.row:active {
 .fieldIn:focus-visible {
   outline: none;
 }
+.chart {
+  max-width: 480px;
+}
 .chart path {
   stroke: var(--ios-tx);
 }

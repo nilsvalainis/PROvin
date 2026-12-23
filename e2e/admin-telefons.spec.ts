@@ -9,35 +9,49 @@ const saved = (page: Page, text: string) =>
   page.waitForResponse((r) => r.url().includes("/api/admin/order-draft") && r.request().method() === "PATCH" && r.ok() && (r.request().postData() ?? "").includes(text));
 
 async function openOrder(page: Page, id: string) {
-  await fake.seedPaidSession(paidAuditSession(id));
+  await fake.seedPaidSession(paidAuditSession(id, { email: "telefons@example.test" }));
   await page.goto(`/admin/orders/${id}`);
-  await expect(row(page, "csdd")).toBeVisible();
+  await expect(row(page, "vinscan")).toBeVisible();
 }
+
+/** CSDD apakšlapa; tukšs avots pārskatā ir rindā «Bez datiem». */
+async function openCsdd(page: Page) {
+  await expect(row(page, "vinscan")).toBeVisible();
+  if (!(await row(page, "csdd").isVisible())) await row(page, "bez-datiem").click();
+  await row(page, "csdd").click();
+}
+
+async function toOverview(page: Page) {
+  if (!(await row(page, "vinscan").isVisible())) await page.goBack();
+  await expect(row(page, "vinscan")).toBeVisible();
+}
+
 
 test.describe("Admin telefonā", () => {
   test("avota teksts nepazūd: «Atpakaļ» uzreiz pēc rakstīšanas, telefona atpakaļ un pārlāde", async ({ page }) => {
     await openOrder(page, "cs_test_e2e_tel_teksts");
-    await row(page, "csdd").click();
+    await openCsdd(page);
     const field = page.getByPlaceholder(/Ielīmē šeit visu tekstu no CSDD/).locator("visible=true").first();
     await field.fill("Rinda viens telefonā");
     // Uzreiz atpakaļ ar pogu - negaidot automātisko saglabāšanu.
     const first = saved(page, "Rinda viens telefonā");
     await page.getByRole("button", { name: /^Atpakaļ/ }).locator("visible=true").click();
-    await expect(row(page, "csdd")).toBeVisible();
+    await expect(field).toBeHidden();
     await first;
 
     // Tas pats ar telefona «atpakaļ».
-    await row(page, "csdd").click();
+    await toOverview(page);
+    await openCsdd(page);
     await expect(field).toHaveValue("Rinda viens telefonā");
     await field.fill("Rinda divi telefonā");
     const second = saved(page, "Rinda divi telefonā");
     await page.goBack();
-    await expect(row(page, "csdd")).toBeVisible();
+    await expect(field).toBeHidden();
     expect(new URL(page.url()).pathname).toBe("/admin/orders/cs_test_e2e_tel_teksts");
     await second;
 
     await page.reload();
-    await row(page, "csdd").click();
+    await openCsdd(page);
     await expect(field).toHaveValue("Rinda divi telefonā");
   });
 
@@ -90,5 +104,13 @@ test.describe("Admin telefonā", () => {
     await page.goBack();
     await expect(page.getByLabel("VIN vai numurs")).toHaveValue(SCAN_VIN);
     expect(new URL(page.url()).pathname).toBe("/admin/vin-scan");
+  });
+
+  test("900 px: saturs telefona izkārtojumā, bet sānjoslā ir visas sadaļas", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 1000 });
+    await openOrder(page, "cs_test_e2e_tel_platums");
+    await page.getByRole("complementary", { name: "Galvenā izvēlne" }).getByRole("link", { name: "Ātrā pārbaude" }).click();
+    await page.waitForURL(/\/admin\/vin-scan/);
+    await expect(page.getByLabel("VIN vai numurs")).toBeVisible();
   });
 });

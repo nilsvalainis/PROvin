@@ -8404,7 +8404,6 @@ export function OrderDetailWorkspace({
         onGeneratePrintInkPdf={() => void openPrintReport({ printInk: true })}
         vin={vinBar}
         plate={plateBar}
-        listingUrl={payload.listingUrl}
         customerPhone={payload.customerPhone}
         whatsappPrefill={whatsappPrefill}
         onVinCopied={() => {

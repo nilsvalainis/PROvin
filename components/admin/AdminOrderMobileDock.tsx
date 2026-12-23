@@ -43,7 +43,6 @@ import {
 } from "@/components/admin/AdminDealerSignalsMenu";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { dealerSignalsActiveCount, regenerateDealerSignalsFromData, type DealerSignalsDetected, type DealerSignalsState } from "@/lib/dealer-signals";
-import { isValidHttpUrl } from "@/lib/order-field-validation";
 
 /**
  * Telefona apakšējais doks (Instagram stilā: peldoša kapsula virs drošās zonas).
@@ -110,7 +109,6 @@ type Props = {
   onUnlockPdfLang?: () => void;
   vin: string;
   plate: string;
-  listingUrl: string | null;
   customerPhone?: string | null;
   whatsappPrefill?: string;
   onVinCopied: () => void;
@@ -191,7 +189,6 @@ export function AdminOrderMobileDock({
   onUnlockPdfLang,
   vin,
   plate,
-  listingUrl,
   customerPhone,
   whatsappPrefill,
   onVinCopied,
@@ -297,7 +294,6 @@ export function AdminOrderMobileDock({
   useEffect(() => {
     if (dockCovered) setSheet(null);
   }, [dockCovered]);
-  const listingHref = listingUrl?.trim() && isValidHttpUrl(listingUrl.trim()) ? listingUrl.trim() : null;
   const flashDisabled = !aiAllowed || !workspaceHydrated || prepareDraftBusy || flashMaxBusy;
   const whatsappDigits = useMemo(() => normalizeWhatsAppPhoneDigits(customerPhone ?? ""), [customerPhone]);
 

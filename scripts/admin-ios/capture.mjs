@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { seed, RICH_ID, EMPTY_ID } from "./seed.mjs";
+import { mockVinScan, SCAN_VIN } from "./vin-scan-mock.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const [base, fake, out, phase = "pec", widths = "390", schemes = "light"] = process.argv.slice(2);
@@ -26,6 +27,7 @@ for (const w of widths.split(",").map(Number))
     let n = 0;
     await ctx.route((u) => u.hostname !== "localhost" && u.hostname !== "127.0.0.1", (r) => r.abort());
     await ctx.route(/-photo\?.*photoId=/, (r) => r.fulfill({ contentType: "image/svg+xml", body: svg(++n) }));
+    await mockVinScan(ctx);
     const page = await ctx.newPage();
     page.on("pageerror", (e) => console.log("PAGEERROR", w, e.message.slice(0, 200)));
     const shot = async (name, full = false) => page.screenshot({ path: `${out}/${name}-${w}-${scheme}.png`, fullPage: full });
@@ -47,6 +49,22 @@ for (const w of widths.split(",").map(Number))
       await m(`pasutijums-${name}`, phase === "pirms" ? "[data-admin-block]" : "[data-ios-page] [data-ios-list]");
       await shot(`pasutijums-${name}`);
       if (phone) await shot(`pasutijums-${name}-pilns`, true);
+      if (name === "bagats" && phase === "pec" && phone) {
+        const back = async () => { await page.goBack(); await page.waitForTimeout(400); };
+        for (const sub of ["csdd", "autodna", "komentari", "klients"]) {
+          await page.locator(`[data-ios-row="${sub}"]`).locator("visible=true").first().click();
+          await page.waitForTimeout(700);
+          await m(`bagats-${sub}`, "[data-ios-on] table, [data-ios-on] textarea, [data-ios-on] [data-ios-list]");
+          await shot(`bagats-${sub}`);
+          await back();
+        }
+        for (const [n, label] of [["sutit", "Sūtīt"], ["pdf", "PDF"], ["vairak", "Vairāk"]]) {
+          await page.getByRole("button", { name: label, exact: true }).locator("visible=true").first().click();
+          await page.waitForTimeout(600);
+          await shot(`bagats-lapa-${n}`);
+          await back();
+        }
+      }
       if (name === "bagats" && phase === "pirms" && phone) {
         await page.locator('[data-admin-block]').first().waitFor();
         await page.evaluate(() => document.querySelectorAll('[data-admin-block] [aria-label="Atvērt bloku"]').forEach((b) => b.click()));
@@ -63,6 +81,12 @@ for (const w of widths.split(",").map(Number))
     await page.waitForTimeout(1200);
     await m("atra", phase === "pirms" ? "main input" : "[data-ios-page] [data-ios-list]");
     await shot("atra");
+    await page.locator('input[aria-label="VIN"], input[data-provin-handoff-vin]').locator("visible=true").first().fill(SCAN_VIN);
+    await page.getByRole("button", { name: /^Pārbaudīt/ }).locator("visible=true").first().click();
+    await page.waitForTimeout(2500);
+    await m("atra-rezultats", phase === "pirms" ? "[data-v4-block]" : "[data-atra-result] [data-ios-list]");
+    await shot("atra-rezultats");
+    if (phone) await shot("atra-rezultats-pilns", true);
     await ctx.close();
   }
 fs.writeFileSync(`${out}/merijumi-${phase}.json`, JSON.stringify(result, null, 1));

@@ -22,21 +22,11 @@ import {
   rowDeadlineStartUnix,
   rowDeadlineWindowMs,
   unixToDatetimeLocalValue,
-  type ClientOverride,
 } from "@/lib/admin-orders-row-view";
 import type { SerializedAdminOrderTableRow } from "@/lib/serialize-admin-order-table";
-import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
+import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { adminOrderCardTone } from "@/lib/admin-order-card-tone";
-import {
-  b2bPackInfoLabelLv,
-  isB2bPackAdminOrder,
-  isPartnerHighlightAdminOrder,
-  isPartnerVinAdminOrder,
-  PARTNER_VIN_AMOUNT_LABEL_LV,
-  partnerAuditPurposeLabelLv,
-} from "@/lib/b2b-partner-orders";
-import { b2bPaidServiceLabelLv } from "@/lib/b2b-paid-service-label";
-import { b2bChosenReportLangLabel } from "@/lib/b2b-report-lang-lock";
+import { PARTNER_VIN_AMOUNT_LABEL_LV } from "@/lib/b2b-partner-orders";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
 import {
   partitionAdminOrdersActiveFirst,
@@ -46,7 +36,7 @@ import { AdminAuditDeadlineCell } from "@/components/admin/AdminAuditDeadlineCel
 import { AdminUrgentBadge } from "@/components/admin/AdminUrgentBadge";
 import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
 import { AmxChip, AmxProductChip, AmxStatusIcon } from "@/components/admin/mobile/AdminMobileGlass";
-import { adminPhoneCarFromVin, adminPhoneDeadlineTone, adminPhoneProductKind, adminPhoneSentTone } from "@/lib/admin-phone-colors";
+import { adminPhoneDeadlineTone, adminPhoneProductKind, adminPhoneSentTone } from "@/lib/admin-phone-colors";
 import {
   adminIngestMatchesFilter,
   adminIngestSentLabel,
@@ -70,7 +60,7 @@ import {
   type AdminMobileDeadlineTag,
 } from "@/lib/admin-mobile-ds";
 import { postAdminAuditComplete } from "@/lib/admin-audit-complete-client";
-import { isReversedAndClosed, orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
+import { isReversedAndClosed } from "@/lib/admin-audit-deadline";
 import {
   ADMIN_ORDERS_DEADLINE_PARAM,
   adminOrdersDeadlineFilterLabel,

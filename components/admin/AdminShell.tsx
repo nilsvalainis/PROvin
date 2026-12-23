@@ -46,17 +46,10 @@ type Props = {
   workspace?: AdminShellWorkspace;
 };
 
-export function AdminShell(props: Props) {
-  const ios = props.workspace !== "iriss" && isAdminIosPath(usePathname() ?? "");
-  return (
-    <AdminPhoneQueryContext.Provider value={ios ? ADMIN_IOS_MQ : ADMIN_MOBILE_MQ}>
-      <AdminShellFrame {...props} ios={ios} />
-    </AdminPhoneQueryContext.Provider>
-  );
-}
-
-function AdminShellFrame({ children, notice, workspace = "pro", ios }: Props & { ios: boolean }) {
+export function AdminShell({ children, notice, workspace = "pro" }: Props) {
   const pathname = usePathname() ?? "";
+  /** iOS slāņa lapās telefona izkārtojums ir līdz 1023 px - tikai saturam; sānjosla un meklēšana paliek ar 767 px slieksni. */
+  const ios = workspace !== "iriss" && isAdminIosPath(pathname);
   const isProWorkspace = workspace === "pro";
   const isDetailScreen = isAdminDetailPath(pathname);
   const pullToRefresh = adminMobilePullToRefreshEnabled(pathname);
@@ -100,6 +93,7 @@ function AdminShellFrame({ children, notice, workspace = "pro", ios }: Props & {
       <div className={`flex min-w-0 flex-1 flex-col ${!isProWorkspace ? "iriss-admin-scope" : ""}`}>
         {null}
           <AdminAuditDeadlineTickProvider>
+            <AdminPhoneQueryContext.Provider value={ios ? ADMIN_IOS_MQ : ADMIN_MOBILE_MQ}>
             <AdminShellMainWithMobilePull
               isDetailScreen={isDetailScreen}
               pullToRefresh={pullToRefresh}
@@ -108,6 +102,7 @@ function AdminShellFrame({ children, notice, workspace = "pro", ios }: Props & {
               {showProBack ? <AdminMobileBackRow fallbackHref={proMobileBackFallback(pathname)} /> : null}
               {children}
             </AdminShellMainWithMobilePull>
+            </AdminPhoneQueryContext.Provider>
           </AdminAuditDeadlineTickProvider>
       </div>
       {hideTabBar ? null : (
