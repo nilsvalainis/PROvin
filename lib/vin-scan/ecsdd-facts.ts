@@ -44,7 +44,7 @@ const REGISTERED_RE = /uzskait[eē]|re[gģ]istr[eē]ts/i;
 export function ecsddRegisteredLv(status: string): boolean | null {
   const s = status.trim();
   if (!s) return null;
-  if (DEREGISTERED_RE.test(s)) return false;
+  if (DEREGISTERED_RE.test(s) || /\bnav\s+re[gģ]istr[eē]ts\b/i.test(s)) return false;
   return REGISTERED_RE.test(s) ? true : null;
 }
 
