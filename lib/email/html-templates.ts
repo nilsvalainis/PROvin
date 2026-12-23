@@ -1,3 +1,4 @@
+import { LISTING_PEEK_SHORT_CTA, LISTING_PEEK_SHORT_TEXTS_ON } from "@/lib/listing-peek-short-texts";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { isValidHttpUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import {
@@ -333,12 +334,15 @@ ${ctaButton(opts.adminUrl, opts.ctaLabel || "Atvērt pasūtījumu")}
 /** Bezmaksas īss sludinājuma komentārs + CTA uz PROVIN AUDITS (e-pasta klientiem drošs HTML). */
 export type ListingPeekOffer = "audits" | "dealer" | "none";
 
+const shortCta = (url: string, c: { title: string; sub: string }) => ({ url, text: `${c.title.replace(/\.$/, "")}: ${url}`, ...c });
+
 /** Ātrā vērtējuma e-pasta beigu aicinājums pēc izvēlētā piedāvājuma (04.12, Nils A); «none» = nav rindas. */
 export function listingPeekOfferCta(offer: ListingPeekOffer, origin: string): { url: string; text: string; title: string; sub: string } | null {
   if (offer === "none") return null;
   const base = !origin || origin.includes("localhost") || origin.includes("127.0.0.1") ? "https://provin.lv" : origin.replace(/\/$/, "");
   if (offer === "dealer") {
     const url = `${base}/?plan=dealer#home-hero`;
+    if (LISTING_PEEK_SHORT_TEXTS_ON) return shortCta(url, LISTING_PEEK_SHORT_CTA.dealer);
     return {
       url,
       text: `Servisa un apkopju vēsturi pārbaudiet ar oficiālā dīlera datiem: ${url}`,
@@ -347,6 +351,7 @@ export function listingPeekOfferCta(offer: ListingPeekOffer, origin: string): { 
     };
   }
   const url = `${base}/?plan=audits#home-hero`;
+  if (LISTING_PEEK_SHORT_TEXTS_ON) return shortCta(url, LISTING_PEEK_SHORT_CTA.audits);
   return {
     url,
     text: `Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: ${url}`,
