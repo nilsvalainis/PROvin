@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
-import { useVisualViewportHeight } from "@/lib/use-visual-viewport-height";
+import { useKeyboardViewport, useVisualViewportHeight } from "@/lib/use-visual-viewport-height";
 import { useIosBack } from "./useIosBack";
 import { cx, iosStyles as s } from "./cx";
 import "./tokens.css";
@@ -384,6 +384,8 @@ export function AlertBox({ title, text, yes, onYes, onNo, busy, extra }: { title
 /** Lapa no apakšas (datorā - logs centrā). Portālā uz body; Escape un fons aizver tikai, ja nav jautājuma. */
 export function SheetLayer({ children, full, onClose, locked, label = "Pavadzīme", under }: { children: ReactNode; full?: boolean; onClose: () => void; locked?: boolean; label?: string; /** Zem esošajiem logiem (z 50), ko var atvērt no šīs lapas. */ under?: boolean }) {
   useAdminScrollLock(true);
+  // iPhone tastatūra: lapa no apakšas stāv virs tās, nevis aiz tās.
+  const kb = useKeyboardViewport(Boolean(under));
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -406,6 +408,7 @@ export function SheetLayer({ children, full, onClose, locked, label = "Pavadzīm
       ref={layer}
       className={cx("ios-t", s.layer, under && s.layerUnder)}
       data-wbios-layer=""
+      style={kb ? { top: kb.top, bottom: "auto", height: kb.height } : undefined}
       onMouseDown={(e) => {
         if (e.target === layer.current && !locked) onClose();
       }}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -207,6 +208,7 @@ export function AdminDealerRefundDialog({
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose, busy !== null);
 
   const resetTemplate = () => {
     setEdited(false);
