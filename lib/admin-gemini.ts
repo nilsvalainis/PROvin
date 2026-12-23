@@ -206,6 +206,8 @@ async function geminiGenerateJsonFromPartsOnce(
     systemInstruction: string;
     parts: GeminiUserPart[];
     responseSchema?: GeminiJsonSchema;
+    maxOutputTokens?: number;
+    budget?: AiRequestBudget;
   },
 ): Promise<string> {
   const run = async (withThinking: boolean) => {
@@ -218,12 +220,12 @@ async function geminiGenerateJsonFromPartsOnce(
       {
         contents: [{ role: "user", parts: opts.parts }],
         generationConfig: geminiGenerationConfigPayload(opts.model, withThinking, {
-          maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+          maxOutputTokens: opts.maxOutputTokens ?? GEMINI_MAX_OUTPUT_TOKENS,
           responseMimeType: "application/json",
           ...(opts.responseSchema ? { responseSchema: opts.responseSchema } : {}),
         }) as never,
       },
-      { timeout: TEXT_REQUEST_TIMEOUT_MS },
+      { timeout: aiAttemptTimeoutMs(opts.budget, TEXT_REQUEST_TIMEOUT_MS) },
     );
     const text = result.response.text()?.trim();
     if (!text) throw new Error("gemini_empty_content");
@@ -248,12 +250,18 @@ export async function geminiGenerateJsonText(opts: {
   userPrompt: string;
   /** Papildus daļas (piem. inline PDF) pirms `userPrompt` teksta. */
   extraParts?: GeminiUserPart[];
+  /** Izejas griesti (domāšana + teksts); nav - kopīgie griesti. */
+  maxOutputTokens?: number;
+  /** Kopējais laiks visiem mēģinājumiem; nav - viena mēģinājuma griesti. */
+  budget?: AiRequestBudget;
 }): Promise<string> {
   const parts: GeminiUserPart[] = [...(opts.extraParts ?? []), { text: opts.userPrompt }];
   return geminiGenerateJsonFromParts({
     model: opts.model,
     systemInstruction: opts.systemInstruction,
     parts,
+    maxOutputTokens: opts.maxOutputTokens,
+    budget: opts.budget,
   });
 }
 
@@ -265,6 +273,8 @@ export async function geminiGenerateJsonFromParts(opts: {
   systemInstruction: string;
   parts: GeminiUserPart[];
   responseSchema?: GeminiJsonSchema;
+  maxOutputTokens?: number;
+  budget?: AiRequestBudget;
 }): Promise<string> {
   const key = getGeminiApiKeyFromEnv();
   if (!key) throw new Error("missing_gemini_key");
@@ -272,6 +282,7 @@ export async function geminiGenerateJsonFromParts(opts: {
   return runGeminiWithModelFailover({
     primaryModel: opts.model,
     logLabel: "json",
+    budget: opts.budget,
     run: (model) => geminiGenerateJsonFromPartsOnce(key, { ...opts, model }),
   });
 }

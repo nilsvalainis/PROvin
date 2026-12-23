@@ -1,0 +1,8 @@
+/* Kopīgais admin stils (`.admin-ios-theme … button`) katrai pogai liek rāmi un noapaļojumu - saraksta rindās to noņem. */
+.flat.flat.flat button {
+  border: 0;
+  border-radius: 0;
+}
+.flat.flat.flat button[role="tab"] {
+  border-radius: 8px;
+}

@@ -6,8 +6,8 @@
 export const KNOWLEDGE_ITEM_STATUSES = ["candidate", "approved", "rejected", "deleted"] as const;
 export type KnowledgeItemStatus = (typeof KNOWLEDGE_ITEM_STATUSES)[number];
 
-export const KNOWLEDGE_HORIZONS = ["now", "next100k"] as const;
-export type KnowledgeHorizon = (typeof KNOWLEDGE_HORIZONS)[number];
+export const KNOWLEDGE_ORIGINS = ["correction", "removed", "report"] as const;
+export type KnowledgeOrigin = (typeof KNOWLEDGE_ORIGINS)[number];
 
 export type KnowledgeSourceType = "report" | "kb" | "url";
 
@@ -30,8 +30,13 @@ export type KnowledgeItem = {
   id: string;
   aggregate: string;
   claim: string;
-  kmBand?: [number, number];
-  horizon?: KnowledgeHorizon;
+  /**
+   * No kurienes teikums: `correction` - tu izlaboji AI teikumu (vai pierakstīji klāt), `removed` - AI to uzrakstīja un
+   * tu izdzēsi, `report` - no nosūtītas atskaites, kurai AI melnraksts nav saglabāts. Nav - īpašnieka ieraksts kodā.
+   */
+  origin?: KnowledgeOrigin;
+  /** Ko AI bija uzrakstījis pirms labojuma. */
+  before?: string;
   status: KnowledgeItemStatus;
   sources: KnowledgeSourceRef[];
   fromOrders: string[];
@@ -41,7 +46,6 @@ export type KnowledgeItem = {
   rejectReason?: string;
   createdAt: string;
   updatedAt: string;
-  lastUsedAt?: string;
   history: KnowledgeItemHistoryEntry[];
 };
 
@@ -50,7 +54,6 @@ export type KnowledgeUsageSnapshot = {
   at: string;
   approved: Array<{ id: string; aggregate: string; claim: string }>;
   rejected: Array<{ id: string; aggregate: string; claim: string }>;
-  packLabels: string[];
 };
 
 export type KnowledgeAggregateRow = {

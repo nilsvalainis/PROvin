@@ -58,6 +58,9 @@ import {
   manualFactsKeptMessage,
   withManualAugmentNotes,
 } from "@/lib/ai-field-origin";
+import { isTrainingV2Enabled } from "@/lib/feature-flags-v2";
+import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
+import { TRAINING_FIELDS } from "@/lib/training-corrections";
 import { stampDealerCommentBlock, stampGeneratedAgainstOnBlocks } from "@/lib/comment-powertrain-guard";
 import { applySourceBlockGeneratedComment, isAiSourceCommentBlockKey, sourceBlockCommentsPlainForAi } from "@/lib/admin-source-comment-blocks";
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
@@ -569,6 +572,16 @@ export const aiFieldHandler: BgJobHandler = {
 
     if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
       await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual });
+      // AI apmācība: atceras AI tekstu, lai pēc sūtīšanas redz, ko cilvēks izlaboja. Kļūda darbu neaptur.
+      if (isTrainingV2Enabled() && (TRAINING_FIELDS as readonly string[]).includes(field)) {
+        const { recordAiDraftRevision } = await import("@/lib/admin-ai-field-revisions-store");
+        await recordAiDraftRevision({
+          sessionId: job.sessionId,
+          field,
+          draft: { model: String(input.modelTier ?? ""), promptVersion: PROVIN_AI_PROMPT_VERSION, text: writtenPlain, ts: new Date().toISOString() },
+          ...(augmentManual ? { manualBase: existing } : {}),
+        }).catch((e) => console.warn("[ai-training] draft_failed", e instanceof Error ? e.message.slice(0, 160) : ""));
+      }
     }
     const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
     // 17.12 critic (✨): deterministiskie sargi uzrakstītajam tekstam - tikai piezīmes, teksts nemainās.

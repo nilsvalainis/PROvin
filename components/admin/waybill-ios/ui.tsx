@@ -209,7 +209,7 @@ export function AlertBox({ title, text, yes, onYes, onNo, busy, extra }: { title
 }
 
 /** Lapa no apakšas (datorā - logs centrā). Portālā uz body; Escape un fons aizver tikai, ja nav jautājuma. */
-export function SheetLayer({ children, full, onClose, locked }: { children: ReactNode; full?: boolean; onClose: () => void; locked?: boolean }) {
+export function SheetLayer({ children, full, onClose, locked, label = "Pavadzīme" }: { children: ReactNode; full?: boolean; onClose: () => void; locked?: boolean; label?: string }) {
   useAdminScrollLock(true);
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -237,7 +237,7 @@ export function SheetLayer({ children, full, onClose, locked }: { children: Reac
         if (e.target === layer.current && !locked) onClose();
       }}
     >
-      <div className={cx(s.sheet, s.up, full && s.sheetFull)} role="dialog" aria-modal="true" aria-label="Pavadzīme">
+      <div className={cx(s.sheet, s.up, full && s.sheetFull)} role="dialog" aria-modal="true" aria-label={label}>
         {children}
       </div>
     </div>,

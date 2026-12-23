@@ -32,6 +32,7 @@ import { dropboxReportFilename } from "@/lib/client-report-sends-core";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { saveFileToProvOrderFolder } from "@/lib/ltab-dropbox";
 import { moveOrderDropboxFolderToCategory, saveFileToOrderFolderOrLegacy } from "@/lib/order-dropbox";
+import { isTrainingV2Enabled } from "@/lib/feature-flags-v2";
 import { isManualOrderSessionId, orderDropboxCategoryFromReportFilename } from "@/lib/order-dropbox-folder";
 import { orderCarFromCsdd } from "@/lib/ltab-auto";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
@@ -569,6 +570,13 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
     );
   } catch (e) {
     console.error("[api/admin/notify-report-ready] comment snapshot", e instanceof Error ? e.message.slice(0, 200) : e);
+  }
+
+  // AI apmācība (TRAINING_V2): tavi labojumi -> ieteikumi panelī. Bez AI; kļūda sūtījumu neaptur.
+  if (isTrainingV2Enabled() && draft && !order.isDemo && order.auditPurpose !== "internal") {
+    await import("@/lib/admin-audit-knowledge-v2")
+      .then((t) => t.learnFromSentReport({ sessionId, draft }))
+      .catch(() => undefined);
   }
 
   console.info("[api/admin/notify-report-ready] sent", {

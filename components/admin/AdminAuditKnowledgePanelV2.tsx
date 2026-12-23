@@ -1,17 +1,20 @@
 "use client";
 
+/**
+ * AI apmācība (TRAINING_V2), telefonam: Gaida -> Zina / Neraksta. Tas pats izskats kā pavadzīmju lapai.
+ * AI lieto tikai to, ko cilvēks apstiprinājis; katru lēmumu var atsaukt.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminErrorLv } from "@/lib/admin-error-lv";
-import { useCallback, useEffect, useState } from "react";
-import type { KnowledgeAggregateRow, KnowledgeItem } from "@/lib/admin-audit-knowledge-items-types";
+import type { KnowledgeItem } from "@/lib/admin-audit-knowledge-items-types";
+import { Btn, cx, Gh, Grp, Nav, Row, SheetLayer, styles as s, Toast } from "@/components/admin/waybill-ios/ui";
+import t from "./ai-training-panel.module.css";
 
-type Tab = "zina" | "queue" | "rejected";
+export type KnowledgeRow = KnowledgeItem & { conflict?: string | null; codeOwned?: boolean; inactive?: string | null };
+type Tab = "candidate" | "approved" | "rejected";
+type Action = "approve" | "reject" | "delete" | "restore" | "edit";
 
-type ItemRow = KnowledgeItem & { conflict?: string | null };
-
-const btnClass =
-  "inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200/90 bg-white px-4 py-2 text-[13px] font-semibold text-[var(--color-apple-text)] shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
-
-async function postAction(action: string, extra?: Record<string, unknown>) {
+async function post(action: string, extra?: Record<string, unknown>): Promise<Record<string, unknown>> {
   const res = await fetch("/api/admin/audit-knowledge", {
     method: "POST",
     credentials: "include",
@@ -19,502 +22,337 @@ async function postAction(action: string, extra?: Record<string, unknown>) {
     body: JSON.stringify({ action, ...extra }),
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error(typeof data.error === "string" ? data.error : `HTTP ${res.status}`);
-  }
+  if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : `HTTP ${res.status}`);
   return data;
 }
 
-function formatWhen(iso: string | undefined): string {
-  if (!iso) return "nav";
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t) || t <= 0) return "nav";
-  try {
-    return new Date(t).toLocaleString("lv-LV", { timeZone: "Europe/Riga" });
-  } catch {
-    return iso;
-  }
+function dateLv(iso: string | undefined): string {
+  const t = Date.parse(iso ?? "");
+  return t > 0 ? new Date(t).toLocaleDateString("lv-LV", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit", year: "numeric" }) : "";
 }
 
-function orderHref(sessionId: string): string {
-  return `/admin/orders/${encodeURIComponent(sessionId)}`;
+export function originLabel(i: KnowledgeRow): string {
+  if (i.codeOwned) return "Rakstīts kodā";
+  if (i.origin === "removed") return "Tu izdzēsi AI teikumu";
+  if (i.origin === "correction") return i.before ? "Tu izlaboji AI teikumu" : "Tu pierakstīji klāt";
+  return "Nosūtīta atskaite";
 }
 
-export function AdminAuditKnowledgePanelV2() {
-  const [tab, setTab] = useState<Tab>("zina");
-  const [aggregates, setAggregates] = useState<KnowledgeAggregateRow[]>([]);
-  const [items, setItems] = useState<ItemRow[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editClaim, setEditClaim] = useState("");
-  const [rejectId, setRejectId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
+const TAB_TITLE: Record<Tab, string> = {
+  candidate: "Gaida apstiprinājumu",
+  approved: "Ko AI zina",
+  rejected: "Nepareizi apgalvojumi",
+};
+const TAB_EMPTY: Record<Tab, string> = {
+  candidate: "Nekas negaida",
+  approved: "Vēl nekas nav apstiprināts",
+  rejected: "Nav aizliegtu apgalvojumu",
+};
 
-  const loadList = useCallback(async (status: string, aggregate?: string) => {
-    const data = (await postAction("list", { status, aggregate })) as {
-      items?: ItemRow[];
-      aggregates?: KnowledgeAggregateRow[];
-    };
-    setItems(data.items ?? []);
-    if (data.aggregates) setAggregates(data.aggregates);
-  }, []);
-
-  const refresh = useCallback(async () => {
-    setBusy("status");
-    setErr(null);
-    try {
-      await loadList(tab === "queue" ? "candidate" : tab === "rejected" ? "rejected" : "all", selected ?? undefined);
-      setNotice("Statuss atjaunināts.");
-    } catch (e) {
-      setErr(adminErrorLv(e, "Neizdevās ielādēt"));
-    } finally {
-      setBusy(null);
-    }
-  }, [loadList, selected, tab]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const runBackfill = async () => {
-    setBusy("backfill");
-    setErr(null);
-    try {
-      const data = (await postAction("backfill", { limit: 120 })) as {
-        scanned?: number;
-        recorded?: number;
-        skipped?: number;
-      };
-      await loadList("candidate");
-      setTab("queue");
-      setNotice(
-        `Nolasītas vecās atskaites: apskatīti ${data.scanned ?? "?"}, ierakstīti ${data.recorded ?? "?"}, izlaisti ${data.skipped ?? "?"}.`,
-      );
-    } catch (e) {
-      setErr(adminErrorLv(e, "Nolasīšana neizdevās"));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runReview = async (id: string, action: "approve" | "reject" | "delete", reason?: string, claim?: string) => {
-    setBusy(id);
-    setErr(null);
-    try {
-      await postAction(action, { id, reason, claim });
-      setRejectId(null);
-      setRejectReason("");
-      setEditId(null);
-      await loadList(tab === "queue" ? "candidate" : tab === "rejected" ? "rejected" : "all", selected ?? undefined);
-      setNotice(action === "approve" ? "Apstiprināts." : action === "reject" ? "Noraidīts." : "Dzēsts (mīkstā dzēšana).");
-    } catch (e) {
-      setErr(adminErrorLv(e, "Darbība neizdevās"));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const saveEdit = async (id: string) => {
-    if (!editClaim.trim()) return;
-    setBusy(id);
-    try {
-      await postAction("edit", { id, claim: editClaim.trim() });
-      setEditId(null);
-      await loadList(tab === "queue" ? "candidate" : "all", selected ?? undefined);
-      setNotice("Labots.");
-    } catch (e) {
-      setErr(adminErrorLv(e, "Labošana neizdevās"));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const tabBtn = (id: Tab, label: string) => (
-    <button
-      type="button"
-      className={`${btnClass} ${tab === id ? "border-[var(--color-provin-accent)] bg-slate-50" : ""}`}
-      onClick={() => {
-        setSelected(null);
-        setTab(id);
-      }}
-    >
-      {label}
-    </button>
+export function KnowledgeHome({
+  items,
+  tab,
+  paused,
+  busy,
+  loadError,
+  onTab,
+  onOpen,
+  onPause,
+  onReadOld,
+}: {
+  items: KnowledgeRow[] | null;
+  tab: Tab;
+  paused: boolean;
+  busy: string;
+  loadError: string;
+  onTab: (t: Tab) => void;
+  onOpen: (id: string) => void;
+  onPause: () => void;
+  onReadOld: () => void;
+}) {
+  const count = (id: Tab) => (items ?? []).filter((i) => i.status === id).length;
+  const shown = (items ?? []).filter((i) => i.status === tab);
+  const dropped = tab === "rejected" ? (items ?? []).filter((i) => i.status === "deleted") : [];
+  const row = (i: KnowledgeRow) => (
+    <Row
+      key={i.id}
+      tt={i.claim}
+      sb={[i.aggregate, originLabel(i), i.inactive ? "AI nelieto - kodā ir cits likums" : i.conflict ? "Nesakrīt ar jau apstiprinātu" : ""].filter(Boolean).join(" · ")}
+      chv
+      onClick={() => onOpen(i.id)}
+    />
   );
-
-  const visibleItems = selected ? items.filter((i) => i.aggregate === selected) : items;
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {tabBtn("zina", "Ko AI zina")}
-        {tabBtn("queue", "Gaida apstiprinājumu")}
-        {tabBtn("rejected", "Nepareizi apgalvojumi")}
-        <button type="button" className={btnClass} disabled={busy !== null} onClick={() => void refresh()}>
-          {busy === "status" ? "Ielādē…" : "Atsvaidzināt"}
-        </button>
-        <button type="button" className={btnClass} disabled={busy !== null} onClick={() => void runBackfill()}>
-          {busy === "backfill" ? "Nolasa…" : "Nolasīt vecās atskaites"}
-        </button>
+    <div className={cx(s.root, t.flat)} data-ai-training="">
+      <div className={s.titleRow}>
+        <h1 className={s.lt}>AI apmācība</h1>
       </div>
-
-      {notice ? (
-        <p className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-4 py-3 text-[13px] text-emerald-950">
-          {notice}
-        </p>
-      ) : null}
-      {err ? (
-        <p className="rounded-xl border border-red-200/80 bg-red-50/80 px-4 py-3 text-[13px] text-red-900">{err}</p>
-      ) : null}
-
-      {tab === "zina" && !selected ? (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b border-slate-100 text-[12px] text-[var(--color-provin-muted)]">
-              <tr>
-                <th className="px-4 py-3 font-medium">Agregāts</th>
-                <th className="px-3 py-3 font-medium">Apstiprinātas</th>
-                <th className="px-3 py-3 font-medium">Ieteiktās zināšanas</th>
-                <th className="px-3 py-3 font-medium">Noraidītas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {aggregates.length === 0 ? (
-                <tr>
-                  <td className="px-4 py-4 text-[var(--color-provin-muted)]" colSpan={4}>
-                    Vēl nav mācību teikumu. Nospied „Nolasīt vecās atskaites” vai nosūti atskaiti klientam.
-                  </td>
-                </tr>
-              ) : (
-                aggregates.map((row) => (
-                  <tr key={row.aggregate} className="border-b border-slate-50 last:border-0">
-                    <td className="px-4 py-2">
-                      <button
-                        type="button"
-                        className="font-semibold text-[var(--color-provin-accent)] hover:underline"
-                        onClick={() => setSelected(row.aggregate)}
-                      >
-                        {row.aggregate}
-                      </button>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{row.approved}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.candidate}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.rejected}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-
-      {tab === "zina" && selected ? (
-        <AggregateCard
-          aggregate={selected}
-          items={visibleItems.filter((i) => i.status !== "deleted")}
-          busy={busy}
-          editId={editId}
-          editClaim={editClaim}
-          onBack={() => setSelected(null)}
-          onEdit={(item) => {
-            setEditId(item.id);
-            setEditClaim(item.claim);
-          }}
-          onEditClaim={setEditClaim}
-          onSaveEdit={saveEdit}
-          onDelete={(id) => void runReview(id, "delete")}
+      <div className={s.seg} role="tablist" aria-label="Zināšanas">
+        {(["candidate", "approved", "rejected"] as const).map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={cx(tab === id && s.on)} onClick={() => onTab(id)}>
+            {{ candidate: "Gaida", approved: "Zina", rejected: "Neraksta" }[id]}
+            {items ? ` ${count(id)}` : ""}
+          </button>
+        ))}
+      </div>
+      {loadError ? (
+        <Grp>
+          <Row tt="Neizdevās ielādēt" sb={loadError} />
+        </Grp>
+      ) : (
+        <>
+          <Gh>{TAB_TITLE[tab]}</Gh>
+          <Grp>{!items ? <Row tt="Ielādē" /> : shown.length ? shown.map(row) : <Row tt={TAB_EMPTY[tab]} />}</Grp>
+          {dropped.length ? (
+            <>
+              <Gh>Izmests - AI par to neko neuzzina</Gh>
+              <Grp>{dropped.map(row)}</Grp>
+            </>
+          ) : null}
+        </>
+      )}
+      <Grp>
+        <Row
+          tt="AI lieto iemācīto"
+          val={paused ? "Nē" : "Jā"}
+          end={paused ? "Ieslēgt" : "Apturēt"}
+          onClick={onPause}
+          disabled={!items || busy !== ""}
         />
-      ) : null}
-
-      {tab === "queue" ? (
-        <QueueList
-          title="Ieteiktās zināšanas (gaida apstiprinājumu)"
-          items={visibleItems.filter((i) => i.status === "candidate")}
-          busy={busy}
-          editId={editId}
-          editClaim={editClaim}
-          rejectId={rejectId}
-          rejectReason={rejectReason}
-          onEdit={(item) => {
-            setEditId(item.id);
-            setEditClaim(item.claim);
-          }}
-          onEditClaim={setEditClaim}
-          onSaveEdit={saveEdit}
-          onApprove={(id) => void runReview(id, "approve")}
-          onStartReject={(id) => setRejectId(id)}
-          onRejectReason={setRejectReason}
-          onConfirmReject={(id) => void runReview(id, "reject", rejectReason)}
+        <Row
+          tt={busy === "read" ? "Nolasa vecās atskaites" : "Nolasīt vecās atskaites"}
+          sb="Ieteikumi nonāk pie «Gaida»"
+          chv
+          onClick={onReadOld}
+          disabled={!items || busy !== ""}
         />
-      ) : null}
-
-      {tab === "rejected" ? (
-        <QueueList
-          title="Nepareizi apgalvojumi"
-          items={visibleItems.filter((i) => i.status === "rejected")}
-          busy={busy}
-          editId={null}
-          editClaim=""
-          rejectId={null}
-          rejectReason=""
-          onEdit={() => undefined}
-          onEditClaim={() => undefined}
-          onSaveEdit={() => undefined}
-          onApprove={(id) => void runReview(id, "approve")}
-          onStartReject={() => undefined}
-          onRejectReason={() => undefined}
-          onConfirmReject={() => undefined}
-        />
-      ) : null}
+      </Grp>
     </div>
   );
 }
 
-function kmLabel(item: KnowledgeItem): string {
-  if (item.horizon === "next100k") return "Nākamie 100 000 km";
-  if (item.kmBand) return `${item.kmBand[0]}-${item.kmBand[1]} km`;
-  return "Tagad";
-}
-
-function ItemActions({
+export function KnowledgeSheet({
   item,
   busy,
-  editId,
-  editClaim,
-  rejectId,
-  rejectReason,
-  showReject,
-  onEdit,
-  onEditClaim,
-  onSaveEdit,
-  onApprove,
-  onStartReject,
-  onRejectReason,
-  onConfirmReject,
-  onDelete,
+  error,
+  onClose,
+  onClearError,
+  onAct,
 }: {
-  item: ItemRow;
-  busy: string | null;
-  editId: string | null;
-  editClaim: string;
-  rejectId: string | null;
-  rejectReason: string;
-  showReject: boolean;
-  onEdit: (item: ItemRow) => void;
-  onEditClaim: (v: string) => void;
-  onSaveEdit: (id: string) => void;
-  onApprove: (id: string) => void;
-  onStartReject: (id: string) => void;
-  onRejectReason: (v: string) => void;
-  onConfirmReject: (id: string) => void;
-  onDelete?: (id: string) => void;
+  item: KnowledgeRow;
+  busy: boolean;
+  error: string;
+  onClose: () => void;
+  onClearError: () => void;
+  onAct: (a: Action, extra?: { claim?: string; reason?: string }) => void;
 }) {
-  const disabled = busy !== null;
-  return (
-    <div className="mt-2 space-y-2">
-      {editId === item.id ? (
-        <div className="space-y-2">
-          <textarea
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px]"
-            rows={3}
-            value={editClaim}
-            onChange={(e) => onEditClaim(e.target.value)}
-          />
-          <button type="button" className={btnClass} disabled={disabled} onClick={() => onSaveEdit(item.id)}>
-            Saglabāt
-          </button>
-        </div>
-      ) : null}
-      {rejectId === item.id ? (
-        <div className="space-y-2">
-          <input
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px]"
-            placeholder="Noraidījuma iemesls"
-            value={rejectReason}
-            onChange={(e) => onRejectReason(e.target.value)}
-          />
-          <button type="button" className={btnClass} disabled={disabled} onClick={() => onConfirmReject(item.id)}>
-            Apstiprināt noraidījumu
-          </button>
-        </div>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {item.status === "candidate" || item.status === "rejected" ? (
-          <button type="button" className={btnClass} disabled={disabled} onClick={() => onApprove(item.id)}>
-            Apstiprināt
-          </button>
-        ) : null}
-        {item.status !== "rejected" ? (
-          <button type="button" className={btnClass} disabled={disabled} onClick={() => onEdit(item)}>
-            Labot
-          </button>
-        ) : null}
-        {showReject && item.status === "candidate" ? (
-          <button type="button" className={btnClass} disabled={disabled} onClick={() => onStartReject(item.id)}>
-            Noraidīt
-          </button>
-        ) : null}
-        {onDelete && item.status === "approved" ? (
-          <button type="button" className={btnClass} disabled={disabled} onClick={() => onDelete(item.id)}>
-            Dzēst
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function QueueList(props: {
-  title: string;
-  items: ItemRow[];
-  busy: string | null;
-  editId: string | null;
-  editClaim: string;
-  rejectId: string | null;
-  rejectReason: string;
-  onEdit: (item: ItemRow) => void;
-  onEditClaim: (v: string) => void;
-  onSaveEdit: (id: string) => void;
-  onApprove: (id: string) => void;
-  onStartReject: (id: string) => void;
-  onRejectReason: (v: string) => void;
-  onConfirmReject: (id: string) => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-sm">
-      <h2 className="text-[14px] font-semibold text-[var(--color-apple-text)]">{props.title}</h2>
-      {props.items.length === 0 ? (
-        <p className="mt-3 text-[13px] text-[var(--color-provin-muted)]">Saraksts tukšs.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {props.items.map((item) => (
-            <li key={item.id} className="rounded-xl border border-slate-100 px-3 py-3">
-              <p className="text-[13px] font-medium">{item.claim}</p>
-              <p className="mt-1 text-[12px] text-[var(--color-provin-muted)]">
-                {item.aggregate} · {kmLabel(item)} · redzēts {item.seenCount}×
-                {item.fromOrders[0] ? (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a className="underline" href={orderHref(item.fromOrders[0])}>
-                      atskaite
-                    </a>
-                  </>
-                ) : null}
-              </p>
-              {item.conflict ? (
-                <p className="mt-1 text-[12px] text-amber-800">Konflikts: {item.conflict}</p>
-              ) : null}
-              {item.rejectReason ? (
-                <p className="mt-1 text-[12px] text-red-800">Iemesls: {item.rejectReason}</p>
-              ) : null}
-              <ItemActions
-                item={item}
-                busy={props.busy}
-                editId={props.editId}
-                editClaim={props.editClaim}
-                rejectId={props.rejectId}
-                rejectReason={props.rejectReason}
-                showReject={props.title.startsWith("Ieteiktās")}
-                onEdit={props.onEdit}
-                onEditClaim={props.onEditClaim}
-                onSaveEdit={props.onSaveEdit}
-                onApprove={props.onApprove}
-                onStartReject={props.onStartReject}
-                onRejectReason={props.onRejectReason}
-                onConfirmReject={props.onConfirmReject}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function AggregateCard(props: {
-  aggregate: string;
-  items: ItemRow[];
-  busy: string | null;
-  editId: string | null;
-  editClaim: string;
-  onBack: () => void;
-  onEdit: (item: ItemRow) => void;
-  onEditClaim: (v: string) => void;
-  onSaveEdit: (id: string) => void;
-  onDelete: (id: string) => void;
-}) {
-  const now = props.items.filter((i) => i.status === "approved" && i.horizon !== "next100k");
-  const next = props.items.filter((i) => i.status === "approved" && i.horizon === "next100k");
-  const sectionRest = {
-    busy: props.busy,
-    editId: props.editId,
-    editClaim: props.editClaim,
-    onEdit: props.onEdit,
-    onEditClaim: props.onEditClaim,
-    onSaveEdit: props.onSaveEdit,
-    onDelete: props.onDelete,
+  const [mode, setModeRaw] = useState<"view" | "edit" | "reject">("view");
+  const setMode = (m: typeof mode) => {
+    onClearError();
+    setModeRaw(m);
   };
+  const [text, setText] = useState(item.claim);
+  const [reason, setReason] = useState("");
+  const order = item.fromOrders.at(-1);
+  const area = (value: string, set: (v: string) => void, label: string, rows: number) => (
+    <Grp>
+      <textarea
+        aria-label={label}
+        placeholder={label}
+        rows={rows}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        style={{ display: "block", width: "100%", padding: "12px 16px", font: "inherit", color: "inherit", background: "transparent", border: 0, resize: "vertical" }}
+      />
+    </Grp>
+  );
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[16px] font-semibold">{props.aggregate}</h2>
-        <button type="button" className={btnClass} onClick={props.onBack}>
-          Atpakaļ
-        </button>
+    <>
+      <Nav title={item.aggregate} left={mode === "view" ? "Aizvērt" : "Atpakaļ"} onLeft={mode === "view" ? onClose : () => setMode("view")} />
+      <div className={s.scroll}>
+        {mode === "edit" ? area(text, setText, "Teikums", 5) : <div className={s.quote}>{item.claim}</div>}
+        {mode === "reject" ? (
+          <>
+            <Gh>Kā ir pareizi (nav obligāti)</Gh>
+            {area(reason, setReason, "Iemesls", 3)}
+          </>
+        ) : null}
+        {mode === "view" ? (
+          <>
+            {item.before ? (
+              <>
+                <Gh>AI rakstīja</Gh>
+                <div className={s.quote}>{item.before}</div>
+              </>
+            ) : null}
+            {item.inactive || item.conflict ? (
+              <Grp>
+                <Row tt={item.inactive ? "AI to nelieto" : "Pārbaudi"} sb={item.inactive || item.conflict} />
+              </Grp>
+            ) : null}
+            <Grp>
+              <Row tt="Avots" val={originLabel(item)} />
+              {order ? <Row tt="Atskaite" val="Atvērt" chv href={`/admin/orders/${encodeURIComponent(order)}`} newTab /> : null}
+              <Row tt="Datums" val={dateLv(item.createdAt)} />
+              {item.seenCount > 1 ? <Row tt="Atskaitēs" val={String(item.seenCount)} /> : null}
+              {item.reviewedAt && !item.codeOwned && item.status !== "candidate" ? <Row tt="Izlemts" val={dateLv(item.reviewedAt)} /> : null}
+              {item.rejectReason ? <Row tt="Iemesls" sb={item.rejectReason} /> : null}
+            </Grp>
+          </>
+        ) : null}
+        {error ? (
+          <div role="alert">
+            <Grp>
+              <Row tt={error} />
+            </Grp>
+          </div>
+        ) : null}
       </div>
-      <Section title="Tagad" items={now} {...sectionRest} />
-      <Section title="Nākamie 100 000 km" items={next} {...sectionRest} />
-    </div>
+      {item.codeOwned ? null : (
+        <div className={s.footer}>
+          {mode === "edit" ? (
+            <Btn disabled={busy || !text.trim()} onClick={() => onAct(item.status === "candidate" ? "approve" : "edit", { claim: text.trim() })}>
+              {item.status === "candidate" ? "Saglabāt un apstiprināt" : "Saglabāt"}
+            </Btn>
+          ) : mode === "reject" ? (
+            <>
+              <Btn disabled={busy} onClick={() => onAct("reject", { reason: reason.trim() })}>
+                Nav taisnība - lai AI to neraksta
+              </Btn>
+              <Btn sec disabled={busy} onClick={() => onAct("delete")}>
+                Vienkārši nevajag
+              </Btn>
+            </>
+          ) : item.status === "candidate" ? (
+            <>
+              <Btn disabled={busy} onClick={() => onAct("approve")}>
+                Apstiprināt
+              </Btn>
+              <Btn sec disabled={busy} onClick={() => setMode("edit")}>
+                Labot
+              </Btn>
+              <Btn sec disabled={busy} onClick={() => setMode("reject")}>
+                Noraidīt
+              </Btn>
+            </>
+          ) : (
+            <>
+              <Btn disabled={busy} onClick={() => onAct("restore")}>
+                Atsaukt
+              </Btn>
+              {item.status === "approved" ? (
+                <Btn sec disabled={busy} onClick={() => setMode("edit")}>
+                  Labot
+                </Btn>
+              ) : null}
+            </>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
-function Section({
-  title,
-  items,
-  ...rest
-}: {
-  title: string;
-  items: ItemRow[];
-} & Omit<Parameters<typeof AggregateCard>[0], "aggregate" | "items" | "onBack">) {
+const DONE_LV: Record<Action, string> = {
+  approve: "Apstiprināts",
+  reject: "AI to vairs neraksta",
+  delete: "Izmests",
+  restore: "Atsaukts - atkal pie «Gaida»",
+  edit: "Saglabāts",
+};
+
+export function AdminAuditKnowledgePanelV2() {
+  const [items, setItems] = useState<KnowledgeRow[] | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [tab, setTab] = useState<Tab>("candidate");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [busy, setBusy] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const [live, gone] = await Promise.all([post("list", { status: "all" }), post("list", { status: "deleted" })]);
+      setItems([...((live.items as KnowledgeRow[]) ?? []), ...((gone.items as KnowledgeRow[]) ?? [])]);
+      setPaused(live.paused === true);
+      setLoadError("");
+    } catch (e) {
+      setLoadError(adminErrorLv(e, "Mēģini vēlreiz."));
+    }
+  }, []);
+  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const run = async (key: string, fn: () => Promise<string>) => {
+    setBusy(key);
+    setError("");
+    try {
+      const done = await fn();
+      setOpenId(null);
+      setToast(done);
+      await load();
+    } catch (e) {
+      const msg = adminErrorLv(e, "Neizdevās. Mēģini vēlreiz.");
+      setError(msg);
+      if (!openId) setToast(msg);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const open = useMemo(() => items?.find((i) => i.id === openId) ?? null, [items, openId]);
+  const close = useCallback(() => {
+    setOpenId(null);
+    setError("");
+  }, []);
+
   return (
-    <div>
-      <h3 className="text-[13px] font-semibold text-[var(--color-provin-muted)]">{title}</h3>
-      {items.length === 0 ? (
-        <p className="mt-1 text-[13px] text-[var(--color-provin-muted)]">Nav apstiprinātu zināšanu.</p>
-      ) : (
-        <ul className="mt-2 space-y-2">
-          {items.map((item) => (
-            <li key={item.id} className="rounded-xl border border-slate-100 px-3 py-2">
-              <p className="text-[13px]">{item.claim}</p>
-              <p className="mt-1 text-[11px] text-[var(--color-provin-muted)]">
-                Avoti: {item.sources.map((s) => s.ref).join(", ") || "nav"} · pēdējoreiz lietots{" "}
-                {formatWhen(item.lastUsedAt)}
-              </p>
-              <ItemActions
-                item={item}
-                busy={rest.busy}
-                editId={rest.editId}
-                editClaim={rest.editClaim}
-                rejectId={null}
-                rejectReason=""
-                showReject={false}
-                onEdit={rest.onEdit}
-                onEditClaim={rest.onEditClaim}
-                onSaveEdit={rest.onSaveEdit}
-                onApprove={() => undefined}
-                onStartReject={() => undefined}
-                onRejectReason={() => undefined}
-                onConfirmReject={() => undefined}
-                onDelete={rest.onDelete}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <>
+      <KnowledgeHome
+        items={items}
+        tab={tab}
+        paused={paused}
+        busy={busy}
+        loadError={loadError}
+        onTab={setTab}
+        onOpen={(id) => {
+          setError("");
+          setOpenId(id);
+        }}
+        onPause={() =>
+          void run("pause", async () => {
+            await post("pause", { paused: !paused });
+            return paused ? "AI atkal lieto iemācīto" : "AI iemācīto vairs nelieto";
+          })
+        }
+        onReadOld={() =>
+          void run("read", async () => {
+            const r = await post("backfill");
+            setTab("candidate");
+            if (Number(r.scanned) === 0 && Number(r.remaining) > 0) return "Vispirms izskati tos, kas gaida";
+            return Number(r.remaining) > 0 ? "Nolasīta daļa. Izskati un nospied vēlreiz" : "Vecās atskaites nolasītas";
+          })
+        }
+      />
+      {open ? (
+        <SheetLayer onClose={close} locked={busy !== ""} label="Zināšana">
+          <KnowledgeSheet
+            key={open.id}
+            item={open}
+            busy={busy !== ""}
+            error={error}
+            onClose={close}
+            onClearError={() => setError("")}
+            onAct={(a, extra) => void run(a, async () => (await post(a, { id: open.id, ...extra }), DONE_LV[a]))}
+          />
+        </SheetLayer>
+      ) : null}
+      {toast ? <Toast text={toast} /> : null}
+    </>
   );
 }

@@ -514,22 +514,45 @@ export function buildAiCriticUserPrompt(fields: readonly FlashMaxReviewField[], 
 }
 
 /** Izejas griesti (domāšana + JSON). */
-export const AI_CRITIC_MAX_TOKENS = 4000;
+export const AI_CRITIC_MAX_TOKENS = 6000;
+/** Kritiķa noilde: pēc tās FLASH MAX beidzas bez kritiķa. */
+export const AI_CRITIC_TIMEOUT_MS = 60_000;
+/** Visas ievades griesti (lauki ≤48k + avoti ≤56k + faktu lapa) - lielāku pasūtījumu kritiķis izlaiž. */
+export const AI_CRITIC_MAX_INPUT_CHARS = 160_000;
 
 export type AiCriticGenerate = (opts: { systemInstruction: string; userPrompt: string; maxTokens: number }) => Promise<string>;
+
+export type AiCriticLimits = {
+  timeoutMs?: number;
+  /** Rezervē šī izsaukuma augšējo cenu; `false` - mēneša griesti sasniegti (AI neizsauc). */
+  reserveUsd?: (usd: number) => Promise<boolean>;
+};
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([p, new Promise<T>((_, no) => (timer = setTimeout(() => no(new Error("ai_critic_timeout")), ms)))]).finally(() =>
+    clearTimeout(timer),
+  );
+}
 
 /** Viens AI critic izsaukums; kļūda / nederīgs JSON -> tukšs saraksts (deterministiskie sargi paliek). */
 export async function runAiCritic(
   input: { fields: readonly FlashMaxReviewField[]; factsSheet: string; sourceEvidence?: string },
   generate: AiCriticGenerate,
+  limits: AiCriticLimits = {},
 ): Promise<{ ok: true; findings: FlashMaxReviewFinding[] } | { ok: false; error: string }> {
   if (input.fields.length === 0) return { ok: true, findings: [] };
   try {
-    const raw = await generate({
-      systemInstruction: AI_CRITIC_SYSTEM,
-      userPrompt: buildAiCriticUserPrompt(input.fields, input.factsSheet, input.sourceEvidence),
-      maxTokens: AI_CRITIC_MAX_TOKENS,
-    });
+    const userPrompt = buildAiCriticUserPrompt(input.fields, input.factsSheet, input.sourceEvidence);
+    if (userPrompt.length > AI_CRITIC_MAX_INPUT_CHARS) return { ok: false, error: "ai_critic_input_too_large" };
+    if (limits.reserveUsd) {
+      const { usd } = estimateAiCriticCost({ inputChars: userPrompt.length, outputTokens: AI_CRITIC_MAX_TOKENS });
+      if (!(await limits.reserveUsd(usd))) return { ok: false, error: "ai_critic_monthly_cap" };
+    }
+    const raw = await withTimeout(
+      generate({ systemInstruction: AI_CRITIC_SYSTEM, userPrompt, maxTokens: AI_CRITIC_MAX_TOKENS }),
+      limits.timeoutMs ?? AI_CRITIC_TIMEOUT_MS,
+    );
     const evidenceText = [input.factsSheet, input.sourceEvidence ?? ""].join("\n");
     const findings = parseFlashMaxReviewResponse(raw, [...input.fields], { evidenceText }).map((f, i) => ({
       ...f,

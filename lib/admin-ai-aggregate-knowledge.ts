@@ -73,15 +73,10 @@ export { engineFamilyLearningKeys, engineLearningKey } from "@/lib/admin-audit-l
 /** Pēc veiksmīgas atskaites saglabāšanas — papildina mācījumu indeksu (fire-and-forget). */
 export async function recordAuditAggregateLearningFromDraft(
   draft: OrderDraftState,
-  sessionId?: string,
+  _sessionId?: string,
 ): Promise<void> {
-  if (isTrainingV2Enabled()) {
-    if (sessionId) {
-      const { recordTrainingV2FromDraftForSession } = await import("@/lib/admin-audit-knowledge-v2");
-      await recordTrainingV2FromDraftForSession(sessionId, draft);
-    }
-    return;
-  }
+  // v2 mācās tikai no nosūtītas atskaites sūtīšanas brīdī (`learnFromSentReport`), nevis no katras saglabāšanas.
+  if (isTrainingV2Enabled()) return;
   if (!draftQualifiesForAggregateLearning(draft)) return;
   const ws = draft.workspace!;
   const vin = draft.orderEdits.vin?.trim() || null;
@@ -166,18 +161,68 @@ export type AuditKnowledgeBackfillResult = {
   recorded: number;
   skipped: number;
   errors: number;
+  /** v2: cik atskaišu vēl nav nolasītas (rinda pilna vai beidzās laiks). */
+  remaining?: number;
 };
+
+/** Cik neizskatītu ieteikumu gaida vienlaikus - vecās atskaites lasa pa porcijām, lai rinda nav nepārskatāma. */
+export const TRAINING_QUEUE_MAX = 30;
+const TRAINING_BACKFILL_BUDGET_MS = 80_000;
+
+/** v2: nosūtītās vecās atskaites -> kandidāti. Bez AI. Katru atskaiti nolasa vienreiz; neapstiprināts AI nenonāk. */
+async function backfillTrainingV2(): Promise<AuditKnowledgeBackfillResult> {
+  const { candidatesForSentOrder, draftIsSentToClient } = await import("@/lib/admin-audit-knowledge-v2");
+  const { readKnowledgeItemsDoc, saveCandidateKnowledgeItems } = await import("@/lib/admin-audit-knowledge-items-store");
+  const { readClientReportCommentSnapshots } = await import("@/lib/client-report-sends");
+  const endsAt = Date.now() + TRAINING_BACKFILL_BUDGET_MS;
+  const doc = await readKnowledgeItemsDoc();
+  const read = new Set(doc.readOrders);
+  let waiting = Object.values(doc.items).filter((i) => i.status === "candidate").length;
+  const ids = (await listAllOrderDraftSessionIdsForBackfill()).filter((id) => !read.has(id));
+  const out = { scanned: 0, recorded: 0, skipped: 0, errors: 0 };
+  while (out.scanned < ids.length && waiting < TRAINING_QUEUE_MAX && Date.now() < endsAt) {
+    const batch = ids.slice(out.scanned, out.scanned + 8);
+    const done: string[] = [];
+    const items = (
+      await Promise.all(
+        batch.map(async (sessionId) => {
+          try {
+            const draft = await readOrderDraft(sessionId);
+            // Vēl nenosūtītu neatzīmē kā nolasītu - tā mācīsies, kad aizies klientam.
+            if (!draft || !draftIsSentToClient(draft)) {
+              out.skipped += 1;
+              return [];
+            }
+            const finalFields = (await readClientReportCommentSnapshots(sessionId)).at(-1)?.fields;
+            const found = await candidatesForSentOrder({ sessionId, draft, ...(finalFields ? { finalFields } : {}) });
+            done.push(sessionId);
+            if (found.length > 0) out.recorded += 1;
+            else out.skipped += 1;
+            return found;
+          } catch {
+            out.errors += 1;
+            return [];
+          }
+        }),
+      )
+    ).flat();
+    await saveCandidateKnowledgeItems(items, done);
+    waiting += items.length;
+    out.scanned += batch.length;
+  }
+  return { ...out, remaining: ids.length - out.scanned };
+}
 
 /** Lēts backfill — tikai lokālā ekstrakcija + Blob/FS write; **bez** Claude/Gemini API. */
 export async function backfillAuditAggregateLearnings(opts?: {
   limit?: number;
 }): Promise<AuditKnowledgeBackfillResult> {
+  if (isTrainingV2Enabled()) return backfillTrainingV2();
   const limit = Math.min(500, Math.max(1, opts?.limit ?? 120));
   const ids = (await listAllOrderDraftSessionIdsForBackfill()).slice(0, limit);
   let recorded = 0;
   let skipped = 0;
   let errors = 0;
-  const trainingV2 = isTrainingV2Enabled();
   for (const sessionId of ids) {
     try {
       const draft = await readOrderDraft(sessionId);
@@ -185,18 +230,11 @@ export async function backfillAuditAggregateLearnings(opts?: {
         skipped += 1;
         continue;
       }
-      if (trainingV2) {
-        const { recordTrainingV2FromDraftForSession } = await import("@/lib/admin-audit-knowledge-v2");
-        const saved = await recordTrainingV2FromDraftForSession(sessionId, draft);
-        if (saved.length === 0) skipped += 1;
-        else recorded += 1;
-        continue;
-      }
       if (!draftQualifiesForAggregateLearning(draft)) {
         skipped += 1;
         continue;
       }
-      await recordAuditAggregateLearningFromDraft(draft, sessionId);
+      await recordAuditAggregateLearningFromDraft(draft);
       recorded += 1;
     } catch {
       errors += 1;
@@ -311,15 +349,13 @@ export async function buildAggregateKnowledgeAiContext(
       manufactureYear: input.manufactureYear,
       sessionId: input.sessionId,
     });
-    return clipAggregateContext(
-      [
-        AI_AGGREGATE_KNOWLEDGE_RULES,
-        `### Agregātu zināšanas šim auto (${formatVehicleFingerprintLabel(fp)})`,
-        packText,
-        v2,
-      ],
-      fp.engineCode ? AGGREGATE_CTX_MAX_CHARS_WITH_ENGINE : AGGREGATE_CTX_MAX_CHARS,
+    // Iemācītais jau ir savos griestos - garuma dēļ griež tikai pakas, nekad apstiprinātu teikumu pusē.
+    const max = fp.engineCode ? AGGREGATE_CTX_MAX_CHARS_WITH_ENGINE : AGGREGATE_CTX_MAX_CHARS;
+    const packs = clipAggregateContext(
+      [AI_AGGREGATE_KNOWLEDGE_RULES, `### Agregātu zināšanas šim auto (${formatVehicleFingerprintLabel(fp)})`, packText],
+      max - (v2 ? v2.length + 2 : 0),
     );
+    return [packs, v2].filter(Boolean).join("\n\n");
   }
 
   const keys = await rankLearningKeysForFingerprint(fp);

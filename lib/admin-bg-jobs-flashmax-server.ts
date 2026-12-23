@@ -12,8 +12,9 @@ import { runFlashMaxChain, type FlashMaxChainDeps, type FlashMaxDraftSnapshot } 
 import { AI_FIELD_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 import { runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 import { adminBgJobStore } from "@/lib/admin-bg-jobs-store";
+import { withAiUsageMeter } from "@/lib/ai-usage-meter";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
-import type { FlashMaxReviewField } from "@/lib/flash-max-final-review";
+import type { FlashMaxReviewField, FlashMaxReviewFinding } from "@/lib/flash-max-final-review";
 
 export async function readFlashMaxDraftSnapshot(sessionId: string): Promise<FlashMaxDraftSnapshot> {
   const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
@@ -34,12 +35,18 @@ export async function readFlashMaxDraftSnapshot(sessionId: string): Promise<Flas
   };
 }
 
-async function runReview(sessionId: string, fields: FlashMaxReviewField[], input: FlashMaxChainInput): Promise<FlashMaxChainReview> {
+/** `invocationStartMs` - pieprasījuma sākums: Vercel funkciju aptur 300 s no tā, ne no pārbaudes sākuma. */
+export async function runFlashMaxReview(
+  sessionId: string,
+  fields: FlashMaxReviewField[],
+  input: FlashMaxChainInput,
+  invocationStartMs: number,
+): Promise<FlashMaxChainReview> {
   const { getAnthropicApiKeyFromEnv } = await import("@/lib/admin-ai");
   const { assertAiAllowedForSession } = await import("@/lib/admin-ai-demo-guard");
   const { parseAiOrderContextFromBody } = await import("@/lib/admin-ai-api-body");
   const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
-  const { AI_ROUTE_BUDGET_MS, createAiRequestBudget } = await import("@/lib/ai-request-budget");
+  const { aiBudgetRemainingMs, AI_ROUTE_BUDGET_MS, createAiRequestBudget } = await import("@/lib/ai-request-budget");
   const { clipFlashMaxReviewFields } = await import("@/lib/flash-max-final-review");
   const { runFlashMaxFinalReview } = await import("@/lib/flash-max-final-review-server");
   const { buildFlashMaxReviewOtherComments, buildFlashMaxReviewSourceEvidence } = await import("@/lib/flash-max-review-evidence");
@@ -86,18 +93,33 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     // 17.12 (D): «ķēde» pret «siksna» ar tabulu visos FLASH MAX laukos.
     ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: ws?.technicalRiskMap?.timing_drive }),
   });
-  let aiCritic: Awaited<ReturnType<typeof runAiCritic>> | null = null;
-  if (isAiCriticEnabled()) {
-    const { adminGenerateJsonText } = await import("@/lib/admin-ai-dispatch");
-    const { AI_CRITIC_MODEL_TIER } = await import("@/lib/ai-critic");
-    aiCritic = await runAiCritic({ fields: clipped, factsSheet, sourceEvidence }, (o) =>
-      adminGenerateJsonText({ ...o, modelTier: AI_CRITIC_MODEL_TIER }),
-    );
-    if (!aiCritic.ok) console.warn("[flashmax-chain] ai_critic_failed", { sessionId, error: aiCritic.error });
-  }
-  const criticFindings = mergeCriticFindings(deterministic, aiCritic?.ok ? aiCritic.findings : []);
+  const budget = createAiRequestBudget(AI_ROUTE_BUDGET_MS.text - (Date.now() - invocationStartMs));
+  /** Kritiķis iet vienlaikus ar Opus (neaizkavē) un tikai iesaka; jebkāda kļūda -> tukšs saraksts. */
+  const startAiCritic = async (): Promise<FlashMaxReviewFinding[]> => {
+    if (!isAiCriticEnabled()) return [];
+    try {
+      const { adminGenerateJsonText } = await import("@/lib/admin-ai-dispatch");
+      const { AI_CRITIC_MODEL_TIER, AI_CRITIC_TIMEOUT_MS } = await import("@/lib/ai-critic");
+      const { reserveAiCriticUsd } = await import("@/lib/ai-critic-budget");
+      const timeoutMs = Math.min(AI_CRITIC_TIMEOUT_MS, Math.max(1_000, aiBudgetRemainingMs(budget)));
+      const started = Date.now();
+      const r = await runAiCritic(
+        { fields: clipped, factsSheet, sourceEvidence },
+        (o) => adminGenerateJsonText({ ...o, modelTier: AI_CRITIC_MODEL_TIER, budget: { endsAt: Date.now() + timeoutMs } }),
+        { timeoutMs, reserveUsd: reserveAiCriticUsd },
+      );
+      if (!r.ok) console.warn("[flashmax-chain] ai_critic_failed", { sessionId, error: r.error, ms: Date.now() - started });
+      else console.info("[flashmax-chain] ai_critic", { sessionId, findings: r.findings.length, ms: Date.now() - started });
+      return r.ok ? r.findings : [];
+    } catch (e) {
+      console.warn("[flashmax-chain] ai_critic_failed", { sessionId, error: (e instanceof Error ? e.message : String(e)).slice(0, 160) });
+      return [];
+    }
+  };
+  const aiCriticRun = startAiCritic();
 
   if (!getAnthropicApiKeyFromEnv()) {
+    const criticFindings = mergeCriticFindings(deterministic, await aiCriticRun);
     return criticFindings.length
       ? { status: "done", findings: criticFindings, fieldLabels }
       : { status: "error", error: "Serverī nav AI atslēgas." };
@@ -107,11 +129,14 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     facts: context,
     sourceEvidence,
     otherComments: buildFlashMaxReviewOtherComments(sourceBlocks, new Set(clipped.map((f) => f.id))),
-    budget: createAiRequestBudget(AI_ROUTE_BUDGET_MS.text),
+    budget,
   });
+  const aiCritic = await aiCriticRun;
+  const criticFindings = mergeCriticFindings(deterministic, aiCritic);
   // Opus neizdevās, bet sargi atrada - rāda sargu ieteikumus (teksti nemainās).
   if (!r.ok) return criticFindings.length ? { status: "done", findings: criticFindings, fieldLabels } : { status: "error", error: r.error };
-  return { status: "done", findings: mergeCriticFindings(criticFindings, r.findings), fieldLabels };
+  // Par vienu teikumu: vispirms koda sargs, tad Opus, tad lētais kritiķis.
+  return { status: "done", findings: mergeCriticFindings(deterministic, r.findings, aiCritic), fieldLabels };
 }
 
 export function adminFlashMaxChainDeps(invocationStartMs: number): FlashMaxChainDeps {
@@ -133,7 +158,9 @@ export function adminFlashMaxChainDeps(invocationStartMs: number): FlashMaxChain
         ...(spec.scope ? { scope: spec.scope } : {}),
       }),
     runStepJob: (sessionId, jobId) => runAdminBgJob(sessionId, jobId),
-    runReview,
+    // Pārbaudes (Opus + kritiķis) izmaksas - admina izmaksu lapā.
+    runReview: async (sessionId, fields, input) =>
+      (await withAiUsageMeter(() => runFlashMaxReview(sessionId, fields, input, invocationStartMs))).result,
     log: (event, data) => console.info(`[flashmax-chain] ${event}`, data),
   };
 }
