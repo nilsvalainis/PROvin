@@ -110,8 +110,15 @@ export const REPORT_PDF_FLATTEN_IMAGES_SCRIPT = `(async function () {
   for (var i = 0; i < els.length; i++) {
     var el = els[i], svg = el.tagName.toLowerCase() === "image";
     var src = svg ? (el.getAttribute("href") || el.getAttribute("xlink:href") || "") : (el.getAttribute("src") || "");
-    var kind = /^data:image\\/(jpe?g|png|webp)/i.exec(src);
+    var kind = /^data:image\\/(jpe?g|png|webp|svg\\+xml)/i.exec(src);
     if (!kind) continue;
+    /* SVG paliek vektors, izņemot zīmējumus ar opacity (furgona siluets) - tie dotu masku katram spīdumam. */
+    var vec = /^svg/i.test(kind[1]);
+    if (vec) {
+      var body = src.slice(src.indexOf(",") + 1);
+      try { body = /;base64,/i.test(src.slice(0, 60)) ? atob(body) : decodeURIComponent(body); } catch (e) { continue; }
+      if (!/opacity=/.test(body)) continue;
+    }
     var r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     if (!cache.has(src)) cache.set(src, await load(src));
@@ -121,8 +128,8 @@ export const REPORT_PDF_FLATTEN_IMAGES_SCRIPT = `(async function () {
     var sx = r.width / nw, sy = r.height / nh;
     var scale = fit === "cover" ? Math.max(sx, sy) : fit === "contain" || fit === "scale-down" ? Math.min(sx, sy) : Math.max(sx, sy);
     var jpeg = /^jpe?g$/i.test(kind[1]);
-    var k = Math.min(1, scale * (jpeg ? PHOTO : ART)), w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
-    var alpha = !jpeg && hasAlpha(im, Math.min(nw, 200), Math.min(nh, 200)), bg = null;
+    var k = Math.min(vec ? 8 : 1, scale * (jpeg ? PHOTO : ART)), w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
+    var alpha = vec || !jpeg && hasAlpha(im, Math.min(nw, 200), Math.min(nh, 200)), bg = null;
     if (alpha) {
       var ctm = svg && el.getScreenCTM();
       if (ctm && (Math.abs(ctm.b) > 0.001 || Math.abs(ctm.c) > 0.001)) continue;

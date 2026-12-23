@@ -37,7 +37,7 @@ function longCase(): PdfRegressionCase {
   };
 }
 
-export const PDF_PRINT_SAMPLES = ["iss", "videjs", "gars", "dileris", "business", "izsoles", "kritums", "maz-datu", "arhivs"] as const;
+export const PDF_PRINT_SAMPLES = ["iss", "videjs", "gars", "dileris", "business", "izsoles", "kritums", "maz-datu", "furgons", "arhivs"] as const;
 export type PdfPrintSample = (typeof PDF_PRINT_SAMPLES)[number];
 
 export function pdfPrintSampleHtml(sample: PdfPrintSample, photo = PDF_REGRESSION_PHOTO): string {
@@ -68,6 +68,7 @@ export function pdfPrintSampleHtml(sample: PdfPrintSample, photo = PDF_REGRESSIO
     dileris: () => byId("mercedes-dileris-ru-darbi"),
     business: () => byId("bmw-business"),
     kritums: () => byId("odometra-kritums"),
+    furgons: () => byId("furgons-komercauto"),
     "maz-datu": () => byId("nekadu-datu"),
   };
   const c = sample === "izsoles" ? null : reg[sample]!();
