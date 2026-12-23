@@ -27,7 +27,7 @@ async function open(phone) {
   const get = async (id) => (await (await ctx.request.get(`${base}/api/admin/iriss-pasutijumi/${id}`)).json()).record;
   const goto = async (id) => {
     await page.goto(`${base}/admin/iriss/pasutijumi/${id}`);
-    await page.locator("[data-tile]").first().waitFor();
+    await page.locator('[data-ios-row="line-auto"]').first().waitFor();
     await page.waitForTimeout(700);
   };
   const saved = () => page.locator('[data-save-kind="saved"]').first().waitFor();
@@ -37,32 +37,32 @@ async function open(phone) {
 async function telefons() {
   const { ctx, page, get, goto, saved } = await open(true);
   await goto(ORDER.pilns);
-  for (const id of ["auto", "budget", "mileage", "tech", "needs", "condition", "seats", "client", "advance", "invoice", "total", "notes"]) {
-    const tile = page.locator(`[data-tile="${id}"]`);
+  for (const id of ["auto", "tech", "needs", "condition", "client", "budget", "advance", "total", "notes"]) {
+    const tile = page.locator(`[data-ios-row="line-${id}"]`);
     await tile.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
     const y = await page.evaluate(() => Math.round(scrollY));
     await tile.click();
     await page.locator("[data-order-section]").waitFor();
-    if (id === "seats") {
-      const seen = await page.locator('[data-field="seats"]').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
-      check("kartīte «Sēdvietas» aizved līdz laukam", seen);
-    }
     await back(page);
-    await page.locator("[data-tile]").first().waitFor();
+    await page.locator('[data-ios-row="line-auto"]').first().waitFor();
     await page.waitForTimeout(120);
     const after = await page.evaluate(() => scrollY);
-    check(`kartīte ${id}: atpakaļ tajā pašā vietā`, Math.abs(after - y) < 3, `${y} -> ${after}`);
+    check(`rinda ${id}: atpakaļ tajā pašā vietā`, Math.abs(after - y) < 3, `${y} -> ${after}`);
   }
-  await page.locator('[data-tile="seats"]').click();
+  await page.locator('[data-ios-row="trukst"]').click();
+  await page.getByRole("button", { name: "Sēdvietas", exact: true }).click();
+  await page.locator("[data-order-section]").waitFor();
+  await page.waitForTimeout(400);
+  check("«Trūkst» aizved līdz laukam", await page.locator('[data-field="seats"]').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
   await page.getByLabel("Sēdvietas no").fill("5");
   await page.getByLabel("Sēdvietas līdz").fill("7");
   await page.getByRole("button", { name: "Atpakaļ: Pasūtījums" }).click();
   await page.waitForTimeout(150);
-  check("tikko ierakstītais uzreiz kartītē", (await page.locator('[data-tile="seats"]').innerText()).replace(/\u2060/g, "").includes("5-7"));
-  await page.locator('[data-tile="notes"]').click();
+  check("tikko ierakstītais uzreiz rindā", (await page.locator('[data-ios-row="line-tech"]').innerText()).replace(/\u2060/g, "").includes("5-7"));
+  await page.locator('[data-ios-row="line-notes"]').click();
   await page.getByLabel("Redzamas līgumā").fill("Teksts pirms atpakaļ");
   await back(page);
-  await page.locator('[data-tile="notes"]').click();
+  await page.locator('[data-ios-row="line-notes"]').click();
   check("nesaglabāts teksts nepazūd", (await page.getByLabel("Redzamas līgumā").inputValue()) === "Teksts pirms atpakaļ");
   await back(page);
   await page.waitForTimeout(1800);
@@ -84,7 +84,7 @@ async function telefons() {
   r = await get(ORDER.pilns);
   check("posmi un slēdzis saglabāti", r.listStatus === "active" && r.searchOverride === "off" && r.statusHistory.length === 3, JSON.stringify([r.listStatus, r.searchOverride, r.statusHistory?.length]));
 
-  await page.getByRole("button", { name: /^Skatīt/ }).click();
+  await page.locator('[data-ios-row="search"]').click();
   await page.getByRole("heading", { name: "Sludinājumi" }).waitFor();
   check("sludinājumi redzami uzreiz", (await page.getByRole("button", { name: "Sagatavot piedāvājumu" }).count()) > 0);
   await back(page);
@@ -94,7 +94,7 @@ async function telefons() {
   await back(page);
   await page.getByRole("heading", { name: "Dokumenti un foto" }).waitFor();
   await back(page);
-  await page.locator("[data-tile]").first().waitFor();
+  await page.locator('[data-ios-row="line-auto"]').first().waitFor();
   check("dokumenti -> tāme -> atpakaļ -> atpakaļ", page.url().endsWith(ORDER.pilns));
 
   await page.getByRole("button", { name: "Vairāk", exact: true }).click();
@@ -110,10 +110,10 @@ async function telefons() {
 
   // Raksta un uzreiz iziet no lapas: viens «atpakaļ» aizver sadaļu, saite aizved uz sarakstu, teksts tomēr saglabāts.
   await goto(ORDER.garais);
-  await page.locator('[data-tile="client"]').click();
+  await page.locator('[data-ios-row="line-client"]').click();
   await page.getByLabel("E-pasts").fill("atrais@example.test");
   await back(page);
-  await page.locator("[data-tile]").first().waitFor();
+  await page.locator('[data-ios-row="line-auto"]').first().waitFor();
   await page.getByRole("link", { name: "Atpakaļ: Pasūtījumi" }).click();
   await page.waitForURL(/pasutijumi$/);
   await page.waitForTimeout(1200);
@@ -121,7 +121,7 @@ async function telefons() {
 
   await goto(ORDER.dalejs);
   await ctx.setOffline(true);
-  await page.locator('[data-tile="client"]').click();
+  await page.locator('[data-ios-row="line-client"]').click();
   await page.getByLabel("Tālrunis").fill("20000009");
   await page.getByText("Nav interneta").first().waitFor();
   await back(page);
@@ -158,7 +158,7 @@ async function jauns(phone) {
   await page.getByRole("button", { name: "Prasības un krāsas" }).click();
   await page.getByLabel("Nevēlamās krāsas").fill("Balta");
   await page.getByRole("button", { name: "Gatavs" }).last().click();
-  await page.locator("[data-tile]").first().waitFor();
+  await page.locator('[data-ios-row="line-auto"]').first().waitFor();
   const id = new URL(page.url()).pathname.split("/").pop();
   const r = await get(id);
   check(`${kur}: jaunais pasūtījums saglabāts`, r.brandModel === "Audi A6" && r.clientLastName === "Izdomāta" && r.productionYears === "no 2016" && r.engineType === "Dīzelis" && r.nonPreferredColors === "Balta", JSON.stringify([r.brandModel, r.clientLastName, r.productionYears, r.engineType, r.nonPreferredColors]));
@@ -171,7 +171,7 @@ async function jauns(phone) {
   check(`${kur}: tukšu neizveido`, page.url().endsWith("/new"));
   await page.getByLabel("Marka un modelis").fill("BMW X5");
   await page.getByRole("button", { name: "Izveidot pasūtījumu" }).click();
-  await page.locator("[data-tile]").first().waitFor();
+  await page.locator('[data-ios-row="line-auto"]').first().waitFor();
   check(`${kur}: «Izveidot pasūtījumu» uzreiz atver pārskatu`, !page.url().includes("jauns"), page.url());
   await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${new URL(page.url()).pathname.split("/").pop()}`);
   await ctx.close();
@@ -180,13 +180,15 @@ async function jauns(phone) {
 async function dators() {
   const { ctx, page, get, goto, saved } = await open(false);
   await goto(ORDER.rezervets);
-  await page.locator('[data-tile="notes"]').click();
+  await page.locator('[data-ios-row="trukst"]').click();
+  await page.getByRole("button", { name: "Piezīmes", exact: true }).click();
+  await page.waitForTimeout(300);
   check("dators: panelis blakus, kursors laukā", await page.getByLabel("Redzamas līgumā").evaluate((e) => e === document.activeElement && e.getBoundingClientRect().top < innerHeight));
   await page.keyboard.type("No datora");
-  check("dators: kartīte mainās uzreiz", (await page.locator('[data-tile="notes"]').innerText()).includes("No datora"));
-  await page.locator('[data-tile="total"]').click();
+  check("dators: rinda mainās uzreiz", (await page.locator('[data-ios-row="line-notes"]').innerText()).includes("No datora"));
+  await page.locator('[data-ios-row="line-total"]').click();
   await page.getByLabel("Automašīnas cena, €").fill("8000");
-  check("dators: «Kopā klientam» pārrēķināts", (await page.locator('[data-tile="total"]').innerText()).replace(/\s/g, "").includes("9439,90€"), await page.locator('[data-tile="total"]').innerText());
+  check("dators: rinda «Kopā klientam» pārrēķināta", (await page.locator('[data-ios-row="line-total"]').innerText()).replace(/\s/g, "").includes("9439,90€"), await page.locator('[data-ios-row="line-total"]').innerText());
   await page.waitForTimeout(1800);
   await saved();
   const r = await get(ORDER.rezervets);

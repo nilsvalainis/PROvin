@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { irissOrderCarTiles, irissOrderListingsLabel, irissOrderMoneyTiles, irissTileRange, type IrissOrderTile } from "@/lib/iriss-order-tiles";
+import { irissOrderCarTiles, irissOrderCriteriaLines, irissOrderGaps, irissOrderMoneyLines, irissOrderListingsLabel, irissOrderMoneyTiles, irissTileRange, type IrissOrderTile } from "@/lib/iriss-order-tiles";
 import { applyIrissOrderRangeEdit } from "@/lib/iriss-order-range-fields";
 import { emptyIrissPasutijums, type IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
 
@@ -63,9 +63,7 @@ describe("Pasūtījuma kartītes: vērtības", () => {
     expect(irissTileRange("2015", "", "", false)).toBe("no 2015");
     expect(irissTileRange("2015", "2015", "", false)).toBe("2015");
     expect(irissTileRange("", "")).toBe("");
-    expect([0, 1, 2, 11, 21, 25].map(irissOrderListingsLabel)).toEqual([
-      "Meklēt sludinājumus", "Skatīt 1 sludinājumu", "Skatīt 2 sludinājumus", "Skatīt 11 sludinājumus", "Skatīt 21 sludinājumu", "Skatīt 25 sludinājumus",
-    ]);
+    expect([[0, 0], [25, 0], [25, 3], [1, 1], [21, 21], [30, 11]].map(([n, fresh]) => irissOrderListingsLabel(n!, fresh!))).toEqual(["", "25", "3 jauni no 25", "1 jauns", "21 jauns", "11 jauni no 30"]);
   });
 });
 
@@ -102,5 +100,42 @@ describe("Pasūtījuma kartītes: «Trūkst» tikai vajadzīgajam", () => {
     expect(allMissing(rec({ listStatus: "completed", clientFirstName: "Anna", phone: "+37120000000" }))).toEqual([]);
     expect(allMissing(rec({ listStatus: "inactive" }))).toEqual([]);
     expect(allMissing(rec({ deletedAt: AT }))).toEqual([]);
+  });
+});
+
+describe("Pārskata rindas", () => {
+  const all = (r: IrissPasutijumsRecord) => [...irissOrderCarTiles(r), ...irissOrderMoneyTiles(r)];
+  const texts = (r: IrissPasutijumsRecord) => irissOrderCriteriaLines(all(r)).map((x) => plain(x.text));
+
+  it("kritēriji īsās rindās bez etiķetēm", () => {
+    expect(texts(full())).toEqual(["Highline, 2011-2012, 150-300 tūkst. km", "Dīzelis, automāts, minivens, 103-135 kW", "Obligāti: 7 sēdvietas", "Bez bojājumiem, ne zila, balta"]);
+    expect(texts(full({ seatCount: "5-7", maxMileage: "150000", modelExtension: "" })).slice(0, 2)).toEqual(["2011-2012, līdz 150 000 km", "Dīzelis, automāts, minivens, 103-135 kW, 5-7 sēdvietas"]);
+  });
+
+  it("tukšo nerāda, bet auto rinda ir vienmēr", () => {
+    expect(texts(rec())).toEqual(["Auto nav norādīts"]);
+    expect(texts(rec({ brandModel: "BMW X5" }))).toEqual(["BMW X5"]);
+    expect(irissOrderMoneyLines(all(rec()), false).map((x) => x.id)).toEqual(["client", "total"]);
+  });
+
+  it("nauda: avanss un rēķins vienā rindā, tāme bez auto cenas nerāda izdomātu summu", () => {
+    const r = full({ advance: { amount: "200", paidAt: "2026-06-09", method: "cash", invoiceNo: "P-1" } });
+    const m = Object.fromEntries(irissOrderMoneyLines(all(r), false).map((x) => [x.id, [x.label, plain(x.text), plain(x.sub)]]));
+    expect(m.advance).toEqual(["Avanss", "200 €", "Saņemts 09.06.2026, rēķins P-1, skaidra nauda"]);
+    expect(m.budget).toEqual(["Budžets", "līdz 9 000 €", ""]);
+    expect(m.total).toEqual(["Izmaksu tāme", "Nav", ""]);
+  });
+
+  it("katra sadaļa ir sasniedzama: ar rindu vai «Papildināt»", () => {
+    for (const r of [rec(), full(), full({ equipmentRequired: "", equipmentDesired: "", notes: "", advance: undefined }), rec({ listStatus: "inactive" }), rec({ listStatus: "reserved" })]) {
+      const tiles = all(r);
+      const gaps = irissOrderGaps(tiles);
+      const reach = new Set([...irissOrderCriteriaLines(tiles), ...irissOrderMoneyLines(tiles, false), ...gaps.missing, ...gaps.empty].map((x) => x.section));
+      expect([...reach].sort()).toEqual(["advance", "auto", "budget", "client", "needs", "notes", "tame", "tech"]);
+    }
+  });
+
+  it("trūkstošais ved tieši uz savu lauku", () => {
+    expect(irissOrderGaps(all(full())).missing).toEqual([{ label: "Sēdvietas", section: "tech", field: "seats" }, { label: "Rēķina numurs", section: "advance", field: "invoice" }]);
   });
 });

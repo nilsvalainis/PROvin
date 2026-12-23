@@ -54,13 +54,14 @@ async function run(w, scheme) {
     for (const name of ["pilns", "garais"]) {
       await open(ORDER[name]);
       for (const sub of ["auto", "budget", "tech", "needs", "client", "advance", "tame", "notes", "links", "status"]) {
-        await page.locator(`[data-open="${sub}"], [data-ios-row="${sub}"]`).locator("visible=true").first().click();
+        const line = { budget: "budget", tame: "total" }[sub] ?? sub;
+        await page.locator(`[data-ios-row="line-${line}"], [data-ios-row="${sub}"]`).locator("visible=true").first().click();
         await page.waitForTimeout(350);
         await shot(`${name}-${sub}`);
         if (phone) await back();
       }
       for (const view of ["search", "offers", "communication", "documents"]) {
-        await (view === "search" ? page.getByRole("button", { name: /^(Skatīt|Meklēt) .*sludināj/ }) : page.locator(`[data-ios-row="${view}"]`)).locator("visible=true").first().click();
+        await page.locator(`[data-ios-row="${view}"]`).locator("visible=true").first().click();
         await page.waitForTimeout(500);
         await shot(`${name}-${view}`);
         await back();

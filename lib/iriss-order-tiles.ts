@@ -88,10 +88,12 @@ export function irissOrderClientName(rec: Pick<IrissPasutijumsRecord, "clientFir
   return [rec.clientFirstName, rec.clientLastName].map((x) => x.trim()).filter(Boolean).join(" ");
 }
 
-/** «Skatīt 25 sludinājumus»; bez sludinājumiem poga ved uz to pašu skatu, kur tos ielādē. */
-export function irissOrderListingsLabel(n: number): string {
-  if (n <= 0) return "Meklēt sludinājumus";
-  return `Skatīt ${n} ${n % 10 === 1 && n % 100 !== 11 ? "sludinājumu" : "sludinājumus"}`;
+/** Rindas «Sludinājumi» vērtība: «25», «3 jauni no 25», «1 jauns». */
+export function irissOrderListingsLabel(total: number, fresh: number): string {
+  if (total <= 0) return "";
+  if (fresh <= 0) return String(total);
+  const word = fresh % 10 === 1 && fresh % 100 !== 11 ? "jauns" : "jauni";
+  return fresh >= total ? `${fresh} ${word}` : `${fresh} ${word} no ${total}`;
 }
 
 /**
@@ -208,4 +210,70 @@ export function irissOrderMoneyTiles(
     },
     { id: "notes", label: "Piezīmes", section: "notes", field: "notes", none: "Nav", wide: true, main: notes, sub: internal ? `Iekšēji: ${internal}` : "", missing: [] },
   ];
+}
+
+/* ---- Pārskata rindas: tās pašas vērtības īsāk, tukšo nerāda, trūkstošais vienā rindā ---- */
+
+export type IrissOrderLine = {
+  id: string;
+  /** Lasītājam un ekrāna lasītājam; `bare` rindā redzama tikai vērtība. */
+  label: string;
+  text: string;
+  sub: string;
+  section: IrissOrderSection;
+  field: string;
+  bare: boolean;
+};
+export type IrissOrderGap = { label: string; section: IrissOrderSection; field: string };
+
+/** «Automātiskā» -> «automātiskā»; «103-135 kW», «4x4», «SUV» paliek. */
+const lowerFirst = (v: string) => (/^\p{Lu}\p{Ll}/u.test(v) ? v.charAt(0).toLocaleLowerCase("lv") + v.slice(1) : v);
+const upperFirst = (v: string) => v.charAt(0).toLocaleUpperCase("lv") + v.slice(1);
+const list = (...parts: string[]) => parts.filter(Boolean).join(", ");
+
+const GAP_FIELD: Record<string, string> = {
+  marka: "brand", gads: "year", nobraukums: "mileage", budžets: "budget", degviela: "fuel", ātrumkārba: "gearbox", virsbūve: "body", sēdvietas: "seats", vārds: "name", tālrunis: "phone", avanss: "amount",
+  "rēķina numurs": "invoice",
+};
+const EMPTY_LABEL: Record<string, string> = { needs: "Prasības", condition: "Stāvoklis un krāsas", seats: "Sēdvietas", advance: "Avanss un finansējums", notes: "Piezīmes", tech: "Tehniskie dati", mileage: "Nobraukums", budget: "Budžets" };
+
+/** «150 000-300 000 km» -> «150-300 tūkst. km»: rindai jāietilpst vienā rindiņā. */
+const shortKm = (v: string) => v.replace(/^(\d+)\u00a0000-\u2060?(\d+)\u00a0000\u00a0km$/, `$1-\u2060$2${NBSP}tūkst.${NBSP}km`);
+
+/** Kritēriji 2-4 īsās rindās: «2018-2021, līdz 150 000 km», «Dīzelis, automātiskā, universālis», «Obligāti: āķis», «Bez bojājumiem». */
+export function irissOrderCriteriaLines(tiles: readonly IrissOrderTile[]): IrissOrderLine[] {
+  const t = Object.fromEntries(tiles.map((x) => [x.id, x])) as Record<string, IrissOrderTile>;
+  const line = (id: string, text: string, sub = ""): IrissOrderLine => ({ id, label: t[id]!.label, text, sub, section: t[id]!.section, field: t[id]!.field, bare: true });
+  const tech = [t.tech!.main, ...t.tech!.sub.split(", ")].filter(Boolean).map((x) => x.replace("Automātiskā", "Automāts"));
+  const seats = t.seats!.main ? `${t.seats!.main}${NBSP}sēdvietas` : "";
+  const condition = [t.condition!.main, ...t.condition!.sub.split(". ")].filter(Boolean);
+  return [
+    // Auto rinda ir vienmēr - pa to labo marku un gadus.
+    line("auto", upperFirst(list(t.auto!.sub, shortKm(t.mileage!.main))) || t.auto!.main || "Auto nav norādīts"),
+    ...(tech.length || seats ? [line("tech", upperFirst(list(...tech.map((x, i) => (i ? lowerFirst(x) : x)), seats)))] : []),
+    ...(t.needs!.main || t.needs!.sub ? [line("needs", t.needs!.main ? `Obligāti: ${lowerFirst(t.needs!.main)}` : t.needs!.sub, t.needs!.main ? t.needs!.sub : "")] : []),
+    ...(condition.length ? [line("condition", upperFirst(list(...condition.map((x, i) => (i ? lowerFirst(x) : x)))))] : []),
+  ];
+}
+
+/** Klients un nauda: nosaukums pa kreisi, vērtība pa labi. Avanss un rēķins ir vienā rindā. */
+export function irissOrderMoneyLines(tiles: readonly IrissOrderTile[], hasCarPrice: boolean): IrissOrderLine[] {
+  const t = Object.fromEntries(tiles.map((x) => [x.id, x])) as Record<string, IrissOrderTile>;
+  const line = (id: string, label: string, text: string, sub = ""): IrissOrderLine => ({ id, label, text, sub, section: t[id]!.section, field: t[id]!.field, bare: false });
+  const inc = t.budget!.sub.replace("Nav norādīts, kas iekļauts", "").replace(/^, /, "");
+  const advance = t.advance!;
+  return [
+    line("client", "Klients", t.client!.main || "Nav norādīts"),
+    ...(t.budget!.main ? [line("budget", "Budžets", t.budget!.main, inc)] : []),
+    ...(advance.main || advance.sub || t.invoice!.main ? [line("advance", "Avanss", advance.main || "Nav", list(advance.sub, t.invoice!.main ? `rēķins ${t.invoice!.main}` : "", lowerFirst(t.invoice!.sub)))] : []),
+    hasCarPrice ? line("total", "Kopā klientam", t.total!.main, t.total!.sub) : line("total", "Izmaksu tāme", "Nav"),
+    ...(t.notes!.main || t.notes!.sub ? [{ ...line("notes", "Piezīmes", [t.notes!.main, t.notes!.sub].filter(Boolean).join(" ")), bare: true }] : []),
+  ];
+}
+
+/** Rinda «Trūkst: ...» un lapa «Papildināt»: vispirms vajadzīgais, tad tukšie lauki, kuriem savas rindas pārskatā nav. */
+export function irissOrderGaps(tiles: readonly IrissOrderTile[]): { missing: IrissOrderGap[]; empty: IrissOrderGap[] } {
+  const missing = tiles.flatMap((t) => t.missing.map((label) => ({ label: upperFirst(label), section: t.section, field: GAP_FIELD[label] ?? t.field })));
+  const empty = tiles.filter((t) => EMPTY_LABEL[t.id] && !t.main && !t.sub && t.missing.length === 0).map((t) => ({ label: EMPTY_LABEL[t.id]!, section: t.section, field: t.field }));
+  return { missing, empty };
 }

@@ -209,6 +209,7 @@ function legacyFuel(name: string): { group: FuelGroup; note?: string } | null {
   if (name === "petrol") return { group: "petrol" };
   if (name === "diesel") return { group: "diesel" };
   if (name === "hybrid") return { group: "hybrid", note: HYBRID_NO_SUB };
+  if (name === "electric") return { group: "electric" };
   return null;
 }
 
@@ -310,7 +311,7 @@ function confirmedFuelCode(raw: string, platform: AuctionPlatform | undefined): 
     const name = OPENLANE_FUEL_ID_TO_NAME[code];
     const mapped = name ? legacyFuel(name) : null;
     if (mapped) return fuelHit(raw, mapped.group, "high", { note: mapped.note ?? "Openlane fuelTypes bez platformas parametra" });
-    return fuelTodo(raw, `TODO: skaitlisks degvielas kods ${code} nav Openlane 100001, 100003 vai 100013`);
+    return fuelTodo(raw, `TODO: skaitlisks degvielas kods ${code} nav Openlane 100001, 100003, 100004 vai 100013`);
   }
   return null;
 }

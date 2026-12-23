@@ -227,7 +227,7 @@ describe("IrissOrderRoom render", () => {
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 
-  it("Pārskatā kartītes ar vērtībām un pilns ceļš uz pārējo (makets 23.12)", async () => {
+  it("Pārskatā rindas ar vērtībām un pilns ceļš uz pārējo", async () => {
     const { html, errors } = await renderHtml(
       room({
         initialTab: "overview",
@@ -239,7 +239,7 @@ describe("IrissOrderRoom render", () => {
     const text = html.replace(/<[^>]+>/g, " ").replace(/[\s\u00a0]+/g, " ");
     expect(text).toContain("Audi A6");
     expect(text).toContain("līdz 9 000 €");
-    expect(text).toContain("Skatīt 1 sludinājumu ");
+    expect(text).toMatch(/Sludinājumi 1 /);
     expect(text).toContain("Trūkst");
     for (const label of ["Meklējam", "Piedāvāts", "Rezervēts", "Ceļā", "Pārdots"]) expect(text).toContain(label);
     for (const label of ["Izveidot piedāvājumu", "Komunikācija", "Dokumenti un foto", "Sludinājumu saites", "Statuss un vēsture", "Meklēt jaunus sludinājumus"]) expect(text).toContain(label);

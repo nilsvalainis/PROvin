@@ -1,11 +1,11 @@
 "use client";
 
-/** IRISS pasūtījuma pārskats (makets 23.12.2026): galva, kartītes ar vērtībām, rindas. Bez sava stāvokļa. */
+/** IRISS pasūtījuma pārskats (makets 23.12.2026): galva, kritēriju un naudas rindas, «Trūkst». */
 
 import { Phone } from "lucide-react";
-import type { ReactNode } from "react";
-import { Dot, cx, iosStyles as s } from "@/components/admin/ios/ui";
-import type { IrissOrderTile } from "@/lib/iriss-order-tiles";
+import { useState, type ReactNode } from "react";
+import { Dot, Gh, Grp, Row, Sheet, cx, iosStyles as s } from "@/components/admin/ios/ui";
+import type { IrissOrderGap, IrissOrderLine, IrissOrderSection } from "@/lib/iriss-order-tiles";
 import type { IrissOrderSaveStatus } from "@/lib/iriss-order-save-status";
 import o from "./order.module.css";
 
@@ -81,25 +81,63 @@ export function Alert({ text, tone, children }: { text: ReactNode; tone?: "err" 
   );
 }
 
-function Tile({ tile, on, onOpen }: { tile: IrissOrderTile; on: boolean; onOpen: (tile: IrissOrderTile) => void }) {
-  const lost = tile.missing.length > 0;
-  return (
-    <button type="button" className={cx(o.tile, tile.wide && o.wide, on && o.tileOn)} data-tile={tile.id} data-open={tile.section} aria-pressed={on || undefined} onClick={() => onOpen(tile)}>
-      <span className={o.tl}>{tile.label}</span>
-      {tile.main ? <span className={o.tv}>{tile.main}</span> : lost ? <span className={cx(o.tv, o.miss)}>Trūkst</span> : <span className={cx(o.tv, o.none)}>{tile.none}</span>}
-      {tile.main && lost ? <span className={cx(o.ts, o.miss)}>Trūkst: {tile.missing.join(", ")}</span> : null}
-      {tile.sub ? <span className={o.ts}>{tile.sub}</span> : null}
-    </button>
-  );
+/** Kritēriju un naudas rindas; pieskāriens uzreiz atver labošanu. */
+export function Lines({ lines, active, onOpen }: { lines: readonly IrissOrderLine[]; active: string | null; onOpen: (section: IrissOrderSection, field: string, id: string) => void }) {
+  return lines.map((x) => (
+    <Row
+      key={x.id}
+      data={`line-${x.id}`}
+      label={`${x.text.startsWith(x.label) ? "" : `${x.label}: `}${[x.text, x.sub].filter(Boolean).join(", ")}`}
+      tt={x.bare ? <span className={o.bare}>{x.text}</span> : x.label}
+      val={x.bare ? undefined : x.text}
+      sb={x.sub || undefined}
+      clamp={2}
+      chv
+      on={x.id === active}
+      onClick={() => onOpen(x.section, x.field, x.id)}
+    />
+  ));
 }
 
-export function Tiles({ tiles, active, onOpen, label }: { tiles: readonly IrissOrderTile[]; active: string | null; onOpen: (tile: IrissOrderTile) => void; label: string }) {
+/** Viena rinda visam, kā vēl nav: «Trūkst: gads, sēdvietas» ar punktu vai klusais «Papildināt». */
+export function GapsRow({ gaps, onOpen }: { gaps: { missing: IrissOrderGap[]; empty: IrissOrderGap[] }; onOpen: (section: IrissOrderSection, field: string, id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const all = [...gaps.missing, ...gaps.empty];
+  if (!all.length) return null;
+  const go = (g: IrissOrderGap) => {
+    setOpen(false);
+    onOpen(g.section, g.field, "");
+  };
+  const names = (xs: IrissOrderGap[]) => xs.map((x) => x.label.toLocaleLowerCase("lv")).join(", ");
   return (
-    <div className={o.tiles} role="group" aria-label={label}>
-      {tiles.map((t) => (
-        <Tile key={t.id} tile={t} on={t.id === active} onOpen={onOpen} />
-      ))}
-    </div>
+    <>
+      {gaps.missing.length ? (
+        <Row data="trukst" dot="err" tt={`Trūkst: ${names(gaps.missing)}`} clamp={2} chv onClick={() => (all.length === 1 ? go(all[0]!) : setOpen(true))} />
+      ) : (
+        <Row data="trukst" tt="Papildināt" sb={names(gaps.empty)} clamp={1} chv onClick={() => (all.length === 1 ? go(all[0]!) : setOpen(true))} />
+      )}
+      <Sheet open={open} title="Papildināt" onClose={() => setOpen(false)}>
+        {gaps.missing.length ? (
+          <>
+            <Gh>Trūkst</Gh>
+            <Grp>
+              {gaps.missing.map((g) => (
+                <Row key={g.label} dot="err" tt={g.label} chv onClick={() => go(g)} />
+              ))}
+            </Grp>
+          </>
+        ) : null}
+        {gaps.empty.length ? (
+          <>
+            <Gh>Nav norādīts</Gh>
+            <Grp>
+              {gaps.empty.map((g) => (
+                <Row key={g.label} tt={g.label} chv onClick={() => go(g)} />
+              ))}
+            </Grp>
+          </>
+        ) : null}
+      </Sheet>
+    </>
   );
 }
-

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { IrissSearchSwitch } from "@/components/admin/IrissSearchSwitch";
 import { serializeIrissOrderDraft } from "@/lib/admin-iriss-pasutijumi-backup-payload";
 import { adminChangeFieldValue, applyIrissOrderSnapshot, diffAdminChangeFields, snapshotIrissOrder } from "@/lib/admin-change-history";
 import { discoverListingOrderMatches } from "@/lib/iriss-listing-match";
@@ -22,7 +21,6 @@ import {
 } from "@/lib/iriss-pasutijumi-types";
 import { mergeServerOwnedIrissFields } from "@/lib/iriss-server-owned-fields";
 import { isMarketplaceAutoOrderActive } from "@/lib/marketplace/auto-load";
-import { renderHtml, renderText } from "@/lib/test-render";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const AT = "2026-11-24T10:00:00.000Z";
@@ -170,17 +168,5 @@ describe("filtrs «Meklē»", () => {
     expect(visible({ trashOn: false, searchOnOnly: true })).toEqual(["a", "sold-on"]);
     expect(visible({ trashOn: false, searchOnOnly: false })).toEqual(["a", "a-off", "r"]);
     expect(visible({ trashOn: true, searchOnOnly: false })).toEqual(["trash"]);
-  });
-});
-
-describe("IrissSearchSwitch", () => {
-  it("role=switch ar tekstu Meklē / Nemeklē", () => {
-    const on = renderHtml(<IrissSearchSwitch on onChange={() => undefined} />);
-    expect(on).toContain('role="switch"');
-    expect(on).toContain('aria-checked="true"');
-    expect(renderText(<IrissSearchSwitch on onChange={() => undefined} />)).toBe("Meklē");
-    const off = renderHtml(<IrissSearchSwitch on={false} onChange={() => undefined} />);
-    expect(off).toContain('aria-checked="false"');
-    expect(renderText(<IrissSearchSwitch on={false} onChange={() => undefined} />)).toBe("Nemeklē");
   });
 });

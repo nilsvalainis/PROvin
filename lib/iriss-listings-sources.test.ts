@@ -133,9 +133,9 @@ describe("buildIrissListingSources", () => {
     ]);
     const auto1 = sources.filter((s) => s.platform === "auto1");
     expect(auto1).toHaveLength(2);
-    expect(auto1[0]!.sourceUrl).toMatch(/manufacturer=LEXUS/i);
-    expect(auto1[1]!.sourceUrl).toMatch(/manufacturer=AUDI/i);
-    expect(sources.find((s) => s.platform === "openline")!.sourceUrl).toMatch(/makes=lexus/i);
+    expect(auto1[0]!.sourceUrl).toMatch(/manufacturers=Lexus%3BToyota/);
+    expect(auto1[1]!.sourceUrl).toMatch(/manufacturers=Audi%3BVolkswagen%3BPorsche/);
+    expect(sources.find((s) => s.platform === "openline")!.sourceUrl).toMatch(/makesModels=Lexus%7CToyota/);
     expect(sources.find((s) => s.platform === "autobid")!.sourceUrl).toMatch(/name-brand=LEXUS|name-brand=TOYOTA/i);
     expect(groupIrissListingSources(auto1)).toHaveLength(2);
   });
@@ -165,7 +165,7 @@ describe("buildIrissListingSources", () => {
     ]);
     expect(sources).toHaveLength(1);
     expect(sources[0]!.platform).toBe("openline");
-    expect(sources[0]!.sourceUrl).toMatch(/makes=volvo/i);
+    expect(sources[0]!.sourceUrl).toMatch(/makesModels=Volvo%2CXC60/);
     expect(sources.some((s) => /auctionId=/i.test(s.sourceUrl))).toBe(false);
   });
 });
