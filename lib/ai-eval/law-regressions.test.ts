@@ -132,7 +132,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-22.0");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-23.0");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
