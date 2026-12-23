@@ -362,8 +362,8 @@ async function streamToUtf8(stream: ReadableStream<Uint8Array>): Promise<string>
 
 async function readJsonFromBlob(pathname: string, token: string): Promise<unknown | null> {
   const res = await get(pathname, { access: "private", token, useCache: false });
-  if (!res || !res.stream) return null;
-  if (res.statusCode !== 200) throw new BlobReadFailedError(`blob_get_status_${res.statusCode}`);
+  if (!res) return null;
+  if (res.statusCode !== 200 || !res.stream) throw new BlobReadFailedError(`blob_get_status_${res.statusCode}`);
   // Bojāts vai nepilns JSON nav «ieraksta nav»: nākamais raksts citādi pārrakstītu klienta pasūtījumu bez kopijas.
   return parseJsonDocText(await streamToUtf8(res.stream));
 }
