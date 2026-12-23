@@ -8,6 +8,7 @@
 import { filledIrissListingLinks } from "@/lib/iriss-listing-link-lists";
 import { splitBrandModel } from "@/lib/iriss-listings-ecarstrade-catalog";
 import { formatIrissClientName, formatIrissListSpecSummary, irissListRowPowerKwLabel } from "@/lib/iriss-pasutijumi-list-row";
+import type { IrissOrderFit } from "@/lib/iriss-order-fit";
 import type { IrissPasutijumsListRow, IrissPasutijumsListStatus } from "@/lib/iriss-pasutijumi-types";
 import { isIrissScanOrderId, type IrissListingDataset } from "@/lib/iriss-scan-listings";
 import { formatIrissEurWhole } from "@/lib/iriss-price-format";
@@ -38,6 +39,8 @@ export type IrissListingOrderBrief = {
   listStatus: IrissPasutijumsListStatus;
   /** Prasības ✓/✕ salīdzinājumam kartītē. SCAN ierakstiem nav. */
   criteria?: IrissListingOrderCriteria;
+  /** Kritēriji ar pielaidi: kas kartītē ir precīzi, kas pielaidē un kas paslēpts. SCAN ierakstiem nav. */
+  fit?: IrissOrderFit;
 };
 
 /** Tie paši lauki kā `IrissOrderRoomMatchCriteria` (bez importa cikla). */
@@ -192,6 +195,7 @@ export function irissListingOrderBrief(row: IrissPasutijumsListRow): IrissListin
     listingLinkEcarstrade: filledIrissListingLinks(row.listingLinkEcarstrade),
     listingLinksOther: filledIrissListingLinks(row.listingLinksOther),
     listStatus: row.listStatus ?? "active",
+    ...(row.fit ? { fit: row.fit } : {}),
     criteria: {
       totalBudget: row.totalBudget,
       productionYears: row.productionYears,

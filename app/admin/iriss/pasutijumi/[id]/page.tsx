@@ -13,6 +13,7 @@ import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/vi
 import { emptyIrissListingsDismissed, listingIsDismissed } from "@/lib/iriss-listings-dismiss";
 import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
 import { coerceIrissDuplicatesByListing, coerceIrissHitStatusMap } from "@/lib/iriss-order-room-match-props";
+import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
 import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
 import { isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
 import { irissOfferDeadlinesByOfferId } from "@/lib/iriss-offer-client-link";
@@ -82,7 +83,7 @@ export default async function IrissPasutijumsDetailPage({
     ? await prepareIrissListingMatchWorkspace(listable, []).catch(() => null)
     : null;
   const roomMatch = match ? orderRoomMatchProps(match.state, id, match.duplicatesByListing) : null;
-  const roomHits = buildIrissOrderRoomHits(listable, id, orderOv, roomMatch ? new Set(roomMatch.extraListingIds) : undefined, rec.brandModel ?? "");
+  const roomHits = buildIrissOrderRoomHits(listable, id, orderOv, roomMatch ? new Set(roomMatch.extraListingIds) : undefined, irissOrderSearchBrandModel(rec.brandModel ?? "", rec.modelExtension));
   const dismissedHitIds = roomHits.filter((hit) => listingIsDismissed(hit, dismissedView.entries)).map((hit) => hit.id);
   return (
     <>

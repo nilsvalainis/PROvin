@@ -24,6 +24,7 @@ import {
   type OrderSearchFields,
 } from "@/lib/iriss-listings-ecarstrade-search";
 import { listingModelMatches } from "@/lib/iriss-model-match";
+import { widenEngine, widenMileageTo, widenPower, widenYears, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
 import auto1MainTypes from "@/lib/iriss-auto1-main-types.json";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 
@@ -88,7 +89,8 @@ const AUTO1_BODY: Record<string, readonly string[]> = {
   [ECARSTRADE_BODY.saloon]: ["limo"],
   [ECARSTRADE_BODY.convertible]: ["cabrio", "roadster", "coupe/cabrio"],
   [ECARSTRADE_BODY.coupe]: ["coupe"],
-  [ECARSTRADE_BODY.van]: ["van", "bus", "commercial"],
+  // Pasažieru Trafic / Vivaro Auto1 sauc par «combi».
+  [ECARSTRADE_BODY.van]: ["van", "bus", "commercial", "combi"],
   [ECARSTRADE_BODY.small]: ["smallCar"],
 };
 
@@ -278,11 +280,31 @@ export function autobidSearchUrl(filter: EcarstradeSearchFilter): string | null 
   return `${AUTOBID_SEARCH_PATH}?${parts.join("&")}`;
 }
 
+/** Pasūtījuma saite meklē ar pielaidi, citādi platforma pielaidē esošos auto nemaz neatdotu. Km «no» neliek. */
+function widenOrderFilter(filter: EcarstradeSearchFilter): EcarstradeSearchFilter {
+  const [yearFrom, yearTo] = widenYears(filter.yearFrom, filter.yearTo);
+  const [powerFromKw, powerToKw] = widenPower(filter.powerFromKw, filter.powerToKw);
+  const [engineFromCc, engineToCc] = widenEngine(filter.engineFromCc, filter.engineToCc);
+  return {
+    ...filter,
+    yearFrom,
+    yearTo,
+    powerFromKw,
+    powerToKw,
+    engineFromCc,
+    engineToCc,
+    mileageFrom: null,
+    mileageTo: widenMileageTo(filter.mileageTo),
+    priceFrom: null,
+    priceTo: withPriceTolerance(filter.priceTo),
+  };
+}
+
 export function listingPlatformSearchUrl(
   platform: IrissAuctionSearchPlatform,
   fields: OrderSearchFields,
 ): string | null {
-  const filter = filterFromOrderFields(fields);
+  const filter = widenOrderFilter(filterFromOrderFields(fields));
   if (platform === "auto1") return auto1SearchUrl(filter);
   if (platform === "openline") return openlaneSearchUrl(filter);
   if (platform === "autobid") return autobidSearchUrl(filter);

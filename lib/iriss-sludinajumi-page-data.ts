@@ -62,12 +62,13 @@ export async function loadIrissSludinajumiPageData() {
           totalBudget: o.budgetRaw,
           engineType: o.engineType,
           transmission: o.transmission,
+          fit: o.fit,
         })),
       ).catch(() => null)
     : null;
   const matchOrderIds = match?.orderIdsByListing ?? {};
   const view = latest
-    ? { ...latest, vehicles: gateListingVehiclesForView(listable, orders, { orderOv: initialOrderOv, matchOrderIds }) }
+    ? { ...latest, vehicles: gateListingVehiclesForView(listable, orders.map((o) => ({ id: o.id, brandModel: o.fit?.brandModel || o.brandModel })), { orderOv: initialOrderOv, matchOrderIds }) }
     : null;
   return {
     storage,

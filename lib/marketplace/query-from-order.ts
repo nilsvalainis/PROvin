@@ -5,6 +5,7 @@ import {
   gearboxesMatchGroups,
 } from "@/lib/iriss-criteria-listing-match";
 import { migrateIrissCriteria } from "@/lib/iriss-criteria-migrate";
+import { irissAuctionPriceCeiling, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
 import { listingSearchPriceBounds } from "@/lib/iriss-listings-cost";
 import { currentListingSearchCosts } from "@/lib/iriss-listings-search-costs";
 import { parseIrissOrderBoundRange } from "@/lib/iriss-listings-orders";
@@ -83,23 +84,29 @@ function splitBrandModel(brandModel: string): { make: string; model: string } {
   return { make: parts[0]!, model: parts.slice(1).join(" ") };
 }
 
-function orderSearchPriceBoundsFromFilter(
-  order: MarketplaceOrderCriteria,
-  filter: IrissCriteriaFilter,
-): { from: number | null; to: number | null } {
-  const budget =
-    filter.budgetFrom.value != null || filter.budgetTo.value != null
-      ? { from: filter.budgetFrom.value, to: filter.budgetTo.value }
-      : parseIrissOrderBoundRange(order.totalBudget ?? "");
-  return listingSearchPriceBounds(budget, currentListingSearchCosts());
+function orderBudget(order: MarketplaceOrderCriteria): { from: number | null; to: number | null } {
+  const filter = effectiveFilter(order);
+  return filter.budgetFrom.value != null || filter.budgetTo.value != null
+    ? { from: filter.budgetFrom.value, to: filter.budgetTo.value }
+    : parseIrissOrderBoundRange(order.totalBudget ?? "");
+}
+
+/** Saglabāto mobile.de / AutoScout24 saišu cena paliek kā bija (Nils 23.12: mobile.de pusē neko nemaina). */
+export function orderMarketplaceLinkPriceBounds(order: MarketplaceOrderCriteria): { from: number | null; to: number | null } {
+  return listingSearchPriceBounds(orderBudget(order), currentListingSearchCosts());
+}
+
+/** Izsoļu saitēm: griesti ar cenas pielaidi. */
+export function orderAuctionLinkPriceBounds(order: MarketplaceOrderCriteria): { from: null; to: number | null } {
+  return { from: null, to: withPriceTolerance(irissAuctionPriceCeiling(orderBudget(order))) };
 }
 
 /**
- * Sludinājuma cenas robežas pasūtījumam (budžets mīnus LIST izmaksas), rēķinātas tagad.
- * Tās pašas, ko tirgus vaicājums; saglabātajām saitēm tās uzliek nolasīšanas brīdī.
+ * Izsoles cenas griesti pasūtījumam (`irissAuctionPriceCeiling`), bez pielaides.
+ * Budžeta «no» izsolēs neņem vērā: tikko sākta izsole ar zemu solījumu der (Nils 23.12.2026).
  */
 export function orderSearchPriceBounds(order: MarketplaceOrderCriteria): { from: number | null; to: number | null } {
-  return orderSearchPriceBoundsFromFilter(order, effectiveFilter(order));
+  return { from: null, to: irissAuctionPriceCeiling(orderBudget(order)) };
 }
 
 /**
@@ -125,6 +132,11 @@ function orderMarketplacePriceBounds(order: MarketplaceOrderCriteria, filter: Ir
       ? { from: filter.budgetFrom.value, to: filter.budgetTo.value }
       : parseIrissOrderBoundRange(order.totalBudget ?? "");
   return marketplacePriceBoundsFromBudget(budget);
+}
+
+/** Tirgus auto cenas griesti (budžets mīnus rezerve) jau ielasīto auto vērtēšanai. */
+export function orderMarketplacePriceTo(budgetTo: number | null): number | null {
+  return marketplacePriceBoundsFromBudget({ from: null, to: budgetTo }).to;
 }
 
 /** Pasūtījuma forma / IrissCriteriaV1 -> vienots tirgus vaicājums. */

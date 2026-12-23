@@ -25,6 +25,7 @@ import {
 } from "@/lib/iriss-listings-relay";
 import { isIrissListingsAutomaticSlot, isIrissListingsContinuationWindow } from "@/lib/iriss-listings-schedule";
 import { cleanHttpUrl, detectIrissListingPlatform, normalizeAllowedListingSourceUrl } from "@/lib/iriss-listings-platform";
+import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
 import { enrichListingSearchUrl } from "@/lib/iriss-listings-search-filter";
 import { primeListingSearchCostsFromStore } from "@/lib/iriss-listings-search-costs-store";
 import {
@@ -117,7 +118,7 @@ function applyEntryFilter<T extends { title?: string; manufacturer?: string; yea
 
 /** Kopīgā meklējuma rezultāts pasūtījumam tikai ar tā marku un modeli (eCarsTrade ingest filtrs marku neņem). */
 function vehicleBelongsToSource(v: { title?: string; manufacturer?: string }, src: IrissListingSource): boolean {
-  return isIrissScanOrderId(src.orderId) || listingMatchesOrderMakeModel(v, src.orderBrandModel);
+  return isIrissScanOrderId(src.orderId) || listingMatchesOrderMakeModel(v, src.matchBrandModel ?? src.orderBrandModel);
 }
 
 function unboundedSearchSkip(src: IrissListingSource): SourceFetch | null {
@@ -674,6 +675,7 @@ export async function runIrissListingsOrderLinkSync(opts: {
     id: irissListingSourceId(rec.id, sourceUrl),
     orderId: rec.id,
     orderBrandModel: rec.brandModel.trim(),
+    matchBrandModel: irissOrderSearchBrandModel(rec.brandModel, rec.modelExtension),
     platform,
     sourceUrl: listingFetchUrl(sourceUrl),
   };

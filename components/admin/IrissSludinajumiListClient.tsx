@@ -65,6 +65,8 @@ import {
 import { irissListingMatchKey, type IrissListingHitStatus, type IrissListingMatchNotice } from "@/lib/iriss-listing-match-client";
 import { mergeListingOrderOvMigration } from "@/lib/iriss-listing-order-ov";
 import type { IrissVinDuplicateLink } from "@/lib/iriss-vin-duplicates";
+import { irissHiddenByFitLabel, irissHitStatusIsManual, irissVehicleFitView, type IrissVehicleFitView } from "@/lib/iriss-order-fit";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import { irissScanSeedFromListing } from "@/lib/iriss-scan-from-listing";
 import { isIrissPasutijumsWorkingStatus } from "@/lib/iriss-pasutijumi-types";
 import { type IrissListingDataset, vehicleInListingDataset } from "@/lib/iriss-scan-listings";
@@ -306,6 +308,7 @@ export function IrissSludinajumiListClient({
   const [costsOpen, setCostsOpen] = useState(false);
   const [mobileSortOpen, setMobileSortOpen] = useState(false);
   const [matchesOpen, setMatchesOpen] = useState(false);
+  const [showOutside, setShowOutside] = useState(false);
   const phone = useAdminMobileViewport();
   const filterRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -691,10 +694,38 @@ export function IrissSludinajumiListClient({
     [latest?.vehicles, goneVehicles, vinPatch],
   );
   /** Divi datu kopumi: klientu pasūtījumu auto vai SCAN saraksta auto. Kartītes tās pašas. */
-  const vehicles = useMemo(
+  const datasetVehicles = useMemo(
     () => allVehicles.filter((v) => vehicleInListingDataset(effectiveListingOrderIds(v, prefs, matchOrderIds), dataset)),
     [allVehicles, dataset, prefs, matchOrderIds],
   );
+  /** Nils 23.12: ārpus kritēriju pielaides auto nerāda (vienā rindā var atvērt). Ar roku statusotus nekad neslēpj. */
+  const fitViews = useMemo(() => {
+    const out = new Map<string, IrissVehicleFitView>();
+    if (dataset !== "orders") return out;
+    for (const v of datasetVehicles) {
+      const manual = prefs.fav.includes(v.id) || prefs.hidden.includes(v.id) || (prefs.orderOv[v.id]?.length ?? 0) > 0;
+      const orders = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset);
+      out.set(
+        v.id,
+        irissVehicleFitView(v, orders, orderMarketplacePriceTo, (id) => manual || irissHitStatusIsManual(matchStatus[irissListingMatchKey(id, v.id)])),
+      );
+    }
+    return out;
+  }, [dataset, datasetVehicles, matchOrderIds, matchStatus, orderById, prefs]);
+  const vehicles = useMemo(
+    () => (showOutside ? datasetVehicles : datasetVehicles.filter((v) => !fitViews.get(v.id)?.hidden)),
+    [datasetVehicles, fitViews, showOutside],
+  );
+  const outsideCount = useMemo(
+    () => datasetVehicles.filter((v) => v.change !== "gone" && fitViews.get(v.id)?.hidden).length,
+    [datasetVehicles, fitViews],
+  );
+  /** Pasūtījumi kartītē: bez tiem, kam šis auto ir ārpus pielaides (ja vien nav atvērti paslēptie). */
+  const cardOrdersOf = (v: IrissListingVehicle): IrissListingOrderBrief[] => {
+    const linked = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset);
+    const outside = fitViews.get(v.id)?.hiddenOrderIds ?? [];
+    return outside.length === 0 || outside.length === linked.length ? linked : linked.filter((o) => !outside.includes(o.id));
+  };
 
   const counts = useMemo(() => {
     let fresh = 0;
@@ -758,8 +789,12 @@ export function IrissSludinajumiListClient({
   const sorted = useMemo(() => {
     const withRoom = visible.map((v) => ({ ...v, _room: roomOf(v, prefs, budgetOf(v, prefs, orderById, matchOrderIds)) }));
     // Favorīts nepārvieto auto saraksta augšā (lai lapa nelec); favorīti ir cilnē „★ Favorīti”.
-    return sortListingVehicles(withRoom, sort, nowMs ?? Number.POSITIVE_INFINITY);
-  }, [visible, sort, nowMs, prefs, orderById, matchOrderIds]);
+    const list = sortListingVehicles(withRoom, sort, nowMs ?? Number.POSITIVE_INFINITY);
+    if (sort !== LISTING_DEFAULT_SORT || dataset !== "orders") return list;
+    // Noklusējuma kārtībā precīzie vispirms, tad pielaidē esošie. Paša izvēlētu kārtošanu nemaina.
+    const rank = (id: string) => (fitViews.get(id)?.exact === false ? 1 : 0);
+    return [...list].sort((a, b) => rank(a.id) - rank(b.id));
+  }, [visible, sort, nowMs, prefs, orderById, matchOrderIds, dataset, fitViews]);
 
   const vatHealth = useMemo(() => latest?.vatHealth ?? computeListingVatHealth(vehicles), [latest?.vatHealth, vehicles]);
   const drawerVehicle = useMemo(() => allVehicles.find((v) => v.id === drawerId) ?? null, [allVehicles, drawerId]);
@@ -1455,6 +1490,15 @@ export function IrissSludinajumiListClient({
         </section>
       ) : null}
 
+      {outsideCount > 0 && tab !== "gone" ? (
+        <div className="mx-4 mb-2 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--slud-ink2)]">
+          <span>{irissHiddenByFitLabel(outsideCount)}</span>
+          <button type="button" aria-expanded={showOutside} onClick={() => setShowOutside((v) => !v)} className="min-h-11 font-semibold text-[var(--slud-ink)] underline underline-offset-2">
+            {showOutside ? "Paslēpt" : "Rādīt"}
+          </button>
+        </div>
+      ) : null}
+
       <IrissListingVirtualList
         items={sorted}
         getKey={(v) => v.id}
@@ -1466,7 +1510,7 @@ export function IrissSludinajumiListClient({
             nowMs={nowMs}
             prefs={prefs}
             onPrefs={applyPrefs}
-            linked={displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset)}
+            linked={cardOrdersOf(v)}
             budget={budgetOf(v, prefs, orderById, matchOrderIds)}
             matchNew={listingIsMatchNew(v.id, displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset))}
             duplicates={duplicatesByListing[v.id] ?? []}
@@ -1503,7 +1547,7 @@ export function IrissSludinajumiListClient({
             v={drawerVehicle}
             prefs={prefs}
             orders={orders}
-            linked={displayLinkedOf(drawerVehicle, prefs, orderById, matchOrderIds, dataset)}
+            linked={cardOrdersOf(drawerVehicle)}
             budget={budgetOf(drawerVehicle, prefs, orderById, matchOrderIds)}
             onClose={closeDrawer}
             onPrefs={applyPrefs}
