@@ -227,37 +227,27 @@ describe("IrissOrderRoom render", () => {
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 
-  it("Pārskatā viena filtru kartīte; saišu saraksti aizvērti (Nils 30.10)", async () => {
+  it("Pārskatā kartītes ar vērtībām un pilns ceļš uz pārējo (makets 23.12)", async () => {
     const { html, errors } = await renderHtml(
       room({
         initialTab: "overview",
         onReadLink: () => {},
-        rec: {
-          listingLinkAuto1: ["https://www.auto1.com/en/app/merchant/cars?manufacturer=AUDI"],
-        },
+        rec: { totalBudget: "9000", clientFirstName: "Anna", listingLinkAuto1: ["https://www.auto1.com/en/app/merchant/cars?manufacturer=AUDI"] },
       }),
     );
     expect(errors).toEqual([]);
+    const text = html.replace(/<[^>]+>/g, " ").replace(/[\s\u00a0]+/g, " ");
+    expect(text).toContain("Audi A6");
+    expect(text).toContain("līdz 9 000 €");
+    expect(text).toContain("Skatīt 1 sludinājumu ");
+    expect(text).toContain("Trūkst");
+    for (const label of ["Meklējam", "Piedāvāts", "Rezervēts", "Ceļā", "Pārdots"]) expect(text).toContain(label);
+    for (const label of ["Izveidot piedāvājumu", "Komunikācija", "Dokumenti un foto", "Sludinājumu saites", "Statuss un vēsture", "Meklēt jaunus sludinājumus"]) expect(text).toContain(label);
+    expect(html).toContain('aria-label="Zvanīt"');
+    expect(html).toContain('aria-label="WhatsApp"');
+    // Saišu saraksti atveras savā sadaļā.
     expect(html).not.toContain("Nolasīt");
-    // Nils 30.10 (makets «Meklēšanas filtri»): Auto, Cena, Tehniskie, Stāvoklis un saites vienā kartītē.
-    expect(html).toContain("Meklēšanas filtri");
-    expect(html).toContain("Tehniskie (var atzīmēt vairākus)");
-    expect(html).toContain("Budžets un PVN");
-    expect(html).toContain("1 saite");
-    expect(html).toContain("+ Izveidot");
-    expect(html).toContain("Finansējums, avanss un depozīts");
-    expect(html).toContain("Klienta kontakti");
-    expect(html).toContain("Gadi");
-    expect(html).not.toContain("Gadi no-līdz");
-    expect(html).toContain("* filtrē Meklētāju. Cena un Gadi obligāti.");
-    expect(html).not.toContain("vismaz viens: nobraukums");
-    const starred = (label: string) => new RegExp(`${label}<span class="iriss-range-req" aria-hidden="true"> \\*</span>`).test(html);
-    for (const label of ["Marka / modelis", "Cena", "Gadi", "Nobraukums", "Degviela", "Ātrumkārba", "Virsbūve", "Sēdvietas"]) {
-      expect(starred(label), label).toBe(true);
-    }
-    for (const label of ["Komplektācija / līnija", "Piedziņa", "Tilpums", "Jauda", "Valstis", "Bojājumu tolerance", "Vēlamās krāsas", "Nevēlamās krāsas", "Salona apdare"]) {
-      expect(starred(label), label).toBe(false);
-    }
+    expect(text).not.toMatch(/PROVIN/i);
   });
 
   it("lists generated documents newest first", async () => {

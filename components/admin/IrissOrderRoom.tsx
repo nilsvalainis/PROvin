@@ -1,38 +1,42 @@
 "use client";
 
+import { AdvanceFields, AutoFields, BudgetFields, ClientFields, LinksFields, NeedsFields, NotesFields, TechFields, type IrissOrderFormProps } from "@/components/admin/iriss-order/sections";
+import { Alert, OrderHead, SaveAlert, SaveState, Tiles } from "@/components/admin/iriss-order/overview";
+import order from "@/components/admin/iriss-order/order.module.css";
+import { Btn, Gh, Grp, IconBtn, LargeTitle, Page, Row, Sheet, SwitchRow, TopRow, cx, iosStyles } from "@/components/admin/ios/ui";
+import { IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
+import { useIrissTameRates } from "@/components/admin/useIrissTameRates";
+import { AdminPhoneQueryContext, useAdminIsPhone } from "@/lib/use-admin-is-phone";
+import { useAdminShellLayout } from "@/components/admin/AdminShellLayoutContext";
+import { ADMIN_IOS_MQ } from "@/lib/admin-mobile-shell";
+import {
+  IRISS_ORDER_SECTION_TITLE,
+  irissOrderCarTiles,
+  irissOrderClientName,
+  irissOrderListingsLabel,
+  irissOrderMoneyTiles,
+  irissTileDate,
+  isIrissOrderSection,
+  type IrissOrderSection,
+} from "@/lib/iriss-order-tiles";
 import { IRISS_PD_NEW_PATH } from "@/lib/iriss-pd-entry";
 import { offerSourceLabel } from "@/lib/iriss-stock-photos";
-import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSaveButton";
-import { ChevronRight, FileDown, FileText, Mail, Pencil, Phone, Plus, Trash2, X } from "lucide-react";
+import { ChevronRight, FileDown, FileText, Mail, Pencil, Phone, Plus, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
-import { IRISS_EQUIPMENT_CHIPS, IRISS_ORDER_STEPS, equipmentHas, seatsRange, seatsValue, toggleEquipment } from "@/lib/iriss-order-steps";
-import { irissMergedInternalNotes, irissOrderProgress, irissOrderStepStatuses, irissWhatsAppAppHref, type IrissOrderStepStatus } from "@/lib/iriss-order-completion";
-import {
-  IRISS_CLIENT_FINANCING_PRESETS,
-  irissClientFinancingEuroFromBudget,
-  irissClientFinancingPatchFromPercent,
-  irissEffectiveClientFinancingPercent,
-} from "@/lib/iriss-client-financing";
-import { formatIrissListPhoneText, irissListBudgetText } from "@/lib/iriss-pasutijumi-list-view";
-import { irissClientNameInputValue, splitIrissClientNameInput } from "@/lib/iriss-client-name-input";
-import { IrissGoogleContactStatusRow } from "@/components/admin/IrissGoogleContactStatusRow";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { irissEffectiveClientFinancingPercent } from "@/lib/iriss-client-financing";
+import { irissWhatsAppAppHref } from "@/lib/iriss-order-completion";
+import { formatIrissListPhoneText } from "@/lib/iriss-pasutijumi-list-view";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { IrissLazyImage } from "@/components/admin/IrissLazyImage";
 import { IrissOrderRoomHitCard } from "@/components/admin/IrissOrderRoomHitCard";
-import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
-import { AdminMobileRoundBtn, AdminMobileSaveStatus, AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
 import { DzintarzemeTameSection } from "@/components/admin/DzintarzemeTameSection";
-import { IrissAdvanceSection } from "@/components/admin/IrissAdvanceSection";
 import { parseIrissAdvanceAmount } from "@/lib/iriss-advance";
 import { IrissCommunicationTimeline } from "@/components/admin/IrissCommunicationTimeline";
 import { IrissOrderPhotoAlbumSection } from "@/components/admin/IrissOrderPhotoAlbumSection";
-import { IrissPriceChangeChip, IrissPriceHistoryPanel } from "@/components/admin/IrissPriceChangeChip";
 import { IrissOverflowItem, IrissOverflowMenu } from "@/components/admin/IrissOverflowMenu";
-import { IrissOrderRoomNextSteps } from "@/components/admin/IrissOrderRoomNextSteps";
-import { IrissFilterSourceLinks, IrissListingPlatformChipsRow, IrissListingPlatformsFields } from "@/components/admin/IrissListingPlatformsSection";
-import { irissOrderFilterPriceHint } from "@/lib/iriss-order-filter-hint";
+import { IrissListingPlatformsFields } from "@/components/admin/IrissListingPlatformsSection";
 import {
   IRISS_SPEC_MULTI_OPTIONS,
   irissSpecMultiCustom,
@@ -48,10 +52,8 @@ import { IrissVinDuplicateMark } from "@/components/admin/IrissVinDuplicateMark"
 import { AdminChangeHistoryButton } from "@/components/admin/AdminChangeHistoryButton";
 import { IrissOrderSectionSaveButton } from "@/components/admin/IrissOrderSectionSaveButton";
 import { irissOrderSaveStatus } from "@/lib/iriss-order-save-status";
-import { IrissSpecDiapazoniBlock } from "@/components/admin/IrissSpecDiapazoniBlock";
 import { IrissInternalNoteField } from "@/components/admin/IrissInternalNoteField";
 import { listingHistoryRecordId } from "@/lib/admin-change-history";
-import { IrissBrandLogoSlot } from "@/components/admin/IrissBrandLogoSlot";
 import { listingFmtEur } from "@/lib/iriss-listings-card";
 import { listingDisplayImageUrl } from "@/lib/iriss-listing-image";
 import { parseIrissOrderBudget, serializeListingOrderFilter } from "@/lib/iriss-listings-orders";
@@ -71,12 +73,9 @@ import {
 } from "@/lib/iriss-generated-documents";
 import type { IrissOrderSaveResult } from "@/lib/iriss-order-section-save";
 import {
-  formatIrissOverviewFinancingChip,
-  formatIrissOverviewPlatformsLine,
   formatIrissOverviewSavedCapsule,
 } from "@/lib/iriss-order-overview-view";
-import { IrissOrderStagePath, IrissOrderStageSelect } from "@/components/admin/IrissOrderStagePath";
-import { IrissSearchSwitch } from "@/components/admin/IrissSearchSwitch";
+import { IrissOrderStageBar, IrissOrderStatusFields } from "@/components/admin/IrissOrderStagePath";
 import { irissOrderStage } from "@/lib/iriss-order-stage";
 import {
   newIrissCommunicationEvent,
@@ -85,34 +84,29 @@ import {
   type IrissCommunicationEvent,
 } from "@/lib/iriss-communication-timeline";
 import { type IrissCommTypeFilter } from "@/lib/iriss-order-comm-view";
-import { hitMatchesIrissPriceFilter, irissPriceChipFilterLabel, irissPriceHistoryRows, latestIrissPriceChip, type IrissPriceChipFilter } from "@/lib/iriss-listing-price-chips";
+import { hitMatchesIrissPriceFilter, irissPriceChipFilterLabel, type IrissPriceChipFilter } from "@/lib/iriss-listing-price-chips";
 import { formatIrissOffersLinksSummary } from "@/lib/iriss-order-offers-view";
 import { formatOfferValidUntilLv } from "@/lib/iriss-offer-valid-until";
 import { formatIrissPdPrice, irissPdRowEffectiveStatus } from "@/lib/iriss-piedavajumi";
 import { IRISS_PD_STATUS_LV, irissPdNumberLabel, type IrissPdListRow } from "@/lib/iriss-piedavajumi-types";
 import { IRISS_SEARCH_BUCKETS, formatIrissHitSourceLine, irissHitAuctionUrl } from "@/lib/iriss-order-search-view";
 import {
-  IRISS_ORDER_ROOM_TABS,
   IRISS_ORDER_ROOM_TEMPLATES,
   appendIrissOrderRoomNote,
   irissOrderRoomCommunicationCount,
   irissOrderRoomCriteriaChips,
-  irissOrderRoomDealPill,
   irissOrderRoomDocumentCount,
   irissOrderRoomExcludeTokens,
   irissOrderRoomHitBucket,
   irissOrderRoomHitPassesCriteria,
   irissOrderRoomListingLinkCount,
   irissOrderRoomMatch,
-  irissOrderRoomNextSteps,
   irissOrderRoomOfferMatchesHit,
   irissOrderRoomOfferStatus,
   irissOrderRoomOfferThumb,
   irissOrderRoomOfferTotal,
   irissOrderRoomPlatformLabels,
-  irissOrderRoomRef,
   irissOrderRoomStamp,
-  irissOrderRoomStatusLabel,
   irissOrderRoomVisibleHits,
   type IrissOrderRoomHit,
   type IrissOrderRoomHitBucket,
@@ -124,7 +118,6 @@ import {
   isIrissListingHitStatus,
   type IrissListingHitStatus,
 } from "@/lib/iriss-listing-match-client";
-import { irissHorizontalSwipeDirection, irissTabAfterSwipe } from "@/lib/iriss-touch-swipe";
 import {
   coerceIrissDuplicatesByListing,
   coerceIrissHitStatusMap,
@@ -135,7 +128,6 @@ import {
 import type { IrissVinDuplicateLink } from "@/lib/iriss-vin-duplicates";
 import { formatIrissOfferLinkStamp, type IrissOfferClientLinkAdminView } from "@/lib/iriss-offer-client-link";
 import {
-  IRISS_DEAL_DETAIL_OPTIONS,
   IRISS_ORDER_STAGE_LV,
   isIrissPasutijumsSearchOn,
   defaultIrissDzintarzemeTameDraft,
@@ -146,8 +138,6 @@ import {
   type IrissPasutijumsRecord,
 } from "@/lib/iriss-pasutijumi-types";
 import {
-  irissOrderRangeErrorFor,
-  irissOrderRangeView,
   type IrissOrderRangeField,
 } from "@/lib/iriss-order-range-fields";
 
@@ -210,151 +200,8 @@ function criteriaFrom(rec: IrissPasutijumsRecord): CriteriaDraft {
   };
 }
 
-function WhatsAppGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className ?? "h-4 w-4 fill-current"} aria-hidden>
-      <path d="M12.04 2C6.55 2 2.1 6.45 2.1 11.94c0 1.93.55 3.81 1.59 5.43L2 22l4.8-1.61a9.9 9.9 0 0 0 5.24 1.5h.01c5.49 0 9.95-4.45 9.95-9.95A9.96 9.96 0 0 0 12.04 2Zm0 18.1h-.01a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-2.85.95.95-2.78-.19-.29a8.1 8.1 0 0 1-1.25-4.33c0-4.49 3.65-8.14 8.14-8.14a8.1 8.1 0 0 1 5.76 2.38 8.08 8.08 0 0 1 2.38 5.76c0 4.48-3.65 8.13-8.14 8.13Zm4.46-6.06c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.95-1.22a7.34 7.34 0 0 1-1.35-1.67c-.14-.24-.01-.37.11-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.51.58.18 1.11.15 1.53.09.47-.07 1.43-.58 1.63-1.13.2-.56.2-1.04.14-1.13-.06-.1-.22-.16-.46-.28Z" />
-    </svg>
-  );
-}
-
 function CardTitle({ children }: { children: ReactNode }) {
   return <IrissSectionHeading>{children}</IrissSectionHeading>;
-}
-
-type OrderStep = (typeof IRISS_ORDER_STEPS)[number];
-
-/** Soļa numurs; aizpildīts - zaļš aplis ar ķeksi (Nils 28.10). */
-function StepNum({ n, done }: { n: number; done?: boolean }) {
-  return done ? (
-    <span className="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[var(--iriss-ok)] text-[13px] font-bold text-white" aria-label="aizpildīts">
-      ✓
-    </span>
-  ) : (
-    <span className="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--iriss-line-strong)] bg-white text-[12.5px] font-bold text-[var(--iriss-ink-2)]">
-      {n}
-    </span>
-  );
-}
-
-/** Viens solis sarunā ar klientu (Nils 28.10): numurs, nosaukums, jautājums, lauki. */
-function StepCard({
-  n,
-  step,
-  status,
-  cardClass,
-  children,
-}: {
-  n: number;
-  step: OrderStep;
-  status?: IrissOrderStepStatus;
-  cardClass: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={cardClass} id={`iriss-step-${step.id}`} aria-label={`${n}. ${step.title}`}>
-      <div className="mb-3 flex items-center gap-2.5">
-        <StepNum n={n} done={status?.done} />
-        <h3 className="text-[15px] font-bold leading-tight text-[var(--iriss-ink)]">{step.title}</h3>
-        {status && !status.done ? (
-          <span className="ml-auto text-[12.5px] text-[var(--iriss-ink-2)]">trūkst: {status.missing.join(", ").toLocaleLowerCase("lv")}</span>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function RangePair({
-  label,
-  from,
-  to,
-  fieldClass,
-  onChange,
-}: {
-  label: string;
-  from: string;
-  to: string;
-  fieldClass: string;
-  onChange: (from: string, to: string) => void;
-}) {
-  return (
-    <div className="block min-w-0">
-      <span className="mb-1 block text-[11.5px] font-semibold text-[var(--iriss-ink-2)]">
-        {label}
-        <span className="iriss-range-req" aria-hidden="true">
-          {" *"}
-        </span>
-      </span>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
-        <input className={fieldClass} inputMode="numeric" value={from} placeholder="no" aria-label={`${label} no`} onChange={(e) => onChange(e.target.value, to)} />
-        <span className="text-[var(--iriss-ink-2)]" aria-hidden>
-          -
-        </span>
-        <input className={fieldClass} inputMode="numeric" value={to} placeholder="līdz" aria-label={`${label} līdz`} onChange={(e) => onChange(from, e.target.value)} />
-      </div>
-    </div>
-  );
-}
-
-/** Izvēles pogas teksta garumā (makets v3); nezināma vecā vērtība paliek redzama zem tām. */
-function Segmented({
-  label,
-  value,
-  options,
-  onChange,
-  keepCustom = false,
-  filterMark = false,
-  grid = false,
-}: {
-  label: string;
-  value: string;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  onChange: (value: string) => void;
-  /** Brīva teksta laukiem: vecais teksts, kas nav starp pogām, tiek parādīts un nepazūd. */
-  keepCustom?: boolean;
-  /** `*`: lauks filtrē Meklētāju. */
-  filterMark?: boolean;
-  /** Šaurai kolonnai (QA 29.10): 2 kolonnu režģis, lai pogas nepārlūzt pa vienai. */
-  grid?: boolean;
-}) {
-  const known = options.some((o) => o.value === value);
-  return (
-    <div className="block min-w-0" role="group" aria-label={label}>
-      <span className="mb-1 block text-[11.5px] font-semibold text-[var(--iriss-ink-2)]">
-        {label}
-        {filterMark ? (
-          <span className="iriss-range-req" aria-hidden="true">
-            {" *"}
-          </span>
-        ) : null}
-      </span>
-      <div
-        className={`${grid ? "grid w-full grid-cols-2" : "inline-flex w-fit max-w-full flex-wrap"} gap-1.5`}
-      >
-        {options.map((o) => {
-          const on = value === o.value;
-          return (
-            <button
-              key={o.value || "none"}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(on && o.value ? "" : o.value)}
-              className={`min-h-[32px] whitespace-nowrap rounded-lg px-3 text-[13px] font-semibold ${on ? "text-[var(--iriss-ink)]" : "text-[var(--iriss-ink-2)]"}`}
-              // Nils 29.10 «šīm pogām nav vajadzīgs fons»: tikai rāmis (inline - telefona tēma citādi uzliek fonu).
-              style={{
-                background: "transparent",
-                boxShadow: on ? "inset 0 0 0 1.5px var(--iriss-ink)" : "inset 0 0 0 1px var(--iriss-line-strong)",
-              }}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      {keepCustom && value.trim() && !known ? <p className="mt-1 text-[12px] text-[var(--iriss-ink-2)]">Ierakstīts: {value}</p> : null}
-    </div>
-  );
 }
 
 /** Nils 30.10 (makets «Meklēšanas filtri»): vairākas izvēles - čipi ar ✓; glabājas tajā pašā teksta laukā. */
@@ -408,58 +255,6 @@ function MultiChips({
       </div>
       {custom ? <p className="mt-1 text-[12px] text-[var(--iriss-ink-2)]">Ierakstīts: {custom}</p> : null}
       {note ? <p className="mt-1 text-[12px] text-[var(--iriss-ink-2)]">{note}</p> : null}
-    </div>
-  );
-}
-
-/** Filtru kartītes daļas virsraksts (Auto / Cena / Tehniskie / Stāvoklis / Saites). */
-function FilterPart({ title, first = false, children }: { title: string; first?: boolean; children: ReactNode }) {
-  return (
-    <div className={first ? "" : "mt-4 border-t border-[var(--iriss-line)] pt-3.5"}>
-      <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--iriss-ink-2)]">{title}</p>
-      {children}
-    </div>
-  );
-}
-
-/** Prasības: pogas pievieno/noņem biežākās; teksta laukā - jebkas cits (esošais teksts paliek). */
-function EquipmentPicker({
-  label,
-  value,
-  areaClass,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  areaClass: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.05em] text-[var(--iriss-ink)]">{label}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {IRISS_EQUIPMENT_CHIPS.map((item) => {
-          const on = equipmentHas(value, item);
-          return (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(toggleEquipment(value, item))}
-              className={`min-h-[34px] rounded-lg border px-2.5 text-[12.5px] font-semibold ${
-                on ? "border-[var(--iriss-ink)] bg-white text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-ink)]" : "border-[var(--iriss-line-strong)] bg-white text-[var(--iriss-ink)]"
-              }`}
-            >
-              {on ? <span className="mr-1 text-[var(--iriss-ok)]">✓</span> : null}
-              {item}
-            </button>
-          );
-        })}
-      </div>
-      <label className="mt-2 block">
-        <span className="sr-only">{label} - teksts</span>
-        <textarea className={areaClass} value={value} placeholder="Cits - brīvs teksts" onChange={(e) => onChange(e.target.value)} />
-      </label>
     </div>
   );
 }
@@ -567,6 +362,17 @@ function replyHistoryRows(offers: IrissOfferRecord[], links: IrissOfferClientLin
   return rows;
 }
 
+const VIEW_TITLE: Record<IrissOrderRoomTab, string> = {
+  overview: "Pasūtījums",
+  search: "Sludinājumi",
+  offers: "Piedāvājumi",
+  communication: "Komunikācija",
+  documents: "Dokumenti un foto",
+};
+
+/** Serverī izkārtojuma efektu nav (React brīdinājums testos). */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 /** Stabili noklusējumi (nevis `= []` katrā renderī). */
 const EMPTY_OFFER_LINKS: IrissOfferClientLinkAdminView[] = [];
 const EMPTY_PD_ROWS: IrissPdListRow[] = [];
@@ -574,382 +380,7 @@ const EMPTY_PD_COMM: IrissCommunicationEvent[] = [];
 const EMPTY_HIT_STATUS: Record<string, IrissListingHitStatus> = {};
 const EMPTY_DUPLICATES: Record<string, IrissVinDuplicateLink[]> = {};
 
-/**
- * Pasūtījuma soļi 1-6 (Nils 30.10, makets «Meklēšanas filtri» + «Jauns pasūtījums v2»):
- * tie paši gan atvērtā pasūtījumā, gan jaunā (draft - bez avansa, kas ir pēc izveides).
- */
-export function IrissOrderStepCards({
-  rec,
-  onPatch,
-  onPatchRange,
-  onPatchRecord,
-  onInactiveReason,
-  onReadLink,
-  readingUrl = null,
-  readCountByUrl,
-  phoneWarning,
-  googleContactsConfigured = false,
-  googleContactBusy = false,
-  onRetryGoogleContact,
-  onPdf,
-  orderPdfBusy = false,
-  draft = false,
-}: {
-  rec: IrissPasutijumsRecord;
-  onPatch: <K extends keyof IrissPasutijumsRecord>(key: K, value: IrissPasutijumsRecord[K]) => void;
-  onPatchRange: (field: IrissOrderRangeField, raw: string) => void;
-  onPatchRecord: (patch: Partial<IrissPasutijumsRecord>) => void;
-  onInactiveReason: (value: string) => void;
-  onReadLink?: (url: string) => void;
-  readingUrl?: string | null;
-  readCountByUrl?: Record<string, string>;
-  phoneWarning: string | null;
-  googleContactsConfigured?: boolean;
-  googleContactBusy?: boolean;
-  onRetryGoogleContact?: () => void | Promise<void>;
-  onPdf?: () => void;
-  orderPdfBusy?: boolean;
-  draft?: boolean;
-}) {
-  const stepStatus = irissOrderStepStatuses(rec);
-  const priceHint = irissOrderFilterPriceHint(rec);
-  const financingPercent = irissEffectiveClientFinancingPercent(rec);
-  const financingEuro = irissClientFinancingEuroFromBudget(rec.totalBudget, financingPercent);
-  return (
-    <>
-    {/* Nils 30.10 (makets «Meklēšanas filtri»): viss, kas veido izsoļu un mobile.de filtrus, vienā kartītē. */}
-    <StepCard n={1} step={IRISS_ORDER_STEPS[0]} status={stepStatus[0]} cardClass={cardClass}>
-      <FilterPart title="Auto" first>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Marka / modelis" filterMark value={rec.brandModel} onChange={(value) => onPatch("brandModel", value)} />
-          {/* Nils 30.10: komplektācija nav obligāta un filtru veidošanā neietekmē (bez «*»). */}
-          <Field
-            label="Komplektācija / līnija (nefiltrē)"
-            value={rec.modelExtension}
-            placeholder="piem., S-line, AMG"
-            onChange={(value) => onPatch("modelExtension", value)}
-          />
-        </div>
-        <div className="iriss-mobile-kv iriss-spec-fields mt-3">
-          <IrissSpecDiapazoniBlock
-            ranges={irissOrderRangeView(rec)}
-            onPatchRange={onPatchRange}
-            rangeError={(pair) => irissOrderRangeErrorFor(rec, pair)}
-            inputClassName={fieldClass}
-            only={["year", "mileage"]}
-          />
-        </div>
-        {rec.listStatus === "inactive" ? (
-          <input
-            className={`${fieldClass} mt-3`}
-            value={rec.inactiveReason ?? ""}
-            placeholder="Neaktīvs - iemesls (neobligāti)"
-            aria-label="Neaktīvs iemesls"
-            onChange={(e) => onInactiveReason(e.target.value)}
-          />
-        ) : null}
-      </FilterPart>
-
-      <FilterPart title="Cena">
-        <div className="iriss-mobile-kv iriss-spec-fields">
-          <IrissSpecDiapazoniBlock
-            ranges={irissOrderRangeView(rec)}
-            onPatchRange={onPatchRange}
-            rangeError={(pair) => irissOrderRangeErrorFor(rec, pair)}
-            inputClassName={fieldClass}
-            only={["budget"]}
-          />
-        </div>
-        {priceHint ? <p className="mt-1.5 text-[12.5px] text-[var(--iriss-ink-2)]">{priceHint}</p> : null}
-      </FilterPart>
-
-      <FilterPart title="Tehniskie (var atzīmēt vairākus)">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <MultiChips label="Degviela" kind="fuel" filterMark value={rec.engineType} onChange={(value) => onPatch("engineType", value)} />
-          <MultiChips label="Ātrumkārba" kind="gearbox" filterMark value={rec.transmission} onChange={(value) => onPatch("transmission", value)} />
-          <MultiChips label="Virsbūve" kind="body" filterMark value={rec.bodyType} onChange={(value) => onPatch("bodyType", value)} />
-          <MultiChips
-            label="Piedziņa"
-            kind="drive"
-            value={rec.driveType}
-            onChange={(value) => onPatch("driveType", value)}
-            note="mobile.de liek tikai 4×4 (pārdevēji citu nenorāda)."
-          />
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <RangePair
-            label="Sēdvietas"
-            from={seatsRange(rec.seatCount).from}
-            to={seatsRange(rec.seatCount).to}
-            fieldClass={fieldClass}
-            onChange={(from, to) => onPatch("seatCount", seatsValue(from, to))}
-          />
-          <Field label="Durvis" value={rec.doors ?? ""} placeholder="piem., 5" onChange={(value) => onPatch("doors", value)} />
-        </div>
-        <div className="iriss-mobile-kv iriss-spec-fields mt-3">
-          <IrissSpecDiapazoniBlock
-            ranges={irissOrderRangeView(rec)}
-            onPatchRange={onPatchRange}
-            rangeError={(pair) => irissOrderRangeErrorFor(rec, pair)}
-            inputClassName={fieldClass}
-            only={["kw", "cc"]}
-          />
-        </div>
-      </FilterPart>
-
-      <FilterPart title="Stāvoklis un pārdevējs">
-        <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <Segmented
-            label="Bojājumi"
-            keepCustom
-            value={rec.damageTolerance}
-            options={[
-              { value: "Bez bojājumiem", label: "Bez bojājumiem" },
-              { value: "Kosmētiski", label: "Kosmētiski" },
-              { value: "Remontējams", label: "Remontējams" },
-            ]}
-            onChange={(value) => onPatch("damageTolerance", value)}
-          />
-          <Field label="Maks. remonts, € (izsolēm)" value={rec.maxRepairCostEur ?? ""} placeholder="piem., 800" onChange={(value) => onPatch("maxRepairCostEur", value)} />
-          <Segmented
-            label="Pārdevējs"
-            value={rec.sellerType ?? ""}
-            options={[
-              { value: "dealer", label: "Dīleri" },
-              { value: "any", label: "Arī privāti" },
-            ]}
-            onChange={(value) => onPatch("sellerType", value)}
-          />
-        </div>
-        {/* Nils 28.10: valstis nenorāda - vienmēr DE, NL, BE (vecais lauks datos paliek). */}
-        <p className="mt-2 text-[12px] text-[var(--iriss-ink-2)]">Valstis: DE, NL, BE.</p>
-      </FilterPart>
-
-      <FilterPart title="Saites pa avotiem · tavas saites netiek mainītas, «Izveidot» pievieno jaunu blakus">
-        <IrissFilterSourceLinks
-          rec={rec}
-          onPatch={onPatchRecord}
-          onReadLink={onReadLink}
-          readingUrl={readingUrl}
-          readCountByUrl={readCountByUrl}
-        />
-      </FilterPart>
-    </StepCard>
-
-    <StepCard n={2} step={IRISS_ORDER_STEPS[1]} status={stepStatus[1]} cardClass={cardClass}>
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-        <Segmented
-          label="Budžetā iekļauts"
-          value={rec.budgetIncludes ?? ""}
-          options={[
-            { value: "all", label: "Viss ar piegādi" },
-            { value: "car", label: "Tikai auto" },
-          ]}
-          onChange={(value) => onPatch("budgetIncludes", value)}
-        />
-        <Segmented
-          label="PVN"
-          value={rec.dealVat21Required ? "vat" : ""}
-          options={[
-            { value: "vat", label: "Ar PVN atskaitīšanu" },
-            { value: "", label: "Nav svarīgi" },
-          ]}
-          onChange={(value) => onPatch("dealVat21Required", value === "vat")}
-        />
-      </div>
-    </StepCard>
-
-    <StepCard n={3} step={IRISS_ORDER_STEPS[2]} status={stepStatus[2]} cardClass={cardClass}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <EquipmentPicker
-          label="Obligātās prasības"
-          value={rec.equipmentRequired}
-          areaClass={areaClass}
-          onChange={(value) => onPatch("equipmentRequired", value)}
-        />
-        <EquipmentPicker
-          label="Vēlamās prasības"
-          value={rec.equipmentDesired}
-          areaClass={areaClass}
-          onChange={(value) => onPatch("equipmentDesired", value)}
-        />
-      </div>
-    </StepCard>
-
-    <StepCard n={4} step={IRISS_ORDER_STEPS[3]} status={stepStatus[3]} cardClass={cardClass}>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Field label="Vēlamās krāsas" value={rec.preferredColors} onChange={(value) => onPatch("preferredColors", value)} />
-        <Field label="Nevēlamās krāsas" value={rec.nonPreferredColors} onChange={(value) => onPatch("nonPreferredColors", value)} />
-        <Field label="Salona apdare" value={rec.interiorFinish} onChange={(value) => onPatch("interiorFinish", value)} />
-      </div>
-    </StepCard>
-
-    <StepCard n={5} step={IRISS_ORDER_STEPS[4]} status={stepStatus[4]} cardClass={cardClass}>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1 block text-[11.5px] font-semibold text-[var(--iriss-ink-2)]">Piezīmes (redzamas līgumā)</span>
-          <textarea className={areaClass} aria-label="Piezīmes" value={rec.notes} onChange={(e) => onPatch("notes", e.target.value)} />
-        </label>
-        {/* Nils 28.10: aģentam + iekšējās - viens lauks; abu vecie teksti saliek kopā aģenta piezīmēs (redz aģenti, līgumā nav). */}
-        <IrissInternalNoteField
-          label="Iekšējās piezīmes · aģentam un komandai"
-          value={irissMergedInternalNotes(rec)}
-          onChange={(value) => onPatchRecord({ agentNotes: value, internalNotes: "" })}
-          className={areaClass}
-        />
-      </div>
-    </StepCard>
-
-    {/* Nils 28.10 (makets KlientsFin): kontakti un finansējums vienā kartītē, avanss zem tiem. */}
-    <section id="iriss-room-client" className={cardClass} aria-label="6. Klients un finansējums">
-      <div className="mb-3 flex items-center gap-2.5">
-        <StepNum n={6} done={stepStatus[5]?.done} />
-        <h3 className="text-[15px] font-bold leading-tight text-[var(--iriss-ink)]">Klients un finansējums</h3>
-      </div>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_1px_minmax(0,1.15fr)]">
-      <div className="min-w-0">
-        <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--iriss-ink-2)]">Klienta kontakti</p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Field
-            label="Vārds, uzvārds"
-            value={irissClientNameInputValue(rec)}
-            autoComplete="name"
-            onChange={(value) => onPatchRecord(splitIrissClientNameInput(value))}
-          />
-          <Field label="Tālrunis" value={rec.phone} inputMode="tel" autoComplete="tel" warning={phoneWarning} onChange={(value) => onPatch("phone", value)} />
-          <Field label="E-pasts" value={rec.email} inputMode="email" autoComplete="email" onChange={(value) => onPatch("email", value)} />
-          <Field label="Pasūtījuma datums" type="date" value={rec.orderDate} onChange={(value) => onPatch("orderDate", value)} />
-        </div>
-        <div className="mt-2">
-          <IrissGoogleContactStatusRow
-            rec={rec}
-            configured={googleContactsConfigured}
-            busy={googleContactBusy}
-            onRetry={onRetryGoogleContact ? () => onRetryGoogleContact() : undefined}
-            buttonClass={roomBtn}
-          />
-        </div>
-      </div>
-      <div className="hidden bg-[var(--iriss-line)] xl:block" aria-hidden />
-      <div className="min-w-0" aria-label="Finansējums, avanss un depozīts">
-        <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--iriss-ink-2)]">Finansējums</p>
-        <div className="flex flex-wrap items-end gap-3">
-          <Segmented
-            label="Klienta finansējums"
-            value={financingPercent > 0 ? String(financingPercent) : ""}
-            options={[...IRISS_CLIENT_FINANCING_PRESETS.map((p) => ({ value: String(p), label: `${p} %` }))]}
-            onChange={(value) => onPatchRecord(irissClientFinancingPatchFromPercent(Number(value) || 0))}
-          />
-          <label className="block w-[92px]">
-            <span className="mb-1 block text-[11.5px] font-semibold text-[var(--iriss-ink-2)]">Cits %</span>
-            <input
-              className={fieldClass}
-              inputMode="numeric"
-              value={financingPercent > 0 && !(IRISS_CLIENT_FINANCING_PRESETS as readonly number[]).includes(financingPercent) ? String(financingPercent) : ""}
-              placeholder="%"
-              aria-label="Cits finansējuma procents"
-              onChange={(e) => onPatchRecord(irissClientFinancingPatchFromPercent(Number(e.target.value.replace(/[^\d]/g, "").slice(0, 3)) || 0))}
-            />
-          </label>
-          {financingEuro > 0 ? <span className="pb-2 text-[15px] font-bold text-[var(--iriss-ink)]">= {financingEuro.toLocaleString("lv-LV")} €</span> : null}
-        </div>
-        <div className="mt-3">
-          <span className="mb-1 block text-[11.5px] font-semibold text-[var(--iriss-ink-2)]">Veids</span>
-          <div className="flex flex-wrap gap-1.5">
-            {IRISS_DEAL_DETAIL_OPTIONS.filter((opt) => opt.key !== "dealClientFinancing100" && opt.key !== "dealClientFinancing20").map((opt) => {
-              const on = Boolean(rec[opt.key]);
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => onPatch(opt.key, !on)}
-                  className={`min-h-[32px] rounded-full border px-3 text-[12.5px] font-semibold ${
-                    on ? "border-[var(--iriss-ink)] bg-white text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-ink)]" : "border-[var(--iriss-line-strong)] bg-white text-[var(--iriss-ink)]"
-                  }`}
-                >
-                  {on ? <span className="mr-1 text-[var(--iriss-ok)]">✓</span> : null}
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-      </div>
-      {/* Jaunā pasūtījumā avansa vēl nav - tas ir pēc «Izveidot pasūtījumu». */}
-      {draft ? null : (
-        <IrissAdvanceSection
-          flat
-          value={rec.advance}
-          onChange={(next) => onPatchRecord({ advance: next })}
-          onInvoicePdf={onPdf}
-          invoiceBusy={orderPdfBusy}
-        />
-      )}
-    </section>
-    </>
-  );
-}
-
-export function IrissOrderRoom({
-  rec,
-  hits,
-  onReadLink,
-  readingUrl = null,
-  readCountByUrl,
-  dismissedHitIds,
-  listingsCache,
-  busy,
-  orderPdfBusy,
-  saveMsg,
-  saveState,
-  orderPdfRetryOpen,
-  phoneWarning,
-  vinWarning: _vinWarning,
-  canCall,
-  canEmail,
-  conflict,
-  deleted,
-  onPatch,
-  onPatchRange,
-  onPatchRecord,
-  onInactiveReason,
-  onSetStage,
-  onSetSearch,
-  stageSignals = null,
-  onSave,
-  onSaveCriteria,
-  onPdf,
-  onRetryPdf,
-  onDismissPdfRetry,
-  onCall,
-  onWhatsappText,
-  onAppendNote,
-  onCreateOffer,
-  onEditOffer,
-  onPrepareOffer,
-  onOpenOfferPdf,
-  onOfferDeadlineExtended,
-  onRestore,
-  onOrderRestored,
-  onDeleteOrder,
-  initialOfferLinks = EMPTY_OFFER_LINKS,
-  initialHitStatus = EMPTY_HIT_STATUS,
-  duplicatesByListing = EMPTY_DUPLICATES,
-  initialTab = "overview",
-  googleContactsConfigured = false,
-  googleContactBusy = false,
-  onRetryGoogleContact,
-  onGeneratedDocument,
-  onAlbumFiles,
-  albumBusy = false,
-  onMarketplaceLoaded,
-  pdRows = EMPTY_PD_ROWS,
-  pdCommEvents = EMPTY_PD_COMM,
-  onLegacyToPd,
-  legacyToPdBusyId = "",
-}: {
+type IrissOrderRoomProps = {
   rec: IrissPasutijumsRecord;
   hits: IrissOrderRoomHit[];
   onReadLink?: (url: string) => void;
@@ -1014,11 +445,139 @@ export function IrissOrderRoom({
   /** P4 (3A): «Jauns PD uz šī bāzes» no vecā /p/ piedāvājuma. */
   onLegacyToPd?: (offer: IrissOfferRecord) => void;
   legacyToPdBusyId?: string;
-}) {
-  const [tab, setTab] = useState<IrissOrderRoomTab>(coerceIrissOrderRoomTab(initialTab));
-  // Vienotā saglabāšanas poga: saglabā / zaļš ķeksis / kļūda no tās pašas ziņas.
-  const roomSaveState = useSaveMessageState(saveMsg, busy || orderPdfBusy);
-  const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+};
+
+/** Telefona izkārtojums līdz 1023 px, kā pārējās iOS slāņa lapās; čaulas slieksnis IRISS zonā nemainās. */
+export function IrissOrderRoom(props: IrissOrderRoomProps) {
+  return (
+    <AdminPhoneQueryContext.Provider value={ADMIN_IOS_MQ}>
+      <IrissOrderRoomNav {...props} />
+    </AdminPhoneQueryContext.Provider>
+  );
+}
+
+function IrissOrderRoomNav(props: IrissOrderRoomProps) {
+  const phone = useAdminIsPhone();
+  return (
+    <IosSubpagesProvider enabled={phone}>
+      <IrissOrderRoomInner {...props} />
+    </IosSubpagesProvider>
+  );
+}
+
+function IrissOrderRoomInner({
+  rec,
+  hits,
+  onReadLink,
+  readingUrl = null,
+  readCountByUrl,
+  dismissedHitIds,
+  listingsCache,
+  busy,
+  orderPdfBusy,
+  saveMsg,
+  saveState,
+  orderPdfRetryOpen,
+  phoneWarning,
+  vinWarning: _vinWarning,
+  canCall,
+  canEmail,
+  conflict,
+  deleted,
+  onPatch,
+  onPatchRange,
+  onPatchRecord,
+  onInactiveReason,
+  onSetStage,
+  onSetSearch,
+  stageSignals = null,
+  onSave,
+  onSaveCriteria,
+  onPdf,
+  onRetryPdf,
+  onDismissPdfRetry,
+  onCall,
+  onWhatsappText,
+  onAppendNote,
+  onCreateOffer,
+  onEditOffer,
+  onPrepareOffer,
+  onOpenOfferPdf,
+  onOfferDeadlineExtended,
+  onRestore,
+  onOrderRestored,
+  onDeleteOrder,
+  initialOfferLinks = EMPTY_OFFER_LINKS,
+  initialHitStatus = EMPTY_HIT_STATUS,
+  duplicatesByListing = EMPTY_DUPLICATES,
+  initialTab = "overview",
+  googleContactsConfigured = false,
+  googleContactBusy = false,
+  onRetryGoogleContact,
+  onGeneratedDocument,
+  onAlbumFiles,
+  albumBusy = false,
+  onMarketplaceLoaded,
+  pdRows = EMPTY_PD_ROWS,
+  pdCommEvents = EMPTY_PD_COMM,
+  onLegacyToPd,
+  legacyToPdBusyId = "",
+}: IrissOrderRoomProps) {
+  // Telefonā katrs skats un sadaļa ir apakšlapa (vēstures ieraksts), datorā - skats vai panelis blakus.
+  const phone = useAdminIsPhone();
+  const subpages = useIosSubpages();
+  // Esošajiem skatiem ar vērtību "1" CSS uzspiež gaišo tēmu; tumšajā tie ņem IRISS tumšos tokenus.
+  const dark = useAdminShellLayout()?.theme === "dark";
+  const firstTab = coerceIrissOrderRoomTab(initialTab);
+  const [deskTab, setDeskTab] = useState<IrissOrderRoomTab>(firstTab);
+  const [deskSection, setDeskSection] = useState<{ id: IrissOrderSection; tile: string }>({ id: "auto", tile: "auto" });
+  const deskScroll = useRef(0);
+  const [focusField, setFocusField] = useState<{ field: string; n: number }>({ field: "", n: 0 });
+  const tab: IrissOrderRoomTab = phone ? coerceIrissOrderRoomTab(subpages.active) : deskTab;
+  const section: IrissOrderSection | null = phone ? (isIrissOrderSection(subpages.active) ? subpages.active : null) : deskSection.id;
+  const openedInitial = useRef(false);
+  const openSub = subpages.open;
+  useIsoLayoutEffect(() => {
+    if (!phone || openedInitial.current) return;
+    openedInitial.current = true;
+    if (firstTab !== "overview") openSub(firstTab);
+  }, [phone, firstTab, openSub]);
+
+  /** Atver skatu (Sludinājumi, Piedāvājumi...); «overview» - atpakaļ uz pārskatu iepriekšējā ritinājuma vietā. */
+  function setTab(next: IrissOrderRoomTab) {
+    if (phone) {
+      if (next === "overview") subpages.back();
+      else subpages.open(next);
+      return;
+    }
+    if (deskTab === "overview") deskScroll.current = window.scrollY;
+    setDeskTab(next);
+  }
+  function openSection(id: IrissOrderSection, field = "", tile = "") {
+    setFocusField((prev) => ({ field, n: prev.n + 1 }));
+    if (phone) {
+      subpages.open(id);
+      return;
+    }
+    setDeskSection({ id, tile });
+    setTab("overview");
+  }
+  useIsoLayoutEffect(() => {
+    if (!phone) window.scrollTo(0, deskTab === "overview" ? deskScroll.current : 0);
+    // Tikai mainot skatu datorā.
+     
+  }, [deskTab]);
+  useEffect(() => {
+    if (!focusField.n || !focusField.field) return;
+    const el = document.querySelector<HTMLElement>(`[data-order-section] [data-field="${focusField.field}"]`);
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > window.innerHeight * 0.8) el.scrollIntoView({ block: "center" });
+    // Datorā uzreiz var rakstīt; telefonā tastatūra pati neizlec.
+    if (!phone) el.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusField]);
+
   const [bucket, setBucket] = useState<IrissOrderRoomHitBucket>("new");
   const [commFilter, setCommFilter] = useState<IrissCommFilter>("all");
   const [commTypeFilter, setCommTypeFilter] = useState<IrissCommTypeFilter>("all");
@@ -1034,7 +593,6 @@ export function IrissOrderRoom({
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set(stringList(dismissedHitIds)));
   const [roomMsg, setRoomMsg] = useState<string | null>(null);
   const [composer, setComposer] = useState("");
-  // Sludinājumu platformu saites pēc noklusējuma aizvērtas (Nils 28.10).
   const [moreOpen, setMoreOpen] = useState(false);
   const [offerLinks, setOfferLinks] = useState<IrissOfferClientLinkAdminView[]>(Array.isArray(initialOfferLinks) ? initialOfferLinks : []);
   const [linkBusyId, setLinkBusyId] = useState<string | null>(null);
@@ -1183,42 +741,28 @@ export function IrissOrderRoom({
     (hit) => bucketOf(hit) === bucket && hitMatchesIrissPriceFilter(hit.priceHistory, priceFilter),
   );
   const chips = irissOrderRoomCriteriaChips(rec);
-  const dealPill = irissOrderRoomDealPill(rec);
   const orderStage = irissOrderStage(rec, stageSignals);
-  const financingChip = formatIrissOverviewFinancingChip(rec.clientFinancingPercent, rec.orderDate);
-  const clientName = [rec.clientFirstName, rec.clientLastName].map((part) => part.trim()).filter(Boolean).join(" ");
+  const clientName = irissOrderClientName(rec);
   const savedTime = irissOrderRoomStamp(rec.updatedAt).split(" ")[1] ?? "";
   const saveStatus = saveState
     ? irissOrderSaveStatus({ ...saveState, savedTime })
     : { kind: busy || orderPdfBusy ? ("saving" as const) : ("saved" as const), label: formatIrissOverviewSavedCapsule(savedTime) };
-  const saveNeedsAction = saveStatus.kind === "error" || saveStatus.kind === "pending" || saveStatus.kind === "offline";
-  const refLabel = irissOrderRoomRef(rec.id);
   const linkCount = irissOrderRoomListingLinkCount(rec);
   const platforms = irissOrderRoomPlatformLabels(visibleHits);
   const budget = parseIrissOrderBudget(rec.totalBudget);
-  const newHits = visibleHits.filter((hit) => bucketOf(hit) === "new").length;
-  const steps = irissOrderRoomNextSteps({
-    newHits,
-    offerCount: rec.offers.length,
-    hasPhone: canCall,
-    hasVin: Boolean(rec.vin.trim()),
-    listStatus: rec.listStatus,
-  });
+  // Poga «Skatīt N sludinājumus»: tas, ko tiešām var apskatīt - bez noraidītajiem.
+  const listingCount = filteredHits.length - bucketCounts.reject;
   const commTimeline = timelineFromPasutijums(rec, offerLinks, pdCommEvents);
   const commCount = commTimeline.length || irissOrderRoomCommunicationCount((rec.statusHistory ?? []).length, Boolean(rec.notes.trim()));
   const generatedDocs = sortGeneratedDocumentsNewestFirst(rec.generatedDocuments ?? []);
   const latestContract = [...generatedDocs].filter((d) => d.kind === "contract").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
   const docCount = irissOrderRoomDocumentCount(rec.offers.length, generatedDocs.length);
   const searchHref = `/admin/iriss/sludinajumi?ord=${encodeURIComponent(serializeListingOrderFilter({ kind: "order", id: rec.id }))}`;
-  const history = [...(rec.statusHistory ?? [])].reverse();
-  const waAppHref = irissWhatsAppAppHref(rec.phone);
-  const progress = irissOrderProgress(rec);
+  const rates = useIrissTameRates();
+  const carTiles = irissOrderCarTiles(rec, stageSignals);
+  const moneyTiles = irissOrderMoneyTiles(rec, stageSignals, rates);
+  const missing = new Set([...carTiles, ...moneyTiles].flatMap((t) => t.missing));
   const financingPercent = irissEffectiveClientFinancingPercent(rec);
-  const financingEuro = irissClientFinancingEuroFromBudget(rec.totalBudget, financingPercent);
-  const noteLines = rec.notes
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
   const replies = replyHistoryRows(rec.offers, offerLinks);
 
   function openCriteria() {
@@ -1296,21 +840,20 @@ export function IrissOrderRoom({
 
   function openMail(body: string) {
     if (!rec.email.trim()) return;
-    const subject = `PROVIN.LV: ${rec.brandModel.trim() || "pasūtījums"}`;
+    const subject = rec.brandModel.trim() || "Pasūtījums";
     window.location.href = `mailto:${rec.email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
   const actionBtn = roomBtn;
+  const offerTotal = rec.offers.length + pdRows.length;
   const title = rec.brandModel.trim() || "Pasūtījums";
-  const budgetLabel = rec.totalBudget.trim() ? irissListBudgetText(rec.totalBudget) : "";
-
   const tabs = (
-    <div className="iriss-order-tabs mt-2 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] md:mt-3" role="tablist" aria-label="Pasūtījuma istaba">
+    <div className="iriss-order-tabs mb-3 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Pasūtījuma istaba">
       {(
         [
           ["overview", "Pārskats", null],
-          ["search", "Meklētājs", filteredHits.length],
-          ["offers", "Piedāvājumi", rec.offers.length],
+          ["search", "Sludinājumi", listingCount],
+          ["offers", "Piedāvājumi", offerTotal],
           ["communication", "Komunikācija", commCount],
           ["documents", "Dokumenti", docCount],
         ] as const
@@ -1339,409 +882,220 @@ export function IrissOrderRoom({
     </div>
   );
 
-  return (
-    <div data-iriss-order-room="1" className="iriss-parskats-view min-w-0 overflow-x-hidden pb-1">
-      <AdminDashboardHeaderWithMenu
-        mobileTitle={title}
-        mobileBackHref="/admin/iriss/pasutijumi"
-        mobileTrailing={
-          <>
-            <AdminMobileSaveStatus
-              saved={saveStatus.kind === "saved"}
-              busy={saveStatus.kind === "saving"}
-              onSave={() => void onSave()}
-            />
-            <AdminMobileRoundBtn name="vairak" label="Vairāk" onClick={() => setMoreOpen(true)} />
-          </>
-        }
-        mobileBelowTitle={
-          // Šaurā telefonā statuss agrāk saruka un «Nemeklē» uzdrukājās tam virsū - tagad liekais pāriet otrā rindā.
-          <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
-            <label className="inline-flex shrink-0 items-center">
-              <span className="sr-only">Statuss</span>
-              <IrissOrderStageSelect stage={orderStage} onChange={onSetStage} />
-            </label>
-            <IrissSearchSwitch on={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} className="!min-h-8" />
-            <div className="flex min-w-0 flex-1 basis-60 items-center gap-2">
-            <span className="min-w-0 truncate text-[13px] text-[var(--am-ink2)]">{clientName || refLabel}</span>
-            <div className="ml-auto flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                className="am-press grid h-9 w-9 place-items-center rounded-full bg-[var(--fill-secondary)] text-[var(--label)] disabled:opacity-35"
-                disabled={!canCall}
-                onClick={onCall}
-                title="Zvanīt"
-                aria-label="Zvanīt"
-              >
-                <Phone className="h-4 w-4" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="am-press grid h-9 w-9 place-items-center rounded-full bg-[var(--fill-secondary)] text-[var(--label)] disabled:opacity-35"
-                disabled={!canCall}
-                onClick={() => onWhatsappText("")}
-                title="Atvērt WhatsApp"
-                aria-label="Atvērt WhatsApp"
-              >
-                <WhatsAppGlyph className="h-4 w-4 fill-current" />
-              </button>
-              {canEmail ? (
-              <button
-                type="button"
-                className="am-press grid h-9 w-9 place-items-center rounded-full bg-[var(--fill-secondary)] text-[var(--label)]"
-                onClick={() => openMail("")}
-                title="E-pasts"
-                aria-label="E-pasts"
-              >
-                <Mail className="h-4 w-4" aria-hidden />
-              </button>
-              ) : null}
-            </div>
-            </div>
-          </div>
-        }
-      >
-        <div className="min-w-0">
-          <Link
-            href="/admin/iriss/pasutijumi"
-            title={rec.id}
-            className="mb-2 inline-flex min-h-10 items-center gap-1 text-[13px] font-medium text-[var(--iriss-ink-2)]"
-          >
-            <span aria-hidden>←</span>
-            <span className="hidden md:inline">IRISS · Pasūtījumi / {refLabel}</span>
-          </Link>
-          <div className="rounded-2xl border border-[var(--iriss-line)] bg-white px-3 py-3 sm:px-[18px] sm:py-3.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-3.5">
-              <div className="hidden md:block">
-                <IrissBrandLogoSlot
-                  brandModel={rec.brandModel}
-                  fallbackClassName="text-[var(--iriss-ink)] font-extrabold"
-                  imgLoading="eager"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-[16px] font-bold leading-tight text-[var(--iriss-ink)] md:text-[22px] md:font-bold">{title}</h1>
-                  <label className="hidden items-center md:inline-flex">
-                    <span className="sr-only">Statuss</span>
-                    <IrissOrderStageSelect stage={orderStage} onChange={onSetStage} />
-                  </label>
-                  <IrissSearchSwitch on={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} className="max-md:hidden" />
-                  {financingChip ? (
-                    <span className="iriss-deal-pill hidden h-8 items-center rounded-full border border-[var(--hair)] bg-[var(--s1)] px-2.5 text-[12px] font-semibold text-[var(--ink)] md:inline-flex">
-                      {financingChip}
-                    </span>
-                  ) : dealPill ? (
-                    <span className="iriss-deal-pill hidden h-8 items-center rounded-full border border-[var(--hair)] bg-[var(--s1)] px-2.5 text-[12px] font-semibold text-[var(--ink)] md:inline-flex">
-                      {dealPill}
-                    </span>
-                  ) : null}
-                  {IRISS_ORDER_ROOM_SHOW_CHANGE_HISTORY ? (
-                    <AdminChangeHistoryButton
-                      kind="iriss-order"
-                      recordId={rec.id}
-                      endpoint="/api/admin/change-history"
-                      className="ml-auto"
-                      onRestored={(body) => {
-                        const record = body.record;
-                        if (record && typeof record.id === "string") onOrderRestored(record as IrissPasutijumsRecord);
-                      }}
-                    />
-                  ) : null}
-                </div>
-                <p className="mt-1 text-[12px] leading-snug text-[var(--iriss-ink-2)] md:text-[13px]">
-                  <span className="md:hidden">
-                    {[clientName, budgetLabel].filter(Boolean).join(" · ")}
-                    {dealPill ? (
-                      <>
-                        {clientName || budgetLabel ? " · " : null}
-                        <span className="font-semibold text-[var(--iriss-ok)]">{dealPill} ✓</span>
-                      </>
-                    ) : null}
-                  </span>
-                  <span className="hidden md:inline">
-                    {[clientName, formatIrissListPhoneText(rec.phone), rec.email.trim()].filter(Boolean).join(" · ")}
-                    {budgetLabel ? (
-                      <>
-                        {(clientName || rec.phone.trim() || rec.email.trim()) ? " · " : null}
-                        budžets <b className="font-bold text-[var(--ink)]">{budgetLabel}</b>
-                      </>
-                    ) : null}
-                  </span>
-                </p>
-              </div>
-              <div className="hidden min-w-0 flex-wrap items-center gap-2 md:flex">
-                <button
-                  type="button"
-                  role="status"
-                  aria-live="polite"
-                  data-save-kind={saveStatus.kind}
-                  disabled={!saveNeedsAction}
-                  onClick={() => void onSave()}
-                  title={saveNeedsAction ? "Saglabāt tagad" : undefined}
-                  className={`inline-flex h-8 items-center rounded-full px-2.5 text-[12px] font-semibold disabled:cursor-default ${
-                    saveStatus.kind === "error" || saveStatus.kind === "offline"
-                      ? "bg-[var(--iriss-bad-soft)] text-[var(--iriss-bad)]"
-                      : "bg-[var(--fill)] text-[var(--ink)]"
-                  }`}
-                >
-                  {saveStatus.label}
-                </button>
-                <button type="button" className={roomBtnWa} disabled={!canCall} onClick={() => onWhatsappText("")}>
-                  <WhatsAppGlyph className="h-4 w-4 fill-current" />
-                  WhatsApp
-                </button>
-                {canEmail ? (
-                  <button type="button" className={roomBtn} onClick={() => openMail("")}>
-                    <Mail className="h-4 w-4" aria-hidden />
-                    E-pasts
-                  </button>
-                ) : null}
-                <button type="button" className={roomBtn} disabled={orderPdfBusy} onClick={onPdf}>
-                  <FileDown className="h-4 w-4" aria-hidden />
-                  {orderPdfBusy ? "PDF…" : "Līgums PDF"}
-                </button>
-                <IrissOverflowMenu label="Vairāk">
-                  <IrissOverflowItem onClick={onDeleteOrder}>Dzēst pasūtījumu</IrissOverflowItem>
-                </IrissOverflowMenu>
-              </div>
-            </div>
-          </div>
-        </div>
-      </AdminDashboardHeaderWithMenu>
-      {tabs}
+  /** Skatu atver ar pirmo netukšo grupu, lai «Skatīt 3 sludinājumus» nerādītu tukšu «Jauni». */
+  function openListings() {
+    if (bucketCounts[bucket] === 0) setBucket((["new", "saved", "offered"] as const).find((id) => bucketCounts[id] > 0) ?? "new");
+    setTab("search");
+  }
 
-      {saveMsg ? (
-        <p className="mt-2 text-[12px] font-medium text-[var(--color-provin-muted)]" role="status">
-          {saveMsg}
-        </p>
-      ) : null}
-      {roomMsg ? (
-        <p className="mt-2 text-[12px] font-medium text-amber-800" role="status">
-          {roomMsg}
-        </p>
-      ) : null}
+  const form: IrissOrderFormProps = {
+    rec,
+    onPatch,
+    onPatchRange,
+    onPatchRecord,
+    phoneWarning,
+    missing,
+    googleContactsConfigured,
+    googleContactBusy,
+    onRetryGoogleContact,
+    onReadLink,
+    readingUrl,
+    readCountByUrl,
+  };
+
+  function sectionBody(id: IrissOrderSection): ReactNode {
+    switch (id) {
+      case "auto":
+        return <AutoFields {...form} />;
+      case "budget":
+        return <BudgetFields {...form} />;
+      case "tech":
+        return <TechFields {...form} />;
+      case "needs":
+        return <NeedsFields {...form} />;
+      case "client":
+        return (
+          <ClientFields
+            {...form}
+            actions={
+              <>
+                <Row act tt="Zvanīt" sb={formatIrissListPhoneText(rec.phone)} disabled={!canCall} onClick={onCall} />
+                <Row act tt="WhatsApp" disabled={!canCall} onClick={() => onWhatsappText("")} />
+                {/* Datorā wa.me atver pārlūku, šī saite - lietotni (Nils 28.10). */}
+                {!phone && irissWhatsAppAppHref(rec.phone) ? <Row act tt="WhatsApp lietotne" href={irissWhatsAppAppHref(rec.phone)} /> : null}
+                {canEmail ? <Row act tt="Rakstīt e-pastu" sb={rec.email.trim()} onClick={() => openMail("")} /> : null}
+              </>
+            }
+          />
+        );
+      case "advance":
+        return <AdvanceFields {...form} onInvoicePdf={onPdf} invoiceBusy={orderPdfBusy} />;
+      case "tame":
+        return (
+          <DzintarzemeTameSection
+            orderId={rec.id}
+            draft={rec.dzintarzemeTameDraft ?? defaultIrissDzintarzemeTameDraft()}
+            orderBrandModel={rec.brandModel}
+            advancePaidEur={parseIrissAdvanceAmount(rec.advance?.amount ?? "")}
+            financingPercent={financingPercent}
+            rates={rates}
+            onDraftChange={(next) => onPatchRecord({ dzintarzemeTameDraft: next })}
+            onGeneratedDocument={onGeneratedDocument}
+          />
+        );
+      case "notes":
+        return <NotesFields {...form} />;
+      case "links":
+        return <LinksFields {...form} platforms={platforms} />;
+      case "status":
+        return (
+          <>
+            <IrissOrderStatusFields rec={rec} signals={stageSignals} onChange={onSetStage} onInactiveReason={onInactiveReason} onSetSearch={onSetSearch} />
+            {IRISS_ORDER_ROOM_SHOW_CHANGE_HISTORY ? (
+              <AdminChangeHistoryButton
+                kind="iriss-order"
+                recordId={rec.id}
+                endpoint="/api/admin/change-history"
+                onRestored={(body) => {
+                  const record = body.record;
+                  if (record && typeof record.id === "string") onOrderRestored(record as IrissPasutijumsRecord);
+                }}
+              />
+            ) : null}
+          </>
+        );
+    }
+  }
+
+  const status = <SaveState status={saveStatus} onSave={() => void onSave()} />;
+  const more = <IconBtn icon="more" label="Vairāk" onClick={() => setMoreOpen(true)} />;
+  const parentTitle = subpages.parent
+    ? isIrissOrderSection(subpages.parent)
+      ? IRISS_ORDER_SECTION_TITLE[subpages.parent]
+      : VIEW_TITLE[coerceIrissOrderRoomTab(subpages.parent)]
+    : "Pasūtījums";
+  const backRow = <TopRow back={phone ? parentTitle : "Pasūtījums"} onBack={() => setTab("overview")} status={status} end={more} />;
+  const alerts = (
+    <>
+      <SaveAlert status={saveStatus} onSave={() => void onSave()} />
+      {saveMsg && saveMsg !== "Saglabāts." ? <Alert text={saveMsg} tone={/neizdev|kļūd/i.test(saveMsg) ? "err" : undefined} /> : null}
+      {roomMsg ? <Alert text={roomMsg} tone="warn" /> : null}
       {orderPdfRetryOpen ? (
-        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/90 px-3 py-2 text-[12px] leading-snug text-amber-950" role="status">
-          <p className="font-semibold">Saglabāšana ir veiksmīga. PDF ģenerēšana vai lejupielāde neizdevās.</p>
-          <button type="button" onClick={onRetryPdf} className="mt-1.5 inline-flex min-h-9 items-center rounded-full border border-amber-300/90 bg-white px-3 text-[12px] font-semibold text-[var(--color-provin-accent)]">
+        <Alert text="Pasūtījums saglabāts, bet PDF neizdevās." tone="err">
+          <button type="button" onClick={onRetryPdf}>
             Lejupielādēt PDF vēlreiz
           </button>
-          <button type="button" onClick={onDismissPdfRetry} className="ml-2 text-[11px] font-medium text-slate-600 underline">
+          <button type="button" onClick={onDismissPdfRetry}>
             Aizvērt
           </button>
-        </div>
+        </Alert>
       ) : null}
-      {conflict ? <div className="mt-3">{conflict}</div> : null}
+      {conflict ? <div className={order.banner}>{conflict}</div> : null}
       {deleted ? (
-        <div className="mt-3 rounded-lg border border-amber-400/70 bg-amber-50 px-3 py-2.5 text-amber-950" role="status">
-          <p className="text-[12px] font-semibold">Šis pasūtījums ir miskastē.</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onRestore}
-            className="mt-2 inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-amber-400/80 bg-white px-3 text-[12px] font-semibold text-amber-950 disabled:opacity-50"
-          >
+        <Alert text="Šis pasūtījums ir miskastē." tone="warn">
+          <button type="button" disabled={busy} onClick={onRestore}>
             Atjaunot
           </button>
-        </div>
+        </Alert>
       ) : null}
+    </>
+  );
+  const menuAct = (fn: () => void) => () => {
+    setMoreOpen(false);
+    fn();
+  };
+  const menu = (
+    <Sheet open={moreOpen} title="Darbības" onClose={() => setMoreOpen(false)}>
+      <Grp>
+        <Row tt="Saglabāt" onClick={menuAct(() => void onSave())} />
+        <Row tt={orderPdfBusy ? "PDF…" : "Līgums PDF"} disabled={orderPdfBusy} onClick={menuAct(onPdf)} />
+        <Row tt="Izveidot piedāvājumu" onClick={menuAct(onCreateOffer)} />
+        {canEmail ? <Row tt="Rakstīt e-pastu" onClick={menuAct(() => openMail(""))} /> : null}
+      </Grp>
+      <Grp>
+        {orderStage !== "inactive" ? <Row tt="Atzīmēt kā neaktīvu" onClick={menuAct(() => onSetStage("inactive"))} /> : null}
+        {deleted ? null : <Row tt="Dzēst pasūtījumu" disabled={busy} onClick={menuAct(onDeleteOrder)} />}
+      </Grp>
+    </Sheet>
+  );
+  const ordered = irissTileDate(rec.orderDate);
 
-      <div
-        style={{ touchAction: "manipulation" }}
-        onTouchStart={(e: TouchEvent<HTMLDivElement>) => {
-          const target = e.target;
-          if (target instanceof Element && target.closest("a,button,input,textarea,select,label,[data-iriss-no-swipe]")) {
-            tabSwipeStartRef.current = null;
-            return;
-          }
-          const touch = e.touches[0];
-          tabSwipeStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
-        }}
-        onTouchEnd={(e: TouchEvent<HTMLDivElement>) => {
-          const start = tabSwipeStartRef.current;
-          tabSwipeStartRef.current = null;
-          if (!start) return;
-          const touch = e.changedTouches[0];
-          if (!touch) return;
-          const direction = irissHorizontalSwipeDirection(touch.clientX - start.x, touch.clientY - start.y);
-          if (!direction) return;
-          setTab((current) => irissTabAfterSwipe(IRISS_ORDER_ROOM_TABS, current, direction));
-        }}
-      >
-      {tab === "overview" ? (
-        <div className="mt-3 space-y-3">
-          <section className={`${cardClass} py-3`}>
-            <IrissOrderRoomNextSteps
-              variant="banner"
-              steps={steps}
-              onSelect={(step) => {
-                setTab(step.tab);
-              }}
-              onOpenSearch={() => setTab("search")}
-            />
-          </section>
-          {/* Nils 28.10 (makets v3): aizpildījuma josla + kas trūkst. */}
-          <section className={`${cardClass} flex flex-wrap items-center gap-3 py-3`} aria-label="Pasūtījuma aizpildījums">
-            <div className="min-w-[220px] flex-1">
-              <div className="flex justify-between text-[13px] font-semibold text-[var(--iriss-ink)]">
-                <span>Pasūtījums aizpildīts</span>
-                <span>
-                  {progress.done} no {progress.total} soļiem
-                </span>
+  if (tab === "overview" && (!phone || section === null)) {
+    return (
+      <Page bar={false} className={order.page}>
+        <div className={order.wrap}>
+          <TopRow back="Pasūtījumi" backHref="/admin/iriss/pasutijumi" status={status} end={more} />
+          <div className={order.cols}>
+            <div>
+              <OrderHead title={title} sub={[clientName, ordered].filter(Boolean).join(", ")} canCall={canCall} onCall={onCall} onWhatsapp={() => onWhatsappText("")} />
+              {alerts}
+              <IrissOrderStageBar rec={rec} signals={stageSignals} onChange={onSetStage} />
+              <Tiles label="Ko meklējam" tiles={carTiles} active={phone ? null : deskSection.tile} onOpen={(t) => openSection(t.section, t.field, t.id)} />
+              <div className={order.go}>
+                <Btn onClick={openListings}>{irissOrderListingsLabel(listingCount)}</Btn>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--iriss-line)]">
-                <i className="block h-full rounded-full bg-[var(--iriss-ok)]" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
-              </div>
+              <Gh>Klients un nauda</Gh>
+              <Tiles label="Klients un nauda" tiles={moneyTiles} active={phone ? null : deskSection.tile} onOpen={(t) => openSection(t.section, t.field, t.id)} />
+              <Gh>Piedāvājumi</Gh>
+              <Grp>
+                {pdRows.slice(0, 3).map((row) => (
+                  <Row
+                    key={row.id}
+                    tt={row.title || irissPdNumberLabel(row.number)}
+                    sb={[irissPdNumberLabel(row.number), row.price ? formatIrissPdPrice(row.price) : "", row.carConflict ? "Auto aizņemts" : ""].filter(Boolean).join(", ")}
+                    val={IRISS_PD_STATUS_LV[irissPdRowEffectiveStatus(row, Date.now())]}
+                    href={`/admin/iriss/piedavajumi/${row.id}`}
+                    chv
+                  />
+                ))}
+                {offerTotal > 0 ? <Row tt="Visi piedāvājumi" val={offerTotal} chv onClick={() => setTab("offers")} data="offers" /> : null}
+                <Row act tt="Izveidot piedāvājumu" onClick={onCreateOffer} />
+              </Grp>
+              <Gh>Pasūtījums</Gh>
+              <Grp>
+                {offerTotal > 0 ? null : <Row tt="Piedāvājumi un atbildes" chv onClick={() => setTab("offers")} data="offers" />}
+                <Row tt="Komunikācija" val={commCount || null} chv onClick={() => setTab("communication")} data="communication" />
+                <Row tt="Dokumenti un foto" val={docCount || null} chv onClick={() => setTab("documents")} data="documents" />
+                <Row tt="Sludinājumu saites" val={linkCount || null} chv onClick={() => openSection("links")} data="links" />
+                <Row tt="Statuss un vēsture" val={IRISS_ORDER_STAGE_LV[orderStage]} chv onClick={() => openSection("status")} data="status" />
+                <SwitchRow label="Meklēt jaunus sludinājumus" checked={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} />
+              </Grp>
             </div>
-            {progress.missing.length > 0 ? (
-              <span className="rounded-full bg-[color-mix(in_srgb,var(--iriss-warn)_12%,white)] px-2.5 py-1 text-[12px] font-semibold text-[var(--iriss-warn)]">Trūkst: {progress.missing.join(", ")}</span>
-            ) : null}
-          </section>
-        <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="min-w-0 space-y-3">
-            <IrissOrderStepCards
-              rec={rec}
-              onPatch={onPatch}
-              onPatchRange={onPatchRange}
-              onPatchRecord={onPatchRecord}
-              onInactiveReason={onInactiveReason}
-              onReadLink={onReadLink}
-              readingUrl={readingUrl}
-              readCountByUrl={readCountByUrl}
-              phoneWarning={phoneWarning}
-              googleContactsConfigured={googleContactsConfigured}
-              googleContactBusy={googleContactBusy}
-              onRetryGoogleContact={onRetryGoogleContact}
-              onPdf={onPdf}
-              orderPdfBusy={orderPdfBusy}
-            />
-
-            <div id="iriss-room-tame">
-              <DzintarzemeTameSection
-                orderId={rec.id}
-                shellCard={cardClass}
-                draft={rec.dzintarzemeTameDraft ?? defaultIrissDzintarzemeTameDraft()}
-                orderBrandModel={rec.brandModel}
-                advancePaidEur={parseIrissAdvanceAmount(rec.advance?.amount ?? "")}
-                financingPercent={financingPercent}
-                onDraftChange={(next) => onPatchRecord({ dzintarzemeTameDraft: next })}
-                onGeneratedDocument={onGeneratedDocument}
-                sectionSave={<IrissOrderSectionSaveButton disabled={busy || orderPdfBusy} onSave={onSave} />}
-              />
-            </div>
-
-            <section className={`${cardClass} border-red-100/80 bg-red-50/20`}>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                <button type="button" onClick={onCreateOffer} className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[var(--color-provin-accent)]">
-                  <Plus className="h-4 w-4" aria-hidden />
-                  Izveidot piedāvājumu
-                </button>
-                <AdminSaveButton onSave={() => void onSave()} state={roomSaveState} className="min-h-[44px]" />
-                <button type="button" disabled={busy} onClick={onDeleteOrder} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-red-300/90 bg-white px-4 text-[13px] font-semibold text-red-800 disabled:opacity-50">
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                  Dzēst pasūtījumu
-                </button>
-              </div>
-            </section>
+            {phone ? null : (
+              <aside className={order.panel} data-order-section={deskSection.id} aria-label={IRISS_ORDER_SECTION_TITLE[deskSection.id]}>
+                <h2>{IRISS_ORDER_SECTION_TITLE[deskSection.id]}</h2>
+                {sectionBody(deskSection.id)}
+              </aside>
+            )}
           </div>
-
-          <aside className="space-y-3">
-            <section className={cardClass} aria-label="Statuss">
-              <CardTitle>Statuss</CardTitle>
-              {/* P5 (Nils 20.11): viens ceļš - aizstāj 4 pogas + «Darījums» izvēli (dealWorkflowStatus paliek datos). */}
-              <IrissOrderStagePath rec={rec} signals={stageSignals} onChange={onSetStage} />
-            </section>
-            {/* Nils 28.10: klients dublēts labajā pusē; tālrunis atver WhatsApp lietotni datorā. */}
-            <section className={cardClass} aria-label="Klients">
-              <CardTitle>Klients</CardTitle>
-              <div className="divide-y divide-[var(--iriss-line)] text-[14px]">
-                <div className="flex min-h-[40px] items-center justify-between gap-3">
-                  <span className="text-[var(--iriss-ink-2)]">Vārds</span>
-                  <b className="text-right">{clientName || "-"}</b>
-                </div>
-                <div className="flex min-h-[40px] items-center justify-between gap-3">
-                  <span className="text-[var(--iriss-ink-2)]">Tālrunis</span>
-                  {waAppHref ? (
-                    <a href={waAppHref} className="font-bold text-[var(--iriss-ink)] underline underline-offset-[3px]" title="Atvērt WhatsApp">
-                      {formatIrissListPhoneText(rec.phone)}
-                    </a>
-                  ) : (
-                    <span className="text-[var(--iriss-ink-3)]">nav</span>
-                  )}
-                </div>
-                <div className="flex min-h-[40px] items-center justify-between gap-3">
-                  <span className="text-[var(--iriss-ink-2)]">E-pasts</span>
-                  {rec.email.trim() ? <b className="truncate">{rec.email}</b> : <span className="text-[var(--iriss-ink-3)]">nav</span>}
-                </div>
-                <div className="flex min-h-[40px] items-center justify-between gap-3">
-                  <span className="text-[var(--iriss-ink-2)]">Pasūtījuma datums</span>
-                  <b>{rec.orderDate ? rec.orderDate.split("-").reverse().join(".") : "-"}</b>
-                </div>
-                {financingPercent > 0 ? (
-                  <div className="flex min-h-[40px] items-center justify-between gap-3">
-                    <span className="text-[var(--iriss-ink-2)]">Finansējums</span>
-                    <b>
-                      {financingPercent} %{financingEuro > 0 ? ` · ${String(Math.round(financingEuro)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} €` : ""}
-                    </b>
-                  </div>
-                ) : null}
-                {parseIrissAdvanceAmount(rec.advance?.amount ?? "") > 0 ? (
-                  <div className="flex min-h-[40px] items-center justify-between gap-3">
-                    <span className="text-[var(--iriss-ink-2)]">Avanss</span>
-                    <b>
-                      {rec.advance?.amount.trim()} €{rec.advance?.paidAt ? <span className="ml-1 text-[var(--iriss-ok)]">✓</span> : null}
-                    </b>
-                  </div>
-                ) : null}
-              </div>
-            </section>
-            <section className={cardClass}>
-              <CardTitle>Statusa vēsture</CardTitle>
-              {history.length === 0 ? (
-                <p className="text-[13px] text-[var(--ink2)]">Statusa maiņas vēl nav.</p>
-              ) : (
-                <ol>
-                  {history.slice(0, 8).map((entry) => (
-                    <li key={`${entry.at}-${entry.from}-${entry.to}`} className="flex items-start justify-between gap-3 border-b border-dashed border-[var(--hair)] py-1.5 text-[13px] text-[var(--ink)] last:border-0">
-                      <span className="min-w-0 rounded-full bg-[var(--fill)] px-2.5 py-1 text-[12px] font-semibold">
-                        {entry.stage ? IRISS_ORDER_STAGE_LV[entry.stage] : irissOrderRoomStatusLabel(entry.to)}
-                        {entry.reason ? ` (${entry.reason})` : ""}
-                      </span>
-                      <span className="shrink-0 text-[12px] text-[var(--ink2)]">
-                        {irissOrderRoomStamp(entry.at)}
-                        {entry.by && entry.by !== "operators" ? ` · ${entry.by}` : ""}
-                        {entry.from ? ` · no ${irissOrderRoomStatusLabel(entry.from)}` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-            <section className={cardClass}>
-              <CardTitle>Platformas</CardTitle>
-              <p className="text-[14px] text-[var(--ink)]">{formatIrissOverviewPlatformsLine(platforms)}</p>
-              <p className="mt-1 text-[12px] text-[var(--ink2)]">
-                {linkCount > 0 ? `${linkCount} saglabātas meklēšanas saites` : "Nav saglabātu meklēšanas saišu"}
-              </p>
-              <details className="mt-2">
-                <summary className="cursor-pointer text-[12px] font-semibold text-[var(--ink2)]">Platformu čipi</summary>
-                <IrissListingPlatformChipsRow rec={rec} />
-              </details>
-              <button
-                type="button"
-                className="mt-2 text-[13px] font-semibold text-[var(--color-provin-accent)]"
-                onClick={() => document.getElementById("iriss-step-filters")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              >
-                Saites - filtru kartītē
-              </button>
-              <IrissOrderSectionSaveButton disabled={busy || orderPdfBusy} onSave={onSave} />
-            </section>
-          </aside>
         </div>
-        </div>
-      ) : null}
+        {menu}
+      </Page>
+    );
+  }
 
+  if (tab === "overview" && section) {
+    return (
+      <Page bar={false} className={order.page}>
+        {backRow}
+        <LargeTitle>{IRISS_ORDER_SECTION_TITLE[section]}</LargeTitle>
+        {alerts}
+        <div data-order-section={section}>{sectionBody(section)}</div>
+        {menu}
+      </Page>
+    );
+  }
+
+  return (
+    <div className={cx("ios-t", order.view)}>
+      <div className={order.wrap}>
+      <div className={cx(iosStyles.page, order.viewHead)} data-ios-page="">
+        {backRow}
+        <OrderHead title={VIEW_TITLE[tab]} sub={[title, clientName].filter(Boolean).join(", ")} canCall={canCall} onCall={onCall} onWhatsapp={() => onWhatsappText("")} />
+        {alerts}
+      </div>
+      <div data-iriss-order-room={dark ? "tumss" : "1"} className={cx("min-w-0", order.viewBody)}>
+      {phone ? null : tabs}
       {tab === "search" ? (
         <div className="iriss-mekletajs-view mt-3 min-w-0 space-y-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[22px] bg-[var(--s1)] px-3 py-2.5 shadow-[var(--sh)]">
@@ -2202,12 +1556,7 @@ export function IrissOrderRoom({
               <IrissOverflowItem disabled={orderPdfBusy} onClick={onPdf}>
                 {orderPdfBusy ? "PDF..." : "Līgums"}
               </IrissOverflowItem>
-              <IrissOverflowItem
-                onClick={() => {
-                  setTab("overview");
-                  window.setTimeout(() => document.getElementById("iriss-room-tame")?.scrollIntoView({ block: "start" }), 0);
-                }}
-              >
+              <IrissOverflowItem onClick={() => openSection("tame")}>
                 Tāme
               </IrissOverflowItem>
               <IrissOverflowItem onClick={onCreateOffer}>Piedāvājums</IrissOverflowItem>
@@ -2275,10 +1624,7 @@ export function IrissOrderRoom({
               <button
                 type="button"
                 className={roomBtn}
-                onClick={() => {
-                  setTab("overview");
-                  window.setTimeout(() => document.getElementById("iriss-room-tame")?.scrollIntoView({ block: "start" }), 0);
-                }}
+                onClick={() => openSection("tame")}
               >
                 Atvērt
               </button>
@@ -2339,43 +1685,6 @@ export function IrissOrderRoom({
           />
         </div>
       ) : null}
-      </div>
-
-      <div className="iriss-action-dock md:hidden">
-        <button type="button" disabled={orderPdfBusy} onClick={onPdf} className="iriss-ink-link flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-full bg-[var(--s1,#fff)] text-[15px] font-semibold text-[var(--ink)] shadow-[inset_0_0_0_1px_var(--hair,#e5e7eb)]">
-          {orderPdfBusy ? "PDF…" : "Līgums"}
-        </button>
-        <button type="button" onClick={onCreateOffer} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-full bg-[var(--iriss-graphite)] text-[15px] font-semibold text-white">
-          Piedāvājums
-        </button>
-        <AdminSaveButton onSave={() => void onSave()} state={roomSaveState} className="!h-[50px] min-w-0 flex-1 text-[15px]" />
-      </div>
-      <AdminMobileSheet open={moreOpen} title="Darbības" onClose={() => setMoreOpen(false)}>
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={orderPdfBusy}
-            onClick={() => {
-              setMoreOpen(false);
-              onPdf();
-            }}
-            className="flex h-11 items-center justify-center rounded-full bg-[var(--fill-secondary)] text-[15px] font-semibold text-[var(--label)]"
-          >
-            {orderPdfBusy ? "PDF…" : "Līgums PDF"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMoreOpen(false);
-              onDeleteOrder();
-            }}
-            className="flex h-11 items-center justify-center rounded-full bg-[var(--fill-secondary)] text-[15px] font-semibold text-red-700"
-          >
-            Dzēst pasūtījumu
-          </button>
-        </div>
-      </AdminMobileSheet>
-
       {criteriaOpen ? (
         <div className="fixed inset-0 z-[80] flex items-end justify-end bg-[#0f172a66] md:items-stretch" role="presentation" {...criteriaBackdropClose}>
           <div
@@ -2526,6 +1835,9 @@ export function IrissOrderRoom({
           </div>
         </div>
       ) : null}
+      </div>
+      {menu}
+      </div>
     </div>
   );
 }

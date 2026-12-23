@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import "@/components/iriss-piedavajumi/piedavajumi.css";
 import { IrissPasutijumsEditor } from "@/components/admin/IrissPasutijumsEditor";
-import { PdOrderStrip } from "@/components/admin/iriss-piedavajumi/PdOrderStrip";
 import { listIrissPdRowsForOrder, readIrissPd, readIrissPdFirstView } from "@/lib/iriss-piedavajumi-store";
 import { irissPdCommunicationEvents, type IrissCommunicationEvent } from "@/lib/iriss-communication-timeline";
 import { irissPdRowsForViewer, irissPdViewerFromActor } from "@/lib/iriss-piedavajumi-staff";
@@ -32,7 +31,7 @@ type Props = { params: Promise<{ id: string }> };
 export default async function IrissPasutijumsDetailPage({
   params,
   searchParams,
-}: Props & { searchParams?: Promise<{ newOffer?: string; noClientPdf?: string; offer?: string; room?: string; from?: string }> }) {
+}: Props & { searchParams?: Promise<{ newOffer?: string; noClientPdf?: string; offer?: string; room?: string; from?: string; jauns?: string }> }) {
   const actor = await requireIrissSectionPage("pasutijumi");
   if (!isIrissPasutijumiStoreEnabled()) {
     redirect("/admin/iriss/pasutijumi");
@@ -86,9 +85,9 @@ export default async function IrissPasutijumsDetailPage({
   const dismissedHitIds = roomHits.filter((hit) => listingIsDismissed(hit, dismissedView.entries)).map((hit) => hit.id);
   return (
     <>
-      {pdRows.length ? <PdOrderStrip rows={pdRows} nowMs={Date.now()} /> : null}
       <IrissPasutijumsEditor
         initialRecord={stripIrissOfferImageDataUrls(rec)}
+        quickForm={sp.jauns === "1"}
         autoOpenNewOffer={autoOpenNewOffer}
         autoOpenOfferId={autoOpenOfferId}
         forceNoClientPdf={forceNoClientPdf}
