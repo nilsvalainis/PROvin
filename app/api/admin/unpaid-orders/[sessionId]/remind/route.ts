@@ -101,6 +101,30 @@ export async function POST(req: Request, ctx: Ctx) {
     locale: row.locale,
   });
   const lang = resolveClientEmailLang(row.locale);
+  const now = new Date();
+  // Saite jāreģistrē PIRMS e-pasta: citādi krātuves kļūdas gadījumā klients saņemtu nestrādājošu maksājuma saiti.
+  const record = {
+    sessionId: row.sessionId,
+    aliasSessionIds: row.aliasSessionIds,
+    email: row.email,
+    vin: row.vin,
+    createdAt: now.toISOString(),
+    remindedAt: null,
+    remindedBy: null,
+    newSessionId: null,
+    paymentTokenHash: hashClientLinkToken(token),
+    paymentPublicUrl: paymentUrl,
+    expiresAt: new Date(now.getTime() + UNPAID_REMINDER_LINK_TTL_MS).toISOString(),
+    hidden: false,
+    ...(lang !== "lv" ? { lang } : {}),
+  };
+  try {
+    await upsertUnpaidReminderRecord(record);
+  } catch (err) {
+    console.error("[unpaid-orders/remind] link store failed", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "store_failed" }, { status: 503 });
+  }
+
   const sent = await trySendUnpaidOrderReminderEmail({
     to: row.email,
     subject: copy.subject,
@@ -111,22 +135,10 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "send_failed" }, { status: 502 });
   }
 
-  const now = new Date();
-  await upsertUnpaidReminderRecord({
-    sessionId: row.sessionId,
-    aliasSessionIds: row.aliasSessionIds,
-    email: row.email,
-    vin: row.vin,
-    createdAt: now.toISOString(),
-    remindedAt: now.toISOString(),
-    remindedBy: actor(),
-    newSessionId: null,
-    paymentTokenHash: hashClientLinkToken(token),
-    paymentPublicUrl: paymentUrl,
-    expiresAt: new Date(now.getTime() + UNPAID_REMINDER_LINK_TTL_MS).toISOString(),
-    hidden: false,
-    ...(lang !== "lv" ? { lang } : {}),
-  });
+  // E-pasts ir aizgājis: atzīmes kļūda nav «neizdevās», citādi klientam to sūtītu otrreiz.
+  await upsertUnpaidReminderRecord({ ...record, remindedAt: now.toISOString(), remindedBy: actor() }).catch((err) =>
+    console.error("[unpaid-orders/remind] sent, but mark failed", { sessionId: row.sessionId }, err instanceof Error ? err.message : err),
+  );
 
   return NextResponse.json({ ok: true, paymentUrl, remindedAt: now.toISOString() });
 }

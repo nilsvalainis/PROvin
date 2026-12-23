@@ -177,6 +177,18 @@ describe("pārējās krātuves un neizdevušies faili (23.12)", () => {
     expect(res.failedFiles).toBe(0);
   });
 
+  it("jaunās krātuves lasa pēdējās - laika trūkums neskar līdz šim kopēto", async () => {
+    process.env.ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB = "1";
+    blobs.set("iriss-pavadzimes/index.json", "{}");
+    for (const k of Object.keys(EXTRA)) blobs.set(k, "{}");
+    const sources = (await runDailyAdminDraftBackup()).reports.map((r) => r.source);
+    const firstExtra = Math.min(...Object.values(EXTRA).map((d) => sources.indexOf(`${d}-blob`)));
+    for (const old of ["order-drafts-blob", "b2b-partner-credits-blob", "iriss-pavadzimes-blob"]) {
+      expect(sources.indexOf(old), old).toBeGreaterThanOrEqual(0);
+      expect(sources.indexOf(old), old).toBeLessThan(firstExtra);
+    }
+  });
+
   it("neizdevušos failu saskaita pārskatā un statusa failā, nevis klusi izlaiž", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     process.env.ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB = "1";

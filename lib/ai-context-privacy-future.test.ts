@@ -41,6 +41,13 @@ describe("25.11: AI kontekstā nav klienta personas datu", () => {
     }
   });
 
+  it("23.12: uzņēmuma nosaukumā vispārīgi vārdi paliek, pilns nosaukums - ne", () => {
+    const hide = (t: string) => redactContactDataForAi(t, "SIA Auto Centrs Paraugs");
+    expect(hide("Auto no servisa centra, SIA pārdod. Vai auto dauzīts?")).toBe("Auto no servisa centra, SIA pārdod. Vai auto dauzīts?");
+    expect(hide("Rēķins uz SIA «Auto Centrs Paraugs», paldies")).not.toMatch(/Paraugs/);
+    expect(redactContactDataForAi("Raksta SIA Auto Centrs. Auto labs.", "SIA Auto Centrs")).toBe("Raksta [klients]. Auto labs.");
+  });
+
   it("02.12: partnera nosaukums piezīmēs nav ekspluatācijas valsts (Itālijas brīfs) AI kontekstā", () => {
     const text = buildAiOrderContextText({
       sessionId: "cs_test_2",

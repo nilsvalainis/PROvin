@@ -1198,6 +1198,25 @@ export async function upsertOrderDraftInvoiceFields(
   return withDraftWriteLockOrError(sessionId, () => upsertOrderDraftInvoiceFieldsUnlocked(sessionId, fields));
 }
 
+/**
+ * Piešķir rēķina numuru tikai tad, ja pasūtījumam tā vēl nav, un atgriež numuru, kas tiešām ir melnrakstā
+ * (paralēls webhook + lejupielāde: uzvar pirmais). Kļūda tiek mesta.
+ */
+export async function assignOrderDraftInvoiceNumber(sessionId: string, invoiceNumber: string): Promise<string> {
+  if (!isSafeOrderDraftSessionId(sessionId)) throw new Error("invoice_number_store_failed:invalid_session");
+  const res = await withDraftWriteLockOrError(sessionId, async () => {
+    const existing = (await readOrderDraftUncached(sessionId))?.invoiceNumber;
+    if (existing) {
+      invalidateOrderDraftCache(sessionId);
+      return { ok: true as const, invoiceNumber: existing };
+    }
+    const saved = await upsertOrderDraftInvoiceFieldsUnlocked(sessionId, { invoiceNumber });
+    return saved.ok ? { ok: true as const, invoiceNumber } : saved;
+  });
+  if (!res.ok) throw new Error(`invoice_number_store_failed:${res.error}`);
+  return res.invoiceNumber;
+}
+
 async function upsertOrderDraftInvoiceFieldsUnlocked(
   sessionId: string,
   fields: Partial<{

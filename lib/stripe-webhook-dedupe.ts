@@ -6,7 +6,8 @@
 export const STRIPE_DEDUPE_DONE_MAX_AGE_MS = 72 * 60 * 60 * 1000;
 export const STRIPE_DEDUPE_STALE_CLAIM_MS = 15 * 60 * 1000;
 
-export type StripeDedupeStatus = "claimed" | "done";
+/** `released` = apstrāde neizdevās, Stripe drīkst atkārtot. (Agrāk rakstīja JSON `null`, ko krātuve lasa kā bojātu.) */
+export type StripeDedupeStatus = "claimed" | "done" | "released";
 
 export type StripeDedupeRecord = {
   status: StripeDedupeStatus;
@@ -19,7 +20,7 @@ export type StripeDedupeDecision = "begin" | "duplicate" | "reclaim";
 export function parseStripeDedupeRecord(raw: unknown): StripeDedupeRecord | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  const status = o.status === "claimed" || o.status === "done" ? o.status : null;
+  const status = o.status === "claimed" || o.status === "done" || o.status === "released" ? o.status : null;
   const eventId = typeof o.eventId === "string" ? o.eventId.trim() : "";
   const claimedAt =
     typeof o.claimedAt === "number"
@@ -45,7 +46,7 @@ export function stripeDedupeDecision(
   now: number,
   opts?: { doneMaxAgeMs?: number; staleClaimMs?: number },
 ): StripeDedupeDecision {
-  if (!existing) return "begin";
+  if (!existing || existing.status === "released") return "begin";
   const doneMax = opts?.doneMaxAgeMs ?? STRIPE_DEDUPE_DONE_MAX_AGE_MS;
   const staleMs = opts?.staleClaimMs ?? STRIPE_DEDUPE_STALE_CLAIM_MS;
   const age = now - existing.claimedAt;

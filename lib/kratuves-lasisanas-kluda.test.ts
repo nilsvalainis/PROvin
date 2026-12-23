@@ -134,7 +134,7 @@ const cases: Case[] = [
     doc: { "2025": 40, "2026": 318 },
     concurrent: { "2025": 40, "2026": 319 },
     write: async () => (await import("@/lib/invoice-counter")).nextInvoiceSequenceForYear(2026),
-    expectAll: (d: Record<string, number>) => expect(d).toEqual({ "2025": 40, "2026": 320 }),
+    expectAll: (d: Record<string, number>) => expect(d).toMatchObject({ "2025": 40, "2026": 320 }),
   },
   {
     name: "nosūtīto atskaišu žurnāls",
@@ -199,6 +199,13 @@ const cases: Case[] = [
   },
 ];
 
+/** Salīdzināšanai: ierakstu skaits un skaitļi, bez laikiem un nejaušiem id. */
+function shape(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(shape);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)]));
+  return typeof v === "number" ? v : typeof v;
+}
+
 describe.each(cases)("$name", ({ file, doc, concurrent, write, expectAll }) => {
   it("lasīšanas kļūda: esošie dati paliek neskarti", async () => {
     fakeBlob.set(file, doc);
@@ -221,10 +228,29 @@ describe.each(cases)("$name", ({ file, doc, concurrent, write, expectAll }) => {
     expectAll(fakeBlob.json(file) as never);
   });
 
+  it("pazudusi atbilde (klients atkārto to pašu rakstu) neraksta otrreiz", async () => {
+    fakeBlob.set(file, doc);
+    await write();
+    const once = shape(fakeBlob.json(file));
+    fakeBlob.set(file, doc);
+    fakeBlob.replayPut.add(file);
+    await write();
+    expect(shape(fakeBlob.json(file))).toEqual(once);
+  });
+
   it("parasts raksts strādā", async () => {
     fakeBlob.set(file, doc);
     await write();
     expect(fakeBlob.json(file)).not.toEqual(JSON.parse(JSON.stringify(doc)));
+  });
+});
+
+describe("rēķinu skaitītājs", () => {
+  it("divas instances, kas vienlaikus ņem nākamo numuru, nesaņem vienu un to pašu", async () => {
+    const { nextInvoiceSequenceForYear } = await import("@/lib/invoice-counter");
+    fakeBlob.set(`${D}_meta/invoice-year-sequence.json`, { "2026": 318 });
+    const got = await Promise.all([nextInvoiceSequenceForYear(2026), nextInvoiceSequenceForYear(2026)]);
+    expect(got.sort()).toEqual([319, 320]);
   });
 });
 

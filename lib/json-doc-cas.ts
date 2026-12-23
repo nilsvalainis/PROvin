@@ -119,6 +119,14 @@ export async function updateJsonDoc<R>(
           });
         } catch (err) {
           if (!isConditionalWriteConflict(err)) throw err;
+          // Blob klients pēc pazudušas atbildes pats atkārto `put`, un otrais mēģinājums saņem 412 par savu pašu
+          // rakstu. Ja krātuvē ir tieši šis saturs, raksts ir izdevies. (Kur divi raksti var būt vienādi un tas nav
+          // viens un tas pats notikums, dokumentā jābūt unikālai atzīmei - sk. `invoice-counter`.)
+          const stored = await readPrivateBlobText(blob).catch(() => null);
+          if (stored?.state === "ok" && stored.text === body) {
+            written = body;
+            return;
+          }
           // Īsa nejauša pauze, lai divi vienlaicīgi raksti nesaduras atkārtoti.
           await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
           throw new ConditionalWriteConflict();

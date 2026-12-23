@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getOrBuildInvoicePdfForSession } from "@/lib/invoice-storage";
+import { getOrBuildInvoicePdfForSession, INVOICE_UNAVAILABLE_MESSAGE } from "@/lib/invoice-storage";
 import {
   buildInvoiceUnauthorizedHtml,
   invoiceDownloadWantsHtml,
@@ -68,7 +68,7 @@ export async function GET(req: Request) {
     result = await getOrBuildInvoicePdfForSession(sessionId);
   } catch (error) {
     console.error("[api/invoice/download] failed:", error);
-    return NextResponse.json({ error: "pdf_generation_failed" }, { status: 500 });
+    return NextResponse.json({ error: "pdf_generation_failed", message: INVOICE_UNAVAILABLE_MESSAGE }, { status: 503 });
   }
 
   if (!result) {

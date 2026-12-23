@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { orderDraftJsonTarget, readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import { repairPaidOrderInvoiceNumbers } from "@/lib/invoice-sequence-repair";
 
@@ -67,6 +68,8 @@ export async function nextInvoiceSequenceForYear(
   return updateOrderDraftJsonDoc<number>(metaRel(filename), (raw) => {
     const data = parseCounter(raw);
     const next = (data[String(year)] ?? 0) + 1;
-    return { result: next, next: { ...data, [String(year)]: next } };
+    // Unikāla atzīme: divas instances, kas vienlaikus ņem nākamo numuru, sūtītu identisku saturu, un konflikta
+    // pārbaude (`json-doc-cas`) citādi abām atdotu vienu numuru.
+    return { result: next, next: { ...data, [String(year)]: next, _write: randomUUID() } };
   });
 }

@@ -306,12 +306,6 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
     /** Partneru kredītu atlikumi (nauda) - tā pati pasūtījumu datu grupa. */
     await addBlobSource("b2b-partner-credits-blob", B2B_PARTNER_CREDITS_BLOB_PREFIX);
   }
-  if (token) {
-    for (const src of DAILY_BACKUP_EXTRA_BLOB_PREFIXES) {
-      const override = src.label === "iriss-logistics-blob" ? process.env.ADMIN_IRISS_LOGISTICS_BLOB_PREFIX?.trim() : "";
-      await addBlobSource(src.label, override || src.prefix);
-    }
-  }
   if (token && shouldIncludeIrissFromBlob()) {
     const irissBlobSources: Array<{ label: string; prefix: string; include: boolean }> = [
       { label: "iriss-blob", prefix: irissBlobPrefix, include: irissState.enabled && irissState.persistence === "vercel_blob" },
@@ -321,6 +315,13 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
     for (const src of irissBlobSources) {
       if (!src.include) continue;
       await addBlobSource(src.label, src.prefix);
+    }
+  }
+  // Pēdējās: ja lasīšanas laiks beidzas, cieš tās, nevis līdz šim kopētie pasūtījumi un IRISS dati.
+  if (token) {
+    for (const src of DAILY_BACKUP_EXTRA_BLOB_PREFIXES) {
+      const override = src.label === "iriss-logistics-blob" ? process.env.ADMIN_IRISS_LOGISTICS_BLOB_PREFIX?.trim() : "";
+      await addBlobSource(src.label, override || src.prefix);
     }
   }
 
