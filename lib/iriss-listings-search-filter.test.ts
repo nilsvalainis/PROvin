@@ -11,16 +11,15 @@ describe("enrichListingSearchUrl", () => {
   it("injects Auto1 manufacturer into channel=24h so the relay does not scrape all stock", () => {
     const next = enrichListingSearchUrl("auto1", "https://www.auto1.com/en/app/merchant/cars?channel=24h", "LEXUS/TOYOTA");
     const u = new URL(next);
-    expect(u.searchParams.get("manufacturer")).toBe("LEXUS");
+    expect(u.searchParams.get("manufacturers")).toBe("Lexus;Toyota");
     expect(listingSourceHasMakeParams(next)).toBe(true);
   });
 
   it("injects Openlane makes and Autobid name-brand from brandModel", () => {
     const ol = enrichListingSearchUrl("openline", "https://www.openlane.eu/en/findcar", "Audi/VW/Porsche 176kw");
     const ou = new URL(ol);
-    expect(ou.searchParams.getAll("makes").sort()).toEqual(["audi", "porsche", "volkswagen"]);
-    expect(ou.searchParams.get("powerFrom")).toBe("176");
-    expect(ou.searchParams.get("powerTo")).toBe("176");
+    expect(ou.searchParams.get("makesModels")!.split("|").sort()).toEqual(["Audi", "Porsche", "Volkswagen"]);
+    expect(ou.searchParams.get("kWs")).toBe("176,176");
 
     const ab = enrichListingSearchUrl("autobid", "https://autobid.de/en/search-results", "Volvo XC60");
     expect(new URL(ab).searchParams.get("name-brand")).toBe("Volvo");
@@ -28,7 +27,7 @@ describe("enrichListingSearchUrl", () => {
   });
 
   it("leaves already filtered URLs unchanged", () => {
-    const src = "https://www.auto1.com/en/app/merchant/cars?manufacturer=VOLVO&model=XC60";
+    const src = "https://www.auto1.com/en/app/merchant/cars?manufacturers=Volvo%7CXC60&priceMax=9000";
     expect(enrichListingSearchUrl("auto1", src, "BMW 320")).toBe(src);
   });
 });

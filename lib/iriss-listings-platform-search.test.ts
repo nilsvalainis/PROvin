@@ -28,8 +28,7 @@ describe("platform search URL builders", () => {
     const filter = filterFromOrderFields(volvoOrder);
     const url = auto1SearchUrl(filter);
     expect(url).toContain("https://www.auto1.com/en/app/merchant/cars?");
-    expect(url).toContain("manufacturer=VOLVO");
-    expect(url).toContain("model=XC60");
+    expect(new URL(url!).searchParams.get("manufacturers")).toBe("Volvo|XC60");
     const parsed = parseListingSearchUrl(url!);
     expect(parsed.makeIds).toEqual([68]);
     expect(parsed.modelId).toBe(1866);
@@ -39,7 +38,8 @@ describe("platform search URL builders", () => {
     expect(parsed.priceTo).toBe(searchBound(28000));
     expect(parsed.fuels).toEqual(["Diesel"]);
     expect(parsed.gearboxes).toEqual(["Automatic"]);
-    expect(parsed.bodies).toEqual(["SUV/Off-road Vehicle/Pickup Truck"]);
+    // SUV pie zināma modeļa platformai nesūtām.
+    expect(parsed.bodies).toEqual([]);
   });
 
   it("round-trips Openlane Volvo XC60 filter", () => {
@@ -52,8 +52,7 @@ describe("platform search URL builders", () => {
     });
     const url = openlaneSearchUrl(filter);
     expect(url).toContain("https://www.openlane.eu/en/findcar?");
-    expect(url).toContain("makes=volvo");
-    expect(url).toContain("models=xc60");
+    expect(new URL(url!).searchParams.get("makesModels")).toBe("Volvo,XC60");
     const parsed = parseListingSearchUrl(url!);
     expect(parsed.makeIds).toEqual([68]);
     expect(parsed.modelId).toBe(1866);
@@ -87,11 +86,11 @@ describe("platform search URL builders", () => {
     rec.productionYears = "2018-2022";
     rec.engineType = "dīzelis";
     const auto1 = applyGeneratedPlatformSearchLink(rec, "auto1");
-    expect(auto1.url).toContain("manufacturer=VOLVO");
+    expect(auto1.url).toContain("manufacturers=Volvo%7CXC60");
     expect(auto1.record.listingLinkAuto1[0]).toBe(auto1.url);
     const again = applyGeneratedPlatformSearchLink(auto1.record, "auto1");
     expect(again.record.listingLinkAuto1).toEqual(auto1.record.listingLinkAuto1);
-    expect(listingPlatformSearchUrl("openline", rec)).toContain("makes=volvo");
+    expect(listingPlatformSearchUrl("openline", rec)).toContain("makesModels=Volvo%2CXC60");
     expect(listingPlatformSearchUrl("autobid", rec)).toContain("brandId-brand=49");
   });
 
@@ -103,8 +102,9 @@ describe("platform search URL builders", () => {
     const parsed = parseListingSearchUrl(url!);
     expect(parsed.makeIds).toEqual([68]);
     expect(parsed.modelId).toBe(1866);
-    expect(parsed.yearFrom).toBeNull();
-    expect(parsed.yearTo).toBeNull();
+    expect(parsed.yearFrom).toBe(2018);
+    expect(parsed.yearTo).toBe(2022);
+    expect(parsed.mileageTo).toBe(150000);
     expect(filterFromOrderFields(volvoOrder).yearFrom).toBe(2018);
     expect(filterFromOrderFields(volvoOrder).yearTo).toBe(2022);
   });

@@ -144,7 +144,8 @@ export function marketplaceQueryFromOrder(order: MarketplaceOrderCriteria): Mark
   q.fuel = fuelLabel(filter, order.engineType ?? "");
   q.gearbox = gearboxLabel(filter, order.transmission ?? "");
   q.powerFromKw = filter.kwFrom.value;
-  q.powerToKw = filter.kwTo.value ?? digits(order.powerKw);
+  // «no 150» ir tikai apakšējā robeža, ne tieši 150 kW.
+  q.powerToKw = filter.kwTo.value ?? parseIrissOrderBoundRange(order.powerKw ?? "").to;
   q.displacementFromCc = filter.ccFrom.value;
   q.displacementToCc = filter.ccTo.value;
   q.body = (filter.bodyTypes.value.length > 0 ? filter.bodyTypes.value.join(", ") : (order.bodyType ?? "")).trim();
