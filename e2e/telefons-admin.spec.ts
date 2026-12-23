@@ -1,3 +1,4 @@
+// Fails ir pēdējais pēc alfabēta: šie testi iesilda pasūtījumu saraksta kešu, ko pārbauda admin.spec.ts.
 import type { Page } from "@playwright/test";
 import { test, expect, fake, paidAuditSession, ADMIN_STATE } from "./support/fixtures";
 import { mockVinScan, SCAN_VIN } from "../scripts/admin-ios/vin-scan-mock.mjs";

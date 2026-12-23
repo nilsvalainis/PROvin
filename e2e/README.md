@@ -36,7 +36,7 @@ Pirms palaišanas aptur savu `next dev` / `next start` uz 4600 un 4510 portiem.
 | `home-checkout.spec.ts` | sākumlapa 390 un 1280: audits, dīlera dati, «Steidzami» piemaksa, EN valoda, VIN kļūdas, piekrišana |
 | `paldies.spec.ts` | /paldies: apmaksāts, neapmaksāts/nezināms, Stripe neatbild |
 | `admin.spec.ts` | pieteikšanās, saraksts, atvēršana, labojums pēc pārlādes, PDF priekšskats, sūtīšanas logs (adresāts, valoda), otra cilne |
-| `admin-telefons.spec.ts` | pasūtījums, saraksts un Ātrā pārbaude 390 px: teksts nepazūd pēc «Atpakaļ», ritināšanas vieta, «atpakaļ» aizver tikai augšējo lapu |
+| `telefons-admin.spec.ts` | pasūtījums, saraksts un Ātrā pārbaude 390 px: teksts nepazūd pēc «Atpakaļ», ritināšanas vieta, «atpakaļ» aizver tikai augšējo lapu |
 | `partner.spec.ts` | partnera pirkums pie dubultklikšķa noraksta atlikumu vienreiz |
 | `mobile-320.spec.ts` | 4 valodu sākumlapas 320 px bez horizontālas ritināšanas |
 

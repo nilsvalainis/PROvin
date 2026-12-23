@@ -694,3 +694,10 @@
 [data-ios-page] [data-ios-on] [data-flash-job] > select {
   flex: 1 1 0;
 }
+/* Augšupielādes lauks: teksts nav krāsains arī tumšajā režīmā. */
+[data-ios-page] [data-ios-on] .border-dashed :is(p, span, svg) {
+  color: var(--ios-tx) !important;
+}
+[data-ios-page] [data-ios-on] .border-dashed :is(p, span) + :is(p, span) {
+  color: var(--ios-tx2) !important;
+}

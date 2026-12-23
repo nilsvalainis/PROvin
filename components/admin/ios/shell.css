@@ -15,6 +15,17 @@
   .admin-m[data-admin-ios] {
     background: #000;
   }
+  .admin-m[data-admin-ios] .am-capsule {
+    background: #1c1c1e;
+    box-shadow: 0 0 0 0.5px rgba(84, 84, 88, 0.65);
+  }
+  .admin-m[data-admin-ios] .am-capsule .admin-nav-link {
+    color: #a0a0a7;
+  }
+  .admin-m[data-admin-ios] .am-capsule .admin-nav-link[aria-current="page"] {
+    color: #fff;
+    background: rgba(118, 118, 128, 0.24);
+  }
 }
 /* Pasūtījuma josla - satura, nevis visa loga vidū. */
 @media (min-width: 768px) and (max-width: 1023px) {
