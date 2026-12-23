@@ -3,6 +3,7 @@
  * Visi skaitļi ir tie paši, ko drukā PDF (kopsavilkums, eļļas tabula, lielie darbi, odometra atzīmes),
  * lai AI tekstam un tabulām nekad nebūtu divu dažādu skaitļu. Tikai fakti, bez secinājumiem.
  */
+import { dealerLatestRecord } from "@/lib/source-comment-fact-guards";
 import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import {
   dealerInfoKindName,
@@ -113,6 +114,13 @@ export function buildDealerCodeFactsForPrompt(
     if (summary.lastRecordInfoKind) {
       lines.push(
         `- Pēdējais dīlera ieraksts: ${summary.lastRecordDate} (${summary.lastRecordKm || "km nav"}) - ${dealerInfoKindName(summary.lastRecordInfoKind)}, informatīvs ieraksts: auto bija pie dīlera, bet apkope ierakstā nav redzama. Raksti «pēdējā apkope ${summary.lastDate || "nav zināma"}, pēdējais dīlera ieraksts (${dealerInfoKindName(summary.lastRecordInfoKind)}) ${summary.lastRecordDate}»; nesaki, ka pēc pēdējās apkopes auto pie dīlera nav bijis.`,
+      );
+    }
+    // 23.12 (BMW 540i): darbu saraksts beidzas agrāk nekā dīlera nobraukuma tabula - tad tas nav «pēdējais ieraksts».
+    const latest = dealerLatestRecord(sourceBlocks);
+    if (latest.works && latest.any && latest.any !== latest.works) {
+      lines.push(
+        `- Dīlera nobraukuma tabulā ir vēlāks ieraksts bez darbu apraksta: ${latest.any} (${groupDigits(Number(latest.anyKm))} km). ${latest.works} raksti kā «pēdējā apkope ar norādītiem darbiem», NE «pēdējais servisa / dīlera ieraksts».`,
       );
     }
     if (summary.monthsSinceLast != null) {

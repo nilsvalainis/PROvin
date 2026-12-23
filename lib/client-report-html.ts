@@ -3,6 +3,7 @@
  * Nobraukuma sadaļā: divi līknes grafiki (maksas vs bezmaksas/publiski avoti) un tabula.
  */
 
+import { datedTopEmissions } from "@/lib/csdd-inspection-emissions";
 import { serviceTermMakeOf } from "@/lib/service-term-meanings";
 import { toyotaOilHintsFromBlock } from "@/lib/toyota-lexus-service-oil";
 import { KFZ_AT_SECTION_LABEL } from "@/lib/kfzgutachten/kfzgutachten";
@@ -415,7 +416,6 @@ import {
   emptyCsddPreviousInspectionBlock,
   isoDateToLvDisplay,
   resolveCsddInspectionDisplay,
-  splitSmokeAndParticleNumber,
 } from "@/lib/csdd-extended-parse";
 import { buildOutvinBundleEquipmentPdfHtml, buildOutvinBundlePdfInnerHtml } from "@/lib/outvin-bundle-pdf-html";
 import {
@@ -2140,7 +2140,7 @@ export function buildCsddAvotuZoneHtml(
     seatCount: form.seatCount,
   });
   /** Vecajos melnrakstos daļiņu skaits var būt dūmainības laukā - rāda kā daļiņas, datus nemaina. */
-  const topEmissions = splitSmokeAndParticleNumber(form.opacityCoefficient, form.particulateMatter);
+  const topEmissions = datedTopEmissions(form);
   for (const { key, label } of CSDD_FORM_STRUCTURED_FIELDS) {
     // Īpašnieku skaits paliek laika joslā, ne kv tabulā.
     if (key === "ownerCountLatvia") continue;
@@ -2148,9 +2148,9 @@ export function buildCsddAvotuZoneHtml(
     if (opts.bloki?.kpiFieldKeys?.has(key)) continue;
     const v =
       key === "opacityCoefficient"
-        ? formatSmokeCoefficient(topEmissions.smokeCoefficient)
+        ? formatSmokeCoefficient(topEmissions.smoke?.value ?? "")
         : key === "particulateMatter"
-          ? topEmissions.particleNumber
+          ? (topEmissions.particles?.value ?? "")
           : key === "previousRegistrationCountry"
             ? csddPreviousRegistrationCountryForPdf(form[key] as string)
             : (form[key] as string).trim();
@@ -2174,6 +2174,9 @@ export function buildCsddAvotuZoneHtml(
         ? v
         : capitalizeFactValue(v);
     let valueHtml = escapeCsddPdfFieldValue(key, display);
+    // 23.12: mērījums no agrākas apskates - blakus tās datums (citādi izskatās pēc pēdējās apskates vērtības).
+    const emission = key === "opacityCoefficient" ? topEmissions.smoke : key === "particulateMatter" ? topEmissions.particles : null;
+    if (emission && !emission.isLast && emission.date) valueHtml += ` (${escapeHtml(emission.date)})`;
     if (key === "insuranceValidUntil" && flag === "red") {
       valueHtml += ` <span class="pdf-csdd-alert-note">(polise beigusies)</span>`;
     } else if (key === "vin" && flag === "red") {
