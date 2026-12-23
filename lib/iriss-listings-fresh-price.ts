@@ -10,8 +10,16 @@ import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 
 export type ListingSearchPriceBounds = { from: number | null; to: number | null };
 
+/**
+ * Griestus platformas īstajā parametrā (`platformTo`: Auto1 `priceMax`, Openlane `prices`) pagaidām nesūtām: sistēmas griesti
+ * ir zemāki nekā Nila paša saitēs, un viņa lēmuma vēl nav (23.12). Cenu līdz tam pārbauda mūsu ielases filtrs.
+ *
+ * `platformTo`: parametrs, ko platforma tiešām ievēro (griesti). Mūsu `from`/`to` paliek saitē ielases filtram.
+ * Grīdu platformai nesūtām. Autobid `startPrice2` ir STARTA cena, ne pašreizējais solījums (starts 14 500, solījums
+ * 10 300), tāpēc tur cenu pārbauda tikai mūsu filtrs.
+ */
 type PriceParamStyle =
-  | { kind: "pair"; from: string; to: string }
+  | { kind: "pair"; from: string; to: string; platformTo?: { key: string; value: (to: number) => string } }
   /** mobile.de: p=no:līdz */
   | { kind: "colon"; key: string };
 
@@ -36,6 +44,7 @@ const KNOWN_PRICE_KEYS = new Set([
   "pricemax",
   "pricefrom-price",
   "priceto-price",
+  "prices",
 ]);
 
 /**
@@ -56,6 +65,8 @@ export function listingUrlWithSearchPriceBounds(rawUrl: string, bounds: ListingS
   const drop = [...new Set(url.searchParams.keys())].filter((k) => {
     const lower = k.toLowerCase();
     if (lower === "p") return style.kind === "colon";
+    // eCarsTrade lapā „cena no” ir `price` (citām platformām tāda nav).
+    if (lower === "price") return platform === "ecarstrade";
     return KNOWN_PRICE_KEYS.has(lower);
   });
   for (const k of drop) url.searchParams.delete(k);
@@ -64,6 +75,7 @@ export function listingUrlWithSearchPriceBounds(rawUrl: string, bounds: ListingS
   } else {
     if (bounds.from != null) url.searchParams.set(style.from, String(bounds.from));
     if (bounds.to != null) url.searchParams.set(style.to, String(bounds.to));
+    if (bounds.to != null && style.platformTo) url.searchParams.set(style.platformTo.key, style.platformTo.value(bounds.to));
   }
   return url.toString();
 }

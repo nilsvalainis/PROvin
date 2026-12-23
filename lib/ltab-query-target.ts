@@ -28,6 +28,8 @@ export const LTAB_SKIP_REASON_LV: Record<LtabSkipReason, string> = {
 };
 
 const DEREGISTERED_RE = /no[nņ]emts|izvest|noraks|likvid|izsl[eē]gt|nav\s+uzskait|dati\s+nav\s+pieejami|deregist/i;
+/** «nav reģistrēts» (arī numuru salīdzināšana) - LV reģistrā auto nav. */
+const NOT_REGISTERED_RE = /\bnav\s+re[gģ]istr[eē]ts\b/i;
 const REGISTERED_RE = /uzskait[eē]|re[gģ]istr[eē]ts/i;
 /** «Dati nav pieejami» - nezinām, vai auto bijis LV; LTAB neprasām arī ar numuru. */
 const NO_DATA_STATUS_RE = /dati\s+nav\s+pieejami/i;
@@ -76,7 +78,7 @@ export function resolveLtabQueryTarget(
   // Bez API: vajag skaidru CSDD statusu "Uzskaitē" / "Reģistrēts", citādi nezinām, vai auto ir LV.
   // 26.11: tukšs statuss nozīmē «CSDD vēl nav atbildējis», nevis «nav LV» (VIN SCAN rādīja pretrunu ar CSDD API).
   if (!status) return { kind: "skip", reason: "no_csdd_data" };
-  if (!deregistered && !REGISTERED_RE.test(status)) return { kind: "skip", reason: "not_registered_lv" };
+  if (!deregistered && (NOT_REGISTERED_RE.test(status) || !REGISTERED_RE.test(status))) return { kind: "skip", reason: "not_registered_lv" };
   const formVin = normalizeVin(csdd.vin ?? "");
   if (orderHasVin && isValidVin(formVin) && formVin !== order) return { kind: "skip", reason: "vin_mismatch" };
   return { kind: "plate", plate, source: "csdd_form" };

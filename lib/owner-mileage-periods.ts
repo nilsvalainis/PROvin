@@ -20,6 +20,7 @@
  * tie iet AI faktu lapā (`formatOwnerMileageFactLines`).
  */
 
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import type { ClientManualVendorBlockPdf, CsddFormFields } from "@/lib/admin-source-blocks";
 import { resolveLatviaDeregistration } from "@/lib/latvia-deregistration";
 import type { CsddOwnerChangeRow } from "@/lib/csdd-extended-parse";
@@ -37,7 +38,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Rādījums, kas tuvāk par šo perioda robežai, skaitās precīzs robežas rādījums. */
 export const OWNER_MILEAGE_SNAP_DAYS = 31;
 /** Mazāks kritums starp blakus rādījumiem ir avotu nobīde, ne odometra samazinājums. */
-export const OWNER_MILEAGE_DROP_TOLERANCE_KM = 200;
+export const OWNER_MILEAGE_DROP_TOLERANCE_KM = SMALL_ODOMETER_DROP_MAX_KM;
 /** Īss turēšanas periods AI faktiem. */
 export const OWNER_MILEAGE_SHORT_DAYS = 365;
 /** Ārvalstu rādījumu robeža: ja pēdējais ir vairāk par 2 gadiem pirms ievešanas - «zināms tikai līdz». */

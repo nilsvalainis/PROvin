@@ -527,7 +527,9 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **Kalibrācija:** pie ~150–220k km ķēde jau var būt pirkuma risks; neraksti kā tālu perspektīvu. Twin-turbo / augstāka kW josla = lielāka termiskā slodze.
 
-**Klātienē:** auksta metāliska klaboņa; eļļas spiedība; servisa rēķini par ķēdi/sūkni; turbo atlikušais resurss.`,
+**Kloķvārpstas skriemelis (demferis):** zināma kaite, tāpat kā M57 - gumijas slānis ar laiku var atslāņoties, tad var noslīdēt piedziņas siksna. Formulē piesardzīgi: iemesls apskatei, ne konstatēts bojājums; km slieksni neraksti (avota nav). Ja datos jau mainīts - tas ir labi.
+
+**Klātienē:** auksta metāliska klaboņa; skriemeļa gumija un siksnas gaita; eļļas spiedība; servisa rēķini par ķēdi/sūkni; turbo atlikušais resurss.`,
   },
   {
     id: "bmw_n47",

@@ -3,6 +3,10 @@
  * Bez LLM: īpašnieki, nobraukums + forenzika, negadījumi, TA, dīleris (LV),
  * atsaukumi, sludinājums, foto kopsavilkums. Nav EUR remonta tāmes.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM, smallOdometerDropSentenceLv, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
+import { CSDD_EMISSIONS_FACTS_TITLE, csddEmissionFactLines } from "@/lib/csdd-inspection-emissions";
+import { listingHistoryFactLines } from "@/lib/listing-history-facts";
+import { isolatedEntryTypoSentenceLv, type IsolatedEntryTypo } from "@/lib/odometer-isolated-entry-typo";
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
 import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { lvCount } from "@/lib/lv-plural";
@@ -119,6 +123,8 @@ import {
 } from "@/lib/owner-count-synthesis";
 import {
   computeOdometerAnomalyBySourceOrder,
+  findIsolatedEntryTyposInRows,
+  findSmallOdometerDropsInRows,
   collectImplausibleMileageReadings,
   collectUnifiedMileageRows,
   formatCsddUndatedOdometerLine,
@@ -317,6 +323,14 @@ export type CanonicalFacts = {
   suspectedEntryErrors: SuspectedEntryError[];
   /** 17.12 (Vivaro): rādījumi zem iepriekšējā maksimuma pēc trajektorijas - izolēts zems / īsts samazinājums. */
   odometerLowReadings?: OdometerLowReading[];
+  /** 23.12 (Nils A): izlaists / pārvietots cipars starp viena avota rādījumiem (`odometer-isolated-entry-typo.ts`). */
+  entryTypos?: IsolatedEntryTypo[];
+  /** 23.12 (Nils): sīkie kritumi līdz 1 000 km - neitrāls teikums nobraukuma laukā (`odometer-small-drop.ts`). */
+  smallOdometerDrops?: SmallOdometerDrop[];
+  /** 23.12: dūmainība / cietās daļiņas, katrs mērījums ar savas apskates datumu. */
+  csddEmissionLines?: string[];
+  /** 23.12: sludinājuma cenu / km vēsture no koda (sākums, tagad, izmaiņu skaits). */
+  listingHistoryLines?: string[];
   /** 19.11: sludinājuma rādījums zem iepriekš fiksētā - atsevišķi no ievades kļūdām. */
   listingBelowRecorded?: ListingBelowRecordedFact[];
   /** j26: neticami rādījumi (< 1 000 km pēc > 1 gada), izslēgti no aprēķina un PDF. */
@@ -465,6 +479,19 @@ function ownersFromSynthesis(synth: OwnerCountSynthesis, latviaEventCount: numbe
     latviaChanges:
       latvia != null ? ownerChangesFromCount(latvia) : latviaEventCount > 0 ? latviaEventCount : null,
   };
+}
+
+/** carVertical rādījumos ir kritums, un lielākais (pret iepriekšējo maksimumu) ir līdz 1 000 km. */
+function carverticalDropIsSmall(rows: readonly UnifiedMileageRow[]): boolean {
+  let peak = 0;
+  let worst = 0;
+  for (const r of sortMileageChronological(rows.filter((x) => /carvertical/i.test(x.sourceLabel)))) {
+    const km = parseOdometerKm(r.odometer);
+    if (km == null) continue;
+    worst = Math.max(worst, peak - km);
+    peak = Math.max(peak, km);
+  }
+  return worst > 0 && worst <= SMALL_ODOMETER_DROP_MAX_KM;
 }
 
 function collectCarverticalMileageWarning(blocks: WorkspaceSourceBlocks): boolean {
@@ -717,10 +744,13 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   // 17.12 (Vivaro): izolēts zems rādījums pēc trajektorijas (ne tikai «acīmredzami absurds») - tempos neņem.
   // Nila etalons 17.12: «lielāks par sludinājumā norādīto», ja sludinājuma nobraukums ir.
   const listingStated = mileageRows.some((r) => isListingMileageSource(r) && parseOdometerKm(r.odometer) != null);
+  // 23.12 (Nils A): acīmredzama ievades kļūda starp viena avota rādījumiem - ne kritums, ne «zems rādījums».
+  const entryTypos = findIsolatedEntryTyposInRows(prepareUnifiedMileageDisplayRows(mileageRows));
+  const isEntryTypo = (r: UnifiedMileageRow, km: number) => entryTypos.some((e) => e.km === km && e.t === r.sortableTime);
   const odometerLowReadings = classifyLowOdometerReadings(
     mileageRows.flatMap((r) => {
       const km = parseOdometerKm(r.odometer);
-      return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
+      return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r) && !isEntryTypo(r, km)
         ? [
             {
               date: r.date.trim(),
@@ -751,7 +781,11 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   // Tabulas karogs no tā paša izolētā punkta nav korekcijas pazīme.
   const odometerAnomaly =
     hasAnyOdometerAnomaly(anomalyMap) && !(allDrops.length > 0 && rollbacks.length === 0);
-  const carverticalMileageWarning = collectCarverticalMileageWarning(blocks);
+  const smallOdometerDrops = findSmallOdometerDropsInRows(mileageRows);
+  // 23.12 (Nils): carVertical brīdinājums, kura vienīgais iemesls viņu pašu rādījumos ir sīks kritums, nav neatbilstība.
+  const carverticalMileageWarning =
+    collectCarverticalMileageWarning(blocks) &&
+    !(allDrops.length === 0 && odometerLowReadings.length === 0 && carverticalDropIsSmall(mileageRows));
   const chrono = sortMileageChronological(mileageRows);
   // 24.11 audits #2: «jaunākais rādījums» = jaunākais APSTIPRINĀTAIS (reģistrs / dīleris / TA / vēstures avoti);
   // sludinājuma km ir tikai pārdevēja norāde - atsevišķi, salīdzinājumam.
@@ -876,6 +910,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     }),
   });
 
+  const emissionLines = input.omitCsddRegistrySignals ? [] : csddEmissionFactLines(csdd);
   const facts: CanonicalFacts = {
     vin: input.vin?.trim() ?? "",
     makeModel: csdd.makeModel.trim(),
@@ -917,6 +952,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
         firstRegDate: firstReg.date || blocks.auto_records?.outvinReport?.vehicleInfo?.firstRegistration?.trim() || "",
         excludeKeys: new Set([
           ...suspectedEntryErrors.map((e) => `${e.km}|${e.date.trim()}`),
+          ...mileageRows.filter((r) => isEntryTypo(r, parseOdometerKm(r.odometer) ?? -1)).map((r) => `${parseOdometerKm(r.odometer)}|${r.date.trim()}`),
           ...odometerLowReadings.filter((l) => l.kind === "isolated_low").map((l) => `${l.km}|${l.date}`),
           ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),
         ]),
@@ -939,6 +975,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
         firstRegDate: firstReg.date || blocks.auto_records?.outvinReport?.vehicleInfo?.firstRegistration?.trim() || "",
         excludeKeys: new Set([
           ...suspectedEntryErrors.map((e) => `${e.km}|${e.date.trim()}`),
+          ...mileageRows.filter((r) => isEntryTypo(r, parseOdometerKm(r.odometer) ?? -1)).map((r) => `${parseOdometerKm(r.odometer)}|${r.date.trim()}`),
           ...odometerLowReadings.filter((l) => l.kind === "isolated_low").map((l) => `${l.km}|${l.date}`),
           ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),
         ]),
@@ -948,6 +985,8 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     rollbacks,
     suspectedEntryErrors,
     odometerLowReadings,
+    entryTypos,
+    smallOdometerDrops,
     listingBelowRecorded,
     csddUndatedOdometer: csddUndated,
     implausibleReadings,
@@ -979,6 +1018,8 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     dataCountriesLv,
     registrationCountriesLv,
     registryStatusLines,
+    csddEmissionLines: emissionLines.length > 0 ? [CSDD_EMISSIONS_FACTS_TITLE, ...emissionLines] : [],
+    listingHistoryLines: input.omitCsddRegistrySignals ? [] : listingHistoryFactLines(blocks.tirgus),
     csddSignalLines: input.omitCsddRegistrySignals ? [] : buildCsddRegistrySignalFactLines(csdd),
     ownerMileageLines: buildOwnerMileageFactLinesFromRows(csdd, mileageRows, lifecycleInputFromBlocks(blocks, input.listingUrl ?? null)),
     vendorOwnerEventLines: formatVendorOwnerEventFactLines(blocks),
@@ -1014,6 +1055,24 @@ function clipSheet(text: string): string {
     n += line.length + 1;
   }
   return out.join("\n");
+}
+
+function entryTypoFactLine(e: IsolatedEntryTypo): string {
+  return `- IEVADES KĻŪDA (NAV kritums, NAV korekcija; tikai nobraukuma laukā, burtiski, citur nepiemin): ${isolatedEntryTypoSentenceLv(e)}`;
+}
+
+/**
+ * 23.12 (BMW 530d): 4000 zīmju griesti nogrieza tieši svarīgāko - korekcijas aprēķinu un faktisko nobraukumu (AI to
+ * rēķināja pats). Šīs rindas, ja tās lapā neietilpa, nāk aiz tās.
+ */
+const CRITICAL_FACT_LINE_RE =
+  /^(?:- (?:Kritums: |ODOMETRA ANOMĀLIJA|IEVADES KĻŪDA|SĪKS KRITUMS|Pierādāmā: |Aprēķinātā|Aplēstais faktiskais|Nobraukuma komentārā šo tekstu)|Odometra korekcija \(|Negadījumi atskaitē)/u;
+
+function appendClippedCriticalLines(body: string, clipped: string): string {
+  if (clipped === body) return "";
+  const kept = new Set(clipped.split("\n"));
+  const missing = body.split("\n").filter((l) => CRITICAL_FACT_LINE_RE.test(l) && !kept.has(l));
+  return missing.length > 0 ? `\n${missing.join("\n")}` : "";
 }
 
 export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCountSynthesis): string {
@@ -1145,7 +1204,12 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
       `- ODOMETRA ANOMĀLIJA (kanonisks teksts, burtiski): ${odometerLowReadingSentenceLv(l)}`,
     );
   }
+  for (const e of facts.entryTypos ?? []) lines.push(entryTypoFactLine(e));
+  if ((facts.smallOdometerDrops ?? []).length > 0) {
+    lines.push(`- SĪKS KRITUMS (NAV korekcija, NAV neatbilstība; tikai nobraukuma laukā, burtiski, citur nepiemin): ${smallOdometerDropSentenceLv(facts.smallOdometerDrops!)}`);
+  }
   for (const e of facts.suspectedEntryErrors) {
+    if ((facts.entryTypos ?? []).some((x) => x.km === e.km)) continue;
     lines.push(
       `- ${SUSPECTED_ENTRY_ERROR_LINE_PREFIX}: ${e.date}, ${formatForensicsInt(e.km)} km, ${e.source}`,
     );
@@ -1256,7 +1320,10 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   // 18.12 (BMW 530d): tempa anomālijas - obligāti pieminēt.
   const anomalyBlock = formatMileageRateAnomalyBlock(facts.mileageRateAnomalies ?? []);
   const rates = [ratesBlock, anomalyBlock].filter(Boolean).map((b) => `\n${b}`).join("");
-  const closed = `${clipSheet(body)}${rates}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
+  // 23.12: izplūdes mērījumi pa apskatēm un sludinājuma sākums / beigas - ārpus budžeta (īsi).
+  const block = (rows: readonly string[] | undefined) => (rows?.length ? `\n${rows.join("\n")}` : "");
+  const clippedBody = clipSheet(body);
+  const closed = `${clippedBody}${appendClippedCriticalLines(body, clippedBody)}${block(facts.listingHistoryLines)}${block(facts.csddEmissionLines)}${rates}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
   return closed;
 }
 

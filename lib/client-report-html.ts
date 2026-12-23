@@ -3,6 +3,7 @@
  * Nobraukuma sadaļā: divi līknes grafiki (maksas vs bezmaksas/publiski avoti) un tabula.
  */
 
+import { datedTopEmissions } from "@/lib/csdd-inspection-emissions";
 import { serviceTermMakeOf } from "@/lib/service-term-meanings";
 import { toyotaOilHintsFromBlock } from "@/lib/toyota-lexus-service-oil";
 import { KFZ_AT_SECTION_LABEL } from "@/lib/kfzgutachten/kfzgutachten";
@@ -150,7 +151,7 @@ import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml 
 import { PDF_DATA_GRID_CSS } from "@/lib/pdf-data-grid";
 import { buildPdfFactCardHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { csddBlokiT } from "@/lib/csdd-bloki";
-import { isVanVehicle, vehicleTopDataUri, withVehicleSilhouette } from "@/lib/van-top-svg";
+import { isVanVehicle, withVehicleSilhouette } from "@/lib/van-top-svg";
 import { capitalizeFactValue, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import { stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
 import { formatPdfReportMakeModel, resolvePdfReportMakeModel } from "@/lib/pdf-report-vehicle-identity";
@@ -272,6 +273,7 @@ import {
   PROVIN_REPORT_PRINT_INK_CLASS,
 } from "@/lib/client-report-print-ink-css";
 import { buildSourceMileageSparkHtml } from "@/lib/unified-mileage-chart";
+import { applyPdfPrintPalette, pdfHatchCssImage } from "@/lib/report-pdf-print-palette";
 import { applyPdfTextNormalization } from "@/lib/client-report-pdf-lint";
 import { buildDamageZoneSilhouetteSvg, damageZoneCanonicalLabels } from "@/lib/damage-zones";
 import {
@@ -414,7 +416,6 @@ import {
   emptyCsddPreviousInspectionBlock,
   isoDateToLvDisplay,
   resolveCsddInspectionDisplay,
-  splitSmokeAndParticleNumber,
 } from "@/lib/csdd-extended-parse";
 import { buildOutvinBundleEquipmentPdfHtml, buildOutvinBundlePdfInnerHtml } from "@/lib/outvin-bundle-pdf-html";
 import {
@@ -1966,7 +1967,7 @@ function buildIncidentDamageChipsHtml(dmg: UnifiedIncidentDamage | null): string
  * 03.12 (Nila «jā» maketam v4 A): kompakta kartīte (2x zemāka) - maza auto/furgona shēma bez fona rāmja, virsrakstā
  * veids, datums un valsts, zonas/detaļas/grupas teksta rindās, «Bojājuma summa» neitrālā laukā ar avotiem zem tās.
  */
-function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number | string, carHref?: string): string {
+function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number | string): string {
   const amountText = normalizeLossAmountEurDisplay(c.displayAmount) || c.displayAmount.trim();
   const sourceTags = buildIncidentSourceTagsHtml(c);
   const countryLabel = c.country.trim() || "-";
@@ -1979,7 +1980,7 @@ function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number |
         dmg.partLabels.length > 0 ||
         dmg.groupLabels.length > 0),
   );
-  const svg = buildDamageZoneSilhouetteSvg(dmg?.zoneIds ?? [], `c${index}`, undefined, dmg?.zoneLabels ?? [], carHref);
+  const svg = buildDamageZoneSilhouetteSvg(dmg?.zoneIds ?? [], `c${index}`, dmg?.zoneLabels ?? []);
   const chips = buildIncidentDamageChipsHtml(dmg);
   const date = c.date.trim();
   const meta = `<p class="pdf-incident-card__meta">${date ? `<time class="pdf-life-date tabular">${escapeHtml(date)}</time><span class="pdf-incident-card__sep" aria-hidden="true">·</span>` : ""}<span class="pdf-life-country"><span class="pdf-country-flag" aria-hidden="true">${flag}</span><span>${escapeHtml(countryLabel)}</span></span></p>`;
@@ -2015,9 +2016,9 @@ export function payloadIsVan(p: ClientReportPayload): boolean {
   });
 }
 
-function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation, carHref?: string): string {
+function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation): string {
   if (agg.clusters.length === 0) return "";
-  const body = agg.clusters.map((c, i) => buildIncidentClusterCardHtml(c, i, carHref)).join("\n");
+  const body = agg.clusters.map((c, i) => buildIncidentClusterCardHtml(c, i)).join("\n");
   return `<ol class="pdf-inc-list pdf-incident-history-card">${body}</ol>`;
 }
 
@@ -2044,7 +2045,7 @@ export function buildUnifiedIncidentsTableHtml(
   if (collected.length === 0 && !adminNoteHtml && !photosBlock) return "";
   const damageDetails = collectUnifiedIncidentDamageDetails(p.manualVendorBlocks ?? null);
   const agg = aggregateUnifiedIncidents(collected, damageDetails);
-  const card = buildIncidentClustersCardHtml(agg, payloadIsVan(p) ? vehicleTopDataUri(true) : undefined);
+  const card = withVehicleSilhouette(payloadIsVan(p), () => buildIncidentClustersCardHtml(agg));
   const head = sectionHeadBrand(
     sectionIconPdfHtml("shield"),
     NEGADIJUMU_VESTURE_TITLE,
@@ -2139,7 +2140,7 @@ export function buildCsddAvotuZoneHtml(
     seatCount: form.seatCount,
   });
   /** Vecajos melnrakstos daļiņu skaits var būt dūmainības laukā - rāda kā daļiņas, datus nemaina. */
-  const topEmissions = splitSmokeAndParticleNumber(form.opacityCoefficient, form.particulateMatter);
+  const topEmissions = datedTopEmissions(form);
   for (const { key, label } of CSDD_FORM_STRUCTURED_FIELDS) {
     // Īpašnieku skaits paliek laika joslā, ne kv tabulā.
     if (key === "ownerCountLatvia") continue;
@@ -2147,9 +2148,9 @@ export function buildCsddAvotuZoneHtml(
     if (opts.bloki?.kpiFieldKeys?.has(key)) continue;
     const v =
       key === "opacityCoefficient"
-        ? formatSmokeCoefficient(topEmissions.smokeCoefficient)
+        ? formatSmokeCoefficient(topEmissions.smoke?.value ?? "")
         : key === "particulateMatter"
-          ? topEmissions.particleNumber
+          ? (topEmissions.particles?.value ?? "")
           : key === "previousRegistrationCountry"
             ? csddPreviousRegistrationCountryForPdf(form[key] as string)
             : (form[key] as string).trim();
@@ -2173,6 +2174,9 @@ export function buildCsddAvotuZoneHtml(
         ? v
         : capitalizeFactValue(v);
     let valueHtml = escapeCsddPdfFieldValue(key, display);
+    // 23.12: mērījums no agrākas apskates - blakus tās datums (citādi izskatās pēc pēdējās apskates vērtības).
+    const emission = key === "opacityCoefficient" ? topEmissions.smoke : key === "particulateMatter" ? topEmissions.particles : null;
+    if (emission && !emission.isLast && emission.date) valueHtml += ` (${escapeHtml(emission.date)})`;
     if (key === "insuranceValidUntil" && flag === "red") {
       valueHtml += ` <span class="pdf-csdd-alert-note">(polise beigusies)</span>`;
     } else if (key === "vin" && flag === "red") {
@@ -3754,8 +3758,6 @@ ${clientReportPageChromeCss(running)}
         font-size:11px;color:#64748b;line-height:1.3;min-width:0;
       }
       .pdf-life-country{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
-      .pdf-life-country--unverified{opacity:0.72;}
-      .pdf-life-country--unverified .pdf-country-flag{filter:grayscale(45%);}
       .pdf-life-country-note{font-style:italic;color:#94a3b8;white-space:normal;}
       .pdf-life-meta .pdf-country-flag{font-size:13px;line-height:1;}
       /* 18.12 (Nils «dažādi izmēri»): visi labās puses skaitļi (km, €, starpība) - viens izmērs, svars un fonts. */
@@ -3793,7 +3795,7 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-break .pdf-life-rail{grid-column:2;}
       .pdf-life-rail--dash{
-        background:repeating-linear-gradient(to bottom,#C9D1DC 0,#C9D1DC 3px,transparent 3px,transparent 7px)!important;
+        background:none!important;width:0;border-left:1px dashed #C9D1DC;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-break__chip{
@@ -4028,14 +4030,14 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-dealer-cover-bar-key{
         display:inline-block;width:10px;height:11px;margin-right:6px;vertical-align:-1px;
-        border-radius:2px 2px 0 0;background:${PDF_BRAND_BLUE_HEX};opacity:.78;
+        border-radius:2px 2px 0 0;background:#3884DC;
       }
       .pdf-dealer-cover-bar-key--estimated{
-        opacity:1;border:1px solid #0061d261;
-        background:repeating-linear-gradient(125deg,#0061d259 0 1px,#0061d209 1px 4px);
+        border:1px solid #9EC3EE;
+        background:#F6F9FD ${pdfHatchCssImage("#A6C8EF")};
       }
       .pdf-dealer-cover-bar-key--partial{
-        opacity:1;border:1px solid #0061d299;background:#0061d20f;
+        border:1px solid #66A0E4;background:#F0F6FC;
       }
       .pdf-dealer-cover-leg--line{margin:8px 0 0;}
       .pdf-dealer-cover-leg--line + .pdf-dealer-cover-curve{margin-top:6px;}
@@ -4599,7 +4601,7 @@ ${sourceDotColorCss()}
       .pdf-svc-hl__ico{width:12px;height:12px;flex:none;display:block;}
       .pdf-svc-gap{
         display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;
-        margin:4px 0 4px 106px;padding:6px 10px;border-radius:8px;background:#F8FAFC;border:1px dashed #C5CBD3;
+        margin:4px 0 4px 106px;padding:6px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #D9DDE3;
         color:#64748b;font-size:10.5px;line-height:1.35;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
@@ -4699,7 +4701,7 @@ ${sourceDotColorCss()}
         font-weight:500!important;
       }
       .pdf-mileage-chart-rollback{
-        stroke:#8A1C1C!important;stroke-width:3!important;stroke-linecap:round;fill:none;opacity:0.95;
+        stroke:#8A1C1C!important;stroke-width:3!important;stroke-linecap:round;fill:none;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-mileage-chart-wrap--has-anomaly .pdf-mileage-chart-path{stroke-width:2.6;}
@@ -4965,7 +4967,6 @@ ${sourceDotColorCss()}
       .pdf-csdd-ta-warn--red{border:1px solid rgba(138,28,28,.35);background:#F9F0EF;color:#0f172a;}
       .pdf-csdd-ta-inspection{margin:0 0 8px;}
       .pdf-csdd-ta-inspection:last-child{margin-bottom:0;}
-      .pdf-csdd-ta-inspection--historic{opacity:0.92;}
       .pdf-csdd-ta-inspection-meta{
         margin:0 0 3px;font-size:var(--pdf-fs-table);font-weight:600;line-height:1.3;color:#1d1d1f;
       }
@@ -5600,8 +5601,11 @@ export function isIzvilkumsReport(p: Pick<ClientReportPayload, "pdfVisibility" |
 export function buildClientReportDocumentHtml(args: ClientReportDocumentArgs): string {
   // 03.12 (Nils): furgoniem visās shēmās (negadījumi, izsoles, lakas karte) furgona siluets.
   // 04.12 (Nils): viens tīrīšanas solis visam gatavajam HTML - etiķetes ar lielo burtu, bez garajām defisēm.
-  return applyPdfTextNormalization(
-    withVehicleSilhouette(payloadIsVan(args.payload), () => buildClientReportDocumentHtmlInner(args)),
+  // 23.12 (Nils): drukai tīri melns / neitrāli pelēks teksts un nekādas caurspīdības.
+  return applyPdfPrintPalette(
+    applyPdfTextNormalization(
+      withVehicleSilhouette(payloadIsVan(args.payload), () => buildClientReportDocumentHtmlInner(args)),
+    ),
   );
 }
 

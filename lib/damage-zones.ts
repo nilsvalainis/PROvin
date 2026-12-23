@@ -2,7 +2,6 @@
  * Bojājumu zonas — ielasīšana pēc avota SADALAS, nevis pēc konkrēta VIN detaļu saraksta.
  * Siluets: kreisā/labā × priekšpuse/aizmugure/jumts. Etiķetes: avota teksts kā ir (buferis, durvis, lukturi…).
  */
-import { currentVehicleTopTransparentDataUri } from "@/lib/van-top-svg";
 import {
   buildPanelDamageSilhouetteSvg,
   isDamagePanelId,
@@ -310,27 +309,6 @@ export function extractGroupListFromBlock(block: string): string {
   return clipVendorDamageField(m?.[1] ?? "");
 }
 
-/**
- * Zonu laukumi virsbūves koordinātēs (viewBox 0 0 140 231); tiek apgriezti pēc virsbūves kontūras,
- * tāpēc drīkst pārklāties un iziet ārpus siluetā redzamās formas.
- */
-const ZONE_SHAPES: Record<DamageZoneId, { x: number; y: number; w: number; h: number; rx: number }> = {
-  front: { x: 16, y: -8, w: 108, h: 54, rx: 10 },
-  front_left: { x: 12, y: 19, w: 59, h: 56, rx: 10 },
-  front_right: { x: 69, y: 19, w: 59, h: 56, rx: 10 },
-  left: { x: 12, y: 71, w: 40, h: 88, rx: 10 },
-  right: { x: 88, y: 71, w: 40, h: 88, rx: 10 },
-  roof: { x: 44, y: 76, w: 52, h: 62, rx: 8 },
-  rear_left: { x: 12, y: 153, w: 59, h: 58, rx: 10 },
-  rear_right: { x: 69, y: 153, w: 59, h: 58, rx: 10 },
-  rear: { x: 16, y: 186, w: 108, h: 45, rx: 10 },
-};
-
-export type DamageSilhouetteVariant = "capsule" | "panels";
-
-/** PDF noklusējums — E-klases paneļu siluets. */
-export const DAMAGE_SILHOUETTE_VARIANT: DamageSilhouetteVariant = "panels";
-
 const ZONE_ORDER: DamageZoneId[] = [
   "front",
   "front_left",
@@ -342,61 +320,6 @@ const ZONE_ORDER: DamageZoneId[] = [
   "rear_right",
   "rear",
 ];
-
-/** Rezerves kapsula — nav PDF noklusējums. */
-const BODY_CAPSULE =
-  "M70 8 C82 8 92 11 96 16 L104 34 C109 45 111 55 111 66 L111 164 C111 176 109 186 104 194 L97 213 C93 220 82 223 70 223 C58 223 47 220 43 213 L36 194 C31 186 29 176 29 164 L29 66 C29 55 31 45 36 34 L44 16 C48 11 58 8 70 8 Z";
-
-function zoneRectsSvg(active: Set<DamageZoneId>, uid: string): string {
-  return ZONE_ORDER.filter((id) => active.has(id))
-    .map((id) => {
-      const s = ZONE_SHAPES[id]!;
-      return `<rect class="pdf-dmg-zone pdf-dmg-zone--on" data-zone="${id}" data-uid="${uid}" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.rx}" fill="#DC2626" fill-opacity="0.78"/>`;
-    })
-    .join("");
-}
-
-function wheelsAndMirrors(yFront: number, yRear: number, xInner = 21): string {
-  const xOuter = 140 - xInner - 13;
-  return [
-    `<rect x="${xInner}" y="${yFront}" width="13" height="29" rx="6" fill="#334155"/>`,
-    `<rect x="${xOuter}" y="${yFront}" width="13" height="29" rx="6" fill="#334155"/>`,
-    `<rect x="${xInner}" y="${yRear}" width="13" height="29" rx="6" fill="#334155"/>`,
-    `<rect x="${xOuter}" y="${yRear}" width="13" height="29" rx="6" fill="#334155"/>`,
-    `<path d="M28 66 L20 71 L21 76 L29 72 Z" fill="#94A3B8"/>`,
-    `<path d="M112 66 L120 71 L119 76 L111 72 Z" fill="#94A3B8"/>`,
-  ].join("");
-}
-
-function wrapSilhouette(
-  uid: string,
-  bodyPath: string,
-  extrasBefore: string,
-  zones: string,
-  extrasAfter: string,
-): string {
-  const clipId = `dmg-body-${uid}`;
-  return `<svg class="pdf-dmg-sil" viewBox="0 0 140 231" width="120" height="198" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs><clipPath id="${clipId}"><path d="${bodyPath}"/></clipPath></defs>
-  ${extrasBefore}
-  <path d="${bodyPath}" fill="#F5F8FC"/>
-  <g clip-path="url(#${clipId})">${zones}</g>
-  ${extrasAfter}
-  <path d="${bodyPath}" fill="none" stroke="#8A9CB0" stroke-width="1.6"/>
-</svg>`;
-}
-
-function capsuleChrome(clipId: string): string {
-  return `<g clip-path="url(#${clipId})" fill="#E7EEF7" stroke="#C3D2E2" stroke-width="1">
-    <rect x="34" y="9" width="24" height="9" rx="4"/>
-    <rect x="82" y="9" width="24" height="9" rx="4"/>
-    <rect x="32" y="211" width="26" height="10" rx="4"/>
-    <rect x="82" y="211" width="26" height="10" rx="4"/>
-  </g>
-  <path d="M50 59 C60 56 80 56 90 59 L96 78 L44 78 Z" fill="#E7EEF7" stroke="#B9C8DA" stroke-width="1.1"/>
-  <path d="M44 78 L96 78 L94 136 L46 136 Z" fill="none" stroke="#D5E0EC" stroke-width="1"/>
-  <path d="M46 136 L94 136 L90 156 C80 159 60 159 50 156 Z" fill="#E7EEF7" stroke="#B9C8DA" stroke-width="1.1"/>`;
-}
 
 /**
  * Avota precizitāte: ja birka nosauc detaļu — tikai tā detaļa;
@@ -432,23 +355,11 @@ export function resolveDamageMarks(
   return { panels: [...panels], zones: [...zones] };
 }
 
-/** Siluets no augšas; bojātās vietas — sarkanas šķērssvītras uz fotoreālistiska auto. */
+/** Siluets no augšas; bojātās vietas - sarkanas šķērssvītras uz kopīgā auto zīmējuma. */
 export function buildDamageZoneSilhouetteSvg(
   active: Iterable<DamageZoneId | DamagePanelId>,
   uid: string,
-  variant: DamageSilhouetteVariant = DAMAGE_SILHOUETTE_VARIANT,
   labels: Iterable<string> = [],
-  /** 03.12: furgonam - furgona siluets (`vehicleTopDataUri(true)`), tas pats rāmis. */
-  carHref?: string,
 ): string {
-  if (variant === "panels") {
-    const marks = resolveDamageMarks(active, labels);
-    return buildPanelDamageSilhouetteSvg(marks, uid, { carHref: carHref ?? currentVehicleTopTransparentDataUri() });
-  }
-  const on = new Set<DamageZoneId>();
-  for (const id of active) {
-    if ((ZONE_ORDER as readonly string[]).includes(id)) on.add(id as DamageZoneId);
-  }
-  const clipId = `dmg-body-${uid}`;
-  return wrapSilhouette(uid, BODY_CAPSULE, wheelsAndMirrors(35, 157, 22), zoneRectsSvg(on, uid), capsuleChrome(clipId));
+  return buildPanelDamageSilhouetteSvg(resolveDamageMarks(active, labels), uid);
 }

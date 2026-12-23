@@ -106,7 +106,7 @@ describe("thecarapiFreeText: i18n atslēga brīvā teksta laukā", () => {
 });
 
 describe("bojājumu / lakas shēma: sānu etiķetes pie silueta", () => {
-  /** Silueta robežas bildē (damage-car-top-east.jpg, y 94-429) shēmas koordinātēs. */
+  /** Silueta robežas bildē (damage-car-top-east.webp, y 94-429) shēmas koordinātēs. */
   const CAR_TOP = PAINT_MAP_IMG_TOP + 94;
   const CAR_BOTTOM = PAINT_MAP_IMG_TOP + 429;
 
@@ -123,7 +123,6 @@ describe("bojājumu / lakas shēma: sānu etiķetes pie silueta", () => {
         { slot: { zone: "right", slot: 1 }, text: "110 µm", tone: "ok" },
         { slot: { zone: "left", slot: 1 }, text: "120 µm", tone: "ok" },
       ],
-      { carHref: "car.jpg" },
     );
     const right = labelY(svg, "Labā puse");
     const left = labelY(svg, "Kreisā puse");
@@ -138,7 +137,7 @@ describe("bojājumu / lakas shēma: sānu etiķetes pie silueta", () => {
   });
 
   it("bez mērījumiem sānā: etiķete µm rindas vietā, vēl tuvāk", () => {
-    const svg = buildPaintMapSvg([], { carHref: "car.jpg" });
+    const svg = buildPaintMapSvg([]);
     expect(CAR_TOP - labelY(svg, "Labā puse")).toBeLessThanOrEqual(40);
     expect(labelY(svg, "Kreisā puse") - CAR_BOTTOM).toBeLessThanOrEqual(40);
   });

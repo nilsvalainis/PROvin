@@ -89,6 +89,7 @@ export const AUTOBID_BRAND_ID_TO_NAME: Record<string, string> = {
   "22": "Ford",
   "24": "Hyundai",
   "25": "Renault",
+  "32": "Lexus",
   "37": "Mitsubishi",
   "38": "Nissan",
   "41": "Opel",
@@ -97,6 +98,7 @@ export const AUTOBID_BRAND_ID_TO_NAME: Record<string, string> = {
   "49": "Volvo",
   "5": "Porsche",
   "105": "Mini",
+  "268": "Cupra",
   "271": "Mercedes",
 };
 
@@ -275,6 +277,8 @@ export function modelQueryCandidates(raw: string): string[] {
   const bmwEr = cleaned.match(/\b([1-8])er\b/i);
   if (bmwEr?.[1]) push(`${bmwEr[1]} Series`);
   if (/^[1-8]$/.test(first)) push(`${first} Series`);
+  // Lexus: «NX» katalogā ir «NX series» (īsākiem par 3 zīmēm prefiksu nesalīdzina).
+  if (/^[a-z]{2}$/i.test(first)) push(`${first} series`);
   const chassis = cleaned.match(/\bw\s?(164|166|204|205|211|212|213|221)\b/i);
   if (chassis?.[1] && MERCEDES_CHASSIS_TO_MODEL[chassis[1]]) push(MERCEDES_CHASSIS_TO_MODEL[chassis[1]]!);
   if (/^e$/i.test(cleaned) || /^e[-\s]?(class|klasse|klase)$/i.test(cleaned)) push("E-Class");

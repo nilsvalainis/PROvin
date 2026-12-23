@@ -28,6 +28,8 @@ import {
 import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import { probeCzPolice, probeLinkOnly, probeNhtsaComplaints } from "@/lib/vin-scan/probes-new-sources";
 import { buildVinScanFacts } from "@/lib/vin-scan/summary";
+import { vinScanSourceNeedsRescan } from "@/lib/vin-scan/health";
+import { vinScanV4Kind, vinScanV4Notice } from "@/lib/vin-scan/v4-view";
 import { isVinScanWantedSource, vinScanWantedStatusLabel } from "@/lib/vin-scan/wanted";
 
 const fx = (dir: string, name: string) => readFileSync(join(__dirname, "__fixtures__", dir, name), "utf8");
@@ -92,7 +94,23 @@ describe("CZ policija (Pátrání po vozidlech)", () => {
     const html = fx("cz-policie", "meklesana-trapijums.html");
     expect(parseCzPoliceSearch(200, html, "TMBJJ7NE9L0999999").status).toBe("unknown");
     expect(parseCzPoliceSearch(200, "<html><body>Údržba systému</body></html>", CZ_VIN).status).toBe("unknown");
-    expect(parseCzPoliceSearch(503, "", CZ_VIN)).toMatchObject({ status: "unknown", summary: "CZ policija: HTTP 503" });
+    expect(parseCzPoliceSearch(503, "", CZ_VIN).status).toBe("unknown");
+  });
+
+  it("503 (17. un 18.12): «avots neatbild», nekur nav «nav meklēšanā» / «nav atrasts», skenēs vēlreiz", async () => {
+    // Arī tad, ja kļūdas lapā nejauši ir «nav rezultātu» teksts.
+    for (const text of ["", fx("cz-policie", "nav-meklesana.html")]) {
+      scanFetch.mockReset().mockResolvedValueOnce({ status: 503, text });
+      const row = await probeCzPolice(ctx(CZ_VIN));
+      expect(scanFetch).toHaveBeenCalledTimes(1);
+      expect(row).toMatchObject({ status: "unknown", summary: "CZ policija: avots neatbild (HTTP 503), nav pārbaudīts" });
+      expect(vinScanWantedStatusLabel(row.status)).not.toMatch(/Nav meklēšanā/);
+      expect(vinScanV4Kind(row)).toBe("error");
+      expect(JSON.stringify(vinScanV4Notice(row))).not.toMatch(/nav atrasts|nav ierakst/i);
+      expect(vinScanSourceNeedsRescan(row.status, row.summary)).toBe(true);
+      expect(buildVinScanFacts([row], CZ_VIN).wanted).toEqual([]);
+    }
+    expect(parseCzPoliceSearch(403, "", CZ_VIN).summary).toContain("piekļuve atteikta");
   });
 
   it("zonde: viens GET bez trāpījuma; ar trāpījumu vēl detaļu lapa", async () => {

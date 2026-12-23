@@ -6,6 +6,7 @@ import { get, put } from "@vercel/blob";
 import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
+  isOrderDraftStorageDurable,
   readOrderDraft,
   isSafeOrderDraftSessionId,
   upsertOrderDraftInvoiceFields,
@@ -13,7 +14,7 @@ import {
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { isB2bWalletTopupFulfillment } from "@/lib/b2b-partner-orders";
 import { getOrCreateB2bTopupInvoiceNumber } from "@/lib/b2b-topup-invoice-number";
-import { buildInvoicePdfBytes } from "@/lib/invoice-pdf";
+import { buildInvoicePdfBytes, readInvoicePdfNumber } from "@/lib/invoice-pdf";
 import { toInvoiceOrderPayload } from "@/lib/generate-invoice-html";
 import { getOrCreateInvoiceNumber } from "@/lib/invoice-number";
 import { applyInvoiceBuyerOverride, parseInvoiceBuyerOverride } from "@/lib/invoice-buyer";
@@ -112,6 +113,10 @@ export async function writeInvoicePdfCached(sessionId: string, bytes: Uint8Array
   return blobOk || diskOk;
 }
 
+/** Admina, partnera un klienta lejupielādei, kad numuru vai PDF šobrīd nevar sagatavot. */
+export const INVOICE_UNAVAILABLE_MESSAGE =
+  "Rēķinu šobrīd neizdevās sagatavot. Pārlādē lapu pēc brīža. / The invoice is temporarily unavailable. Please reload in a moment.";
+
 export type InvoicePdfPayload = {
   bytes: Uint8Array;
   invoiceNumber: string;
@@ -125,6 +130,8 @@ export async function getOrBuildInvoicePdfForSession(
   const order = await getCheckoutSessionDetail(sessionId);
   if (!order || order.paymentStatus !== "paid" || order.amountTotal == null) return null;
 
+  // Numuru piešķir tikai tagad -> kešots PDF (ja tāds ir) nevar būt ar šo numuru.
+  const numberIsNew = isOrderDraftStorageDurable() && !(await readOrderDraft(sessionId))?.invoiceNumber;
   const topup = isB2bWalletTopupFulfillment(order.fulfillment);
   const invoiceNumber = topup
     ? await getOrCreateB2bTopupInvoiceNumber(sessionId, order.created)
@@ -132,9 +139,13 @@ export async function getOrBuildInvoicePdfForSession(
   const draft = topup ? null : await readOrderDraft(sessionId);
   const hasBuyerOverride = parseInvoiceBuyerOverride(draft?.orderEdits?.invoiceBuyer) != null;
   // Pircēja pārrakstam kešs netiek lietots (vienmēr svaigs PDF); numurs paliek tas pats.
-  if (!opts?.refresh && !hasBuyerOverride) {
+  if (!opts?.refresh && !hasBuyerOverride && !numberIsNew) {
     const cached = await readInvoicePdfCached(sessionId);
-    if (cached) return { bytes: cached, invoiceNumber };
+    if (cached) {
+      // Vecajos PDF numura metadatos nav (`null`) - tos patur; zināms cits numurs = pārģenerē.
+      const cachedNumber = await readInvoicePdfNumber(cached);
+      if (cachedNumber === null || cachedNumber === invoiceNumber) return { bytes: cached, invoiceNumber };
+    }
   }
 
   const payload = toInvoiceOrderPayload(order, invoiceNumber, topup ? "b2b_topup" : undefined);

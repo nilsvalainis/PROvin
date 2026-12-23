@@ -27,7 +27,7 @@ ADMIN_DRAFT_DAILY_BACKUP_INCLUDE_ORDER_BLOB=1
 
 Bez `ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB=1` cron atbild `persisted: false` un raksta `[cron/admin-drafts-daily-backup] not_persisted` runtime logā. PRO pasūtījumi (`ADMIN_DRAFT_DAILY_BACKUP_INCLUDE_ORDER_BLOB`) kopš 22.10.2026 pēc noklusējuma ir iekļauti; izslēgt tikai ar `=0`. Cron pieņem `CRON_SECRET` (Vercel Cron) vai `ADMIN_DRAFT_BACKUP_CRON_SECRET`.
 
-Snapshot satur **tikai JSON** (pasūtījumi, indeksi, rēķinu skaitītājs, upsell, partneru kredīti, IRISS). Nav: rēķinu PDF, foto, avotu PDF.
+Snapshot satur **tikai JSON** (pasūtījumi, indeksi, rēķinu skaitītājs, upsell, partneru kredīti, IRISS; kopš 23.12.2026 arī ātrie vērtējumi, partneru konti un maki, darbinieki, pavadzīmju pieprasījumi, loģistika u.c. - `DAILY_BACKUP_EXTRA_BLOB_PREFIXES`). Failus, ko neizdevās nolasīt, saskaita `manifest.failedFiles` un rīta kopsavilkums. Nav: rēķinu PDF, foto, avotu PDF.
 
 **Svarīgi:** snapshot glabājas tajā pašā Blob store. Ja pazūd Vercel projekts / Blob store, pazūd arī nakts backup. Ārpus Vercel ir nedēļas šifrētā kopija Dropbox (pēc noklusējuma izslēgta, sk. `docs/areja-rezerves-kopija.md`) un tas, ko lejupielādē no Mac:
 

@@ -6,7 +6,8 @@ import type { Browser } from "playwright-core";
 import { normalizeReportPdfGlyphs } from "@/lib/report-pdf-glyphs";
 import { REPORT_INTER_STATIC_FACES, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
 import { downscaleReportPdfDataUriImages } from "@/lib/report-pdf-image-downscale";
-import { REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
+import { REPORT_PDF_FLATTEN_IMAGES_SCRIPT, REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
 import { createBoundedSerialGate, runWithFreshBrowserRetry } from "@/lib/report-pdf-render-retry";
 
 /**
@@ -89,17 +90,21 @@ export function withReportPdfRenderCsp(html: string): string {
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => `${m}${meta}`) : `${meta}${html}`;
 }
 
-export async function renderReportHtmlToPdf(html: string): Promise<ReportPdfRenderResult> {
+export async function renderReportHtmlToPdf(
+  html: string,
+  /** `rawImages` tikai testam: atstāj sākotnējos attēlus, lai salīdzinātu izkārtojumu. */
+  opts: { rawImages?: boolean } = {},
+): Promise<ReportPdfRenderResult> {
   const started = Date.now();
   // Foto > 1600 px garākajā malā samazina (drukai pietiek; lieli rastri bremzē printeri).
   const { html: lighterHtml } = await downscaleReportPdfDataUriImages(html);
   // 01.12: simboli, kuru nav Inter apakškopā un Open Sans rezervē (m⁻¹, ↗, ✓ …), citādi PDF ir «▯».
   const doc = withReportPdfRenderCsp(
-    embedReportInterFonts(normalizeReportPdfGlyphs(lighterHtml), await loadInterFontFaceCss()),
+    embedReportInterFonts(applyPdfPrintPalette(normalizeReportPdfGlyphs(lighterHtml)), await loadInterFontFaceCss()),
   );
   return runRenderExclusive(
     () =>
-      runWithFreshBrowserRetry((browser) => renderInBrowser(browser, doc, started), {
+      runWithFreshBrowserRetry((browser) => renderInBrowser(browser, doc, started, opts.rawImages === true), {
         launch: launchBrowser,
         maxAttempts: 2,
         retryBudgetMs: REPORT_PDF_RETRY_BUDGET_MS,
@@ -111,7 +116,7 @@ export async function renderReportHtmlToPdf(html: string): Promise<ReportPdfRend
   );
 }
 
-async function renderInBrowser(browser: Browser, html: string, started: number): Promise<ReportPdfRenderResult> {
+async function renderInBrowser(browser: Browser, html: string, started: number, rawImages: boolean): Promise<ReportPdfRenderResult> {
   const context = await browser.newContext({ offline: true, serviceWorkers: "block" });
   try {
     await context.route("**/*", (route) =>
@@ -129,6 +134,15 @@ async function renderInBrowser(browser: Browser, html: string, started: number):
     await page.emulateMedia({ media: "print" });
     // Izpludinātās ēnas -> nekas (citādi lapas izmēra rastra maskas katrā lapā; sk. report-pdf-print-flatten.ts).
     await page.evaluate(REPORT_PDF_FLATTEN_SHADOWS_SCRIPT);
+    // Foto drukas izmērā, attēli bez alfa (citādi mīkstās maskas). Kļūda šeit nedrīkst apturēt atskaiti.
+    if (!rawImages) {
+      await page
+        .evaluate(REPORT_PDF_FLATTEN_IMAGES_SCRIPT)
+        .then((n) => {
+          if (Number(n) < 0) console.warn("[report-pdf] attēlu sagatavošana mainīja izkārtojumu - atstāti sākotnējie attēli");
+        })
+        .catch((e) => console.warn("[report-pdf] attēlu sagatavošana drukai:", e instanceof Error ? e.message : e));
+    }
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     return { pdf: new Uint8Array(pdf), ms: Date.now() - started, fontsReady: fontsReady && interLoaded };

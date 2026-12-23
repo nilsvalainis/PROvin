@@ -3,6 +3,7 @@
  * kumulatīvā monotone cubic līkne + nobraukums pa kalendāra gadiem.
  * Nav `unified-mileage-chart` (tur ir cita līkne).
  */
+import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import {
   autoRecordsMileageRowHasData,
@@ -300,7 +301,7 @@ function jewelHtml(x: number, y: number, end: boolean): string {
 function barStyle(flag: DealerCoverYearlyFlag): string {
   if (flag === "precise") return `fill="${BRAND}" fill-opacity=".78"`;
   if (flag === "estimate") {
-    return `fill="url(#pdfDealerCoverEstYear)" stroke="${BRAND}" stroke-opacity=".38" stroke-width=".8"`;
+    return `fill="none" stroke="${BRAND}" stroke-opacity=".38" stroke-width=".8"`;
   }
   return `fill="${BRAND}" fill-opacity=".06" stroke="${BRAND}" stroke-opacity=".6" stroke-width="1"`;
 }
@@ -510,6 +511,15 @@ export function buildDealerCoverMileageChartHtml(
       const w = Math.max(1, xb - xa - inset * 2);
       const yy = yBar(Math.max(0, row.kmUnrounded));
       barShapes.push(
+        ...(row.flag === "estimate"
+          ? [
+              hatchInShapeSvg(`pdf-dealer-est-${row.year}`, `<path d="${barPath(xx, w, yy)}"/>`, "#BCD6F3", 1.4, 3.6, {
+                cx: xx + w / 2,
+                cy: (yy + BAR_BASE_Y) / 2,
+                r: Math.hypot(w, BAR_BASE_Y - yy) / 2 + 2,
+              }),
+            ]
+          : []),
         `<path data-year="${row.year}" data-status="${row.flag}" d="${barPath(xx, w, yy)}" ${barStyle(row.flag)}/>`,
         `<line x1="${xa.toFixed(2)}" x2="${xa.toFixed(2)}" y1="${BAR_BASE_Y}" y2="${BAR_BASE_Y + 4}" stroke="#94a3b8"/>`,
         `<text x="${((xa + xb) / 2).toFixed(2)}" y="${BAR_BASE_Y + 19}" text-anchor="middle" class="pdf-dealer-cover-year">${row.year}</text>`,
@@ -525,12 +535,6 @@ export function buildDealerCoverMileageChartHtml(
 
   const aria = escapeHtml(t("Nobraukuma vēsture un nobraukums pa kalendāra gadiem", lang));
   const svg = `<svg class="pdf-dealer-cover-curve" viewBox="0 0 ${VIEW_W} ${viewH}" role="img" aria-label="${aria}" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <pattern id="pdfDealerCoverEstYear" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-        <rect width="5" height="5" fill="${BRAND}" fill-opacity=".035"/>
-        <line x1="0" x2="0" y1="0" y2="5" stroke="${BRAND}" stroke-opacity=".35" stroke-width="1.4"/>
-      </pattern>
-    </defs>
     <text x="2" y="12" class="pdf-dealer-cover-unit">${escapeHtml(t("tūkst. km", lang))}</text>
     ${grid.join("")}
     ${pathHtml}

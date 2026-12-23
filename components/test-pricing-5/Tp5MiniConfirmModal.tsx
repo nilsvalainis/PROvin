@@ -15,6 +15,8 @@ type MiniProps = {
   open: boolean;
   variant: MiniCsddModalVariant;
   locale?: string;
+  /** «CSDD reģistrā: BMW 530D» - klients vēlreiz redz, kuram auto pasūta. */
+  vehicleLine?: string | null;
   onContinueMini: (email: string) => void;
   onSwitchAudits: (email: string) => void;
   onClose: () => void;
@@ -85,6 +87,7 @@ export function Tp5MiniConfirmModal({
   open,
   variant,
   locale,
+  vehicleLine = null,
   onContinueMini,
   onSwitchAudits,
   onClose,
@@ -136,6 +139,7 @@ export function Tp5MiniConfirmModal({
           <h2 id={titleId} className={styles.miniConfirmTitle}>
             {title}
           </h2>
+          {vehicleLine ? <p className={styles.miniConfirmBody}>{vehicleLine}</p> : null}
           {variant === "warning" ? (
             <p className={styles.miniConfirmWarn}>{copy.warnBar}</p>
           ) : null}
@@ -183,12 +187,13 @@ export function Tp5MiniConfirmModal({
 type EmailModalProps = {
   open: boolean;
   locale?: string;
+  vehicleLine?: string | null;
   onContinue: (email: string) => void;
   onClose: () => void;
 };
 
 /** Mazs e-pasta lauks pēc Pasūtīt (AUDITS u.c.). MINI lauku liek esošajā apstiprinājumā. */
-export function Tp5CheckoutEmailModal({ open, locale, onContinue, onClose }: EmailModalProps) {
+export function Tp5CheckoutEmailModal({ open, locale, vehicleLine = null, onContinue, onClose }: EmailModalProps) {
   const visible = usePortalOpen(open, onClose);
   const titleId = useId();
   const emailId = useId();
@@ -224,6 +229,7 @@ export function Tp5CheckoutEmailModal({ open, locale, onContinue, onClose }: Ema
           <h2 id={titleId} className={styles.miniConfirmTitle}>
             {copy.emailLabel}
           </h2>
+          {vehicleLine ? <p className={styles.miniConfirmBody}>{vehicleLine}</p> : null}
           <CheckoutEmailField
             id={emailId}
             labelledBy={titleId}

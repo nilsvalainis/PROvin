@@ -1,15 +1,9 @@
 import "server-only";
 
 import { randomBytes } from "crypto";
-import fs from "fs/promises";
-import path from "path";
-import { get, put } from "@vercel/blob";
 import { invalidateOrderFlags } from "@/lib/admin-orders-flags-index-store";
-import {
-  getOrderDraftBlobConfig,
-  getOrderDraftStorageDir,
-  isSafeOrderDraftSessionId,
-} from "@/lib/admin-order-draft-store";
+import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
+import { readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import {
   isOrderUpsellKind,
   isUpsellToken,
@@ -53,82 +47,8 @@ type TokenDoc = {
   replaced?: boolean;
 };
 
-function offerFsPath(dir: string, sessionId: string): string {
-  return path.join(dir, OFFER_DIR, `${sessionId}.json`);
-}
-
-function tokenFsPath(dir: string, token: string): string {
-  return path.join(dir, TOKEN_DIR, `${token}.json`);
-}
-
-function offerBlobPath(prefix: string, sessionId: string): string {
-  return `${prefix}${OFFER_DIR}/${sessionId}.json`;
-}
-
-function tokenBlobPath(prefix: string, token: string): string {
-  return `${prefix}${TOKEN_DIR}/${token}.json`;
-}
-
-async function readJson(fsPath: string | null, blobPath: string | null): Promise<unknown | null> {
-  const blob = getOrderDraftBlobConfig();
-  if (blob && blobPath) {
-    try {
-      const res = await get(blobPath, { access: "private", token: blob.token, useCache: false });
-      if (res?.statusCode === 200 && res.stream) {
-        return JSON.parse(await new Response(res.stream).text()) as unknown;
-      }
-    } catch {
-      /* fall through */
-    }
-  }
-  const dir = getOrderDraftStorageDir();
-  if (dir && fsPath && process.env.VERCEL !== "1") {
-    try {
-      return JSON.parse(await fs.readFile(fsPath, "utf8")) as unknown;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-async function writeJson(fsPath: string | null, blobPath: string | null, doc: unknown): Promise<boolean> {
-  const raw = JSON.stringify(doc);
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  if (!dir && !blob) return false;
-  if (process.env.VERCEL === "1" && !blob) return false;
-
-  let fsOk = false;
-  let blobOk = false;
-  if (dir && fsPath && process.env.VERCEL !== "1") {
-    try {
-      await fs.mkdir(path.dirname(fsPath), { recursive: true });
-      const tmp = `${fsPath}.tmp`;
-      await fs.writeFile(tmp, raw, "utf8");
-      await fs.rename(tmp, fsPath);
-      fsOk = true;
-    } catch {
-      fsOk = false;
-    }
-  }
-  if (blob && blobPath) {
-    try {
-      await put(blobPath, raw, {
-        access: "private",
-        token: blob.token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-      blobOk = true;
-    } catch {
-      blobOk = false;
-    }
-  }
-  if (process.env.VERCEL === "1") return blobOk;
-  return fsOk || blobOk;
-}
+const offerRel = (sessionId: string) => `${OFFER_DIR}/${sessionId}.json`;
+const tokenRel = (token: string) => `${TOKEN_DIR}/${token}.json`;
 
 function parseOffer(raw: unknown, kind: OrderUpsellKind): StoredUpsellOffer | null {
   if (!raw || typeof raw !== "object") return null;
@@ -192,37 +112,41 @@ export function toOfferSnapshot(offer: StoredUpsellOffer): UpsellOfferSnapshot {
   };
 }
 
+/** `null` = piepirkuma piedāvājumu nav. Lasīšanas kļūda tiek mesta (samaksāts piepirkums nav «nav piedāvājuma»). */
 export async function readSessionUpsellDoc(sessionId: string): Promise<SessionUpsellDoc | null> {
   if (!isSafeOrderDraftSessionId(sessionId)) return null;
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  const raw = await readJson(
-    dir ? offerFsPath(dir, sessionId) : null,
-    blob ? offerBlobPath(blob.prefix, sessionId) : null,
-  );
-  if (!raw) return null;
-  return parseDoc(raw, sessionId);
+  const raw = await readOrderDraftJsonDoc(offerRel(sessionId));
+  return raw ? parseDoc(raw, sessionId) : null;
 }
 
-async function writeSessionDoc(doc: SessionUpsellDoc): Promise<boolean> {
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  return writeJson(
-    dir ? offerFsPath(dir, doc.parentSessionId) : null,
-    blob ? offerBlobPath(blob.prefix, doc.parentSessionId) : null,
-    doc,
-  );
+/** Nomaina vienu piedāvājumu; citi veidi un paralēli raksti paliek. Kļūda = `store_failed`, nekas nav pārrakstīts. */
+async function updateOffer(
+  sessionId: string,
+  kind: OrderUpsellKind,
+  change: (prev: StoredUpsellOffer | undefined) => { offer: StoredUpsellOffer; write: boolean } | { error: string },
+): Promise<{ ok: true; offer: StoredUpsellOffer } | { ok: false; error: string }> {
+  type Result = { ok: true; offer: StoredUpsellOffer; wrote: boolean } | { ok: false; error: string };
+  let res: Result;
+  try {
+    res = await updateOrderDraftJsonDoc<Result>(offerRel(sessionId), (raw) => {
+      const doc = parseDoc(raw, sessionId);
+      const out = change(doc.offers[kind]);
+      if ("error" in out) return { result: { ok: false, error: out.error } };
+      const result: Result = { ok: true, offer: out.offer, wrote: out.write };
+      return out.write ? { result, next: { ...doc, offers: { ...doc.offers, [kind]: out.offer } } } : { result };
+    });
+  } catch (err) {
+    console.error("[order-upsell] store failed", { sessionId, error: err instanceof Error ? err.message : String(err) });
+    return { ok: false, error: "store_failed" };
+  }
+  if (!res.ok) return res;
+  if (res.wrote) await invalidateOrderFlags(sessionId);
+  return { ok: true, offer: res.offer };
 }
 
 async function writeToken(doc: TokenDoc): Promise<boolean> {
   if (!isUpsellToken(doc.token) || !isSafeOrderDraftSessionId(doc.parentSessionId)) return false;
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  return writeJson(
-    dir ? tokenFsPath(dir, doc.token) : null,
-    blob ? tokenBlobPath(blob.prefix, doc.token) : null,
-    doc,
-  );
+  return updateOrderDraftJsonDoc(tokenRel(doc.token), () => ({ result: true, next: doc })).catch(() => false);
 }
 
 export async function readUpsellByToken(token: string): Promise<
@@ -231,12 +155,7 @@ export async function readUpsellByToken(token: string): Promise<
   | { state: "ok"; parentSessionId: string; offer: StoredUpsellOffer }
 > {
   if (!isUpsellToken(token)) return { state: "missing" };
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  const raw = await readJson(
-    dir ? tokenFsPath(dir, token) : null,
-    blob ? tokenBlobPath(blob.prefix, token) : null,
-  );
+  const raw = await readOrderDraftJsonDoc(tokenRel(token));
   if (!raw || typeof raw !== "object") return { state: "missing" };
   const t = raw as Record<string, unknown>;
   const parentSessionId = typeof t.parentSessionId === "string" ? t.parentSessionId : "";
@@ -254,8 +173,9 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
   | { ok: false; error: string }
 > {
   if (!isSafeOrderDraftSessionId(sessionId)) return { ok: false, error: "invalid_session" };
-  const existing = (await readSessionUpsellDoc(sessionId)) ?? { parentSessionId: sessionId, offers: {} };
-  const prev = existing.offers[quote.kind];
+  const existing = await readSessionUpsellDoc(sessionId).catch(() => "failed" as const);
+  if (existing === "failed") return { ok: false, error: "store_failed" };
+  const prev = existing?.offers[quote.kind];
   if (prev && (prev.status === "paid" || prev.status === "manual")) {
     return { ok: false, error: "already_settled" };
   }
@@ -290,14 +210,10 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
   }
   const tokenOk = await writeToken({ parentSessionId: sessionId, kind: quote.kind, token: offer.token });
   if (!tokenOk) return { ok: false, error: "store_failed" };
-  const next: SessionUpsellDoc = {
-    parentSessionId: sessionId,
-    offers: { ...existing.offers, [quote.kind]: offer },
-  };
-  const saved = await writeSessionDoc(next);
-  if (!saved) return { ok: false, error: "store_failed" };
-  await invalidateOrderFlags(sessionId);
-  return { ok: true, offer };
+  return updateOffer(sessionId, quote.kind, (cur) =>
+    // Pa to laiku samaksāts - atvērts piedāvājums to nedrīkst pārrakstīt.
+    cur && (cur.status === "paid" || cur.status === "manual") ? { error: "already_settled" } : { offer, write: true },
+  );
 }
 
 export async function attachUpsellStripeCheckout(args: {
@@ -307,21 +223,17 @@ export async function attachUpsellStripeCheckout(args: {
   stripeCheckoutUrl: string;
 }): Promise<{ ok: true; offer: StoredUpsellOffer } | { ok: false; error: string }> {
   if (!isSafeOrderDraftSessionId(args.sessionId)) return { ok: false, error: "invalid_session" };
-  const doc = await readSessionUpsellDoc(args.sessionId);
-  const prev = doc?.offers[args.kind];
-  if (!prev || prev.status !== "open") return { ok: false, error: "missing_offer" };
-  const offer: StoredUpsellOffer = {
-    ...prev,
-    stripeCheckoutSessionId: args.stripeCheckoutSessionId.trim(),
-    stripeCheckoutUrl: args.stripeCheckoutUrl.trim(),
-  };
-  const saved = await writeSessionDoc({
-    parentSessionId: args.sessionId,
-    offers: { ...doc!.offers, [args.kind]: offer },
+  return updateOffer(args.sessionId, args.kind, (prev) => {
+    if (!prev || prev.status !== "open") return { error: "missing_offer" };
+    return {
+      offer: {
+        ...prev,
+        stripeCheckoutSessionId: args.stripeCheckoutSessionId.trim(),
+        stripeCheckoutUrl: args.stripeCheckoutUrl.trim(),
+      },
+      write: true,
+    };
   });
-  if (!saved) return { ok: false, error: "store_failed" };
-  await invalidateOrderFlags(args.sessionId);
-  return { ok: true, offer };
 }
 
 export async function settleUpsellOffer(args: {
@@ -332,28 +244,18 @@ export async function settleUpsellOffer(args: {
   paidAt?: string;
 }): Promise<{ ok: true; offer: StoredUpsellOffer } | { ok: false; error: string }> {
   if (!isSafeOrderDraftSessionId(args.sessionId)) return { ok: false, error: "invalid_session" };
-  const doc = await readSessionUpsellDoc(args.sessionId);
-  const prev = doc?.offers[args.kind];
-  if (!prev) return { ok: false, error: "missing_offer" };
-  if ((prev.status === "paid" || prev.status === "manual") && prev.stripeSessionId && args.stripeSessionId === prev.stripeSessionId) {
-    return { ok: true, offer: prev };
-  }
-  if (prev.status === "paid" || prev.status === "manual") {
-    return { ok: false, error: "already_settled" };
-  }
-  const offer: StoredUpsellOffer = {
-    ...prev,
-    status: args.status,
-    paidAt: args.paidAt ?? new Date().toISOString(),
-    ...(args.stripeSessionId ? { stripeSessionId: args.stripeSessionId } : {}),
-  };
-  const saved = await writeSessionDoc({
-    parentSessionId: args.sessionId,
-    offers: { ...doc!.offers, [args.kind]: offer },
+  const paidAt = args.paidAt ?? new Date().toISOString();
+  return updateOffer(args.sessionId, args.kind, (prev) => {
+    if (!prev) return { error: "missing_offer" };
+    if (prev.status === "paid" || prev.status === "manual") {
+      const same = Boolean(prev.stripeSessionId) && args.stripeSessionId === prev.stripeSessionId;
+      return same ? { offer: prev, write: false } : { error: "already_settled" };
+    }
+    return {
+      offer: { ...prev, status: args.status, paidAt, ...(args.stripeSessionId ? { stripeSessionId: args.stripeSessionId } : {}) },
+      write: true,
+    };
   });
-  if (!saved) return { ok: false, error: "store_failed" };
-  await invalidateOrderFlags(args.sessionId);
-  return { ok: true, offer };
 }
 
 export async function readUpsellDisplayOffers(sessionIds: string[]): Promise<Map<string, UpsellOfferSnapshot[]>> {
@@ -361,7 +263,11 @@ export async function readUpsellDisplayOffers(sessionIds: string[]): Promise<Map
   const ids = sessionIds.filter(isSafeOrderDraftSessionId);
   await Promise.all(
     ids.map(async (id) => {
-      const doc = await readSessionUpsellDoc(id);
+      // Saraksts simtiem pasūtījumu: viena neizdevusies lasīšana nenogāž lapu (rakstīšanas ceļi šo nelieto).
+      const doc = await readSessionUpsellDoc(id).catch((err) => {
+        console.warn("[order-upsell] display read failed", { sessionId: id, error: err instanceof Error ? err.message : String(err) });
+        return null;
+      });
       const offers = doc ? Object.values(doc.offers).filter((o): o is StoredUpsellOffer => Boolean(o)).map(toOfferSnapshot) : [];
       out.set(id, offers);
     }),

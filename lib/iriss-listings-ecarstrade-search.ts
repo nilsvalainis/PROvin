@@ -43,6 +43,7 @@ import { listingSearchPriceBounds } from "@/lib/iriss-listings-cost";
 import { currentListingSearchCosts } from "@/lib/iriss-listings-search-costs";
 import { parseIrissOrderBoundRange } from "@/lib/iriss-listings-orders";
 import { splitModelExtensions } from "@/lib/iriss-model-extension";
+import type { IrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 
 export type EcarstradeSearchFilter = {
   /** Viena vai vairākas markas (`mark[]` atkārtojas). */
@@ -106,6 +107,10 @@ export type OrderSearchFields = {
   agentNotes?: string;
   modelExtension?: string;
   dealVat21Required?: boolean;
+  /** Jaudas lauks: `100-130`, `no 150`, `162` (viens skaitlis = līdz). */
+  powerKw?: string;
+  /** Strukturētie kritēriji: jaudas un tilpuma robežas. */
+  criteria?: IrissCriteriaV1 | null;
 };
 
 /** Atpakaļsaderība: pirmā marka. */
@@ -234,8 +239,13 @@ function mapEach(raw: string, map: (one: string) => string | null): string[] {
   return out;
 }
 
+/** Mazie burti bez garumzīmēm: «Hibrīds», «Manuāla». */
+function foldLower(raw: string): string {
+  return raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 function mapFuel(raw: string): string | null {
-  const s = raw.toLowerCase().replace(/[_-]+/g, " ").trim();
+  const s = foldLower(raw).replace(/[_-]+/g, " ").trim();
   if (isWildcardCriterion(s)) return null;
   if (/hybrid/.test(s) && /diesel|dizel|tdi/.test(s)) return ECARSTRADE_FUEL.hybridDiesel;
   if (/hybrid|hibrid|phev|mhev|plug/.test(s)) return ECARSTRADE_FUEL.hybridPetrol;
@@ -250,11 +260,11 @@ function mapFuel(raw: string): string | null {
 function mapGearbox(raw: string): string | null {
   const fromId = mapAutobidGearboxId(raw);
   if (fromId) return fromId === "Manual" ? ECARSTRADE_GEARBOX.manual : ECARSTRADE_GEARBOX.automatic;
-  const s = raw.toLowerCase().replace(/[_-]+/g, " ").trim();
+  const s = foldLower(raw).replace(/[_-]+/g, " ").trim();
   if (isWildcardCriterion(s)) return null;
   if (/\bsemi\b|halbauto|semi automatic|semiautomatic/.test(s)) return ECARSTRADE_GEARBOX.semi;
-  if (/auto|tiptronic|dsg|dct|cvt|s.?tronic|pdk|automatik/.test(s)) return ECARSTRADE_GEARBOX.automatic;
-  if (/manual|manuell|mehān|mehan|stick|schalt/.test(s)) return ECARSTRADE_GEARBOX.manual;
+  if (/auto|tiptronic|dsg|dct|cvt|s.?tronic|pdk|automatik|\bat\b/.test(s)) return ECARSTRADE_GEARBOX.automatic;
+  if (/manual|manuell|mehān|mehan|stick|schalt|\bmt\b/.test(s)) return ECARSTRADE_GEARBOX.manual;
   return null;
 }
 
@@ -369,7 +379,7 @@ const KM_TO_KEYS = [
   "kilometresto",
   "carlist-e68to",
 ];
-const PRICE_FROM_KEYS = ["pricefrom", "price_from", "minprice", "pricemin", "pricefrom-price", "pricemin"];
+const PRICE_FROM_KEYS = ["pricefrom", "price_from", "minprice", "pricemin", "pricefrom-price", "price"];
 const PRICE_TO_KEYS = ["priceto", "price_to", "maxprice", "pricemax", "priceto-price", "price_to", "startprice2"];
 const POWER_FROM_KEYS = [
   "powerfrom",
@@ -970,6 +980,11 @@ export function filterFromBrandModel(brandModel: string): EcarstradeSearchFilter
   } else if (resolved.modelText && filter.makeIds.length === 1) {
     filter.modelName = resolved.modelText;
   }
+  // Vairākas markas: modeļus liek tikai tad, ja tie ir katrai («Trafic, Vivaro»). «Jeep, Mitsubishi Pajero» paliek markas.
+  if (filter.makeIds.length > 1) {
+    const pairs = resolveMakeModelPairsFromBrand(brandModel);
+    if (pairs.every((p) => p.models.length > 0)) for (const model of pairs.flatMap((p) => p.models)) pushResolvedModel(filter, model);
+  }
   const power = extractPowerKwFromBrand(brandModel);
   if (power) {
     filter.powerFromKw = power.from;
@@ -1004,6 +1019,11 @@ function parseYearPeriod(raw: string): { from: number | null; to: number | null 
   const plus = t.match(/(19|20)\d{2}\s*\+/);
   if (plus) return { from: yearFromRaw(plus[0]), to: null };
   const one = yearFromRaw(t);
+  // «no 2017» un «līdz 2015» ir viena robeža, ne viens gads.
+  const low = foldLower(t);
+  const from = /(^|[^a-z])(no|from|ab|sakot|min)(?![a-z])|>|\d{4}\s*-\s*$/.test(low);
+  const to = /(^|[^a-z])(lidz|max|bis|until)(?![a-z])|<|^-/.test(low);
+  if (from !== to) return from ? { from: one, to: null } : { from: null, to: one };
   return { from: one, to: one };
 }
 
@@ -1026,20 +1046,33 @@ export function filterFromOrderFields(fields: OrderSearchFields): EcarstradeSear
     filter.engineFromCc = cc;
     filter.engineToCc = cc;
   }
-  const gears = mapEach(fields.transmission ?? "", mapGearbox);
+  const gears = mapEach((fields.transmission ?? "").replace(/\ba\s*\/\s*t\b/gi, "AT").replace(/\//g, ","), mapGearbox);
   if (gears.length > 0) filter.gearboxes = gears;
   const bodies = mapEach(fields.bodyType ?? "", mapBody);
   if (bodies.length > 0) filter.bodies = bodies;
   for (const one of (fields.driveType ?? "").split(/\s*[,;]\s*/)) if (one.trim()) pushDriveFromText(filter, one);
-  const seats = intFromRaw(fields.seatCount ?? "");
-  if (seats != null && seats >= 2 && seats <= 9) {
-    filter.seatsFrom = seats;
-    filter.seatsTo = seats;
+  const seats = (fields.seatCount ?? "").match(/\d+/g)?.map(Number).filter((n) => n >= 2 && n <= 9) ?? [];
+  if (seats.length > 0) {
+    filter.seatsFrom = Math.min(...seats);
+    filter.seatsTo = Math.max(...seats);
+  }
+  const structured = fields.criteria?.filters.find((f) => f.enabled) ?? null;
+  const power = parseIrissOrderBoundRange(fields.powerKw ?? "");
+  const kwFrom = structured?.kwFrom.value ?? power.from;
+  const kwTo = structured?.kwTo.value ?? power.to;
+  if (kwFrom != null || kwTo != null) {
+    filter.powerFromKw = kwFrom;
+    filter.powerToKw = kwTo;
+  }
+  if (structured && (structured.ccFrom.value != null || structured.ccTo.value != null)) {
+    filter.engineFromCc = structured.ccFrom.value;
+    filter.engineToCc = structured.ccTo.value;
   }
   // Nils 30.10: krāsas prasības filtros neņem vērā (sašaurina rezultātus).
   filter.colors = [];
   filter.excludeColors = [];
-  filter.includeTokens = uniq(splitListTokens(fields.agentNotes ?? ""));
+  // Aģenta piezīmēs ir klientu dati (tālruņi, vārdi): saitē tās nekad neliek.
+  filter.includeTokens = [];
   filter.modelExtensions = splitModelExtensions(fields.modelExtension ?? "");
   if (fields.dealVat21Required) filter.vat = ["reclaimable"];
   return filter;
@@ -1061,8 +1094,7 @@ function intersectRange(
  * Pasūtījuma gadi, km, cena, degviela un kārba nonāk ET vaicājumā.
  * Izsoles URL sašaurina gadus un km; cenu ņem no pasūtījuma budžeta (svaigi), ja tas ir.
  * Tukšu degvielu vai kārbu aizpilda no pasūtījuma.
- * future_api.php ņem year_from/mileage_to; publiskā /search lapa tos ignorē, tāpēc
- * ģenerētajā ET saitē tos neliekam. price_from/price_to, fuel[] un gearbox[] paliek.
+ * ET saitē gadi ir `regist`/`regist_to`, km `kilom`/`kilom_to`.
  */
 export function applyEcarstradeOrderCriteria(
   filter: EcarstradeSearchFilter,
@@ -1279,17 +1311,32 @@ function appendQuery(parts: string[], key: string, value: string): void {
   parts.push(`${key}=${encodeURIComponent(value)}`);
 }
 
+/**
+ * Sēdvietas saitē tikai tad, ja tās nav parastās 4-5: daudziem auto vietu skaits izsolē nav norādīts,
+ * un «5» pazaudētu derīgus auto.
+ */
+export function listingUrlSeats(filter: Pick<EcarstradeSearchFilter, "seatsFrom" | "seatsTo">): { from: number; to: number } | null {
+  const from = filter.seatsFrom ?? filter.seatsTo;
+  if (from == null) return null;
+  const to = filter.seatsTo ?? 9;
+  return from >= 6 || to <= 3 ? { from, to } : null;
+}
+
 export function ecarstradeSearchUrl(filter: EcarstradeSearchFilter): string | null {
   if (filter.makeIds.length === 0) return null;
   const parts: string[] = [];
   for (const id of filter.makeIds) appendQuery(parts, "mark[]", String(id));
   const ids = filter.modelIds.length ? filter.modelIds : filter.modelId != null ? [filter.modelId] : [];
   for (const id of uniqNums(ids)) appendQuery(parts, "model[]", String(id));
-  // Publiskā /search lapa year_from / year_to / mileage_from / mileage_to neņem.
-  // Filtra objektā gadi un km paliek post-filtram, ja ielīmētajā URL tie jau ir.
-  if (filter.priceFrom != null) appendQuery(parts, "price_from", String(filter.priceFrom));
+  // eCarsTrade paša lapas nosaukumi (pārbaudīts 23.12.2026: `regist` un `kilom_to` filtrē, `year_from` un `mileage_to` netiek ievēroti).
+  if (filter.yearFrom != null) appendQuery(parts, "regist", String(filter.yearFrom));
+  if (filter.yearTo != null) appendQuery(parts, "regist_to", String(filter.yearTo));
+  if (filter.mileageFrom != null) appendQuery(parts, "kilom", String(filter.mileageFrom));
+  if (filter.mileageTo != null) appendQuery(parts, "kilom_to", String(filter.mileageTo));
+  if (filter.priceFrom != null) appendQuery(parts, "price", String(filter.priceFrom));
   if (filter.priceTo != null) appendQuery(parts, "price_to", String(filter.priceTo));
-  if (filter.powerFromKw != null) appendQuery(parts, "power_from", String(filter.powerFromKw));
+  if (filter.powerFromKw != null || filter.powerToKw != null) appendQuery(parts, "power_value", "kw");
+  if (filter.powerFromKw != null) appendQuery(parts, "power", String(filter.powerFromKw));
   if (filter.powerToKw != null) appendQuery(parts, "power_to", String(filter.powerToKw));
   for (const fuel of uniq(filter.fuels)) appendQuery(parts, "fuel[]", fuel);
   for (const box of uniq(filter.gearboxes)) appendQuery(parts, "gearbox[]", box);
@@ -1299,8 +1346,11 @@ export function ecarstradeSearchUrl(filter: EcarstradeSearchFilter): string | nu
   if (filter.engineToCc != null) appendQuery(parts, "engine_to", String(filter.engineToCc));
   if (filter.doorsFrom != null) appendQuery(parts, "doors_from", String(filter.doorsFrom));
   if (filter.doorsTo != null) appendQuery(parts, "doors_to", String(filter.doorsTo));
-  if (filter.seatsFrom != null) appendQuery(parts, "places_from", String(filter.seatsFrom));
-  if (filter.seatsTo != null) appendQuery(parts, "places_to", String(filter.seatsTo));
+  const seats = listingUrlSeats(filter);
+  if (seats) {
+    appendQuery(parts, "seats", String(seats.from));
+    appendQuery(parts, "seats_to", String(seats.to));
+  }
   for (const vat of uniq(filter.vat)) appendQuery(parts, "vat[]", vat);
   if (filter.emissionFrom) appendQuery(parts, "emission_from", filter.emissionFrom);
   for (const country of ECARSTRADE_ALLOWED_COUNTRY_QUERY) appendQuery(parts, "country[]", country);
