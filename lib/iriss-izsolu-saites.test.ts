@@ -218,11 +218,11 @@ describe("saglabātā saite nolasīšanas brīdī", () => {
     expect(e).toMatchObject({ regist: "2012", kilom_to: "300000" });
   });
 
-  it("svaigie cenas griesti iet platformas īstajā parametrā, ar roku veidotā saite citādi nemainās", () => {
+  it("svaigie cenas griesti paliek ielases filtram (platformai pagaidām nesūtām), ar roku veidotā saite citādi nemainās", () => {
     const a = params(listingUrlWithSearchPriceBounds("https://www.auto1.com/en/app/merchant/cars?manufacturers=Audi%7CQ5&priceMin=1000&priceMax=9999", { from: 6000, to: 8000 }));
-    expect(a).toEqual({ manufacturers: "Audi|Q5", minPrice: "6000", maxPrice: "8000", priceMax: "8000" });
+    expect(a).toEqual({ manufacturers: "Audi|Q5", minPrice: "6000", maxPrice: "8000" });
     const o = params(listingUrlWithSearchPriceBounds("https://www.openlane.eu/en/findcar?makesModels=Audi%2CQ5&prices=0%2C9999", { from: 6000, to: 8000 }));
-    expect(o).toEqual({ makesModels: "Audi,Q5", priceFrom: "6000", priceTo: "8000", prices: "0,8000" });
+    expect(o).toEqual({ makesModels: "Audi,Q5", priceFrom: "6000", priceTo: "8000" });
     for (const u of [a, o]) expect(u).not.toHaveProperty("priceMin");
     const f = parseListingSearchUrl(listingUrlWithSearchPriceBounds("https://ecarstrade.com/search?mark[]=5&price=9999", { from: 6000, to: 8000 }));
     expect([f.priceFrom, f.priceTo]).toEqual([6000, 8000]);
