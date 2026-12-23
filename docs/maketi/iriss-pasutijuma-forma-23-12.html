@@ -1,0 +1,70 @@
+<title>IRISS pasūtījuma forma</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--mut:#63636a;--ln:#e2e2e7;--fill:#e6e6eb;--btn:#1c1c1e;--bt:#fff;--red:#d92d20;--ok:#34a853}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--mut:#a1a1a8;--ln:#323236;--fill:#2c2c30;--btn:#f2f2f7;--bt:#1c1c1e;--red:#ff6b5e;--ok:#3ccf7f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--fg:#f2f2f7;--mut:#a1a1a8;--ln:#323236;--fill:#2c2c30;--btn:#f2f2f7;--bt:#1c1c1e;--red:#ff6b5e;--ok:#3ccf7f;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:17px/1.35 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+main{max-width:1000px;margin:auto}.cols{display:block}h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 2px}h2{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 14px}
+.s{color:var(--mut);font-size:15px;margin:0 0 14px}
+.gh{color:var(--mut);font-size:14px;margin:20px 16px 7px}.g{background:var(--card);border-radius:14px;overflow:hidden}
+.r{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px 8px 16px;border:0;background:none;text-align:left;position:relative}
+.r+.r::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--ln)}
+.r b{font-weight:600;flex:none}.r span{margin-left:auto;color:var(--mut);font-size:15px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r i{width:9px;height:9px;border-radius:9px;background:var(--red);flex:none}.r svg{flex:none;color:var(--mut);opacity:.6}.r:active{background:var(--fill)}@media (min-width:860px){.r.on{background:var(--fill)}}
+.go{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--btn);color:var(--bt);font-weight:600;margin-top:14px}
+.bk{border:0;background:none;padding:0 12px 0 0;min-height:44px;color:var(--fg);display:inline-flex;align-items:center;gap:6px}
+.f{display:block;padding:9px 16px 11px;position:relative}.f+.f::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--ln)}
+.f small{display:block;color:var(--mut);font-size:13px;margin-bottom:2px}.f input,.f select,.f textarea{width:100%;border:0;background:none;padding:0;min-height:28px;outline-offset:4px}.f textarea{min-height:84px;resize:vertical}
+.f.m small::after{content:" - trūkst";color:var(--fg);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;position:relative}.f+.two::before,.two+.two::before,.g>.two+.f::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--ln)}.f select{margin-left:-4px}.two .f+.f::before{left:0;right:auto;top:10px;bottom:10px;width:1px;height:auto}
+.st{display:flex;gap:4px;margin:0 0 6px}.st u{flex:1;height:5px;border-radius:5px;background:var(--fill)}.st u.d{background:var(--fg)}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:-3px}
+#d{animation:in .22s ease-out}@keyframes in{from{transform:translateX(24px);opacity:0}}
+@media (max-width:859px){.open #l{display:none}main:not(.open) #d{display:none}}
+@media (min-width:860px){.cols{display:grid;grid-template-columns:380px 1fr;gap:32px;align-items:start}.bk{display:none}#d{padding-top:4px}}
+@media (prefers-reduced-motion:reduce){#d{animation:none}}
+
+.k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ln);border-radius:14px;overflow:hidden}
+.k button{border:0;background:var(--card);text-align:left;padding:11px 14px 12px;min-height:66px;min-width:0}.k button:active{background:var(--fill)}
+.k small{display:block;color:var(--mut);font-size:13px;margin-bottom:1px}.k b{display:block;font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.k em{display:block;font-style:normal;color:var(--mut);font-size:14px;line-height:1.3;margin-top:1px}
+.k .w{grid-column:1/-1}.k .no{font-weight:500;display:flex;align-items:center;gap:7px}.k .no::before{content:"";width:8px;height:8px;border-radius:8px;background:var(--red);flex:none}
+.hd{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;width:100%;max-width:none}.hd>div{flex:1;min-width:0}.hd .s{margin:0}.hd>.ct{flex:none;display:flex;gap:8px;margin-top:4px}.ct button{width:44px;height:44px;border-radius:44px;border:0;background:var(--card);display:grid;place-items:center}
+.st2{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:0 0 14px}.st2 button{border:0;background:none;padding:0;min-height:44px;font-size:12px;color:var(--mut);text-align:left}.st2 button::before{content:"";display:block;height:5px;border-radius:5px;background:var(--fill);margin-bottom:6px}.st2 .d::before{background:var(--fg)}.st2 .c{color:var(--fg);font-weight:600}
+.go{margin:14px 0 0}.gh{margin-top:18px}
+@media (min-width:860px){.cols{grid-template-columns:minmax(0,1fr) 400px}main{max-width:1160px}.k{grid-template-columns:repeat(3,minmax(0,1fr))}.k .w{grid-column:span 2}.k button:last-child{grid-column-end:-1}.k button:last-child:not(.w){grid-column-start:2}#d{position:static}.k button.on{background:var(--fill)}}
+</style>
+<main id="m"><div class="cols"><section id="l"></section><section id="d" aria-live="polite"></section></div></main>
+<script>
+const C='<svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 1l6.5 6.5L1 14"/></svg>';
+// f: [nosaukums, vērtība, tips(t teksts, r no-līdz, s izvēle, a piezīme), obligāts, izvēles/mērvienība]
+const S=[
+['Ko meklējam','Auto',[['Marka un modelis','VW Sharan','t',1],['Komplektācija','Highline','t'],['Gads',['2011','2012'],'r',1],['Nobraukums, km',['150000','300000'],'r',1]],f=>f[0][1]+', '+f[2][1].filter(Boolean).join('-')],
+['Ko meklējam','Budžets',[['Cena, €',['','9000'],'r',1],['Budžetā iekļauts','','s',1,['Viss ar piegādi','Tikai auto']],['PVN','Nav svarīgi','s',0,['Ar PVN atskaitīšanu','Nav svarīgi']]],f=>f[0][1][1]?'līdz '+f[0][1][1].replace(/\B(?=(\d{3})+$)/g,' ')+' €':''],
+['Ko meklējam','Tehniskie dati',[['Degviela','Dīzelis','s',1,['Dīzelis','Benzīns','Hibrīds','Elektro']],['Ātrumkārba','Automātiskā','s',1,['Automātiskā','Mehāniskā']],['Virsbūve','Minivens','s',1,['Minivens','Universālis','SUV','Sedans']],['Sēdvietas',['',''],'r',1],['Jauda, kW',['103','135'],'r'],['Piedziņa','','s',0,['Priekšējā','Aizmugurējā','4x4']]],f=>f[0][1]+', '+f[1][1].toLowerCase()],
+['Ko meklējam','Prasības un krāsas',[['Obligāti','7 sēdvietas','t'],['Vēlams','Āķis, panorāmas jumts','t'],['Nevēlamās krāsas','Zila, balta','t'],['Stāvoklis','Bez bojājumiem','s',0,['Bez bojājumiem','Kosmētiski','Remontējams']],['Pārdevējs','Dīleri','s',0,['Dīleri','Arī privāti']]],f=>f[0][1]],
+['Klients un nauda','Klients',[['Vārds, uzvārds','Jānis Paraugs','t',1],['Tālrunis','+371 2000 0000','t',1],['E-pasts','','t'],['Pasūtījuma datums','09.06.2026','t',1]],f=>f[0][1]],
+['Klients un nauda','Avanss un finansējums',[['Avanss, €','200','t',1],['Saņemts','09.06.2026','t',1],['Apmaksas veids','Skaidra nauda','s',0,['Skaidra nauda','Pārskaitījums']],['Rēķina numurs','','t',1],['Finansējums','','s',0,['Savi līdzekļi','Līzings','Kredīts']]],f=>f[0][1]+' € saņemts'],
+['Klients un nauda','Izmaksu tāme',[['Komisija, €','1190,00','t'],['Pakalpojumi, €','0,00','t'],['PVN 21 %, €','249,90','t'],['Kopā klientam, €','1439,90','t']],f=>f[3][1]+' €'],
+['Klients un nauda','Piezīmes',[['Redzamas līgumā','Kontakti WhatsApp.','a'],['Iekšējas','','a']],f=>f[0][1]]];
+const P=['Meklējam','Piedāvāts','Rezervēts','Ceļā','Pārdots'];let cur=0,step=0,sel='Auto';
+const has=f=>Array.isArray(f[1])?f[1].some(Boolean):!!f[1],e=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';'),$=q=>document.querySelector(q);
+const th=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0'),v=(i,j)=>S[i][2][j][1],rg=(i,j,u='')=>{const [a,b]=v(i,j);const f=x=>u?th(x):x;return a&&b?f(a)+'-'+f(b)+u:b?'līdz '+f(b)+u:a?'no '+f(a)+u:''};
+// kartīte: [sadaļa, nosaukums, galvenais, papildu, platā]
+const T=()=>[[0,'Auto',v(0,0),[v(0,1),rg(0,2)].filter(Boolean).join(', '),0],[1,'Budžets',rg(1,0,'\u00a0€'),v(1,1)?v(1,1):!'',0],[0,'Nobraukums',rg(0,3,'\u00a0km'),'',0],[2,'Tehniski',v(2,0),[v(2,1),v(2,2),rg(2,4,'\u00a0kW')].filter(Boolean).join(', '),0],[3,'Obligāti',v(3,0),v(3,1)?'Vēlams: '+v(3,1).toLowerCase():'',1],[3,'Stāvoklis',v(3,3),v(3,2)?'Ne '+v(3,2).toLowerCase():'',0],[2,'Sēdvietas',rg(2,3),'',0]];
+const M=()=>[[4,'Klients',v(4,0),'Pasūtīts '+v(4,3),0],[5,'Avanss',v(5,0)?th(v(5,0))+'\u00a0€':'',v(5,1)?'Saņemts '+v(5,1):'',0],[5,'Rēķins',v(5,3),'',0],[6,'Kopā klientam',v(6,3)?th(v(6,3))+'\u00a0€':'','Komisija '+th(v(6,0))+'\u00a0€',0],[7,'Piezīmes',v(7,0)||'Nav','',1]];
+const tile=([i,n,m,x,w])=>`<button data-i="${i}" data-n="${n}" class="${w?'w ':''}${n===sel?'on':''}"><small>${n}</small><b${m?'':' class="no"'}>${m?e(m):'Trūkst'}</b>${x===true?'<em>Nav norādīts, kas iekļauts</em>':x?`<em>${e(x)}</em>`:''}</button>`;
+const I={t:'<path d="M6 3h3l2 5-2.500 1.500a11 11 0 005 5L15 12l5 2v3a2 2 0 01-2 2A15 15 0 014 5a2 2 0 012-2"/>',w:'<path d="M4 20l1.300-4A8 8 0 1112 20a8 8 0 01-4-1z"/>'},ic=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${I[k]}</svg>`;
+function list(){$('#l').innerHTML=`<div class="hd"><div><h1>${e(v(0,0))}</h1><p class="s">${e(v(4,0))}, ${e(v(4,3))}</p></div><div class="ct"><button data-x aria-label="Zvanīt">${ic('t')}</button><button data-x aria-label="WhatsApp">${ic('w')}</button></div></div><div class="st2">${P.map((x,i)=>`<button data-s="${i}" class="${i<=step?'d ':''}${i===step?'c':''}">${x}</button>`).join('')}</div><div class="k">${T().map(tile).join('')}</div><button class="go">Skatīt 25 sludinājumus</button><div class="gh">Klients un nauda</div><div class="k">${M().map(tile).join('')}</div>`;
+$('#l').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;sel=b.dataset.n;y=scrollY;$('#m').classList.add('open');det();list();if(innerWidth<860)scrollTo(0,0)});$('#l').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{step=+b.dataset.s;list()})}
+let y=0;
+function det(){const s=S[cur];const el=(f,j)=>{const m=f[3]&&!has(f)?' m':'';const a=`data-j="${j}" aria-label="${f[0]}"`;
+if(f[2]==='r')return `<div class="two"><label class="f${m}"><small>${f[0]}, no</small><input inputmode="numeric" ${a} data-k="0" value="${e(f[1][0])}"></label><label class="f"><small>līdz</small><input inputmode="numeric" ${a} data-k="1" value="${e(f[1][1])}"></label></div>`;
+return `<label class="f${m}"><small>${f[0]}</small>${f[2]==='s'?`<select ${a}><option value="">Izvēlies</option>${f[4].map(o=>`<option${o===f[1]?' selected':''}>${o}</option>`).join('')}</select>`:f[2]==='a'?`<textarea ${a}>${e(f[1])}</textarea>`:`<input ${a} value="${e(f[1])}">`}</label>`};
+$('#d').innerHTML=`<button class="bk"><svg width="10" height="17" viewBox="0 0 10 17" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M8.5 1L1.5 8.5l7 7.5"/></svg>Pasūtījums</button><h2>${s[1]}</h2><div class="g">${s[2].map(el).join('')}</div>`;
+$('#d').querySelectorAll('[data-j]').forEach(x=>x.oninput=()=>{const f=s[2][x.dataset.j];if(x.dataset.k)f[1][x.dataset.k]=x.value;else f[1]=x.value;x.closest('.f').classList.toggle('m',!!(f[3]&&!has(f)&&x.dataset.k!=='1'));list()});
+$('.bk').onclick=()=>{$('#m').classList.remove('open');scrollTo(0,y)}}
+list();det();
+</script>
