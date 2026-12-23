@@ -102,6 +102,8 @@ export type MorningSummary = {
   vinScanLines?: string[];
   /** Ārējā rezerves kopija: tikai, ja neizdevās vai ir vecāka par 9 dienām. */
   offsiteBackupLine?: string | null;
+  /** Ātros vērtējumus neizdevās nolasīt: «0 vērtējumu» tad nav patiesība. */
+  peeksUnavailable?: boolean;
 };
 
 function peekHost(url: string | undefined): string {
@@ -272,3 +274,6 @@ export function buildMorningSummary(
     costAlerts: [],
   };
 }
+
+export const MORNING_PEEKS_UNAVAILABLE_LINE =
+  "Ātros vērtējumus neizdevās nolasīt - to skaits šeit nav pareizs. Pārbaudi adminā «Ātrie vērtējumi».";

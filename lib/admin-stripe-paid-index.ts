@@ -19,8 +19,14 @@ const HARD_TTL_MS = Math.max(
   Number.parseInt(process.env.ADMIN_STRIPE_INDEX_HARD_TTL_MS ?? "86400000", 10) || 86_400_000,
 );
 
+/**
+ * 2 (23.12) = rindās ir `urgent`. Vecākam indeksam šis lauks lasot pazuda, tāpēc to vienreiz pārbūvē no Stripe
+ * (tā pati fona atjaunošana, kas notiek ik 5 min - bez papildu izsaukumiem katrā ielādē).
+ */
+const INDEX_VERSION = 2;
+
 type StripePaidIndexDoc = {
-  version: 1;
+  version: number;
   updatedAt: string;
   rows: AdminOrderRow[];
 };
@@ -56,8 +62,16 @@ function normalizeRow(raw: unknown): AdminOrderRow | null {
     partnerId: typeof o.partnerId === "string" && o.partnerId.trim() ? o.partnerId.trim() : null,
     partnerRef: typeof o.partnerRef === "string" && /^ptr_[a-f0-9]{16}$/.test(o.partnerRef.trim()) ? o.partnerRef.trim() : null,
     packQty: typeof o.packQty === "number" && Number.isFinite(o.packQty) && o.packQty > 0 ? Math.trunc(o.packQty) : null,
+    urgent: normalizeUrgent(o.urgent),
     companyName: typeof o.companyName === "string" && o.companyName.trim() ? o.companyName.trim() : null,
   };
+}
+
+function normalizeUrgent(raw: unknown): AdminOrderRow["urgent"] {
+  const u = raw as { deadlineIso?: unknown; priceCents?: unknown } | null | undefined;
+  if (typeof u?.deadlineIso !== "string" || !Number.isFinite(Date.parse(u.deadlineIso))) return null;
+  if (typeof u.priceCents !== "number" || !Number.isInteger(u.priceCents) || u.priceCents <= 0) return null;
+  return { deadlineIso: u.deadlineIso, priceCents: u.priceCents };
 }
 
 function normalizeDoc(raw: unknown): StripePaidIndexDoc | null {
@@ -70,7 +84,7 @@ function normalizeDoc(raw: unknown): StripePaidIndexDoc | null {
     if (row) rows.push(row);
   }
   const updatedAt = typeof o.updatedAt === "string" ? o.updatedAt : new Date(0).toISOString();
-  return { version: 1, updatedAt, rows: rows.sort((a, b) => b.created - a.created) };
+  return { version: o.version === INDEX_VERSION ? INDEX_VERSION : 1, updatedAt, rows: rows.sort((a, b) => b.created - a.created) };
 }
 
 async function readIndexFromFs(dir: string): Promise<StripePaidIndexDoc | null> {
@@ -111,13 +125,14 @@ export async function readStripePaidIndex(): Promise<StripePaidIndexDoc | null> 
   return pickNewer(fromFs, fromBlob);
 }
 
-export async function writeStripePaidIndex(rows: AdminOrderRow[]): Promise<void> {
+/** `version` - tikai rindu labojumiem: vecs indekss paliek vecs, līdz to pārbūvē no Stripe. */
+export async function writeStripePaidIndex(rows: AdminOrderRow[], version: number = INDEX_VERSION): Promise<void> {
   const dir = getOrderDraftStorageDir();
   const blob = getOrderDraftBlobConfig();
   if (!dir && !blob) return;
 
   const doc: StripePaidIndexDoc = {
-    version: 1,
+    version,
     updatedAt: new Date().toISOString(),
     rows: [...rows].sort((a, b) => b.created - a.created),
   };
@@ -153,24 +168,25 @@ export async function writeStripePaidIndex(rows: AdminOrderRow[]): Promise<void>
 }
 
 export async function upsertStripePaidIndexRow(row: AdminOrderRow): Promise<void> {
-  const existing = (await readStripePaidIndex())?.rows ?? [];
-  const next = existing.filter((r) => r.id !== row.id);
+  const index = await readStripePaidIndex();
+  const next = (index?.rows ?? []).filter((r) => r.id !== row.id);
   next.push(row);
-  await writeStripePaidIndex(next);
+  await writeStripePaidIndex(next, index?.version ?? 1);
 }
 
 /** Pēc CSDD VIN atrisināšanas no numurzīmes — admin saraksta VIN kolonna. */
 export async function patchStripePaidIndexVin(sessionId: string, vin: string): Promise<void> {
   const trimmed = vin.trim();
   if (!trimmed) return;
-  const existing = (await readStripePaidIndex())?.rows ?? [];
+  const index = await readStripePaidIndex();
+  const existing = index?.rows ?? [];
   const idx = existing.findIndex((r) => r.id === sessionId);
   if (idx < 0) return;
   const row = existing[idx]!;
   if (row.vin === trimmed) return;
   const next = [...existing];
   next[idx] = { ...row, vin: trimmed };
-  await writeStripePaidIndex(next);
+  await writeStripePaidIndex(next, index?.version ?? 1);
 }
 
 /** Jauns webhook upsert, kas ienāca Stripe skenēšanas laikā, paliek indeksā. */
@@ -206,6 +222,7 @@ export function shouldRefreshStripePaidIndexSync(doc: StripePaidIndexDoc | null)
 export function shouldRefreshStripePaidIndexInBackground(doc: StripePaidIndexDoc | null): boolean {
   if (!doc || doc.rows.length === 0) return false;
   const age = stripePaidIndexAgeMs(doc);
+  if (doc.version < INDEX_VERSION && age < HARD_TTL_MS) return true;
   return age >= SOFT_TTL_MS && age < HARD_TTL_MS;
 }
 

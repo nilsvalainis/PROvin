@@ -338,6 +338,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     buildTechRiskSourceFactsBrief({
       vin: input.vin,
       notes: input.notes,
+      customerName: input.customerName,
       mileageComment: input.mileageComment,
       internalComment: input.internalComment,
       identificationBrief,
