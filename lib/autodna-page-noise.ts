@@ -19,6 +19,12 @@ const PAGE_LINE_RE = new RegExp(
   "i",
 );
 
+/**
+ * Lapas zīmogs bez atstarpēm (23.12): «<hešs><datums><laiks> UTC +0200Lapa N», arī ar VIN pirms heša vai bez heša.
+ * Hešs, datums un stunda saplūst vienā ciparu rindā, tāpēc bez šī pāri palika «:21:15 UTC +0200».
+ */
+const UTC_STAMP_SRC = String.raw`(?:(?<![\p{L}\p{N}])[A-HJ-NPR-Z0-9]{17}\s+)?(?<![\p{L}\p{N}])[0-9a-fA-F-]*[ T]?\d{0,2}(?::\d{2}){1,2}\s*UTC\s*[+-]\s*\d{2}:?\d{2}(?:\s*(?:Lapa|Page|Puslapis)\s*\d+)?`;
+
 const REPORT_TITLE_RE =
   /^(?:Auto\s+V[ēe]stures\s+Atskaite|Vehicle\s+History\s+Report|Transporto\s+priemon[ėe]s\s+istorijos\s+ataskaita)\b/i;
 
@@ -42,6 +48,7 @@ export function isAutodnaPageNoiseLine(line: string): boolean {
 
 /** Tas pats troksnis, ja PDF to salīmējis vienā rindā ar bojājuma tekstu. */
 const INLINE_NOISE_RES: RegExp[] = [
+  new RegExp(UTC_STAMP_SRC, "gu"),
   /P[āa]rbaudiet\s+zi[ņn]ojuma\s+ori[ģg]inalit[āa]ti[^\n]{0,160}?QR[\s-]*kod\p{L}*\.?/giu,
   /Check\s+the\s+authenticity[^\n]{0,160}?QR[\s-]*code(?:\s+(?:visible\s+)?in\s+the\s+header)?\.?/gi,
   /Patikrinkite\s+ataskaitos[^\n]{0,160}?QR[\s-]*kod\p{L}*\.?/giu,
