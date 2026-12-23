@@ -156,7 +156,7 @@ export function auctionArchiveDamageBlockHtml(
     text: c.n > 0 ? auctionCardCount(c.n, "bojāj.", lang) : auctionCardText("Redzams bildē", lang),
     tone: c.n > 0 ? "alert" : "warn",
   }));
-  const svg = readings.length ? `<div class="aa-scheme">${buildPaintMapSvg(readings)}</div>` : "";
+  const svg = readings.length ? `<div class="aa-scheme">${buildPaintMapSvg(readings, { lang })}</div>` : "";
   const rows = [
     ...damages.map(
       (d) =>

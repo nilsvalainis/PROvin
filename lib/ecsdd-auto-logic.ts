@@ -1,5 +1,6 @@
 import type { CsddFormFields } from "@/lib/admin-source-blocks";
 import type { EcsddAutoStatus, EcsddQueryKind, EcsddRelaySession } from "@/lib/ecsdd-auto-types";
+import { hasEcsddVehicleData, isEcsddHelpText } from "@/lib/ecsdd-real-data";
 import { isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 
 /**
@@ -180,6 +181,12 @@ export function reduceEcsddResult(prev: EcsddAutoStatus | null, ev: EcsddRelayJo
   delete base.waitReason;
   delete base.errorCode;
   const raw = (ev.rawText ?? "").trim();
+  // 23.12: «atrasts» tikai ar īstu auto lauku; palīgteksts tukšā lapā nozīmē, ka auto CSDD nav.
+  if (ev.found && raw && !hasEcsddVehicleData(raw)) {
+    return isEcsddHelpText(raw)
+      ? { ...base, state: "not_found", message: "e.csdd šo auto neatrada" }
+      : { ...base, state: "error", message: "e.csdd atdeva lapu bez auto datiem - ielīmē datus ar roku" };
+  }
   if (ev.found && raw) return { ...base, state: "found", rawText: raw.slice(0, 60_000), message: "e.csdd dati saņemti" };
   if (ev.found) return { ...base, state: "error", message: "e.csdd atdeva tukšu lapu - ielīmē datus ar roku" };
   return { ...base, state: "not_found", message: "e.csdd šo auto neatrada" };

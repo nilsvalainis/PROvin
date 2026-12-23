@@ -151,7 +151,7 @@ import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml 
 import { PDF_DATA_GRID_CSS } from "@/lib/pdf-data-grid";
 import { buildPdfFactCardHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { csddBlokiT } from "@/lib/csdd-bloki";
-import { isVanVehicle, vehicleTopDataUri, withVehicleSilhouette } from "@/lib/van-top-svg";
+import { isVanVehicle, withVehicleSilhouette } from "@/lib/van-top-svg";
 import { capitalizeFactValue, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import { stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
 import { formatPdfReportMakeModel, resolvePdfReportMakeModel } from "@/lib/pdf-report-vehicle-identity";
@@ -1967,7 +1967,7 @@ function buildIncidentDamageChipsHtml(dmg: UnifiedIncidentDamage | null): string
  * 03.12 (Nila «jā» maketam v4 A): kompakta kartīte (2x zemāka) - maza auto/furgona shēma bez fona rāmja, virsrakstā
  * veids, datums un valsts, zonas/detaļas/grupas teksta rindās, «Bojājuma summa» neitrālā laukā ar avotiem zem tās.
  */
-function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number | string, carHref?: string): string {
+function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number | string): string {
   const amountText = normalizeLossAmountEurDisplay(c.displayAmount) || c.displayAmount.trim();
   const sourceTags = buildIncidentSourceTagsHtml(c);
   const countryLabel = c.country.trim() || "-";
@@ -1980,7 +1980,7 @@ function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number |
         dmg.partLabels.length > 0 ||
         dmg.groupLabels.length > 0),
   );
-  const svg = buildDamageZoneSilhouetteSvg(dmg?.zoneIds ?? [], `c${index}`, undefined, dmg?.zoneLabels ?? [], carHref);
+  const svg = buildDamageZoneSilhouetteSvg(dmg?.zoneIds ?? [], `c${index}`, dmg?.zoneLabels ?? []);
   const chips = buildIncidentDamageChipsHtml(dmg);
   const date = c.date.trim();
   const meta = `<p class="pdf-incident-card__meta">${date ? `<time class="pdf-life-date tabular">${escapeHtml(date)}</time><span class="pdf-incident-card__sep" aria-hidden="true">·</span>` : ""}<span class="pdf-life-country"><span class="pdf-country-flag" aria-hidden="true">${flag}</span><span>${escapeHtml(countryLabel)}</span></span></p>`;
@@ -2016,9 +2016,9 @@ export function payloadIsVan(p: ClientReportPayload): boolean {
   });
 }
 
-function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation, carHref?: string): string {
+function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation): string {
   if (agg.clusters.length === 0) return "";
-  const body = agg.clusters.map((c, i) => buildIncidentClusterCardHtml(c, i, carHref)).join("\n");
+  const body = agg.clusters.map((c, i) => buildIncidentClusterCardHtml(c, i)).join("\n");
   return `<ol class="pdf-inc-list pdf-incident-history-card">${body}</ol>`;
 }
 
@@ -2045,7 +2045,7 @@ export function buildUnifiedIncidentsTableHtml(
   if (collected.length === 0 && !adminNoteHtml && !photosBlock) return "";
   const damageDetails = collectUnifiedIncidentDamageDetails(p.manualVendorBlocks ?? null);
   const agg = aggregateUnifiedIncidents(collected, damageDetails);
-  const card = buildIncidentClustersCardHtml(agg, payloadIsVan(p) ? vehicleTopDataUri(true) : undefined);
+  const card = withVehicleSilhouette(payloadIsVan(p), () => buildIncidentClustersCardHtml(agg));
   const head = sectionHeadBrand(
     sectionIconPdfHtml("shield"),
     NEGADIJUMU_VESTURE_TITLE,

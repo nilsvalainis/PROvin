@@ -283,6 +283,18 @@
   color: #fca5a5;
 }
 /* Dīlera datu piezīme pēc VIN (Nils 02.12): mierīga - vājš pārklājums; sarkana - marka nav pieejama. */
+.vinNote {
+  margin-top: 8px;
+  font: 500 12.5px/1.45 Inter, system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.72);
+  overflow-wrap: anywhere;
+}
+.vinNote:empty {
+  margin-top: 0;
+}
+.vinNote[data-vin-notice="confirm"] {
+  color: rgba(255, 255, 255, 0.92);
+}
 .dealerNote {
   margin-top: 8px;
   font: 500 12.5px/1.45 Inter, system-ui, sans-serif;
