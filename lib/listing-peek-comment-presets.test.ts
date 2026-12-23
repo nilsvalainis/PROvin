@@ -70,7 +70,7 @@ describe("assembleListingPeekCustomerComment", () => {
     expect(comment).not.toContain("1. ");
     expect(comment).toContain("Sākotnējie dati norāda uz augstu odometra rādījumu ticamību");
     expect(comment).toContain(". Automašīnas bojājumu vēsturi nepieciešams padziļināti pārbaudīt");
-    expect(comment).toContain(". Šim modeļim ir zināmas nianses");
+    expect(comment).toContain(". Šim modelim ir zināmas nianses");
     expect(comment).toContain(". Pārdevējam ir salīdzinoši laba reputācija");
     expect(comment).toContain(". Virspusēji izvērtējot sludinājuma fotogrāfijas, būtiski vizuālie defekti netika novēroti.");
     expect(comment).toContain(". Ja auto ir apkopts pie oficiālā dīlera");
@@ -313,7 +313,7 @@ describe("LISTING_PEEK_TOPICS", () => {
       "Konceptuāli šis modelis ir uzticams, taču daudz ko noteiks konkrētā auto stāvoklis, vēsture un objektīvs novērtējums klātienē, jo, kā jau visiem auto, arī šim ir savas vājās vietas.",
     );
     expect(listingPeekPhraseById("technical-nianses")).toBe(
-      "Šim modeļim ir zināmas nianses, kurām jāpievērš uzmanība gan apskatot auto klātienē, gan turpmākajā ekspluatācijā. Tehniskās apskates vēsturē ir pazīmes, kas norāda uz vietām, kuras klātienē vērts apskatīt rūpīgāk.",
+      "Šim modelim ir zināmas nianses, kurām jāpievērš uzmanība gan apskatot auto klātienē, gan turpmākajā ekspluatācijā. Tehniskās apskates vēsturē ir pazīmes, kas norāda uz vietām, kuras klātienē vērts apskatīt rūpīgāk.",
     );
     expect(listingPeekPhraseById("seller-jautajumi")).toBe(
       "Auto pārdošanā ir jau ilgstoši, un cena ir būtiski samazināta. Uzmanību pievērš arī pārdevēja darbības stils, kas rada papildu jautājumus.",

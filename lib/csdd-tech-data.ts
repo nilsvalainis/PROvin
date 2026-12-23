@@ -121,6 +121,13 @@ function digitsOnly(raw: string): string {
   return d;
 }
 
+/** Jauda mēdz būt ar decimāldaļu («95.6») - noapaļo; `digitsOnly` no tās taisīja 956 kW. */
+function powerDigits(raw: string): string {
+  const m = /^(\d{1,4})(?:[.,](\d+))?$/.exec(raw.replace(/\s|kw/gi, ""));
+  if (!m) return digitsOnly(raw);
+  return m[2] ? String(Math.round(Number(`${m[1]}.${m[2]}`))) : m[1]!;
+}
+
 /** Tīra funkcija: parsē `<TL_DATI>` atbildi. */
 export function parseCsddTechDataXml(xmlRaw: string): CsddTechDataResult {
   const xml = xmlRaw.trim();
@@ -147,9 +154,9 @@ export function parseCsddTechDataXml(xmlRaw: string): CsddTechDataResult {
     model: csddXmlTagValue(xml, "MODELIS"),
     year: digitsOnly(csddXmlTagValue(xml, "GADS")),
     fuel: csddXmlTagValue(xml, "DEGVIELA"),
-    powerKw: digitsOnly(csddXmlTagValue(xml, "JAUDA")),
-    electricPowerKw: digitsOnly(csddXmlTagValue(xml, "ELEKTRO_JAUDA")),
-    electricPowerKw2: digitsOnly(csddXmlTagValue(xml, "ELEKTRO_JAUDA2")),
+    powerKw: powerDigits(csddXmlTagValue(xml, "JAUDA")),
+    electricPowerKw: powerDigits(csddXmlTagValue(xml, "ELEKTRO_JAUDA")),
+    electricPowerKw2: powerDigits(csddXmlTagValue(xml, "ELEKTRO_JAUDA2")),
     displacementCm3: digitsOnly(csddXmlTagValue(xml, "TILPUMS")),
     firstRegistrationIso: csddApiDateToIso(csddXmlTagValue(xml, "REG1")),
     color: csddXmlTagValue(xml, "KRASA"),
