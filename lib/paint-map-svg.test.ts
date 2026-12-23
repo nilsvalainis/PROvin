@@ -32,14 +32,22 @@ describe("lakas shēma (kopīga ģeometrija ar IRISS PdPaintMap)", () => {
         { slot: { zone: "left", slot: 2 }, text: "350 µm", tone: "alert" },
         { slot: { zone: "left", slot: 2 }, text: "999 µm", tone: "alert" },
       ],
-      { carHref: "car.jpg" },
     );
     expect(svg).toContain('data-zone="left" data-tone="alert"');
     expect(svg).toContain('data-zone="front" data-tone="neutral"');
     expect(svg).toContain(">120 µm<");
     expect(svg).toContain(">350 µm<");
     expect(svg).not.toContain(">999 µm<");
-    expect(svg).toContain('href="car.jpg"');
     expect(svg).toContain(">Kreisā puse<");
+  });
+
+  it.each([
+    ["en", "Right side"],
+    ["ru", "Правая сторона"],
+    ["de", "Rechte Seite"],
+  ] as const)("zonu nosaukumi atskaites valodā (%s)", (lang, right) => {
+    const svg = buildPaintMapSvg([], { lang });
+    expect(svg).toContain(`>${right}<`);
+    expect(svg).not.toMatch(/[āēīūčšžģķļņ]/);
   });
 });

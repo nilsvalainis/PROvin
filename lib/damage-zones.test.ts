@@ -129,7 +129,7 @@ describe("buildDamageZoneSilhouetteSvg", () => {
   });
 
   it("nosaucot durvis, iekrāso durvis, ne rupjo priekšpusi", () => {
-    const svg = buildDamageZoneSilhouetteSvg(["front", "front_left_door"], "panel-1", "panels", [
+    const svg = buildDamageZoneSilhouetteSvg(["front", "front_left_door"], "panel-1", [
       "Kreisā puse / Priekšējās durvis",
     ]);
     expect(svg).toContain('class="pdf-dmg-sil"');
