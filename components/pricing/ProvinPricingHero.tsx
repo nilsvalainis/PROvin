@@ -21,11 +21,12 @@ import {
 import type { MiniCsddModalVariant } from "@/lib/mini-csdd-eligibility";
 import { checkoutVinNotice } from "@/lib/checkout-vin-notice";
 import { useCheckoutCsdd } from "@/components/pricing/useCheckoutCsdd";
-import { normalizeVin } from "@/lib/order-field-validation";
+import { isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
 import { useUrgentAvailability } from "@/hooks/useUrgentAvailability";
 import { urgentProductForPlanId, type UrgentProduct } from "@/lib/urgent-order";
 import { parseHeroPlanParam } from "@/lib/home-hero-plan";
+import { trackOrderStep } from "@/lib/order-steps-client";
 import { publicOrderVinFromQuery, PUBLIC_ORDER_VIN_QUERY } from "@/lib/public-order-vin-prefill";
 import { HERO_PREFILL_EVENT, type HeroPrefillDetail } from "@/lib/hero-prefill";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
@@ -258,6 +259,15 @@ export function ProvinPricingHero({
     window.addEventListener(HERO_PREFILL_EVENT, onPrefill);
     return () => window.removeEventListener(HERO_PREFILL_EVENT, onPrefill);
   }, []);
+  /** Soļu skaitītājs (Nils 23.12): tikai fakts, ka solis noticis - VIN un e-pasts netiek sūtīts. */
+  useEffect(() => {
+    if (picked) trackOrderStep("open");
+  }, [picked]);
+  const vinValid = isValidVinOrPlate(normalizeVin(vin));
+  useEffect(() => {
+    if (vinValid) trackOrderStep("vin");
+  }, [vinValid]);
+
   const vinHighlight = Boolean(prefilledVin) && vin === prefilledVin;
 
   const submitCheckout = useCallback(
@@ -360,6 +370,7 @@ export function ProvinPricingHero({
   );
 
   const submitCheckoutForActive = useCallback(() => {
+    trackOrderStep("submit");
     void requestServiceCheckout(activeId);
   }, [activeId, requestServiceCheckout]);
 
@@ -443,7 +454,12 @@ export function ProvinPricingHero({
               <i aria-hidden>★</i> <b>5,0</b> {v6.rating}
             </p>
           </div>
-          <div className={heroStyles.cardCol}>
+          <div
+            className={heroStyles.cardCol}
+            onFocus={(e) => {
+              if (e.target instanceof HTMLInputElement) trackOrderStep("open");
+            }}
+          >
             <HeroOrderCardV6
               activeId={activeId}
               onSelect={selectService}

@@ -8,21 +8,27 @@ import { resolveCheckoutSessionAmountTotalCents } from "@/lib/stripe-session";
  * `missing` - Stripe skaidri pasaka, ka apmaksas (vai sesijas) nav; `unknown` - Stripe neatbildēja, tad klientam
  * nedrīkst rakstīt «maksājumu neredzam». `valueEur` - konversijai, tikai apmaksātai sesijai ar summu.
  */
-export type CheckoutPaidState = { status: "paid" | "missing" | "unknown"; valueEur: number | null };
+export type CheckoutPaidState = {
+  status: "paid" | "missing" | "unknown";
+  valueEur: number | null;
+  /** Apmaksāts pasūtījums no sākumlapas kartītes (ne piepirkums, partneris vai manuāls maksājums) - soļu skaitītājam. */
+  fromOrderCard?: true;
+};
 
 export async function getCheckoutPaidState(sessionId: string): Promise<CheckoutPaidState> {
   const id = sessionId.trim();
   if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return { status: "missing", valueEur: null };
   try {
     const session = await getStripe().checkout.sessions.retrieve(id, { timeout: 8_000 });
+    const card = session.metadata?.inline_checkout === "true" ? { fromOrderCard: true as const } : {};
     // 100 % atlaide: naudas nav, bet pasūtījums ir pabeigts.
-    if (session.payment_status === "no_payment_required") return { status: "paid", valueEur: null };
+    if (session.payment_status === "no_payment_required") return { status: "paid", valueEur: null, ...card };
     if (session.payment_status !== "paid") {
       // Pabeigta sesija ar vēl ejošu maksājumu (bankas pārskaitījums) nav «neredzam».
       return { status: session.status === "complete" ? "unknown" : "missing", valueEur: null };
     }
     const cents = resolveCheckoutSessionAmountTotalCents(session) ?? session.amount_total;
-    return { status: "paid", valueEur: typeof cents === "number" && cents > 0 ? checkoutAmountCentsToEur(cents) : null };
+    return { status: "paid", valueEur: typeof cents === "number" && cents > 0 ? checkoutAmountCentsToEur(cents) : null, ...card };
   } catch (e) {
     const code = (e as { code?: unknown } | null)?.code;
     return { status: code === "resource_missing" ? "missing" : "unknown", valueEur: null };
