@@ -12,6 +12,7 @@ import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
 import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
+import { AdminProSegments } from "@/components/admin/AdminProSegments";
 import { AdminUrgentSettingsButton } from "@/components/admin/AdminUrgentSettingsButton";
 import { AlertBox, Btn, Chips, Dot, Field, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, SearchBox, Segments, Sheet, StateBox, Toast, cx, iosStyles as s, type IosTone } from "@/components/admin/ios/ui";
 import { adminErrorLv } from "@/lib/admin-error-lv";
@@ -289,17 +290,7 @@ export function AdminOrdersPhoneList(p: OrdersPhoneListProps) {
       >
         Pasūtījumi
       </LargeTitle>
-      <Segments
-        label="Darba vide"
-        items={[
-          { id: "pro", label: "PRO" },
-          { id: "iriss", label: "IRISS" },
-        ]}
-        value="pro"
-        onChange={(id) => {
-          if (id === "iriss") router.push("/admin/iriss");
-        }}
-      />
+      <AdminProSegments value="orders" orders={g.activeCount} />
       <div role="search">
         <SearchBox value={q} onChange={setQ} placeholder="Meklēt VIN, klientu" />
       </div>

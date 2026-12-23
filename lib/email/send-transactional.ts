@@ -872,25 +872,28 @@ export async function sendListingPeekLeadEmail(opts: {
   });
 }
 
-/** Klientam: īss komentārs + sludinājuma saite + CTA uz PROVIN AUDITS (HTML ar pogu; text kā fallback). */
-export async function sendListingPeekCustomerCommentEmail(opts: {
-  to: string;
+type ListingPeekCustomerEmailInput = {
   comment: string;
   listingUrl?: string | null;
-  photos?: { id: string; jpeg: Buffer }[];
+  photoIds?: readonly string[];
   /** Kopsavilkuma logā izvēlētais piedāvājums; noklusējums AUDITS (kā līdz šim). */
   offer?: ListingPeekOffer;
-}): Promise<void> {
+};
+
+/** Klienta e-pasts, kāds tas aiziet: šo pašu rezultātu rāda «Sūtīt» priekšskats. */
+export async function renderListingPeekCustomerEmail(
+  opts: ListingPeekCustomerEmailInput,
+): Promise<{ subject: string; text: string; html: string }> {
   const origin = getSiteOrigin().replace(/\/$/, "");
   const offer = opts.offer ?? "audits";
   const offerCta = listingPeekOfferCta(offer, origin);
   const auditsUrl = offerCta?.url ?? "";
   const comment = stripListingPeekCommentLeadingGreeting(opts.comment);
   const listingUrl = (opts.listingUrl ?? "").trim();
-  const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
+  const photoCids = (opts.photoIds ?? []).map((id) => listingPeekPhotoCid(id));
   await warmMessageTemplatesCache();
   const doc = getCachedMessageTemplatesDoc();
-  const fotoPiezime = photos.length > 0 ? `Pielikumā ${photos.length} fotogrāfijas.` : "";
+  const fotoPiezime = photoCids.length > 0 ? `Pielikumā ${photoCids.length} fotogrāfijas.` : "";
   const vars = {
     komentars: comment,
     sludinajuma_saite: listingUrl,
@@ -898,10 +901,7 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
     audits_cta_saite: auditsUrl,
     piedavajums_cta: offerCta?.text ?? "",
   };
-  const rendered = resolveMessageSync("email.listing_peek", vars, {
-    doc,
-    htmlContext: { photoCids: photos.map((p) => listingPeekPhotoCid(p.id)), offer },
-  });
+  const rendered = resolveMessageSync("email.listing_peek", vars, { doc, htmlContext: { photoCids, offer } });
   const subject = rendered?.subject ?? provinEmailSubject("Īss komentārs par sludinājumu");
   const text =
     rendered?.text ??
@@ -910,15 +910,22 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
       "",
       ...(listingUrl ? [`${listingUrl}`, ""] : []),
       comment,
-      ...(photos.length > 0 ? ["", fotoPiezime] : []),
+      ...(photoCids.length > 0 ? ["", fotoPiezime] : []),
       ...(offerCta ? ["", offerCta.text] : []),
       "",
       "Ar cieņu,",
       "PROVIN.LV",
     ].join("\n");
-  const photoCids = photos.map((p) => listingPeekPhotoCid(p.id));
-  const html =
-    rendered?.html ?? listingPeekCustomerCommentHtml({ comment, auditsUrl, listingUrl, photoCids, offer });
+  const html = rendered?.html ?? listingPeekCustomerCommentHtml({ comment, auditsUrl, listingUrl, photoCids, offer });
+  return { subject, text, html };
+}
+
+/** Klientam: īss komentārs + sludinājuma saite + CTA uz PROVIN AUDITS (HTML ar pogu; text kā fallback). */
+export async function sendListingPeekCustomerCommentEmail(
+  opts: Omit<ListingPeekCustomerEmailInput, "photoIds"> & { to: string; photos?: { id: string; jpeg: Buffer }[] },
+): Promise<void> {
+  const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
+  const { subject, text, html } = await renderListingPeekCustomerEmail({ ...opts, photoIds: photos.map((p) => p.id) });
 
   await sendSmtpMail({
     to: opts.to,

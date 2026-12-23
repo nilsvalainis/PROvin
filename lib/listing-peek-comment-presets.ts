@@ -38,9 +38,15 @@ export function stripListingPeekCommentLeadingGreeting(text: string): string {
 export const LISTING_PEEK_COMMENT_CLOSER =
   "Šis ir sākotnējs, virspusējs vērtējums. PROVIN AUDITS dod pilnu ainu: nobraukuma hronoloģiju, negadījumu datus, dīleru vēsturi un šī modeļa tehniskos riskus. Tas palīdz pieņemt pārdomātu lēmumu un iegūt argumentus cenas sarunām.";
 
+/** Atbilde, ja sludinājums vairs nav pieejams. Tukšs, kamēr tekstu nav apstiprinājis Nils - tad raksta operators. */
+export const LISTING_PEEK_REMOVED_TEXT: string = "";
+
 /** Veco nosūtīto vēstuļu closer - tikai parsēšanai, jaunos melnrakstos neliek. */
 const LISTING_PEEK_COMMENT_CLOSER_LEGACY =
   "Šis ir virspusējs sākotnējais vērtējums. Pilnu auto analīzi ar nobraukuma hronoloģiju, negadījumu datiem, dīleru vēsturi un specifisko tehnisko risku analīzi nodrošina PROVIN AUDITS. Tas ir drošākais veids, kā pilnvērtīgi noskaidrot digitālo auto vēsturi, izvairīties no dārgiem remontiem un iegūt argumentus cenas apspriešanai.";
+
+/** Visi noslēgumi, kādi klientiem sūtīti (pašreizējais pirmais). */
+export const LISTING_PEEK_COMMENT_CLOSERS: readonly string[] = [LISTING_PEEK_COMMENT_CLOSER, LISTING_PEEK_COMMENT_CLOSER_LEGACY];
 
 /** Veco nosūtīto vēstuļu čipu teksti - tikai parsēšanai. Jaunie čipi rāda LISTING_PEEK_TOPICS. */
 const LISTING_PEEK_PHRASE_TEXT_ALIASES: Record<string, readonly string[]> = {

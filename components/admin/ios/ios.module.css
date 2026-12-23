@@ -1271,3 +1271,11 @@ button.row:active {
   fill: var(--ios-red);
   stroke: var(--ios-red);
 }
+.segN {
+  margin-left: 5px;
+  font-weight: 400;
+  color: var(--ios-tx2);
+}
+.seg button.on .segN {
+  color: inherit;
+}

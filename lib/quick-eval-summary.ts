@@ -499,7 +499,7 @@ export function buildQuickEvalLtabView(input: {
 
 // ── Signāli e-pastam ──────────────────────────────────────────────────
 
-export type QuickEvalSignalSource = "mileage" | "ltab" | "flag" | "problems" | "manual";
+export type QuickEvalSignalSource = "mileage" | "ltab" | "flag" | "problems" | "nodata" | "manual";
 
 export type QuickEvalSignal = {
   id: string;
@@ -544,6 +544,8 @@ export function buildAutoSignals(input: {
   ltab: QuickEvalLtabView;
   flags: readonly QuickEvalRedFlag[];
   problems: readonly QuickEvalProblemLine[];
+  /** Avoti ir ielasīti, bet neviena rādījuma nav. */
+  noReadings?: boolean;
 }): Omit<QuickEvalSignal, "checked">[] {
   const out: Omit<QuickEvalSignal, "checked">[] = [];
   if (input.drops.length) {
@@ -577,6 +579,7 @@ export function buildAutoSignals(input: {
     const nodes = [...new Set(main.map((p) => (p.node === "engine" ? "dzinēja" : "kārbas")))].join(" un ");
     out.push({ id: "model_problems", title: `Modelim zināmas ${nodes} problēmas`, text: main.map((p) => p.text).join(" "), source: "problems", tag: "Zināšanas" });
   }
+  if (input.noReadings) out.push({ id: "no_data", title: "Maz datu", text: "0 rādījumu", source: "nodata", tag: "Dati" });
   return out;
 }
 
@@ -660,7 +663,7 @@ export function applyQuickEvalOffer(text: string, offer: QuickEvalOffer): string
 
 // ── Klienta komentāra aizsargi ────────────────────────────────────────
 
-export type QuickEvalCommentIssueKind = "km" | "date" | "amount" | "source" | "verdict" | "forbidden_word";
+export type QuickEvalCommentIssueKind = "km" | "date" | "amount" | "source" | "verdict" | "deadline" | "forbidden_word";
 
 export const QUICK_EVAL_COMMENT_ISSUE_LABEL: Record<QuickEvalCommentIssueKind, string> = {
   km: "konkrēts nobraukums",
@@ -668,6 +671,7 @@ export const QUICK_EVAL_COMMENT_ISSUE_LABEL: Record<QuickEvalCommentIssueKind, s
   amount: "summa",
   source: "avota nosaukums",
   verdict: "pirkt / nepirkt verdikts",
+  deadline: "solīts termiņš",
   forbidden_word: "aizliegts vārds",
 };
 
@@ -677,6 +681,7 @@ const ISSUE_RES: Array<{ kind: QuickEvalCommentIssueKind; re: RegExp }> = [
   { kind: "amount", re: /\d[\d\s.,]*\s*(?:€|eur\b|eiro)|€\s*\d/i },
   { kind: "source", re: new RegExp(`${QUICK_EVAL_SOURCE_NAME_RE.source}|eucaris|ss\\.lv|ss\\.com|adify|mobile\\.de|openlane|autobid|auto1`, "i") },
   { kind: "verdict", re: /nepērc|nepirk|neiesak|nav vērts pirkt|droši (?:pirkt|pērc)|pērciet|iesakām (?:to )?(?:ne)?pirkt|nevajag pirkt|labāk nepirkt/i },
+  { kind: "deadline", re: /\d+\s*(?:h(?![\p{L}\d])|stund|min(?![\p{L}\d])|minūt|dien)|šodien|rītdien|līdz rītam/iu },
   { kind: "forbidden_word", re: /ekspert|čom/i },
 ];
 
@@ -686,18 +691,21 @@ const APPROVED_PHRASES: readonly string[] = [
   ...LISTING_PEEK_TOPICS.flatMap((t) => t.phrases.map((p) => p.text)),
 ].sort((a, b) => b.length - a.length);
 
-function withoutApprovedPhrases(text: string): string {
+function withoutApprovedPhrases(text: string, extra: readonly string[]): string {
   let t = text;
-  for (const p of APPROVED_PHRASES) if (p && t.includes(p)) t = t.split(p).join(" ");
+  const all = extra.length ? [...extra, ...APPROVED_PHRASES].sort((a, b) => b.length - a.length) : APPROVED_PHRASES;
+  for (const p of all) if (p && t.includes(p)) t = t.split(p).join(" ");
   return t;
 }
 
+/** Pārbaude bez izņēmumiem - šablona teikumam, pirms to saglabā. */
+export function quickEvalRawCommentIssues(text: string): QuickEvalCommentIssueKind[] {
+  return ISSUE_RES.filter((r) => r.re.test(text)).map((r) => r.kind);
+}
+
 /** Kas klienta komentārā pārkāpj principu (rāda adminam; nosūtīšanu bloķē). Esošās sagataves netiek vērtētas. */
-export function quickEvalCommentIssues(text: string): QuickEvalCommentIssueKind[] {
-  const rest = withoutApprovedPhrases(text);
-  const out: QuickEvalCommentIssueKind[] = [];
-  for (const r of ISSUE_RES) if (r.re.test(rest)) out.push(r.kind);
-  return out;
+export function quickEvalCommentIssues(text: string, approved: readonly string[] = []): QuickEvalCommentIssueKind[] {
+  return quickEvalRawCommentIssues(withoutApprovedPhrases(text, approved));
 }
 
 function splitSentences(text: string): string[] {
@@ -708,8 +716,9 @@ function splitSentences(text: string): string[] {
  * AI izejas filtrs: izmet teikumus ar km / datumiem / summām / avotiem / verdiktu / aizliegtiem vārdiem.
  * Piedāvājuma teikumi (esošie šabloni) paliek neskarti.
  */
-export function sanitizeQuickEvalClientComment(text: string): string {
+export function sanitizeQuickEvalClientComment(text: string, approved: readonly string[] = []): string {
   const keep = new Set([quickEvalOfferSentence("audits"), quickEvalOfferSentence("dealer")].filter(Boolean));
+  const phrases = [...approved, ...APPROVED_PHRASES];
   // AI drīkst lietot sagataves vārds vārdā: tās paliek, vērtē tikai AI pašas teikumus.
   const paragraphs = text.replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
   const out: string[] = [];
@@ -720,7 +729,7 @@ export function sanitizeQuickEvalClientComment(text: string): string {
       out.push(trimmed);
       continue;
     }
-    const sentences = splitSentences(trimmed).filter((s) => quickEvalCommentIssues(s).length === 0 || APPROVED_PHRASES.some((p) => p.includes(s)));
+    const sentences = splitSentences(trimmed).filter((s) => quickEvalCommentIssues(s, approved).length === 0 || phrases.some((p) => p.includes(s)));
     if (sentences.length) out.push(sentences.join(" "));
   }
   return out.join("\n\n").trim();
@@ -730,16 +739,22 @@ export function sanitizeQuickEvalClientComment(text: string): string {
 
 /** Signāli -> esošo šablonu frāzes (netieši, bez detaļām) + piedāvājuma teikums. */
 export function draftCommentFromSignals(signals: readonly QuickEvalSignal[], offer: QuickEvalOffer): string {
+  return applyQuickEvalOffer(draftCommentBody(signals), offer);
+}
+
+/** Tas pats bez piedāvājuma; `textOf` dod teikuma pašreizējo tekstu (operatora labojumi). */
+export function draftCommentBody(signals: readonly QuickEvalSignal[], textOf: (phraseId: string) => string = listingPeekPhraseById): string {
   const on = signals.filter((s) => s.checked);
   const phraseIds: string[] = [];
   const hay = (s: QuickEvalSignal) => `${s.title} ${s.text}`;
   if (on.some((s) => s.source === "mileage" || /nobraukum|odometr/i.test(hay(s)))) phraseIds.push("odometer-kritisks");
   if (on.some((s) => s.source === "ltab" || /negadījum|bojāj|zaudējum/i.test(hay(s)))) phraseIds.push("incidents-pazimes");
   if (on.some((s) => s.source === "problems" || /kārb|dzinēj|motor/i.test(hay(s)))) phraseIds.push("technical-nianses");
+  if (on.some((s) => s.source === "nodata")) phraseIds.push("odometer-ierobezoti");
   if (!phraseIds.length) phraseIds.push("incidents-japeta", "technical-merens");
   let body = "";
-  for (const id of phraseIds) body = joinListingPeekSentences(body, listingPeekPhraseById(id));
-  return applyQuickEvalOffer(body, offer);
+  for (const id of phraseIds) body = joinListingPeekSentences(body, textOf(id));
+  return body;
 }
 
 // ── Viss kopsavilkuma stāvoklis dokumentā ─────────────────────────────
@@ -753,6 +768,8 @@ export type QuickEvalSummaryState = {
   offer?: QuickEvalOffer;
   /** Sludinājuma parametri (kešs identitātes joslai) + pēdējā mēģinājuma laiks (ne biežāk kā reizi 24 h). */
   listingSpecs?: { specs: QuickEvalListingSpecs; triedAt: string };
+  /** Operatora atzīme: sludinājums vairs nav pieejams. */
+  listingRemoved?: boolean;
 };
 
 /** Sludinājuma parametru ielasi atkārto ne biežāk kā reizi 24 h (vai ar «Ģenerēt vēlreiz»). */
@@ -796,6 +813,7 @@ export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState 
     ...(o.signals ? { signals: parseSignalsState(o.signals) } : {}),
     ...(comment ? { comment } : {}),
     ...(o.offer ? { offer: parseQuickEvalOffer(o.offer) } : {}),
+    ...(o.listingRemoved === true ? { listingRemoved: true } : {}),
     ...(parseListingSpecsCache(o.listingSpecs) ? { listingSpecs: parseListingSpecsCache(o.listingSpecs)! } : {}),
   };
 }

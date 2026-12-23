@@ -51,6 +51,8 @@ export type ListingPeekEntry = {
   /** Pēdējā nosūtītā klienta vēstule — lai var nolasīt un papildināt. */
   comment?: string;
   commentSentAt?: string;
+  /** Nav lauka = e-pasts (kā visiem agrākajiem ierakstiem). */
+  commentVia?: "whatsapp";
   /** JPEG, ko nosūtīt klientam kopā ar vēstuli. */
   photos?: ListingPeekPhotoRef[];
 };
@@ -136,6 +138,7 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
     source,
     ...(comment ? { comment } : {}),
     ...(commentSentAt ? { commentSentAt } : {}),
+    ...(commentSentAt && o.commentVia === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
     ...(photos.length > 0 ? { photos } : {}),
   };
 }
@@ -176,31 +179,36 @@ async function readDoc(): Promise<ListingPeekDoc> {
  * Rakstīšanas ceļi vienmēr lasa svaigi (`updateDoc`).
  */
 const READ_CACHE_TTL_MS = 3000;
-let readCache: { at: number; doc: ListingPeekDoc } | null = null;
-let readInflight: Promise<ListingPeekDoc> | null = null;
+type ReadCache = { at: number; doc: ListingPeekDoc } | null;
+/**
+ * `globalThis`: Next servera darbības un lapas renderē atsevišķos moduļu slāņos. Ar moduļa mainīgo lapa pēc «Noraidīt»
+ * vēl 3 s rādīja veco statusu, jo darbība notīrīja tikai savu kešu.
+ */
+const shared = globalThis as unknown as { __provinPeekCache?: { read: ReadCache; inflight: Promise<ListingPeekDoc> | null } };
+const cache = (shared.__provinPeekCache ??= { read: null, inflight: null });
 
 async function readDocCached(): Promise<ListingPeekDoc> {
-  if (readCache && Date.now() - readCache.at < READ_CACHE_TTL_MS) return readCache.doc;
-  if (readInflight) return readInflight;
-  readInflight = readDoc()
+  if (cache.read && Date.now() - cache.read.at < READ_CACHE_TTL_MS) return cache.read.doc;
+  if (cache.inflight) return cache.inflight;
+  cache.inflight = readDoc()
     .then((doc) => {
-      readCache = { at: Date.now(), doc };
+      cache.read = { at: Date.now(), doc };
       return doc;
     })
     .finally(() => {
-      readInflight = null;
+      cache.inflight = null;
     });
-  return readInflight;
+  return cache.inflight;
 }
 
 async function updateDoc<R>(
   mutate: (doc: ListingPeekDoc) => { result: R; next?: ListingPeekDoc },
 ): Promise<R> {
-  readCache = null;
+  cache.read = null;
   try {
     return await updateJsonDoc(docTarget(), (raw) => mutate(parseDoc(raw)));
   } finally {
-    readCache = null;
+    cache.read = null;
   }
 }
 
@@ -360,12 +368,19 @@ export async function getListingPeekById(id: string): Promise<ListingPeekEntry |
 export async function markListingPeekCommentSent(
   id: string,
   comment: string,
+  via: "email" | "whatsapp" = "email",
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   const text = comment.trim();
   if (!trimmed || text.length < 8) return null;
   const commentSentAt = new Date().toISOString();
-  return updateEntry(trimmed, (e) => ({ ...e, status: "completed", comment: text, commentSentAt }));
+  return updateEntry(trimmed, ({ commentVia: _prev, ...e }) => ({
+    ...e,
+    status: "completed",
+    comment: text,
+    commentSentAt,
+    ...(via === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+  }));
 }
 
 export async function updateListingPeekStatus(

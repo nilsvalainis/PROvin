@@ -15,9 +15,11 @@ import {
   formatVehicleFingerprintLabel,
   type VehicleReportFingerprint,
 } from "@/lib/admin-vehicle-report-fingerprint";
-import { LISTING_PEEK_TOPICS } from "@/lib/listing-peek-comment-presets";
+import { composeAnswer } from "@/lib/listing-peek-answer";
+import { buildListingPeekLibrary, libraryApprovedTexts, libraryPhraseText, type ListingPeekLibrary } from "@/lib/listing-peek-library";
 import { getListingPeekById } from "@/lib/listing-peek-store";
 import { formatListingAiSnapshotForAi } from "@/lib/listing-scrape";
+import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
 import {
   fingerprintLearningKey,
@@ -28,8 +30,7 @@ import { ssListingMakeModel } from "@/lib/quick-eval-v4";
 import { readQuickEval, updateQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
   QUICK_EVAL_PROBLEM_NODE_LABEL,
-  applyQuickEvalOffer,
-  draftCommentFromSignals,
+  draftCommentBody,
   engineCodeFromTexts,
   listingSlugMakeModel,
   listingSpecsNeedRefresh,
@@ -258,8 +259,12 @@ export async function generateQuickEvalProblems(
   return state;
 }
 
-function phraseBank(): string {
-  return LISTING_PEEK_TOPICS.map((t) => `${t.title}: ${t.phrases.map((p) => p.text).join(" / ")}`).join("\n");
+async function loadLibrary(): Promise<ListingPeekLibrary> {
+  return buildListingPeekLibrary(await readMessageTemplatesDoc().catch(() => null));
+}
+
+function phraseBank(lib: ListingPeekLibrary): string {
+  return lib.topics.map((t) => `${t.title}: ${t.phrases.map((p) => p.text).join(" / ")}`).join("\n");
 }
 
 const COMMENT_SYSTEM = `Tu raksti PROVIN.LV īsu komentāru klientam par auto sludinājumu (ātrais vērtējums), latviski.
@@ -276,6 +281,7 @@ export async function generateQuickEvalClientComment(
   input: { signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[] },
 ): Promise<{ text: string; source: "ai" | "template" }> {
   const on = input.signals.filter((x) => x.checked);
+  const lib = await loadLibrary();
   let text = "";
   let source: "ai" | "template" = "template";
   if (hasAnyAdminAiProviderKey()) {
@@ -289,7 +295,7 @@ export async function generateQuickEvalClientComment(
           : "",
         "",
         "Esošās PROVIN sagataves:",
-        phraseBank(),
+        phraseBank(lib),
       ].join("\n");
       const raw = await adminGenerateJsonText({ modelTier: "gemini-flash", systemInstruction: COMMENT_SYSTEM, userPrompt, temperature: 0.3, maxTokens: 700 });
       let candidate = "";
@@ -299,13 +305,13 @@ export async function generateQuickEvalClientComment(
       } catch {
         candidate = String(raw);
       }
-      text = sanitizeQuickEvalClientComment(candidate);
+      text = sanitizeQuickEvalClientComment(candidate, libraryApprovedTexts(lib));
       if (text) source = "ai";
     } catch (err) {
       console.warn(LOG, "ai comment failed", err instanceof Error ? err.message.slice(0, 160) : "unknown");
     }
   }
-  text = text ? applyQuickEvalOffer(text, input.offer) : draftCommentFromSignals(input.signals, input.offer);
+  text = composeAnswer(text || draftCommentBody(on, (id) => libraryPhraseText(lib, id)), input.offer, lib);
   await updateQuickEval(peekId, (d) => ({
     ...d,
     summary: { ...d.summary, offer: input.offer, comment: { text, at: new Date().toISOString(), source } },
