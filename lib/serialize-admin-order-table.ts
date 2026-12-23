@@ -24,6 +24,8 @@ export type SerializedAdminOrderTableRow = {
   heardAbout?: string | null;
   /** 48 h termiņš atzīmēts kā izpildīts (servera persistents). */
   auditComplete?: boolean;
+  /** «Izpildīts» apzināti noņemts; pilnībā atmaksāts pasūtījums tad paliek aktīvs. */
+  reopened?: boolean;
   /** Piepirkuma apmaksas brīdis. 48 h skaita no šī, nevis no pirmā pasūtījuma. */
   deadlineFromUnix?: number;
   /** Saraksta kārtošana. Piepirkums paceļ vecu pasūtījumu starp neizpildītajiem. */
@@ -88,6 +90,7 @@ type RowInput = {
   makeModel?: unknown;
   heardAbout?: unknown;
   auditComplete?: unknown;
+  reopened?: unknown;
   deadlineFromUnix?: unknown;
   activityUnix?: unknown;
   upsellBadge?: unknown;
@@ -202,6 +205,7 @@ export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminO
           ? null
           : String(o.heardAbout).trim(),
       ...(Boolean(o.auditComplete) ? { auditComplete: true as const } : {}),
+      ...(o.reopened === true ? { reopened: true as const } : {}),
       ...urgentFields(o.urgent, o.urgentRefunded),
       ...(Array.isArray(o.clientOrders) && o.clientOrders.length > 0
         ? { clientOrders: o.clientOrders as SerializedAdminOrderTableRow["clientOrders"] }

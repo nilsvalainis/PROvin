@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getAuditDeadlineCompleteMap } from "@/lib/admin-audit-complete-store";
+import { getAuditDeadlineStateMap } from "@/lib/admin-audit-complete-store";
 import {
   buildMorningSummary,
   type MorningSummary,
@@ -65,7 +65,7 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
   const orders = filterAdminOrdersForDashboard(rows, false);
   const ids = orders.map((o) => o.id);
   const [done, upsell, drafts] = await Promise.all([
-    getAuditDeadlineCompleteMap(ids),
+    getAuditDeadlineStateMap(ids),
     readUpsellDisplayOffers(ids),
     readOrderDraftSummaries(ids),
   ]);
@@ -77,10 +77,11 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       id: o.id,
       created: o.created,
       deadlineFromUnix: overlay?.paidAtUnix ?? null,
-      auditComplete: Boolean(done.get(o.id)),
+      auditComplete: Boolean(done.get(o.id)?.complete),
       isB2bPack: isB2bPackAdminOrder(o),
       urgentDeadlineIso: o.urgent?.deadlineIso ?? null,
       fullyReversed: adminOrderFullyReversed(o),
+      reopened: Boolean(done.get(o.id)?.reopened),
       checkoutLine: overlay?.targetLine ?? o.checkoutLine ?? null,
       amountTotalCents: overlay?.targetCents ?? o.amountTotal ?? null,
       makeModel: draft?.makeModel ?? null,

@@ -58,7 +58,7 @@ import {
   type AdminMobileDeadlineTag,
 } from "@/lib/admin-mobile-ds";
 import { postAdminAuditComplete } from "@/lib/admin-audit-complete-client";
-import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
+import { isReversedAndClosed, orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import {
   ADMIN_ORDERS_DEADLINE_PARAM,
   adminOrdersDeadlineFilterLabel,
@@ -936,6 +936,10 @@ export function AdminOrdersTable({
     const withMeta = orders.map((o) => ({
       ...o,
       auditComplete: o.id in completeOverride ? completeOverride[o.id] : Boolean(o.auditComplete),
+      // «Izpildīts» noņemts (arī tikko, pirms servera atbildes): atmaksāts pasūtījums paliek aktīvs.
+      reopened:
+        !(o.id in completeOverride ? completeOverride[o.id] : Boolean(o.auditComplete)) &&
+        (Boolean(o.reopened) || completeOverride[o.id] === false),
       auditResultColor:
         o.id in colorOverride ? colorOverride[o.id] : (o.auditResultColor ?? null),
     }));
@@ -1151,7 +1155,7 @@ export function AdminOrdersTable({
           const tone = adminOrderCardTone({
             createdUnix: o.created,
             nowMs: nowMs ?? Date.now(),
-            complete: Boolean(o.auditComplete) || Boolean(o.fullyReversed),
+            complete: Boolean(o.auditComplete) || isReversedAndClosed(o),
             isPack: v.isPack,
             partnerHighlight: v.partnerHighlight,
             dealerHighlight: v.dealerHighlight,
@@ -1164,7 +1168,7 @@ export function AdminOrdersTable({
           const title = v.isPack ? v.packLabel : adminOrderCardTitle(o.makeModel, v);
           const deadline: AdminMobileDeadlineTag | null = v.isPack
             ? null
-            : o.fullyReversed
+            : isReversedAndClosed(o)
               ? { label: o.paymentAdjustmentLabel || "Atmaksāts", tone: "done" }
               : formatAdminMobileDeadlineTag(rowDeadlineStartUnix(o), {
                   complete: Boolean(o.auditComplete),
@@ -1351,7 +1355,7 @@ export function AdminOrdersTable({
                 {deadline ? (
                   <AmxChip
                     tone={
-                      o.fullyReversed
+                      isReversedAndClosed(o)
                         ? "neutral"
                         : adminPhoneDeadlineTone(deadline, rowDeadlineStartUnix(o), nowMs ?? Date.now(), rowDeadlineWindowMs(o))
                     }
@@ -1563,7 +1567,7 @@ export function AdminOrdersTable({
 
                     {isPack ? (
                       <span className="text-[#c7c7cc]">-</span>
-                    ) : o.fullyReversed ? (
+                    ) : isReversedAndClosed(o) ? (
                       <span className="text-[12.5px] text-[#aeaeb2]" title="Pilnībā atmaksāts vai zaudēts strīds - termiņš neskaitās">
                         {o.paymentAdjustmentLabel || "Atmaksāts"}
                       </span>

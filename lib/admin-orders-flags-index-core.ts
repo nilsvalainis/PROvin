@@ -10,6 +10,8 @@ import type { UpsellOfferSnapshot } from "@/lib/order-upsell";
 
 export type OrderFlagsEntry = {
   complete: boolean;
+  /** Fails ar `complete:false` = «Izpildīts» apzināti noņemts (atmaksāts pasūtījums tad paliek aktīvs). Nav = nē. */
+  reopened?: boolean;
   color: AuditResultColor | null;
   upsell: UpsellOfferSnapshot[];
   /** Avota nolasīšanas sākuma laiks (ms). Vecāks ieraksts nekad nepārraksta jaunāku. */
@@ -38,7 +40,7 @@ export function orderFlagsSourceVersion(f: OrderFlagsSourceFiles): string {
  * Avotu lasītāji Blob kļūdu pārvērš par «nav», tāpēc: ja fails ir, bet vērtība tukša, versiju neliek un lasa vēlreiz.
  */
 export function canStampOrderFlags(e: OrderFlagsEntry, f: OrderFlagsSourceFiles): boolean {
-  return (!f.complete || e.complete) && (!f.color || e.color !== null) && (!f.upsell || e.upsell.length > 0);
+  return (!f.complete || e.complete || Boolean(e.reopened)) && (!f.color || e.color !== null) && (!f.upsell || e.upsell.length > 0);
 }
 
 export function emptyOrderFlagsIndex(nowIso: string): OrderFlagsIndexDoc {

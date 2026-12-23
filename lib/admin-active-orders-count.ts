@@ -11,7 +11,7 @@ import {
  * un nav pilnībā atmaksāts / zaudēts strīds (isAdminOrderInactive).
  */
 export function countAdminActiveOrders(
-  rows: ({ created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean } & OrderDeadlineProduct)[],
+  rows: ({ created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean; reopened?: boolean } & OrderDeadlineProduct)[],
   nowMs: number,
 ): { activeCount: number; overdueCount: number; urgentCount: number } {
   let activeCount = 0;

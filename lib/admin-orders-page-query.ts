@@ -49,6 +49,7 @@ type SearchableRow = {
   auditComplete?: boolean;
   isB2bPack?: boolean;
   fullyReversed?: boolean;
+  reopened?: boolean;
   vin?: string | null;
   makeModel?: string | null;
   customerEmail?: string | null;

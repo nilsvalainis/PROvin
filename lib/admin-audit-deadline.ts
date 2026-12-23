@@ -5,11 +5,25 @@
 import { isDealerHighlightAdminOrder } from "@/lib/admin-customer-identity";
 
 /**
- * Pasūtījums nav aktīvs (neskaitās «aktīvs» / «kavē»): «Izpildīts», B2B paka vai audits 20.11 -
- * pilnībā atmaksāts vai zaudēts strīds (`fullyReversed`). Viena definīcija visiem skaitītājiem un sarakstiem.
+ * Pilnībā atmaksāts / zaudēts strīds (`fullyReversed`) un NAV apzināti atvērts no jauna (`reopened` = admins noņēmis
+ * «Izpildīts»). Atvērts atmaksāts pasūtījums ir aktīvs; etiķete «Atmaksāts» un summas paliek.
  */
-export function isAdminOrderInactive(r: { auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean }): boolean {
-  return Boolean(r.auditComplete || r.isB2bPack || r.fullyReversed);
+export function isReversedAndClosed(r: { fullyReversed?: boolean; reopened?: boolean }): boolean {
+  return Boolean(r.fullyReversed && !r.reopened);
+}
+
+/**
+ * Pasūtījums nav aktīvs (neskaitās «aktīvs» / «kavē»): «Izpildīts», B2B paka vai audits 20.11 -
+ * pilnībā atmaksāts vai zaudēts strīds (`fullyReversed`), ja vien admins to nav atvēris no jauna (`reopened`).
+ * Viena definīcija visiem skaitītājiem un sarakstiem. Automātiskā atmaksa to NElieto (tā skatās īsto maksājuma stāvokli).
+ */
+export function isAdminOrderInactive(r: {
+  auditComplete?: boolean;
+  isB2bPack?: boolean;
+  fullyReversed?: boolean;
+  reopened?: boolean;
+}): boolean {
+  return Boolean(r.auditComplete || r.isB2bPack || isReversedAndClosed(r));
 }
 
 export const AUDIT_PREPARATION_DEADLINE_MS = 48 * 60 * 60 * 1000;
@@ -115,6 +129,7 @@ export function collectAuditSlaWarningCandidates<
     auditComplete?: boolean;
     isB2bPack?: boolean;
     fullyReversed?: boolean;
+    reopened?: boolean;
   } & OrderDeadlineProduct,
 >(rows: T[], nowMs: number): T[] {
   const out: T[] = [];

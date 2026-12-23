@@ -65,4 +65,18 @@ describe("faktu pārbaude - avota teikumi nav viltus kļūdas", () => {
     ).not.toContain("owner_count");
     expect(kinds("Automašīnai bijuši 7 īpašnieki.", facts, "carvertical")).toContain("owner_count");
   });
+
+  it("sašaurināts «nav» (vēlāku ierakstu / novēršanas ziņu trūkums) nav viltus trauksme, īstie noliegumi ir", () => {
+    const facts = foreignOnlyFacts();
+    for (const text of [
+      "Ziņu par to, kur un kā bojājumi novērsti, datos nav; servisa grāmatā ierakstītas tikai apkopes.",
+      "Vēlāku bojājumu ierakstu nav.",
+    ]) {
+      expect(kinds(text, facts, "summary")).not.toContain("no_damage_claim");
+    }
+    for (const text of ["Bojājumu ierakstu nav.", "Auto ir bez bojājumiem.", "Bojājumi nav fiksēti."]) {
+      expect(kinds(text, facts, "summary")).toContain("no_damage_claim");
+    }
+    expect(kinds("Negadījumi nav fiksēti.", facts, "summary")).toContain("no_accidents_claim");
+  });
 });

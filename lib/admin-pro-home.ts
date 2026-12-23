@@ -38,6 +38,7 @@ type Row = {
   auditComplete?: boolean;
   isB2bPack?: boolean;
   fullyReversed?: boolean;
+  reopened?: boolean;
   checkoutLine?: string | null;
   amountTotalCents?: number | null;
 };

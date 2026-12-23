@@ -64,6 +64,7 @@ export function sortAdminOrdersIncompleteFirst<
     auditComplete?: boolean;
     isB2bPack?: boolean;
     fullyReversed?: boolean;
+  reopened?: boolean;
     urgentDeadlineIso?: string;
   },
 >(rows: T[]): T[] {
@@ -96,6 +97,7 @@ export function partitionAdminOrdersActiveFirst<
     auditComplete?: boolean;
     isB2bPack?: boolean;
     fullyReversed?: boolean;
+  reopened?: boolean;
     urgentDeadlineIso?: string;
   },
 >(rows: T[]): { active: T[]; done: T[] } {

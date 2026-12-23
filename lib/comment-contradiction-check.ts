@@ -115,6 +115,21 @@ const DAMAGE_UNCERTAIN_RE = /nav\s+(?:zināms|skaidrs|informācij\w*)\W{0,3}(?:\
 /** Teikums pats apgalvo bojājumu (piem. „izsolē fiksēti bojājumi…, LTAB atlīdzības nav”). */
 const DAMAGE_POSITIVE_RE =
   /bojājum\w*\s+(?:ir\s+)?(?:fiksēt|reģistrēt|konstatēt|norādīt)|(?<!nav\s)(?<!nav\s\S{1,12}\s)(?:fiksēt|reģistrēt|konstatēt|norādīt)\w*\s+(?:\S+\s+)?bojāj|bojājuma\s+dēļ/i;
+/**
+ * Sašaurināts «nav»: teikums neapgalvo, ka bojājumu kopumā nav, bet runā par
+ * (a) vēlākiem / turpmākiem / papildu / citiem ierakstiem («Vēlāku bojājumu ierakstu nav.») vai
+ * (b) ziņu trūkumu par bojājumu novēršanu («Ziņu par to, kur un kā bojājumi novērsti, datos nav.»).
+ * Īstie noliegumi («Bojājumu ierakstu nav.», «bez bojājumiem») šeit neatbilst.
+ */
+const DAMAGE_REPAIR_VERB = "(?:novērst|salabot|remontēt|izlabot|likvidēt)\\w*";
+const NARROWED_DAMAGE_ABSENCE_RE = new RegExp(
+  [
+    "(?<![\\p{L}])(?:vēlāk|turpmāk|jaunāk|papildu|citu)\\p{L}*\\s+(?:bojājum|negadījum)\\p{L}*",
+    `(?:ziņu|informācij\\p{L}*|datu)\\s+par\\s+to\\b[^.;]{0,50}\\bbojājum\\p{L}*\\s+(?:ir\\s+)?${DAMAGE_REPAIR_VERB}`,
+    `bojājum\\p{L}*\\s+(?:ir\\s+)?${DAMAGE_REPAIR_VERB}[^.;]{0,20}\\b(?:datos|avotos)\\s+nav\\b`,
+  ].join("|"),
+  "iu",
+);
 /** j26: dīlera skaitu etiķete -> teksta atpazīšana (LV). */
 const DEALER_COUNT_TEXT_RE: Array<{ label: RegExp; re: string }> = [
   {
@@ -853,6 +868,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
         !trueLocalClaim(s) &&
         !scopeClean(s) &&
         !isNegationExempt(s) &&
+        !NARROWED_DAMAGE_ABSENCE_RE.test(s) &&
         !looksLikeHeading(s) &&
         !AMOUNT_ONLY_RE.test(s) &&
         !DAMAGE_UNCERTAIN_RE.test(s) &&

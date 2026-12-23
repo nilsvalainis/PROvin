@@ -26,7 +26,7 @@ export type ProTodayIngestCounts = { notSent: number; errors: number };
 
 /** Tikai aktīvie (neizpildītie) pasūtījumi: «Šodien» rāda darāmo, nevis vēsturi. */
 export function countProTodayIngest(
-  rows: ReadonlyArray<{ ingest: AdminOrderIngest | null | undefined; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean }>,
+  rows: ReadonlyArray<{ ingest: AdminOrderIngest | null | undefined; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean; reopened?: boolean }>,
 ): ProTodayIngestCounts {
   const out: ProTodayIngestCounts = { notSent: 0, errors: 0 };
   for (const r of rows) {
