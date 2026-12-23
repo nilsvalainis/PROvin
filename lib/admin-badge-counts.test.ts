@@ -19,6 +19,7 @@ vi.mock("@/lib/admin-orders", () => ({
 vi.mock("@/lib/admin-orders-flags", () => ({
   getOrderFlags: vi.fn(async () => ({
     complete: new Map(),
+    reopened: new Map(),
     color: new Map(),
     upsell: new Map(),
   })),

@@ -19,9 +19,9 @@ vi.mock("@/lib/admin-orders", () => ({
 }));
 vi.mock("@/lib/admin-orders-flags-index-store", () => ({ readOrderFlagsIndex: async () => h.index }));
 vi.mock("@/lib/admin-audit-complete-store", () => ({
-  getAuditDeadlineCompleteMap: async (ids: string[]) => {
+  getAuditDeadlineStateMap: async (ids: string[]) => {
     h.sourceReads.push(...ids);
-    return new Map(ids.map((id) => [id, h.done.get(id) ?? false]));
+    return new Map(ids.map((id) => [id, { complete: h.done.get(id) ?? false, reopened: false }]));
   },
 }));
 vi.mock("@/lib/order-upsell-store", () => ({
