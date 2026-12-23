@@ -2,7 +2,6 @@
  * Auto siluets PDF drukā (23.12): vienā zīmējumā visur, arī pagrieztā lakas / bojājumu kartē, bez caurspīdības maskām un
  * <pattern>. Īstais servera ceļš ar īstu Chromium. Lokāli: `PDF_DRUKA_PARLUKS=1`; CI skrien vienmēr.
  */
-import { writeFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { AUCTION_HISTORY_CSS, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
@@ -42,11 +41,11 @@ describe.skipIf(!process.env.CI && !process.env.PDF_DRUKA_PARLUKS)("auto siluets
     ["pagrieztā bojājumu / lakas karte", () => doc(AUCTION_LOT_CARDS_CSS, auctionArchiveDamageBlockHtml(damages(), []))],
     ["furgona pagrieztā karte", () => doc(AUCTION_LOT_CARDS_CSS, withVehicleSilhouette(true, () => auctionArchiveDamageBlockHtml(damages(), [])))],
     ["izsoļu vēsture", () => doc(AUCTION_HISTORY_CSS, buildAuctionHistoryHtml({ records: RECORDS }))],
-  ])("%s", async (name, html) => {
-    vi.stubEnv("VERCEL", process.env.CI ? "1" : "");
+  ])("%s", async (_name, html) => {
+    // Tas pats Chromium, ko lieto Vercel funkcija.
+    vi.stubEnv("VERCEL", "1");
     const { pdf } = await renderReportHtmlToPdf(html());
     vi.unstubAllEnvs();
-    if (process.env.PDF_DRUKA_OUT) writeFileSync(`${process.env.PDF_DRUKA_OUT}/${name.replace(/\W+/g, "-")}.pdf`, pdf);
     const objects = pdfObjects(pdf);
     expect(objects).toMatch(/\/Subtype\s*\/Image/);
     expect(objects).not.toMatch(/\/SMask\s+\d+ 0 R|\/PatternType\s*1/);
