@@ -3,6 +3,7 @@
  * Bez LLM: īpašnieki, nobraukums + forenzika, negadījumi, TA, dīleris (LV),
  * atsaukumi, sludinājums, foto kopsavilkums. Nav EUR remonta tāmes.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM, smallOdometerDropSentenceLv, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { CSDD_EMISSIONS_FACTS_TITLE, csddEmissionFactLines } from "@/lib/csdd-inspection-emissions";
 import { listingHistoryFactLines } from "@/lib/listing-history-facts";
 import { isolatedEntryTypoSentenceLv, type IsolatedEntryTypo } from "@/lib/odometer-isolated-entry-typo";
@@ -123,6 +124,7 @@ import {
 import {
   computeOdometerAnomalyBySourceOrder,
   findIsolatedEntryTyposInRows,
+  findSmallOdometerDropsInRows,
   collectImplausibleMileageReadings,
   collectUnifiedMileageRows,
   formatCsddUndatedOdometerLine,
@@ -323,6 +325,8 @@ export type CanonicalFacts = {
   odometerLowReadings?: OdometerLowReading[];
   /** 23.12 (Nils A): izlaists / pārvietots cipars starp viena avota rādījumiem (`odometer-isolated-entry-typo.ts`). */
   entryTypos?: IsolatedEntryTypo[];
+  /** 23.12 (Nils): sīkie kritumi līdz 1 000 km - neitrāls teikums nobraukuma laukā (`odometer-small-drop.ts`). */
+  smallOdometerDrops?: SmallOdometerDrop[];
   /** 23.12: dūmainība / cietās daļiņas, katrs mērījums ar savas apskates datumu. */
   csddEmissionLines?: string[];
   /** 23.12: sludinājuma cenu / km vēsture no koda (sākums, tagad, izmaiņu skaits). */
@@ -475,6 +479,19 @@ function ownersFromSynthesis(synth: OwnerCountSynthesis, latviaEventCount: numbe
     latviaChanges:
       latvia != null ? ownerChangesFromCount(latvia) : latviaEventCount > 0 ? latviaEventCount : null,
   };
+}
+
+/** carVertical rādījumos ir kritums, un lielākais (pret iepriekšējo maksimumu) ir līdz 1 000 km. */
+function carverticalDropIsSmall(rows: readonly UnifiedMileageRow[]): boolean {
+  let peak = 0;
+  let worst = 0;
+  for (const r of sortMileageChronological(rows.filter((x) => /carvertical/i.test(x.sourceLabel)))) {
+    const km = parseOdometerKm(r.odometer);
+    if (km == null) continue;
+    worst = Math.max(worst, peak - km);
+    peak = Math.max(peak, km);
+  }
+  return worst > 0 && worst <= SMALL_ODOMETER_DROP_MAX_KM;
 }
 
 function collectCarverticalMileageWarning(blocks: WorkspaceSourceBlocks): boolean {
@@ -764,7 +781,11 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   // Tabulas karogs no tā paša izolētā punkta nav korekcijas pazīme.
   const odometerAnomaly =
     hasAnyOdometerAnomaly(anomalyMap) && !(allDrops.length > 0 && rollbacks.length === 0);
-  const carverticalMileageWarning = collectCarverticalMileageWarning(blocks);
+  const smallOdometerDrops = findSmallOdometerDropsInRows(mileageRows);
+  // 23.12 (Nils): carVertical brīdinājums, kura vienīgais iemesls viņu pašu rādījumos ir sīks kritums, nav neatbilstība.
+  const carverticalMileageWarning =
+    collectCarverticalMileageWarning(blocks) &&
+    !(allDrops.length === 0 && odometerLowReadings.length === 0 && carverticalDropIsSmall(mileageRows));
   const chrono = sortMileageChronological(mileageRows);
   // 24.11 audits #2: «jaunākais rādījums» = jaunākais APSTIPRINĀTAIS (reģistrs / dīleris / TA / vēstures avoti);
   // sludinājuma km ir tikai pārdevēja norāde - atsevišķi, salīdzinājumam.
@@ -965,6 +986,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     suspectedEntryErrors,
     odometerLowReadings,
     entryTypos,
+    smallOdometerDrops,
     listingBelowRecorded,
     csddUndatedOdometer: csddUndated,
     implausibleReadings,
@@ -1044,7 +1066,7 @@ function entryTypoFactLine(e: IsolatedEntryTypo): string {
  * rēķināja pats). Šīs rindas, ja tās lapā neietilpa, nāk aiz tās.
  */
 const CRITICAL_FACT_LINE_RE =
-  /^(?:- (?:Kritums: |ODOMETRA ANOMĀLIJA|IEVADES KĻŪDA|Pierādāmā: |Aprēķinātā|Aplēstais faktiskais|Nobraukuma komentārā šo tekstu)|Odometra korekcija \(|Negadījumi atskaitē)/u;
+  /^(?:- (?:Kritums: |ODOMETRA ANOMĀLIJA|IEVADES KĻŪDA|SĪKS KRITUMS|Pierādāmā: |Aprēķinātā|Aplēstais faktiskais|Nobraukuma komentārā šo tekstu)|Odometra korekcija \(|Negadījumi atskaitē)/u;
 
 function appendClippedCriticalLines(body: string, clipped: string): string {
   if (clipped === body) return "";
@@ -1183,6 +1205,9 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
     );
   }
   for (const e of facts.entryTypos ?? []) lines.push(entryTypoFactLine(e));
+  if ((facts.smallOdometerDrops ?? []).length > 0) {
+    lines.push(`- SĪKS KRITUMS (NAV korekcija, NAV neatbilstība; tikai nobraukuma laukā, burtiski, citur nepiemin): ${smallOdometerDropSentenceLv(facts.smallOdometerDrops!)}`);
+  }
   for (const e of facts.suspectedEntryErrors) {
     if ((facts.entryTypos ?? []).some((x) => x.km === e.km)) continue;
     lines.push(

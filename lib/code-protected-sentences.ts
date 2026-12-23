@@ -41,6 +41,7 @@ const PATTERNS: readonly RegExp[] = [
   /^Faktiskais nobraukums ir (?:aptuveni|vismaz ap) [\d ]+ km, nevis /u,
   /^\d{2}\.\d{2}\.\d{4} ierakstā ir [\d ]+ km, bet \d{2}\.\d{2}\.\d{4} bija [\d ]+ km un /u,
   /^Lai šis rādījums būtu īsts, līdz nākamajam ierakstam /u,
+  /; visticamāk, dati ievadīti novēloti, noapaļoti vai ar neprecizitāti, un nobraukuma vērtējumu tas nemaina\.$/u,
   /^Ja, ievadot rādījumu, (?:izlaists viens cipars|viens cipars ierakstīts nepareizā vietā) /u,
   /^\d{2}\.\d{2}\.\d{4} apskatē izplūdes cieto daļiņu koncentrācija /u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,

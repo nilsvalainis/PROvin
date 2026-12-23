@@ -3,6 +3,7 @@
  * Temps, avotu neatkarība un odometra krituma robežas tiek rēķinātas kodā,
  * lai modelim nebūtu jādala km ar dienām un jāizvēlas viena versija.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import {
   ODOMETER_REPLACEMENT_RE,
   UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM,
@@ -544,7 +545,7 @@ export function buildOdometerRollbackBoundsBrief(
 
 export const OFFICIAL_DEALER_MILEAGE_LABEL = "OFICIĀLĀ DĪLERA DATI";
 /** Cita avota rādījums zem agrāka dīlera rādījuma par vismaz šo — pretruna ar dīleri. */
-export const DEALER_CONFLICT_MIN_KM = 1_000;
+export const DEALER_CONFLICT_MIN_KM = SMALL_ODOMETER_DROP_MAX_KM + 1;
 
 function isOfficialDealerLabel(label: string): boolean {
   return sourceKey(label) === sourceKey(OFFICIAL_DEALER_MILEAGE_LABEL);

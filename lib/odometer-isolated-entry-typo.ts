@@ -16,6 +16,8 @@
  * Tīrs fails.
  */
 
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
+
 export type EntryTypoReading = {
   id: number;
   /** UTC ms. */
@@ -44,7 +46,6 @@ export type IsolatedEntryTypo = {
 };
 
 export const ENTRY_TYPO_MIN_IMPLIED_KM_PER_YEAR = 100_000;
-const MIN_DROP_KM = 1_000;
 /** Vēlākais rādījums drīkst būt mazliet zemāks (cita avota noapaļošana). */
 const LEVEL_SLACK_KM = 200;
 /** Tas pats rādījums citā avotā (AutoDNA pārkopē CSDD) - km un dienu pielaide. */
@@ -105,7 +106,7 @@ export function findIsolatedEntryTypos(readings: readonly EntryTypoReading[]): I
     };
     const prev = neighbor(-1);
     const next = neighbor(1);
-    if (!prev || !next || next.km < prev.km || prev.km - cur.km < MIN_DROP_KM) continue;
+    if (!prev || !next || next.km < prev.km || prev.km - cur.km <= SMALL_ODOMETER_DROP_MAX_KM) continue;
     if (!sameCountry(prev.country, cur.country) || !sameCountry(cur.country, next.country) || !sameCountry(prev.country, next.country)) continue;
 
     // c) temps, ja rādījums būtu īsts; paši kaimiņi savā starpā ir ticami.
@@ -164,7 +165,7 @@ function mentionsTypo(sentence: string, e: IsolatedEntryTypo): boolean {
   return new RegExp(`(?<!\\d)${Math.round(e.km)}(?!\\d)`).test(flat) || sentence.includes(fmtDate(e.t));
 }
 
-const FOLLOWUP_RE = /^(?:(?:šis|šāds|tas|tā|šī|šāda)\s|(?:iespējam|visticamāk|vienlaikus|lai\s+šis\s+rādījum|ja,?\s+ievadot))/iu;
+const FOLLOWUP_RE = /^(?:(?:šis|šāds|tas|tā|šī|šāda)\s|(?:iespējam|visticamāk|vienlaikus|lai\s+šis\s+rādījum|ja,?\s+ievadot|ieteicams\s+pieprasīt\s+servisa))/iu;
 
 function sentencesOf(p: string): string[] {
   return p

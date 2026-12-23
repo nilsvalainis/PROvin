@@ -3,11 +3,14 @@
  *
  * 1) CSDD: dūmainība no citas apskates; ievades kļūda nosaukta par korekciju;
  * 2) carVertical: remonta izmaksu aplēse nosaukta par «zaudējumu atlīdzību» (atlīdzība ir tikai OCTA / LTAB);
+ * 4) sīks nobraukuma kritums (līdz 1 000 km) nosaukts par korekciju - jebkurā avotā;
  * 3) dīleris: «pēdējais servisa ieraksts 03.12.2025», kaut dīlera nobraukuma tabulā ir vēlāki ieraksti.
  *
  * `keep` - ar roku rakstīts teksts: tā teikumus kods nemaina. Tīrs fails.
  */
-import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { stripSmallDropCorrectionClaims, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
+import { collectUnifiedMileageRows, findSmallOdometerDropsInRows, type UnifiedMileageSourcePayload } from "@/lib/unified-mileage";
+import { mergeSourceBlocksWithDefaults, toPdfManualVendorBlocks, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { stripMisdatedSmoke } from "@/lib/csdd-inspection-emissions";
 import { damageAmountFacts, type DamageAmountFact } from "@/lib/damage-severity";
@@ -74,6 +77,28 @@ export function applySourceCommentFactGuards(
 ): string {
   if (!text?.trim()) return text;
   const keep = input.keep ?? "";
+  return fixByBlock(stripSmallDropCorrectionClaims(text, smallDropsOf(input.sourceBlocks), keep), input, keep);
+}
+
+function smallDropsOf(sourceBlocks: WorkspaceSourceBlocks): SmallOdometerDrop[] {
+  return findSmallOdometerDropsInRows(collectUnifiedMileageRows(mileagePayloadFromBlocks(sourceBlocks)));
+}
+
+function mileagePayloadFromBlocks(sourceBlocks: WorkspaceSourceBlocks): UnifiedMileageSourcePayload {
+  const b = mergeSourceBlocksWithDefaults(sourceBlocks);
+  return {
+    csddForm: b.csdd,
+    autoRecordsBlock: b.auto_records,
+    oneautoBlock: b.oneauto,
+    ccVinBlock: b.cc_vin,
+    asvBlock: b.asv,
+    manualVendorBlocks: toPdfManualVendorBlocks(b),
+    citiAvotiBlock: b.citi_avoti,
+    tirgusForm: b.tirgus,
+  };
+}
+
+function fixByBlock(text: string, input: { blockKey: string; sourceBlocks: WorkspaceSourceBlocks }, keep: string): string {
   if (input.blockKey === "csdd") return stripMisdatedSmoke(text, mergeSourceBlocksWithDefaults(input.sourceBlocks).csdd, keep);
   if (input.blockKey === "auto_records" || input.blockKey === "oneauto") return fixLastDealerRecordWording(text, dealerLatestRecord(input.sourceBlocks), keep);
   if (input.blockKey === "carvertical") return fixRepairEstimateWording(text, damageAmountFacts(input.sourceBlocks), keep);

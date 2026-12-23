@@ -2,6 +2,7 @@
  * Vienots nobraukums no visiem avotiem (CSDD, AUTO RECORDS, AutoDNA, CarVertical) + anomāliju noteikšana.
  */
 
+import { SMALL_ODOMETER_DROP_MAX_KM, findSmallOdometerDrops, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { isImpossibleFutureDate } from "@/lib/future-date-guard";
 import {
   CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL,
@@ -368,8 +369,8 @@ export function isMonthOnlyVendorReading(sourceLabel: string, dateRaw: string): 
   return /carvertical/i.test(sourceLabel) && /^0?1[./]\d{1,2}[./]\d{4}$/.test(dateRaw.trim());
 }
 
-/** Back-roll anomālijai: starpībai starp secīgiem rādījumiem jābūt vismaz šādai (km). */
-export const UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM = 1000;
+/** Back-roll anomālijai: starpībai starp secīgiem rādījumiem jābūt vismaz šādai (km); līdz 1 000 km ieskaitot - sīks kritums. */
+export const UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM = SMALL_ODOMETER_DROP_MAX_KM + 1;
 
 /**
  * Nobraukuma tabula + līknei: hronoloģiska secība; tabulā km dublikāti apvienojas (skat. merge).
@@ -596,7 +597,7 @@ export function isRoundedSameDayDuplicate(a: UnifiedMileageDisplayRow, b: Unifie
   if (za === zb) return false;
   // Viena avota tuvas rindas (dīlera vizītes 40 630 / 40 633) ir atsevišķi ieraksti - tikai tūkstošu noapaļojums.
   if (shareSourceLabel(a, b) && Math.max(za, zb) < 3) return false;
-  const tolerance = Math.min(UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM, 10 ** Math.max(za, zb));
+  const tolerance = Math.min(SMALL_ODOMETER_DROP_MAX_KM, 10 ** Math.max(za, zb));
   return Math.abs(kmA - kmB) < tolerance;
 }
 
@@ -847,7 +848,7 @@ export const LISTING_BELOW_RECORDED_MIN_PCT = 0.02;
  */
 export function isListingBelowRecorded(listingKm: number, recordedKm: number): boolean {
   const diff = recordedKm - listingKm;
-  return diff > UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM && diff > recordedKm * LISTING_BELOW_RECORDED_MIN_PCT;
+  return diff > SMALL_ODOMETER_DROP_MAX_KM && diff > recordedKm * LISTING_BELOW_RECORDED_MIN_PCT;
 }
 
 /** Izolēts kritums starp diviem augstākiem kaimiņiem (A → zems → A+). */
@@ -1013,7 +1014,7 @@ export function isMileageCountryChange(
  * 19.11 (Nils): viena avota divi rādījumi vienā dienā ar starpību > {@link UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM}
  * (piem. dīleris 16.03.2018 90 044 un 99 044) - viens no tiem ir ievades kļūda.
  */
-export const SAME_DAY_SOURCE_PAIR_MIN_DIFF_KM = UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM;
+export const SAME_DAY_SOURCE_PAIR_MIN_DIFF_KM = SMALL_ODOMETER_DROP_MAX_KM;
 
 /** Abi skaitļi atšķiras tieši vienā ciparā (vienāds garums). */
 export function differsBySingleDigit(a: number, b: number): boolean {
@@ -1044,7 +1045,7 @@ export function findSameDaySourceEntryErrors(
     if (arr) arr.push(idx);
     else groups.set(key, [idx]);
   });
-  const tol = UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM;
+  const tol = SMALL_ODOMETER_DROP_MAX_KM;
   for (const idxs of groups.values()) {
     if (idxs.length !== 2) continue;
     const [a, b] = idxs.map((i) => pts[i]!);
@@ -1167,6 +1168,19 @@ export function findIsolatedEntryTyposInRows(rows: readonly UnifiedMileageRow[])
           monthOnly: r.datePrecision === "month",
         },
       ];
+    }),
+  );
+}
+
+/** 23.12 (Nils): sīkie kritumi (līdz 1 000 km) no ticamajiem dienas precizitātes rādījumiem - neitrāls teikums, ne korekcija. */
+export function findSmallOdometerDropsInRows(rows: readonly UnifiedMileageRow[]): SmallOdometerDrop[] {
+  const display = prepareUnifiedMileageDisplayRows([...rows]);
+  const excluded = analyzeUnifiedMileageAnomalies(display).chartExcludeSourceOrders;
+  return findSmallOdometerDrops(
+    display.flatMap((r) => {
+      const km = parseOdometerKm(r.odometer);
+      if (km == null || excluded.has(r.sourceOrder) || isListingMileageSource(r) || r.datePrecision === "month") return [];
+      return [{ date: r.date.trim(), t: r.sortableTime, km }];
     }),
   );
 }

@@ -118,7 +118,7 @@ export function ensureOilNotSkippedNote(text: string, keep = ""): string {
 
 export type OdometerLawFacts = Pick<
   CanonicalFacts,
-  "odometerCorrection" | "rollbacks" | "odometerLowReadings" | "mileageKms" | "mileageReadings" | "latestKm" | "listingMileage" | "entryTypos"
+  "odometerCorrection" | "rollbacks" | "odometerLowReadings" | "mileageKms" | "mileageReadings" | "latestKm" | "listingMileage" | "entryTypos" | "smallOdometerDrops"
 >;
 
 /** «korekcija», «attīts», «manipulācija», «faktiskais nobraukums». Datņu / datu korekcija (bez km) netraucē - vajag km skaitli. */

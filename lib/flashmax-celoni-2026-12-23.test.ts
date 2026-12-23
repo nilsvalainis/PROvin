@@ -21,6 +21,8 @@ import { enforceListingStartKm, listingHistoryFactLines } from "@/lib/listing-hi
 import { classifyOdometerAnomalies } from "@/lib/odometer-anomaly-classify";
 import { computeOdometerCorrection, odometerActualKmSentenceLv } from "@/lib/odometer-correction-estimate";
 import { enforceIsolatedEntryTypoText, isolatedEntryTypoSentenceLv, singleDigitSlipCandidates } from "@/lib/odometer-isolated-entry-typo";
+import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
+import { enforceSmallOdometerDropText, smallOdometerDropSentenceLv } from "@/lib/odometer-small-drop";
 import { buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
 import { checkAiCommentLint } from "@/lib/pre-pdf-ai-lint";
 import { ADMIN_SUMMARY_SECTION_RISK_HEADING, ADMIN_SUMMARY_SECTION_SUMMARY_HEADING } from "@/lib/admin-workspace-field-labels";
@@ -28,7 +30,7 @@ import { reportClosingSignalsFromFacts, resolveReportClosing } from "@/lib/repor
 import { applySourceCommentFactGuards } from "@/lib/source-comment-fact-guards";
 import { postprocessSummaryText, riskParagraphUnfinished, RISK_CONCLUSION_SENTENCE, SUMMARY_HARD_MAX_CHARS } from "@/lib/summary-postprocess";
 import { damageAmountKindsLine } from "@/lib/damage-severity";
-import { analyzeUnifiedMileageAnomalies, parseMileageDateForSort, type UnifiedMileageRow } from "@/lib/unified-mileage";
+import { analyzeUnifiedMileageAnomalies, findSmallOdometerDropsInRows, parseMileageDateForSort, type UnifiedMileageRow } from "@/lib/unified-mileage";
 
 type Spec = [date: string, km: number, source?: string, country?: string];
 const rowsOf = (specs: Spec[]): UnifiedMileageRow[] =>
@@ -88,9 +90,9 @@ describe("1) izolēts rādījums: izņēmums tikai acīmredzamai ievades kļūda
 
   it("pēc AI: «otra korekcija» ārā, kanons vienreiz; kopsavilkumā nepiemin; ar roku rakstīto nemaina", () => {
     const list = analyzeUnifiedMileageAnomalies(rowsOf(all)).isolatedEntryTypos!;
-    const ai = "Pirmais fakts.\n\n06.09.2024 rādījums (16 957 km) ir par 151 343 km zemāks. Tā var būt odometra korekcija pirms 09.2024. Vēlāk rādījumi pieaug.";
+    const ai = "Pirmais fakts.\n\n06.09.2024 rādījums (16 957 km) ir par 151 343 km zemāks. Tā var būt odometra korekcija pirms 09.2024. Ieteicams pieprasīt servisa dokumentus par periodu 08.2024-08.2025. Vēlāk rādījumi pieaug.";
     const fixed = enforceIsolatedEntryTypoText(ai, list, { insert: true });
-    expect(fixed).not.toContain("korekcija");
+    expect(fixed).not.toMatch(/korekcija|Ieteicams pieprasīt/);
     expect(fixed.split(isolatedEntryTypoSentenceLv(list[0]!)).length).toBe(2);
     expect(fixed).toContain("Vēlāk rādījumi pieaug.");
     expect(enforceIsolatedEntryTypoText(fixed, list, { insert: true })).toBe(fixed);
@@ -364,5 +366,85 @@ describe("5) pārējās ar roku labotās kļūdas", () => {
       },
     ]);
     expect(good.filter((id) => id.startsWith("law_"))).toEqual([]);
+  });
+});
+
+describe("6) sīks kritums līdz 1 000 km nav korekcija (Nils 23.12)", () => {
+  const D = "OFICIĀLĀ DĪLERA DATI";
+  const CZ = "Čehija";
+  const CASE: Spec[] = [
+    ["15.05.2019", 22_000, "AutoDNA", CZ], ["15.08.2019", 21_526, D, CZ], ["01.09.2019", 21_841, D, CZ], ["13.08.2020", 41_574, D, CZ],
+    ["11.01.2023", 86_084, D, CZ], ["09.01.2025", 134_329, D, CZ], ["14.07.2026", 172_786, "AutoDNA", CZ],
+  ];
+  const small = (specs: Spec[]) => findSmallOdometerDropsInRows(rowsOf(specs));
+  const CANON =
+    "15.08.2019 fiksēti 21 526 km - par 474 km mazāk nekā 15.05.2019 (22 000 km), un pēc tam rādījumi turpina pieaugt; visticamāk, dati ievadīti novēloti, noapaļoti vai ar neprecizitāti, un nobraukuma vērtējumu tas nemaina.";
+
+  it("viens neitrāls teikums; nav kritums, nav ievades kļūda, abi rādījumi līnijā", () => {
+    expect(smallOdometerDropSentenceLv(small(CASE))).toBe(CANON);
+    expect(classes(CASE)).toEqual([]);
+    const m = buildPdfMileageHistoryModel(rowsOf(CASE));
+    expect([m.drops.length, m.entryErrorOrders.size, m.lineOrders.size]).toEqual([0, 0, CASE.length]);
+    expect(isCodeProtectedSentence(CANON)).toBe(true);
+  });
+
+  it("robeža: 1 000 km ieskaitot ir sīks, 1 001 km - kritums kā līdz šim", () => {
+    const at = (km: number): Spec[] => [["01.03.2020", 50_000], ["01.03.2021", 60_000], ["01.03.2022", km], ["01.03.2023", 59_900], ["01.03.2024", 70_000]];
+    expect(small(at(59_000)).map((d) => d.dropKm)).toEqual([1_000]);
+    expect(classes(at(59_000))).toEqual([]);
+    expect(small(at(58_999))).toEqual([]);
+    expect(classes(at(58_999))).toEqual(["rollback 60000->58999"]);
+  });
+
+  it("vairāki sīki, kas kopā pārsniedz 1 000 km, un slīdoša secība - izņēmuma nav", () => {
+    expect(small([["01.03.2020", 50_000], ["01.06.2020", 49_400], ["01.03.2021", 60_000], ["01.06.2021", 59_400], ["01.03.2022", 70_000]])).toEqual([]);
+    expect(small([["01.03.2020", 60_000], ["01.03.2021", 59_500], ["01.03.2022", 59_000], ["01.03.2023", 58_400]])).toEqual([]);
+    expect(small([["01.03.2020", 50_000], ["01.06.2020", 49_700], ["01.03.2021", 60_000], ["01.06.2021", 59_800], ["01.03.2022", 70_000]])).toHaveLength(2);
+  });
+
+  it("īsts kritums blakus sīkam paliek", () => {
+    const both: Spec[] = [...IMPORT_DROP, ["01.12.2023", 155_500], ["14.08.2024", 168_300]];
+    expect(classes(both)).toEqual(["rollback 281000->125400"]);
+    expect(small(both).map((d) => d.dropKm)).toEqual([400]);
+  });
+
+  it("pēdējais rādījums: bez apgalvojuma, ka vēlāk pieaug", () => {
+    const s = smallOdometerDropSentenceLv(small([["01.03.2020", 50_000], ["01.03.2021", 60_000], ["01.03.2022", 59_700]]));
+    expect(s).toContain("par 300 km mazāk nekā 01.03.2021 (60 000 km); visticamāk");
+    expect(s).not.toContain("pieaug");
+  });
+
+  const AI =
+    "Nobraukuma vēsture ir izsekojama.\n\nNesakritība 2019. gadā\nIeraksts 15.05.2019 rāda 22 000 km, bet vēlāk dīlera servisā 15.08.2019 fiksēti 21 526 km un 01.09.2019 fiksēti 21 841 km, tātad vēlākais rādījums ir aptuveni par 470 km mazāks. Starpība ir neliela, tāpēc iespējamas dažādas interpretācijas: aptuvens rādījums vai odometra korekcija. Precīzu skaidrojumu dati nesniedz. Pārējā vēsturē rādījumi pieaug secīgi.";
+
+  it("pēc AI: «iespējama korekcija» -> neitrāls teikums vienreiz; kopsavilkumā nepiemin; ar roku rakstīto nemaina", () => {
+    const drops = small(CASE);
+    const out = enforceSmallOdometerDropText(AI, drops, { insert: true });
+    expect(out).toBe(`Nobraukuma vēsture ir izsekojama.\n\nNeliela starpība ierakstos\n${CANON} Pārējā vēsturē rādījumi pieaug secīgi.`);
+    expect(enforceSmallOdometerDropText(out, drops, { insert: true })).toBe(out);
+    expect(enforceSmallOdometerDropText("Vēsture izsekojama.", drops, { insert: true })).toBe(`Vēsture izsekojama.\n\n${CANON}`);
+    expect(enforceSmallOdometerDropText(AI, drops, { insert: true, keep: AI })).toBe(AI);
+    const summary = "Datos būtiski trūkumi netika konstatēti.\n\nViens īpašnieks. Vienīgā neatbilstība ir 474 km starpība 2019. gadā, kas neliecina par manipulācijām.";
+    expect(postprocessSummaryText(summary, { variant: "PRIVĀTS", smallOdometerDrops: drops })).toBe("Datos būtiski trūkumi netika konstatēti.\n\nViens īpašnieks.");
+  });
+
+  it("faktu lapa, secinājums un brīdinājums pirms PDF", () => {
+    const b = mergeSourceBlocksWithDefaults({} as WorkspaceSourceBlocks);
+    const toRow = ([date, km, , country]: Spec) => ({ date, odometer: String(km), country: country ?? "" });
+    const sourceBlocks = {
+      ...b,
+      auto_records: { ...b.auto_records, serviceHistory: CASE.filter((s) => s[2] === D).map(toRow) },
+      autodna: { ...b.autodna, serviceHistory: CASE.filter((s) => s[2] !== D).map(toRow) },
+    } as WorkspaceSourceBlocks;
+    const facts = buildCanonicalFacts({ vin: "WBAZZZ00000000001", sourceBlocks });
+    expect(facts.sheet).toContain(`SĪKS KRITUMS (NAV korekcija, NAV neatbilstība; tikai nobraukuma laukā, burtiski, citur nepiemin): ${CANON}`);
+    expect([facts.rollbacks.length, facts.suspectedEntryErrors.length, facts.odometerAnomaly]).toEqual([0, 0, false]);
+    expect(resolveReportClosing(reportClosingSignalsFromFacts(facts), "PRIVĀTS").scenario).toBe("clear");
+    const order = buildLawOrderContext({ sourceBlocks, vin: null });
+    const ids = (label: string, text: string) => checkAiCommentLint([{ label, text }], { totalLossFound: false, order }).map((f) => f.id);
+    expect(ids("CSDD", AI)).toContain("law_small_odometer_drop");
+    expect(ids("CSDD", CANON)).not.toContain("law_small_odometer_drop");
+    expect(ids(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING, `Secinājums.\n\n${CANON}`)).toContain("law_small_odometer_drop");
+    expect(applySourceCommentFactGuards(AI, { blockKey: "autodna", sourceBlocks })).not.toContain("korekcija");
   });
 });

@@ -11,6 +11,7 @@
  * - `warn` - avoti nesakrīt, jāpaskatās;
  * - `info` - zināma avotu dabiska atšķirība (skaitā neietilpst, sarakstā pelēks).
  */
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import { lvCount } from "@/lib/lv-plural";
 import { ltabNoClaimsConfirmed } from "@/lib/ltab-auto-logic";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
@@ -122,7 +123,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const SAME_DAY_KM_DIFF_RATIO = 0.01;
 const SAME_DAY_KM_DIFF_MIN = 100;
 /** Kritums starp avotiem: vismaz 1 000 km un 2 % no agrākā rādījuma. */
-export const CROSS_SOURCE_DROP_MIN_KM = 1000;
+export const CROSS_SOURCE_DROP_MIN_KM = SMALL_ODOMETER_DROP_MAX_KM + 1;
 const CROSS_SOURCE_DROP_RATIO = 0.02;
 /** Kritums no 5 000 km vai 5 % - kritisks. */
 const CROSS_SOURCE_DROP_CRITICAL_KM = 5000;

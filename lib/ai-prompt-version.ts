@@ -302,5 +302,6 @@
  *   nāk kā «TIRGUS APRĒĶINS (kods)»; AI raksta tikai komentāru.
  * - 2026-12-23.0 - BMW 530d / 540i / Golf kļūdas kodā: ievades kļūda starp viena avota rādījumiem, faktiskais nobraukums
  *   kopsavilkumā, izplūdes mērījumi pa apskatēm, sludinājuma sākuma km, daļiņu filtrs riskos, remonta aplēse nav atlīdzība.
+ *   Nobraukuma kritums līdz 1 000 km («SĪKS KRITUMS») - neitrāls teikums, nekad korekcija.
  */
 export const PROVIN_AI_PROMPT_VERSION = "2026-12-23.0";

@@ -48,7 +48,8 @@ const rollbackIdx = (rows: OdometerEntryReading[]) =>
 
 describe("konstantes saskan ar nobraukuma tabulas loģiku", () => {
   it("min. novirze un atgūšanās logs ir tie paši", () => {
-    expect(ODOMETER_ENTRY_MIN_DEVIATION_KM).toBe(UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM);
+    // Novirze > 1 000 km = kritums no 1 001 km (viena kopīga robeža SMALL_ODOMETER_DROP_MAX_KM).
+    expect(ODOMETER_ENTRY_MIN_DEVIATION_KM + 1).toBe(UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM);
     expect(ODOMETER_ENTRY_MAX_RECOVERY_DAYS * 24 * 60 * 60 * 1000).toBe(ISOLATED_MILEAGE_DROP_MAX_RECOVERY_MS);
   });
 });

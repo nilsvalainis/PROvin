@@ -134,6 +134,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
       odometerCorrection: facts.odometerCorrection,
       listingKm: facts.listingMileage?.km ?? null,
       entryTypos: facts.entryTypos,
+      smallOdometerDrops: facts.smallOdometerDrops,
       rateAnomalies: facts.mileageRateAnomalies,
       ...(manualBase ? { manualPlain: manualBase } : {}),
     };

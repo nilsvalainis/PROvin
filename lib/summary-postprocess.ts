@@ -20,6 +20,7 @@ import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
 import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 import { enforceOdometerLowReadingText, sentenceMentionsLowReading, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { odometerActualKmSentenceLv, type OdometerCorrection } from "@/lib/odometer-correction-estimate";
+import { enforceSmallOdometerDropText, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { enforceIsolatedEntryTypoText, type IsolatedEntryTypo } from "@/lib/odometer-isolated-entry-typo";
 import { extractManualKeyFacts } from "@/lib/ai-field-origin";
 import { enforceMileageRateAnomalyText, type MileageRateAnomaly } from "@/lib/mileage-rate-anomalies";
@@ -511,6 +512,8 @@ export type SummaryPostprocessContext = {
   listingKm?: number | null;
   /** 23.12: acīmredzamas ievades kļūdas - kopsavilkumā nepiemin. */
   entryTypos?: readonly IsolatedEntryTypo[];
+  /** 23.12 (Nils): kritumi līdz 1 000 km - kopsavilkumā nepiemin. */
+  smallOdometerDrops?: readonly SmallOdometerDrop[];
   /**
    * 18.12 (BMW 530d): tempa anomālijas - ja nav pieminētas vai nosauktas par «mierīgu», kods ieliek kanonu.
    * Papildināšanas režīmā (`manualPlain`) netiek ieliktas - tikai brīdinājums faktu pārbaudē pirms PDF.
@@ -542,6 +545,7 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = stripEmptyEvaluationPhrases(t);
   t = enforceCanonicalRateSentence(t, ctx.rateSentence ?? "");
   t = enforceIsolatedEntryTypoText(t, ctx.entryTypos ?? [], { insert: false, keep: ctx.manualPlain ?? "" });
+  t = enforceSmallOdometerDropText(t, ctx.smallOdometerDrops ?? [], { insert: false, keep: ctx.manualPlain ?? "" });
   const lows = ctx.odometerLowReadings ?? [];
   const correction = ctx.odometerCorrection;
   const covered = correction && !ctx.manualPlain?.trim() ? lows.filter((l) => correctionCovers(correction, l)) : [];

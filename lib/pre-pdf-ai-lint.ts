@@ -24,6 +24,7 @@ import {
 import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import type { LawOrderContext } from "@/lib/law-order-context";
 import { findSmokeDateMismatches, missesParticulateRisk } from "@/lib/csdd-inspection-emissions";
+import { findSmallDropCalledCorrection, sentenceIsAboutSmallDrop } from "@/lib/odometer-small-drop";
 import { findListingStartKmMismatches } from "@/lib/listing-history-facts";
 import { fixLastDealerRecordWording, fixRepairEstimateWording } from "@/lib/source-comment-fact-guards";
 import { riskParagraphUnfinished } from "@/lib/summary-postprocess";
@@ -200,6 +201,14 @@ export function checkOrderLawLint(
     // 23.12 (Nils, BMW 530d / 540i): katrai ar roku labotajai kļūdai - pārbaude arī pirms PDF.
     const typoAsDrop = findEntryTypoCalledDrop(text, order.odometer)[0];
     if (typoAsDrop) push(f.label, "law_entry_typo_as_drop", "acīmredzama ievades kļūda (izlaists cipars) nosaukta par korekciju.", typoAsDrop);
+    // 23.12 (Nils): kritums līdz 1 000 km nav korekcija un kopsavilkumā / riskos nav vietā.
+    const small = order.odometer.smallOdometerDrops ?? [];
+    const smallHit =
+      findSmallDropCalledCorrection(text, small) ??
+      (SYNTHESIS_LABELS.has(f.label) ? lawSentencesOf(text).find((s) => sentenceIsAboutSmallDrop(s, small)) : undefined);
+    if (smallHit) {
+      push(f.label, "law_small_odometer_drop", "nobraukuma kritums līdz 1 000 km nav korekcija - viens neitrāls teikums tikai nobraukuma laukā (Nils 23.12).", smallHit);
+    }
     const smoke = order.csdd ? findSmokeDateMismatches(text, order.csdd)[0] : undefined;
     if (smoke) push(f.label, "law_smoke_date", `dūmainība ${smoke.value} ir ${smoke.actualDates.join(", ")} apskatē, ne ${smoke.date}.`, smoke.sentence);
     if (f.label === SOURCE_BLOCK_LABELS.carvertical && fixRepairEstimateWording(text, order.situation.damageAmounts ?? []) !== text) {
