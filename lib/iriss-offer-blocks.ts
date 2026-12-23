@@ -3,7 +3,7 @@
  * UI un PDF lieto noklusējuma blokus no jau esošajiem laukiem.
  */
 
-import { applyProvinHumanDashes } from "@/lib/source-summary-comment-format";
+import { applyProvinHumanDashes } from "@/lib/provin-human-dashes";
 import { parsePriceLike } from "@/lib/iriss-price-format";
 import type { IrissOfferRecord } from "@/lib/iriss-pasutijumi-types";
 

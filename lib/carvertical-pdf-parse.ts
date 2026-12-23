@@ -12,7 +12,7 @@ import {
   sortAutoRecordsDescending,
 } from "@/lib/auto-records-paste-parse";
 import type { LtabIncidentRow } from "@/lib/admin-source-blocks";
-import { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL } from "@/lib/admin-source-blocks";
+import { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL } from "@/lib/csdd-mileage-country-unknown";
 import {
   countryLabelToIso2,
   iso2ToLvDisplayName,

@@ -1,7 +1,7 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { provinEmailSubject } from "@/lib/email/email-subject";
 import { canonicalizeListingUrl, isIncompleteVinLength, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone, isValidVin, isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
-import { formatEurFromCents } from "@/lib/order-upsell";
+import { formatEurFromCents } from "@/lib/format-eur-from-cents";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { clientLinkCopy, normalizeClientLinkLang } from "@/lib/client-link-i18n";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";

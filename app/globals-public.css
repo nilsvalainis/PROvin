@@ -1,0 +1,17 @@
+/*
+ * Publiskās lapas (`app/[locale]`): tas pats `globals.css`, tikai Tailwind neskenē adminu.
+ * Klases, ko lieto tikai admins, publiskajā CSS nenonāk (22.12: 61,5 -> 35,5 kB gzip, bloķē pirmo kadru).
+ * Ja publiska lapa sāk importēt `components/admin`, sargs `lib/public-css-split.test.ts` krīt.
+ */
+@import "./globals.css";
+@source not "../components/admin";
+@source not "../app/admin";
+@source not "../app/dev";
+@source not "../app/api";
+@source not "../docs";
+@source not "../public";
+@source not "../relay";
+@source not "../scripts";
+@source not "../**/*.test.ts";
+@source not "../**/*.test.tsx";
+@source not "../**/*.md";

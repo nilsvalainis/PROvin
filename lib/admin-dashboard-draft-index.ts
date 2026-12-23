@@ -3,6 +3,7 @@ import "server-only";
 import fs from "fs/promises";
 import path from "node:path";
 import { get, put } from "@vercel/blob";
+import { listBlobJsonVersions } from "@/lib/blob-list-versions";
 import { extractCsddMakeModelFromWorkspace } from "@/lib/admin-csdd-make-model";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import {
@@ -238,6 +239,8 @@ function summaryFieldsFromDraftRaw(raw: {
 }
 
 async function readDraftFileSummaryFields(sessionId: string): Promise<{
+  /** false = Blob kļūda (nevis «melnrakstā nekā nav») - tādu neatzīmē kā pārbaudītu. */
+  ok: boolean;
   makeModel: string | null;
   vin: string | null;
   notes: string | null;
@@ -247,6 +250,7 @@ async function readDraftFileSummaryFields(sessionId: string): Promise<{
   clientReportReadyAt: string | null;
 }> {
   const empty = {
+    ok: true,
     makeModel: null as string | null,
     vin: null as string | null,
     notes: null as string | null,
@@ -278,7 +282,7 @@ async function readDraftFileSummaryFields(sessionId: string): Promise<{
         fields.invoicePdfUrl ||
         fields.clientReportReadyAt
       ) {
-        return fields;
+        return { ok: true, ...fields };
       }
     } catch {
       /* try blob */
@@ -292,7 +296,7 @@ async function readDraftFileSummaryFields(sessionId: string): Promise<{
         token: blob.token,
         useCache: false,
       });
-      if (!res || res.statusCode !== 200 || !res.stream) return empty;
+      if (!res || res.statusCode !== 200 || !res.stream) return { ...empty, ok: false };
       const raw = JSON.parse(await new Response(res.stream).text()) as {
         workspace?: unknown;
         orderEdits?: { vin?: unknown; notes?: unknown };
@@ -301,9 +305,9 @@ async function readDraftFileSummaryFields(sessionId: string): Promise<{
         invoicePdfUrl?: unknown;
         clientReportReadyAt?: unknown;
       };
-      return summaryFieldsFromDraftRaw(raw);
+      return { ok: true, ...summaryFieldsFromDraftRaw(raw) };
     } catch {
-      return empty;
+      return { ...empty, ok: false };
     }
   }
 
@@ -316,6 +320,85 @@ async function readDraftFileSummaryFields(sessionId: string): Promise<{
  */
 const BACKFILL_RETRY_MS = 10 * 60 * 1000;
 const backfillTriedAt = new Map<string, number>();
+
+/**
+ * Kuras melnrakstu versijas jau pārbaudītas - kopīgi visām instancēm (atmiņas `backfillTriedAt` katra jauna
+ * Vercel instance sāk no nulles un lasīja līdz 40 pilniem melnrakstiem, pirms rādīja sarakstu).
+ * Atsevišķs fails, nevis indeksa lauks: indeksu raksta bez `ifMatch`, un lieks raksts varētu pārrakstīt saglabājumu.
+ * Pazaudēts ieraksts nav bīstams - melnrakstu vienkārši nolasa vēlreiz.
+ * Atzīme = melnraksta versija + kuri lauki indeksā bija tukši. Ja indekss vēlāk pazaudē lauku, atzīme vairs neder.
+ */
+const BACKFILL_CHECKED_FILENAME = "admin-dashboard-backfill-checked.json";
+
+async function readBackfillChecked(blob: { token: string; prefix: string }): Promise<Record<string, string>> {
+  try {
+    const res = await get(`${blob.prefix}${BACKFILL_CHECKED_FILENAME}`, {
+      access: "private",
+      token: blob.token,
+      useCache: false,
+    });
+    if (!res || res.statusCode !== 200 || !res.stream) return {};
+    const raw = JSON.parse(await new Response(res.stream).text()) as { checked?: unknown };
+    if (!raw?.checked || typeof raw.checked !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(raw.checked as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+async function writeBackfillChecked(
+  blob: { token: string; prefix: string },
+  add: Record<string, string>,
+): Promise<void> {
+  try {
+    const checked = { ...(await readBackfillChecked(blob)), ...add };
+    await put(`${blob.prefix}${BACKFILL_CHECKED_FILENAME}`, JSON.stringify({ version: 1, checked }), {
+      access: "private",
+      token: blob.token,
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json",
+    });
+  } catch {
+    /* tikai paātrinājums - nākamreiz nolasīs vēlreiz */
+  }
+}
+
+function missingFieldsMark(e: DashboardDraftIndexEntry): string {
+  return [e.makeModel ? "" : "m", e.vin ? "" : "v", e.notes ? "" : "n", e.vinScan ? "" : "s"].join("");
+}
+
+/** Atstāj tikai melnrakstus, kas ir un kopš pēdējās pārbaudes mainījušies. `versions: null` = nezināms, lasa visus. */
+async function pickChangedDrafts(
+  ids: string[],
+  entryOf: (id: string) => DashboardDraftIndexEntry,
+  blob: { token: string; prefix: string } | null,
+): Promise<{ ids: string[]; versions: Map<string, string> | null }> {
+  if (!blob) return { ids, versions: null };
+  try {
+    const [versions, checked] = await Promise.all([
+      listBlobJsonVersions(blob.prefix, blob.token),
+      readBackfillChecked(blob),
+    ]);
+    const now = Date.now();
+    const changed = ids.filter((id) => {
+      const v = versions.get(id);
+      if (v !== undefined && checked[id] !== `${v}#${missingFieldsMark(entryOf(id))}`) return true;
+      backfillTriedAt.set(id, now);
+      return false;
+    });
+    return { ids: changed, versions };
+  } catch {
+    return { ids, versions: null };
+  }
+}
+
+/** Fona raksts pēc atbildes; ārpus pieprasījuma (testi, cron palīgi) - uzreiz. */
+function runAfterResponse(fn: () => Promise<void>): void {
+  void import("next/server").then(({ after }) => after(fn)).catch(() => void fn());
+}
 
 const INDEX_READ_TTL_MS = 3000;
 let indexReadCache: { at: number; doc: DashboardDraftIndexDoc } | null = null;
@@ -334,6 +417,11 @@ async function readDashboardDraftIndexDocCached(): Promise<DashboardDraftIndexDo
       indexReadInflight = null;
     });
   return indexReadInflight;
+}
+
+/** Sāk indeksa lasīšanu laikus, paralēli pasūtījumu sarakstam; rezultātu paņem `readDashboardDraftSummaries`. */
+export function prefetchDashboardDraftIndex(): void {
+  void readDashboardDraftIndexDocCached().catch(() => undefined);
 }
 
 /** Visi dashboard indekss ieraksti (pasūtījuma id = Stripe/session id). */
@@ -361,9 +449,15 @@ export async function readDashboardDraftSummaries(
     }
   }
 
-  if (needsBackfill.length > 0) {
+  const backfillBlob = getOrderDraftBlobConfig();
+  const pick =
+    needsBackfill.length > 0
+      ? await pickChangedDrafts(needsBackfill, (id) => out.get(id) ?? EMPTY_ENTRY, backfillBlob)
+      : { ids: needsBackfill, versions: null };
+  if (pick.ids.length > 0) {
     const BACKFILL_CAP = 40;
-    const toFill = needsBackfill.slice(0, BACKFILL_CAP);
+    const toFill = pick.ids.slice(0, BACKFILL_CAP);
+    const checkedNow: Record<string, string> = {};
     const found: {
       id: string;
       makeModel: string | null;
@@ -410,9 +504,16 @@ export async function readDashboardDraftSummaries(
             clientReportReadyAt: next.clientReportReadyAt,
           });
           out.set(id, next);
+        } else {
+          // Tikai, ja melnrakstā tiešām nekā jauna nav; atrasto vispirms jāieraksta indeksā, to pārbaudīs nākamreiz.
+          const version = pick.versions?.get(id);
+          if (fromDraft.ok && version) checkedNow[id] = `${version}#${missingFieldsMark(prev)}`;
         }
       }),
     );
+    if (backfillBlob && Object.keys(checkedNow).length > 0) {
+      runAfterResponse(() => writeBackfillChecked(backfillBlob, checkedNow));
+    }
     if (found.length > 0) {
       void (async () => {
         try {

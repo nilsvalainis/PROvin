@@ -406,6 +406,27 @@ export async function issueAuctionArchiveReminder(
   }
 }
 
+/**
+ * Piedāvājumi vairākiem pasūtījumiem (saraksts). Vienam `list` izsaukumam pietiek, lai zinātu, kuriem fails ir;
+ * agrāk katram dīlera pasūtījumam 60 dienās bija GET, kas gandrīz vienmēr beidzās ar 404. Ja `list` neizdodas - lasa visus.
+ */
+export async function readAuctionArchiveOffers(sessionIds: readonly string[]): Promise<Map<string, AuctionArchiveOfferDoc>> {
+  const out = new Map<string, AuctionArchiveOfferDoc>();
+  if (sessionIds.length === 0) return out;
+  const existing = await listAuctionArchiveOfferSessionIds(Number.MAX_SAFE_INTEGER)
+    .then((ids) => new Set(ids))
+    .catch(() => null);
+  await Promise.all(
+    sessionIds
+      .filter((id) => !existing || existing.has(id))
+      .map(async (id) => {
+        const doc = await readAuctionArchiveOffer(id).catch(() => null);
+        if (doc) out.set(id, doc);
+      }),
+  );
+  return out;
+}
+
 /** Visi piedāvājumi (cron atgādinājumam). Tikai augšējā līmeņa JSON, bez bilžu mapēm. */
 export async function listAuctionArchiveOfferSessionIds(max = 500): Promise<string[]> {
   const out: string[] = [];

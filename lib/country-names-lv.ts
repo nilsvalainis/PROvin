@@ -3,7 +3,7 @@
  * (un citu Intl valodu) nosaukumus; izeja ir PROVIN LV forma + ISO2 karogam.
  */
 
-import { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL } from "@/lib/admin-source-blocks";
+import { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL } from "@/lib/csdd-mileage-country-unknown";
 import { ISO3_TO_ISO2, iso3ToIso2 } from "@/lib/iso3166-alpha3";
 
 function normalizeCountryKey(raw: string): string {

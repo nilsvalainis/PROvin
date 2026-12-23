@@ -10,7 +10,7 @@
  */
 
 import type { ProvinAuditPdfProductBrand } from "@/lib/audit-report-pdf-filename";
-import { OFFICIAL_DEALER_SECTION_TITLE } from "@/lib/oneauto-dealer";
+import { OFFICIAL_DEALER_SECTION_TITLE } from "@/lib/official-dealer-section-title";
 
 /** BUSINESS PDF lielais virsraksts (augša). */
 export const PDF_BUSINESS_DOC_TITLE = "Business";

@@ -13,7 +13,7 @@
  */
 
 import { parseAsvProductIds, type AsvProductId } from "@/lib/asv-catalog";
-import { parseOneautoProductIds, type OneautoProductId } from "@/lib/oneauto-catalog";
+import { parseOneautoProductIds, type OneautoProductId } from "@/lib/oneauto-products";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 
 export const ONEAUTO_INGEST_JOB_TYPE = "oneauto_ingest";
