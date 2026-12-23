@@ -211,6 +211,11 @@ describe("IrissOrderRoom render", () => {
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 
+  it("stingrā filtra poga ir meklētājā un sākumā izslēgta", async () => {
+    const { html } = await renderHtml(room());
+    expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Filtrs izslēgts<\/button>/);
+  });
+
   it("opens the search tab when match props are null", async () => {
     const { html, errors } = await renderHtml(
       room({

@@ -14,7 +14,8 @@ import { emptyIrissListingsDismissed, listingIsDismissed } from "@/lib/iriss-lis
 import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
 import { coerceIrissDuplicatesByListing, coerceIrissHitStatusMap } from "@/lib/iriss-order-room-match-props";
 import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
-import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
+import { irissHitStatusIsManual } from "@/lib/iriss-order-fit";
+import { buildIrissOrderRoomHits, irissOrderRoomOfferMatchesHit, splitIrissOrderRoomHits } from "@/lib/iriss-order-room";
 import { isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
 import { irissOfferDeadlinesByOfferId } from "@/lib/iriss-offer-client-link";
 import { readIrissOfferClientLinksForOrder } from "@/lib/iriss-offer-client-link-store";
@@ -84,6 +85,17 @@ export default async function IrissPasutijumsDetailPage({
     : null;
   const roomMatch = match ? orderRoomMatchProps(match.state, id, match.duplicatesByListing) : null;
   const roomHits = buildIrissOrderRoomHits(listable, id, orderOv, roomMatch ? new Set(roomMatch.extraListingIds) : undefined, irissOrderSearchBrandModel(rec.brandModel ?? "", rec.modelExtension));
+  // Ārpus kritērijiem esošos redaktors ielādē fonā (`room-hits`), lai lapa paliek tikpat maza.
+  const hiddenHitIds = new Set(
+    splitIrissOrderRoomHits(
+      rec,
+      roomHits,
+      (hit) =>
+        irissHitStatusIsManual(roomMatch?.hitStatus[hit.id]) ||
+        listingIsDismissed(hit, dismissedView.entries) ||
+        rec.offers.some((offer) => irissOrderRoomOfferMatchesHit(offer, hit)),
+    ).hidden.map((hit) => hit.id),
+  );
   const dismissedHitIds = roomHits.filter((hit) => listingIsDismissed(hit, dismissedView.entries)).map((hit) => hit.id);
   return (
     <>
@@ -94,7 +106,8 @@ export default async function IrissPasutijumsDetailPage({
         autoOpenOfferId={autoOpenOfferId}
         forceNoClientPdf={forceNoClientPdf}
         seedFrom={parseOfferSourceRef(sp.from) ? sp.from : ""}
-        roomHits={roomHits}
+        roomHits={roomHits.filter((hit) => !hiddenHitIds.has(hit.id))}
+        roomHitsPending={hiddenHitIds.size > 0}
         dismissedHitIds={dismissedHitIds}
         listingsCache={storage.enabled ? "on" : "off"}
         initialOfferLinks={offerLinks}

@@ -25,6 +25,7 @@ import {
 } from "@/lib/iriss-listings-ecarstrade-search";
 import { listingModelMatches } from "@/lib/iriss-model-match";
 import { widenEngine, widenMileageTo, widenPower, widenYears, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
+import { parseIrissOrderBoundRange } from "@/lib/iriss-listings-orders";
 import auto1MainTypes from "@/lib/iriss-auto1-main-types.json";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 
@@ -281,7 +282,7 @@ export function autobidSearchUrl(filter: EcarstradeSearchFilter): string | null 
 }
 
 /** Pasūtījuma saite meklē ar pielaidi, citādi platforma pielaidē esošos auto nemaz neatdotu. Km «no» neliek. */
-function widenOrderFilter(filter: EcarstradeSearchFilter): EcarstradeSearchFilter {
+function widenOrderFilter(filter: EcarstradeSearchFilter, totalBudget: string): EcarstradeSearchFilter {
   const [yearFrom, yearTo] = widenYears(filter.yearFrom, filter.yearTo);
   const [powerFromKw, powerToKw] = widenPower(filter.powerFromKw, filter.powerToKw);
   const [engineFromCc, engineToCc] = widenEngine(filter.engineFromCc, filter.engineToCc);
@@ -296,7 +297,7 @@ function widenOrderFilter(filter: EcarstradeSearchFilter): EcarstradeSearchFilte
     mileageFrom: null,
     mileageTo: widenMileageTo(filter.mileageTo),
     priceFrom: null,
-    priceTo: withPriceTolerance(filter.priceTo),
+    priceTo: withPriceTolerance(filter.priceTo, parseIrissOrderBoundRange(totalBudget)),
   };
 }
 
@@ -304,7 +305,7 @@ export function listingPlatformSearchUrl(
   platform: IrissAuctionSearchPlatform,
   fields: OrderSearchFields,
 ): string | null {
-  const filter = widenOrderFilter(filterFromOrderFields(fields));
+  const filter = widenOrderFilter(filterFromOrderFields(fields), fields.totalBudget ?? "");
   if (platform === "auto1") return auto1SearchUrl(filter);
   if (platform === "openline") return openlaneSearchUrl(filter);
   if (platform === "autobid") return autobidSearchUrl(filter);

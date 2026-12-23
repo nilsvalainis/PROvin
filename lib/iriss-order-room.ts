@@ -422,6 +422,30 @@ export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: Iriss
   return { percent, badges };
 }
 
+/** Poga «Filtrs ieslēgts»: stingri pēc pasūtījuma teksta, bez pielaides (arī krāsa un komplektācija). */
+export function irissOrderRoomHitPassesCriteria(rec: IrissPasutijumsRecord, hit: IrissOrderRoomHit): boolean {
+  const span = parseIrissYearSpan(rec.productionYears);
+  const year = listingYear(hit);
+  if (span.from != null || span.to != null) {
+    if (year == null) return false;
+    if (span.from != null && year < span.from) return false;
+    if (span.to != null && year > span.to) return false;
+  }
+  const budget = parseLooseNumber(rec.totalBudget);
+  if (budget != null) {
+    if (hit.price == null) return false;
+    if (hit.price > budget) return false;
+  }
+  const maxKm = parseLooseNumber(rec.maxMileage);
+  if (maxKm != null && hit.mileageKm != null && hit.mileageKm > maxKm) return false;
+  const banned = irissOrderRoomExcludeTokens(rec.nonPreferredColors);
+  if (hit.color.trim() && !colorsMatchGroups(hit.color, [], banned)) return false;
+  if (rec.modelExtension.trim() && !titleHasAnyModelExtension(`${hit.title} ${hit.bodyType}`, splitModelExtensions(rec.modelExtension))) {
+    return false;
+  }
+  return true;
+}
+
 export type IrissOrderRoomFitSplit = { shown: IrissOrderRoomHit[]; hidden: IrissOrderRoomHit[]; fits: Map<string, IrissFitResult> };
 
 /**

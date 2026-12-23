@@ -2,10 +2,15 @@ import "server-only";
 
 import {
   isIrissListingsRawStoreEnabled,
+  readIrissListingMatchState,
+  readIrissListingsDismissed,
   readIrissListingsLatestView,
   writeIrissListingsRawBundle,
   writeIrissListingsRun,
 } from "@/lib/iriss-listings-aggregate-store";
+import { dismissedHiddenIds } from "@/lib/iriss-listings-dismiss";
+import { trimOutsideListings } from "@/lib/iriss-listings-outside";
+import { irissHitStatusIsManual, type IrissOrderFit } from "@/lib/iriss-order-fit";
 import { fetchAutobidSource, randomPauseMs } from "@/lib/iriss-listings-autobid-fetch";
 import { fetchEcarstradeSource } from "@/lib/iriss-listings-ecarstrade-fetch";
 import { fillListingPowerKwField, rejectExcludedIrissListings } from "@/lib/iriss-listings-exclude-rules";
@@ -59,13 +64,14 @@ import type {
   IrissListingSourceRun,
   IrissListingSourceStatus,
   IrissListingSyncRunSummary,
+  IrissListingVehicle,
   IrissListingsLatestView,
   IrissListingsRawBundle,
   IrissListingsSyncProgress,
 } from "@/lib/iriss-listings-types";
 import { computeListingVatHealth, logListingVatHealth } from "@/lib/iriss-listings-vat";
 import { refreshIrissListingMatches } from "@/lib/iriss-listing-match-store";
-import { listIrissPasutijumi, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
+import { listIrissPasutijumi, readIrissListingMarks, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
 import { isIrissPasutijumsSearchOn, isIrissPasutijumsWorkingStatus } from "@/lib/iriss-pasutijumi-types";
 import { listingMatchesOrderMakeModel } from "@/lib/iriss-listing-order-gate";
 import { irissScanSourceRows, isIrissScanOrderId } from "@/lib/iriss-scan-listings";
@@ -119,6 +125,32 @@ function applyEntryFilter<T extends { title?: string; manufacturer?: string; yea
 /** Kopīgā meklējuma rezultāts pasūtījumam tikai ar tā marku un modeli (eCarsTrade ingest filtrs marku neņem). */
 function vehicleBelongsToSource(v: { title?: string; manufacturer?: string }, src: IrissListingSource): boolean {
   return isIrissScanOrderId(src.orderId) || listingMatchesOrderMakeModel(v, src.matchBrandModel ?? src.orderBrandModel);
+}
+
+/** Ārpus kritērijiem esošos glabā īsi; statusotus, piesaistītus, favorītus, piezīmes un paslēptos neaiztiek. */
+async function trimOutsideForStore(
+  vehicles: IrissListingVehicle[],
+  orders: readonly { id: string; fit?: IrissOrderFit }[],
+  stored: readonly IrissListingVehicle[],
+): Promise<{ vehicles: IrissListingVehicle[]; refused: number }> {
+  try {
+    const [match, orderOv, marks, dismissed] = await Promise.all([
+      readIrissListingMatchState(),
+      readIrissListingOrderOv(),
+      readIrissListingMarks(),
+      readIrissListingsDismissed(),
+    ]);
+    const protectedIds = new Set([
+      ...match.entries.filter((e) => irissHitStatusIsManual(e.status)).map((e) => e.listingId),
+      ...Object.keys(orderOv).filter((id) => (orderOv[id]?.length ?? 0) > 0),
+      ...marks.fav,
+      ...Object.keys(marks.notes),
+      ...dismissedHiddenIds(dismissed.entries, vehicles),
+    ]);
+    return trimOutsideListings(vehicles, orders, protectedIds, new Set(stored.map((v) => v.id)));
+  } catch {
+    return { vehicles, refused: 0 };
+  }
 }
 
 function unboundedSearchSkip(src: IrissListingSource): SourceFetch | null {
@@ -587,10 +619,11 @@ export async function runIrissListingsDailySync(
     now: finishedAt,
     goneAfterMissingRuns: 2,
   });
-  const recVehicles = rejectExcludedIrissListings(rec.vehicles);
+  const trimmed = await trimOutsideForStore(rejectExcludedIrissListings(rec.vehicles), orderRows, previous?.vehicles ?? []);
+  const recVehicles = trimmed.vehicles;
   const summary = summarize(
     mergedRuns,
-    { vehicleCount: recVehicles.length, newCount: rec.newCount, priceChangedCount: rec.priceChangedCount, goneCount: rec.goneCount },
+    { vehicleCount: recVehicles.length, newCount: rec.newCount - trimmed.refused, priceChangedCount: rec.priceChangedCount, goneCount: rec.goneCount },
     startedAt,
     finishedAt,
     runId,
@@ -731,7 +764,13 @@ export async function runIrissListingsOrderLinkSync(opts: {
     now: fetchedAt,
     goneAfterMissingRuns: 2,
   });
-  const recVehicles = rejectExcludedIrissListings(recOut.vehicles);
+  const trimmed = await trimOutsideForStore(
+    rejectExcludedIrissListings(recOut.vehicles),
+    await listIrissPasutijumi().catch(() => []),
+    previous?.vehicles ?? [],
+  );
+  const recVehicles = trimmed.vehicles;
+  const newCount = recOut.newCount - trimmed.refused;
   const prevSources = (previous?.sources ?? []).filter((s) => s.id !== src.id);
   const vatHealth = computeListingVatHealth(recVehicles);
   const view: IrissListingsLatestView = {
@@ -743,7 +782,7 @@ export async function runIrissListingsOrderLinkSync(opts: {
           [currentRun],
           {
             vehicleCount: recVehicles.length,
-            newCount: recOut.newCount,
+            newCount,
             priceChangedCount: recOut.priceChangedCount,
             goneCount: recOut.goneCount,
           },
@@ -773,7 +812,7 @@ export async function runIrissListingsOrderLinkSync(opts: {
     status: fetchResult.status,
     note: fetchResult.note,
     vehicleCount: fetched.length,
-    newCount: recOut.newCount,
+    newCount,
     warnings,
   };
 }

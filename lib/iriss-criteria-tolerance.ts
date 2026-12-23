@@ -10,7 +10,7 @@ export const IRISS_CRITERIA_TOLERANCE = {
   mileageToShare: 0.15,
   /** Jauda uz abām pusēm. */
   powerShare: 0.1,
-  /** Cena virs meklēšanas griestiem. */
+  /** Cena virs meklēšanas griestiem, bet nekad virs paša klienta budžeta. */
   priceToShare: 0.1,
   /** Tilpums uz abām pusēm, cm3. */
   engineCc: 200,
@@ -23,15 +23,24 @@ export const IRISS_CRITERIA_TOLERANCE = {
  */
 export const IRISS_AUCTION_CEILING = { reserveShare: 0.2, reserveMaxEur: 2000 } as const;
 
-export function irissAuctionPriceCeiling(budget: { from: number | null; to: number | null }): number | null {
+type Budget = { from: number | null; to: number | null };
+
+function budgetTop(budget: Budget): number | null {
   const top = budget.to ?? budget.from;
-  if (top == null || !Number.isFinite(top) || top <= 0) return null;
+  return top == null || !Number.isFinite(top) || top <= 0 ? null : top;
+}
+
+export function irissAuctionPriceCeiling(budget: Budget): number | null {
+  const top = budgetTop(budget);
+  if (top == null) return null;
   const reserve = Math.min(top * IRISS_AUCTION_CEILING.reserveShare, IRISS_AUCTION_CEILING.reserveMaxEur);
   return Math.round(top - reserve);
 }
 
-export function withPriceTolerance(ceiling: number | null): number | null {
-  return ceiling == null ? null : Math.round(ceiling * (1 + IRISS_CRITERIA_TOLERANCE.priceToShare));
+/** Griesti ar pielaidi: min(budžets, griesti × 1,10). No ~22 000 € budžeta ierobežo pats budžets. */
+export function withPriceTolerance(ceiling: number | null, budget: Budget): number | null {
+  if (ceiling == null) return null;
+  return Math.min(budgetTop(budget) ?? Infinity, Math.round(ceiling * (1 + IRISS_CRITERIA_TOLERANCE.priceToShare)));
 }
 
 /** Robežas ar pielaidi (saites veidošanai un sludinājuma vērtēšanai). */

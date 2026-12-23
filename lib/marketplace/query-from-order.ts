@@ -96,9 +96,10 @@ export function orderMarketplaceLinkPriceBounds(order: MarketplaceOrderCriteria)
   return listingSearchPriceBounds(orderBudget(order), currentListingSearchCosts());
 }
 
-/** Izsoļu saitēm: griesti ar cenas pielaidi. */
+/** Izsoļu saitēm: griesti ar cenas pielaidi, ne virs budžeta. */
 export function orderAuctionLinkPriceBounds(order: MarketplaceOrderCriteria): { from: null; to: number | null } {
-  return { from: null, to: withPriceTolerance(irissAuctionPriceCeiling(orderBudget(order))) };
+  const budget = orderBudget(order);
+  return { from: null, to: withPriceTolerance(irissAuctionPriceCeiling(budget), budget) };
 }
 
 /**

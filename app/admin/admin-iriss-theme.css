@@ -350,6 +350,16 @@ body:has(.admin-m[data-section="iriss"][data-admin-theme="dark"]) {
   color: var(--ink);
 }
 
+/* Sludinājuma kartīte tumšajā: gaišais teksts bija uz balta fona (cena, ☆ ✕, «Marža», dienas, «Ietilpst budžetā», piezīme). */
+.admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"]) article[role="button"]
+  :is([class*="bg-white/95"], [class~="bg-slate-50"], [class~="bg-emerald-100"]) {
+  background-color: var(--s1) !important;
+  color: var(--ink);
+}
+.admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"]) article[role="button"] [class~="bg-emerald-100"] {
+  background-color: color-mix(in srgb, var(--iriss-ok) 28%, var(--s1)) !important;
+}
+
 @media (min-width: 1024px) {
   .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"]) .iriss-log-map-toolbar .iriss-log-trip-seg button:not(.on) {
     color: var(--ink);

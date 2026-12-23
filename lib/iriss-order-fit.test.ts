@@ -3,6 +3,8 @@ import { irissAuctionPriceCeiling, withPriceTolerance } from "@/lib/iriss-criter
 import { extraModelsFromExtension, irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
 import { listingMatchesOrderMakeModel } from "@/lib/iriss-listing-order-gate";
 import { irissHiddenByFitLabel, irissListingFit, irissOrderFit, irissVehicleFitView, parseIrissOrderFit, type IrissFitVehicle } from "@/lib/iriss-order-fit";
+import { listingPlatformSearchUrl } from "@/lib/iriss-listings-platform-search";
+import { orderAuctionLinkPriceBounds } from "@/lib/marketplace/query-from-order";
 import { splitIrissOrderRoomHits, type IrissOrderRoomHit } from "@/lib/iriss-order-room";
 
 const ORDER = {
@@ -39,9 +41,39 @@ describe("cenas griesti izsolē", () => {
     [15000, 13000],
     [30000, 28000],
   ])("budžets %i -> %i", (budget, ceiling) => expect(irissAuctionPriceCeiling({ from: null, to: budget })).toBe(ceiling));
-  it("bez budžeta griestu nav; pielaide +10 %", () => {
-    expect(irissAuctionPriceCeiling({ from: null, to: null })).toBeNull();
-    expect(withPriceTolerance(10000)).toBe(11000);
+  it.each([
+    [5000, 4400],
+    [8000, 7040],
+    [10000, 8800],
+    [12000, 11000],
+    [15000, 14300],
+    [20000, 19800],
+    [22000, 22000],
+    [25000, 25000],
+    [30000, 30000],
+    [40000, 40000],
+  ])("ar pielaidi budžets %i -> %i, meklēšanā un kartītē viens skaitlis", (budget, max) => {
+    const order = { brandModel: "Volvo XC60", totalBudget: String(budget) };
+    expect(orderAuctionLinkPriceBounds(order)).toEqual({ from: null, to: max });
+    expect(new URL(listingPlatformSearchUrl("auto1", order)!).searchParams.get("priceMax")).toBe(String(max));
+    const at = (price: number) => irissListingFit(irissOrderFit(order), { platform: "auto1", title: "Volvo XC60", priceMinimal: price }).kind;
+    expect([at(max), at(max + 1)]).toEqual(["near", "hidden"]);
+  });
+  it("ar pielaidi nekad nepārsniedz budžetu", () => {
+    for (let budget = 5000; budget <= 40000; budget += 250) {
+      const range = { from: null, to: budget };
+      const ceiling = irissAuctionPriceCeiling(range)!;
+      const max = withPriceTolerance(ceiling, range)!;
+      expect(max).toBeLessThanOrEqual(budget);
+      expect(max).toBe(Math.min(budget, Math.round(ceiling * 1.1)));
+      // Tirgus sludinājumu kartītei tas pats noteikums.
+      expect(irissListingFit(irissOrderFit({ totalBudget: String(budget) }), { platform: "mobilede", priceBuyNow: budget + 1 }, budget - 100).kind).toBe("hidden");
+    }
+  });
+  it("bez budžeta griestu nav", () => {
+    const none = { from: null, to: null };
+    expect(irissAuctionPriceCeiling(none)).toBeNull();
+    expect(withPriceTolerance(null, none)).toBeNull();
   });
 });
 

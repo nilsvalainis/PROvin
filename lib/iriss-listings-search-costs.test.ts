@@ -94,8 +94,8 @@ describe("saglabātās saites ar vecām cenas robežām saņem svaigas robežas"
     const [src] = buildIrissListingSources([row]);
     const parsed = parseListingSearchUrl(src!.sourceUrl);
     expect(parsed.priceFrom).toBeNull();
-    // 20 500 € griesti + 10 % pielaide.
-    expect(parsed.priceTo).toBe(22550);
+    // 20 500 € griesti + 10 % būtu 22 550 €, tāpēc ierobežo budžets.
+    expect(parsed.priceTo).toBe(22500);
     expect(JSON.stringify(row)).toBe(snapshot);
   });
 

@@ -206,7 +206,7 @@ export function irissListingFit(fit: IrissOrderFit, vehicle: IrissFitVehicle, ma
     priceBuyNow: v.priceBuyNow ?? null,
     priceEstimate: v.priceEstimate ?? null,
   });
-  check("price", price, [null, ceiling], [null, withPriceTolerance(ceiling)], (n) => `cena +${groupInt(n - (ceiling ?? 0))} €`);
+  check("price", price, [null, ceiling], [null, withPriceTolerance(ceiling, { from: null, to: fit.budgetTo })], (n) => `cena +${groupInt(n - (ceiling ?? 0))} €`);
 
   if (fit.fuels.length > 0 && !fuelFits(v.fuel ?? "", fit.fuels, platform)) reasons.push("degviela");
   if (fit.bodies.length > 0 && !bodyFits(v, fit.bodies, platform)) reasons.push("virsbūve");

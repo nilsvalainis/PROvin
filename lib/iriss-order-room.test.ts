@@ -10,6 +10,7 @@ import {
   irissOrderRoomDealPill,
   irissOrderRoomDocumentCount,
   irissOrderRoomHitBucket,
+  irissOrderRoomHitPassesCriteria,
   splitIrissOrderRoomHits,
   irissOrderRoomHitShareText,
   irissOrderRoomMatch,
@@ -233,6 +234,11 @@ describe("criteria", () => {
     );
     expect(split.hidden.map((h) => h.id)).toEqual(["over"]);
     expect(split.shown.map((h) => h.id)).toEqual(["g", "blank", "grey"]);
+    // «Filtrs ieslēgts» ir stingrs kā agrāk: bez cenas un nevēlama krāsa neiziet.
+    expect(irissOrderRoomHitPassesCriteria(rec, good)).toBe(true);
+    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "over", price: 19000 }))).toBe(false);
+    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "blank", price: null }))).toBe(false);
+    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "grey", color: "pelēks" }))).toBe(false);
     expect(irissOrderRoomMatch(rec, hit({ id: "blank", price: null })).badges.find((b) => b.id === "budget")).toMatchObject({
       label: "nav cenas",
       pass: false,
