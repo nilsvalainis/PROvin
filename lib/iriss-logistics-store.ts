@@ -2,6 +2,7 @@ import "server-only";
 
 import { get, put } from "@vercel/blob";
 import { createHash, randomUUID } from "node:crypto";
+import { readJsonDoc } from "@/lib/json-doc-cas";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { BlobReadFailedError, isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
 import { compareAndSwap, ConditionalWriteConflict } from "@/lib/conditional-write";
@@ -162,21 +163,27 @@ function numOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
+/** `null` = faila droši nav. Lasīšanas kļūda tiek mesta: tukšs saraksts nākamajā rakstā izdzēstu visus auto un punktus. */
 async function readJson(r: Exclude<ResolvedStorage, { kind: "disabled" }>, filename: string): Promise<unknown | null> {
-  if (r.kind === "blob") {
-    try {
-      const got = await get(`${r.prefix}${filename}`, { access: "private", token: r.token, useCache: false });
-      if (!got?.stream || got.statusCode !== 200) return null;
-      return JSON.parse(await new Response(got.stream).text()) as unknown;
-    } catch {
-      return null;
-    }
-  }
-  try {
-    return JSON.parse(await fs.readFile(path.join(r.dir, filename), "utf8")) as unknown;
-  } catch {
-    return null;
-  }
+  return readJsonDoc(
+    r.kind === "blob"
+      ? { blob: { pathname: `${r.prefix}${filename}`, token: r.token }, file: null }
+      : { blob: null, file: path.join(r.dir, filename) },
+  );
+}
+
+/** Saraksta fails `{ version, items }`: maina svaigāko versiju ar CAS, lai paralēli raksti viens otru nepazaudē. */
+async function mutateItems<T, R>(
+  filename: string,
+  normalize: (raw: unknown) => T | null,
+  change: (items: T[]) => { result: R; items?: T[] },
+): Promise<R> {
+  return mutateLogisticsJsonFile<R>(filename, (raw) => {
+    if (raw !== null && !(isObj(raw) && Array.isArray(raw.items))) throw new BlobReadFailedError(`json_shape:${filename}`);
+    const items = (isObj(raw) && Array.isArray(raw.items) ? raw.items : []).map(normalize).filter((x) => x !== null) as T[];
+    const out = change(items);
+    return out.items ? { result: out.result, next: { version: 1, items: out.items } } : { result: out.result };
+  });
 }
 
 async function writeJson(
@@ -467,39 +474,40 @@ export async function getLogisticsPoint(id: string): Promise<LogisticsPoint | nu
 export async function upsertLogisticsPoint(
   patch: Partial<LogisticsPoint> & Pick<LogisticsPoint, "name" | "auction">,
 ): Promise<LogisticsPoint> {
-  const items = await listLogisticsPoints();
+  await listLogisticsPoints(); // sākuma ielāde, ja tās vēl nav bijis
   const now = new Date().toISOString();
   const id = patch.id?.trim() || randomUUID();
-  const prev = items.find((p) => p.id === id);
-  const next: LogisticsPoint = {
-    id,
-    workspace: IRISS_LOGISTICS_WORKSPACE,
-    auction: patch.auction,
-    name: patch.name,
-    street: patch.street ?? prev?.street ?? "",
-    postcode: patch.postcode ?? prev?.postcode ?? "",
-    city: patch.city ?? prev?.city ?? "",
-    country: (patch.country ?? prev?.country ?? "DE").toUpperCase(),
-    lat: patch.lat !== undefined ? patch.lat : (prev?.lat ?? null),
-    lng: patch.lng !== undefined ? patch.lng : (prev?.lng ?? null),
-    hours: patch.hours ?? prev?.hours ?? [],
-    hoursText: patch.hoursText ?? prev?.hoursText ?? "",
-    contactName: patch.contactName ?? prev?.contactName ?? "",
-    phone: patch.phone ?? prev?.phone ?? "",
-    email: patch.email ?? prev?.email ?? "",
-    parkingRule: patch.parkingRule !== undefined ? patch.parkingRule : (prev?.parkingRule ?? null),
-    rules: patch.rules ?? prev?.rules ?? "",
-    requiredDocs: patch.requiredDocs ?? prev?.requiredDocs ?? [],
-    notes: patch.notes ?? prev?.notes ?? "",
-    pickupCodes: patch.pickupCodes ?? prev?.pickupCodes ?? [],
-    active: patch.active ?? prev?.active ?? true,
-    createdAt: prev?.createdAt ?? now,
-    updatedAt: now,
-    updatedBy: patch.updatedBy ?? prev?.updatedBy ?? "admin",
-  };
-  const out = prev ? items.map((p) => (p.id === id ? next : p)) : [...items, next];
-  await writeLogisticsPoints(out);
-  return next;
+  return mutateItems(POINTS_FILE, normalizePoint, (items) => {
+    const prev = items.find((p) => p.id === id);
+    const next: LogisticsPoint = {
+      id,
+      workspace: IRISS_LOGISTICS_WORKSPACE,
+      auction: patch.auction,
+      name: patch.name,
+      street: patch.street ?? prev?.street ?? "",
+      postcode: patch.postcode ?? prev?.postcode ?? "",
+      city: patch.city ?? prev?.city ?? "",
+      country: (patch.country ?? prev?.country ?? "DE").toUpperCase(),
+      lat: patch.lat !== undefined ? patch.lat : (prev?.lat ?? null),
+      lng: patch.lng !== undefined ? patch.lng : (prev?.lng ?? null),
+      hours: patch.hours ?? prev?.hours ?? [],
+      hoursText: patch.hoursText ?? prev?.hoursText ?? "",
+      contactName: patch.contactName ?? prev?.contactName ?? "",
+      phone: patch.phone ?? prev?.phone ?? "",
+      email: patch.email ?? prev?.email ?? "",
+      parkingRule: patch.parkingRule !== undefined ? patch.parkingRule : (prev?.parkingRule ?? null),
+      rules: patch.rules ?? prev?.rules ?? "",
+      requiredDocs: patch.requiredDocs ?? prev?.requiredDocs ?? [],
+      notes: patch.notes ?? prev?.notes ?? "",
+      pickupCodes: patch.pickupCodes ?? prev?.pickupCodes ?? [],
+      active: patch.active ?? prev?.active ?? true,
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+      updatedBy: patch.updatedBy ?? prev?.updatedBy ?? "admin",
+    };
+    const out = prev ? items.map((p) => (p.id === id ? next : p)) : [...items, next];
+    return { result: next, items: out };
+  });
 }
 
 export async function getLogisticsOrder(id: string): Promise<LogisticsOrder | null> {
@@ -550,110 +558,112 @@ export async function upsertLogisticsOrderByVin(
 }
 
 export async function upsertLogisticsOrder(patch: Partial<LogisticsOrder> & { id?: string }): Promise<LogisticsOrder> {
-  const items = await listLogisticsOrders();
+  await listLogisticsOrders(); // sākuma ielāde, ja tās vēl nav bijis
   const now = new Date().toISOString();
   const id = patch.id?.trim() || randomUUID();
-  const prev = items.find((p) => p.id === id);
-  const base: LogisticsOrder = prev ?? {
-    id,
-    workspace: IRISS_LOGISTICS_WORKSPACE,
-    source: "auction",
-    auction: "",
-    auctionUrl: "",
-    listingUrl: "",
-    listingParsed: null,
-    make: "",
-    model: "",
-    vin: "",
-    title: "",
-    priceEur: null,
-    mileageKm: null,
-    pickupPointId: "",
-    pickupSnapshot: null,
-    pickupRef: "",
-    pickupAddress: "",
-    pickupLat: null,
-    pickupLng: null,
-    geocodeStatus: "pending",
-    pickupDate: "",
-    stockNo: "",
-    freeParkingUntil: "",
-    transportCostEur: null,
-    transportCostAuto: false,
-    status: "organize_pickup",
-    archived: false,
-    archivedAt: "",
-    previousStatus: "",
-    statusNote: "",
-    nextAction: "",
-    sellerContact: "",
-    notes: "",
-    createdAt: now,
-    updatedAt: now,
-  };
-  let next: LogisticsOrder = {
-    ...base,
-    ...patch,
-    id,
-    workspace: IRISS_LOGISTICS_WORKSPACE,
-    updatedAt: now,
-    createdAt: base.createdAt,
-  };
-  const parsedStatus = parseLogisticsOrderStatus(next.status);
-  if (parsedStatus) next = { ...next, status: parsedStatus };
-  next = {
-    ...next,
-    stockNo: next.stockNo ?? "",
-    freeParkingUntil: parseLogisticsIsoDate(next.freeParkingUntil) || next.freeParkingUntil || "",
-  };
-  if (patch.pickupPointId && patch.pickupPointId !== base.pickupPointId) {
-    const point = await getLogisticsPoint(patch.pickupPointId);
-    if (point) {
-      next = {
-        ...next,
-        pickupPointId: point.id,
-        pickupSnapshot: snapshotLogisticsPoint(point),
-        pickupAddress:
-          next.pickupAddress ||
-          [point.street, [point.postcode, point.city].filter(Boolean).join(" "), point.country].filter(Boolean).join(", "),
-        pickupLat: next.pickupLat ?? point.lat,
-        pickupLng: next.pickupLng ?? point.lng,
-      };
+  const pickupPoint = patch.pickupPointId ? await getLogisticsPoint(patch.pickupPointId) : null;
+  return mutateItems(ORDERS_FILE, normalizeOrder, (items) => {
+    const prev = items.find((p) => p.id === id);
+    const base: LogisticsOrder = prev ?? {
+      id,
+      workspace: IRISS_LOGISTICS_WORKSPACE,
+      source: "auction",
+      auction: "",
+      auctionUrl: "",
+      listingUrl: "",
+      listingParsed: null,
+      make: "",
+      model: "",
+      vin: "",
+      title: "",
+      priceEur: null,
+      mileageKm: null,
+      pickupPointId: "",
+      pickupSnapshot: null,
+      pickupRef: "",
+      pickupAddress: "",
+      pickupLat: null,
+      pickupLng: null,
+      geocodeStatus: "pending",
+      pickupDate: "",
+      stockNo: "",
+      freeParkingUntil: "",
+      transportCostEur: null,
+      transportCostAuto: false,
+      status: "organize_pickup",
+      archived: false,
+      archivedAt: "",
+      previousStatus: "",
+      statusNote: "",
+      nextAction: "",
+      sellerContact: "",
+      notes: "",
+      createdAt: now,
+      updatedAt: now,
+    };
+    let next: LogisticsOrder = {
+      ...base,
+      ...patch,
+      id,
+      workspace: IRISS_LOGISTICS_WORKSPACE,
+      updatedAt: now,
+      createdAt: base.createdAt,
+    };
+    const parsedStatus = parseLogisticsOrderStatus(next.status);
+    if (parsedStatus) next = { ...next, status: parsedStatus };
+    next = {
+      ...next,
+      stockNo: next.stockNo ?? "",
+      freeParkingUntil: parseLogisticsIsoDate(next.freeParkingUntil) || next.freeParkingUntil || "",
+    };
+    if (patch.pickupPointId && patch.pickupPointId !== base.pickupPointId) {
+      const point = pickupPoint;
+      if (point) {
+        next = {
+          ...next,
+          pickupPointId: point.id,
+          pickupSnapshot: snapshotLogisticsPoint(point),
+          pickupAddress:
+            next.pickupAddress ||
+            [point.street, [point.postcode, point.city].filter(Boolean).join(" "), point.country].filter(Boolean).join(", "),
+          pickupLat: next.pickupLat ?? point.lat,
+          pickupLng: next.pickupLng ?? point.lng,
+        };
+      }
     }
-  }
-  // Ierakstam un atgriežam normalizētu ierakstu, lai klients nesaņem neparsētus laukus (piem., null datumus).
-  next = normalizeOrder(next) ?? next;
-  const out = prev ? items.map((p) => (p.id === id ? next : p)) : [...items, next];
-  await writeLogisticsOrders(out);
-  return next;
+    // Ierakstam un atgriežam normalizētu ierakstu, lai klients nesaņem neparsētus laukus (piem., null datumus).
+    next = normalizeOrder(next) ?? next;
+    const out = prev ? items.map((p) => (p.id === id ? next : p)) : [...items, next];
+    return { result: next, items: out };
+  });
 }
 
 /** Dzēš tikai ar roku ievadītu (citu klientu) auto. Izsoļu un privātos pasūtījumus nedzēš. */
 export async function removeManualLogisticsOrder(id: string): Promise<"removed" | "not_found" | "not_manual"> {
-  const items = await listLogisticsOrders();
-  const prev = items.find((p) => p.id === id);
-  if (!prev) return "not_found";
-  if (prev.source !== "manual") return "not_manual";
-  await writeLogisticsOrders(items.filter((p) => p.id !== id));
-  return "removed";
+  return mutateItems<LogisticsOrder, "removed" | "not_found" | "not_manual">(ORDERS_FILE, normalizeOrder, (items) => {
+    const prev = items.find((p) => p.id === id);
+    if (!prev) return { result: "not_found" };
+    if (prev.source !== "manual") return { result: "not_manual" };
+    return { result: "removed", items: items.filter((p) => p.id !== id) };
+  });
 }
 
 export async function setLogisticsOrderArchiveState(
   id: string,
   action: "picked_up" | "delivered" | "archive" | "wake" | "other_company",
 ): Promise<LogisticsOrder | null> {
-  const items = await listLogisticsOrders();
-  const prev = items.find((p) => p.id === id);
-  if (!prev) return null;
-  const now = new Date().toISOString();
-  const next =
-    action === "wake"
-      ? wakeLogisticsOrder(prev, now)
-      : action === "other_company"
-        ? markLogisticsOrderOtherCompany(prev, now)
-        : archiveLogisticsOrder(prev, action === "archive" ? "archived" : action, now);
-  await writeLogisticsOrders(items.map((p) => (p.id === id ? next : p)));
-  return next;
+  return mutateItems<LogisticsOrder, LogisticsOrder | null>(ORDERS_FILE, normalizeOrder, (items) => {
+    const prev = items.find((p) => p.id === id);
+    if (!prev) return { result: null };
+    const now = new Date().toISOString();
+    const next =
+      action === "wake"
+        ? wakeLogisticsOrder(prev, now)
+        : action === "other_company"
+          ? markLogisticsOrderOtherCompany(prev, now)
+          : archiveLogisticsOrder(prev, action === "archive" ? "archived" : action, now);
+    return { result: next, items: items.map((p) => (p.id === id ? next : p)) };
+  });
 }
 
 export async function countActiveLogisticsOrders(): Promise<number> {

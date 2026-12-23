@@ -1,5 +1,5 @@
 import { formatLvCalendarDay, rigaClockHour } from "@/lib/admin-riga-calendar";
-import { morningOverdueItems, type MorningQueueItem, type MorningSummary } from "@/lib/admin-morning-summary";
+import { MORNING_PEEKS_UNAVAILABLE_LINE, morningOverdueItems, type MorningQueueItem, type MorningSummary } from "@/lib/admin-morning-summary";
 import { formatAdminCostPercent, formatAdminCostUsd, shortCostLabel, type CostAlert } from "@/lib/admin-costs";
 import { morningSummaryEmailHtml } from "@/lib/email/html-templates";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -101,7 +101,9 @@ export function buildMorningSummaryEmailText(
   pushSection("Šodienas termiņi", summary.dueTodayAudits);
   pushSection("Jauni ātrie vērtējumi (24 h)", summary.newPeeksLast24h);
 
+  if (summary.peeksUnavailable) lines.push("", MORNING_PEEKS_UNAVAILABLE_LINE);
   if (
+    !summary.peeksUnavailable &&
     overdue.length + summary.dueTodayAudits.length + summary.newPeeksLast24h.length ===
     0
   ) {
@@ -164,6 +166,7 @@ export function buildMorningSummaryEmail(
     dealerShadowLine: summary.dealerShadowLine ?? null,
     vinScanLines: summary.vinScanLines ?? [],
     offsiteBackupLine: summary.offsiteBackupLine ?? null,
+    peeksUnavailableLine: summary.peeksUnavailable ? MORNING_PEEKS_UNAVAILABLE_LINE : null,
   });
   return {
     subject: buildMorningSummaryEmailSubject(summary, opts.nowMs),

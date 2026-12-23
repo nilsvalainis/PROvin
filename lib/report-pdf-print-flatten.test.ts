@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  REPORT_PDF_FLATTEN_IMAGES_SCRIPT,
   REPORT_PDF_FLATTEN_SHADOWS_SCRIPT,
   boxShadowLayerBlurPx,
   splitBoxShadowLayers,
@@ -50,5 +51,11 @@ describe("servera PDF: izpludinātās ēnas drukā", () => {
     const n = new Function("document", "getComputedStyle", `return ${REPORT_PDF_FLATTEN_SHADOWS_SCRIPT};`)(document, getComputedStyle);
     expect(n).toBe(1);
     expect(set).toEqual([["card", "box-shadow", "none", "important"]]);
+  });
+
+  it("attēlu skripts ir derīgs JS un bez rastra attēliem neko nemaina", async () => {
+    const style = { getPropertyValue: () => "", getPropertyPriority: () => "", setProperty: () => {}, removeProperty: () => {} };
+    const document = { body: { style }, documentElement: {}, querySelectorAll: () => [{ tagName: "IMG", getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }), getAttribute: () => "data:image/svg+xml,x" }] };
+    expect(await new Function("document", `return ${REPORT_PDF_FLATTEN_IMAGES_SCRIPT};`)(document)).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
 import type { DamageZoneId } from "@/lib/damage-zones";
 import { currentVehicleIsVan } from "@/lib/van-top-svg";
 import { vehicleTopGridSvg, vehicleTopImageSvg } from "@/lib/vehicle-top-drawing";
@@ -225,13 +226,6 @@ export type DamageSilhouetteMarks = {
   zones: Iterable<DamageZoneId | string>;
 };
 
-function markDefs(uid: string): string {
-  return `<pattern id="dmg-hatch-${uid}" width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
-      <rect width="4.2" height="4.2" fill="${MARK_RED}" fill-opacity="0.16"/>
-      <line x1="0" y1="0" x2="0" y2="4.2" stroke="${MARK_RED}" stroke-width="2.4"/>
-    </pattern>`;
-}
-
 function markShape(
   uid: string,
   style: DamageMarkStyle,
@@ -246,7 +240,7 @@ function markShape(
   const tag = shape.kind === "path" ? "path" : "rect";
   if (style === "wash") return `<${tag} ${cls} ${geom} fill="${MARK_RED_SOFT}"/>`;
   if (style === "solid") return `<${tag} ${cls} ${geom} fill="${MARK_RED}" fill-opacity="0.72"/>`;
-  if (style === "hatch") return `<${tag} ${cls} ${geom} fill="url(#dmg-hatch-${uid})"/>`;
+  if (style === "hatch") return `<g ${cls}>${hatchInShapeSvg(`dmg-hatch-${uid}-${zone}`, `<${tag} ${geom}/>`, MARK_RED, 2.4, 1.8)}</g>`;
   if (style === "outline") {
     return `<${tag} ${cls} ${geom} fill="${MARK_RED_SOFT}" fill-opacity="0.35" stroke="${MARK_RED}" stroke-width="2.4"/>`;
   }
@@ -305,12 +299,10 @@ export function buildPanelDamageSilhouetteSvg(
   ${labels}`;
   if (heading === "east") {
     return `<svg class="pdf-dmg-sil pdf-dmg-sil--east" viewBox="0 0 270 180" width="198" height="132" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
-  <defs>${markDefs(uid)}</defs>
   <g transform="translate(270 0) rotate(90)">${body}</g>
 </svg>`;
   }
   return `<svg class="pdf-dmg-sil" viewBox="0 0 180 270" width="132" height="198" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
-  <defs>${markDefs(uid)}</defs>
   ${body}
 </svg>`;
 }

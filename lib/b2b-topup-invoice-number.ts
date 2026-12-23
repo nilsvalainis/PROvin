@@ -1,9 +1,9 @@
 import "server-only";
 
 import {
+  assignOrderDraftInvoiceNumber,
   isOrderDraftStorageDurable,
   readOrderDraft,
-  upsertOrderDraftInvoiceFields,
 } from "@/lib/admin-order-draft-store";
 import { fallbackB2bTopupInvoiceNumber, formatIrsInvoiceNumber } from "@/lib/b2b-topup-invoice";
 import { nextInvoiceSequenceForYear } from "@/lib/invoice-counter";
@@ -11,7 +11,7 @@ import { nextInvoiceSequenceForYear } from "@/lib/invoice-counter";
 export const B2B_TOPUP_INVOICE_COUNTER_FILENAME = "b2b-topup-invoice-year-sequence.json";
 
 /**
- * Vienreiz piešķir IRS-YYYY-XXXX (vai patur jau saglabāto numuru).
+ * Vienreiz piešķir IRS-YYYY-XXXX (vai patur jau saglabāto numuru). Kļūda tiek mesta, sk. `getOrCreateInvoiceNumber`.
  */
 export async function getOrCreateB2bTopupInvoiceNumber(sessionId: string, created: number): Promise<string> {
   const draft = await readOrderDraft(sessionId);
@@ -22,15 +22,6 @@ export async function getOrCreateB2bTopupInvoiceNumber(sessionId: string, create
   }
 
   const year = new Date(created * 1000).getFullYear();
-  let seq: number;
-  try {
-    seq = await nextInvoiceSequenceForYear(year, B2B_TOPUP_INVOICE_COUNTER_FILENAME);
-  } catch {
-    return fallbackB2bTopupInvoiceNumber(sessionId, created);
-  }
-
-  const num = formatIrsInvoiceNumber(year, seq);
-  const res = await upsertOrderDraftInvoiceFields(sessionId, { invoiceNumber: num });
-  if (!res.ok) return fallbackB2bTopupInvoiceNumber(sessionId, created);
-  return num;
+  const seq = await nextInvoiceSequenceForYear(year, B2B_TOPUP_INVOICE_COUNTER_FILENAME);
+  return assignOrderDraftInvoiceNumber(sessionId, formatIrsInvoiceNumber(year, seq));
 }

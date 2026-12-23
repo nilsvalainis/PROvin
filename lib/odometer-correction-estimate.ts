@@ -83,7 +83,10 @@ export type OdometerCorrection = {
   firstAfter: OdometerCorrectionPoint;
   /** Pēdējais rādījums (aplēses bāze). */
   last: OdometerCorrectionPoint;
+  /** Lielākais kritums, mērīts pret augstāko rādījumu tajā pašā secībā. */
   provableKm: number;
+  /** 23.12: pārējo lielo kritumu summa (katrs savā secībā) - ieskaitīta faktiskajā nobraukumā. */
+  otherDropsKm?: number;
   estimate: OdometerCorrectionEstimate;
   /** Pēdējais + pierādāmā + aprēķinātā (aprēķinātā daļa noapaļota, kopsumma noapaļota līdz 1 000, ja ir aprēķinātā). */
   estimatedActualKm: number;
@@ -158,23 +161,39 @@ export function computeOdometerCorrection(
 
   type Cand = { high: Pt; after: Pt; provable: number };
   const cands: Cand[] = [];
-  for (const a of rollbacks) {
-    const after = pts.find((p) => p.row.sourceOrder === a.sourceOrder);
-    if (!after) continue;
+  // 23.12 (BMW 530d): augstāko rādījumu meklē TAJĀ secībā - no iepriekšējā krituma, ne no visas vēstures. Citādi otrs
+  // kritums (169 214 -> 17 168) tika mērīts pret 282 000 km pirms jau konstatētas korekcijas.
+  let segmentStart = Number.NEGATIVE_INFINITY;
+  let previousHigh: Pt | null = null;
+  const drops = rollbacks
+    .map((a) => pts.find((p) => p.row.sourceOrder === a.sourceOrder))
+    .filter((p): p is Pt => p != null)
+    .sort((a, b) => a.t - b.t);
+  for (const after of drops) {
     let high: Pt | null = null;
     for (const p of pts) {
       if (p.t >= after.t) break;
-      if (!high || p.km >= high.km) high = p;
+      if (p.t >= segmentStart && (!high || p.km >= high.km)) high = p;
     }
+    segmentStart = after.t;
     if (!high) continue;
+    // Secība starpā atgriezusies vecajā līmenī (avoti mijas) - tas ir tas pats kritums, nevis vēl viens.
+    const sameLevel: boolean = previousHigh != null && high.km >= previousHigh.km;
+    previousHigh = high;
     const provable = high.km - after.km;
     if (provable <= ODOMETER_CORRECTION_MIN_PROVABLE_KM) continue;
     if (looksLikeMilesMix(high.km, after.km, high.row, after.row)) continue;
+    if (sameLevel) {
+      const last = cands[cands.length - 1];
+      if (last && last.provable >= provable) continue;
+      cands.pop();
+    }
     cands.push({ high, after, provable });
   }
   if (cands.length === 0) return null;
   const best = cands.reduce((m, c) => (c.provable > m.provable ? c : m));
   const multipleDrops = cands.length > 1;
+  const otherDropsKm = cands.reduce((n, c) => n + c.provable, 0) - best.provable;
 
   // Pēdējais rādījums: jaunākais apstiprinātais (ja dots un pēc krituma), citādi jaunākais derīgais.
   const after = best.after;
@@ -234,12 +253,13 @@ export function computeOdometerCorrection(
     }
   }
 
-  const sum = last.km + best.provable + estimate.estimatedKm;
+  const sum = last.km + best.provable + otherDropsKm + estimate.estimatedKm;
   return {
     high: pointOf(high),
     firstAfter: pointOf(after),
     last: pointOf(last),
     provableKm: best.provable,
+    ...(otherDropsKm > 0 ? { otherDropsKm } : {}),
     estimate,
     estimatedActualKm: estimate.estimatedKm > 0 ? roundTo(sum, ODOMETER_CORRECTION_ROUND_KM) : sum,
     multipleDrops,
@@ -285,7 +305,7 @@ export function formatOdometerCorrectionClientTextLv(c: OdometerCorrection): str
     );
   } else {
     parts.push(
-      `Aplēstais faktiskais nobraukums: vismaz ${kmLv(c.estimatedActualKm)} km (pēdējais rādījums ${kmLv(c.last.km)} km + pierādāmā korekcija ${kmLv(c.provableKm)} km).`,
+      `Aplēstais faktiskais nobraukums: vismaz ${kmLv(c.estimatedActualKm)} km (pēdējais rādījums ${kmLv(c.last.km)} km + pierādāmā korekcija ${kmLv(c.provableKm)} km${c.otherDropsKm ? ` + citi fiksētie samazinājumi ${kmLv(c.otherDropsKm)} km` : ""}).`,
     );
   }
   return parts.join(" ");
@@ -324,9 +344,17 @@ export function odometerCorrectionKms(c: OdometerCorrection | null | undefined):
     c.high.km,
     c.firstAfter.km,
     c.last.km,
+    ...(c.otherDropsKm ? [c.otherDropsKm, c.provableKm + c.otherDropsKm] : []),
     ...(e.estimatedKm > 0 ? [e.estimatedKm] : []),
     ...(e.ratePerYearKm != null ? [roundTo(e.ratePerYearKm, ODOMETER_CORRECTION_ROUND_KM)] : []),
   ];
+}
+
+/** Īsais teikums kopsavilkumam: VIENS skaitlis par faktisko nobraukumu, blakus sludinājumā norādītajam. */
+export function odometerActualKmSentenceLv(c: OdometerCorrection, listingKm?: number | null): string {
+  const actual = kmLv(roundTo(c.estimatedActualKm, ODOMETER_CORRECTION_ROUND_KM));
+  const shown = listingKm != null && listingKm < c.estimatedActualKm ? `sludinājumā norādītie ${kmLv(listingKm)} km` : `odometra rādītie ${kmLv(c.last.km)} km`;
+  return `Faktiskais nobraukums ir ${c.estimate.estimatedKm > 0 ? "aptuveni" : "vismaz ap"} ${actual} km, nevis ${shown}.`;
 }
 
 export type OdometerCorrectionProvisional = {

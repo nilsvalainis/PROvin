@@ -34,6 +34,35 @@ const TARGET_DIR_BY_SOURCE = {
   "b2b-partner-credits-blob": "b2b-partner-credits",
 };
 
+/** Papildu krātuves (23.12): etiķete `<mape>-blob` = Blob prefikss `<mape>/`. Sk. `DAILY_BACKUP_EXTRA_BLOB_PREFIXES`. */
+const EXTRA_BLOB_DIRS = new Set([
+  "listing-peeks",
+  "quick-evals",
+  "b2b-partners",
+  "b2b-partner-wallets",
+  "b2b-partner-leads",
+  "stripe-payment-adjustments",
+  "vendor-purchase",
+  "review-ask",
+  "admin-costs",
+  "admin-pkd-commission-invoices",
+  "blog-posts",
+  "blog-comments",
+  "iriss-staff",
+  "iriss-waybill-requests",
+  "iriss-waybill-duty",
+  "iriss-waybill-dismissed",
+  "iriss-logistics",
+  "iriss-settings",
+]);
+
+function targetDirFor(label) {
+  const known = TARGET_DIR_BY_SOURCE[label];
+  if (known) return known;
+  const dir = label.replace(/-blob$/, "");
+  return label.endsWith("-blob") && EXTRA_BLOB_DIRS.has(dir) ? dir : null;
+}
+
 /** Blob ir produkcijas patiesība - FS kopija (Vercel `/tmp`) var būt novecojusi. */
 const SOURCE_PRIORITY = (label) => (label.endsWith("-blob") ? 1 : 0);
 
@@ -94,7 +123,7 @@ export function planRestore(payload) {
   for (const label of labels) {
     const group = payload[label];
     if (!group || typeof group !== "object") continue;
-    let dir = TARGET_DIR_BY_SOURCE[label];
+    let dir = targetDirFor(label);
     if (!dir) {
       report.unknownSources.push(label);
       dir = `_other/${label}`;

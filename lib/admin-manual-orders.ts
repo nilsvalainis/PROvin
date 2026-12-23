@@ -1,12 +1,7 @@
 import "server-only";
 
-import fs from "fs/promises";
-import path from "path";
-import { get, put } from "@vercel/blob";
-import {
-  getOrderDraftBlobConfig,
-  getOrderDraftStorageDir,
-} from "@/lib/admin-order-draft-store";
+import { jsonDocShapeError } from "@/lib/json-doc-cas";
+import { orderDraftJsonTarget, readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import {
   isManualOrderStripePaid,
   normalizeManualOrderPaymentFields,
@@ -54,10 +49,6 @@ export function makeManualOrderId(now = new Date()): string {
   return `${MANUAL_ORDER_ID_PREFIX}${now.getTime()}_${rnd}`;
 }
 
-function indexFilePath(dir: string): string {
-  return path.join(dir, MANUAL_ORDERS_INDEX_FILENAME);
-}
-
 function normalizeRecord(raw: unknown): ManualOrderRecord | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -95,10 +86,11 @@ function normalizeRecord(raw: unknown): ManualOrderRecord | null {
   };
 }
 
-function normalizeIndexDoc(raw: unknown): ManualOrdersIndexDoc | null {
-  if (!raw || typeof raw !== "object") return null;
+/** `null` = indeksa vēl nav. Dokuments bez `orders` masīva ir bojāts, nevis tukšs. */
+function parseIndexDoc(raw: unknown | null): ManualOrdersIndexDoc {
+  if (raw === null) return { version: 1, updatedAt: new Date(0).toISOString(), orders: [] };
   const o = raw as Record<string, unknown>;
-  if (!Array.isArray(o.orders)) return null;
+  if (!Array.isArray(o.orders)) throw jsonDocShapeError("manual_orders");
   const orders: ManualOrderRecord[] = [];
   for (const r of o.orders) {
     const rec = normalizeRecord(r);
@@ -108,94 +100,29 @@ function normalizeIndexDoc(raw: unknown): ManualOrdersIndexDoc | null {
   return { version: 1, updatedAt, orders };
 }
 
-async function readIndexFromFilesystem(dir: string): Promise<ManualOrdersIndexDoc | null> {
-  try {
-    const raw = await fs.readFile(indexFilePath(dir), "utf8");
-    return normalizeIndexDoc(JSON.parse(raw) as unknown);
-  } catch {
-    return null;
-  }
-}
-
-async function readIndexFromBlob(blob: { token: string; prefix: string }): Promise<ManualOrdersIndexDoc | null> {
-  try {
-    const res = await get(`${blob.prefix}${MANUAL_ORDERS_INDEX_FILENAME}`, {
-      access: "private",
-      token: blob.token,
-      useCache: false,
-    });
-    if (!res || res.statusCode !== 200 || !res.stream) return null;
-    const text = await new Response(res.stream).text();
-    return normalizeIndexDoc(JSON.parse(text) as unknown);
-  } catch {
-    return null;
-  }
-}
-
-function pickNewerIndex(
-  a: ManualOrdersIndexDoc | null,
-  b: ManualOrdersIndexDoc | null,
-): ManualOrdersIndexDoc | null {
-  if (!a) return b;
-  if (!b) return a;
-  const aTs = Date.parse(a.updatedAt);
-  const bTs = Date.parse(b.updatedAt);
-  return (Number.isFinite(bTs) ? bTs : 0) >= (Number.isFinite(aTs) ? aTs : 0) ? b : a;
-}
-
 async function readManualOrdersIndex(): Promise<ManualOrdersIndexDoc> {
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  const fromFs = dir ? await readIndexFromFilesystem(dir) : null;
-  const fromBlob = blob ? await readIndexFromBlob(blob) : null;
-  return (
-    pickNewerIndex(fromFs, fromBlob) ?? { version: 1, updatedAt: new Date(0).toISOString(), orders: [] }
-  );
+  return parseIndexDoc(await readOrderDraftJsonDoc(MANUAL_ORDERS_INDEX_FILENAME));
 }
 
-async function writeManualOrdersIndex(
-  doc: ManualOrdersIndexDoc,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  if (!dir && !blob) return { ok: false, error: "store_disabled" };
-  /** Vercel: bez Blob rakstīšana uz /tmp nav ilgtspējīga — kā melnrakstiem. */
-  if (process.env.VERCEL === "1" && !blob) return { ok: false, error: "store_not_durable" };
-
-  let fsOk = false;
-  let blobOk = false;
-
-  if (dir) {
-    try {
-      await fs.mkdir(dir, { recursive: true });
-      const fp = indexFilePath(dir);
-      const tmp = `${fp}.tmp`;
-      await fs.writeFile(tmp, JSON.stringify(doc), "utf8");
-      await fs.rename(tmp, fp);
-      fsOk = true;
-    } catch {
-      fsOk = false;
-    }
+/** Viens fails visiem manuālajiem pasūtījumiem: CAS raksts; lasīšanas kļūda = `write_failed`, nekas netiek pārrakstīts. */
+async function updateManualOrdersIndex<R extends { ok: boolean }>(
+  mutate: (orders: ManualOrderRecord[]) => { result: R; orders?: ManualOrderRecord[] },
+): Promise<R | { ok: false; error: string }> {
+  if (!orderDraftJsonTarget(MANUAL_ORDERS_INDEX_FILENAME)) {
+    return { ok: false, error: process.env.VERCEL === "1" ? "store_not_durable" : "store_disabled" };
   }
-
-  if (blob) {
-    try {
-      await put(`${blob.prefix}${MANUAL_ORDERS_INDEX_FILENAME}`, JSON.stringify(doc), {
-        access: "private",
-        token: blob.token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-      blobOk = true;
-    } catch {
-      blobOk = false;
-    }
+  try {
+    return await updateOrderDraftJsonDoc<R>(MANUAL_ORDERS_INDEX_FILENAME, (raw) => {
+      const { result, orders } = mutate(parseIndexDoc(raw).orders);
+      return orders
+        ? { result, next: { version: 1, updatedAt: new Date().toISOString(), orders } satisfies ManualOrdersIndexDoc }
+        : { result };
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("[manual-orders] index write failed", detail);
+    return { ok: false, error: `write_failed:${detail}` };
   }
-
-  if (!fsOk && !blobOk) return { ok: false, error: "write_failed:fs_and_blob" };
-  if (process.env.VERCEL === "1" && !blobOk) return { ok: false, error: "store_not_durable" };
-  return { ok: true };
 }
 
 export async function listManualOrders(): Promise<ManualOrderRecord[]> {
@@ -243,15 +170,10 @@ export async function createManualOrder(
       ? { auditPurpose: init.auditPurpose }
       : {}),
   };
-  const idx = await readManualOrdersIndex();
-  const doc: ManualOrdersIndexDoc = {
-    version: 1,
-    updatedAt: now.toISOString(),
-    orders: [record, ...idx.orders],
-  };
-  const res = await writeManualOrdersIndex(doc);
-  if (!res.ok) return res;
-  return { ok: true, record };
+  return updateManualOrdersIndex<{ ok: true; record: ManualOrderRecord }>((orders) => ({
+    result: { ok: true, record },
+    orders: [record, ...orders.filter((o) => o.id !== record.id)],
+  }));
 }
 
 export type ManualOrderWritePatch = {
@@ -282,10 +204,18 @@ export async function updateManualOrder(
   patch: ManualOrderWritePatch,
 ): Promise<{ ok: true; record: ManualOrderRecord } | { ok: false; error: string }> {
   if (!isManualOrderId(id)) return { ok: false, error: "invalid_id" };
-  const idx = await readManualOrdersIndex();
-  const existing = idx.orders.find((o) => o.id === id);
-  if (!existing) return { ok: false, error: "not_found" };
+  return updateManualOrdersIndex<Awaited<ReturnType<typeof updateManualOrder>>>((orders) => {
+    const existing = orders.find((o) => o.id === id);
+    if (!existing) return { result: { ok: false, error: "not_found" } };
+    const patched = patchManualOrderRecord(existing, patch);
+    return patched.ok ? { result: patched, orders: orders.map((o) => (o.id === id ? patched.record : o)) } : { result: patched };
+  });
+}
 
+function patchManualOrderRecord(
+  existing: ManualOrderRecord,
+  patch: ManualOrderWritePatch,
+): { ok: true; record: ManualOrderRecord } | { ok: false; error: string } {
   const next: ManualOrderRecord = { ...existing, updatedAt: new Date().toISOString() };
   if (patch.created !== undefined) {
     if (!Number.isFinite(patch.created) || patch.created <= 0) {
@@ -308,13 +238,6 @@ export async function updateManualOrder(
   applyOptionalText(next, "stripeCheckoutUrl", patch.stripeCheckoutUrl);
   applyOptionalText(next, "serviceName", patch.serviceName);
 
-  const doc: ManualOrdersIndexDoc = {
-    version: 1,
-    updatedAt: next.updatedAt,
-    orders: idx.orders.map((o) => (o.id === id ? next : o)),
-  };
-  const res = await writeManualOrdersIndex(doc);
-  if (!res.ok) return res;
   return { ok: true, record: next };
 }
 
@@ -332,12 +255,9 @@ export async function deleteManualOrder(
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isManualOrderId(id)) return { ok: false, error: "invalid_id" };
-  const idx = await readManualOrdersIndex();
-  if (!idx.orders.some((o) => o.id === id)) return { ok: false, error: "not_found" };
-  const doc: ManualOrdersIndexDoc = {
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    orders: idx.orders.filter((o) => o.id !== id),
-  };
-  return writeManualOrdersIndex(doc);
+  return updateManualOrdersIndex<{ ok: true } | { ok: false; error: string }>((orders) =>
+    orders.some((o) => o.id === id)
+      ? { result: { ok: true }, orders: orders.filter((o) => o.id !== id) }
+      : { result: { ok: false, error: "not_found" } },
+  );
 }

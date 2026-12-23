@@ -71,7 +71,7 @@ export async function releaseStripeEvent(eventId: string): Promise<void> {
   if (!usesPersistentDedupe()) return;
   await store.update(key, (current) => {
     if (!current || current.status === "done") return { value: undefined };
-    return { value: undefined, next: null };
+    return { value: undefined, next: { ...current, status: "released" } };
   });
 }
 

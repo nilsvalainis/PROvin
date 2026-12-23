@@ -3,6 +3,7 @@
  * (`lib/paint-map-geometry.ts`), bet kā statisks SVG serverī ģenerētam HTML (druka, bez JS).
  * Siluets ir pagriezts SVG iekšā, bez baltas plāksnes - tāpat kā bojājumu kartītē.
  */
+import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
 import { currentVehicleIsVan } from "@/lib/van-top-svg";
 import { VEHICLE_TOP_W, vehicleTopImageSvg } from "@/lib/vehicle-top-drawing";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -41,11 +42,14 @@ const MAP_ARIA: Record<ClientReportLang, string> = {
   de: "Karosserieschema nach Zonen",
 };
 
-const TONE: Record<PaintMapTone, { ink: string; fill: string }> = {
-  ok: { ink: "#15803d", fill: "rgba(21,128,61,0.12)" },
-  warn: { ink: "#B45309", fill: "rgba(180,83,9,0.14)" },
-  alert: { ink: "#B91C1C", fill: "rgba(185,28,28,0.14)" },
+/** `hatch` - gaiša, necaurspīdīga svītra: rgba laukumu drukas palete padara blīvu, un tas aizsedz auto. */
+const TONE: Record<PaintMapTone, { ink: string; hatch: string }> = {
+  ok: { ink: "#15803d", hatch: "#8FC7A3" },
+  warn: { ink: "#B45309", hatch: "#E0B27F" },
+  alert: { ink: "#B91C1C", hatch: "#E39393" },
 };
+/** Svītrojums pārklāj visu 780×640 laukumu. */
+const HATCH_AREA = { cx: PAINT_MAP_W / 2, cy: PAINT_MAP_H / 2, r: 520 };
 const RANK: Record<PaintMapTone, number> = { ok: 0, warn: 1, alert: 2 };
 
 /**
@@ -122,8 +126,10 @@ export function buildPaintMapSvg(readings: readonly PaintMapReading[], opts: { c
   const areas = PAINT_MAP_ZONE_ORDER.map((id) => {
     const [x1, y1, x2, y2] = layout.zones[id].area;
     const tone = worst.get(id);
-    const style = tone ? `fill="${TONE[tone].fill}" stroke="${TONE[tone].ink}" stroke-width="1.5"` : `fill="none" stroke="#c7c7cc" stroke-width="1.2" stroke-dasharray="6 5"`;
-    return `<rect data-zone="${id}" data-tone="${tone ?? "neutral"}" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="14" ${style}/>`;
+    const box = `x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="14"`;
+    const hatch = tone ? hatchInShapeSvg(`paint-map-${id}`, `<rect ${box}/>`, TONE[tone].hatch, 1.6, 6.4, HATCH_AREA) : "";
+    const style = tone ? `fill="none" stroke="${TONE[tone].ink}" stroke-width="1.5"` : `fill="none" stroke="#c7c7cc" stroke-width="1.2" stroke-dasharray="6 5"`;
+    return `${hatch}<rect data-zone="${id}" data-tone="${tone ?? "neutral"}" ${box} ${style}/>`;
   }).join("");
   const labels = PAINT_MAP_ZONE_ORDER.map((id) => {
     const [lx, zoneLy] = layout.zones[id].label;
