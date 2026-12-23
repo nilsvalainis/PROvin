@@ -40,6 +40,7 @@ const SHADOW_INDEX_MAX = 500;
 
 /** Cik nepabeigtus darbus indekss tur; vecākos izmet, tos pārņem operators. */
 const PENDING_INDEX_MAX = 200;
+const SWEEP_READ_BATCH = 8;
 
 type BlobConfig = { token: string; prefix: string };
 
@@ -222,8 +223,13 @@ async function updatePendingIndex(sessionId: string, unfinished: boolean): Promi
 export async function listUnfinishedDealerDataJobs(): Promise<DealerDataJob[]> {
   const ids = await readPendingIndex();
   const jobs: DealerDataJob[] = [];
-  for (const id of ids) {
-    const job = await readDealerDataJob(id);
+  // Lasa pa 8 paralēli (cron ik 5 min); secība paliek indeksa secība.
+  const read: (DealerDataJob | null)[] = [];
+  for (let i = 0; i < ids.length; i += SWEEP_READ_BATCH) {
+    read.push(...(await Promise.all(ids.slice(i, i + SWEEP_READ_BATCH).map((id) => readDealerDataJob(id)))));
+  }
+  for (const [i, id] of ids.entries()) {
+    const job = read[i];
     if (job && dealerDataJobBelongsInSweepIndex(job)) jobs.push(job);
     else if (job) await updatePendingIndex(id, false);
   }

@@ -15,6 +15,8 @@ import {
 import { getAuditDeadlineCompleteMap } from "@/lib/admin-audit-complete-store";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
 import { adminOrderFullyReversed, listAdminOrders } from "@/lib/admin-orders";
+import type { OrderFlagsIndexDoc } from "@/lib/admin-orders-flags-index-core";
+import { readOrderFlagsIndex } from "@/lib/admin-orders-flags-index-store";
 import { isB2bPackAdminOrder } from "@/lib/b2b-partner-orders";
 import { notifyAdminAuditSlaWarning } from "@/lib/notify";
 import { upsellListOverlay } from "@/lib/order-upsell";
@@ -38,10 +40,40 @@ export type AuditSlaWarningRunResult = {
   errors: number;
 };
 
+/** Garākais sagatavošanas termiņš (48 h) + 2 dienu rezerve. */
+const SLA_LOOKBACK_SEC = 4 * 24 * 60 * 60;
+
+/**
+ * Kuriem pasūtījumiem jālasa avota faili («Izpildīts», piepirkums). Cron strādā ik 15 min, un termiņš ir ≤ 48 h,
+ * tāpēc vecs pasūtījums brīdinājumam der tikai tad, ja tam ir piepirkums (tas sāk termiņu no jauna).
+ * Piepirkumus redz karodziņu indeksā (1 lasījums); ja indeksa vai ieraksta nav - lasa avotu, kā līdz šim.
+ */
+export function ordersNeedingSlaCheck<T extends { id: string; created: number }>(
+  orders: readonly T[],
+  index: Pick<OrderFlagsIndexDoc, "entries"> | null,
+  nowMs: number,
+): T[] {
+  const since = Math.floor(nowMs / 1000) - SLA_LOOKBACK_SEC;
+  return orders.filter((o) => {
+    if (o.created >= since) return true;
+    const entry = index?.entries[o.id];
+    return !entry || (entry.upsell?.length ?? 0) > 0;
+  });
+}
+
+/**
+ * Indeksu atjauno tikai atvērts admins. Ja kāds ieraksts tajā pazudis, brīdinājums nedrīkst klusēt ilgi -
+ * reizi 2 stundās visu lasa no avota.
+ */
+export function isFullSlaCheckRun(nowMs: number): boolean {
+  const d = new Date(nowMs);
+  return d.getUTCHours() % 2 === 0 && d.getUTCMinutes() < 15;
+}
+
 export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<AuditSlaWarningRunResult> {
   const durable = isAuditSlaWarningStoreDurable();
-  const { rows } = await listAdminOrders();
-  const orders = filterAdminOrdersForDashboard(rows, false);
+  const [{ rows }, flagsIndex] = await Promise.all([listAdminOrders(), readOrderFlagsIndex()]);
+  const orders = ordersNeedingSlaCheck(filterAdminOrdersForDashboard(rows, false), isFullSlaCheckRun(nowMs) ? null : flagsIndex, nowMs);
   const ids = orders.map((o) => o.id);
   const [done, upsell] = await Promise.all([getAuditDeadlineCompleteMap(ids), readUpsellDisplayOffers(ids)]);
 

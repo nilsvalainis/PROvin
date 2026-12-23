@@ -51,6 +51,36 @@ describe("j68 IRISS kontrasts", () => {
   });
 });
 
+describe("IRISS tumšais: gaišie bloki un čipi paliek salasāmi (audits 22.12)", () => {
+  const theme = read("app/admin/admin-iriss-theme.css");
+  const tokens = read("app/admin/iriss-tokens.css");
+  const ISLANDS = [".ap2", ".pdv", ".iriss-log-cargo-card", '[data-iriss-order-room="1"]'];
+
+  it("tikai gaišajiem blokiem tumšajā atjauno abus gaišos tokenu komplektus, >= 4,5:1 uz balta", () => {
+    for (const [css, ink, sub] of [
+      [theme, "--ink", "--ink2"],
+      [tokens, "--iriss-ink", "--iriss-ink-2"],
+    ] as const) {
+      const start = css.indexOf(":is(.ap2, .pdv");
+      expect(start).toBeGreaterThan(0);
+      const selector = css.slice(start, css.indexOf("{", start));
+      for (const island of ISLANDS) expect(selector).toContain(island);
+      const t = tokenBlock(css, ":is(.ap2, .pdv");
+      expect(contrastRatio(t[ink], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t[sub], "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("klasē ierakstītam gaišam fonam teksts ir >= 4,5:1", () => {
+    const start = theme.indexOf('[class*="bg-[#f5f5f7]" i]');
+    const rule = theme.slice(start, theme.indexOf("}", start));
+    const ink = /--ink:\s*(#[0-9a-f]{6})/.exec(rule)?.[1] ?? "";
+    const fills = [...rule.matchAll(/bg-\[(#[0-9a-f]{6})\]/g)].map((m) => m[1]);
+    expect(fills.length).toBeGreaterThan(20);
+    for (const bg of fills) expect(contrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("j68 pieskāriena mērķi telefonā", () => {
   it("Loģistika: mazām vadīklām 44 px hit area, krāsu punkti 44x44", () => {
     const m = mobileBlocks(read("app/admin/iriss/logistika/iriss-logistika.css"));

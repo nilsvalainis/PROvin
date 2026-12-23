@@ -83,7 +83,7 @@ function CarList({
           </button>
         ))}
       </div>
-      <p className="pd-mu" style={{ fontSize: 11.5, marginTop: 8 }}>Auto, kam jau ir aktīvs piedāvājums, nav izvēlams (1 auto = 1 piedāvājums).</p>
+      <p className="pd-mu" style={{ fontSize: 11.5, marginTop: 8 }}>Vienam auto var būt vairāki piedāvājumi. Rezervēts auto nav izvēlams.</p>
     </>
   );
 }

@@ -13,7 +13,7 @@ export default async function B2bDemoLoginPage() {
   if (actor) redirect(`${B2B_DEMO_APP_PREFIX}/pasutijumi`);
   const empty = (await tenantCount()) === 0;
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#f5f5f7] px-4 py-12">
+    <div className="flex min-h-dvh items-center justify-center bg-[#f5f5f7] text-[#1d1d1f] px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F26522]">IRISS B2B</p>
         <h1 className="mt-1 text-2xl font-semibold">Dīlera demo</h1>

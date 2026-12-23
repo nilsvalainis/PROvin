@@ -4,7 +4,11 @@
  * kur .admin-m tēmas mainīgie nav pieejami (sk. audits: neredzamā "Saglabāt ierakstu").
  * Jaunas krāsas IRISS komponentēs tieši kodā neieraksta - tikai šos tokenus (tests: lib/iriss-design-tokens.test.ts).
  */
-:root {
+:root,
+:where(
+  .admin-m[data-section="iriss"]:is([data-theme="dark"], [data-admin-theme="dark"])
+    :is(.ap2, .pdv, .iriss-log-cargo-card, .iriss-log-cab-overlay, [data-iriss-order-room="1"], [class~="bg-[#f4f5f7]"])
+) {
   --iriss-bg: #f2f2f7;
   --iriss-surface: #ffffff;
   --iriss-surface-2: #f2f2f7;

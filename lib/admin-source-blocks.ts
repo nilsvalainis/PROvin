@@ -2,6 +2,7 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL } from "@/lib/csdd-mileage-country-unknown";
 import { VENDOR_DEREGISTRATION_EVENT_RE } from "@/lib/deregistration-text";
 import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
 import { normalizeEquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
@@ -812,7 +813,7 @@ export function emptyCsddFields(): CsddFormFields {
 export const CSDD_MILEAGE_COUNTRY_LV = "Latvija";
 
 /** Tukšai valstij PDF/admin lasītajā skatā (datu laukā glabājas ""). */
-export const CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL = "Nezināmā";
+export { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL };
 
 /** Vienotās tabulas virsraksts (admin + PDF). */
 export const CSDD_MILEAGE_UNIFIED_TITLE = "NOBRAUKUMA VĒSTURE";

@@ -173,3 +173,36 @@ Desktop list cards, desktop sidebar, 45 s badge poll, auto VIN OCR on desktop LI
 | Desktop UX | baseline | baseline (no tradeoffs) |
 
 Re-measure First Load JS on the preview build after merge and add the table row here if the route list is captured.
+
+## 10. 2026-12-22 audits: admina JS, Blob operācijas, cron, publiskais CSS
+
+Zars `perf/atrums-2026-12`. Visi skaitļi ir lokāli: produkcijas būve pret Blob imitatoru ar 80 ms aizturi, 300 izdomāti
+pasūtījumi (100 dīlera), melnraksts 120 kB. Prod dati nav lietoti; Vercel absolūtie laiki būs citi, attiecības ir salīdzināmas.
+Izskats: `main` pret šo zaru, pilnas lapas ekrānuzņēmumi 390 un 1440 px - 0 atšķirīgu pikseļu.
+
+| Kas | Pirms | Pēc |
+| --- | ---: | ---: |
+| `/admin/dashboard` First Load JS | 793 kB | 245 kB |
+| `/admin/pro` First Load JS | 561 kB | 137 kB |
+| `/admin/iriss/pasutijumi` First Load JS | 708 kB | 291 kB |
+| `/admin/iriss/sludinajumi` First Load JS | 681 kB | 265 kB |
+| `/admin/dashboard`, jauna instance: Blob operācijas / dati | 104 / 5,1 MB | 14 / 0,44 MB |
+| `/admin/dashboard`, jauna instance: viss HTML | 794 ms | 447 ms |
+| `/admin/orders/[id]`, jauna instance: Blob operācijas / dati | 47 / 5,1 MB | 7 / 0,28 MB |
+| `/admin/orders/[id]`, jauna instance: viss HTML (Stripe 300 ms) | 796 ms | 459 ms |
+| `/api/admin/badges` | 1019 ms | 699 ms |
+| Cron `admin-audit-sla-warning` (96x dienā) | 607 op., 4,1 s | 29 op., 0,52 s |
+| Karodziņu indeksa pārbūve (ik 10 min, kamēr admins atvērts), 300 pasūtījumi | 900 GET | 3 list + mainītie |
+| Publiskais globālais CSS (gzip, bloķē pirmo kadru) | 61,5 kB | 35,5 kB |
+| `/lv` LCP (390 px, 150 ms RTT, 1,6 Mb/s, CPU 4x, mediāna no 5) | 2216 ms | 1796 ms |
+| `/lv/vin-koda-parbaude` LCP | 2192 ms | 1576 ms |
+
+Cēloņi un likumi, lai tas neatgriežas:
+
+1. Fona darbu josla ir katrā admin lapā un caur vienu importu vilka `admin-source-blocks` (417 kB gzip). Etiķetes un tipi ir
+   atsevišķos vieglos failos (`admin-bg-jobs-order-task-types`, `oneauto-products`, `csdd-mileage-country-unknown` u.c.).
+   Sargs: `lib/admin-client-bundle-guard.test.ts`.
+2. «Vai kaut kas mainījies» simtiem pasūtījumu pārbauda ar vienu `list` (`lib/blob-list-versions.ts`), nevis GET katram failam.
+   Ja `list` neizdodas, lasa pa vecam.
+3. Pasūtījuma melnraksta lasīšana rediģēšanai nav mainīta un nav papildus kešota.
+4. `app/[locale]` lieto `globals-public.css`. Ja publiska lapa importē `components/admin`, krīt `lib/public-css-split.test.ts`.

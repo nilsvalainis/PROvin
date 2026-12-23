@@ -12,7 +12,8 @@ import {
   readTrackedBgJobs,
   untrackBgJobs,
 } from "@/lib/admin-bg-jobs-client";
-import { bgJobBannerLine, bgJobConfirmTexts, bgJobRetryLabel } from "@/lib/admin-bg-jobs-view";
+
+type BgJobsViewModule = typeof import("@/lib/admin-bg-jobs-view");
 
 const POLL_MS = 5_000;
 
@@ -22,6 +23,11 @@ const POLL_MS = 5_000;
  */
 export function AdminBgJobsBanner() {
   const [jobs, setJobs] = useState<BgJobView[]>([]);
+  /**
+   * Paziņojumu teksti (velk avotu un ziņu veidņu bibliotēkas) tikai, kad ir ko rādīt - josla ir katrā admin lapā.
+   * Ja gabals neielādējas (tīkls), mēģina vēlreiz ar nākamo pārbaudi, jo `jobs` tad ir jauns masīvs.
+   */
+  const [view, setView] = useState<BgJobsViewModule | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
   const seenActive = useRef(new Set<string>());
@@ -71,6 +77,19 @@ export function AdminBgJobsBanner() {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (view || jobs.length === 0) return;
+    let cancelled = false;
+    void import("@/lib/admin-bg-jobs-view")
+      .then((m) => {
+        if (!cancelled) setView(m);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [jobs, view]);
+
   const anyActive = jobs.some((j) => isBgJobActive(j.status));
   useEffect(() => {
     if (!anyActive) return;
@@ -82,7 +101,7 @@ export function AdminBgJobsBanner() {
     };
   }, [anyActive, refresh]);
 
-  if (jobs.length === 0) return null;
+  if (jobs.length === 0 || !view) return null;
 
   const close = (job: BgJobView) => {
     const ref = { sessionId: job.sessionId, id: job.id };
@@ -93,7 +112,7 @@ export function AdminBgJobsBanner() {
 
   const act = async (job: BgJobView, op: "cancel" | "retry") => {
     let confirmUncertain = false;
-    const texts = bgJobConfirmTexts(job);
+    const texts = view.bgJobConfirmTexts(job);
     // FlashMax «Turpināt no šī soļa» - vienmēr ar apstiprinājumu (AI tokeni).
     if (op === "retry" && texts.retry && !window.confirm(texts.retry)) return;
     if (op === "retry" && job.uncertain && !texts.retry) {
@@ -116,7 +135,7 @@ export function AdminBgJobsBanner() {
       aria-live="polite"
     >
       {jobs.map((job) => {
-        const line = bgJobBannerLine(job);
+        const line = view.bgJobBannerLine(job);
         const red = job.status === "error";
         const busy = busyId === job.id;
         return (
@@ -151,7 +170,7 @@ export function AdminBgJobsBanner() {
                     className="rounded-md border border-rose-300 px-2 py-0.5 text-[12px] text-rose-700"
                     onClick={() => void act(job, "retry")}
                   >
-                    {bgJobRetryLabel(job)}
+                    {view.bgJobRetryLabel(job)}
                   </button>
                 ) : null}
               </div>

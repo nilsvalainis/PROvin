@@ -1,5 +1,6 @@
 "use client";
 
+import { irissErrorLv } from "@/lib/iriss-error-lv";
 import { useEffect, useMemo, useState } from "react";
 import { filterIrissPdCarPicks, type IrissPdCarPick } from "@/lib/iriss-piedavajumi";
 import { irissPdLinkSourceHint } from "@/lib/iriss-piedavajumi-sources";
@@ -40,7 +41,7 @@ export function PdImportPanel({ id, onDone }: { id: string; onDone: (rec: IrissP
       if (!data.ok || !data.record) throw new Error(data.message || "Neizdevās ielasīt.");
       onDone(data.record);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās ielasīt.");
+      setErr(irissErrorLv(e, "Neizdevās ielasīt."));
     } finally {
       setBusy(false);
     }

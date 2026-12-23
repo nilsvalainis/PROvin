@@ -42,6 +42,12 @@ describe("dealer-data-job-store CAS", () => {
     expect((await readDealerDataJob("s_a"))?.attempts).toBe(1);
   });
 
+  it("slaucītājs atdod visus nepabeigtos darbus indeksa secībā, arī vairāk nekā vienu lasīšanas paku", async () => {
+    const ids = Array.from({ length: 19 }, (_, i) => `s_sweep_${i}`);
+    for (const id of ids) await upsertDealerDataJob(id, { vin: VIN, status: "pending" });
+    expect((await listUnfinishedDealerDataJobs()).map((j) => j.sessionId)).toEqual(ids);
+  });
+
   it("cron respektē nextRetryAt svaigā ierakstā", async () => {
     await upsertDealerDataJob("s_b", {
       vin: VIN,

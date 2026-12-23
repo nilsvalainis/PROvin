@@ -15,11 +15,12 @@ import {
   type OneautoKvRow,
   type OneautoServiceEvent,
 } from "@/lib/oneauto-catalog";
+import { OFFICIAL_DEALER_SECTION_TITLE } from "@/lib/official-dealer-section-title";
 import { oneautoWorksNeedLvTranslation } from "@/lib/dealer-works-language";
 
 export { oneautoWorksNeedLvTranslation };
 
-export const OFFICIAL_DEALER_SECTION_TITLE = "OFICIĀLĀ DĪLERA DATI";
+export { OFFICIAL_DEALER_SECTION_TITLE };
 
 export const ONEAUTO_PDF_POWERTRAIN_TITLE = "Dzinēja / kārbas specifikācija";
 export const ONEAUTO_PDF_EQUIPMENT_TITLE = "Gatavā komplektācija";

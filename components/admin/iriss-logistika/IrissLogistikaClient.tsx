@@ -263,9 +263,12 @@ export function IrissLogistikaClient({
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
-    });
-    const body = (await res.json()) as { order?: LogisticsOrder };
-    if (!body.order) return;
+    }).catch(() => null);
+    const body = res?.ok ? ((await res.json().catch(() => ({}))) as { order?: LogisticsOrder }) : {};
+    if (!body.order) {
+      setNotice("Statusu neizdevās mainīt. Mēģini vēlreiz.");
+      return;
+    }
     setOrders((prev) => prev.map((o) => (o.id === id ? body.order! : o)));
     if (action !== "wake") setView((v) => (v === "archive" ? v : "active"));
   }
@@ -492,7 +495,7 @@ export function IrissLogistikaClient({
     if (!res?.ok) return false;
     const body = (await res.json()) as { order?: LogisticsOrder; car?: { id: string } };
     if (body.order) setOrders((prev) => prev.map((o) => (o.id === orderId ? body.order! : o)));
-    if (body.car) setAutoparkLink(`/admin/iriss/autoparks?auto=${encodeURIComponent(body.car.id)}`);
+    if (body.car) setAutoparkLink(autoparksSaitesHref(body.car.id));
     return Boolean(body.car);
   }
 
@@ -564,9 +567,10 @@ export function IrissLogistikaClient({
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pickupPointId }),
-    });
-    const body = (await res.json()) as { order?: LogisticsOrder };
+    }).catch(() => null);
+    const body = res?.ok ? ((await res.json().catch(() => ({}))) as { order?: LogisticsOrder }) : {};
     if (body.order) setOrders((prev) => prev.map((o) => (o.id === orderId ? body.order! : o)));
+    else setNotice("Vietu neizdevās saglabāt. Mēģini vēlreiz.");
   }
 
   const cargoByCarId = useMemo(() => {

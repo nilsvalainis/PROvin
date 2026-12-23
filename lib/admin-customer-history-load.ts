@@ -1,9 +1,20 @@
 import "server-only";
 
 import { buildCustomerHistory, emptyCustomerHistory, type CustomerHistory } from "@/lib/admin-customer-history";
+import { prefetchDashboardDraftIndex } from "@/lib/admin-dashboard-draft-index";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { listListingPeeks } from "@/lib/listing-peek-store";
+
+/**
+ * Klienta vēstures avoti nav atkarīgi no paša pasūtījuma - sāk lasīt uzreiz, kamēr Stripe atbild.
+ * Rezultātu no īsā kopīgā keša paņem `loadCustomerHistoryForOrder`; pasūtījuma melnraksts šeit nav iesaistīts.
+ */
+export function prefetchCustomerHistorySources(): void {
+  prefetchDashboardDraftIndex();
+  void listListingPeeks(500).catch(() => undefined);
+  void listPaidCheckoutSessions().catch(() => undefined);
+}
 
 export async function loadCustomerHistoryForOrder(input: {
   sessionId: string;

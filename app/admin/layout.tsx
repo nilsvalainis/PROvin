@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Script from "next/script";
 import { RootHtml } from "@/components/RootHtml";
+import "@/app/globals.css";
 import { AdminBgJobsBanner } from "@/components/admin/AdminBgJobsBanner";
 import { AdminSessionExpiredBanner } from "@/components/admin/AdminSessionExpiredBanner";
 import { PROVIN_USERSCRIPT_GUARD_SNIPPET } from "@/lib/provin-userscript-presence";

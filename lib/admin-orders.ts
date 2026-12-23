@@ -126,15 +126,24 @@ export function adminOrderNetAmountCents(row: Pick<AdminOrderRow, "amountTotal" 
   return Math.max(0, row.amountTotal - (row.paymentAdjustment?.clawbackCents ?? 0));
 }
 
-/** Pievieno atmaksu/strīdu atzīmes. Lasīšanas kļūda nebloķē sarakstu. */
-async function withPaymentAdjustments<T extends AdminOrderRow>(rows: T[]): Promise<T[]> {
-  let doc: Awaited<ReturnType<typeof readStripePaymentAdjustments>>;
+type PaymentAdjustmentsDoc = Awaited<ReturnType<typeof readStripePaymentAdjustments>>;
+
+async function readPaymentAdjustmentsSafe(): Promise<PaymentAdjustmentsDoc | null> {
   try {
-    doc = await readStripePaymentAdjustments();
+    return await readStripePaymentAdjustments();
   } catch (err) {
     console.warn("[admin-orders] payment adjustments read failed", err);
-    return rows;
+    return null;
   }
+}
+
+/** Pievieno atmaksu/strīdu atzīmes. Lasīšanas kļūda nebloķē sarakstu. */
+async function withPaymentAdjustments<T extends AdminOrderRow>(
+  rows: T[],
+  docPromise: Promise<PaymentAdjustmentsDoc | null> = readPaymentAdjustmentsSafe(),
+): Promise<T[]> {
+  const doc = await docPromise;
+  if (!doc) return rows;
   if (Object.keys(doc.bySession).length === 0) return rows;
   return rows.map((r) => {
     const adj = toAdminPaymentAdjustment(doc.bySession[r.id]);
@@ -352,6 +361,9 @@ export async function listAdminOrders(): Promise<{
 }> {
   let real: AdminOrderRow[] = [];
   let stripeError: string | null = null;
+  // Trīs neatkarīgi dokumenti - visus sāk uzreiz (agrāk viens pēc otra: 3 Blob turp-atpakaļ).
+  const manualP = listManualOrders().catch(() => [] as ManualOrderRecord[]);
+  const adjustmentsP = readPaymentAdjustmentsSafe();
   try {
     real = await listPaidCheckoutSessions();
   } catch {
@@ -359,18 +371,13 @@ export async function listAdminOrders(): Promise<{
       "Neizdevās ielādēt pasūtījumus no Stripe. Pārbaudi, vai serverī ir iestatīts STRIPE_SECRET_KEY.";
   }
 
-  let manual: AdminOrderRow[] = [];
-  try {
-    manual = (await listManualOrders()).map(manualOrderToAdminOrderRow);
-  } catch {
-    manual = [];
-  }
+  const manual: AdminOrderRow[] = (await manualP).map(manualOrderToAdminOrderRow);
 
   /** Ja Stripe saraksts neizdodas, rādām demo pat tad, ja ADMIN_DEMO_ORDERS=0 — lai admin nav tukšs. */
   const includeDemo = isDemoOrdersEnabled() || stripeError !== null;
   const demo = includeDemo ? (getDemoOrderRows() as AdminOrderRow[]) : [];
   /** Visi apmaksātie Checkout (`audit`, `consultation`, `provin_select`) — PROVIN SELECT arī `/admin/konsultacijas`, bet šeit kopējā plūsma. Paraugi (isDemo) nav piesprausti augšā — tieši starp pārējiem pēc datuma. B2B paka paliek kā informatīva rinda. */
-  const rows = [...demo, ...manual, ...(await withPaymentAdjustments(real))].sort((a, b) => b.created - a.created);
+  const rows = [...demo, ...manual, ...(await withPaymentAdjustments(real, adjustmentsP))].sort((a, b) => b.created - a.created);
   return { rows, stripeError };
 }
 

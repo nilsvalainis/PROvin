@@ -24,4 +24,13 @@ describe("Jauns piedāvājums - viena ieeja", () => {
     expect(text).toContain("noņemt");
     expect(text).toContain("Volvo XC60 B4");
   });
+
+  it("auto ar esošu piedāvājumu var izvēlēties, un paskaidrojums to nenoliedz (Nils 28.10)", () => {
+    const el = (
+      <PiedavajumsNew cars={[{ ...car, takenBy: "PD-0007" }]} carsError="" entry={{ tab: "autoparks", carId: "", link: "", orderId: "" }} />
+    );
+    expect(renderHtml(el)).not.toMatch(/class="pd-carrow"[^>]*disabled/);
+    expect(renderText(el)).toContain("var būt vairāki piedāvājumi");
+    expect(renderText(el)).not.toContain("1 auto = 1 piedāvājums");
+  });
 });

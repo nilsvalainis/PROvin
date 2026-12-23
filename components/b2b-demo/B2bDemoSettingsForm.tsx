@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useB2bDemoUnsavedGuard } from "@/components/b2b-demo/useB2bDemoUnsavedGuard";
 import type { B2bDemoSettings, B2bDemoVatMode } from "@/lib/b2b-demo-types";
 
 const fieldClass =
@@ -16,10 +17,13 @@ export function B2bDemoSettingsForm({ initial, readOnly }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  useB2bDemoUnsavedGuard(dirty && !readOnly);
 
   function set<K extends keyof B2bDemoSettings>(key: K, value: B2bDemoSettings[K]) {
     setSettings((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
+    setDirty(true);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -41,6 +45,7 @@ export function B2bDemoSettingsForm({ initial, readOnly }: Props) {
       }
       setSettings(data.settings);
       setSaved(true);
+      setDirty(false);
     } catch {
       setError("Tīkla kļūda.");
     } finally {

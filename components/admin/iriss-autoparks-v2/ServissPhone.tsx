@@ -516,11 +516,13 @@ export function ServissProblemSheet({
 }: {
   title?: string;
   initialText: string;
-  onSave: (text: string, photos: File[]) => void;
+  onSave: (text: string, photos: File[]) => void | Promise<void>;
   onClose: () => void;
 }) {
   const [text, setText] = useState(initialText);
   const [photos, setPhotos] = useState<File[]>([]);
+  // Lēnā tīklā otrs pieskāriens izveidoja to pašu problēmu vēlreiz.
+  const [saving, setSaving] = useState(false);
   const add = (files: File[]) => setPhotos((cur) => [...cur, ...files].slice(0, 6));
   return (
     <div className="ap2-sv-overlay">
@@ -581,8 +583,11 @@ export function ServissProblemSheet({
           <button
             type="button"
             className="ap2-sv-save"
-            disabled={!text.trim()}
-            onClick={() => onSave(text.trim(), photos)}
+            disabled={saving || !text.trim()}
+            onClick={() => {
+              setSaving(true);
+              void Promise.resolve(onSave(text.trim(), photos)).finally(() => setSaving(false));
+            }}
           >
             Saglabāt problēmu
           </button>

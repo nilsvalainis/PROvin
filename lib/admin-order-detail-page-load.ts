@@ -10,7 +10,7 @@ import { safeJsonStringify } from "@/lib/safe-json-stringify";
 import type { AdminOrderDetailClientModel } from "@/components/admin/AdminOrderDetailView";
 import { toAdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
 import { emptyCustomerHistory, type CustomerHistory } from "@/lib/admin-customer-history";
-import { loadCustomerHistoryForOrder } from "@/lib/admin-customer-history-load";
+import { loadCustomerHistoryForOrder, prefetchCustomerHistorySources } from "@/lib/admin-customer-history-load";
 import { getAuditResultColor } from "@/lib/admin-audit-result-color-store";
 import { upsellListOverlay } from "@/lib/order-upsell";
 import { readSessionUpsellDoc, toOfferSnapshot } from "@/lib/order-upsell-store";
@@ -123,6 +123,7 @@ export async function loadAdminOrderDetailPageData(
   }
 
   try {
+    prefetchCustomerHistorySources();
     // Neatkarīgās lasīšanas sāk uzreiz paralēli Stripe pieprasījumam (agrāk – viena pēc otras).
     const draftP = readOrderDraft(sid).then(
       (v) => ({ ok: true as const, v }),

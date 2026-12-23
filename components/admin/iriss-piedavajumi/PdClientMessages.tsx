@@ -1,5 +1,6 @@
 "use client";
 
+import { irissErrorLv } from "@/lib/iriss-error-lv";
 import { useState } from "react";
 import { copyText } from "@/components/admin/iriss-piedavajumi/pd-actions";
 import { formatOfferDeadlineLv, rigaLocalParts } from "@/lib/iriss-offer-valid-until";
@@ -153,7 +154,7 @@ export function PdClientMessages({
       onRecord(data.record);
       return true;
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās saglabāt.");
+      setErr(irissErrorLv(e, "Neizdevās saglabāt."));
       return false;
     } finally {
       setBusy(false);

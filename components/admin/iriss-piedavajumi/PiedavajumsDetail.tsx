@@ -1,5 +1,6 @@
 "use client";
 
+import { irissErrorLv } from "@/lib/iriss-error-lv";
 import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -356,7 +357,7 @@ export function PiedavajumsDetail({
       applyRecord(data.record, cur);
       ok = true;
     } catch (e) {
-      failure = e instanceof Error ? e.message : "Neizdevās saglabāt.";
+      failure = irissErrorLv(e, "Neizdevās saglabāt.");
       if (!silent) setErr(failure);
     } finally {
       inFlight.current = false;
@@ -511,7 +512,7 @@ export function PiedavajumsDetail({
       router.refresh();
       return data.record;
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās.");
+      setErr(irissErrorLv(e, "Neizdevās."));
       return null;
     } finally {
       setBusy("");
@@ -575,7 +576,7 @@ export function PiedavajumsDetail({
       router.push("/admin/iriss/piedavajumi");
       router.refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās dzēst.");
+      setErr(irissErrorLv(e, "Neizdevās dzēst."));
       setBusy("");
     }
   }
