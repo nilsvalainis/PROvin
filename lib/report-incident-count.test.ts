@@ -42,6 +42,12 @@ describe("viens negadījumu skaits visai atskaitei", () => {
     const ok = checkCommentContradictions({ text: "Fiksēts 1 bojājumu ieraksts.", field: "summary", facts: f });
     expect(ok.some((x) => x.kind === "incident_count")).toBe(false);
 
+    // Pareizais vienskaitlis («1 bojājuma ieraksts», «21 bojājuma ieraksts») arī tiek atpazīts.
+    const okSingular = checkCommentContradictions({ text: "Fiksēts 1 bojājuma ieraksts.", field: "summary", facts: f });
+    expect(okSingular.some((x) => x.kind === "incident_count")).toBe(false);
+    const bad = checkCommentContradictions({ text: "Fiksēts 21 bojājuma ieraksts.", field: "summary", facts: f });
+    expect(bad.some((x) => x.kind === "incident_count")).toBe(true);
+
     const source = checkCommentContradictions({ text: "Avotā 2 bojājumu ieraksti.", field: "autodna", facts: f });
     expect(source.some((x) => x.kind === "incident_count")).toBe(false);
   });

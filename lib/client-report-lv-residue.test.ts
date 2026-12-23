@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { buildClientReportDocumentHtml, type ClientReportPayload } from "@/lib/client-report-html";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { applyClientReportStaticTranslations } from "@/lib/client-report-i18n";
 import { translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
 import {
   lvResiduePayload,
@@ -97,6 +98,20 @@ describe("klienta PDF EN/RU/DE - nav latviešu atlieku", () => {
 describe("translateClientReportLvTerms", () => {
   it("kartīšu vērtības un šabloni", () => {
     expect(translateClientReportLvTerms("3 ieraksti", "en")).toBe("3 records");
+    // Skaitļa saskaņošana: EN/DE vienskaitlis tikai pie 1, arī ja LV ir «21 bojājuma ieraksts».
+    for (const [lv, en, de, ru] of [
+      ["1 bojājuma ieraksts", "1 damage record", "1 Schadenseintrag", "1 зап. о повреждениях"],
+      ["2 bojājumu ieraksti", "2 damage records", "2 Schadenseinträge", "2 зап. о повреждениях"],
+      ["21 bojājuma ieraksts", "21 damage records", "21 Schadenseinträge", "21 зап. о повреждениях"],
+      ["21 negadījums", "21 accidents", "21 Unfälle", "ДТП: 21"],
+    ] as const) {
+      expect(translateClientReportLvTerms(lv, "en")).toBe(en);
+      expect(translateClientReportLvTerms(lv, "de")).toBe(de);
+      expect(translateClientReportLvTerms(lv, "ru")).toBe(ru);
+      // Statiskā vārdnīca «1 …» nedrīkst ielauzties skaitlī «21 …».
+      expect(applyClientReportStaticTranslations(`<p>${lv}</p>`, "en")).not.toMatch(/2.?1 (damage record|accident)</);
+    }
+    expect(translateClientReportLvTerms("1 rādījums, nav ar ko salīdzināt", "en")).toBe("1 reading, nothing to compare with");
     expect(translateClientReportLvTerms("1 ieraksts", "de")).toBe("1 Eintrag");
     expect(translateClientReportLvTerms("Nav ierakstu", "ru")).toBe("Нет записей");
     expect(translateClientReportLvTerms("Bez neatbilstībām", "de")).toBe("Ohne Abweichungen");

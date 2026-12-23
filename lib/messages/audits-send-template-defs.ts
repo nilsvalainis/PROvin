@@ -30,8 +30,16 @@ type Copy = {
   b2bQuestionsWa: string;
 };
 
+/** E-pastā VIN jau ir statusa kartītē un tematā - tekstā tikai auto nosaukums. */
+const CAR: Record<"lv" | "en" | "ru" | "de", string> = {
+  lv: "{{#auto}} par auto {{auto}}{{/auto}}",
+  en: "{{#auto}} for {{auto}}{{/auto}}",
+  ru: "{{#auto}} по автомобилю {{auto}}{{/auto}}",
+  de: "{{#auto}} für {{auto}}{{/auto}}",
+};
+/** WhatsApp ziņā kartītes nav - VIN paliek tekstā. */
 const CAR_VIN: Record<"lv" | "en" | "ru" | "de", string> = {
-  lv: "{{#auto}} auto {{auto}}{{/auto}}{{#vin}} (VIN {{vin}}){{/vin}}",
+  lv: "{{#auto}} par auto {{auto}}{{/auto}}{{#vin}} (VIN {{vin}}){{/vin}}",
   en: "{{#auto}} for {{auto}}{{/auto}}{{#vin}} (VIN {{vin}}){{/vin}}",
   ru: "{{#auto}} по автомобилю {{auto}}{{/auto}}{{#vin}} (VIN {{vin}}){{/vin}}",
   de: "{{#auto}} für {{auto}}{{/auto}}{{#vin}} (FIN {{vin}}){{/vin}}",
@@ -49,23 +57,23 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     greeting: "Labdien!",
     sign: "Ar cieņu,",
     ready: {
-      subject: `PROVIN.LV · AUDITS atskaite gatava${SUBJ_VIN}`,
-      main: `Jūsu PROVIN AUDITS atskaite${CAR_VIN.lv} ir gatava. Atskaite PDF formātā ir pielikumā.`,
+      subject: `PROVIN · Atskaite gatava · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Jūsu PROVIN AUDITS atskaite${CAR.lv} ir gatava. Atskaite PDF formātā ir pielikumā.`,
       mainWa: `Jūsu PROVIN AUDITS atskaite${CAR_VIN.lv} ir gatava - PDF pievienojam zemāk.`,
     },
     fixed: {
-      subject: `PROVIN.LV · AUDITS atskaite - labota versija${SUBJ_VIN}`,
-      main: `Nosūtām Jūsu PROVIN AUDITS atskaites labotu versiju${CAR_VIN.lv}. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.`,
-      mainWa: `Nosūtām Jūsu PROVIN AUDITS atskaites labotu versiju${CAR_VIN.lv} - PDF pievienojam zemāk. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.`,
+      subject: `PROVIN · Labota atskaite · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Nosūtām labotu versiju Jūsu PROVIN AUDITS atskaitei${CAR.lv}. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.`,
+      mainWa: `Nosūtām labotu versiju Jūsu PROVIN AUDITS atskaitei${CAR_VIN.lv} - PDF pievienojam zemāk. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.`,
     },
     b2bReady: {
       subject: `Transportlīdzekļa pārbaude${SUBJ_VIN}`,
-      main: `Transportlīdzekļa pārbaudes atskaite${ONLY_VIN.lv} ir gatava - PDF pielikumā.`,
+      main: `Transportlīdzekļa pārbaudes atskaite ir gatava - PDF pielikumā.`,
       mainWa: `Transportlīdzekļa pārbaudes atskaite${ONLY_VIN.lv} ir gatava - PDF pievienojam zemāk.`,
     },
     b2bFixed: {
       subject: `Transportlīdzekļa pārbaude · labota versija${SUBJ_VIN}`,
-      main: `Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju${ONLY_VIN.lv}. Lūdzu, izmantojiet šo versiju.`,
+      main: `Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju. Lūdzu, izmantojiet šo versiju.`,
       mainWa: `Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju${ONLY_VIN.lv} - PDF pievienojam zemāk. Lūdzu, izmantojiet šo versiju.`,
     },
     questions: "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
@@ -77,23 +85,23 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     greeting: "Hello!",
     sign: "Best regards,",
     ready: {
-      subject: `PROVIN.LV · AUDITS report ready${SUBJ_VIN}`,
-      main: `Your PROVIN AUDITS report${CAR_VIN.en} is ready. The report in PDF format is attached.`,
+      subject: `PROVIN · Report ready · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Your PROVIN AUDITS report${CAR.en} is ready. The report in PDF format is attached.`,
       mainWa: `Your PROVIN AUDITS report${CAR_VIN.en} is ready - the PDF follows below.`,
     },
     fixed: {
-      subject: `PROVIN.LV · AUDITS report - corrected version${SUBJ_VIN}`,
-      main: `We are sending a corrected version of your PROVIN AUDITS report${CAR_VIN.en}. Please use this version - the previous one is no longer valid.`,
+      subject: `PROVIN · Corrected report · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `We are sending a corrected version of your PROVIN AUDITS report${CAR.en}. Please use this version - the previous one is no longer valid.`,
       mainWa: `We are sending a corrected version of your PROVIN AUDITS report${CAR_VIN.en} - the PDF follows below. Please use this version - the previous one is no longer valid.`,
     },
     b2bReady: {
       subject: `Vehicle check${SUBJ_VIN}`,
-      main: `The vehicle check report${ONLY_VIN.en} is ready - PDF attached.`,
+      main: `The vehicle check report is ready - PDF attached.`,
       mainWa: `The vehicle check report${ONLY_VIN.en} is ready - the PDF follows below.`,
     },
     b2bFixed: {
       subject: `Vehicle check · corrected version${SUBJ_VIN}`,
-      main: `We are sending a corrected version of the vehicle check report${ONLY_VIN.en}. Please use this version.`,
+      main: `We are sending a corrected version of the vehicle check report. Please use this version.`,
       mainWa: `We are sending a corrected version of the vehicle check report${ONLY_VIN.en} - the PDF follows below. Please use this version.`,
     },
     questions: "If you have questions or notice a mistake, write to us - just reply to this email.",
@@ -105,23 +113,23 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     greeting: "Здравствуйте!",
     sign: "С уважением,",
     ready: {
-      subject: `PROVIN.LV · Отчёт AUDITS готов${SUBJ_VIN}`,
-      main: `Ваш отчёт PROVIN AUDITS${CAR_VIN.ru} готов. Отчёт в формате PDF находится во вложении.`,
+      subject: `PROVIN · Отчёт готов · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Ваш отчёт PROVIN AUDITS${CAR.ru} готов. Отчёт в формате PDF находится во вложении.`,
       mainWa: `Ваш отчёт PROVIN AUDITS${CAR_VIN.ru} готов - PDF прикрепляем ниже.`,
     },
     fixed: {
-      subject: `PROVIN.LV · Отчёт AUDITS - исправленная версия${SUBJ_VIN}`,
-      main: `Отправляем исправленную версию Вашего отчёта PROVIN AUDITS${CAR_VIN.ru}. Пожалуйста, используйте эту версию - предыдущая больше не актуальна.`,
+      subject: `PROVIN · Исправленный отчёт · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Отправляем исправленную версию Вашего отчёта PROVIN AUDITS${CAR.ru}. Пожалуйста, используйте эту версию - предыдущая больше не актуальна.`,
       mainWa: `Отправляем исправленную версию Вашего отчёта PROVIN AUDITS${CAR_VIN.ru} - PDF прикрепляем ниже. Пожалуйста, используйте эту версию - предыдущая больше не актуальна.`,
     },
     b2bReady: {
       subject: `Проверка транспортного средства${SUBJ_VIN}`,
-      main: `Отчёт о проверке транспортного средства${ONLY_VIN.ru} готов - PDF во вложении.`,
+      main: `Отчёт о проверке транспортного средства готов - PDF во вложении.`,
       mainWa: `Отчёт о проверке транспортного средства${ONLY_VIN.ru} готов - PDF прикрепляем ниже.`,
     },
     b2bFixed: {
       subject: `Проверка транспортного средства · исправленная версия${SUBJ_VIN}`,
-      main: `Отправляем исправленную версию отчёта о проверке${ONLY_VIN.ru}. Пожалуйста, используйте эту версию.`,
+      main: `Отправляем исправленную версию отчёта о проверке. Пожалуйста, используйте эту версию.`,
       mainWa: `Отправляем исправленную версию отчёта о проверке${ONLY_VIN.ru} - PDF прикрепляем ниже. Пожалуйста, используйте эту версию.`,
     },
     questions: "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
@@ -133,23 +141,23 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     greeting: "Guten Tag,",
     sign: "Mit freundlichen Grüßen,",
     ready: {
-      subject: `PROVIN.LV · AUDITS Bericht fertig${SUBJ_VIN}`,
-      main: `Ihr PROVIN AUDITS Bericht${CAR_VIN.de} ist fertig. Der Bericht im PDF-Format befindet sich im Anhang.`,
+      subject: `PROVIN · Bericht fertig · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Ihr PROVIN AUDITS Bericht${CAR.de} ist fertig. Der Bericht im PDF-Format befindet sich im Anhang.`,
       mainWa: `Ihr PROVIN AUDITS Bericht${CAR_VIN.de} ist fertig - das PDF folgt unten.`,
     },
     fixed: {
-      subject: `PROVIN.LV · AUDITS Bericht - korrigierte Fassung${SUBJ_VIN}`,
-      main: `Anbei die korrigierte Fassung Ihres PROVIN AUDITS Berichts${CAR_VIN.de}. Bitte verwenden Sie diese Fassung - die vorherige ist nicht mehr gültig.`,
+      subject: `PROVIN · Korrigierter Bericht · PROVIN AUDITS${SUBJ_VIN}`,
+      main: `Anbei die korrigierte Fassung Ihres PROVIN AUDITS Berichts${CAR.de}. Bitte verwenden Sie diese Fassung - die vorherige ist nicht mehr gültig.`,
       mainWa: `Anbei die korrigierte Fassung Ihres PROVIN AUDITS Berichts${CAR_VIN.de} - das PDF folgt unten. Bitte verwenden Sie diese Fassung - die vorherige ist nicht mehr gültig.`,
     },
     b2bReady: {
       subject: `Fahrzeugprüfung${SUBJ_VIN}`,
-      main: `Der Bericht zur Fahrzeugprüfung${ONLY_VIN.de} ist fertig - PDF im Anhang.`,
+      main: `Der Bericht zur Fahrzeugprüfung ist fertig - PDF im Anhang.`,
       mainWa: `Der Bericht zur Fahrzeugprüfung${ONLY_VIN.de} ist fertig - das PDF folgt unten.`,
     },
     b2bFixed: {
       subject: `Fahrzeugprüfung · korrigierte Fassung${SUBJ_VIN}`,
-      main: `Anbei die korrigierte Fassung des Prüfberichts${ONLY_VIN.de}. Bitte verwenden Sie diese Fassung.`,
+      main: `Anbei die korrigierte Fassung des Prüfberichts. Bitte verwenden Sie diese Fassung.`,
       mainWa: `Anbei die korrigierte Fassung des Prüfberichts${ONLY_VIN.de} - das PDF folgt unten. Bitte verwenden Sie diese Fassung.`,
     },
     questions: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",

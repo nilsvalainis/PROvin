@@ -64,7 +64,7 @@ describe("izsoļu arhīva ziņas", () => {
     expect(t).toContain("Bildēs redzams auto stāvoklis pirms tā ievešanas Latvijā");
     expect(t).toContain("2 - atgriezt 24,99 € uz karti");
     expect(t).not.toMatch(/cen[āa]/i);
-    expect(auctionArchiveReminderSubject(S)).toBe("Atgādinājums: izsoļu arhīvs vai atmaksa (Audi A4 Avant 40 TDI · WAUZZZF43PA018831)");
+    expect(auctionArchiveReminderSubject(S)).toBe("PROVIN · Atgādinājums: izsoļu arhīvs vai atmaksa · Audi A4 Avant 40 TDI · WAUZZZF43PA018831");
     const html = auctionArchiveOfferEmailHtml({ summary: S, paidCents: 2499, text: t, choiceUrl: URL_, previews: [], reminder: true });
     expect(html).toContain("Gaidām Jūsu izvēli - izsoļu arhīvs vai atmaksa");
     expect(html).toContain(`href="${auctionArchiveChoiceHref(URL_, "archive")}"`);

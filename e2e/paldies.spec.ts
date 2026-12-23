@@ -7,7 +7,7 @@ import { test, expect } from "./support/fixtures";
  */
 const PAID_TITLE = "Paldies! Maksājums saņemts";
 const UNPAID_TITLE = "Maksājumu šeit neredzam.";
-const INVOICE_LINK = "Lejuplādēt rēķinu (PDF)";
+const INVOICE_LINK = "Lejupielādēt rēķinu (PDF)";
 
 test.describe("Paldies lapa", () => {
   test("apmaksāta sesija: paldies, soļi un rēķina saite", async ({ page }) => {

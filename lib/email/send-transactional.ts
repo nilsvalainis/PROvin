@@ -650,6 +650,8 @@ export async function sendReportReadyEmail(opts: {
         text: customText,
         b2bClient: b2b,
         lang: opts.lang ?? "lv",
+        // Tekstu rediģē un sūta operators - bez «nosūtīts automātiski».
+        humanSent: true,
         context: {
           situation: "ready",
           productKind: opts.productKind ?? "audits",

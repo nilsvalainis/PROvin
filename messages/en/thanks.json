@@ -2,7 +2,8 @@
   "Thanks": {
     "title": "Thank you! Payment received",
     "body": "Your order has been registered. You will shortly receive a confirmation email, and our team will begin gathering and analysing the data.",
-    "sessionLabel": "Session ID:",
+    "vinLabel": "VIN:",
+    "plateLabel": "Licence plate:",
     "downloadInvoice": "Download invoice (PDF)",
     "invoiceAttachedTitle": "The invoice is attached to the email",
     "invoiceAttachedBody": "Open the payment confirmation email. The invoice PDF is attached. This link no longer works on this device.",
@@ -26,6 +27,8 @@
         "note": "if needed"
       }
     ],
+    "reportStepDealer": "Dealer data in your inbox",
+    "reportStepMini": "MINI report in your inbox",
     "unpaidTitle": "We don't see a payment here.",
     "unpaidBody": "Check your email or write to us."
   }

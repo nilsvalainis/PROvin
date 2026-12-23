@@ -125,12 +125,12 @@ describe("dīlera datu servera PDF HTML", () => {
     for (const lang of ["en", "ru", "de"] as const) {
       const m = dealerCheckEmailDefaults(record({ template: "cits" }), lang);
       expect(m.subject).toContain(VIN);
-      expect(m.subject.startsWith(expected[lang][1])).toBe(true);
+      expect(m.subject.startsWith(`PROVIN · ${expected[lang][1]} · `)).toBe(true);
       expect(m.text.startsWith(expected[lang][0])).toBe(true);
       expect(m.text.trim().endsWith(expected[lang][2])).toBe(true);
       expect(m.text).not.toMatch(/Labdien|Pielikumā|Ar cieņu|[—–]/);
       const dza = dealerCheckEmailDefaults(record(), lang);
-      expect(dza.text).not.toMatch(/provin/i);
+      expect(`${dza.subject}\n${dza.text}`).not.toMatch(/provin/i);
       expect(dza.text.trim().endsWith("Nils Valainis")).toBe(true);
     }
     const all = dealerCheckEmailDefaultsByLang(record());

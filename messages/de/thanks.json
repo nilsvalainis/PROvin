@@ -2,7 +2,8 @@
   "Thanks": {
     "title": "Danke! Zahlung eingegangen",
     "body": "Ihre Bestellung ist eingegangen. In Kürze erhalten Sie eine Bestätigung per E-Mail, anschließend beginnt unser Team mit der Datenerhebung und Analyse.",
-    "sessionLabel": "Sitzungs-ID:",
+    "vinLabel": "FIN:",
+    "plateLabel": "Kennzeichen:",
     "downloadInvoice": "Rechnung herunterladen (PDF)",
     "invoiceAttachedTitle": "Die Rechnung finden Sie im Anhang der E-Mail",
     "invoiceAttachedBody": "Öffnen Sie die E-Mail mit der Zahlungsbestätigung. Die Rechnung ist als PDF angehängt. Dieser Link ist auf diesem Gerät nicht mehr gültig.",
@@ -26,6 +27,8 @@
         "note": "bei Bedarf"
       }
     ],
+    "reportStepDealer": "Händlerdaten in Ihrem Postfach",
+    "reportStepMini": "MINI-Bericht in Ihrem Postfach",
     "unpaidTitle": "Hier ist keine Zahlung zu sehen.",
     "unpaidBody": "Prüfe dein E-Mail-Postfach oder schreib uns."
   }

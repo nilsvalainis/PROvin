@@ -25,7 +25,7 @@ export { LISTING_VIN_OCR_MAX_PHOTOS };
 const FETCH_TIMEOUT_MS = 8_000;
 const MAX_IMAGE_BYTES = 3_500_000;
 const OCR_MAX_EDGE = 1400;
-/** Viena foto OCR (serverless); kopā ar foto lejuplādi nepārsniedz maršruta budžetu. */
+/** Viena foto OCR (serverless); kopā ar foto lejupielādi nepārsniedz maršruta budžetu. */
 const OCR_RECOGNIZE_TIMEOUT_MS = 22_000;
 const OCR_DEFAULT_BUDGET_MS = 95_000;
 

@@ -12,12 +12,12 @@ describe("pateicības lapa: vai maksājums ir", () => {
 
   it("apmaksāts - ir, ar summu konversijai", async () => {
     retrieve.mockResolvedValue({ payment_status: "paid", status: "complete", amount_total: 9999 });
-    expect(await getCheckoutPaidState("cs_test_1")).toEqual({ status: "paid", valueEur: 99.99 });
+    expect(await getCheckoutPaidState("cs_test_1")).toMatchObject({ status: "paid", valueEur: 99.99 });
     expect(await getPaidCheckoutConversionValueEur("cs_test_1")).toBe(99.99);
   });
   it("100 % atlaide - pasūtījums ir, konversijas summas nav", async () => {
     retrieve.mockResolvedValue({ payment_status: "no_payment_required", status: "complete", amount_total: 0 });
-    expect(await getCheckoutPaidState("cs_test_1")).toEqual({ status: "paid", valueEur: null });
+    expect(await getCheckoutPaidState("cs_test_1")).toMatchObject({ status: "paid", valueEur: null });
   });
   it.each([
     ["nepabeigta sesija", { payment_status: "unpaid", status: "open" }, "missing"],
@@ -29,7 +29,19 @@ describe("pateicības lapa: vai maksājums ir", () => {
       if (answer instanceof Error) throw answer;
       return answer;
     });
-    expect(await getCheckoutPaidState("cs_test_1")).toEqual({ status, valueEur: null });
+    expect(await getCheckoutPaidState("cs_test_1")).toMatchObject({ status, valueEur: null });
+  });
+  it("VIN un produkts - tikai apmaksātai vai pabeigtai sesijai", async () => {
+    const metadata = { checkout_line: "dealer", vin: "WBAZZZTEST1234567" };
+    const car = { kind: "vin", value: "WBAZZZTEST1234567" };
+    retrieve.mockResolvedValue({ payment_status: "paid", status: "complete", amount_total: 2499, metadata });
+    expect((await getCheckoutPaidState("cs_test_1")).order).toMatchObject({ product: "dealer", car });
+    retrieve.mockResolvedValue({ payment_status: "unpaid", status: "complete", metadata });
+    expect((await getCheckoutPaidState("cs_test_1")).order).toMatchObject({ product: "dealer", car });
+    retrieve.mockResolvedValue({ payment_status: "unpaid", status: "open", metadata });
+    expect((await getCheckoutPaidState("cs_test_1")).order).toBeNull();
+    retrieve.mockRejectedValue(new Error("neatbild"));
+    expect((await getCheckoutPaidState("cs_test_1")).order).toBeNull();
   });
   it("nederīgs sesijas numurs - nav, Stripe netiek jautāts", async () => {
     expect((await getCheckoutPaidState("nav-sesija")).status).toBe("missing");

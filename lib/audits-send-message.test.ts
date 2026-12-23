@@ -26,24 +26,53 @@ const B2B_FORBIDDEN = /PROVIN\.LV|AUDITS|provin\.lv|https?:\/\/|g\.page|Google|r
 describe("AUDITS sūtīšanas ziņa (makets 27.11)", () => {
   it("B2C «Gatava» LV - temats un teksts kā maketā, paraksts PROVIN.LV", () => {
     const m = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, car: CAR, lang: "lv" });
-    expect(m.subject).toBe(`PROVIN.LV · AUDITS atskaite gatava · ${VIN}`);
+    expect(m.subject).toBe(`PROVIN · Atskaite gatava · PROVIN AUDITS · ${VIN}`);
     expect(m.text).toBe(
-      `Labdien!\n\nJūsu PROVIN AUDITS atskaite auto ${CAR} (VIN ${VIN}) ir gatava. Atskaite PDF formātā ir pielikumā.\n\nJa ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.\n\nAr cieņu,\nPROVIN.LV`,
+      `Labdien!\n\nJūsu PROVIN AUDITS atskaite par auto ${CAR} ir gatava. Atskaite PDF formātā ir pielikumā.\n\nJa ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.\n\nAr cieņu,\nPROVIN.LV`,
     );
   });
 
   it("B2C «Labota versija» LV", () => {
     const m = buildAuditSendMessage({ channel: "email", situation: "fixed", b2b: false, vin: VIN, car: CAR, lang: "lv" });
-    expect(m.subject).toBe(`PROVIN.LV · AUDITS atskaite - labota versija · ${VIN}`);
-    expect(m.text).toContain("labotu versiju auto Audi A6 Avant 3.0 TDI");
+    expect(m.subject).toBe(`PROVIN · Labota atskaite · PROVIN AUDITS · ${VIN}`);
+    expect(m.text).toContain("Nosūtām labotu versiju Jūsu PROVIN AUDITS atskaitei par auto Audi A6 Avant 3.0 TDI.");
     expect(m.text).toContain("iepriekšējā vairs nav aktuāla");
   });
 
   it("bez auto nosaukuma un VIN - teksts bez tukšām iekavām", () => {
     const m = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: "", car: "", lang: "lv" });
-    expect(m.subject).toBe("PROVIN.LV · AUDITS atskaite gatava");
+    expect(m.subject).toBe("PROVIN · Atskaite gatava · PROVIN AUDITS");
     expect(m.text).toContain("Jūsu PROVIN AUDITS atskaite ir gatava");
     expect(m.text).not.toMatch(/\(\s*\)|auto\s+\(/);
+  });
+
+  it("VIN: e-pastā tikai tematā (tekstā nedublē kartīti), WhatsApp - tekstā; visas valodas, B2C un B2B", () => {
+    for (const lang of LANGS) {
+      for (const situation of ["ready", "fixed"] as const) {
+        for (const b2b of [false, true]) {
+          const mail = buildAuditSendMessage({ channel: "email", situation, b2b, vin: VIN, car: CAR, lang });
+          expect(mail.text, `${lang} ${situation}`).not.toContain(VIN);
+          expect(mail.text).not.toMatch(/\(\s*\)|\s\./);
+          expect(mail.subject).toMatch(new RegExp(` · ${VIN}$`));
+          const wa = buildAuditSendMessage({ channel: "whatsapp", situation, b2b, vin: VIN, car: CAR, lang });
+          expect(wa.text).toContain(VIN);
+        }
+        const b2c = buildAuditSendMessage({ channel: "email", situation, b2b: false, vin: VIN, car: CAR, lang });
+        expect(b2c.subject).toMatch(/^PROVIN · [^·]+ · PROVIN AUDITS · /);
+        expect(b2c.text).toContain(CAR);
+      }
+    }
+    expect(buildAuditSendMessage({ channel: "whatsapp", situation: "ready", b2b: false, vin: VIN, car: CAR, lang: "lv" }).text).toContain(
+      `atskaite par auto ${CAR} (VIN ${VIN}) ir gatava`,
+    );
+  });
+
+  it("adminā pārrakstīts šablons paliek, kā uzrakstīts (arī ar VIN tekstā)", () => {
+    const doc = messageTemplatesDocFromOverrides({
+      "email.audits_send.ready": { subject: "Mans temats {{vin}}", body: "Atskaite auto {{auto}} (VIN {{vin}})." },
+    });
+    const m = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, car: CAR, lang: "lv", doc });
+    expect(m).toEqual({ subject: `Mans temats ${VIN}`, text: `Atskaite auto ${CAR} (VIN ${VIN}).` });
   });
 
   it("B2B diskrēts: «Transportlīdzekļa pārbaude», tikai PROVIN, bez auto nosaukuma, bez mārketinga - visās valodās", () => {

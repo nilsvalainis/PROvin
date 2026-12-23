@@ -54,6 +54,8 @@ const TXT = {
   auctions: { lv: "Izsoles", en: "Auctions", ru: "Аукционы", de: "Auktionen" },
   service: { lv: "Serviss", en: "Service", ru: "Сервис", de: "Service" },
   mileageOk: { lv: "Bez neatbilstībām", en: "No discrepancies", ru: "Без расхождений", de: "Ohne Abweichungen" },
+  mileageSingle: { lv: "1 rādījums", en: "1 reading", ru: "1 показание", de: "1 Messwert" },
+  mileageSingleNote: { lv: "Nav ar ko salīdzināt", en: "Nothing to compare with", ru: "Не с чем сравнить", de: "Kein Vergleichswert" },
   mileageRollback: { lv: "Nobraukuma kritums", en: "Mileage decrease", ru: "Снижение пробега", de: "Rückgang km-Stand" },
   mileageListingBelow: { lv: "Sludinājumā mazāk", en: "Lower in listing", ru: "В объявлении меньше", de: "Im Inserat weniger" },
   noData: { lv: "Nav datu", en: "No data", ru: "Нет данных", de: "Keine Daten" },
@@ -721,13 +723,17 @@ export function buildPdfTopKeyCards(args: {
     } else if (mil.tone === "neutral") {
       out.push({ id: "mileage", label: label(mil, "mileage"), value: pdfTopText("noData", lang), note: "", tone: "none" });
     } else {
+      // Viens rādījums: «Bez neatbilstībām» būtu nepamatots apgalvojums - nav ar ko salīdzināt.
+      const single = mil.tone === "ok" && mil.readings === 1;
       const readings = mil.readings != null && mil.readings > 0 ? pdfTopReadingsLabel(mil.readings, lang) : "";
       const value =
-        mil.tone === "alert" ? pdfTopText("mileageRollback", lang) : mil.tone === "warn" ? pdfTopText("mileageListingBelow", lang) : pdfTopText("mileageOk", lang);
+        mil.tone === "alert" ? pdfTopText("mileageRollback", lang) : mil.tone === "warn" ? pdfTopText("mileageListingBelow", lang) : pdfTopText(single ? "mileageSingle" : "mileageOk", lang);
       // 18.12 (Nils): īsi - kritumam «Kritums -48 000 km» (bez «246 000 km (DE, 04.2023) → …»).
       const dropKm = mil.tone === "alert" ? /^-\s*[\d\s\u00a0]+/.exec(mil.noteSegments?.[0] ?? mil.note ?? "")?.[0]?.trim() : undefined;
       const note =
-        mil.tone === "alert" && dropKm
+        single
+          ? pdfTopText("mileageSingleNote", lang)
+          : mil.tone === "alert" && dropKm
           ? `${pdfTopText("odoDrop", lang)} ${dropKm} km`
           : pdfTopShortNote(
               mil.tone === "warn"

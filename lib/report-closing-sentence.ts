@@ -9,6 +9,7 @@
  * 17.12 (Nils): teikums ir kopsavilkuma PIRMĀ rindkopa (secinājums pirmais); beigu rindkopu
  * «Kopsavilkums: …» kods vairs NEpievieno - tā tiek izņemta, ja modelis to uzrakstījis.
  */
+import { lvCount } from "@/lib/lv-plural";
 
 export type ReportClosingScenario =
   | "clear"
@@ -167,7 +168,7 @@ function rollbackPhrase(s: ReportClosingSignals): string {
 function otherSignificant(s: ReportClosingSignals): string[] {
   const out: string[] = [];
   const damage = s.oldCosmeticDamageOnly ? 0 : Math.max(s.reportIncidentCount, s.damageEvidenceCount);
-  if (damage >= 2) out.push(s.reportIncidentCount >= 2 ? `${s.reportIncidentCount} bojājumu ieraksti` : "vairāki bojājumu ieraksti");
+  if (damage >= 2) out.push(s.reportIncidentCount >= 2 ? lvCount(s.reportIncidentCount, "bojājuma ieraksts", "bojājumu ieraksti") : "vairāki bojājumu ieraksti");
   if (s.registryRestrictionCount > 0) out.push("reģistra ierobežojumi");
   if (s.listingBelowRecordedCount > 0) out.push("sludinājuma nobraukums zem fiksētā");
   return out;
@@ -187,7 +188,7 @@ export function reportCheckPoints(s: ReportClosingSignals): string[] {
     out.push(`odometra rādījumu anomālija${dates.length > 0 ? ` (${dates.join(", ")})` : ""}`);
   }
   const damage = s.oldCosmeticDamageOnly ? 0 : Math.max(s.reportIncidentCount, s.damageEvidenceCount);
-  if (damage >= 2) out.push(s.reportIncidentCount >= 2 ? `${s.reportIncidentCount} bojājumu ieraksti` : "vairāki bojājumu ieraksti");
+  if (damage >= 2) out.push(s.reportIncidentCount >= 2 ? lvCount(s.reportIncidentCount, "bojājuma ieraksts", "bojājumu ieraksti") : "vairāki bojājumu ieraksti");
   else if (damage === 1 && out.length > 0) out.push("bojājumu ieraksts");
   if (s.dealerBodyWork && out.length > 0) out.push("dīlera virsbūves vai stikla remonts");
   return out;

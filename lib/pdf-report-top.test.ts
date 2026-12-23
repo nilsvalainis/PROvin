@@ -148,6 +148,19 @@ describe("galvenās kartītes", () => {
       ["Serviss", "15 ieraksti", "Pēdējais 16.09.2026", "plain"],
     ]);
   });
+  it("viens nobraukuma rādījums: nevis «Bez neatbilstībām», bet ka nav ar ko salīdzināt (4 valodas)", () => {
+    const one = (readings: number): PdfSummaryTile[] => [
+      { id: "mileage", label: "Nobraukums", value: "120 000 km", note: "", noteSegments: undefined, tone: "ok", readings },
+    ];
+    const card = (n: number, lang: ClientReportLang) =>
+      buildPdfTopKeyCards({ baseTiles: one(n), auctionsVisible: false, auctionsHaveData: false, lang })[0]!;
+    expect(card(1, "lv")).toMatchObject({ value: "1 rādījums", note: "Nav ar ko salīdzināt", tone: "plain" });
+    expect(card(1, "en")).toMatchObject({ value: "1 reading", note: "Nothing to compare with" });
+    expect(card(1, "ru")).toMatchObject({ value: "1 показание", note: "Не с чем сравнить" });
+    expect(card(1, "de")).toMatchObject({ value: "1 Messwert", note: "Kein Vergleichswert" });
+    expect(card(2, "lv")).toMatchObject({ value: "Bez neatbilstībām", note: "2 rādījumi" });
+    expect(card(21, "lv")).toMatchObject({ value: "Bez neatbilstībām", note: "21 rādījums" });
+  });
   it("izsoļu arhīvs bez izsolēm - «Nav atrastas»; bez arhīva datiem - «Nav datu»", () => {
     const none = buildPdfTopKeyCards({ baseTiles: [], ccVinBlock: emptyCcVinBlock(), auctionsVisible: true, auctionsHaveData: true, lang: "lv" });
     expect(none[0]).toMatchObject({ value: "Nav atrastas", tone: "plain" });

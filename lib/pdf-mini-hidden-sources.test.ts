@@ -59,14 +59,14 @@ describe("MINI PDF neietver paslēpto avotu datus", () => {
     expect(html).not.toContain("pdf-src-dot pdf-src-dot--autodna");
     expect(html).not.toContain("3 400");
     expect(html).not.toContain("189 858");
-    expect(html).not.toContain("1 bojājumu ieraksts");
+    expect(html).not.toContain("1 bojājuma ieraksts");
     expect(html).not.toContain("AutoDNA slēptais komentārs");
   });
 
   it("pilnā AUDITS (AutoDNA ieslēgts) - dati paliek kā agrāk", () => {
     const html = build(payload({ pdfVisibility: mergePdfVisibility({}) }));
     expect(html).toContain("pdf-src-dot pdf-src-dot--autodna");
-    expect(html).toContain("1 bojājumu ieraksts");
+    expect(html).toContain("1 bojājuma ieraksts");
     expect(html).toContain("189 858");
   });
 });

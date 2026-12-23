@@ -9,6 +9,8 @@ import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
 import { getCheckoutPaidState } from "@/lib/google-ads-purchase-value";
 import { resolveThanksPageConversion } from "@/lib/google-ads-thanks-conversion";
+import { contactMailtoHref, whatsappWebUrl } from "@/lib/contact";
+import { thanksSteps, type ThanksStep } from "@/lib/thanks-order";
 import {
   THANKS_SESSION_COOKIE_NAME,
   parseThanksCheckoutSessionId,
@@ -39,7 +41,6 @@ export default async function ThanksPage({ searchParams, params }: Props) {
   const sp = await searchParams;
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Thanks" });
-  const steps = t.raw("steps") as { title: string; note: string }[];
   const cookieStore = await cookies();
   const fromQuery = parseThanksCheckoutSessionId(sp.session_id);
   if (fromQuery) {
@@ -59,6 +60,13 @@ export default async function ThanksPage({ searchParams, params }: Props) {
 
   // «Maksājumu neredzam» tikai tad, ja to skaidri pasaka Stripe (vai sesijas nav) - ne tad, ja Stripe neatbild.
   const paid = checkout != null && checkout.status !== "missing";
+  const order = paid ? checkout.order : null;
+  const steps = thanksSteps(t.raw("steps") as ThanksStep[], order, {
+    locale,
+    nowMs: Date.now(),
+    reportTitles: { dealer: t("reportStepDealer"), mini: t("reportStepMini") },
+  });
+  const tContact = await getTranslations({ locale, namespace: "Footer" });
 
   return (
     <div className={`home-page-canvas-root ${productHeroStyles.demoRoot} ${tp5Styles.homePageCanvas}`}>
@@ -87,11 +95,11 @@ export default async function ThanksPage({ searchParams, params }: Props) {
                 </li>
               ))}
             </ol>
-            {sid && (
+            {order?.car ? (
               <p className={styles.session}>
-                {t("sessionLabel")} {sid}
+                {t(order.car.kind === "vin" ? "vinLabel" : "plateLabel")} {order.car.value}
               </p>
-            )}
+            ) : null}
             </>
           ) : (
             <>
@@ -106,6 +114,16 @@ export default async function ThanksPage({ searchParams, params }: Props) {
               <a href="/api/invoice/download" className={`${styles.btnSolid} provin-press`}>
                 {t("downloadInvoice")}
               </a>
+            )}
+            {paid ? null : (
+              <>
+                <a href={contactMailtoHref()} className={`${styles.btnSolid} provin-press`}>
+                  {tContact("emailCta")}
+                </a>
+                <a href={whatsappWebUrl()} target="_blank" rel="noopener noreferrer" className={`${styles.btn} provin-press`}>
+                  {tContact("whatsapp")}
+                </a>
+              </>
             )}
             <Link href="/" className={`${styles.btn} provin-press`}>
               {t("back")}

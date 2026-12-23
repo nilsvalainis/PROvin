@@ -5,6 +5,7 @@
  * un kopējo diapazonu.
  */
 
+import { lvCount } from "@/lib/lv-plural";
 import type { ClientManualLtabBlockPdf, ClientManualVendorBlockPdf, LtabIncidentRow } from "@/lib/admin-source-blocks";
 import {
   formatAutoRecordsDateForOutput,
@@ -807,12 +808,8 @@ export function unifiedIncidentCountKind(clusters: UnifiedIncidentCluster[]): "a
 }
 
 export function formatUnifiedIncidentCountLabel(n: number, kind: "accident" | "damage" = "damage"): string {
-  if (kind === "accident") {
-    if (n === 1) return "1 negadījums";
-    return `${n} negadījumi`;
-  }
-  if (n === 1) return "1 bojājumu ieraksts";
-  return `${n} bojājumu ieraksti`;
+  if (kind === "accident") return lvCount(n, "negadījums", "negadījumi");
+  return lvCount(n, "bojājuma ieraksts", "bojājumu ieraksti");
 }
 
 export function formatIncidentSourceValuationsLine(c: UnifiedIncidentCluster): string {

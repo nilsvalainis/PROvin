@@ -86,7 +86,13 @@ describe("izsoļu arhīva piedāvājums / atgādinājums / gatavs klienta valod�
   it("LV un nezināma valoda - kā līdz šim", () => {
     expect(auctionArchiveOfferText(S, 2499, false, "lv")).toBe(auctionArchiveOfferText(S, 2499, false));
     expect(auctionArchiveOfferText(S, 2499, false, null)).toMatch(/^Labdien!/);
-    expect(auctionArchiveReadySubject(S)).toMatch(/^Izsoļu arhīvs/);
+    expect(auctionArchiveReadySubject(S)).toBe(`PROVIN · Atskaite gatava · Izsoļu arhīvs · ${S.vin}`);
+    // Vienots temata formāts visās valodās: «PROVIN · notikums · … · VIN».
+    for (const lang of ["lv", "en", "ru", "de"] as const) {
+      for (const subject of [auctionArchiveOfferSubject(S, lang), auctionArchiveReminderSubject(S, lang), auctionArchiveReadySubject(S, lang)]) {
+        expect(subject).toMatch(new RegExp(`^PROVIN · [^·]+ · [^·]+ · ${S.vin}$`));
+      }
+    }
     expect(auctionArchiveOfferEmailHtml({ summary: S, paidCents: 2499, text: "x", choiceUrl: URL, previews: [] })).toContain('<html lang="lv"');
     expect(auctionArchiveOfferPlainText("x", URL)).toContain("Izvēlēties un apstiprināt:");
   });
