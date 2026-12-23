@@ -325,6 +325,52 @@
 .consentOn {
   border-color: rgba(255, 255, 255, 0.34);
 }
+/* «Kāpēc pārbaudi šo auto?» (dīlera dati): jautājums un divas izvēles vienā rindā; šaurā kartītē jautājums virs tām. */
+.purpose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+.purpose > span {
+  flex: 1 0 auto;
+  max-width: 100%;
+  font: 500 13px/1.3 Inter, system-ui, sans-serif;
+  color: #d4d4d8;
+}
+.purposeChoices {
+  flex: 1 1 224px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.purposeChoice {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+  color: #e4e4e7;
+  text-align: center;
+  transition: background 0.2s, border-color 0.2s;
+}
+.purposeChoice[aria-pressed="true"] {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.purposeChoice:focus-visible {
+  outline: 2px solid #5c9dff;
+  outline-offset: -2px;
+}
 .dealerNoteBlocked {
   margin-top: 8px;
   padding: 8px 10px;

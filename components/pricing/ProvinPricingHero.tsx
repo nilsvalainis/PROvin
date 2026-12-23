@@ -44,6 +44,7 @@ import {
   dealerCoverageHint,
 } from "@/lib/dealer-coverage-kb";
 import { dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
+import type { ReportPurposeChoice } from "@/lib/report-purpose";
 
 /**
  * `useSearchParams` atsevišķā Suspense bērnā: citādi statiskajā renderā viss hero (ar H1 un
@@ -198,6 +199,10 @@ export function ProvinPricingHero({
     [dealerConsentChecked, dealerConsentErrorTick, locale, onDealerConsentChange],
   );
 
+  /** «Kāpēc pārbaudi šo auto?» (Nils 23.12): neobligāts, tikai dīlera datiem. */
+  const [reportPurpose, setReportPurpose] = useState<ReportPurposeChoice | null>(null);
+  const dealerPurpose = useMemo(() => ({ value: reportPurpose, onChange: setReportPurpose }), [reportPurpose]);
+
   /**
    * «Steidzami» piepirkums (Nils 05.12, makets 3c): pieejamību nosaka serveris; izvēle tikai pēc klikšķa
    * un atiestatās, mainot produktu.
@@ -278,6 +283,7 @@ export function ProvinPricingHero({
             customerEmail: customerEmail?.trim() || undefined,
             withdrawalConsent: true,
             ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && dealerConsentChecked ? { dealerConsent: 1 } : {}),
+            ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && reportPurpose ? { reportPurpose } : {}),
             ...(urgentActive && urgentQuoteNow && urgentProductForPlanId(planId) === urgentProductNow
               ? { urgent: true, urgentPhase: urgentQuoteNow.phase }
               : {}),
@@ -312,6 +318,7 @@ export function ProvinPricingHero({
       listingUrl,
       locale,
       refreshUrgent,
+      reportPurpose,
       uiCopy.checkoutErrorFallback,
       urgentActive,
       urgentProductNow,
@@ -456,6 +463,7 @@ export function ProvinPricingHero({
               onSubmit={submitCheckoutForActive}
               dealerNotice={dealerNotice}
               dealerConsent={dealerConsent}
+              dealerPurpose={dealerPurpose}
               urgent={urgentProp}
             />
             <div className={heroStyles.pills}>

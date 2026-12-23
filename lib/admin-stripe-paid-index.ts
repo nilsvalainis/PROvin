@@ -5,6 +5,7 @@ import path from "node:path";
 import { get, put } from "@vercel/blob";
 import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
 import type { AdminOrderRow } from "@/lib/admin-orders";
+import { parseReportPurpose } from "@/lib/report-purpose";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { invalidateStripePaidListCache } from "@/lib/admin-stripe-cache";
 
@@ -63,6 +64,7 @@ function normalizeRow(raw: unknown): AdminOrderRow | null {
     partnerRef: typeof o.partnerRef === "string" && /^ptr_[a-f0-9]{16}$/.test(o.partnerRef.trim()) ? o.partnerRef.trim() : null,
     packQty: typeof o.packQty === "number" && Number.isFinite(o.packQty) && o.packQty > 0 ? Math.trunc(o.packQty) : null,
     urgent: normalizeUrgent(o.urgent),
+    reportPurpose: parseReportPurpose(o.reportPurpose),
     companyName: typeof o.companyName === "string" && o.companyName.trim() ? o.companyName.trim() : null,
   };
 }

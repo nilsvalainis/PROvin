@@ -38,6 +38,7 @@ import {
   dealerConsentStripeMetadata,
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
+import { reportPurposeStripeMetadata } from "@/lib/report-purpose";
 import { getUrgentAvailability } from "@/lib/urgent-availability";
 import { isUrgentPhase, urgentProductForPlanId, urgentStripeMetadata, type UrgentQuote } from "@/lib/urgent-order";
 import { getUrgentCopy, urgentStripeLineName } from "@/lib/urgent-order-copy";
@@ -77,6 +78,8 @@ export async function POST(req: Request) {
     customerEmail?: unknown;
     withdrawalConsent?: unknown;
     dealerConsent?: unknown;
+    /** Dīlera dati: «Kāpēc pārbaudi šo auto?» (neobligāts). */
+    reportPurpose?: unknown;
     /** «Steidzami» piepirkums (tikai AUDITS un dīlera dati). Pieejamību un cenu nosaka serveris. */
     urgent?: unknown;
     /** Fāze, ko klients redzēja kartītē («early»/«late») - ja mainījusies, lūdz apstiprināt vēlreiz. */
@@ -283,6 +286,7 @@ export async function POST(req: Request) {
         inline_checkout: "true",
         ...bf.metadata,
         ...dealerConsentMeta,
+        ...reportPurposeStripeMetadata(plan.id, raw.reportPurpose),
         ...(urgent ? urgentStripeMetadata(urgent) : {}),
         ...checkoutIpCountryMetadata(req.headers),
       },
