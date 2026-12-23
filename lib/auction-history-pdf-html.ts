@@ -27,6 +27,7 @@ import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { auctionRecordsLookLikeVan, currentVehicleTopDataUri, DAMAGE_VAN_TOP_DATA_URI, withVehicleSilhouette } from "@/lib/van-top-svg";
+import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
 import { DAMAGE_PANEL_PINS, damagePanelPathFor, panelsFromOneLabel, type DamagePanelId } from "@/lib/damage-silhouette-panels";
 import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDamage, type ThecarapiPdfModel } from "@/lib/thecarapi-pdf-model";
 import { thecarapiSalePriceFromFields, thecarapiSaleStatus } from "@/lib/thecarapi-sale-price";
@@ -293,7 +294,12 @@ function damageSilhouetteSvg(rows: readonly PlaceRow[]): string {
   return `<svg class="ah-dmg__svg" viewBox="-28 0 236 270" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-hidden="true">
 <rect x="0" y="0" width="180" height="270" fill="#ffffff"/>
 <image href="${car}" xlink:href="${car}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
-<defs><pattern id="ah-dmg-hatch" width="3.6" height="3.6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="3.6" stroke="#8CB9EB" stroke-width="1.1"/></pattern></defs><g fill="url(#ah-dmg-hatch)" stroke="#73A7E6" stroke-width="1.2">${panels.map((p) => `<path d="${damagePanelPathFor(p, car === DAMAGE_VAN_TOP_DATA_URI)}"/>`).join("")}</g>
+${panels
+    .map((p) => {
+      const d = damagePanelPathFor(p, car === DAMAGE_VAN_TOP_DATA_URI);
+      return `${hatchInShapeSvg(`ah-dmg-${p}`, `<path d="${d}"/>`, "#8CB9EB", 1.1, 2.5)}<path d="${d}" fill="none" stroke="#73A7E6" stroke-width="1.2"/>`;
+    })
+    .join("")}
 <g stroke="#94A3B8" stroke-width="0.8" fill="none">${lines.join("")}</g>
 <g font-family="Inter,sans-serif" font-size="9" font-weight="700" text-anchor="middle">${badges.join("")}</g>
 </svg>`;
