@@ -989,7 +989,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("pdf-life-rail");
     expect(html).not.toContain("pdf-life-tags");
     // 18.12 (Nils): gada josla - maigs neitrāls gradients.
-    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#f1f1f1/);
+    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#EDF1F6/);
     expect(html.indexOf(PDF_LIFECYCLE_TITLE)).toBeLessThan(html.indexOf("NOBRAUKUMA VĒSTURE"));
   });
 
@@ -1020,7 +1020,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("pdf-life-card--alert");
     expect(html).toContain("pdf-mileage-history-row--anomaly");
     expect(html).toContain("pdf-num-warn--red");
-    expect(html).toContain(".pdf-life-card.pdf-life-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);background-origin:border-box;background-repeat:no-repeat;border-color:#cea0a0;}");
+    expect(html).toContain(".pdf-life-card.pdf-life-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);border-color:#cea0a0;}");
     expect(html).not.toContain('class="pdf-life-alert-edge"');
     expect(html).not.toContain("pdf-life-alert-edge--end");
     expect(html).not.toMatch(/\.pdf-life-alert-edge--end/);

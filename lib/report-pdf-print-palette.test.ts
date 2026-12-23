@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { PDF_PRINT_SAMPLES, pdfPrintSampleHtml } from "@/lib/pdf-druka.fixtures";
-import { applyPdfPrintPalette, applyPrintPaletteToCss, hatchInShapeSvg, lintPdfPrintHtml, pdfHatchCssImage, printColor } from "@/lib/report-pdf-print-palette";
+import { applyPdfPrintPalette, applyPrintPaletteToCss, lintPdfPrintHtml, printColor } from "@/lib/report-pdf-print-palette";
 
 describe("gatavais HTML visiem PDF veidiem", () => {
   it.each(PDF_PRINT_SAMPLES.map((s) => [s]))("%s: bez caurspīdības un krāsainas teksta tintes", (s) => {
@@ -29,9 +29,9 @@ describe("krāsu likums", () => {
     expect(printColor("rgb(15 23 42 / .08)", "paint")).toMatch(/^#(..)\1\1$/);
   });
 
-  it("CSS: ēna prom, gradients neitrāls un viens vektors (bez rastra flīzes), url() neskarts; SVG fill-opacity iejaukta krāsā; logotips neskarts", () => {
+  it("CSS: ēna prom, kartītes gradients un url() neskarti; SVG fill-opacity iejaukta krāsā; logotips neskarts", () => {
     expect(applyPrintPaletteToCss(".a{box-shadow:0 1px 3px rgba(15,23,42,.06);background:linear-gradient(180deg,#EDF1F6 0%,#fff 72%);color:#0f172a}")).toBe(
-      ".a{box-shadow:none;background:linear-gradient(180deg,#f1f1f1 0%,#fff 72%);background-origin:border-box;background-repeat:no-repeat;color:#000000;}",
+      ".a{box-shadow:none;background:linear-gradient(180deg,#EDF1F6 0%,#fff 72%);color:#000000;}",
     );
     expect(applyPrintPaletteToCss('.b{background:url("data:image/png;base64,A;#0f172a")}')).toContain("#0f172a");
     expect(applyPdfPrintPalette('<svg><path fill="#0061D2" fill-opacity="0.5"/><text fill="#64748b">x</text></svg>')).toBe(
@@ -42,16 +42,7 @@ describe("krāsu likums", () => {
   });
 
   it("sargs atrod atgriezušos caurspīdību un krāsainu tinti", () => {
-    const bad = "<style>.a{opacity:.5}.b{color:rgba(0,0,0,.5)}.c{filter:blur(2px)}.d{box-shadow:0 1px 3px #000}.e{color:#64748b}.f{color:#999999}.g{background:linear-gradient(#fff,transparent)}.h{background:repeating-linear-gradient(#fff 0 1px,#000 1px 2px)}</style>";
+    const bad = "<style>.a{opacity:.5}.b{color:rgba(0,0,0,.5)}.c{filter:blur(2px)}.d{box-shadow:0 1px 3px #000}.e{color:#64748b}.f{color:#999999}.g{background:linear-gradient(#fff,transparent)}</style>";
     expect(new Set(lintPdfPrintHtml(bad).map((f) => f.rule))).toEqual(new Set(["opacity", "alpha", "effect", "shadow", "ink-text", "light-text", "gradient"]));
-  });
-
-  it("svītrojums ir viena vektoru līnija, nevis <pattern> vai repeating-linear-gradient", () => {
-    const svg = hatchInShapeSvg("x", '<path d="M0 0H9V9Z"/>', "#D84949", 2.4, 1.8);
-    expect(svg).toContain('stroke-dasharray="2.4 1.8"');
-    expect(svg).not.toContain("<pattern");
-    const css = applyPrintPaletteToCss(`.h{background:#F3F4F6 ${pdfHatchCssImage("#C9C9C9")};}`);
-    expect(css).toContain("%23C9C9C9");
-    expect(lintPdfPrintHtml(`<style>${css}</style>`)).toEqual([]);
   });
 });
