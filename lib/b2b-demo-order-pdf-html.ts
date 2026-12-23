@@ -8,6 +8,7 @@ import {
   type B2bDemoOfferPricing,
 } from "@/lib/b2b-demo-order-pricing";
 import { assertSameTenant } from "@/lib/b2b-demo-isolation";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
 
 const ACCENT = "#F26522";
 const INK = "#111827";
@@ -229,7 +230,7 @@ export function renderB2bDemoPdfHtml(model: B2bDemoOrderPdfModel): string {
     blockHtml("Depozīts", model.party.depositText ? `<pre>${esc(model.party.depositText)}</pre>` : ""),
     partyFooterHtml(model.party),
   ].join("\n");
-  return `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/><title>${esc(model.title)}</title>
+  return applyPdfPrintPalette(`<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/><title>${esc(model.title)}</title>
 <style>
 @page { size: A4; margin: 12mm; }
 body { font-family: Inter, system-ui, sans-serif; color: ${INK}; font-size: 11pt; margin: 0; }
@@ -247,7 +248,7 @@ pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
 .checks .on { font-weight: 600; }
 footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.85rem; color: #334155; }
 footer p { margin: 2px 0; }
-</style></head><body>${body}</body></html>`;
+</style></head><body>${body}</body></html>`);
 }
 
 export function buildB2bDemoOrderPrintHtml(

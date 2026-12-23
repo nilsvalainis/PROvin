@@ -13,8 +13,8 @@ function hexToRgb(hex: string): ReturnType<typeof rgb> {
 }
 
 export const PREMIUM_ORANGE = hexToRgb(IRISS_BRAND_ORANGE_HEX);
-export const PREMIUM_SLATE = rgb(15 / 255, 23 / 255, 42 / 255);
-export const PREMIUM_MUTED = rgb(71 / 255, 85 / 255, 105 / 255);
+export const PREMIUM_SLATE = rgb(0, 0, 0);
+export const PREMIUM_MUTED = rgb(64 / 255, 64 / 255, 64 / 255);
 export const PREMIUM_PANEL = rgb(248 / 255, 250 / 255, 252 / 255);
 export const PREMIUM_HIGHLIGHT_FILL = rgb(255 / 255, 248 / 255, 245 / 255);
 export const PREMIUM_HEADER_AFTER_RULE_GAP = 40;

@@ -272,6 +272,7 @@ import {
   PROVIN_REPORT_PRINT_INK_CLASS,
 } from "@/lib/client-report-print-ink-css";
 import { buildSourceMileageSparkHtml } from "@/lib/unified-mileage-chart";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
 import { applyPdfTextNormalization } from "@/lib/client-report-pdf-lint";
 import { buildDamageZoneSilhouetteSvg, damageZoneCanonicalLabels } from "@/lib/damage-zones";
 import {
@@ -3754,8 +3755,6 @@ ${clientReportPageChromeCss(running)}
         font-size:11px;color:#64748b;line-height:1.3;min-width:0;
       }
       .pdf-life-country{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
-      .pdf-life-country--unverified{opacity:0.72;}
-      .pdf-life-country--unverified .pdf-country-flag{filter:grayscale(45%);}
       .pdf-life-country-note{font-style:italic;color:#94a3b8;white-space:normal;}
       .pdf-life-meta .pdf-country-flag{font-size:13px;line-height:1;}
       /* 18.12 (Nils «dažādi izmēri»): visi labās puses skaitļi (km, €, starpība) - viens izmērs, svars un fonts. */
@@ -3793,7 +3792,7 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-break .pdf-life-rail{grid-column:2;}
       .pdf-life-rail--dash{
-        background:repeating-linear-gradient(to bottom,#C9D1DC 0,#C9D1DC 3px,transparent 3px,transparent 7px)!important;
+        background:repeating-linear-gradient(to bottom,#C9D1DC 0,#C9D1DC 3px,#fff 3px,#fff 7px)!important;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-life-break__chip{
@@ -4028,14 +4027,14 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-dealer-cover-bar-key{
         display:inline-block;width:10px;height:11px;margin-right:6px;vertical-align:-1px;
-        border-radius:2px 2px 0 0;background:${PDF_BRAND_BLUE_HEX};opacity:.78;
+        border-radius:2px 2px 0 0;background:#3884DC;
       }
       .pdf-dealer-cover-bar-key--estimated{
-        opacity:1;border:1px solid #0061d261;
-        background:repeating-linear-gradient(125deg,#0061d259 0 1px,#0061d209 1px 4px);
+        border:1px solid #9EC3EE;
+        background:repeating-linear-gradient(125deg,#A6C8EF 0 1px,#F6F9FD 1px 4px);
       }
       .pdf-dealer-cover-bar-key--partial{
-        opacity:1;border:1px solid #0061d299;background:#0061d20f;
+        border:1px solid #66A0E4;background:#F0F6FC;
       }
       .pdf-dealer-cover-leg--line{margin:8px 0 0;}
       .pdf-dealer-cover-leg--line + .pdf-dealer-cover-curve{margin-top:6px;}
@@ -4699,7 +4698,7 @@ ${sourceDotColorCss()}
         font-weight:500!important;
       }
       .pdf-mileage-chart-rollback{
-        stroke:#8A1C1C!important;stroke-width:3!important;stroke-linecap:round;fill:none;opacity:0.95;
+        stroke:#8A1C1C!important;stroke-width:3!important;stroke-linecap:round;fill:none;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-mileage-chart-wrap--has-anomaly .pdf-mileage-chart-path{stroke-width:2.6;}
@@ -4965,7 +4964,6 @@ ${sourceDotColorCss()}
       .pdf-csdd-ta-warn--red{border:1px solid rgba(138,28,28,.35);background:#F9F0EF;color:#0f172a;}
       .pdf-csdd-ta-inspection{margin:0 0 8px;}
       .pdf-csdd-ta-inspection:last-child{margin-bottom:0;}
-      .pdf-csdd-ta-inspection--historic{opacity:0.92;}
       .pdf-csdd-ta-inspection-meta{
         margin:0 0 3px;font-size:var(--pdf-fs-table);font-weight:600;line-height:1.3;color:#1d1d1f;
       }
@@ -5600,8 +5598,11 @@ export function isIzvilkumsReport(p: Pick<ClientReportPayload, "pdfVisibility" |
 export function buildClientReportDocumentHtml(args: ClientReportDocumentArgs): string {
   // 03.12 (Nils): furgoniem visās shēmās (negadījumi, izsoles, lakas karte) furgona siluets.
   // 04.12 (Nils): viens tīrīšanas solis visam gatavajam HTML - etiķetes ar lielo burtu, bez garajām defisēm.
-  return applyPdfTextNormalization(
-    withVehicleSilhouette(payloadIsVan(args.payload), () => buildClientReportDocumentHtmlInner(args)),
+  // 23.12 (Nils): drukai tīri melns / neitrāli pelēks teksts un nekādas caurspīdības.
+  return applyPdfPrintPalette(
+    applyPdfTextNormalization(
+      withVehicleSilhouette(payloadIsVan(args.payload), () => buildClientReportDocumentHtmlInner(args)),
+    ),
   );
 }
 

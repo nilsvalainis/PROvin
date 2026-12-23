@@ -226,7 +226,6 @@ export type DamageSilhouetteMarks = {
 
 function markDefs(uid: string): string {
   return `<pattern id="dmg-hatch-${uid}" width="4.2" height="4.2" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
-      <rect width="4.2" height="4.2" fill="${MARK_RED}" fill-opacity="0.16"/>
       <line x1="0" y1="0" x2="0" y2="4.2" stroke="${MARK_RED}" stroke-width="2.4"/>
     </pattern>`;
 }

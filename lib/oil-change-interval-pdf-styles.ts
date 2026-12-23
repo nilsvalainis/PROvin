@@ -78,7 +78,7 @@ export function oilChangeIntervalPdfBlockCss(): string {
       .pdf-oil-int__card span{display:block;font-size:8.5px;line-height:1.42;color:#475569;}
       .pdf-oil-int__bw{position:relative;display:flex;align-items:center;height:14px;width:100%;}
       .pdf-oil-int__band{position:absolute;top:1px;bottom:1px;background:${PDF_OIL_OK_WASH_HEX};border-radius:4px;}
-      .pdf-oil-int__tk{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:#0f172a;opacity:.5;z-index:3;}
+      .pdf-oil-int__tk{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:#7f7f7f;z-index:3;}
       .pdf-oil-int__seg{
         position:relative;z-index:2;display:block;height:8px;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
