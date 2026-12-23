@@ -1,6 +1,6 @@
 # E2E (Playwright): galvenie ceļi
 
-Maza, stabila kopa (17 testi), kas ķer to, ko vienību testi neredz. Viss ārējais ir viltots, nekādu īstu atslēgu.
+Maza, stabila kopa (24 testi), kas ķer to, ko vienību testi neredz. Viss ārējais ir viltots, nekādu īstu atslēgu.
 
 ## Palaišana
 
@@ -37,6 +37,7 @@ Pirms palaišanas aptur savu `next dev` / `next start` uz 4600 un 4510 portiem.
 | `paldies.spec.ts` | /paldies: apmaksāts, neapmaksāts/nezināms, Stripe neatbild |
 | `admin.spec.ts` | pieteikšanās, saraksts, atvēršana, labojums pēc pārlādes, PDF priekšskats, sūtīšanas logs (adresāts, valoda), otra cilne |
 | `telefons-admin.spec.ts` | pasūtījums, saraksts un Ātrā pārbaude 390 px: teksts nepazūd pēc «Atpakaļ», ritināšanas vieta, «atpakaļ» aizver tikai augšējo lapu |
+| `telefons-celi.spec.ts` | telefons: «Atpakaļ» bez liekas saglabāšanas, divas cilnes, «Sūtīt» (audits, WhatsApp, dīleris, pielikumi), PDF priekšskats, VIN SCAN, pielikums, FLASH MAX |
 | `partner.spec.ts` | partnera pirkums pie dubultklikšķa noraksta atlikumu vienreiz |
 | `mobile-320.spec.ts` | 4 valodu sākumlapas 320 px bez horizontālas ritināšanas |
 
