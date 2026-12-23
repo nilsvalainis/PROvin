@@ -81,4 +81,18 @@ describe("setAuditDeadlineComplete local filesystem", () => {
     const map2 = await mod.getAuditDeadlineCompleteMap(["cs_local_1"]);
     expect(map2.get("cs_local_1")).toBe(false);
   });
+
+  it("«atvērts no jauna» = fails ar complete:false; nekad neatzīmēts nav atvērts", async () => {
+    const mod = await import("@/lib/admin-audit-complete-store");
+    await mod.setAuditDeadlineComplete("cs_local_2", true);
+    expect((await mod.getAuditDeadlineStateMap(["cs_local_2"])).get("cs_local_2")).toEqual({ complete: true, reopened: false });
+
+    await mod.setAuditDeadlineComplete("cs_local_2", false);
+    const states = await mod.getAuditDeadlineStateMap(["cs_local_2", "cs_never"]);
+    expect(states.get("cs_local_2")).toEqual({ complete: false, reopened: true });
+    expect(states.get("cs_never")).toEqual({ complete: false, reopened: false });
+
+    await mod.setAuditDeadlineComplete("cs_local_2", true);
+    expect((await mod.getAuditDeadlineStateMap(["cs_local_2"])).get("cs_local_2")).toEqual({ complete: true, reopened: false });
+  });
 });

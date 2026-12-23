@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canStampOrderFlags,
   missingOrderFlagIds,
   needsOrderFlagsRebuild,
   parseOrderFlagsIndex,
@@ -40,5 +41,14 @@ describe("flags index race guard", () => {
     expect(after.entries.b).toBeDefined();
     const newer = withOrderFlagEntries(after, { a: { complete: false, color: null, upsell: [], at: 300 } }, "x");
     expect(newer.entries.a!.complete).toBe(false);
+  });
+});
+
+describe("canStampOrderFlags: atvērts no jauna", () => {
+  const f = { complete: "v1" };
+  it("fails ar complete:false bez reopened netiek apzīmogots (lasa vēlreiz), ar reopened - jā", () => {
+    expect(canStampOrderFlags({ complete: false, color: null, upsell: [] }, f)).toBe(false);
+    expect(canStampOrderFlags({ complete: false, reopened: true, color: null, upsell: [] }, f)).toBe(true);
+    expect(canStampOrderFlags({ complete: true, color: null, upsell: [] }, f)).toBe(true);
   });
 });

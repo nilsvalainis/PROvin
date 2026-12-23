@@ -19,6 +19,12 @@ const SUBDIR = "audit_complete";
 
 type FlagDoc = { complete: true; at: string };
 
+/**
+ * Faila stāvoklis: `done` = «Izpildīts»; `reopened` = fails ir ar `complete:false` (kāds to APZINĀTI atvēra no jauna:
+ * admins noņēma atzīmi vai apmaksāts piepirkums); `none` = faila nav (pasūtījums nekad nav atzīmēts).
+ */
+export type AuditFlagState = "done" | "reopened" | "none";
+
 function fsFlagPath(dir: string, sessionId: string): string {
   return path.join(dir, SUBDIR, `${sessionId}.json`);
 }
@@ -27,8 +33,14 @@ function blobFlagPath(prefix: string, sessionId: string): string {
   return `${prefix}${SUBDIR}/${sessionId}.json`;
 }
 
-/** true/false = droši zināms; null = lasīšanas kļūda (piem. Blob 429/tīkls) — NAV „neizpildīts”. */
-async function readFlagOnce(sessionId: string): Promise<boolean | null> {
+/** Faila saturs -> stāvoklis; nederīgs JSON = «none». */
+function stateFromRaw(raw: unknown): AuditFlagState {
+  const c = (raw as { complete?: unknown } | null)?.complete;
+  return c === true ? "done" : c === false ? "reopened" : "none";
+}
+
+/** Stāvoklis = droši zināms; null = lasīšanas kļūda (piem. Blob 429/tīkls) — NAV „neizpildīts”. */
+async function readFlagOnce(sessionId: string): Promise<AuditFlagState | null> {
   const dir = getOrderDraftStorageDir();
   const blob = getOrderDraftBlobConfig();
 
@@ -40,29 +52,27 @@ async function readFlagOnce(sessionId: string): Promise<boolean | null> {
         useCache: false,
       });
       if (res?.statusCode === 200 && res.stream) {
-        const raw = JSON.parse(await new Response(res.stream).text()) as { complete?: unknown };
-        if (raw?.complete === true) return true;
+        const st = stateFromRaw(JSON.parse(await new Response(res.stream).text()));
+        if (st !== "none") return st;
       }
-      if (process.env.VERCEL === "1" || !dir) return false;
+      if (process.env.VERCEL === "1" || !dir) return "none";
     } catch (e) {
       const name = (e as { name?: string })?.name ?? "";
       if (!/NotFound/i.test(name)) return null;
-      if (process.env.VERCEL === "1" || !dir) return false;
+      if (process.env.VERCEL === "1" || !dir) return "none";
     }
   }
 
   if (dir && process.env.VERCEL !== "1") {
     try {
-      const raw = JSON.parse(await fs.readFile(fsFlagPath(dir, sessionId), "utf8")) as {
-        complete?: unknown;
-      };
-      if (raw?.complete === true) return true;
+      const st = stateFromRaw(JSON.parse(await fs.readFile(fsFlagPath(dir, sessionId), "utf8")));
+      if (st !== "none") return st;
     } catch {
       /* missing */
     }
   }
 
-  return false;
+  return "none";
 }
 
 /**
@@ -70,14 +80,14 @@ async function readFlagOnce(sessionId: string): Promise<boolean | null> {
  * tāpēc sānjoslas „Pasūtījumi” žetons rādīja nejaušu skaitu (23, 53…) pie 1 reāla aktīvā.
  * Tagad: atkārtojumi + ierobežota paralēle.
  */
-async function readFlag(sessionId: string): Promise<boolean> {
+async function readFlag(sessionId: string): Promise<AuditFlagState> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const v = await readFlagOnce(sessionId);
     if (v !== null) return v;
     await new Promise((r) => setTimeout(r, 150 * 2 ** attempt));
   }
   console.warn("[audit-complete] flag read failed after retries", sessionId);
-  return false;
+  return "none";
 }
 
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -110,7 +120,10 @@ async function writeFlag(
         await fs.writeFile(tmp, JSON.stringify(doc), "utf8");
         await fs.rename(tmp, fp);
       } else {
-        await fs.unlink(fp).catch(() => {});
+        // Tāpat kā Blob: fails ar complete:false = apzināti atvērts no jauna.
+        const tmp = `${fp}.tmp`;
+        await fs.writeFile(tmp, JSON.stringify({ complete: false }), "utf8");
+        await fs.rename(tmp, fp);
       }
       fsOk = true;
     } catch {
@@ -172,18 +185,27 @@ export async function setAuditDeadlineComplete(
   };
 }
 
+/** «Izpildīts» + «atvērts no jauna» no viena faila lasījuma (nav papildu Blob GET). */
+export async function getAuditDeadlineStateMap(
+  sessionIds: string[],
+): Promise<Map<string, { complete: boolean; reopened: boolean }>> {
+  const out = new Map<string, { complete: boolean; reopened: boolean }>();
+  const ids = sessionIds.filter(isSafeOrderDraftSessionId);
+  await mapLimit(ids, 8, async (id) => {
+    const st = await readFlag(id);
+    out.set(id, { complete: st === "done", reopened: st === "reopened" });
+  });
+  for (const id of sessionIds) {
+    if (!out.has(id)) out.set(id, { complete: false, reopened: false });
+  }
+  return out;
+}
+
 export async function getAuditDeadlineCompleteMap(
   sessionIds: string[],
 ): Promise<Map<string, boolean>> {
-  const out = new Map<string, boolean>();
-  const ids = sessionIds.filter(isSafeOrderDraftSessionId);
-  await mapLimit(ids, 8, async (id) => {
-    out.set(id, await readFlag(id));
-  });
-  for (const id of sessionIds) {
-    if (!out.has(id)) out.set(id, false);
-  }
-  return out;
+  const states = await getAuditDeadlineStateMap(sessionIds);
+  return new Map([...states].map(([id, st]) => [id, st.complete] as const));
 }
 
 /** «Izpildīts» brīdis (ISO) vai null - atsauksmju lūgumu rindai. Kļūda = null (nerāda rindā). */

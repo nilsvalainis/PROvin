@@ -65,7 +65,7 @@ export async function loadAdminBadgeCounts(): Promise<AdminBadgeCounts> {
 
   const orders = filterAdminOrdersForDashboard(orderLoad.rows, false);
   const ids = orders.map((o) => o.id);
-  const { complete: done, upsell } = await getOrderFlags(ids, flagsIndexP);
+  const { complete: done, reopened, upsell } = await getOrderFlags(ids, flagsIndexP);
   const activeRows = orders.map((o) => {
     // Piepirkums (dīleris -> audits): termiņš un produkts pēc mērķa, tāpat kā sarakstā.
     const overlay = upsellListOverlay(upsell.get(o.id) ?? []);
@@ -76,6 +76,7 @@ export async function loadAdminBadgeCounts(): Promise<AdminBadgeCounts> {
       isB2bPack: isB2bPackAdminOrder(o),
       urgentDeadlineIso: o.urgent?.deadlineIso ?? null,
       fullyReversed: adminOrderFullyReversed(o),
+      reopened: Boolean(reopened.get(o.id)),
       checkoutLine: overlay?.targetLine ?? o.checkoutLine,
       amountTotalCents: overlay?.targetCents ?? o.amountTotal,
     };

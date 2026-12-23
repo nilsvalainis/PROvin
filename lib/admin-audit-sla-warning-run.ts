@@ -12,7 +12,7 @@ import {
   markAuditSlaWarned,
   readAuditSlaWarningMap,
 } from "@/lib/admin-audit-sla-warning-store";
-import { getAuditDeadlineCompleteMap } from "@/lib/admin-audit-complete-store";
+import { getAuditDeadlineStateMap } from "@/lib/admin-audit-complete-store";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
 import { adminOrderFullyReversed, listAdminOrders } from "@/lib/admin-orders";
 import type { OrderFlagsIndexDoc } from "@/lib/admin-orders-flags-index-core";
@@ -75,7 +75,7 @@ export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<Audi
   const [{ rows }, flagsIndex] = await Promise.all([listAdminOrders(), readOrderFlagsIndex()]);
   const orders = ordersNeedingSlaCheck(filterAdminOrdersForDashboard(rows, false), isFullSlaCheckRun(nowMs) ? null : flagsIndex, nowMs);
   const ids = orders.map((o) => o.id);
-  const [done, upsell] = await Promise.all([getAuditDeadlineCompleteMap(ids), readUpsellDisplayOffers(ids)]);
+  const [done, upsell] = await Promise.all([getAuditDeadlineStateMap(ids), readUpsellDisplayOffers(ids)]);
 
   const annotated = orders.map((o) => {
     const overlay = upsellListOverlay(upsell.get(o.id) ?? []);
@@ -84,9 +84,10 @@ export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<Audi
       created: o.created,
       vin: o.vin ?? null,
       deadlineFromUnix: overlay?.paidAtUnix ?? null,
-      auditComplete: Boolean(done.get(o.id)),
+      auditComplete: Boolean(done.get(o.id)?.complete),
       isB2bPack: isB2bPackAdminOrder(o),
       fullyReversed: adminOrderFullyReversed(o),
+      reopened: Boolean(done.get(o.id)?.reopened),
       // Termiņa garums pēc produkta (piepirkumam - mērķa produkts).
       checkoutLine: overlay?.targetLine ?? o.checkoutLine ?? null,
       amountTotalCents: overlay?.targetCents ?? o.amountTotal ?? null,

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getAuditDeadlineCompleteMap } from "@/lib/admin-audit-complete-store";
+import { getAuditDeadlineStateMap } from "@/lib/admin-audit-complete-store";
 import { getAuditResultColorMap } from "@/lib/admin-audit-result-color-store";
 import {
   canStampOrderFlags,
@@ -21,13 +21,14 @@ async function readFromSource(ids: string[]): Promise<Record<string, OrderFlagsE
   if (ids.length === 0) return {};
   const at = Date.now();
   const [done, colors, upsell] = await Promise.all([
-    getAuditDeadlineCompleteMap(ids),
+    getAuditDeadlineStateMap(ids),
     getAuditResultColorMap(ids),
     readUpsellDisplayOffers(ids),
   ]);
   const out: Record<string, OrderFlagsEntry> = {};
   for (const id of ids) {
-    out[id] = { complete: Boolean(done.get(id)), color: colors.get(id) ?? null, upsell: upsell.get(id) ?? [], at };
+    const st = done.get(id);
+    out[id] = { complete: Boolean(st?.complete), ...(st?.reopened ? { reopened: true } : {}), color: colors.get(id) ?? null, upsell: upsell.get(id) ?? [], at };
   }
   return out;
 }
@@ -69,6 +70,8 @@ export async function getOrderFlags(
   indexPromise?: Promise<OrderFlagsIndexDoc | null>,
 ): Promise<{
   complete: Map<string, boolean>;
+  /** «Izpildīts» apzināti noņemts (fails ar complete:false). */
+  reopened: Map<string, boolean>;
   color: Map<string, AuditResultColor | null>;
   upsell: Map<string, UpsellOfferSnapshot[]>;
 }> {
@@ -92,15 +95,17 @@ export async function getOrderFlags(
   }
 
   const complete = new Map<string, boolean>();
+  const reopened = new Map<string, boolean>();
   const color = new Map<string, AuditResultColor | null>();
   const upsell = new Map<string, UpsellOfferSnapshot[]>();
   for (const id of ids) {
     const e = entries[id];
     complete.set(id, Boolean(e?.complete));
+    reopened.set(id, Boolean(e?.reopened) && !e?.complete);
     color.set(id, e?.color ?? null);
     upsell.set(id, e?.upsell ?? []);
   }
-  return { complete, color, upsell };
+  return { complete, reopened, color, upsell };
 }
 
 /** Pēc rakstīšanas: nolasa svaigu ierakstu no avota un ieliek indeksā uz vietas (nevis tikai izmet). */

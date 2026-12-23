@@ -86,7 +86,7 @@ export default async function AdminOrdersPage({
   const orders = filterAdminOrdersForDashboard(allOrders, showAll || Boolean(ordersQuery.q));
   const orderIds = orders.map((o) => o.id);
   // „Izpildīts”, krāsa, upsell — no karodziņu indeksa (1 lasījums), nevis 3×N Blob failu.
-  const [draftSummaries, { complete: auditCompleteMap, color: auditResultColorMap, upsell: upsellOffers }] = await Promise.all([
+  const [draftSummaries, { complete: auditCompleteMap, reopened: reopenedMap, color: auditResultColorMap, upsell: upsellOffers }] = await Promise.all([
     readOrderDraftSummaries(orderIds),
     getOrderFlags(orderIds, flagsIndexP),
   ]);
@@ -150,6 +150,7 @@ export default async function AdminOrdersPage({
       invoicePdfUrl: draft?.invoicePdfUrl ?? null,
       makeModel: isPack ? null : draft?.makeModel || null,
       auditComplete: isPack ? true : Boolean(auditCompleteMap.get(o.id)),
+      ...(!isPack && reopenedMap.get(o.id) ? { reopened: true as const } : {}),
       auditResultColor: isPack ? null : auditResultColorMap.get(o.id) ?? null,
       checkoutLine: partnerLine ?? o.checkoutLine,
       ...(isPack ? { isB2bPack: true as const } : {}),

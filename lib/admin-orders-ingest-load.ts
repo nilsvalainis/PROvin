@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isReversedAndClosed } from "@/lib/admin-audit-deadline";
 import { adminOrderFullyReversed, type AdminPaymentAdjustment } from "@/lib/admin-orders";
 import { adminIngestFromDealerJob, adminIngestFromVinScan, type AdminOrderIngest } from "@/lib/admin-mobile-ingest";
 import type { OrderDraftDashboardSummary } from "@/lib/admin-order-draft-summaries";
@@ -25,6 +26,7 @@ export type AdminIngestOrderRow = {
   amountTotal?: number | null;
   isB2bPack?: boolean;
   auditComplete?: boolean;
+  reopened?: boolean;
   paymentAdjustment?: AdminPaymentAdjustment | null;
   /** CheckThisReg uzdevuma ātrajai atlasei (marka pēc teksta / VIN). */
   vin?: string | null;
@@ -112,7 +114,7 @@ export async function loadAdminOrderIngests<T extends AdminIngestOrderRow>(
           isDealerDataAutoFetchOrder({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal })
         ? null
         : adminIngestFromVinScan(draftSummaries.get(o.id)?.vinScan ?? null, {
-            complete: Boolean(o.auditComplete) || adminOrderFullyReversed(o),
+            complete: Boolean(o.auditComplete) || isReversedAndClosed({ fullyReversed: adminOrderFullyReversed(o), reopened: o.reopened }),
           });
     out.set(o.id, { dealerJobAlert, ingest, ctrTodo: ctrTodo.get(o.id) ?? null });
   }

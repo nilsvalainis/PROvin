@@ -20,6 +20,39 @@ describe("pilnībā atmaksāts / zaudēts strīds neskaitās aktīvs (audits 20.
     expect(isAdminOrderInactive({})).toBe(false);
   });
 
+  it("apzināti atvērts no jauna (reopened): atmaksāts pasūtījums ir aktīvs visur", () => {
+    expect(isAdminOrderInactive({ fullyReversed: true, reopened: true })).toBe(false);
+    // «Izpildīts» un B2B pakas uzvar atvēršanu
+    expect(isAdminOrderInactive({ fullyReversed: true, reopened: true, auditComplete: true })).toBe(true);
+    expect(isAdminOrderInactive({ fullyReversed: true, reopened: true, isB2bPack: true })).toBe(true);
+    // atvēršanas atzīme bez atmaksas neko nemaina
+    expect(isAdminOrderInactive({ reopened: true })).toBe(false);
+
+    const rows = [
+      { id: "plain", created: S - 3 * 86400 },
+      { id: "closed", created: S - 3 * 86400, fullyReversed: true },
+      { id: "open", created: S - 3 * 86400, fullyReversed: true, reopened: true },
+      { id: "openSoon", created: S - (48 * 3600 - 3600), fullyReversed: true, reopened: true },
+    ];
+    expect(countAdminActiveOrders(rows, NOW)).toEqual({ activeCount: 3, overdueCount: 2, urgentCount: 1 });
+    expect(summarizeProHome(rows, NOW).orders).toMatchObject({ count: 3, overdue: 2 });
+    expect(collectAuditSlaWarningCandidates(rows, NOW).map((r) => r.id)).toEqual(["openSoon"]);
+    expect(matchesAdminOrdersDeadlineFilter(rows[2]!, "overdue", NOW)).toBe(true);
+    expect(matchesAdminOrdersDeadlineFilter(rows[1]!, "overdue", NOW)).toBe(false);
+    const { active, done } = partitionAdminOrdersActiveFirst(rows);
+    expect(active.map((r) => r.id).sort()).toEqual(["open", "openSoon", "plain"]);
+    expect(done.map((r) => r.id)).toEqual(["closed"]);
+    const summary = buildMorningSummary(
+      [
+        { id: "closed", created: S - 3 * 86400, vin: "WVWZZZ1", fullyReversed: true },
+        { id: "open", created: S - 3 * 86400, vin: "WVWZZZ2", fullyReversed: true, reopened: true },
+      ],
+      [],
+      NOW,
+    );
+    expect(summary.overdueAudits.map((i) => i.id)).toEqual(["open"]);
+  });
+
   it("sānjosla, «kavē», PRO sākums, SLA brīdinājumi, termiņa filtrs", () => {
     const rows = [
       { id: "a", created: S - 3 * 86400 },

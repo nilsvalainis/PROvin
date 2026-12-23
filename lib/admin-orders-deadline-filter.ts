@@ -30,7 +30,7 @@ export function adminOrdersDeadlineFilterLabel(f: AdminOrdersDeadlineFilter): st
 
 /** "steidzams" ietver arī nokavētos: abiem jāpievēršas tagad. */
 export function matchesAdminOrdersDeadlineFilter(
-  o: { created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean } & OrderDeadlineProduct,
+  o: { created: number; deadlineFromUnix?: number | null; urgentDeadlineIso?: string | null; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean; reopened?: boolean } & OrderDeadlineProduct,
   f: AdminOrdersDeadlineFilter,
   nowMs: number,
 ): boolean {

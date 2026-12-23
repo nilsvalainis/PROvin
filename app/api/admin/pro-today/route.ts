@@ -25,7 +25,7 @@ export async function GET() {
     const { rows } = await listAdminOrders();
     const orders = filterAdminOrdersForDashboard(rows, false);
     const ids = orders.map((o) => o.id);
-    const [drafts, { complete }] = await Promise.all([readOrderDraftSummaries(ids), getOrderFlags(ids)]);
+    const [drafts, { complete, reopened }] = await Promise.all([readOrderDraftSummaries(ids), getOrderFlags(ids)]);
     const list = orders.map((o) => {
       const isB2bPack = isB2bPackAdminOrder(o);
       return {
@@ -33,6 +33,7 @@ export async function GET() {
         checkoutLine: parsePartnerCheckoutLineFromNotes(drafts.get(o.id)?.notes ?? "") ?? o.checkoutLine,
         isB2bPack,
         auditComplete: isB2bPack ? true : Boolean(complete.get(o.id)),
+        reopened: Boolean(reopened.get(o.id)),
       };
     });
     const info = await loadAdminOrderIngests(list, drafts);
@@ -42,6 +43,7 @@ export async function GET() {
         auditComplete: o.auditComplete,
         isB2bPack: o.isB2bPack,
         fullyReversed: adminOrderFullyReversed(o),
+        reopened: o.reopened,
       })),
     );
     return NextResponse.json({ ok: true, ...counts }, { headers: { "Cache-Control": "private, max-age=30" } });

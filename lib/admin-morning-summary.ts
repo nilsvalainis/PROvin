@@ -25,6 +25,7 @@ export type MorningSummaryOrderInput = {
   isB2bPack?: boolean;
   /** Audits 20.11: pilnībā atmaksāts vai zaudēts strīds - nav aktīvs. */
   fullyReversed?: boolean;
+  reopened?: boolean;
   /** Produkta noteikšanai (MINI / AUDITS / Business / Dīleris). */
   checkoutLine?: string | null;
   amountTotalCents?: number | null;
