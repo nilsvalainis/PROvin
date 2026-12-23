@@ -1,21 +1,24 @@
 /**
- * Lakas biezuma shēma PDF: tā pati virsbūves bilde un zonu ģeometrija kā IRISS piedāvājuma `PdPaintMap`
+ * Lakas biezuma shēma PDF: tas pats auto siluets (`vehicle-top-drawing.ts`) un zonu ģeometrija kā IRISS piedāvājuma `PdPaintMap`
  * (`lib/paint-map-geometry.ts`), bet kā statisks SVG serverī ģenerētam HTML (druka, bez JS).
- * Bilde ir data-URI (`damage-car-top.jpg`), pagriezta SVG iekšā - strādā arī about:blank drukā.
+ * Siluets ir pagriezts SVG iekšā, bez baltas plāksnes - tāpat kā bojājumu kartītē.
  */
-import { currentVehicleTopDataUri } from "@/lib/van-top-svg";
+import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
+import { currentVehicleIsVan } from "@/lib/van-top-svg";
+import { VEHICLE_TOP_W, vehicleTopImageSvg } from "@/lib/vehicle-top-drawing";
+import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { IRISS_PD_PAINT_ZONE_LV, type IrissPdPaintZoneId } from "@/lib/iriss-piedavajumi-auto1";
 import {
   PAINT_MAP_H,
   PAINT_MAP_IMG_H,
   PAINT_MAP_IMG_TOP,
   PAINT_MAP_SIDE,
-  PAINT_MAP_SIDE_X,
   PAINT_MAP_TOP_CHIP_Y,
   PAINT_MAP_TOP_DOT_Y,
   PAINT_MAP_W,
   PAINT_MAP_ZONE_ORDER,
-  PAINT_MAP_ZONES,
+  paintMapLayout,
+  type PaintMapLayout,
 } from "@/lib/paint-map-geometry";
 
 export type PaintMapTone = "ok" | "warn" | "alert";
@@ -25,11 +28,28 @@ export type PaintMapSlot = { zone: IrissPdPaintZoneId; slot: number };
 
 export type PaintMapReading = { slot: PaintMapSlot; text: string; tone: PaintMapTone };
 
-const TONE: Record<PaintMapTone, { ink: string; fill: string }> = {
-  ok: { ink: "#15803d", fill: "rgba(21,128,61,0.12)" },
-  warn: { ink: "#B45309", fill: "rgba(180,83,9,0.14)" },
-  alert: { ink: "#B91C1C", fill: "rgba(185,28,28,0.14)" },
+/** Zonu nosaukumi shēmā atskaites valodā (23.12: EN/RU/DE atskaitē palika «Labā puse»). */
+const ZONE_LABELS: Record<ClientReportLang, Record<IrissPdPaintZoneId, string>> = {
+  lv: IRISS_PD_PAINT_ZONE_LV,
+  en: { front: "Front", roof: "Roof", rear: "Rear", left: "Left side", right: "Right side" },
+  ru: { front: "Перед", roof: "Крыша", rear: "Зад", left: "Левая сторона", right: "Правая сторона" },
+  de: { front: "Front", roof: "Dach", rear: "Heck", left: "Linke Seite", right: "Rechte Seite" },
 };
+const MAP_ARIA: Record<ClientReportLang, string> = {
+  lv: "Virsbūves shēma pa zonām",
+  en: "Body map by zone",
+  ru: "Схема кузова по зонам",
+  de: "Karosserieschema nach Zonen",
+};
+
+/** `hatch` - gaiša, necaurspīdīga svītra: rgba laukumu drukas palete padara blīvu, un tas aizsedz auto. */
+const TONE: Record<PaintMapTone, { ink: string; hatch: string }> = {
+  ok: { ink: "#15803d", hatch: "#8FC7A3" },
+  warn: { ink: "#B45309", hatch: "#E0B27F" },
+  alert: { ink: "#B91C1C", hatch: "#E39393" },
+};
+/** Svītrojums pārklāj visu 780×640 laukumu. */
+const HATCH_AREA = { cx: PAINT_MAP_W / 2, cy: PAINT_MAP_H / 2, r: 520 };
 const RANK: Record<PaintMapTone, number> = { ok: 0, warn: 1, alert: 2 };
 
 /**
@@ -66,16 +86,16 @@ export function paintMapSlotOf(area: string): PaintMapSlot | null {
 }
 
 /** Punkts uz virsbūves un etiķetes centrs katrai vietai. */
-function slotPoint(slot: PaintMapSlot): { dot: [number, number]; chip: [number, number] } {
+function slotPoint(slot: PaintMapSlot, layout: PaintMapLayout): { dot: [number, number]; chip: [number, number] } {
   if (slot.zone === "left" || slot.zone === "right") {
-    const x = PAINT_MAP_SIDE_X[Math.min(slot.slot, PAINT_MAP_SIDE_X.length - 1)]!;
+    const x = layout.sideX[Math.min(slot.slot, layout.sideX.length - 1)]!;
     const s = PAINT_MAP_SIDE[slot.zone];
     return { dot: [x, s.dot], chip: [x, s.chip] };
   }
-  const [lx] = PAINT_MAP_ZONES[slot.zone].label;
+  const [lx] = layout.zones[slot.zone].label;
   if (slot.slot === 0) return { dot: [lx, PAINT_MAP_TOP_DOT_Y], chip: [lx, PAINT_MAP_TOP_CHIP_Y] };
   // Buferis: punkts pašā priekšā / aizmugurē, etiķete zem pārsega / bagāžnieka etiķetes.
-  const bx = slot.zone === "front" ? 48 : 730;
+  const bx = slot.zone === "front" ? layout.bumperX.front : layout.bumperX.rear;
   return { dot: [bx, 320], chip: [lx, PAINT_MAP_TOP_CHIP_Y + 40] };
 }
 
@@ -95,24 +115,27 @@ function chip(cx: number, cy: number, text: string, ink: string, opts: { bold?: 
  * Statisks SVG: bilde, zonas iekrāsotas pēc sliktākā mērījuma (bez mērījuma - neitrāla), punkti un krāsainas µm etiķetes.
  * `readings` ar vienu un to pašu vietu: tiek zīmēta pirmā (pārējās izsaucējs rāda zem shēmas).
  */
-export function buildPaintMapSvg(readings: readonly PaintMapReading[], opts: { carHref?: string; className?: string } = {}): string {
-  const href = opts.carHref ?? currentVehicleTopDataUri();
+export function buildPaintMapSvg(readings: readonly PaintMapReading[], opts: { className?: string; lang?: ClientReportLang } = {}): string {
+  const lang = opts.lang ?? "lv";
+  const layout = paintMapLayout(currentVehicleIsVan());
   const worst = new Map<IrissPdPaintZoneId, PaintMapTone>();
   for (const r of readings) {
     const cur = worst.get(r.slot.zone);
     if (!cur || RANK[r.tone] > RANK[cur]) worst.set(r.slot.zone, r.tone);
   }
   const areas = PAINT_MAP_ZONE_ORDER.map((id) => {
-    const [x1, y1, x2, y2] = PAINT_MAP_ZONES[id].area;
+    const [x1, y1, x2, y2] = layout.zones[id].area;
     const tone = worst.get(id);
-    const style = tone ? `fill="${TONE[tone].fill}" stroke="${TONE[tone].ink}" stroke-width="1.5"` : `fill="none" stroke="#c7c7cc" stroke-width="1.2" stroke-dasharray="6 5"`;
-    return `<rect data-zone="${id}" data-tone="${tone ?? "neutral"}" x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="14" ${style}/>`;
+    const box = `x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="14"`;
+    const hatch = tone ? hatchInShapeSvg(`paint-map-${id}`, `<rect ${box}/>`, TONE[tone].hatch, 1.6, 6.4, HATCH_AREA) : "";
+    const style = tone ? `fill="none" stroke="${TONE[tone].ink}" stroke-width="1.5"` : `fill="none" stroke="#c7c7cc" stroke-width="1.2" stroke-dasharray="6 5"`;
+    return `${hatch}<rect data-zone="${id}" data-tone="${tone ?? "neutral"}" ${box} ${style}/>`;
   }).join("");
   const labels = PAINT_MAP_ZONE_ORDER.map((id) => {
-    const [lx, zoneLy] = PAINT_MAP_ZONES[id].label;
+    const [lx, zoneLy] = layout.zones[id].label;
     // Sānā bez mērījumiem etiķete ieņem µm rindas vietu - vēl tuvāk siluetam.
     const ly = id === "left" || id === "right" ? (worst.has(id) ? PAINT_MAP_SVG_SIDE_LABEL_Y[id] : PAINT_MAP_SIDE[id].chip) : zoneLy;
-    return chip(lx, ly, IRISS_PD_PAINT_ZONE_LV[id], "#6e6e73", { size: 16, pill: true });
+    return chip(lx, ly, ZONE_LABELS[lang][id], "#6e6e73", { size: 16, pill: true });
   }).join("");
   const seen = new Set<string>();
   const marks = readings
@@ -123,7 +146,7 @@ export function buildPaintMapSvg(readings: readonly PaintMapReading[], opts: { c
       return true;
     })
     .map((r) => {
-      const { dot, chip: at } = slotPoint(r.slot);
+      const { dot, chip: at } = slotPoint(r.slot, layout);
       const ink = TONE[r.tone].ink;
       const lead =
         r.slot.slot === 1 && (r.slot.zone === "front" || r.slot.zone === "rear")
@@ -132,7 +155,7 @@ export function buildPaintMapSvg(readings: readonly PaintMapReading[], opts: { c
       return `<g data-paint-slot="${r.slot.zone}-${r.slot.slot}" data-tone="${r.tone}">${lead}<circle cx="${dot[0]}" cy="${dot[1]}" r="5" fill="${ink}" stroke="#ffffff" stroke-width="2"/>${chip(at[0], at[1], r.text, ink, { bold: true })}</g>`;
     })
     .join("");
-  // Bilde 520×780 (priekšpuse augšā) pagriezta par -90°: priekšpuse pa kreisi, labā puse augšā.
-  const img = `<g transform="translate(0 ${PAINT_MAP_IMG_TOP + PAINT_MAP_IMG_H}) rotate(-90)"><image href="${href}" xlink:href="${href}" x="0" y="0" width="${PAINT_MAP_IMG_H}" height="${PAINT_MAP_W}" preserveAspectRatio="none"/></g>`;
-  return `<svg class="${opts.className ?? "pdf-paint-map"}" viewBox="0 0 ${PAINT_MAP_W} ${PAINT_MAP_H}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-label="Lakas biezums pa virsbūves zonām"><rect x="0" y="0" width="${PAINT_MAP_W}" height="${PAINT_MAP_H}" fill="#ffffff"/>${img}${areas}${labels}${marks}</svg>`;
+  // Kopīgais zīmējums (rāmis 180×270, priekšpuse augšā) palielināts un pagriezts par -90°: priekšpuse pa kreisi, labā puse augšā.
+  const img = `<g transform="translate(0 ${PAINT_MAP_IMG_TOP + PAINT_MAP_IMG_H}) rotate(-90) scale(${PAINT_MAP_IMG_H / VEHICLE_TOP_W})">${vehicleTopImageSvg()}</g>`;
+  return `<svg class="${opts.className ?? "pdf-paint-map"}" viewBox="0 0 ${PAINT_MAP_W} ${PAINT_MAP_H}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Inter, ui-sans-serif, system-ui, sans-serif" role="img" aria-label="${MAP_ARIA[lang]}">${img}${areas}${labels}${marks}</svg>`;
 }

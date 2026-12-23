@@ -109,3 +109,66 @@ test.describe("Sākumlapa: pasūtījums līdz Stripe pāradresācijai", () => {
     expect(new URL(page.url()).pathname).toBe("/lv");
   });
 });
+
+/** CSDD atbildi pārlūkā aizstāj (serverim ārējie izsaukumi e2e vidē ir bloķēti). */
+test.describe("VIN pirms apmaksas: CSDD apstiprinājums, nekad neaiztur (Nils 23.12)", () => {
+  const CSDD = "**/api/checkout/mini-csdd";
+  const found = { variant: "normal", csdd: { status: "found", vehicle: "BMW 530D" } };
+
+  test("telefons 390: CSDD marka un modelis zem VIN un apmaksas logā; mainot VIN, vecais auto pazūd", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let calls = 0;
+    await page.route(CSDD, async (r) => {
+      calls += 1;
+      const { vin } = r.request().postDataJSON() as { vin: string };
+      await r.fulfill({ json: vin === VIN ? found : { variant: "warning", csdd: { status: "not_found", vehicle: "" } } });
+    });
+    await page.goto("/lv");
+    await dismissCookies(page);
+    await page.getByRole("radio", { name: /PROVIN audits/ }).click();
+    const input = page.getByPlaceholder(/WVWZZZ/).first();
+    await input.fill(VIN);
+    await expect(page.locator('[data-vin-notice="confirm"]')).toHaveText("CSDD reģistrā: BMW 530D");
+    await page.getByRole("button", { name: /PASŪTĪT PROVIN AUDITU/ }).click();
+    await expect(page.locator("[role=dialog][aria-modal=true]")).toContainText("CSDD reģistrā: BMW 530D");
+    expect(calls, "viens VIN - viens pieprasījums").toBe(1);
+    await page.keyboard.press("Escape");
+
+    await input.fill("WVWZZZ3CZJE999999"); // ievests auto: CSDD nav - nekāda brīdinājuma
+    await expect(page.locator("[data-vin-notice]")).toHaveCount(0);
+    await expect.poll(() => calls).toBe(2);
+    await expect(page.locator("[data-vin-notice]")).toHaveCount(0);
+  });
+
+  test("dators 1280, EN: CSDD karājas vai kļūdās - pasūtīšana turpinās uzreiz, bez teksta", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.route(CSDD, () => undefined); // nekad neatbild
+    await page.goto("/en");
+    await dismissCookies(page);
+    await page.getByRole("radio", { name: /PROVIN audit/ }).click();
+    await page.getByPlaceholder(/WVWZZZ/).first().fill(VIN);
+    await page.getByRole("button", { name: /ORDER PROVIN AUDIT/i }).click();
+    const dialog = page.locator("[role=dialog][aria-modal=true]"); // ne sīkdatņu josla
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+    await expect(dialog).not.toContainText("CSDD");
+    await dialog.getByRole("button").filter({ hasText: /continue|proceed/i }).click();
+    await page.waitForURL(/\/pay\/cs_test_fake_/);
+    expect((await onlySession())["metadata[vin]"]).toBe(VIN);
+  });
+
+  test("acīmredzama VIN kļūda: viens neitrāls teikums, CSDD nejautā", async ({ page }) => {
+    let calls = 0;
+    await page.route(CSDD, (r) => ((calls += 1), r.fulfill({ json: found })));
+    await page.goto("/lv");
+    await dismissCookies(page);
+    await page.getByRole("radio", { name: /PROVIN audits/ }).click();
+    const input = page.getByPlaceholder(/WVWZZZ/).first();
+    await input.fill("WVWZZZ3CZJE12345O");
+    await expect(page.locator('[data-vin-notice="warn"]')).toHaveText("VIN kodā nav burtu I, O un Q.");
+    await input.fill("WVWZZZ3CZJE12345");
+    await expect(page.locator("[data-vin-notice]"), "kamēr raksta, par garumu neko nesaka").toHaveCount(0);
+    await input.blur();
+    await expect(page.locator('[data-vin-notice="warn"]')).toContainText("17 zīmēm");
+    expect(calls).toBe(0);
+  });
+});

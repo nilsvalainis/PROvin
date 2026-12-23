@@ -137,7 +137,7 @@ describe("TheCarApi PDF modelis (AUTO1 pilnā forma, anonimizēts)", () => {
     // Viss uz shēmas - atsevišķas lakas tabulas nav.
     const paint = html.slice(html.indexOf(">Lakas biezums<"), html.indexOf(">Bremzes<"));
     expect(paint).not.toContain("pdf-dealer-vehicle-kv");
-    expect(paint).toContain("data:image/jpeg;base64,");
+    expect(paint).toContain("data:image/webp;base64,");
   });
 
   it("bojājumi: 3 rindas pa zonām, kopā 5, latviski", () => {
