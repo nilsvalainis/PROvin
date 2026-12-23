@@ -45,7 +45,7 @@ describe("eCarsTrade search mapper", () => {
     expect(u.searchParams.getAll("country[]")).toEqual(["BEL", "NET", "LUX", "GER"]);
   });
 
-  it("omits year_from and mileage_to from public eCarsTrade search URLs", () => {
+  it("uses eCarsTrade own regist / kilom params instead of the ignored year_from / mileage_to", () => {
     const url = ecarstradeSearchUrl({
       ...filterFromBrandModel("Volvo XC60"),
       yearFrom: 2018,
@@ -54,6 +54,7 @@ describe("eCarsTrade search mapper", () => {
       mileageTo: 150000,
       fuels: ["Diesel"],
     })!;
+    expect(url).toContain("regist=2018&regist_to=2022&kilom=10000&kilom_to=150000");
     expect(url).not.toContain("year_from=");
     expect(url).not.toContain("year_to=");
     expect(url).not.toContain("mileage_from=");
@@ -85,9 +86,9 @@ describe("eCarsTrade search mapper", () => {
     expect(u.searchParams.get("year_to")).toBeNull();
     expect(u.searchParams.get("mileage_from")).toBeNull();
     expect(u.searchParams.get("mileage_to")).toBeNull();
-    expect(u.searchParams.get("price_from")).toBe("12000");
+    expect(u.searchParams.get("price")).toBe("12000");
     expect(u.searchParams.get("price_to")).toBe("28000");
-    expect(u.searchParams.get("power_from")).toBe("110");
+    expect(u.searchParams.get("power")).toBe("110");
     expect(u.searchParams.get("power_to")).toBe("180");
     expect(u.searchParams.getAll("fuel[]")).toEqual(["Diesel"]);
     expect(u.searchParams.getAll("gearbox[]")).toEqual(["Automatic"]);
@@ -150,7 +151,7 @@ describe("eCarsTrade search mapper", () => {
     expect(powerUrl).toContain("mark[]=5");
     expect(powerUrl).toContain("mark[]=67");
     expect(powerUrl).toContain("mark[]=54");
-    expect(powerUrl).toContain("power_from=176");
+    expect(powerUrl).toContain("power=176");
     expect(powerUrl).toContain("power_to=176");
   });
 
@@ -227,9 +228,9 @@ describe("eCarsTrade search mapper", () => {
       "https://autobid.de/en/search-results?brandId=7&name=kodiaq&name-model=Kodiaq",
     );
     expect(both.modelName).toMatch(/Kodiaq/i);
-    const unknown32 = parseListingSearchUrl("https://autobid.de/en/search-results?brandId=32&name=X5");
-    expect(unknown32.unmapped.some((u) => u.key === "brandId" && u.value === "32")).toBe(true);
-    expect(unknown32.modelName).toBe("X5");
+    const unknown12 = parseListingSearchUrl("https://autobid.de/en/search-results?brandId=12&name=X5");
+    expect(unknown12.unmapped.some((u) => u.key === "brandId" && u.value === "12")).toBe(true);
+    expect(unknown12.modelName).toBe("X5");
   });
 
   it("maps Mobile.de ms make id and Autobid name-brand", () => {
@@ -505,7 +506,7 @@ describe("eCarsTrade search mapper", () => {
     expect(kw.powerToKw).toBe(176);
   });
 
-  it("collapses auction links that only differ by year/km that public eCarsTrade ignores", () => {
+  it("keeps a separate eCarsTrade link per mileage limit, with the real regist / kilom params", () => {
     const plans = planEcarstradeSearchUrls({
       id: "exact-no-merge",
       brandModel: "Volvo XC60",
@@ -519,11 +520,9 @@ describe("eCarsTrade search mapper", () => {
       listingLinkMobile: [""],
       listingLinkEcarstrade: [""],
     });
-    expect(plans).toHaveLength(1);
-    expect(plans[0]!.url).not.toContain("mileage_to=");
-    expect(plans[0]!.url).not.toContain("year_from=");
+    expect(plans.map((p) => new URL(p.url).searchParams.get("kilom_to"))).toEqual(["150000", "180000"]);
+    expect(plans.every((p) => p.url.includes("regist=2018") && !/year_from=|mileage_to=/.test(p.url))).toBe(true);
     expect(plans[0]!.url).toContain("fuel[]=Diesel");
-    expect([150000, 180000]).toContain(plans[0]!.filter.mileageTo);
   });
 
   it("does not generate ET from Mobile.de or brandModel when there is no auction link", () => {

@@ -22,11 +22,11 @@ describe("applyGeneratedScanSourceFilter", () => {
   it("builds Auto1 / Autobid / Openlane / eCarsTrade / mobile.de / AutoScout24 from entry criteria", () => {
     const rec = radar();
     const auto1 = applyGeneratedScanSourceFilter(rec, "auto1");
-    expect(auto1.url).toContain("manufacturer=VOLVO");
+    expect(auto1.url).toContain("manufacturers=Volvo%7CXC60");
     expect(auto1.record.listingLinkAuto1[0]).toBe(auto1.url);
 
     const openlane = applyGeneratedScanSourceFilter(auto1.record, "openline");
-    expect(openlane.url).toContain("makes=volvo");
+    expect(openlane.url).toContain("makesModels=Volvo%2CXC60");
     expect(openlane.record.listingLinkOpenline[0]).toBe(openlane.url);
 
     const autobid = applyGeneratedScanSourceFilter(openlane.record, "autobid");
