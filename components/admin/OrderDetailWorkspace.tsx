@@ -724,7 +724,7 @@ function adminCommentFieldLabel(icon: LucideIcon, title: string, extra?: ReactNo
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span className="inline-flex items-center gap-1.5">
         <AdminProvinLucide icon={icon} />
-        <span className="text-[10px] font-medium uppercase tracking-wide text-slate-600">{title}</span>
+        <span className="text-[10px] font-medium uppercase tracking-wide text-slate-600" data-field-title="">{title}</span>
       </span>
       {extra}
     </span>
@@ -6692,19 +6692,18 @@ export function OrderDetailWorkspace({
   const showPortfolioInline = phoneStack || !portfolioPortalDomId || !portfolioPortalEl;
   const showPortfolioPortal = !phoneStack && Boolean(portfolioPortalDomId && portfolioPortalEl);
 
-  /** Telefonā bez brīdinājumiem sekcija paliek tukša balta kartīte, tāpēc to tur nerāda. */
-  const alertsEmpty =
-    provinAlertBanners.length === 0 && provinInfoBanners.length === 0 && manualBanners.length === 0;
+  const cardsHidden = phoneStack ? false : bannerCards.hidden;
   const alertsTools = (
     <>
-          <button
+          {/* Telefonā brīdinājumi ir savā apakšlapā - kartītes vienmēr atvērtas. */}
+          {phoneStack ? null : <button
             type="button"
             className="inline-flex h-6 items-center rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] px-2 text-[10px] font-medium text-[var(--color-apple-text)] hover:bg-black/[0.04]"
             aria-pressed={bannerCards.hidden}
             onClick={bannerCards.toggle}
           >
             {bannerCards.hidden ? "Rādīt kartītes" : "Paslēpt kartītes"}
-          </button>
+          </button>}
           <AdminPdfIncludeToggle
             checked={pdfVisibility.alerts}
             onChange={(next) => onPdfVisibilityChange({ alerts: next })}
@@ -6715,15 +6714,15 @@ export function OrderDetailWorkspace({
   const alertsSection = (
       <section
         id="admin-order-section-bridinajumi"
-        className={`admin-alerts-section ${workspaceSectionShell} mb-1.5 ${alertsEmpty ? "max-md:hidden" : ""}`}
+        className={`admin-alerts-section ${workspaceSectionShell} mb-1.5`}
         data-tools-out={alertsToolsOut ? "" : undefined}
       >
         {alertsToolsOut ? null : (
-          <div className={`flex flex-wrap items-center justify-between gap-2 max-md:hidden ${bannerCards.hidden ? "" : "mb-1.5"}`}>
+          <div className={`flex flex-wrap items-center justify-between gap-2 ${cardsHidden ? "" : "mb-1.5"}`}>
             {alertsTools}
           </div>
         )}
-        <div className={`admin-alerts-body ${bannerCards.hidden ? "" : "space-y-2"}`}>
+        <div className={`admin-alerts-body ${cardsHidden ? "" : "space-y-2"}`}>
           <AdminProvinAlertBanners
             banners={provinAlertBanners}
             infoBanners={provinInfoBanners}
@@ -6732,9 +6731,9 @@ export function OrderDetailWorkspace({
             onPdfIncludeChange={patchBannerPdfInclude}
             manualBanners={manualBanners}
             onManualBannersChange={setManualBanners}
-            cardsHidden={bannerCards.hidden}
+            cardsHidden={cardsHidden}
           />
-          {bannerCards.hidden ? null : (
+          {cardsHidden ? null : (
             <AdminManualBannersEditor banners={manualBanners} onChange={setManualBanners} />
           )}
         </div>

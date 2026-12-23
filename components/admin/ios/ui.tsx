@@ -10,7 +10,6 @@ import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { useVisualViewportHeight } from "@/lib/use-visual-viewport-height";
-import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import { useIosBack } from "./useIosBack";
 import { cx, iosStyles as s } from "./cx";
 import "./tokens.css";
@@ -302,6 +301,19 @@ export function Field({
   );
 }
 
+/** Rinda ar slēdzi. */
+export function SwitchRow({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className={s.row} onClick={() => onChange(!checked)}>
+      <span className={s.main}>
+        <span className={s.tt}>{label}</span>
+        {sub ? <span className={s.sb}>{sub}</span> : null}
+      </span>
+      <span className={cx(s.switch, checked && s.switchOn)} aria-hidden />
+    </button>
+  );
+}
+
 /** Tukšs / kļūda / ielāde - viens izskats visām lapām. */
 export function StateBox({ kind, title, text, action }: { kind: "empty" | "error" | "loading"; title: string; text?: string; action?: { label: string; onClick: () => void } }) {
   return (
@@ -409,7 +421,6 @@ function SheetBody({ title, onClose, children, footer, left }: { title: string; 
   const close = useCallback(() => onClose(), [onClose]);
   // Telefona «atpakaļ» (žests, poga) aizver lapu, nevis pamet pasūtījumu.
   const back = useIosBack(true, close);
-  useHoldAdminOverlayCover(true);
   // Tastatūra: lapa nekad nav augstāka par redzamo logu, tāpēc lauks un poga paliek virs tās.
   const vvh = useVisualViewportHeight(true);
   return (
