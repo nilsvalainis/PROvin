@@ -54,7 +54,7 @@ export const ADMIN_MOBILE_MQ = `(max-width: ${ADMIN_MOBILE_MAX_PX}px)`;
 export const ADMIN_IOS_MAX_PX = 1023;
 export const ADMIN_IOS_MQ = `(max-width: ${ADMIN_IOS_MAX_PX}px)`;
 
-const ADMIN_IOS_PATH = /^\/admin\/(?:dashboard|vin-scan|orders\/[^/]+|iriss\/pasutijumi)\/?$/;
+const ADMIN_IOS_PATH = /^\/admin\/(?:dashboard|vin-scan|orders\/[^/]+|iriss\/(?:pasutijumi|sludinajumi))\/?$/;
 
 /** Vai lapa jau pārcelta uz iOS slāni (components/admin/ios). */
 export function isAdminIosPath(pathname: string): boolean {

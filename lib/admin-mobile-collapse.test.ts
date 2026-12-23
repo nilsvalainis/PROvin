@@ -113,13 +113,7 @@ describe("admin mobile spec files", () => {
     expect(shell).not.toContain("<AdminMobileSearchButton />");
   });
 
-  it("sludinājumu rīkjosla un logo rinda telefonā ir slēpta", () => {
-    const list = readFileSync(new URL("../components/admin/IrissSludinajumiListClient.tsx", import.meta.url), "utf8");
-    expect(list).toMatch(/hidden/);
-    expect(list).toMatch(/md:block/);
-    expect(list).not.toMatch(/admin-source-logo-row/);
-    expect(list).not.toMatch(/IrissAuctionLogo/);
-    expect(list).toMatch(/AdminMobileSegments/);
+  it("telefona fons un lapas platums", () => {
     const css = readFileSync(new URL("../app/admin/admin-mobile.css", import.meta.url), "utf8");
     expect(css).toMatch(/--bg:\s*#f2f2f7/i);
     expect(css).toMatch(/overflow-x:\s*hidden/);

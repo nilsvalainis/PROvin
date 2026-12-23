@@ -1,0 +1,181 @@
+/* Sludinājuma rinda: mazs foto, auto, gads, km, avots; pa labi cena un atlikušais laiks. */
+.item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  list-style: none;
+  background: var(--ios-card);
+  touch-action: pan-y;
+  transition: transform 0.2s ease;
+}
+.item + .item::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 86px;
+  right: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  transform: scaleY(0.5);
+}
+.open {
+  display: flex !important;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 70px;
+  padding: 8px 14px 8px 12px !important;
+}
+.open:active {
+  background: var(--ios-fill);
+}
+.photo {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 52px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--ios-fill);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.text > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.text > .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 500;
+}
+.unread .text > .title {
+  font-weight: 700;
+}
+.facts {
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--ios-tx2);
+}
+.end {
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.end b {
+  display: block;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.end span {
+  display: block;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--ios-tx2);
+}
+.faded .open {
+  opacity: 0.5;
+}
+.quick {
+  display: none;
+}
+/* «Atjaunots 9.10 · nākamā 10.10» zem virsraksta atver avotu statusu. */
+.read {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0 -12px !important;
+  font-size: 15px !important;
+  color: var(--ios-tx2) !important;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 20px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.strip > a,
+.strip > span {
+  position: relative;
+  flex: none;
+  width: 82%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  background: var(--ios-fill);
+}
+.strip > :only-child {
+  width: 100%;
+}
+.link {
+  text-decoration: none;
+  margin-top: 10px;
+}
+@media (min-width: 1024px) {
+  .sets {
+    max-width: 360px;
+  }
+  .open {
+    min-height: 56px;
+    padding: 4px 14px 4px 12px !important;
+  }
+  .open:hover {
+    background: var(--ios-fill);
+  }
+  .photo {
+    width: 64px;
+    height: 48px;
+  }
+  .item + .item::before {
+    left: 88px;
+  }
+  .text {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+    gap: 16px;
+    align-items: center;
+  }
+  .end {
+    display: grid;
+    grid-template-columns: 78px 62px;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .end span {
+    grid-column: 2;
+  }
+  .quick {
+    display: flex;
+    align-items: center;
+    padding-right: 8px;
+  }
+  .quick button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 44px;
+    color: var(--ios-tx2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+}

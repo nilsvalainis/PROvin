@@ -70,7 +70,7 @@ const lot = (n, orderNo, manufacturer, title, year, km, price, over = {}) => {
     year: String(year), firstRegistration: `${year}-05`, mileageKm: km, priceCurrent: price, change: n % 3 ? "new" : "price_changed", powerKw: "140", bodyType: order.bodyType,
     imageUrl: `https://foto.example.test/${n}-1.jpg`, imageUrls: [1, 2, 3, 4].map((k) => `https://foto.example.test/${n}-${k}.jpg`), imageCount: 4,
     auctionStartAt: inH(-30), auctionEndAt: inH((n % 9) * 5 + 1.5), firstSeenAt: inH(-20), lastSeenAt: inH(-1), vin: `PARAUGS00000000${n}`,
-    priceHistory: n % 3 ? [] : [{ at: inH(-20), price: price + 600 }, { at: inH(-2), price }], ...over,
+    priceHistory: n % 3 ? [] : [{ at: inH(-20), field: "current", from: price + 600, to: price }], ...over,
   });
 };
 const LOTS = [

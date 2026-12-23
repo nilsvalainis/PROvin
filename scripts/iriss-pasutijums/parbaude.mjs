@@ -3,7 +3,7 @@
  *   node scripts/iriss-pasutijums/parbaude.mjs <bāze> <mape ar .state.json no capture.mjs>
  */
 import { createRequire } from "node:module";
-import { ORDER } from "./seed.mjs";
+import { ORDER, id } from "./seed.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const [base, dir] = process.argv.slice(2);
@@ -86,10 +86,25 @@ async function telefons() {
 
   await page.locator('[data-ios-row="search"]').click();
   await page.getByRole("heading", { name: "Sludinājumi" }).waitFor();
-  check("sludinājumi redzami uzreiz", (await page.getByRole("button", { name: "Sagatavot piedāvājumu" }).count()) > 0);
+  const rows = page.locator("[data-listing-row]");
+  await rows.first().waitFor();
+  check("sludinājumi redzami uzreiz", (await rows.count()) > 5);
+  await rows.first().locator("button").first().click();
+  await page.locator("[data-iriss-hit-card]").waitFor();
+  await page.locator('[data-ios-row="statuss-interesants"]').click();
+  await page.getByRole("button", { name: "Saglabāt", exact: true }).last().click();
+  check("sludinājuma lapā statuss un piedāvājums", (await page.getByRole("button", { name: "Sagatavot piedāvājumu" }).count()) === 1);
+  await back(page);
+  await page.getByRole("button", { name: /^Saglabāti/ }).click();
+  check("saglabātais ir savā čipā", (await rows.count()) === 1);
+  await page.getByRole("button", { name: "Filtri un ielāde" }).click();
+  await page.locator('[data-ios-row="ielade"]').click();
+  await page.getByText("Pēdējā ielāde").waitFor();
+  await back(page);
+  await page.getByRole("heading", { name: "Sludinājumi", exact: true }).waitFor();
   await back(page);
   await page.locator('[data-ios-row="documents"]').click();
-  await page.locator("li", { hasText: "Izmaksu tāme" }).getByRole("button", { name: "Atvērt" }).click();
+  await page.locator('[data-ios-row="tame"]').locator("visible=true").first().click();
   await page.getByRole("button", { name: "Atpakaļ: Dokumenti un foto" }).waitFor();
   await back(page);
   await page.getByRole("heading", { name: "Dokumenti un foto" }).waitFor();
@@ -137,6 +152,103 @@ async function telefons() {
   await ctx.close();
 }
 
+/** Pasūtījumu saraksts: čipi, darbību lapa, posms, slēdzis, piespraušana, dzēšana, pavilkšana. */
+async function saraksts(phone) {
+  const { ctx, page, get } = await open(phone);
+  const kur = phone ? "saraksts telefonā" : "saraksts datorā";
+  const ID = phone ? id(17) : id(21);
+  const row = page.locator(`[data-order-row="${ID}"]`);
+  const menu = async () => { await row.getByRole("button", { name: /^Darbības/ }).click(); await page.locator("[data-ios-sheet]").waitFor(); };
+  const label = (await get(ID)).brandModel;
+  await page.goto(`${base}/admin/iriss/pasutijumi`);
+  await row.waitFor();
+  await page.waitForTimeout(900);
+  await menu();
+  check(`${kur}: zvans tikai telefonā, WhatsApp un kritēriji vienmēr`, (await page.locator('[data-ios-sheet] a[href^="tel:"]').count()) === (phone ? 1 : 0) && (await page.getByRole("link", { name: /WhatsApp/ }).count()) === 1 && (await page.getByText("2018-2021").count()) > 0);
+  await page.getByRole("switch", { name: "Meklēt jaunus sludinājumus" }).click();
+  await page.waitForTimeout(900);
+  await page.locator('[data-ios-row="posms-reserved"]').click();
+  await page.waitForTimeout(1200);
+  check(`${kur}: posms saglabāts un redzams rindā`, (await get(ID)).listStatus === "reserved" && (await row.innerText()).includes("Rezervēts"));
+  await page.getByRole("button", { name: /^Rezervēts/ }).click();
+  check(`${kur}: čips atstāj tikai vienu posmu`, (await page.locator("[data-order-row]").count()) < 6 && (await row.count()) === 1);
+  await menu();
+  await page.getByRole("button", { name: "Piespraust", exact: true }).click();
+  await page.getByText("Piespraustie").waitFor();
+  await page.waitForTimeout(700);
+  check(`${kur}: piesprausts`, Boolean((await get(ID)).pinnedAt));
+  await page.getByRole("searchbox").fill(label.slice(0, 7));
+  await page.waitForTimeout(300);
+  check(`${kur}: meklēšana`, (await page.locator("[data-order-row]").count()) === 1);
+  await page.getByRole("searchbox").fill("");
+  if (phone) {
+    const box = await row.boundingBox();
+    const cdp = await ctx.newCDPSession(page);
+    const at = (x) => [{ x, y: box.y + 30 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(250) });
+    for (let x = 240; x >= 60; x -= 20) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(x) }); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(600);
+    check(`${kur}: pavelkot redzams Noņemt un Dzēst, lapa neatveras`, page.url().endsWith("/pasutijumi") && (await row.getByRole("button", { name: "Dzēst" }).isVisible()));
+    await row.getByRole("button", { name: "Dzēst" }).click();
+  } else {
+    await menu();
+    await page.getByRole("button", { name: "Dzēst", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Pārvietot uz miskasti" }).click();
+  await page.waitForTimeout(900);
+  check(`${kur}: dzēsts uz miskasti`, Boolean((await get(ID)).deletedAt));
+  await page.getByRole("button", { name: /^Miskaste/ }).click();
+  await menu();
+  await page.getByRole("button", { name: "Atjaunot", exact: true }).click();
+  await page.waitForTimeout(900);
+  check(`${kur}: atjaunots`, !(await get(ID)).deletedAt);
+  await page.getByRole("button", { name: /^Visi/ }).click();
+  await row.locator("a").first().click();
+  await page.waitForURL(new RegExp(ID));
+  check(`${kur}: rinda atver pasūtījumu`, true);
+  await ctx.close();
+}
+
+/** Kopējā sludinājumu lapa: rinda atver auto, bultas, slēpšana ar atsaukšanu, filtri. */
+async function sludinajumi(phone) {
+  const { ctx, page } = await open(phone);
+  const kur = phone ? "sludinājumi telefonā" : "sludinājumi datorā";
+  await page.goto(`${base}/admin/iriss/sludinajumi`);
+  const rows = page.locator("[data-listing-row]");
+  await rows.first().waitFor();
+  await page.waitForTimeout(900);
+  const n = await rows.count();
+  await rows.first().locator("button").first().click();
+  await page.getByRole("button", { name: "Nākamais auto" }).click();
+  await page.getByText(`2 / ${n}`).waitFor();
+  check(`${kur}: auto logā VIN, radars un piedāvājums`, (await page.getByRole("button", { name: "Kopēt VIN" }).count()) === 1 && (await page.getByRole("button", { name: "Izveidot radaru" }).count()) === 1 && (await page.getByRole("button", { name: "Izveidot piedāvājumu" }).count()) === 1);
+  await page.goBack();
+  await page.waitForTimeout(500);
+  check(`${kur}: atpakaļ aizver logu`, (await page.getByRole("dialog").count()) === 0);
+  if (!phone) {
+    await rows.first().getByRole("button", { name: "Neder" }).click();
+    await page.getByText("Paslēpts").waitFor();
+    check(`${kur}: paslēpts`, (await rows.count()) === n - 1);
+    await page.getByRole("button", { name: "Atsaukt" }).click();
+    await page.waitForTimeout(300);
+    check(`${kur}: atsaukts`, (await rows.count()) === n);
+  }
+  await page.getByRole("button", { name: /^Filtri/ }).click();
+  await page.getByLabel("Līdz, €").fill("20000");
+  await page.getByLabel("Līdz, €").press("Enter");
+  await page.waitForTimeout(900);
+  await page.getByRole("button", { name: /^Rādīt \d+ auto/ }).click();
+  await page.waitForTimeout(400);
+  const less = await rows.count();
+  check(`${kur}: cenas filtrs`, less > 0 && less < n, `${less} no ${n}`);
+  await page.getByRole("button", { name: "Vairāk", exact: true }).click();
+  await page.getByRole("button", { name: /^Avotu statuss/ }).click();
+  await page.getByRole("dialog", { name: "Avotu statuss" }).waitFor();
+  check(`${kur}: avotu statuss`, true);
+  await ctx.close();
+}
+
 async function jauns(phone) {
   const { ctx, page, get } = await open(phone);
   const kur = phone ? "telefons" : "dators";
@@ -159,11 +271,11 @@ async function jauns(phone) {
   await page.getByLabel("Nevēlamās krāsas").fill("Balta");
   await page.getByRole("button", { name: "Gatavs" }).last().click();
   await page.locator('[data-ios-row="line-auto"]').first().waitFor();
-  const id = new URL(page.url()).pathname.split("/").pop();
-  const r = await get(id);
+  const newId = new URL(page.url()).pathname.split("/").pop();
+  const r = await get(newId);
   check(`${kur}: jaunais pasūtījums saglabāts`, r.brandModel === "Audi A6" && r.clientLastName === "Izdomāta" && r.productionYears === "no 2016" && r.engineType === "Dīzelis" && r.nonPreferredColors === "Balta", JSON.stringify([r.brandModel, r.clientLastName, r.productionYears, r.engineType, r.nonPreferredColors]));
   check(`${kur}: pārskats bez ?jauns`, !page.url().includes("jauns"));
-  await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${id}`);
+  await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${newId}`);
 
   await page.goto(`${base}/admin/iriss/pasutijumi/new`);
   await page.waitForTimeout(700);
@@ -196,14 +308,14 @@ async function dators() {
   await page.evaluate(() => scrollTo(0, 200));
   const y = await page.evaluate(() => scrollY);
   await page.locator('[data-ios-row="communication"]').click();
-  await page.getByRole("tab", { name: /Dokumenti/ }).click();
+  await page.getByRole("tab", { name: /^Dokumenti/ }).click();
   await page.getByRole("button", { name: "Atpakaļ: Pasūtījums" }).click();
   await page.waitForTimeout(150);
   check("dators: atpakaļ tajā pašā vietā", Math.abs((await page.evaluate(() => scrollY)) - y) < 3);
   await ctx.close();
 }
 
-const res = await Promise.allSettled([telefons(), jauns(true), jauns(false), dators()]);
+const res = await Promise.allSettled([telefons(), jauns(true), jauns(false), dators(), saraksts(true), saraksts(false), sludinajumi(true), sludinajumi(false)]);
 for (const x of res) if (x.status === "rejected") check("scenārijs", false, String(x.reason).slice(0, 400));
 await browser.close();
 console.log(bad ? `SLIKTI: ${bad}` : "Viss labi");
