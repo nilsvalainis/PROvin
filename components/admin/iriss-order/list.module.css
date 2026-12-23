@@ -1,0 +1,169 @@
+/* IRISS pasūtījumu saraksts: PRO saraksta rinda (ios.module.css .order) ar pavilkšanu un datora kolonnām. */
+.item {
+  position: relative;
+  list-style: none;
+  background: var(--ios-card);
+}
+.item + .item::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 36px;
+  right: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  transform: scaleY(0.5);
+}
+.clip {
+  position: relative;
+  overflow-x: clip;
+}
+.front {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  min-height: 60px;
+  background: var(--ios-card);
+}
+.acts {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+}
+.acts button {
+  width: 80px;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  text-align: center;
+  color: #fff !important;
+  background: #6c6c70 !important;
+}
+.acts .danger {
+  background: #c4281d !important;
+}
+.one {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auto {
+  display: block;
+  min-width: 0;
+}
+.end {
+  flex: none;
+  max-width: 46%;
+  margin-left: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+.end b {
+  display: block;
+  font-weight: 600;
+}
+.end span {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+@media (max-width: 1023px) {
+  .end:empty {
+    margin: 0;
+  }
+}
+.wide {
+  display: none;
+}
+.grip {
+  display: none !important;
+}
+.tools {
+  min-width: 0;
+}
+.bottom {
+  margin-top: 4px;
+}
+@media (min-width: 1024px) {
+  .page {
+    padding: 20px 28px 40px !important;
+    min-height: 100vh;
+  }
+  .in {
+    max-width: 1160px;
+    margin: 0 auto;
+  }
+  .page h1 {
+    font-size: 28px;
+    line-height: 44px;
+  }
+  .page [data-iriss-head] p {
+    display: none;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .front {
+    min-height: 48px;
+  }
+  .grip {
+    display: grid !important;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    margin-right: -14px !important;
+    color: var(--ios-chv) !important;
+    cursor: grab !important;
+    opacity: 0;
+  }
+  .item:hover .grip,
+  .grip:focus-visible {
+    opacity: 1;
+  }
+  .item .cells {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 16px;
+    align-items: center;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .item a:hover {
+    background: var(--ios-fill);
+  }
+  .item a {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .phoneSub {
+    display: none;
+  }
+  .wide {
+    display: block;
+    min-width: 0;
+  }
+  .wide .one + .one {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ios-tx2);
+  }
+  .end {
+    display: grid;
+    grid-template-columns: 92px 84px;
+    gap: 14px;
+    align-items: baseline;
+    max-width: none;
+    font-size: 15px;
+  }
+  .end span {
+    grid-column: 2;
+    font-size: 15px;
+  }
+}

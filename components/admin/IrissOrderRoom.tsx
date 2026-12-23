@@ -1,7 +1,7 @@
 "use client";
 
 import { AdvanceFields, AutoFields, BudgetFields, ClientFields, LinksFields, NeedsFields, NotesFields, TechFields, type IrissOrderFormProps } from "@/components/admin/iriss-order/sections";
-import { Alert, OrderHead, SaveAlert, SaveState, Tiles } from "@/components/admin/iriss-order/overview";
+import { Alert, GapsRow, Lines, OrderHead, SaveAlert, SaveState } from "@/components/admin/iriss-order/overview";
 import order from "@/components/admin/iriss-order/order.module.css";
 import { Btn, Gh, Grp, IconBtn, LargeTitle, Page, Row, Sheet, SwitchRow, TopRow, cx, iosStyles } from "@/components/admin/ios/ui";
 import { IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
@@ -13,13 +13,17 @@ import {
   IRISS_ORDER_SECTION_TITLE,
   irissOrderCarTiles,
   irissOrderClientName,
+  irissOrderCriteriaLines,
+  irissOrderGaps,
   irissOrderListingsLabel,
+  irissOrderMoneyLines,
   irissOrderMoneyTiles,
   irissTileDate,
   isIrissOrderSection,
   type IrissOrderSection,
 } from "@/lib/iriss-order-tiles";
 import { IRISS_PD_NEW_PATH } from "@/lib/iriss-pd-entry";
+import { irissTameInputFromDraft } from "@/lib/iriss-tame-view";
 import { offerSourceLabel } from "@/lib/iriss-stock-photos";
 import { ChevronRight, FileDown, FileText, Mail, Pencil, Phone, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -530,7 +534,7 @@ function IrissOrderRoomInner({
   const dark = useAdminShellLayout()?.theme === "dark";
   const firstTab = coerceIrissOrderRoomTab(initialTab);
   const [deskTab, setDeskTab] = useState<IrissOrderRoomTab>(firstTab);
-  const [deskSection, setDeskSection] = useState<{ id: IrissOrderSection; tile: string }>({ id: "auto", tile: "auto" });
+  const [deskSection, setDeskSection] = useState<{ id: IrissOrderSection; line: string }>({ id: "auto", line: "auto" });
   const deskScroll = useRef(0);
   const [focusField, setFocusField] = useState<{ field: string; n: number }>({ field: "", n: 0 });
   const tab: IrissOrderRoomTab = phone ? coerceIrissOrderRoomTab(subpages.active) : deskTab;
@@ -553,13 +557,13 @@ function IrissOrderRoomInner({
     if (deskTab === "overview") deskScroll.current = window.scrollY;
     setDeskTab(next);
   }
-  function openSection(id: IrissOrderSection, field = "", tile = "") {
+  function openSection(id: IrissOrderSection, field = "", line = "") {
     setFocusField((prev) => ({ field, n: prev.n + 1 }));
     if (phone) {
       subpages.open(id);
       return;
     }
-    setDeskSection({ id, tile });
+    setDeskSection({ id, line });
     setTab("overview");
   }
   useIsoLayoutEffect(() => {
@@ -761,7 +765,12 @@ function IrissOrderRoomInner({
   const rates = useIrissTameRates();
   const carTiles = irissOrderCarTiles(rec, stageSignals);
   const moneyTiles = irissOrderMoneyTiles(rec, stageSignals, rates);
-  const missing = new Set([...carTiles, ...moneyTiles].flatMap((t) => t.missing));
+  const allTiles = [...carTiles, ...moneyTiles];
+  const missing = new Set(allTiles.flatMap((t) => t.missing));
+  const activeLine = phone ? null : deskSection.line;
+  // «Jauns» - kā sludinājuma rindā: atzīmēts jauns vai vēl neatzīmēts un tikko atrasts.
+  const newCount = filteredHits.filter((hit) => !dismissed.has(hit.id) && (statusOf(hit.id) === "jauns" || (irissHitStatusIsUnset(hitStatus, hit.id) && hit.change === "new"))).length;
+  const tameHasCar = irissTameInputFromDraft(rec.dzintarzemeTameDraft, rec.brandModel).autoPrice > 0;
   const financingPercent = irissEffectiveClientFinancingPercent(rec);
   const replies = replyHistoryRows(rec.offers, offerLinks);
 
@@ -1030,34 +1039,42 @@ function IrissOrderRoomInner({
               <OrderHead title={title} sub={[clientName, ordered].filter(Boolean).join(", ")} canCall={canCall} onCall={onCall} onWhatsapp={() => onWhatsappText("")} />
               {alerts}
               <IrissOrderStageBar rec={rec} signals={stageSignals} onChange={onSetStage} />
-              <Tiles label="Ko meklējam" tiles={carTiles} active={phone ? null : deskSection.tile} onOpen={(t) => openSection(t.section, t.field, t.id)} />
-              <div className={order.go}>
-                <Btn onClick={openListings}>{irissOrderListingsLabel(listingCount)}</Btn>
-              </div>
-              <Gh>Klients un nauda</Gh>
-              <Tiles label="Klients un nauda" tiles={moneyTiles} active={phone ? null : deskSection.tile} onOpen={(t) => openSection(t.section, t.field, t.id)} />
-              <Gh>Piedāvājumi</Gh>
               <Grp>
-                {pdRows.slice(0, 3).map((row) => (
+                <Lines lines={irissOrderCriteriaLines(allTiles)} active={activeLine} onOpen={openSection} />
+                <GapsRow gaps={irissOrderGaps(allTiles)} onOpen={openSection} />
+              </Grp>
+              <Grp>
+                <Row
+                  tt={listingCount > 0 ? "Sludinājumi" : "Meklēt sludinājumus"}
+                  val={irissOrderListingsLabel(listingCount, newCount)}
+                  chv
+                  onClick={openListings}
+                  data="search"
+                />
+                {pdRows.filter((row, i) => i === 0 || row.carConflict).map((row) => (
                   <Row
                     key={row.id}
                     tt={row.title || irissPdNumberLabel(row.number)}
-                    sb={[irissPdNumberLabel(row.number), row.price ? formatIrissPdPrice(row.price) : "", row.carConflict ? "Auto aizņemts" : ""].filter(Boolean).join(", ")}
+                    sb={[irissPdNumberLabel(row.number), row.price ? formatIrissPdPrice(row.price) : "", row.carConflict ? "Auto aizņemts" : ""].filter(Boolean).join(" · ")}
+                    clamp={1}
+                    dot={row.carConflict ? "warn" : undefined}
                     val={IRISS_PD_STATUS_LV[irissPdRowEffectiveStatus(row, Date.now())]}
                     href={`/admin/iriss/piedavajumi/${row.id}`}
                     chv
                   />
                 ))}
-                {offerTotal > 0 ? <Row tt="Visi piedāvājumi" val={offerTotal} chv onClick={() => setTab("offers")} data="offers" /> : null}
+                {offerTotal > 0 ? <Row tt={pdRows.length ? "Visi piedāvājumi" : "Piedāvājumi"} val={offerTotal} chv onClick={() => setTab("offers")} data="offers" /> : null}
                 <Row act tt="Izveidot piedāvājumu" onClick={onCreateOffer} />
               </Grp>
-              <Gh>Pasūtījums</Gh>
+              <Grp>
+                <Lines lines={irissOrderMoneyLines(allTiles, tameHasCar)} active={activeLine} onOpen={openSection} />
+              </Grp>
               <Grp>
                 {offerTotal > 0 ? null : <Row tt="Piedāvājumi un atbildes" chv onClick={() => setTab("offers")} data="offers" />}
                 <Row tt="Komunikācija" val={commCount || null} chv onClick={() => setTab("communication")} data="communication" />
                 <Row tt="Dokumenti un foto" val={docCount || null} chv onClick={() => setTab("documents")} data="documents" />
-                <Row tt="Sludinājumu saites" val={linkCount || null} chv onClick={() => openSection("links")} data="links" />
-                <Row tt="Statuss un vēsture" val={IRISS_ORDER_STAGE_LV[orderStage]} chv onClick={() => openSection("status")} data="status" />
+                <Row tt="Sludinājumu saites" val={linkCount || null} chv on={!phone && deskSection.id === "links"} onClick={() => openSection("links")} data="links" />
+                <Row tt="Statuss un vēsture" chv on={!phone && deskSection.id === "status"} onClick={() => openSection("status")} data="status" />
                 <SwitchRow label="Meklēt jaunus sludinājumus" checked={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} />
               </Grp>
             </div>

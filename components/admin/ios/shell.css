@@ -36,3 +36,9 @@
     left: 64px;
   }
 }
+/* IRISS saraksts datorā: viens fons bez rāmja ap lapu. PRO lapas datorā nemainās. */
+@media (min-width: 1024px) {
+  .admin-m[data-admin-ios][data-section="iriss"] main {
+    padding: 0;
+  }
+}

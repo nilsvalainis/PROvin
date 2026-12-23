@@ -418,7 +418,7 @@ button.row:active {
   border: 0;
   outline: none;
   height: 44px;
-  padding: 0;
+  padding: 0 !important;
   -webkit-appearance: none;
   appearance: none;
   border-radius: 0;
@@ -900,6 +900,16 @@ button.row:active {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.clamp2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.rowOn {
+  background: var(--ios-fill) !important;
 }
 /* ---- Pasūtījumu saraksts ---- */
 .ordersPage {

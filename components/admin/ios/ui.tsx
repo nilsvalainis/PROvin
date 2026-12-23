@@ -149,6 +149,8 @@ export function Row({
   newTab,
   dot,
   data,
+  on,
+  clamp,
 }: {
   tt: ReactNode;
   sb?: ReactNode;
@@ -168,13 +170,18 @@ export function Row({
   dot?: IosTone;
   /** `data-ios-row` vērtība (testiem un ritināšanas atgriešanai). */
   data?: string;
+  /** Datorā: šīs rindas sadaļa ir atvērta blakus. */
+  on?: boolean;
+  /** Teksts ne garāks par 1 vai 2 rindiņām. */
+  clamp?: 1 | 2;
 }) {
+  const cl = clamp === 1 ? s.clamp1 : clamp === 2 ? s.clamp2 : undefined;
   const inner = (
     <>
       {dot ? <Dot tone={dot} /> : null}
       <span className={s.main}>
-        <span className={cx(s.tt, strong && s.strong)}>{tt}</span>
-        {sb ? <span className={s.sb}>{sb}</span> : null}
+        <span className={cx(s.tt, strong && s.strong, cl)}>{tt}</span>
+        {sb ? <span className={cx(s.sb, cl)}>{sb}</span> : null}
       </span>
       {val ? <span className={s.val}>{val}</span> : null}
       {end ? <span className={s.end}>{end}</span> : null}
@@ -196,7 +203,7 @@ export function Row({
     );
   }
   return (
-    <button type="button" id={id} className={cx(s.row, act && s.act)} onClick={onClick} disabled={disabled} aria-label={label} data-ios-row={data}>
+    <button type="button" id={id} className={cx(s.row, act && s.act, on && s.rowOn)} onClick={onClick} disabled={disabled} aria-label={label} aria-current={on || undefined} data-ios-row={data}>
       {inner}
     </button>
   );

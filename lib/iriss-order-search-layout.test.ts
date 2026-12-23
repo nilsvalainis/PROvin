@@ -33,8 +33,6 @@ describe("iriss order search and offers layout", () => {
     expect(css).toContain(".iriss-mekletajs-view");
     expect(css).toMatch(/:is\(button, a\)\[class\*="bg-\[#111827\]"\]/);
     expect(css).toContain(".iriss-ov-menu-portal");
-    expect(css).toContain(".iriss-pas-hits");
-    expect(css).toContain("--news-fg");
   });
 
   it("opens hit cards on the auction URL and portals the overflow menu", () => {

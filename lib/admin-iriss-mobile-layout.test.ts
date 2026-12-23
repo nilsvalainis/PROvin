@@ -10,7 +10,6 @@ const files = {
   editor: "components/admin/IrissPasutijumsEditor.tsx",
   range: "components/admin/IrissRangeFromToField.tsx",
   spec: "components/admin/IrissSpecDiapazoniBlock.tsx",
-  list: "components/admin/IrissPasutijumiListClient.tsx",
   mobileCss: "app/admin/admin-mobile.css",
   irissTheme: "app/admin/admin-iriss-theme.css",
   irissAdmin: "app/admin/iriss/iriss-admin.css",
@@ -50,10 +49,6 @@ describe("IRISS mobile safe-area layout", () => {
     expect(src.bar).toMatch(/embedded/);
     // Numurzīmju josla augšā vairs netiek rādīta nevienā IRISS lapā.
     expect(src.bar).toMatch(/return null;/);
-    expect(src.list).toMatch(/AdminMobileSearchField/);
-    expect(src.list).toMatch(/IrissPasutijumiStatusFilter layout="scroll"/);
-    expect(src.list).toMatch(/title="LIMITI"/);
-    expect(src.list).toMatch(/opaque/);
     expect(src.chrome).toMatch(/opaque = false/);
     expect(src.chrome).toMatch(/admin-sheet-opaque/);
     expect(src.irissAdmin).toMatch(/\.admin-sheet-opaque/);
