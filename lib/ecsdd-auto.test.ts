@@ -141,7 +141,7 @@ describe("e.csdd: releja notikumi", () => {
 
   it("result: found keeps the text, empty found is an error, not found is explicit", () => {
     const ev = { kind: "job" as const, jobId: "j1", ref: SESSION, query: VIN, state: "result" as const };
-    expect(reduceEcsddResult(null, { ...ev, found: true, rawText: "teksts" }, "t")).toMatchObject({ state: "found", rawText: "teksts" });
+    expect(reduceEcsddResult(null, { ...ev, found: true, rawText: "Marka BMW" }, "t")).toMatchObject({ state: "found", rawText: "Marka BMW" });
     expect(reduceEcsddResult(null, { ...ev, found: true, rawText: " " }, "t").state).toBe("error");
     expect(reduceEcsddResult(null, { ...ev, found: false }, "t").state).toBe("not_found");
   });
@@ -223,11 +223,21 @@ describe("e.csdd: Vercel plūsma", () => {
     expect(store.get(SESSION)?.previousRawText).toBe("VIN SCAN piezīmes");
   });
 
+  it("e.csdd palīgteksts (auto CSDD nav): «nav atrasts», CSDD bloks netiek mainīts", async () => {
+    const { handleEcsddJobEvent } = await import("@/lib/ecsdd-auto");
+    const rawText = "Lai atrastu šo informāciju, norāda transportlīdzekļa VIN. Atgriezties uz sākumu";
+    const out = await handleEcsddJobEvent({ kind: "job", jobId: "j", ref: SESSION, query: VIN, state: "result", found: true, rawText });
+    expect(out.ok).toBe(true);
+    expect(patches).toHaveLength(0);
+    expect(store.get(SESSION)?.state).toBe("not_found");
+    expect(store.get(SESSION)?.rawText).toBeUndefined();
+  });
+
   it("quick evaluation / VIN SCAN refs are never written into an order draft", async () => {
     const { handleEcsddJobEvent } = await import("@/lib/ecsdd-auto");
-    await handleEcsddJobEvent({ kind: "job", jobId: "j", ref: "qe_abc_def", query: VIN, state: "result", found: true, rawText: "teksts" });
+    await handleEcsddJobEvent({ kind: "job", jobId: "j", ref: "qe_abc_def", query: VIN, state: "result", found: true, rawText: "Marka BMW" });
     expect(patches).toHaveLength(0);
-    expect(store.get("qe_abc_def")).toMatchObject({ state: "found", rawText: "teksts" });
+    expect(store.get("qe_abc_def")).toMatchObject({ state: "found", rawText: "Marka BMW" });
   });
 
   it("no session: one Smart-ID request per order - the second automatic start does not ask again", async () => {
