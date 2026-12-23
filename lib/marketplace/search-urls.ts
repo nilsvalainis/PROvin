@@ -6,6 +6,7 @@
  */
 
 import { MOBILE_DE_MAKE_ID_TO_NAME } from "@/lib/iriss-listings-ecarstrade-criteria";
+import { resolveEcarstradeMake } from "@/lib/iriss-listings-ecarstrade-catalog";
 import type {
   MarketplaceLimits,
   MarketplacePlatform,
@@ -239,7 +240,8 @@ export function buildMobileDeSearchUrl(q: MarketplaceQuery, sortNewest = false):
   if (makeId) {
     const modelId = mobileDeModelId(makeId, q.model);
     url.searchParams.set("ms", modelId ? `${makeId};${modelId}` : makeId);
-  } else if (q.make.trim()) {
+  } else if (resolveEcarstradeMake(q.make)) {
+    // Neatpazīts brīvais teksts (piem. klienta vārds modeļa laukā) saitē neiet.
     url.searchParams.set("make", marketplaceSearchMake(q.make));
     if (model) url.searchParams.set("model", model);
   }

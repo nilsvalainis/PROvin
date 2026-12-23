@@ -39,7 +39,8 @@ export function oilChangeIntervalPdfBlockCss(): string {
       .pdf-oil-int__sw--ok{background:${PDF_OIL_OK_HEX};}
       .pdf-oil-int__sw--over{background:${PDF_OIL_OVER_HEX};}
       .pdf-oil-int__sw--neutral{background:${PDF_OIL_NEUTRAL_HEX};}
-      .pdf-oil-int__sw--hatch{background:${PDF_OIL_HATCH_CSS};}
+      /* Fona attēls + noapaļoti stūri PDF ir caurspīdības grupa, tāpēc svītrojumam stūri taisni. */
+      .pdf-oil-int__sw--hatch{background:${PDF_OIL_HATCH_CSS};border-radius:0;}
       .pdf-oil-int__summary{font-size:13px;font-weight:700;letter-spacing:-0.01em;margin:0 0 12px;color:#0f172a;}
       .pdf-oil-int__summary span{display:block;margin-top:2px;font-size:10.5px;font-weight:500;letter-spacing:0;color:#475569;}
       .pdf-oil-int__ref{margin:0 0 8px;font-size:10.5px;line-height:1.45;color:#334155;}
@@ -78,7 +79,7 @@ export function oilChangeIntervalPdfBlockCss(): string {
       .pdf-oil-int__card span{display:block;font-size:8.5px;line-height:1.42;color:#475569;}
       .pdf-oil-int__bw{position:relative;display:flex;align-items:center;height:14px;width:100%;}
       .pdf-oil-int__band{position:absolute;top:1px;bottom:1px;background:${PDF_OIL_OK_WASH_HEX};border-radius:4px;}
-      .pdf-oil-int__tk{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:#0f172a;opacity:.5;z-index:3;}
+      .pdf-oil-int__tk{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:#7f7f7f;z-index:3;}
       .pdf-oil-int__seg{
         position:relative;z-index:2;display:block;height:8px;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
@@ -89,7 +90,7 @@ export function oilChangeIntervalPdfBlockCss(): string {
       .pdf-oil-int__seg--ok{background:linear-gradient(180deg,#1A6B57 0%,${PDF_OIL_OK_HEX} 100%);}
       .pdf-oil-int__seg--over{background:${PDF_OIL_OVER_HEX};}
       .pdf-oil-int__seg--neutral{background:${PDF_OIL_NEUTRAL_HEX};}
-      .pdf-oil-int__seg--hatch{background:${PDF_OIL_HATCH_CSS};width:100%;}
+      .pdf-oil-int__seg--hatch{background:${PDF_OIL_HATCH_CSS};width:100%;border-radius:0!important;}
       .pdf-oil-int__seg--dot{width:8px!important;border-radius:99px;background:#C5CBD3;}
       .pdf-subhead{
         margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#64748b;

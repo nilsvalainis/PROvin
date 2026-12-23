@@ -24,6 +24,7 @@ import {
   parseTombstones,
   removeWaybillFromIndex,
 } from "@/lib/iriss-pavadzimes-delete";
+import { jsonDocShapeError, readJsonDoc, updateJsonDoc, type JsonDocTarget } from "@/lib/json-doc-cas";
 import {
   emptyIrissPavadzimeRecord,
   type IrissPavadzimeRecord,
@@ -74,23 +75,19 @@ function emptyIndex(nowIso = new Date().toISOString()): IrissPavadzimesIndex {
   return { version: 1, updatedAt: nowIso, items: [] };
 }
 
-function parseIndex(raw: string): IrissPavadzimesIndex {
-  try {
-    const o = JSON.parse(raw) as Partial<IrissPavadzimesIndex>;
-    if (!o || typeof o !== "object") return emptyIndex();
-    const deleted = parseTombstones(o.deleted);
-    const items = withoutSyncBlocked(Array.isArray(o.items) ? o.items.filter(isRecord) : []).filter(
-      (rec) => !isWaybillTombstoned(deleted, { id: rec.id }),
-    );
-    return {
-      version: 1,
-      updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : new Date().toISOString(),
-      items,
-      ...(deleted.length ? { deleted } : {}),
-    };
-  } catch {
-    return emptyIndex();
-  }
+/** `null` = indeksa vēl nav. Dokuments bez `items` masīva ir bojāts, nevis tukšs. */
+function parseIndex(raw: unknown | null): IrissPavadzimesIndex {
+  if (raw === null) return emptyIndex();
+  const o = raw as Partial<IrissPavadzimesIndex>;
+  if (!Array.isArray(o.items)) throw jsonDocShapeError("iriss_pavadzimes");
+  const deleted = parseTombstones(o.deleted);
+  const items = withoutSyncBlocked(o.items.filter(isRecord)).filter((rec) => !isWaybillTombstoned(deleted, { id: rec.id }));
+  return {
+    version: 1,
+    updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : new Date().toISOString(),
+    items,
+    ...(deleted.length ? { deleted } : {}),
+  };
 }
 
 function isRecord(v: unknown): v is IrissPavadzimeRecord {
@@ -111,45 +108,28 @@ function withoutSyncBlocked(items: IrissPavadzimeRecord[]): IrissPavadzimeRecord
   );
 }
 
-async function readIndex(): Promise<IrissPavadzimesIndex> {
+function indexTarget(): JsonDocTarget {
   const r = resolveStorage();
-  if (r.kind === "blob") {
-    try {
-      const res = await get(indexBlobPath(), { access: "private", token: r.token, useCache: false });
-      if (res && res.statusCode === 200 && res.stream) {
-        return parseIndex(await new Response(res.stream).text());
-      }
-    } catch {
-      /* tukšs */
-    }
-    return emptyIndex();
-  }
-  try {
-    return parseIndex(await fs.readFile(fsIndexPath(r.dir), "utf8"));
-  } catch {
-    return emptyIndex();
-  }
+  return r.kind === "blob"
+    ? { blob: { pathname: indexBlobPath(), token: r.token }, file: null }
+    : { blob: null, file: fsIndexPath(r.dir) };
 }
 
-async function writeIndex(doc: IrissPavadzimesIndex): Promise<void> {
-  const next: IrissPavadzimesIndex = { ...doc, version: 1, updatedAt: new Date().toISOString() };
-  const body = JSON.stringify(next);
-  const r = resolveStorage();
-  if (r.kind === "blob") {
-    await put(indexBlobPath(), body, {
-      access: "private",
-      token: r.token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-    });
-    return;
-  }
-  await fs.mkdir(r.dir, { recursive: true });
-  const fp = fsIndexPath(r.dir);
-  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, body, "utf8");
-  await fs.rename(tmp, fp);
+/** Lasīšanas kļūda tiek mesta: «nav pavadzīmju» nākamajā rakstā izdzēstu ar roku ievadītās un dzēšanas atzīmes. */
+async function readIndex(): Promise<IrissPavadzimesIndex> {
+  return parseIndex(await readJsonDoc(indexTarget()));
+}
+
+/** Maina svaigāko indeksu ar CAS. Bez `index` rezultātā neko neraksta. */
+async function updateIndex<R>(
+  change: (index: IrissPavadzimesIndex) => { result: R; index?: IrissPavadzimesIndex },
+): Promise<R> {
+  return updateJsonDoc<R>(indexTarget(), (raw) => {
+    const out = change(parseIndex(raw));
+    return out.index
+      ? { result: out.result, next: { ...out.index, version: 1, updatedAt: new Date().toISOString() } }
+      : { result: out.result };
+  });
 }
 
 async function writePdfBytes(id: string, bytes: Buffer): Promise<string> {
@@ -395,21 +375,29 @@ async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSync
         }
       });
 
+      const mergeInto = (fresh: IrissPavadzimesIndex): IrissPavadzimeRecord[] => {
+        const merged = new Map(byKey);
+        // Paralēli (piem. manuāla augšupielāde) pievienoti ieraksti netiek pārrakstīti.
+        for (const item of fresh.items) if (!merged.has(item.id)) merged.set(item.id, item);
+        // Paralēli dzēsts (administrators) - nepārrakstām atpakaļ.
+        return sortIrissPavadzimes(withoutSyncBlocked([...merged.values()])).filter(
+          (rec) => !isWaybillTombstoned(fresh.deleted, { id: rec.id, number: rec.number, plate: rec.plate, dropboxId: rec.dropboxId }),
+        );
+      };
       const fresh = await readIndex();
-      // Paralēli (piem. manuāla augšupielāde) pievienoti ieraksti netiek pārrakstīti.
-      for (const item of fresh.items) if (!byKey.has(item.id)) byKey.set(item.id, item);
-      // Paralēli dzēsts (administrators) - nepārrakstām atpakaļ.
-      const nextItems = sortIrissPavadzimes(withoutSyncBlocked([...byKey.values()])).filter(
-        (rec) => !isWaybillTombstoned(fresh.deleted, { id: rec.id, number: rec.number, plate: rec.plate, dropboxId: rec.dropboxId }),
-      );
+      let nextItems = mergeInto(fresh);
       const indexChanged = JSON.stringify(fresh.items) !== JSON.stringify(nextItems);
       if (indexChanged) {
         await backupIndexBeforeWrite(fresh).catch((e) => {
           console.error("[iriss pavadzimes] index backup failed", e instanceof Error ? e.message : e);
         });
-        const wrote = await writeIndex({ version: 1, updatedAt: nowIso, items: nextItems, ...(fresh.deleted ? { deleted: fresh.deleted } : {}) })
-          .then(() => true)
-          .catch(() => false);
+        const wrote = await updateIndex((cur) => {
+          nextItems = mergeInto(cur);
+          return { result: true, index: { ...cur, items: nextItems } };
+        }).catch((e) => {
+          console.error("[iriss pavadzimes] index write failed", e instanceof Error ? e.message : e);
+          return false;
+        });
         if (wrote) {
           await rememberWaybillChanges(priorItems, nextItems).catch((e) => {
             console.error("[change-history]", e instanceof Error ? e.message : e);
@@ -516,27 +504,34 @@ export async function uploadIrissPavadzime(input: UploadWaybillInput): Promise<I
   }
 
   const index = await readIndex();
-  const existing = parsed.number
-    ? index.items.find((x) => sameWaybill(x, { plate: parsed.plate || parseCsddWaybillFileName(input.fileName).plate || "", number: parsed.number }))
-    : undefined;
-  const id = existing?.id || newWaybillId(index.items, parsed.number, parsed.plate, `u-${crypto.randomUUID().slice(0, 12)}`);
+  const sameAs = (items: readonly IrissPavadzimeRecord[]) =>
+    parsed.number
+      ? items.find((x) => sameWaybill(x, { plate: parsed.plate || parseCsddWaybillFileName(input.fileName).plate || "", number: parsed.number }))
+      : undefined;
+  const id = sameAs(index.items)?.id || newWaybillId(index.items, parsed.number, parsed.plate, `u-${crypto.randomUUID().slice(0, 12)}`);
   const blobPath = await writePdfBytes(id, input.bytes);
-  const rec = applyParsedFields(
-    {
-      ...(existing ?? emptyIrissPavadzimeRecord(id, nowIso)),
-      manual: undefined,
-      id,
-      source: existing?.source === "dropbox" ? "dropbox" : "upload",
-      fileName: input.fileName,
-      blobPath,
-    },
-    parsed,
-    nowIso,
-  );
-  const nextItems = sortIrissPavadzimes(withoutSyncBlocked([...index.items.filter((x) => x.id !== id), rec]));
-  // Apzināta augšupielāde / jauns rezultāts ar šo numuru: iepriekšējā dzēšanas atzīme vairs nav spēkā.
-  const deleted = clearTombstonesForNumber(index.deleted, rec.number, rec.plate).filter((t) => t.id !== id);
-  await writeIndex({ version: 1, updatedAt: nowIso, items: nextItems, ...(deleted.length ? { deleted } : {}) });
+  const { rec, existing } = await updateIndex((cur) => {
+    const existing = cur.items.find((x) => x.id === id) ?? sameAs(cur.items);
+    const rec = applyParsedFields(
+      {
+        ...(existing ?? emptyIrissPavadzimeRecord(id, nowIso)),
+        manual: undefined,
+        id,
+        source: existing?.source === "dropbox" ? "dropbox" : "upload",
+        fileName: input.fileName,
+        blobPath,
+      },
+      parsed,
+      nowIso,
+    );
+    const nextItems = sortIrissPavadzimes(withoutSyncBlocked([...cur.items.filter((x) => x.id !== id && x !== existing), rec]));
+    // Apzināta augšupielāde / jauns rezultāts ar šo numuru: iepriekšējā dzēšanas atzīme vairs nav spēkā.
+    const deleted = clearTombstonesForNumber(cur.deleted, rec.number, rec.plate).filter((t) => t.id !== id);
+    return {
+      result: { rec, existing },
+      index: { version: 1, updatedAt: nowIso, items: nextItems, ...(deleted.length ? { deleted } : {}) },
+    };
+  });
   if (existing) {
     await rememberWaybillChanges([existing], [rec]).catch((e) => {
       console.error("[change-history]", e instanceof Error ? e.message : e);
@@ -548,22 +543,26 @@ export async function uploadIrissPavadzime(input: UploadWaybillInput): Promise<I
 /** Ar roku izrakstīta bez PDF. null - šīs firmas pavadzīme ar šo numuru jau ir. */
 export async function addManualWaybill(v: ManualWaybill): Promise<IrissPavadzimeRecord | null> {
   const nowIso = new Date().toISOString();
-  const index = await readIndex();
-  if (index.items.some((x) => sameWaybill(x, v))) return null;
-  const id = newWaybillId(index.items, v.number, v.plate, `u-${crypto.randomUUID().slice(0, 12)}`);
-  // issuedAt = ievadīšanas brīdis: tikai jaunāks CSDD nolasījums to drīkst atsaukt.
-  const rec: IrissPavadzimeRecord = { ...emptyIrissPavadzimeRecord(id, nowIso), ...v, issuedAt: nowIso, manual: true };
-  const deleted = clearTombstonesForNumber(index.deleted, rec.number, rec.plate).filter((t) => t.id !== id);
-  await writeIndex({ version: 1, updatedAt: nowIso, items: sortIrissPavadzimes([...index.items, rec]), ...(deleted.length ? { deleted } : {}) });
-  return rec;
+  return updateIndex<IrissPavadzimeRecord | null>((index) => {
+    if (index.items.some((x) => sameWaybill(x, v))) return { result: null };
+    const id = newWaybillId(index.items, v.number, v.plate, `u-${crypto.randomUUID().slice(0, 12)}`);
+    // issuedAt = ievadīšanas brīdis: tikai jaunāks CSDD nolasījums to drīkst atsaukt.
+    const rec: IrissPavadzimeRecord = { ...emptyIrissPavadzimeRecord(id, nowIso), ...v, issuedAt: nowIso, manual: true };
+    const deleted = clearTombstonesForNumber(index.deleted, rec.number, rec.plate).filter((t) => t.id !== id);
+    return {
+      result: rec,
+      index: { version: 1, updatedAt: nowIso, items: sortIrissPavadzimes([...index.items, rec]), ...(deleted.length ? { deleted } : {}) },
+    };
+  });
 }
 
 /** CSDD nolasījums ņem virsroku pār ar roku ievadīto derīgumu. Bez ar roku ievadītām neko neraksta. */
 export async function applyCsddToManualWaybills(entries: readonly CsddPlateEntry[]): Promise<void> {
-  const index = await readIndex();
   const nowIso = new Date().toISOString();
-  const items = reconcileManualWaybills(index.items, entries, nowIso);
-  if (items) await writeIndex({ ...index, updatedAt: nowIso, items });
+  await updateIndex((index) => {
+    const items = reconcileManualWaybills(index.items, entries, nowIso);
+    return items ? { result: undefined, index: { ...index, items } } : { result: undefined };
+  });
 }
 
 async function deletePdfBytes(blobPath: string): Promise<void> {
@@ -592,12 +591,15 @@ export async function deleteIrissPavadzime(id: string, by: string): Promise<Dele
   if (!isSafeIrissPavadzimeId(id)) return { ok: false, reason: "not_found" };
   const index = await readIndex();
   const nowIso = new Date().toISOString();
-  const result = removeWaybillFromIndex(index, id, by, nowIso);
-  if (!result.ok) return result;
+  if (!removeWaybillFromIndex(index, id, by, nowIso).ok) return { ok: false, reason: "not_found" };
   await backupIndexBeforeWrite(index).catch((e) => {
     console.error("[iriss pavadzimes] index backup failed", e instanceof Error ? e.message : e);
   });
-  await writeIndex(result.index);
+  const result = await updateIndex<ReturnType<typeof removeWaybillFromIndex>>((cur) => {
+    const res = removeWaybillFromIndex(cur, id, by, nowIso);
+    return res.ok ? { result: res, index: res.index } : { result: res };
+  });
+  if (!result.ok) return result;
   // PDF pēc indeksa: ja tas neizdodas, ieraksts jau nav sarakstā (fails paliek kā bārenis, nekas cits netiek dzēsts).
   await deletePdfBytes(result.removed.blobPath).catch((e) => {
     console.error("[iriss pavadzimes] pdf delete failed", e instanceof Error ? e.message : e);
@@ -611,14 +613,17 @@ export async function restoreIrissPavadzimeSnapshot(
   by: string,
 ): Promise<IrissPavadzimeRecord | null> {
   if (!isSafeIrissPavadzimeId(id)) return null;
-  const index = await readIndex();
-  const existing = index.items.find((row) => row.id === id);
-  if (!existing) return null;
   const { applyIrissWaybillSnapshot } = await import("@/lib/admin-change-history");
-  const next = applyIrissWaybillSnapshot(existing, snapshot);
-  next.updatedAt = new Date().toISOString();
-  const items = sortIrissPavadzimes([...index.items.filter((row) => row.id !== id), next]);
-  await writeIndex({ version: 1, updatedAt: next.updatedAt, items, ...(index.deleted ? { deleted: index.deleted } : {}) });
+  const changed = await updateIndex<{ existing: IrissPavadzimeRecord; next: IrissPavadzimeRecord } | null>((index) => {
+    const existing = index.items.find((row) => row.id === id);
+    if (!existing) return { result: null };
+    const next = applyIrissWaybillSnapshot(existing, snapshot);
+    next.updatedAt = new Date().toISOString();
+    const items = sortIrissPavadzimes([...index.items.filter((row) => row.id !== id), next]);
+    return { result: { existing, next }, index: { ...index, items } };
+  });
+  if (!changed) return null;
+  const { existing, next } = changed;
   await rememberWaybillChanges([existing], [next], "restore", by).catch((e) => {
     console.error("[change-history]", e instanceof Error ? e.message : e);
   });

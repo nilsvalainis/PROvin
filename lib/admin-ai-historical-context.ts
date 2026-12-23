@@ -206,7 +206,7 @@ async function buildHistoricalReportIndex(): Promise<HistoricalReportIndexEntry[
 
   const sortedIds = await listNewestOrderDraftSessionIds(MAX_DRAFTS_TO_INDEX);
 
-  const drafts = await mapLimit(sortedIds, 8, (sessionId) => readOrderDraft(sessionId));
+  const drafts = await mapLimit(sortedIds, 8, (sessionId) => readOrderDraft(sessionId).catch(() => null));
   const entries: HistoricalReportIndexEntry[] = [];
   for (let i = 0; i < sortedIds.length; i++) {
     const draft = drafts[i];

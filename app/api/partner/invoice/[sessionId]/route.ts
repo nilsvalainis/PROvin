@@ -3,7 +3,7 @@ import { isSafeOrderDraftSessionId, readOrderDraft } from "@/lib/admin-order-dra
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { partnerOwnsArchiveItem } from "@/lib/b2b-partner-archive-rows";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
-import { getOrBuildInvoicePdfForSession, readInvoicePdfCached } from "@/lib/invoice-storage";
+import { getOrBuildInvoicePdfForSession, INVOICE_UNAVAILABLE_MESSAGE } from "@/lib/invoice-storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,8 +41,13 @@ export async function GET(_req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  const cached = await readInvoicePdfCached(id);
-  const built = cached ? { bytes: cached, invoiceNumber: draft?.invoiceNumber?.trim() || "invoice" } : await getOrBuildInvoicePdfForSession(id);
+  let built;
+  try {
+    built = await getOrBuildInvoicePdfForSession(id);
+  } catch (error) {
+    console.error("[api/partner/invoice] failed:", error);
+    return NextResponse.json({ error: "invoice_unavailable", message: INVOICE_UNAVAILABLE_MESSAGE }, { status: 503 });
+  }
   if (!built) {
     return NextResponse.json({ error: "invoice_not_ready" }, { status: 404 });
   }

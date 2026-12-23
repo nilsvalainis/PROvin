@@ -27,8 +27,8 @@ describe("irissScanSeedFromListing", () => {
     expect(rec.engineType).toContain("140 kW");
     expect(rec.transmission).toMatch(/auto/i);
     expect(rec.bodyType).toMatch(/suv/i);
-    expect(rec.listingLinkAuto1[0]).toContain("manufacturer=VOLVO");
-    expect(rec.listingLinkOpenline[0]).toContain("makes=volvo");
+    expect(rec.listingLinkAuto1[0]).toContain("manufacturers=Volvo%7CXC60");
+    expect(rec.listingLinkOpenline[0]).toContain("makesModels=Volvo%2CXC60");
     expect(rec.listingLinkAutobid[0]).toContain("brandId-brand=49");
     expect(rec.listingLinkEcarstrade[0]).toContain("ecarstrade.com");
     expect(rec.listingLinkMobile[0]).toContain("suchen.mobile.de");

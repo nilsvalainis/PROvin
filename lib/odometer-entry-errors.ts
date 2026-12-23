@@ -12,6 +12,7 @@
  *   pēdējo rādījumu, kas ir ZEMĀKS par iepriekšējo, neatzīmē nekad (svaigākā korekcija izskatās tieši tā).
  * Nekad neko nedzēš - tikai iezīmē, lēmums operatoram.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { isFutureLvDate } from "@/lib/mileage-future-date";
 
@@ -71,7 +72,7 @@ export function odometerEntryErrorHintLv(e: Pick<OdometerEntryError, "reason" | 
 }
 
 /** Min. novirze, lai rādījums skaitītos izlēcējs (= `UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM`). */
-export const ODOMETER_ENTRY_MIN_DEVIATION_KM = 1_000;
+export const ODOMETER_ENTRY_MIN_DEVIATION_KM = SMALL_ODOMETER_DROP_MAX_KM;
 /** Kaimiņi «loģiski»: nākamais drīkst būt mazliet zemāks (dīlera vizītes atvēršana / aizvēršana, avotu noapaļošana). */
 export const ODOMETER_ENTRY_NEIGHBOR_SLACK_KM = 200;
 /** Saprātīgs maksimums km dienā (ilgstoši); virs tā - nereāli. */

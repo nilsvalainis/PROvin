@@ -124,6 +124,8 @@ export function AdminUnpaidOrdersPanel({
               ? "Šim e-pastam vai VIN jau ir apmaksāts pasūtījums."
               : data.error === "smtp_not_configured"
                 ? "SMTP nav iestatīts."
+                : data.error === "store_failed"
+                  ? "Maksājuma saiti neizdevās saglabāt - e-pasts nav nosūtīts. Mēģini vēlreiz."
                 : "Neizdevās nosūtīt.",
         );
         return;

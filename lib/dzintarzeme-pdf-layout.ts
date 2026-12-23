@@ -7,9 +7,9 @@ import { rgb, type PDFFont, type PDFDocument, type PDFImage, type PDFPage } from
 import { dzintarzemeAutoLogoFsPath } from "@/lib/dzintarzeme-logo-fs";
 
 /** Kopīgs Dzintarzeme PDF (tāme, pasūtījums) - krāsas un kartīšu zīmēšana. */
-export const INK = rgb(17 / 255, 24 / 255, 39 / 255);
-export const MUTED = rgb(82 / 255, 82 / 255, 91 / 255);
-export const SEC_HEAD = rgb(63 / 255, 63 / 255, 70 / 255);
+export const INK = rgb(0, 0, 0);
+export const MUTED = rgb(89 / 255, 89 / 255, 89 / 255);
+export const SEC_HEAD = rgb(64 / 255, 64 / 255, 64 / 255);
 export const ACCENT_BAR = rgb(55 / 255, 65 / 255, 75 / 255);
 export const SEC_CARD_FILL = rgb(244 / 255, 244 / 255, 245 / 255);
 export const SEC_CARD_BORDER = rgb(212 / 255, 212 / 255, 216 / 255);

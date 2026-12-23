@@ -8,6 +8,7 @@ import {
   getOrderDraftStorageDir,
   isSafeOrderDraftSessionId,
 } from "@/lib/admin-order-draft-store";
+import { readOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import { invalidateOrderFlags } from "@/lib/admin-orders-flags-index-store";
 
 /**
@@ -233,6 +234,13 @@ async function readCompletedAtOnce(sessionId: string): Promise<string | null> {
     }
   }
   return null;
+}
+
+/** Naudas lēmumiem: `null` tikai tad, ja droši nav «Izpildīts»; lasīšanas kļūda tiek mesta. */
+export async function readAuditCompletedAtStrict(sessionId: string): Promise<string | null> {
+  if (!isSafeOrderDraftSessionId(sessionId)) return null;
+  const r = (await readOrderDraftJsonDoc(`${SUBDIR}/${sessionId}.json`)) as { complete?: unknown; at?: unknown } | null;
+  return r?.complete === true && typeof r.at === "string" ? r.at : null;
 }
 
 export async function getAuditCompletedAtMap(sessionIds: string[]): Promise<Map<string, string | null>> {

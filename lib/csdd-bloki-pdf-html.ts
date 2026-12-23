@@ -15,6 +15,7 @@ import {
   type PdfBigcardIcon,
   type PdfBigcardTone,
 } from "@/lib/pdf-bigcard";
+import { isCsddNotRegisteredStatus } from "@/lib/csdd-registry-signals";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   buildCsddBloki,
@@ -321,12 +322,17 @@ export function buildCsddKpis(
   const status = (form.registrationStatus ?? "").trim();
   const regWarn = b?.warnings.find((w) => w.id === "registration");
   if (status || regWarn) {
+    // «nav reģistrēts» (arī pēc numuru salīdzināšanas) nav «uzskaitē» (23.12).
+    const notRegistered = !regWarn && isCsddNotRegisteredStatus(status);
     const removed = Boolean(regWarn) || /noņemts|izslēgts|deregist|abgemeld|eksport|izvests/i.test(status);
     out.push({
-      tone: removed ? "neu" : "",
+      tone: removed || notRegistered ? "neu" : "",
       icon: "reg",
       label: csddBlokiT("kpiRegistration", lang),
-      bigHtml: esc(regWarn?.value || (removed ? csddBlokiT("kpiRemoved", lang) : csddBlokiT("kpiRegistered", lang))),
+      bigHtml: esc(
+        regWarn?.value ||
+          (notRegistered ? csddBlokiT("kpiNotRegistered", lang) : removed ? csddBlokiT("kpiRemoved", lang) : csddBlokiT("kpiRegistered", lang)),
+      ),
       sub: [regWarn?.note ?? "", b?.infoDate ? csddSourceRef(b.infoDate) : ""].filter(Boolean).join(" · "),
     });
   }

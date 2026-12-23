@@ -144,6 +144,7 @@ export const CSDD_BLOKI_TX = {
   kpiRegistration: { lv: "Reģistrācija", en: "Registration", ru: "Регистрация", de: "Zulassung" },
   kpiRemoved: { lv: "Noņemts no uzskaites", en: "Deregistered", ru: "Снят с учёта", de: "Abgemeldet" },
   allowedUntilShort: { lv: "Atļauts līdz", en: "Allowed until", ru: "Допуск до", de: "Erlaubt bis" },
+  kpiNotRegistered: { lv: "Nav reģistrēts Latvijā", en: "Not registered in Latvia", ru: "Не зарегистрирован в Латвии", de: "In Lettland nicht zugelassen" },
   kpiRegistered: { lv: "Uzskaitē", en: "Registered", ru: "На учёте", de: "Zugelassen" },
   kpiLastTa: { lv: "Pēdējā tehniskā apskate", en: "Last technical inspection", ru: "Последний техосмотр", de: "Letzte HU" },
   kpiRating2Of: {

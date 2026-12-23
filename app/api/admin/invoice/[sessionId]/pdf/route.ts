@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
-import { getOrBuildInvoicePdfForSession } from "@/lib/invoice-storage";
+import { getOrBuildInvoicePdfForSession, INVOICE_UNAVAILABLE_MESSAGE } from "@/lib/invoice-storage";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -48,7 +48,7 @@ export async function GET(req: Request, ctx: RouteContext) {
     });
   } catch (error) {
     console.error("[api/admin/invoice/pdf] PDF generation failed:", error);
-    return NextResponse.json({ error: "pdf_generation_failed" }, { status: 500 });
+    return NextResponse.json({ error: "pdf_generation_failed", message: INVOICE_UNAVAILABLE_MESSAGE }, { status: 503 });
   }
 
   if (!result) {
