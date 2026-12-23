@@ -40,7 +40,9 @@ export function AdminListingPeekPhotos({
   }, [incoming]);
   const count = useRef(onCount);
   count.current = onCount;
-  useEffect(() => count.current?.(photos.length), [photos.length]);
+  useEffect(() => {
+    count.current?.(photos.length);
+  }, [photos.length]);
 
   async function uploadFiles(list: FileList | File[] | null) {
     if (!list || list.length === 0 || busy) return;

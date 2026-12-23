@@ -1279,3 +1279,11 @@ button.row:active {
 .seg button.on .segN {
   color: inherit;
 }
+@media (max-width: 359px) {
+  .seg button {
+    font-size: 13px;
+  }
+  .segN {
+    margin-left: 3px;
+  }
+}

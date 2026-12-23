@@ -1,6 +1,26 @@
-# Ātrie vērtējumi - makets
+# Ātrie vērtējumi
 
-Tikai makets, lietotnes kods nav mainīts. Atvērt: `index.html` (viens fails, bez tīkla). Augšā izvēlne ar visiem skatiem, variantiem B un PIRMS.
+Makets ir ieviests (zars `feat/atrie-vertejumi`), izvēlēts 1A, 2A, 3A. Klienta tekstu tabula: `sabloni.md`.
+
+## Ieviešanā citādi nekā maketā
+
+| Maketā | Ieviests | Kāpēc |
+| --- | --- | --- |
+| Atbildes īsie teikumi | Esošie teikumi, līdz Nils apstiprina `sabloni.md` | Tie ir klienta teksti |
+| Izņemtam sludinājumam ir gatavs teksts | Lauks tukšs, raksta operators; teksts ir `sabloni.md` | Tas pats |
+| Priekšskatā viens noslēgums | Noslēgums un e-pasta aicinājums ar saiti | Priekšskats rāda tieši to, kas aiziet; e-pasta saturs nav mainīts |
+| Nosūtītajā rāda pilnu vēstuli | Rāda saglabāto atbildi | Glabājas tikai atbildes teksts |
+| - | «Teikumi»: meklēšana, zīmulis katram teikumam, «Pievienot savu» | Šabloni jālabo turpat |
+| - | «Avoti un pārējais» -> «VIN SCAN kopskats» | Dīlera datu prognoze un pārējie VIN SCAN bloki nepazūd |
+| Datora sānjosla | Esošā | Pārējo admina lapu izskats nemainās |
+
+Teikumi glabājas «Tekstu šabloni» (cilne «Ātrie teikumi»), ar vēsturi un «Atjaunot noklusējumu».
+Jauni lauki krātuvē, abi neobligāti: `commentVia` (WhatsApp) pieteikumam un `summary.listingRemoved` vērtējumam.
+Pārbaude pret lokālu serveri: `npm run e2e:build`, `npx playwright test atrie`, attēli un mērījumi `scripts/admin-ios/atrie.mjs`.
+
+# Makets
+
+Atvērt: `index.html` (viens fails, bez tīkla). Augšā izvēlne ar visiem skatiem, variantiem B un PIRMS.
 Visi dati ir izdomāti. PIRMS ir esošās lapas īsti ekrāni no lokālas vides ar tiem pašiem izdomātajiem datiem.
 
 ## Kā ir tagad

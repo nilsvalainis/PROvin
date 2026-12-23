@@ -6,8 +6,9 @@ import { NextResponse, after } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { renderListingPeekCustomerEmail } from "@/lib/email/send-transactional";
-import { getListingPeekById, markListingPeekCommentSent } from "@/lib/listing-peek-store";
+import { getListingPeekById, markListingPeekCommentSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
 import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
+import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
 import { warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
 import { renderWhatsappPrefillText } from "@/lib/messages/whatsapp-prefill-server";
 import {
@@ -34,6 +35,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+const STATUSES: readonly ListingPeekStatus[] = ["new", "in_progress", "completed", "rejected"];
 const SAFE_SESSION = /^[A-Za-z0-9_]{6,200}$/;
 
 export async function GET(req: Request) {
@@ -75,6 +77,21 @@ export async function POST(req: Request) {
   if (!peek) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const action = String(b.action ?? "");
 
+  // Statuss un kontakti iet caur API, ne servera darbību: lapai no apakšas aizveroties, pārlūka vēsture pakāpjas atpakaļ,
+  // un Next tad atmet iesāktu servera darbību (atbilde nepienāk, «Atsaukt» neparādās).
+  if (action === "set_status") {
+    const status = STATUSES.find((s) => s === b.status);
+    if (!status) return NextResponse.json({ error: "invalid" }, { status: 400 });
+    const saved = await updateListingPeekStatus(peek.id, status);
+    return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
+  }
+  if (action === "save_contact") {
+    const email = String(b.email ?? "").trim();
+    const phone = String(b.phone ?? "").trim();
+    if (!isValidOrderEmail(email) || (phone && !isValidOrderPhone(phone))) return NextResponse.json({ error: "invalid" }, { status: 400 });
+    const saved = await updateListingPeekContact(peek.id, { email, phone });
+    return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
+  }
   if (action === "refresh") {
     const only = String(b.only ?? "").trim();
     const doc = await seedQuickEval(peek.id, only ? { only } : { refresh: true });

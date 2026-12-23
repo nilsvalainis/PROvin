@@ -3,28 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { setQuickEvalStatus } from "@/app/admin/(dashboard)/atras-vertesanas/actions";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
 import { AdminProSegments } from "@/components/admin/AdminProSegments";
 import { useQuickEvalToast } from "@/components/admin/AdminQuickEvalToast";
 import { Chips, Dot, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, SearchBox, Sheet, StateBox, cx, iosStyles as s } from "@/components/admin/ios/ui";
+import { changeQuickEvalStatus, refreshAfterChange } from "@/components/admin/quick-eval-client";
 import { normalizeWhatsAppPhoneDigits, whatsAppChatUrl } from "@/lib/admin-whatsapp-phone";
 import type { ListingPeekStatus } from "@/lib/listing-peek-store";
 import type { QuickEvalListRow } from "@/lib/quick-eval-view";
 import q from "./quick-eval.module.css";
 
 export type QuickEvalTab = "pending" | "completed" | "rejected" | "all";
-
-export async function changeQuickEvalStatus(id: string, status: ListingPeekStatus): Promise<boolean> {
-  const fd = new FormData();
-  fd.set("id", id);
-  fd.set("status", status);
-  try {
-    return await setQuickEvalStatus(fd);
-  } catch {
-    return false;
-  }
-}
 
 const TABS: readonly { id: QuickEvalTab; label: string }[] = [
   { id: "pending", label: "Gaida" },
@@ -33,10 +22,12 @@ const TABS: readonly { id: QuickEvalTab; label: string }[] = [
   { id: "all", label: "Visi" },
 ];
 
+const inTab = (status: ListingPeekStatus, tab: QuickEvalTab) => tab === "all" || (tab === "pending" ? status === "new" || status === "in_progress" : status === tab);
+
 export function AdminQuickEvalList({
-  rows,
+  rows: serverRows,
   total,
-  tab,
+  tab: serverTab,
   query,
   counts,
   conversion,
@@ -52,14 +43,28 @@ export function AdminQuickEvalList({
   const router = useRouter();
   const toast = useQuickEvalToast();
   const [text, setText] = useState(query);
+  // Izvēlētais čips uzreiz: citādi, rakstot meklētājā, kamēr saraksts ielādējas, atgrieztos iepriekšējais.
+  const [tab, setTab] = useState(serverTab);
+  useEffect(() => setTab(serverTab), [serverTab]);
   const [pending, start] = useTransition();
   const [menuId, setMenuId] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  // Rinda pārvietojas uzreiz; servera saraksts atnāk pēc brīža, un «Atsaukt» tad jau varētu būt pazudis.
+  const [moved, setMoved] = useState<Record<string, ListingPeekStatus>>({});
+  // Servera lasīšanas kešs ir 3 s, tāpēc aizmirst tikai to, ko serveris jau apstiprina.
+  useEffect(() => {
+    setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id, st]) => serverRows.some((r) => r.id === id && r.status !== st))));
+  }, [serverRows]);
+  // Pēc «Atsaukt» rinda atgriežas savā vietā, negaidot serveri.
+  const [undone, setUndone] = useState<readonly QuickEvalListRow[] | null>(null);
+  useEffect(() => setUndone(null), [serverRows]);
+  const rows = useMemo(() => (undone ?? serverRows).filter((r) => !moved[r.id] || inTab(moved[r.id]!, serverTab)), [undone, serverRows, moved, serverTab]);
   const menu = rows.find((r) => r.id === menuId) ?? null;
 
   const go = (next: { tab?: QuickEvalTab; q?: string }) => {
     const p = new URLSearchParams();
     const t = next.tab ?? tab;
+    setTab(t);
     const nq = (next.q ?? text).trim();
     if (t !== "pending") p.set("tab", t);
     if (nq) p.set("q", nq);
@@ -76,25 +81,35 @@ export function AdminQuickEvalList({
 
   async function setStatus(row: QuickEvalListRow, status: ListingPeekStatus, msg: string) {
     setMenuId(null);
-    if (!(await changeQuickEvalStatus(row.id, status))) return toast.show("Neizdevās saglabāt. Mēģini vēlreiz.");
-    router.refresh();
+    setMoved((m) => ({ ...m, [row.id]: status }));
+    const before = undone ?? serverRows;
+    if (!(await changeQuickEvalStatus(row.id, status))) {
+      setMoved((m) => ({ ...m, [row.id]: row.status }));
+      return toast.show("Neizdevās saglabāt. Mēģini vēlreiz.");
+    }
     toast.show(msg, {
       label: "Atsaukt",
-      run: () => void changeQuickEvalStatus(row.id, row.status).then((ok) => (ok ? router.refresh() : toast.show("Neizdevās atsaukt."))),
+      run: () => {
+        setMoved((m) => ({ ...m, [row.id]: row.status }));
+        setUndone(before);
+        void changeQuickEvalStatus(row.id, row.status).then((ok) => (ok ? refreshAfterChange(router) : toast.show("Neizdevās atsaukt.")));
+      },
     });
+    refreshAfterChange(router);
   }
 
   const groups = useMemo(() => {
-    if (tab !== "pending") return [{ label: "", rows }];
+    if (serverTab !== "pending") return [{ label: "", rows }];
     return [
       { label: "Var atbildēt", rows: rows.filter((r) => r.group === "answer") },
       { label: "Dati ielasās", rows: rows.filter((r) => r.group === "loading") },
     ].filter((g) => g.rows.length);
-  }, [rows, tab]);
+  }, [rows, serverTab]);
 
   const digits = menu ? normalizeWhatsAppPhoneDigits(menu.phone) : null;
   return (
     <Page className={q.listPage}>
+      <span data-ios-wide="" hidden />
       <LargeTitle sub={`${counts.pending} gaida atbildi`} end={<IconBtn icon="more" label="Vairāk" onClick={() => setMore(true)} />}>
         Ātrie
       </LargeTitle>
@@ -134,9 +149,9 @@ export function AdminQuickEvalList({
             </ul>
           </section>
         ))}
-        {total > rows.length ? (
+        {total > serverRows.length ? (
           <p className={s.fnBelow}>
-            Rādīti {rows.length} no {total}
+            Rādīti {serverRows.length} no {total}
           </p>
         ) : null}
       </div>

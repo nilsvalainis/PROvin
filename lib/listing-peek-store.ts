@@ -184,31 +184,40 @@ type ReadCache = { at: number; doc: ListingPeekDoc } | null;
  * `globalThis`: Next servera darbības un lapas renderē atsevišķos moduļu slāņos. Ar moduļa mainīgo lapa pēc «Noraidīt»
  * vēl 3 s rādīja veco statusu, jo darbība notīrīja tikai savu kešu.
  */
-const shared = globalThis as unknown as { __provinPeekCache?: { read: ReadCache; inflight: Promise<ListingPeekDoc> | null } };
-const cache = (shared.__provinPeekCache ??= { read: null, inflight: null });
+const shared = globalThis as unknown as { __provinPeekCache?: { read: ReadCache; inflight: Promise<ListingPeekDoc> | null; writes: number } };
+const cache = (shared.__provinPeekCache ??= { read: null, inflight: null, writes: 0 });
 
 async function readDocCached(): Promise<ListingPeekDoc> {
   if (cache.read && Date.now() - cache.read.at < READ_CACHE_TTL_MS) return cache.read.doc;
   if (cache.inflight) return cache.inflight;
-  cache.inflight = readDoc()
+  // Lasīšana, kas sākta pirms raksta, drīkst atbildēt tikai saviem gaidītājiem - kešā vecais saraksts nenonāk.
+  const writes = cache.writes;
+  const run: Promise<ListingPeekDoc> = readDoc()
     .then((doc) => {
-      cache.read = { at: Date.now(), doc };
+      if (cache.writes === writes) cache.read = { at: Date.now(), doc };
       return doc;
     })
     .finally(() => {
-      cache.inflight = null;
+      if (cache.inflight === run) cache.inflight = null;
     });
-  return cache.inflight;
+  cache.inflight = run;
+  return run;
+}
+
+function dropReadCache(): void {
+  cache.writes += 1;
+  cache.read = null;
+  cache.inflight = null;
 }
 
 async function updateDoc<R>(
   mutate: (doc: ListingPeekDoc) => { result: R; next?: ListingPeekDoc },
 ): Promise<R> {
-  cache.read = null;
+  dropReadCache();
   try {
     return await updateJsonDoc(docTarget(), (raw) => mutate(parseDoc(raw)));
   } finally {
-    cache.read = null;
+    dropReadCache();
   }
 }
 

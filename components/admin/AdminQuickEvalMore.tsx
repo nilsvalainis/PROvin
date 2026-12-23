@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { Suspense, use, useEffect, useState, type ReactNode } from "react";
-import { saveQuickEvalContact } from "@/app/admin/(dashboard)/atras-vertesanas/actions";
 import { AdminListingPeekPhotos } from "@/components/admin/AdminListingPeekPhotos";
 import { vinHistoryEntryHref, vinHistoryReusable } from "@/components/admin/AdminVinHistoryList";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
@@ -13,6 +12,7 @@ import { adminErrorLv } from "@/lib/admin-error-lv";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { LISTING_PEEK_MAX_PHOTOS, type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
+import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
 import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
 import type { QuickEvalAutoStatus, QuickEvalAutoStepState } from "@/lib/quick-eval-auto-core";
 import { fmtLv, type CardFact, type CardTone } from "@/lib/quick-eval-cards";
@@ -62,8 +62,9 @@ function Kv({ rows }: { rows: ReadonlyArray<{ label: string; value: string; sub?
   return (
     <Grp>
       {rows.map((r, i) => {
-        const long = r.value.length > 22;
-        return <Row key={`${r.label}-${i}`} dot={r.tone && r.tone !== "ok" ? DOT[r.tone] : undefined} tt={r.label} sb={[long ? r.value : "", r.sub].filter(Boolean).join(" · ") || undefined} val={long ? undefined : r.value} data="kv" />;
+        const value = r.value.replace(/ [✓✕]$/, "");
+        const long = value.length > 22 || r.label.length + value.length > 30;
+        return <Row key={`${r.label}-${i}`} dot={r.tone && r.tone !== "ok" ? DOT[r.tone] : undefined} tt={r.label} sb={[long ? value : "", r.sub].filter(Boolean).join(" · ") || undefined} val={long ? undefined : value} data="kv" />;
       })}
     </Grp>
   );
@@ -346,7 +347,7 @@ function CarSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () => v
       <Kv
         rows={[
           ...tiles.map((t) => ({ label: t.label, value: t.value, sub: t.source })),
-          ...d.csddFacts.filter((f) => !have.has(f.label) && f.label !== "Izlaiduma gads").map((f) => ({ label: f.label, value: f.value.replace(/ [✓✕]$/, ""), tone: f.tone })),
+          ...d.csddFacts.filter((f) => !have.has(f.label) && f.label !== "Izlaiduma gads").map((f) => ({ label: f.label, value: f.value, tone: f.tone })),
         ]}
       />
     </Sheet>
@@ -391,15 +392,12 @@ function ClientSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () =
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function save() {
-    setBusy(true);
     setErr("");
-    const fd = new FormData();
-    fd.set("id", d.peekId);
-    fd.set("email", email);
-    fd.set("phone", phone);
-    const r = await saveQuickEvalContact(fd).catch(() => "missing" as const);
+    if (!isValidOrderEmail(email.trim()) || (phone.trim() && !isValidOrderPhone(phone.trim()))) return setErr("E-pasts vai tālrunis nav derīgs.");
+    setBusy(true);
+    const r = await postQuickEval(d.peekId, { action: "save_contact", email, phone });
     setBusy(false);
-    if (r !== "saved") return setErr(r === "invalid" ? "E-pasts vai tālrunis nav derīgs." : "Neizdevās saglabāt. Mēģini vēlreiz.");
+    if (!r) return setErr("Neizdevās saglabāt. Mēģini vēlreiz.");
     show("Kontakti saglabāti");
     router.refresh();
     onClose();

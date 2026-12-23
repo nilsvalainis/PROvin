@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { test, expect, fake, mailText, paidAuditSession, ADMIN_STATE } from "./support/fixtures";
+import { test, expect, fake, mailText, ADMIN_STATE } from "./support/fixtures";
 import { LISTING_PEEK_COMMENT_CLOSER, listingPeekPhraseById } from "../lib/listing-peek-comment-presets";
-import { QE, QE_ORDER, seedQuickEvals } from "./support/quick-evals";
+import { QE, QE_ORDER, quickEvalOrder, seedQuickEvals } from "./support/quick-evals";
 
 test.use({ storageState: ADMIN_STATE, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -13,7 +13,7 @@ const sheet = (page: Page, title: string) => page.getByRole("dialog", { name: ti
 const saved = (page: Page, part: string) => page.waitForResponse((r) => r.url().includes("/api/admin/quick-evals") && r.ok() && (r.request().postData() ?? "").includes(part));
 
 test.beforeEach(async () => {
-  await fake.seedPaidSession({ ...paidAuditSession(QE_ORDER, { email: "klients-7@example.test", vin: "SB1PARAUGS0000007" }), created: Math.floor(Date.now() / 1000) - 7200 });
+  await fake.seedPaidSession(quickEvalOrder());
   seedQuickEvals();
   // Pieteikumu saraksta lasīšanas kešs serverī ir 3 s.
   await new Promise((r) => setTimeout(r, 3100));
@@ -21,7 +21,8 @@ test.beforeEach(async () => {
 
 test("saraksts: grupas, čipi, meklēšana un noraidīšana ar atsaukšanu", async ({ page }) => {
   await page.goto("/admin/dashboard");
-  await page.getByRole("tab", { name: /^Ātrie/ }).click();
+  // Skaitlis cilnē atnāk pēc hidratācijas - tikai tad cilne reaģē uz pieskārienu.
+  await page.getByRole("tab", { name: /^Ātrie\s*5/ }).click();
   await expect(page).toHaveURL(/atras-vertesanas/);
   const group = page.locator('[data-qe-group="Var atbildēt"] li');
   await expect(group).toHaveCount(4);
@@ -123,7 +124,15 @@ test("«Teikumi»: ielikt kursora vietā, izņemt, meklēt, pielikt savu, labot 
   await box.getByRole("button", { name: "Labot teikumu: Tirgotājs" }).click();
   await row(page, "dzest-teikumu").click();
   await expect(box.getByText("Nekas nav atrasts")).toBeVisible();
-  await box.getByRole("button", { name: "Gatavs" }).click();
+  // Telefona atpakaļ: no labošanas uz teikumiem, no teikumiem uz vērtējumu.
+  await box.getByRole("searchbox").fill("");
+  await box.getByRole("button", { name: /^Labot teikumu/ }).first().click();
+  await expect(sheet(page, "Labot teikumu")).toBeVisible();
+  await page.goBack();
+  await expect(box).toBeVisible();
+  await page.goBack();
+  await expect(box).toBeHidden();
+  await expect(answer(page)).toBeVisible();
 });
 
 test("sūtīšana: priekšskats, viens e-pasts tikai pēc klikšķa, tad «Nākamais»", async ({ page }) => {

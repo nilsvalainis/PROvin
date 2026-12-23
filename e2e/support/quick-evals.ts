@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { paidAuditSession } from "./fixtures";
 
 /** Izdomāti ātrie vērtējumi e2e serverim: raksta tieši lokālajā krātuvē (.data/), ko stack.mjs pēc testiem izdzēš. */
 const ROOT = path.join(__dirname, "..", "..", ".data");
@@ -16,6 +17,12 @@ export const QE = {
   rejected: "11111111-0000-4000-8000-000000000008",
 } as const;
 export const QE_ORDER = "cs_test_e2e_atrie_audits";
+
+/** Apmaksāts audits, uz kuru pārnests vērtējums `bought`. Ieliek jau global-setup: vēlāk serveris pasūtījumus tur kešā. */
+export const quickEvalOrder = () => ({
+  ...paidAuditSession(QE_ORDER, { email: "klients-7@example.test", vin: "SB1PARAUGS0000007" }),
+  created: Math.floor(Date.now() / 1000) - 7200,
+});
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const STEPS = ["plate_vin", "free_sources", "vin_scan", "auctions", "previews", "ecsdd", "ltab", "analysis"];

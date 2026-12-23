@@ -2,6 +2,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+// Šie testi fiksē garos (pašreizējos) klienta tekstus arī pēc saīsināto ieslēgšanas.
+vi.mock("@/lib/listing-peek-short-texts", async (orig) => ({ ...(await orig<typeof import("@/lib/listing-peek-short-texts")>()), LISTING_PEEK_SHORT_TEXTS_ON: false }));
 
 const h = vi.hoisted(() => ({ mail: [] as { to: string; subject: string; text: string; html: string }[], session: true }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: async (m: (typeof h.mail)[number]) => void h.mail.push(m) }) } }));
@@ -101,6 +103,19 @@ describe("atbildēts", () => {
     h.session = false;
     expect((await post({ action: "send_preview", comment: COMMENT })).status).toBe(401);
     expect((await post({ action: "mark_sent", comment: COMMENT })).status).toBe(401);
+  });
+});
+
+describe("statuss un kontakti", () => {
+  it("maina tikai uz zināmu statusu; nederīgu e-pastu nesaglabā", async () => {
+    expect((await post({ action: "set_status", status: "rejected" })).status).toBe(200);
+    expect((await entry())?.status).toBe("rejected");
+    expect((await post({ action: "set_status", status: "cits" })).status).toBe(400);
+    expect((await post({ action: "save_contact", email: "nav-epasts", phone: "" })).status).toBe(400);
+    expect((await post({ action: "save_contact", email: "Jauns@example.test", phone: "+37120000009" })).status).toBe(200);
+    expect(await entry()).toMatchObject({ email: "jauns@example.test", phone: "+37120000009", status: "rejected" });
+    h.session = false;
+    expect((await post({ action: "set_status", status: "completed" })).status).toBe(401);
   });
 });
 

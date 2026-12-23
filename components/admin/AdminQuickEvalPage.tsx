@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
-import { changeQuickEvalStatus } from "@/components/admin/AdminQuickEvalList";
 import { AdminQuickEvalMileageChart } from "@/components/admin/AdminQuickEvalMileageChart";
 import { QuickEvalMore, QuickEvalSheets, type QuickEvalMoreData, type QuickEvalSheetId } from "@/components/admin/AdminQuickEvalMore";
 import { QuickEvalNotes, QuickEvalPhrases } from "@/components/admin/AdminQuickEvalPhrases";
@@ -11,7 +10,7 @@ import { QuickEvalSend } from "@/components/admin/AdminQuickEvalSend";
 import { useQuickEvalToast } from "@/components/admin/AdminQuickEvalToast";
 import { IosSub, IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
 import { Btn, Dot, Field, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, Sheet, TopRow, cx, iosStyles as s } from "@/components/admin/ios/ui";
-import { postQuickEval } from "@/components/admin/quick-eval-client";
+import { changeQuickEvalStatus, postQuickEval, refreshAfterChange } from "@/components/admin/quick-eval-client";
 import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { parseAdminAiResponse, readGeneratedAdminAiText } from "@/lib/admin-ai-client-errors";
 import { normalizeWhatsAppPhoneDigits, whatsAppChatUrl } from "@/lib/admin-whatsapp-phone";
@@ -90,6 +89,7 @@ export function AdminQuickEvalPage(p: QuickEvalPageProps) {
   return (
     <IosSubpagesProvider enabled>
       <Page bar={false} className={q.page}>
+        <span data-ios-wide="" hidden />
         <Evaluation {...p} />
       </Page>
     </IosSubpagesProvider>
@@ -97,7 +97,10 @@ export function AdminQuickEvalPage(p: QuickEvalPageProps) {
 }
 
 function Evaluation(p: QuickEvalPageProps) {
-  const { peek, library: lib } = p;
+  const { library: lib } = p;
+  // Tikko mainīts statuss rādās uzreiz; serveris to apstiprina nākamajā pārlādē.
+  const [statusNow, setStatusNow] = useState<{ from: ListingPeekStatus; to: ListingPeekStatus } | null>(null);
+  const peek = useMemo(() => (statusNow && p.peek.status === statusNow.from ? { ...p.peek, status: statusNow.to } : p.peek), [p.peek, statusNow]);
   const router = useRouter();
   const sub = useIosSubpages();
   const toast = useQuickEvalToast();
@@ -304,10 +307,17 @@ function Evaluation(p: QuickEvalPageProps) {
     close();
     const before = peek.status;
     if (!(await changeQuickEvalStatus(peek.id, status))) return show("Neizdevās saglabāt. Mēģini vēlreiz.");
+    setStatusNow({ from: p.peek.status, to: status });
     setSentNow(null);
     setAgain(false);
-    router.refresh();
-    show(msg, { label: "Atsaukt", run: () => void changeQuickEvalStatus(peek.id, before).then(() => router.refresh()) });
+    refreshAfterChange(router);
+    show(msg, {
+      label: "Atsaukt",
+      run: () => {
+        setStatusNow({ from: status, to: before });
+        void changeQuickEvalStatus(peek.id, before).then((ok) => (ok ? refreshAfterChange(router) : show("Neizdevās atsaukt.")));
+      },
+    });
   }
 
   const removed = p.state === "removed";

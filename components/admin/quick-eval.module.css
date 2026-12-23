@@ -163,6 +163,7 @@
 }
 .box svg {
   display: none;
+  stroke: var(--ios-prit);
 }
 .sigOn[aria-checked="true"] .box {
   background: var(--ios-pri);
@@ -179,11 +180,11 @@
 .answer {
   position: relative;
 }
-.answer textarea {
+.answer.answer textarea {
   display: block;
   width: 100%;
-  min-height: 112px;
-  padding: 12px 16px;
+  min-height: 112px !important;
+  padding: 12px 16px !important;
   border: 0;
   border-radius: 0;
   outline: none;
@@ -307,6 +308,12 @@
   width: 48px;
   color: var(--ios-tx2) !important;
 }
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
 .err {
   padding: 0 16px 14px;
   font-size: 15px;
@@ -404,6 +411,10 @@
     font-size: 15px;
     line-height: 20px;
   }
+  .rowMain + span {
+    width: 64px;
+    text-align: right;
+  }
   .cols {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -426,7 +437,7 @@
     display: none;
   }
   .answer textarea {
-    min-height: 156px;
+    min-height: 156px !important;
   }
   .cols a:hover,
   .cols button:not([disabled]):hover {

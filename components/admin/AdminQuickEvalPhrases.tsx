@@ -71,7 +71,9 @@ export function QuickEvalPhrases({
     const url = p ? `${API}/${encodeURIComponent(p.templateId)}` : API;
     const dirty = !p || edit.text.trim() !== p.text || edit.label.trim() !== p.label;
     return (
+      // `key`: katrai lapai savs ieraksts telefona «atpakaļ» vēsturē.
       <Sheet
+        key="labot"
         open
         title={p ? "Labot teikumu" : "Jauns teikums"}
         left="Atpakaļ"
@@ -125,7 +127,7 @@ export function QuickEvalPhrases({
   }
 
   return (
-    <Sheet open title="Teikumi" onClose={onClose} footer={<Btn onClick={onClose}>Gatavs</Btn>}>
+    <Sheet key="saraksts" open title="Teikumi" onClose={onClose} footer={<Btn onClick={onClose}>Gatavs</Btn>}>
       <SearchBox value={query} onChange={setQuery} placeholder="Meklēt teikumu" />
       {searching ? null : (
         <Chips
@@ -145,7 +147,7 @@ export function QuickEvalPhrases({
                 <button type="button" className={s.row} aria-pressed={text.includes(p.text)} onClick={() => onToggle(p.text)}>
                   <span className={s.main}>
                     <span className={s.tt}>{p.label}</span>
-                    <span className={s.sb}>{p.text}</span>
+                    <span className={cx(s.sb, q.clamp)}>{p.text}</span>
                   </span>
                   {text.includes(p.text) ? <span className={s.ck} aria-hidden /> : null}
                 </button>
