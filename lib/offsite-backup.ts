@@ -46,22 +46,46 @@ export type OffsiteBackupResult =
   | { status: "failed"; error: string }
   | { status: "ok"; file: string; snapshotDate: string; totalFiles: number; encryptedBytes: number; deleted: string[]; warnings: string[] };
 
-/** Jaunākā dienas kopija `admin-daily-backups/<YYYY-MM-DD>.json`. */
-async function latestSnapshot(token: string): Promise<{ pathname: string; date: string; size: number }> {
+/** Dienas kopijas `admin-daily-backups/<YYYY-MM-DD>.json`, jaunākā pirmā. */
+type DailySnapshot = { pathname: string; date: string; size: number };
+
+async function listSnapshots(token: string): Promise<DailySnapshot[]> {
   const raw = process.env.ADMIN_DRAFT_DAILY_BACKUP_BLOB_PREFIX?.trim() || "admin-daily-backups/";
   const prefix = raw.endsWith("/") ? raw : `${raw}/`;
-  let best: { pathname: string; date: string; size: number } | null = null;
+  const found: DailySnapshot[] = [];
   let cursor: string | undefined;
   do {
     const page = await list({ prefix, token, cursor, limit: 1000 });
     for (const b of page.blobs) {
       const date = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(b.pathname.slice(prefix.length))?.[1];
-      if (date && (!best || date > best.date)) best = { pathname: b.pathname, date, size: b.size };
+      if (date) found.push({ pathname: b.pathname, date, size: b.size });
     }
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
+  return found.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+async function latestSnapshot(token: string): Promise<DailySnapshot> {
+  const [best] = await listSnapshots(token);
   if (!best) throw new OffsiteBackupError("no_snapshot");
   return best;
+}
+
+/** Dienas kopija taisās 02:00 UTC; rīta kopsavilkums ir pēc tās, tāpēc šodienas failam jau jābūt. `null` = kārtībā. */
+export function dailyBackupWarningLine(snapshots: readonly { date: string; size: number }[], nowMs: number): string | null {
+  const [last, prev] = snapshots;
+  if (!last) return "Rezerves kopija: nav nevienas dienas kopijas.";
+  const now = new Date(nowMs);
+  const expected = new Date(nowMs - (now.getUTCHours() < 3 ? 86_400_000 : 0)).toISOString().slice(0, 10);
+  if (last.date < expected) return `Rezerves kopija: šonakt neizdevās, pēdējā ir ${last.date.split("-").reverse().join(".")}.`;
+  if (prev && last.size < prev.size * 0.6) return "Rezerves kopija: šīs nakts kopija ir daudz mazāka par iepriekšējo - jāpārbauda.";
+  return null;
+}
+
+export async function loadDailyBackupWarningLine(nowMs: number): Promise<string | null> {
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (!token) return null;
+  return dailyBackupWarningLine(await listSnapshots(token), nowMs);
 }
 
 /** Pasūtījumi ir kopijas jēga: bez tiem kopiju netaisa, lai rotācija neizdzēstu pilnās. */

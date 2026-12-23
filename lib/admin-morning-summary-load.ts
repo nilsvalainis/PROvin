@@ -11,7 +11,7 @@ import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { adminOrderFullyReversed, listAdminOrders } from "@/lib/admin-orders";
 import { isB2bPackAdminOrder } from "@/lib/b2b-partner-orders";
 import { listListingPeeks } from "@/lib/listing-peek-store";
-import { loadOffsiteBackupWarningLine } from "@/lib/offsite-backup";
+import { loadDailyBackupWarningLine, loadOffsiteBackupWarningLine } from "@/lib/offsite-backup";
 import { upsellListOverlay } from "@/lib/order-upsell";
 import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
 import { resolveCostMonth } from "@/lib/admin-costs";
@@ -53,7 +53,10 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       .then((jobs) => dealerShadowStatsLine(buildDealerShadowStats(jobs)))
       .catch(() => null),
     loadVinScanLines(nowMs).catch(() => []),
-    loadOffsiteBackupWarningLine(nowMs).catch(() => null),
+    Promise.all([
+      loadDailyBackupWarningLine(nowMs).catch(() => null),
+      loadOffsiteBackupWarningLine(nowMs).catch(() => null),
+    ]).then((lines) => lines.filter(Boolean).join("\n") || null),
   ]);
   const [{ rows, stripeError }, peeks] = await Promise.all([
     listAdminOrders(),
