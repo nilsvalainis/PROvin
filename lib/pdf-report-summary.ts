@@ -303,7 +303,9 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
     ? pluralLv(facts.dropCount, "nobraukuma kritums", "nobraukuma kritumi")
     : listingBelow.length > 0
       ? formatListingBelowShortLv(listingBelow[0]!.dropKm, listingBelow[0]!.toDate)
-      : `${pluralLv(chartCount, "rādījums", "rādījumi")} bez pretrunām`;
+      : chartCount === 1
+        ? "1 rādījums, nav ar ko salīdzināt"
+        : `${pluralLv(chartCount, "rādījums", "rādījumi")} bez pretrunām`;
   const listing = [...rows]
     .filter((r) => isListingMileageSource(r) && parseOdometerKm(r.odometer) != null)
     .sort((a, b) => a.sortableTime - b.sortableTime)

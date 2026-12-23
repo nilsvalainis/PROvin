@@ -391,7 +391,7 @@ export const REVIEW_ASK_COPY: Record<ClientReportLang, ReviewAskCopy> = {
     askSubject: (car) => `Kā Jums noderēja atskaite par ${car}?`,
     askPreheader: "Viena minūte, viena poga - Jūsu vērtējums palīdz citiem pircējiem.",
     askBody: (car) =>
-      `Pirms dažām dienām nosūtījām Jums PROVIN atskaiti par ${car}. Būsim pateicīgi, ja veltīsiet minūti un novērtēsiet mūsu darbu Google - Jūsu godīgais viedoklis palīdz citiem auto pircējiem.`,
+      `Nesen nosūtījām Jums PROVIN atskaiti par ${car}. Būsim pateicīgi, ja veltīsiet minūti un novērtēsiet mūsu darbu Google - Jūsu godīgais viedoklis palīdz citiem auto pircējiem.`,
     button: "Novērtēt Google",
     questions: "Jautājumi par atskaiti? Atbildiet uz šo e-pastu.",
     signGreeting: "Ar cieņu,",
@@ -404,7 +404,7 @@ export const REVIEW_ASK_COPY: Record<ClientReportLang, ReviewAskCopy> = {
     askSubject: (car) => `How useful was your report on ${car}?`,
     askPreheader: "One minute, one button - your rating helps other buyers.",
     askBody: (car) =>
-      `A few days ago we sent you a PROVIN report on ${car}. We would be grateful if you could take a minute to rate our work on Google - your honest opinion helps other car buyers.`,
+      `We recently sent you a PROVIN report on ${car}. We would be grateful if you could take a minute to rate our work on Google - your honest opinion helps other car buyers.`,
     button: "Rate us on Google",
     questions: "Questions about the report? Just reply to this email.",
     signGreeting: "Best regards,",
@@ -417,7 +417,7 @@ export const REVIEW_ASK_COPY: Record<ClientReportLang, ReviewAskCopy> = {
     askSubject: (car) => `Насколько полезен был отчёт по ${car}?`,
     askPreheader: "Одна минута, одна кнопка - Ваша оценка помогает другим покупателям.",
     askBody: (car) =>
-      `Несколько дней назад мы отправили Вам отчёт PROVIN по ${car}. Будем благодарны, если Вы уделите минуту и оцените нашу работу в Google - Ваше честное мнение помогает другим покупателям автомобилей.`,
+      `Недавно мы отправили Вам отчёт PROVIN по ${car}. Будем благодарны, если Вы уделите минуту и оцените нашу работу в Google - Ваше честное мнение помогает другим покупателям автомобилей.`,
     button: "Оценить в Google",
     questions: "Вопросы по отчёту? Просто ответьте на это письмо.",
     signGreeting: "С уважением,",
@@ -430,7 +430,7 @@ export const REVIEW_ASK_COPY: Record<ClientReportLang, ReviewAskCopy> = {
     askSubject: (car) => `Wie hilfreich war der Bericht ${car}?`,
     askPreheader: "Eine Minute, ein Klick - Ihre Bewertung hilft anderen Käufern.",
     askBody: (car) =>
-      `Vor einigen Tagen haben wir Ihnen einen PROVIN-Bericht ${car} geschickt. Wir wären dankbar, wenn Sie sich eine Minute Zeit nehmen und unsere Arbeit auf Google bewerten - Ihre ehrliche Meinung hilft anderen Autokäufern.`,
+      `Kürzlich haben wir Ihnen einen PROVIN-Bericht ${car} geschickt. Wir wären dankbar, wenn Sie sich eine Minute Zeit nehmen und unsere Arbeit auf Google bewerten - Ihre ehrliche Meinung hilft anderen Autokäufern.`,
     button: "Auf Google bewerten",
     questions: "Fragen zum Bericht? Antworten Sie einfach auf diese E-Mail.",
     signGreeting: "Mit freundlichen Grüßen,",

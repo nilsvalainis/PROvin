@@ -191,6 +191,8 @@ export async function POST(req: Request) {
       b2bClient,
       // E-pasta rāmis, PDF saturs un faila nosaukums - klienta valodā (teksts no «Sūtīt klientam» loga jau tajā valodā).
       lang: ctx?.lang ?? "lv",
+      // Tekstu rediģē un sūta operators - bez «nosūtīts automātiski».
+      humanSent: true,
       ...(attachment ? { attachments: [{ filename: attachment.filename, content: attachment.content, contentType: "application/pdf" }] } : {}),
       context: {
         situation,

@@ -3,6 +3,7 @@
  * (`buildClientReportDocumentHtml`, `pdfReportKind: "dealer"`). Šablons «Dzintarzeme Auto» -
  * DZA logo galvenē (PROVIN nedrīkst būt DZA materiālos); «Cits» - standarta galvene.
  */
+import { provinEmailSubject } from "@/lib/email/email-subject";
 import { emptyCsddFields } from "@/lib/admin-source-blocks";
 import { buildClientReportDocumentHtml, type ClientReportPayload } from "@/lib/client-report-html";
 import { DEALER_ONLY_PDF_VISIBILITY } from "@/lib/pdf-visibility";
@@ -157,7 +158,8 @@ export function dealerCheckEmailDefaults(
   const label = [car, record.vin].filter(Boolean).join(" · ");
   const dza = record.template === "dzintarzeme";
   return {
-    subject: `${c.subject} - ${label || "auto"}`,
+    // «Dzintarzeme Auto» e-pastā PROVIN zīmola nav; pārējie - vienotais formāts.
+    subject: dza ? `${c.subject} - ${label || "auto"}` : provinEmailSubject(c.subject, { product: car, vin: record.vin }),
     text: [c.hello, "", c.attached(label), "", dza ? `${c.regards},\n${DEALER_CHECK_DZA_FROM_NAME}` : c.regards].join("\n"),
   };
 }

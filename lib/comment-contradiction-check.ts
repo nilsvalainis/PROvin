@@ -98,7 +98,7 @@ const LV_COUNT_WORDS: Record<string, number> = {
   viens: 1, divi: 2, trīs: 3, četri: 4, pieci: 5, seši: 6, septiņi: 7, astoņi: 8, deviņi: 9, desmit: 10,
 };
 const INCIDENT_TOTAL_RE = new RegExp(
-  `(?<![\\p{L}\\p{N}])(\\d{1,2}|${Object.keys(LV_COUNT_WORDS).join("|")})\\s+(?:bojājumu|negadījumu)(?:\\s*(?:/|un|vai)\\s*(?:bojājumu|negadījumu))?\\s+ierakst`,
+  `(?<![\\p{L}\\p{N}])(\\d{1,2}|${Object.keys(LV_COUNT_WORDS).join("|")})\\s+(?:bojājum[au]|negadījum[au])(?:\\s*(?:/|un|vai)\\s*(?:bojājum[au]|negadījum[au]))?\\s+ierakst`,
   "giu",
 );
 function parseLvCountWord(raw: string): number | null {

@@ -46,7 +46,8 @@ export type AuctionArchiveEmailCopy = {
   what: (photos: number, showPrices: boolean) => string;
   value: string;
   refundFallback: string;
-  offerSubject: (car: string) => string;
+  /** Temata notikums; pilno tematu veido `provinEmailSubject`. */
+  offerEvent: string;
   offerChecked: (vin: string) => string;
   offerFound: (auctions: string, where: string, what: string) => string;
   choose: string;
@@ -63,11 +64,12 @@ export type AuctionArchiveEmailCopy = {
   waOption1: string;
   waOption2: (refund: string) => string;
   waReply: string;
-  reminderSubject: (car: string) => string;
+  reminderEvent: string;
   reminderLead: (vin: string, auctions: string, where: string, what: string) => string;
   waReminder: (vin: string, refund: string) => string;
   waReminderChoose: string;
-  readySubject: (car: string) => string;
+  readyEvent: string;
+  readyProduct: string;
   readyLead: (vin: string, what: string, showPrices: boolean) => string;
   noSurcharge: string;
   waReady: (vin: string) => string;
@@ -119,7 +121,7 @@ const EN: AuctionArchiveEmailCopy = {
   value:
     "The photos show the car's condition before it was imported to Latvia - scratches, possible damage and other details that can no longer be seen after repair or cleaning.",
   refundFallback: "the amount paid",
-  offerSubject: (car) => `No dealer data - we offer the auction archive with photos${car ? ` (${car})` : ""}`,
+  offerEvent: "No dealer data, we offer the auction archive with photos",
   offerChecked: (vin) => `We checked the car with VIN ${vin}. The official dealer service history is not available for this car.`,
   offerFound: (a, where, what) => `However, we found it in the European auction archive: ${a}${where ? ` (${where})` : ""} ${what}.`,
   choose: "You can choose:",
@@ -136,12 +138,13 @@ const EN: AuctionArchiveEmailCopy = {
   waOption1: "1 - switch to the auction archive (no extra charge)",
   waOption2: (r) => `2 - refund ${r}`,
   waReply: "Reply with 1 or 2. Until you choose, we will not send anything.",
-  reminderSubject: (car) => `Reminder: auction archive or refund${car ? ` (${car})` : ""}`,
+  reminderEvent: "Reminder: auction archive or refund",
   reminderLead: (vin, a, where, what) =>
     `A reminder about the car with VIN ${vin}: the official dealer service history is not available, but we found it in the European auction archive - ${a}${where ? ` (${where})` : ""} ${what}.`,
   waReminder: (vin, r) => `Hello! A reminder about the car with VIN ${vin} - the auction archive with photos (no extra charge) or a refund of ${r}?`,
   waReminderChoose: "Reply with 1 (archive) or 2 (refund), or choose here:",
-  readySubject: (car) => `Auction archive${car ? ` - ${car}` : ""}`,
+  readyEvent: "Report ready",
+  readyProduct: "Auction archive",
   readyLead: (vin, what, p) =>
     `Thank you for your choice. Attached is the auction archive for the car with VIN ${vin} (${what}) - photos with dates, ${p ? "prices, " : ""}mileage, damage by zone and the auction description.`,
   noSurcharge: "No extra payment is required.",
@@ -195,7 +198,7 @@ const RU: AuctionArchiveEmailCopy = {
   value:
     "На фото видно состояние автомобиля до его ввоза в Латвию - царапины, возможные повреждения и другие детали, которые после ремонта или чистки уже не видны.",
   refundFallback: "оплаченную сумму",
-  offerSubject: (car) => `Данных дилера нет - предлагаем архив аукционов с фото${car ? ` (${car})` : ""}`,
+  offerEvent: "Данных дилера нет, предлагаем архив аукционов с фото",
   offerChecked: (vin) => `Мы проверили автомобиль с VIN ${vin}. История обслуживания у официального дилера для этого автомобиля недоступна.`,
   offerFound: (a, where, what) => `Однако мы нашли его в европейском архиве аукционов: ${a}${where ? ` (${where})` : ""} ${what}.`,
   choose: "Вы можете выбрать:",
@@ -212,12 +215,13 @@ const RU: AuctionArchiveEmailCopy = {
   waOption1: "1 - заменить на архив аукционов (без доплаты)",
   waOption2: (r) => `2 - вернуть ${r}`,
   waReply: "Ответьте 1 или 2. Пока вы не выберете, мы ничего не отправляем.",
-  reminderSubject: (car) => `Напоминание: архив аукционов или возврат${car ? ` (${car})` : ""}`,
+  reminderEvent: "Напоминание: архив аукционов или возврат",
   reminderLead: (vin, a, where, what) =>
     `Напоминаем об автомобиле с VIN ${vin}: история обслуживания у официального дилера недоступна, но мы нашли его в европейском архиве аукционов - ${a}${where ? ` (${where})` : ""} ${what}.`,
   waReminder: (vin, r) => `Здравствуйте! Напоминаю об автомобиле с VIN ${vin} - архив аукционов с фото (без доплаты) или возврат ${r}?`,
   waReminderChoose: "Ответьте 1 (архив) или 2 (возврат), или выберите здесь:",
-  readySubject: (car) => `Архив аукционов${car ? ` - ${car}` : ""}`,
+  readyEvent: "Отчёт готов",
+  readyProduct: "Архив аукционов",
   readyLead: (vin, what, p) =>
     `Спасибо за выбор. Во вложении архив аукционов для автомобиля с VIN ${vin} (${what}) - фото с датами, ${p ? "цены, " : ""}пробег, повреждения по зонам и описание аукциона.`,
   noSurcharge: "Доплата не требуется.",
@@ -271,7 +275,7 @@ const DE: AuctionArchiveEmailCopy = {
   value:
     "Die Fotos zeigen den Zustand des Fahrzeugs vor dem Import nach Lettland - Kratzer, mögliche Schäden und andere Details, die nach einer Reparatur oder Aufbereitung nicht mehr zu sehen sind.",
   refundFallback: "den bezahlten Betrag",
-  offerSubject: (car) => `Keine Händlerdaten - wir bieten das Auktionsarchiv mit Fotos an${car ? ` (${car})` : ""}`,
+  offerEvent: "Keine Händlerdaten, wir bieten das Auktionsarchiv mit Fotos an",
   offerChecked: (vin) => `Wir haben das Fahrzeug mit der VIN ${vin} geprüft. Die Servicehistorie des Vertragshändlers ist für dieses Fahrzeug nicht verfügbar.`,
   offerFound: (a, where, what) => `Wir haben es jedoch im europäischen Auktionsarchiv gefunden: ${a}${where ? ` (${where})` : ""} ${what}.`,
   choose: "Sie können wählen:",
@@ -288,12 +292,13 @@ const DE: AuctionArchiveEmailCopy = {
   waOption1: "1 - gegen das Auktionsarchiv tauschen (ohne Aufpreis)",
   waOption2: (r) => `2 - ${r} zurückerstatten`,
   waReply: "Antworten Sie mit 1 oder 2. Solange Sie nicht gewählt haben, senden wir nichts.",
-  reminderSubject: (car) => `Erinnerung: Auktionsarchiv oder Rückerstattung${car ? ` (${car})` : ""}`,
+  reminderEvent: "Erinnerung: Auktionsarchiv oder Rückerstattung",
   reminderLead: (vin, a, where, what) =>
     `Wir erinnern an das Fahrzeug mit der VIN ${vin}: Die Servicehistorie des Vertragshändlers ist nicht verfügbar, wir haben es aber im europäischen Auktionsarchiv gefunden - ${a}${where ? ` (${where})` : ""} ${what}.`,
   waReminder: (vin, r) => `Guten Tag! Eine Erinnerung zum Fahrzeug mit der VIN ${vin} - Auktionsarchiv mit Fotos (ohne Aufpreis) oder Rückerstattung von ${r}?`,
   waReminderChoose: "Antworten Sie mit 1 (Archiv) oder 2 (Rückerstattung) oder wählen Sie hier:",
-  readySubject: (car) => `Auktionsarchiv${car ? ` - ${car}` : ""}`,
+  readyEvent: "Bericht fertig",
+  readyProduct: "Auktionsarchiv",
   readyLead: (vin, what, p) =>
     `Vielen Dank für Ihre Wahl. Im Anhang finden Sie das Auktionsarchiv zum Fahrzeug mit der VIN ${vin} (${what}) - Fotos mit Datum, ${p ? "Preise, " : ""}Kilometerstand, Schäden nach Zonen und die Auktionsbeschreibung.`,
   noSurcharge: "Eine Zuzahlung ist nicht erforderlich.",

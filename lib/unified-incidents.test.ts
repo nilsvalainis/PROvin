@@ -353,7 +353,17 @@ describe("collectUnifiedIncidentRows + count label", () => {
     expect(agg.uniqueCount).toBe(1);
     expect(formatUnifiedIncidentCountLabel(1, "accident")).toBe("1 negadījums");
     expect(formatUnifiedIncidentCountLabel(2, "accident")).toBe("2 negadījumi");
-    expect(formatUnifiedIncidentCountLabel(1, "damage")).toBe("1 bojājumu ieraksts");
+    expect(formatUnifiedIncidentCountLabel(1, "damage")).toBe("1 bojājuma ieraksts");
+    for (const [n, damage, accident] of [
+      [11, "11 bojājumu ieraksti", "11 negadījumi"],
+      [21, "21 bojājuma ieraksts", "21 negadījums"],
+      [22, "22 bojājumu ieraksti", "22 negadījumi"],
+      [31, "31 bojājuma ieraksts", "31 negadījums"],
+      [111, "111 bojājumu ieraksti", "111 negadījumi"],
+    ] as const) {
+      expect(formatUnifiedIncidentCountLabel(n, "damage")).toBe(damage);
+      expect(formatUnifiedIncidentCountLabel(n, "accident")).toBe(accident);
+    }
     expect(formatUnifiedIncidentCountLabel(2, "damage")).toBe("2 bojājumu ieraksti");
   });
 

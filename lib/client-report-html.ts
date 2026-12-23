@@ -3,6 +3,7 @@
  * Nobraukuma sadaļā: divi līknes grafiki (maksas vs bezmaksas/publiski avoti) un tabula.
  */
 
+import { lvCount } from "@/lib/lv-plural";
 import { datedTopEmissions } from "@/lib/csdd-inspection-emissions";
 import { serviceTermMakeOf } from "@/lib/service-term-meanings";
 import { toyotaOilHintsFromBlock } from "@/lib/toyota-lexus-service-oil";
@@ -1931,7 +1932,7 @@ function buildIncidentSourceTagsHtml(c: UnifiedIncidentCluster): string {
   const items = c.sourceValuations
     .map((s) => {
       const name =
-        s.rowCount > 1 ? `${s.sourceLabel} (${s.rowCount} ieraksti)` : s.sourceLabel;
+        s.rowCount > 1 ? `${s.sourceLabel} (${lvCount(s.rowCount, "ieraksts", "ieraksti")})` : s.sourceLabel;
       return `<li class="pdf-src-tags__item">${pdfSourceTagHtml(s.sourceLabel, showSourceAmounts ? s.displayAmount : "", name)}</li>`;
     })
     .join("");

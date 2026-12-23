@@ -170,7 +170,7 @@ describe("PDF design system", () => {
     expect(html).toContain('class="pdf-top6"');
     expect(html).not.toContain("ATSKAITES KOPSAVILKUMS");
     expect(html).toContain("pdf-top6-card__v s-alert");
-    expect(html).toContain("1 bojājumu ieraksts");
+    expect(html).toContain("1 bojājuma ieraksts");
     expect(html).toContain("120 000");
     expect(html).toContain(">Īpašnieki<");
     expect(html).toContain("Latvijā 2");
@@ -1798,7 +1798,7 @@ describe("unified PDF sections single block", () => {
     expect(html).toContain("pdf-inc-list");
     expect(html).toContain("pdf-inc-item");
     expect(html).toContain("pdf-incident-count");
-    expect(html).toContain("1 bojājumu ieraksts");
+    expect(html).toContain("1 bojājuma ieraksts");
     expect(html).not.toContain("Negadījumi:");
     expect(html.indexOf("pdf-incident-count")).toBeLessThan(html.indexOf("pdf-incident-card"));
     expect(html).not.toContain("Apvienotie negadījumi");

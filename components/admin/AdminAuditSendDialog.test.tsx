@@ -56,7 +56,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
     expect(t).not.toContain("B2B");
     expect(t).not.toContain("Atskaites veids");
     const html = renderHtml(dialog(false));
-    expect(html).toContain('value="PROVIN.LV · AUDITS atskaite gatava · WAUZZZ4G7FN012345"');
+    expect(html).toContain('value="PROVIN · Atskaite gatava · PROVIN AUDITS · WAUZZZ4G7FN012345"');
     expect(html).toMatch(/<textarea[^>]*id="audit-send-msg"[^>]*>[^<]*Labdien!/);
     expect(html).toContain("data-dealer-send-extra-files");
   });

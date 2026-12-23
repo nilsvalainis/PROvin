@@ -127,6 +127,8 @@ export async function POST(req: Request) {
     attachments,
     b2bClient,
     lang,
+    // Tekstu rediģē un sūta operators - bez «nosūtīts automātiski».
+    humanSent: true,
     context: {
       situation: "ready",
       productKind: "dealer",

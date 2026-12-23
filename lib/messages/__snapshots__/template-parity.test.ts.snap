@@ -258,7 +258,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.4px;line-height:26px;"><span class="c-ink" style="color:#16181d;">PRO</span><span style="color:#0066ff;">VIN</span><span class="c-ink" style="color:#16181d;">.LV</span></td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#16181d;">Transportlīdzekļa pārbaude · labota versija</p></td></tr>
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
-<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju (VIN WAUZZZ4G7FN012345). Lūdzu, izmantojiet šo versiju.</p></td></tr>
+<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju. Lūdzu, izmantojiet šo versiju.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jautājumi - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -271,7 +271,7 @@ a{text-decoration:none}
   "subject": "Transportlīdzekļa pārbaude · labota versija · WAUZZZ4G7FN012345",
   "text": "Labdien!
 
-Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju (VIN WAUZZZ4G7FN012345). Lūdzu, izmantojiet šo versiju.
+Nosūtām transportlīdzekļa pārbaudes atskaites labotu versiju. Lūdzu, izmantojiet šo versiju.
 
 Jautājumi - atbildiet uz šo e-pastu.
 
@@ -306,7 +306,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.4px;line-height:26px;"><span class="c-ink" style="color:#16181d;">PRO</span><span style="color:#0066ff;">VIN</span><span class="c-ink" style="color:#16181d;">.LV</span></td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#16181d;">Transportlīdzekļa pārbaude</p></td></tr>
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
-<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Transportlīdzekļa pārbaudes atskaite (VIN WAUZZZ4G7FN012345) ir gatava - PDF pielikumā.</p></td></tr>
+<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Transportlīdzekļa pārbaudes atskaite ir gatava - PDF pielikumā.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jautājumi - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -319,7 +319,7 @@ a{text-decoration:none}
   "subject": "Transportlīdzekļa pārbaude · WAUZZZ4G7FN012345",
   "text": "Labdien!
 
-Transportlīdzekļa pārbaudes atskaite (VIN WAUZZZ4G7FN012345) ir gatava - PDF pielikumā.
+Transportlīdzekļa pārbaudes atskaite ir gatava - PDF pielikumā.
 
 Jautājumi - atbildiet uz šo e-pastu.
 
@@ -349,12 +349,12 @@ a{text-decoration:none}
 </style>
 </head>
 <body class="c-bg" style="margin:0;padding:0;background-color:#f2f3f5;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">PROVIN.LV · AUDITS atskaite - labota versija</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-bg" bgcolor="#f2f3f5" style="background-color:#f2f3f5;"><tr><td align="center" class="m-outer" style="padding:32px 16px 40px;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Labota atskaite · PROVIN AUDITS</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-bg" bgcolor="#f2f3f5" style="background-color:#f2f3f5;"><tr><td align="center" class="m-outer" style="padding:32px 16px 40px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-card" bgcolor="#ffffff" style="max-width:600px;background-color:#ffffff;border-radius:14px;">
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.4px;line-height:26px;"><span class="c-ink" style="color:#16181d;">PRO</span><span style="color:#0066ff;">VIN</span><span class="c-ink" style="color:#16181d;">.LV</span></td></tr></table></td></tr>
-<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#16181d;">PROVIN.LV · AUDITS atskaite - labota versija</p></td></tr>
+<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#16181d;">Labota atskaite · PROVIN AUDITS</p></td></tr>
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
-<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Nosūtām Jūsu PROVIN AUDITS atskaites labotu versiju auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345). Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.</p></td></tr>
+<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Nosūtām labotu versiju Jūsu PROVIN AUDITS atskaitei par auto Audi A6 Avant 3.0 TDI. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -364,10 +364,10 @@ a{text-decoration:none}
 </td></tr></table>
 </body>
 </html>",
-  "subject": "PROVIN.LV · AUDITS atskaite - labota versija · WAUZZZ4G7FN012345",
+  "subject": "PROVIN · Labota atskaite · PROVIN AUDITS · WAUZZZ4G7FN012345",
   "text": "Labdien!
 
-Nosūtām Jūsu PROVIN AUDITS atskaites labotu versiju auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345). Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.
+Nosūtām labotu versiju Jūsu PROVIN AUDITS atskaitei par auto Audi A6 Avant 3.0 TDI. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.
 
 Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.
 
@@ -397,12 +397,12 @@ a{text-decoration:none}
 </style>
 </head>
 <body class="c-bg" style="margin:0;padding:0;background-color:#f2f3f5;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">PROVIN.LV · AUDITS atskaite gatava</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-bg" bgcolor="#f2f3f5" style="background-color:#f2f3f5;"><tr><td align="center" class="m-outer" style="padding:32px 16px 40px;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Atskaite gatava · PROVIN AUDITS</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-bg" bgcolor="#f2f3f5" style="background-color:#f2f3f5;"><tr><td align="center" class="m-outer" style="padding:32px 16px 40px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-card" bgcolor="#ffffff" style="max-width:600px;background-color:#ffffff;border-radius:14px;">
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.4px;line-height:26px;"><span class="c-ink" style="color:#16181d;">PRO</span><span style="color:#0066ff;">VIN</span><span class="c-ink" style="color:#16181d;">.LV</span></td></tr></table></td></tr>
-<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#16181d;">PROVIN.LV · AUDITS atskaite gatava</p></td></tr>
+<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.4px;color:#16181d;">Atskaite gatava · PROVIN AUDITS</p></td></tr>
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
-<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jūsu PROVIN AUDITS atskaite auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345) ir gatava. Atskaite PDF formātā ir pielikumā.</p></td></tr>
+<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jūsu PROVIN AUDITS atskaite par auto Audi A6 Avant 3.0 TDI ir gatava. Atskaite PDF formātā ir pielikumā.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -412,10 +412,10 @@ a{text-decoration:none}
 </td></tr></table>
 </body>
 </html>",
-  "subject": "PROVIN.LV · AUDITS atskaite gatava · WAUZZZ4G7FN012345",
+  "subject": "PROVIN · Atskaite gatava · PROVIN AUDITS · WAUZZZ4G7FN012345",
   "text": "Labdien!
 
-Jūsu PROVIN AUDITS atskaite auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345) ir gatava. Atskaite PDF formātā ir pielikumā.
+Jūsu PROVIN AUDITS atskaite par auto Audi A6 Avant 3.0 TDI ir gatava. Atskaite PDF formātā ir pielikumā.
 
 Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.
 
@@ -1911,7 +1911,7 @@ exports[`template snapshots (default text) > snapshot wa.audits_send.fixed 1`] =
   "subject": undefined,
   "text": "Labdien!
 
-Nosūtām Jūsu PROVIN AUDITS atskaites labotu versiju auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345) - PDF pievienojam zemāk. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.
+Nosūtām labotu versiju Jūsu PROVIN AUDITS atskaitei par auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345) - PDF pievienojam zemāk. Lūdzu, izmantojiet šo versiju - iepriekšējā vairs nav aktuāla.
 
 Ja ir jautājumi, rakstiet šeit.
 
@@ -1925,7 +1925,7 @@ exports[`template snapshots (default text) > snapshot wa.audits_send.ready 1`] =
   "subject": undefined,
   "text": "Labdien!
 
-Jūsu PROVIN AUDITS atskaite auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345) ir gatava - PDF pievienojam zemāk.
+Jūsu PROVIN AUDITS atskaite par auto Audi A6 Avant 3.0 TDI (VIN WAUZZZ4G7FN012345) ir gatava - PDF pievienojam zemāk.
 
 Ja ir jautājumi, rakstiet šeit.
 

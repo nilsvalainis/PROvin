@@ -103,7 +103,7 @@ export const PDF_DOC_FOOTER_CONFIDENTIALITY_TITLE = "Konfidencialitāte";
  * PDF kolofonā nelietot: tas ir vietnes vēstījums, ne dokumenta saturs.
  */
 export const PDF_SITE_FOOTER_VALUE_BODY =
-  "Standarta vēstures atskaites sniedz tikai sausus faktus. Mēs veicam padziļinātu izpēti - izvērtējam sludinājumu, analizējam konkrētā modeļa vājās vietas un tirgus vērtību, sniedzot pilnvērtīgu un pārdomātu slēdzienu.";
+  "Standarta vēstures atskaites sniedz tikai sausus faktus. Mēs veicam padziļinātu izpēti - izvērtējam sludinājumu, analizējam konkrētā modeļa vājās vietas un tirgus vērtību, sniedzot pilnvērtīgus un pārdomātus ieteikumus.";
 
 /** PDF apakšjosla - tikai nosaukumi, bez hipersaitēm (drukai). */
 export const PDF_SITE_FOOTER_LEGAL_LABELS_STATIC = "Lietošanas noteikumi · Privātuma politika";

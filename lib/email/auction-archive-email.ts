@@ -5,6 +5,7 @@
  * - Gatavs: PDF pielikumā pēc klienta «Jā».
  * Tīrs modulis (bez servera atkarībām) - testējams un lietojams sūtīšanas logā.
  */
+import { provinEmailSubject } from "@/lib/email/email-subject";
 import {
   auctionArchiveCountries,
   auctionArchiveMaxKm,
@@ -110,10 +111,8 @@ function archiveWhat(photos: number, showPrices: boolean): string {
 }
 
 export function auctionArchiveOfferSubject(s: AuctionArchiveSummary, lang?: ClientReportLang | null): string {
-  const car = [s.title, s.vin].filter(Boolean).join(" · ");
-  const fl = foreign(lang);
-  if (fl) return fl.c.offerSubject(car).slice(0, 180);
-  return `Dīlera datu nav - piedāvājam izsoļu arhīvu ar bildēm${car ? ` (${car})` : ""}`.slice(0, 180);
+  const event = foreign(lang)?.c.offerEvent ?? "Dīlera datu nav, piedāvājam izsoļu arhīvu ar bildēm";
+  return provinEmailSubject(event, { product: s.title, vin: s.vin }).slice(0, 180);
 }
 
 /** Rediģējamais teksts (e-pasts): makets 1. solis. */
@@ -349,10 +348,8 @@ export function auctionArchiveOfferPlainText(text: string, choiceUrl: string, la
 /* ---------- Atgādinājums klientam (3 dienas bez izvēles, vienreiz) ---------- */
 
 export function auctionArchiveReminderSubject(s: AuctionArchiveSummary, lang?: ClientReportLang | null): string {
-  const car = [s.title, s.vin].filter(Boolean).join(" · ");
-  const fl = foreign(lang);
-  if (fl) return fl.c.reminderSubject(car).slice(0, 180);
-  return `Atgādinājums: izsoļu arhīvs vai atmaksa${car ? ` (${car})` : ""}`.slice(0, 180);
+  const event = foreign(lang)?.c.reminderEvent ?? "Atgādinājums: izsoļu arhīvs vai atmaksa";
+  return provinEmailSubject(event, { product: s.title, vin: s.vin }).slice(0, 180);
 }
 
 export function auctionArchiveReminderText(
@@ -422,10 +419,8 @@ export function auctionArchiveReminderWhatsappText(
 /* ---------- Gatavs (PDF pēc klienta «Jā») ---------- */
 
 export function auctionArchiveReadySubject(s: AuctionArchiveSummary, lang?: ClientReportLang | null): string {
-  const car = [s.title, s.vin].filter(Boolean).join(" · ");
-  const fl = foreign(lang);
-  if (fl) return fl.c.readySubject(car).slice(0, 180);
-  return `Izsoļu arhīvs${car ? ` - ${car}` : ""}`.slice(0, 180);
+  const c = foreign(lang)?.c;
+  return provinEmailSubject(c?.readyEvent ?? "Atskaite gatava", { product: c?.readyProduct ?? "Izsoļu arhīvs", vin: s.vin }).slice(0, 180);
 }
 
 export function auctionArchiveReadyText(s: AuctionArchiveSummary, showPrices = false, lang?: ClientReportLang | null): string {

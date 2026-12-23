@@ -87,7 +87,7 @@ describe("bojājuma summas slieksnis 1 000 €", () => {
 
 describe("Galvenā informācija - 3 stāvokļi (toneOf vairs neapvieno warn un alert)", () => {
   const tiles = (inc: PdfSummaryTile["tone"], mil: PdfSummaryTile["tone"]): PdfSummaryTile[] => [
-    { id: "incidents", label: "Bojājumu vēsture", value: "1 bojājumu ieraksts", note: "", tone: inc },
+    { id: "incidents", label: "Bojājumu vēsture", value: "1 bojājuma ieraksts", note: "", tone: inc },
     { id: "mileage", label: "Nobraukums", value: "238 410 km", note: "-14 922 km", tone: mil, readings: 12 },
   ];
   const model = (cards: ReturnType<typeof buildPdfTopKeyCards>, odometer: PdfTopModel["odometer"] = null): PdfTopModel => ({

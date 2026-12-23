@@ -104,7 +104,7 @@ describe("izvēles serviss", () => {
     expect((push.mock.calls[0]![0] as { body: string }).body).toContain("Klientam automātiski nosūtīts atgādinājums");
     const m = clientMail.mock.calls[0]![0] as { to: string; subject: string; html: string; text: string };
     expect(m.to).toBe("sanemejs@example.test");
-    expect(m.subject).toMatch(/^Atgādinājums: izsoļu arhīvs vai atmaksa/);
+    expect(m.subject).toMatch(/^PROVIN · Atgādinājums: izsoļu arhīvs vai atmaksa/);
     expect(m.html).toContain(`https://www.provin.lv/lv/izvele/${"T".repeat(43)}?v=archive`);
     expect(m.html).toContain(`https://www.provin.lv/lv/izvele/${"T".repeat(43)}?v=refund`);
     expect(m.html).not.toContain("Izsoles cenas");
@@ -141,7 +141,7 @@ describe("izvēles serviss", () => {
     order.mockResolvedValue({ amountTotal: 2499, vin: "WAUZZZF43PA018831", paymentAdjustment: null, paymentStatus: "paid", customerEmail: "kunde@example.test", partnerId: "p_1" });
     await runAuctionArchiveReminders(NOW + 3 * 864e5 + 1, O);
     const m = clientMail.mock.calls[0]![0] as { subject: string; html: string; text: string };
-    expect(m.subject).toMatch(/^Erinnerung: Auktionsarchiv oder Rückerstattung/);
+    expect(m.subject).toMatch(/^PROVIN · Erinnerung: Auktionsarchiv oder Rückerstattung/);
     expect(m.html).toContain('<html lang="de"');
     expect(m.html).toContain(`https://www.provin.lv/de/izvele/${"T".repeat(43)}?v=archive`);
     expect(m.text).toContain("Auswählen und bestätigen:");

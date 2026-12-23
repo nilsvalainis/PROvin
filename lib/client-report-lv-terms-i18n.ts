@@ -468,7 +468,7 @@ function records(n: string, lang: Target): string {
 const RULES: Rule[] = [
   { re: /^(\d+) (?:ieraksts|ieraksti|ierakstu)$/, to: (m, l) => records(m[1]!, l) },
   {
-    re: /^(\d+) bojājumu (?:ieraksts|ieraksti)$/,
+    re: /^(\d+) bojājum[au] (?:ieraksts|ieraksti)$/,
     to: (m, l) =>
       l === "en"
         ? `${m[1]} damage ${m[1] === "1" ? "record" : "records"}`
@@ -492,6 +492,10 @@ const RULES: Rule[] = [
       if (!m[2]) return base;
       return l === "en" ? `${base}, consistent` : l === "de" ? `${base} ohne Widersprüche` : `${base} без противоречий`;
     },
+  },
+  {
+    re: /^nav ar ko salīdzināt$/i,
+    to: (_m, l) => (l === "en" ? "nothing to compare with" : l === "de" ? "kein Vergleichswert" : "не с чем сравнить"),
   },
   {
     re: /^(\d+) (?:nobraukuma kritums|nobraukuma kritumi)$/,
