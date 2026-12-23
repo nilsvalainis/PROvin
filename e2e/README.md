@@ -1,6 +1,6 @@
 # E2E (Playwright): galvenie ceļi
 
-Maza, stabila kopa (24 testi), kas ķer to, ko vienību testi neredz. Viss ārējais ir viltots, nekādu īstu atslēgu.
+Maza, stabila kopa (27 testi), kas ķer to, ko vienību testi neredz. Viss ārējais ir viltots, nekādu īstu atslēgu.
 
 ## Palaišana
 

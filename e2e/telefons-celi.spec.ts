@@ -106,7 +106,8 @@ test("«Sūtīt»: audita forma ar pareizo adresātu; «atpakaļ» aizver tikai 
   await page.goBack();
   await expect(notify).toBeHidden();
   await expect(row(page, "vinscan")).toBeVisible();
-  expect(await fake.mails()).toHaveLength(0);
+  // Citu testu vēstules (piem. partnera pirkums) neskaita - tikai šī pasūtījuma adresāts.
+  expect((await fake.mails()).filter((m) => m.to.some((x) => x.includes("telefons-en@example.test")))).toHaveLength(0);
 });
 
 test("dīlera pasūtījums: «Sūtīt» piedāvā dīlera datus un atver to logu", async ({ page }) => {
