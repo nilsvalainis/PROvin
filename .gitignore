@@ -58,3 +58,8 @@ next-env.d.ts
 
 # Playwright MCP ekrānuzņēmumi un žurnāli (Tailwind tos citādi skenē un dev serveris pārlādējas bez gala)
 .playwright-mcp/
+
+# E2E (Playwright)
+/test-results/
+/playwright-report/
+/e2e/.auth/
