@@ -6,7 +6,7 @@ Atver `index.html` (viens fails, der telefonā). Telefonā ir pārslēgs Tagad /
 
 ## Kāpēc
 
-- Pēc apmaksas klients grib zināt divas lietas: kad būs atskaite un vai VIN un e-pasts ir pareizi. Standarta pasūtījumam apmaksas e-pasts nepasaka ne vienu, ne otru.
+- Pēc apmaksas klients grib zināt divas lietas: kad būs atskaite un vai VIN un e-pasts ir pareizi. Standarta pasūtījumam apmaksas e-pasts termiņu nepasaka, un, lai gan VIN tajā ir redzams, nav teikts, ko darīt, ja tas ir kļūdains.
 - Paldies lapa visiem produktiem rāda vienu termiņu, arī dīlera datiem un «Steidzami».
 - Atskaites e-pasts nepasaka, ar ko sākt. Pēc maketa tas ved uz 1. lapu (sk. `../atskaite-1-lapa/`), tāpēc šo teikumu ieviest tikai kopā ar jauno 1. lapu.
 - Nevienas jaunas automātiskas ziņas nav. Ziņa par kavēšanos ir sagatave, ko sūta operators.
