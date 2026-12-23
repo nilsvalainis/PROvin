@@ -85,6 +85,14 @@ describe("csddXmlTagValue", () => {
 });
 
 describe("parseCsddTechDataXml", () => {
+  it("jauda ar decimāldaļu nav desmitkārtīga", () => {
+    const kw = (v: string) => {
+      const r = parseCsddTechDataXml(SAMPLE_XML.replace("<JAUDA>110<", `<JAUDA>${v}<`));
+      return r.found ? r.data.powerKw : null;
+    };
+    expect([kw("95.6"), kw("95,4"), kw("110"), kw("110.0"), kw("")]).toEqual(["96", "95", "110", "110", ""]);
+  });
+
   it("reads every field from the CSDD sample", () => {
     const res = parseCsddTechDataXml(SAMPLE_XML);
     expect(res.found).toBe(true);

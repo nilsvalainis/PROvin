@@ -208,7 +208,7 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
         id: "technical-nianses",
         tone: "caution",
         label: "Nianses",
-        text: "Šim modeļim ir zināmas nianses, kurām jāpievērš uzmanība gan apskatot auto klātienē, gan turpmākajā ekspluatācijā. Tehniskās apskates vēsturē ir pazīmes, kas norāda uz vietām, kuras klātienē vērts apskatīt rūpīgāk.",
+        text: "Šim modelim ir zināmas nianses, kurām jāpievērš uzmanība gan apskatot auto klātienē, gan turpmākajā ekspluatācijā. Tehniskās apskates vēsturē ir pazīmes, kas norāda uz vietām, kuras klātienē vērts apskatīt rūpīgāk.",
       },
       {
         id: "technical-problematisks",

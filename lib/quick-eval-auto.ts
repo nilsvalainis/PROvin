@@ -11,9 +11,10 @@ import "server-only";
  * Idempotents: viena palaišana pieteikumam + VIN/numuram (Blob dedupe atslēga, kā #1225 order-auto-intake).
  * Maksas avotus NEPALAIŽ, klientam neko nesūta.
  */
+import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
 import { checkSourceConsistency } from "@/lib/source-consistency";
 import { computeProvinAlertBannersFromWorkspace } from "@/lib/provin-alert-banners";
-import { mergeSourceBlocksWithDefaults, type CsddFormFields, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { emptyCsddFields, mergeSourceBlocksWithDefaults, type CsddFormFields, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { buildAtraPreviews } from "@/lib/atra-prieksskatijums";
 import { isCsddTransientFailure, type CsddTechDataResult } from "@/lib/csdd-tech-data";
 import { fetchCsddTechDataCounted } from "@/lib/csdd-tech-data-counted";
@@ -207,11 +208,17 @@ function analyze(
   return { flags, recommendations };
 }
 
-/** e.csdd teksts -> CSDD bloka RAW (tikai tukšam), LTAB rezultāts -> LTAB atzīme (tikai, ja nav). */
-function applySmartIdResults(doc: QuickEvalDoc, blocks: WorkspaceSourceBlocks, e: SmartIdOutcome, l: SmartIdOutcome, nowIso: string) {
+/**
+ * e.csdd teksts -> CSDD bloks (tas pats parseris un aizsardzība kā pasūtījumā), LTAB rezultāts -> LTAB atzīme (tikai, ja nav).
+ * 23.12: agrāk saglabāja tikai RAW, tāpēc ārvalstu nobraukums un apskates vērtējumā nebija redzamas. Cita RAW nepārraksta.
+ */
+export function applySmartIdResults(doc: QuickEvalDoc, blocks: WorkspaceSourceBlocks, e: SmartIdOutcome, l: SmartIdOutcome, nowIso: string) {
   let next = blocks;
-  if (e.rawText && !String(blocks.csdd.rawUnprocessedData ?? "").trim()) {
-    next = { ...next, csdd: { ...next.csdd, rawUnprocessedData: e.rawText } };
+  const raw = e.rawText?.trim() ?? "";
+  const storedRaw = String(blocks.csdd.rawUnprocessedData ?? "").trim();
+  const storedUnparsed = storedRaw === raw && (blocks.csdd.mileageHistory ?? []).length === 0;
+  if (raw && (!storedRaw || storedUnparsed)) {
+    next = { ...next, csdd: applyCsddPdfImportToForm(next.csdd, emptyCsddFields(), raw) };
   }
   const ltab = !doc.ltab && l.ltabMark ? { at: nowIso, mark: l.ltabMark } : doc.ltab;
   return { blocks: next, ltab };
