@@ -68,3 +68,92 @@ ${SHADOW_CORE_JS}
   }
   return n;
 })()`;
+
+/** Foto izšķirtspēja faktiskajā drukas izmērā; logotipi un zīmējumi (PNG/WebP) drīkst būt asāki. */
+export const REPORT_PDF_PHOTO_PPI = 200;
+export const REPORT_PDF_ART_PPI = 300;
+
+/**
+ * Pārlūkā izpildāms skripts (23.12): katru rastra attēlu pārzīmē tā faktiskajā drukas izmērā un bez alfa kanāla.
+ *  - foto virs 200 ppi -> 200 ppi JPEG (tikai samazina);
+ *  - PNG/WebP ar caurspīdību (logotipi, auto siluets) PDF dod mīksto masku, tāpēc tos uzliek uz tā paša fona, kas zem
+ *    tiem redzams: tuvākā priekšteča krāsa vai vertikālais kartītes gradients (siluets joprojām stāv uz kartītes toņa).
+ * Ko nevar droši noteikt (pagriezts attēls, bildes fons, cits gradients), atstāj, kā ir. Atgriež nomainīto skaitu.
+ */
+export const REPORT_PDF_FLATTEN_IMAGES_SCRIPT = `(async function () {
+  var PHOTO = ${REPORT_PDF_PHOTO_PPI} / 96, ART = ${REPORT_PDF_ART_PPI} / 96, cache = new Map(), n = 0;
+  function load(src) { return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = src; }); }
+  function hasAlpha(im, w, h) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    var d = x.getImageData(0, 0, w, h).data;
+    for (var i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+    return false;
+  }
+  /* Fons zem attēla: {color} vai {box, stops} (tikai linear-gradient 180deg); null - nezināms. */
+  function backdrop(el) {
+    for (var p = el.parentElement; p; p = p.parentElement) {
+      var cs = getComputedStyle(p), bi = cs.backgroundImage, bc = cs.backgroundColor;
+      if (bi && bi !== "none") {
+        var m = /^linear-gradient\\((?:180deg, )?(rgb\\(.*)\\)$/.exec(bi);
+        if (!m || /rgba/.test(bi)) return null;
+        var stops = m[1].split(/, (?=rgb)/).map(function (s) { var q = /^(rgb\\([^)]*\\))(?: ([\\d.]+)(%|px))?$/.exec(s); return q ? { c: q[1], v: q[2] ? +q[2] : null, px: q[3] === "px" } : null; });
+        if (stops.indexOf(null) >= 0) return null;
+        return { box: p.getBoundingClientRect(), stops: stops };
+      }
+      if (/^rgb\\(/.test(bc)) return { color: bc };
+      if (!/^rgba\\(\\d+, \\d+, \\d+, 0\\)$/.test(bc) && bc !== "transparent") return null;
+    }
+    return { color: "rgb(255, 255, 255)" };
+  }
+  var els = Array.prototype.slice.call(document.querySelectorAll("img, image"));
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i], svg = el.tagName.toLowerCase() === "image";
+    var src = svg ? (el.getAttribute("href") || el.getAttribute("xlink:href") || "") : (el.getAttribute("src") || "");
+    var kind = /^data:image\\/(jpe?g|png|webp|svg\\+xml)/i.exec(src);
+    if (!kind) continue;
+    /* SVG paliek vektors, izņemot zīmējumus ar opacity (furgona siluets) - tie dotu masku katram spīdumam. */
+    var vec = /^svg/i.test(kind[1]);
+    if (vec) {
+      var body = src.slice(src.indexOf(",") + 1);
+      try { body = /;base64,/i.test(src.slice(0, 60)) ? atob(body) : decodeURIComponent(body); } catch (e) { continue; }
+      if (!/opacity=/.test(body)) continue;
+    }
+    var r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    if (!cache.has(src)) cache.set(src, await load(src));
+    var im = cache.get(src);
+    if (!im || !im.naturalWidth) continue;
+    var nw = im.naturalWidth, nh = im.naturalHeight, fit = svg ? "contain" : getComputedStyle(el).objectFit;
+    var sx = r.width / nw, sy = r.height / nh;
+    var scale = fit === "cover" ? Math.max(sx, sy) : fit === "contain" || fit === "scale-down" ? Math.min(sx, sy) : Math.max(sx, sy);
+    var jpeg = /^jpe?g$/i.test(kind[1]);
+    var k = Math.min(vec ? 8 : 1, scale * (jpeg ? PHOTO : ART)), w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
+    var alpha = vec || !jpeg && hasAlpha(im, Math.min(nw, 200), Math.min(nh, 200)), bg = null;
+    if (alpha) {
+      var ctm = svg && el.getScreenCTM();
+      if (ctm && (Math.abs(ctm.b) > 0.001 || Math.abs(ctm.c) > 0.001)) continue;
+      bg = backdrop(el);
+      if (!bg) continue;
+    } else if (k > 0.92) continue;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var x = c.getContext("2d", { alpha: false });
+    x.fillStyle = "#fff";
+    if (bg && bg.color) x.fillStyle = bg.color;
+    else if (bg) {
+      var top = r.top + (r.height - nh * scale) / 2, u = w / (nw * scale), y0 = (bg.box.top - top) * u, H = bg.box.height * u;
+      var g = x.createLinearGradient(0, y0, 0, y0 + H), last = bg.stops.length - 1;
+      bg.stops.forEach(function (s, j) { var o = s.v === null ? j / last : s.px ? s.v / bg.box.height : s.v / 100; g.addColorStop(Math.max(0, Math.min(1, o)), s.c); });
+      x.fillStyle = g;
+    }
+    x.fillRect(0, 0, w, h);
+    x.imageSmoothingQuality = "high";
+    x.drawImage(im, 0, 0, w, h);
+    var out = jpeg ? c.toDataURL("image/jpeg", 0.85) : c.toDataURL("image/png");
+    if (!alpha && out.length >= src.length) continue;
+    if (svg) { el.setAttribute("href", out); el.removeAttribute("xlink:href"); }
+    else { var ecs = getComputedStyle(el), ew = ecs.width, eh = ecs.height; el.style.width = ew; el.style.height = eh; el.src = out; await el.decode().catch(function () {}); }
+    n++;
+  }
+  return n;
+})()`;
