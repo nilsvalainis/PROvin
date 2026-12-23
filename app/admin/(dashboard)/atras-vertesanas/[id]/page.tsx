@@ -133,7 +133,7 @@ export default async function QuickEvalDetailPage({
   if (await refreshQuickEvalSmartId(peek.id, { startIfActive: false }).catch(() => false)) {
     console.info("[quick-eval] smart-id results applied", { peekId: peek.id.slice(0, 8) });
   }
-  const [doc, all] = await Promise.all([readQuickEval(peek.id).catch(() => null), listListingPeeks(200).catch(() => [])]);
+  const [doc, all] = await Promise.all([readQuickEval(peek.id), listListingPeeks(200).catch(() => [])]);
   const autoStatus = doc?.auto ?? null;
   const autoView = quickEvalAutoView(autoStatus, Date.now());
   const autoProducts = [...new Set((autoStatus?.recommendations ?? []).map((r) => r.product))].map(quickEvalProductPriceLabel);

@@ -2,7 +2,8 @@ import "server-only";
 
 import fs from "fs/promises";
 import path from "path";
-import { del, get, put } from "@vercel/blob";
+import { del } from "@vercel/blob";
+import { readJsonDoc, updateJsonDoc, type JsonDocTarget } from "@/lib/json-doc-cas";
 import { isSafeListingPeekId } from "@/lib/listing-peek-photos";
 import type { FreeSourceSeedParts } from "@/lib/admin-free-source-seed";
 import { mergeSourceBlocksWithDefaults, type SourceBlockKey, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -114,48 +115,31 @@ export function parseQuickEvalDoc(raw: string, peekId: string): QuickEvalDoc | n
   }
 }
 
+/** Blob un lokālā kopija; Vercel - tikai Blob. */
+function docTarget(id: string): JsonDocTarget {
+  const token = blobToken();
+  return { blob: token ? { pathname: `${BLOB_PREFIX}${id}.json`, token } : null, file: fsPath(id) };
+}
+
+function parseStored(raw: unknown | null, id: string): QuickEvalDoc | null {
+  return raw === null ? null : parseQuickEvalDoc(JSON.stringify(raw), id);
+}
+
+/** `null` = vērtējuma vēl nav. Lasīšanas kļūda tiek mesta - tukšs dokuments nākamajā rakstā izdzēstu ielasītos avotus. */
 export async function readQuickEval(peekId: string): Promise<QuickEvalDoc | null> {
   const id = safeId(peekId);
   if (!id) return null;
-  const token = blobToken();
-  if (token) {
-    try {
-      const res = await get(`${BLOB_PREFIX}${id}.json`, { access: "private", token, useCache: false });
-      if (res && res.statusCode === 200 && res.stream) {
-        const doc = parseQuickEvalDoc(await new Response(res.stream).text(), id);
-        if (doc) return doc;
-      }
-    } catch {
-      /* fallback uz disku */
-    }
-  }
-  try {
-    return parseQuickEvalDoc(await fs.readFile(fsPath(id), "utf8"), id);
-  } catch {
-    return null;
-  }
+  return parseStored(await readJsonDoc(docTarget(id)), id);
 }
 
 export async function writeQuickEval(doc: QuickEvalDoc): Promise<void> {
   const id = safeId(doc.peekId);
   if (!id) throw new Error("invalid_peek_id");
-  const body = JSON.stringify({ ...doc, peekId: id, updatedAt: new Date().toISOString() });
-  const token = blobToken();
-  if (token) {
-    await put(`${BLOB_PREFIX}${id}.json`, body, {
-      access: "private",
-      token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-    });
-    if (process.env.VERCEL === "1") return;
-  }
-  const fp = fsPath(id);
-  await fs.mkdir(path.dirname(fp), { recursive: true });
-  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, body, "utf8");
-  await fs.rename(tmp, fp);
+  await updateJsonDoc(docTarget(id), () => ({ result: undefined, next: forStorage(doc, id) }));
+}
+
+function forStorage(doc: QuickEvalDoc, id: string): QuickEvalDoc {
+  return { ...doc, peekId: id, updatedAt: new Date().toISOString() };
 }
 
 /** Nolasa, izmaina un saglabā (viens vērtējums = viens fails, tāpēc citu ierakstus neaizskar). */
@@ -165,10 +149,10 @@ export async function updateQuickEval(
 ): Promise<QuickEvalDoc | null> {
   const id = safeId(peekId);
   if (!id) return null;
-  const current = (await readQuickEval(id)) ?? emptyQuickEvalDoc(id);
-  const next = await fn(current);
-  await writeQuickEval(next);
-  return next;
+  return updateJsonDoc(docTarget(id), async (raw) => {
+    const next = await fn(parseStored(raw, id) ?? emptyQuickEvalDoc(id));
+    return { result: next, next: forStorage(next, id) };
+  });
 }
 
 export async function deleteQuickEval(peekId: string): Promise<void> {

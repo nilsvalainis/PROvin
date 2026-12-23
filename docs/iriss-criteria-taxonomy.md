@@ -79,6 +79,7 @@ Emisija lieto esošo `mapEmissionClass`: Euro1 līdz Euro 6e, Euro 6d-TEMP, Euro
 | --- | --- | --- |
 | 100001 | petrol | `OPENLANE_FUEL_ID_TO_NAME` |
 | 100003 | diesel | `OPENLANE_FUEL_ID_TO_NAME` |
+| 100004 | electric | `OPENLANE_FUEL_ID_TO_NAME` |
 | 100013 | hybrid, bez apakštipa | hibrīds nav sadalīts pa HEV, PHEV, MHEV |
 
 Jebkurš cits Openlane degvielas skaitlis, arī 100002 un 100099, ir `TODO: Openlane fuelTypes ... nav kartēts`. Openlane kārbas un virsbūves skaitļi šajā repozitorijā nav apstiprināti. Teksts `Automatic`, `Manual`, `mpv`, `berline`, `break`, `Hatchback`, `SUV` iet caur valodas karti. Nezināms Openlane skaitlis nav jāuzmin.

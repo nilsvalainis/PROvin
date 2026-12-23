@@ -81,7 +81,8 @@ describe("iriss scan eCarsTrade link backfill", () => {
         listingLinkOpenline: ["https://www.openlane.eu/en/findcar?makes=volvo&models=xc60&yearFrom=2018&fuels=diesel&mileageTo=180000"],
       }),
     );
-    expect(same.generated).toHaveLength(1);
+    expect(same.generated).toHaveLength(2);
+    expect(same.generated.map((u) => new URL(u).searchParams.get("kilom_to"))).toEqual(["150000", "180000"]);
     expect(same.generated.every((u) => !u.includes("mileage_to="))).toBe(true);
     expect(same.generated.every((u) => !u.includes("year_from="))).toBe(true);
     expect(same.generated.every((u) => u.includes("fuel[]=Diesel"))).toBe(true);

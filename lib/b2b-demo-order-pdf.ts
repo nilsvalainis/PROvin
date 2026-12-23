@@ -15,8 +15,8 @@ import type { B2bDemoOffer, B2bDemoOrder, B2bDemoSettings } from "@/lib/b2b-demo
 const INTER_REG_PATH = path.join(process.cwd(), "public", "fonts", "invoice-inter", "Inter-Regular.ttf");
 const INTER_BOLD_PATH = path.join(process.cwd(), "public", "fonts", "invoice-inter", "Inter-Bold.ttf");
 
-const INK = rgb(17 / 255, 24 / 255, 39 / 255);
-const MUTED = rgb(51 / 255, 65 / 255, 85 / 255);
+const INK = rgb(0, 0, 0);
+const MUTED = rgb(64 / 255, 64 / 255, 64 / 255);
 const ACCENT = rgb(242 / 255, 101 / 255, 34 / 255);
 
 let fontCache: Promise<{ reg: Uint8Array; bold: Uint8Array }> | null = null;

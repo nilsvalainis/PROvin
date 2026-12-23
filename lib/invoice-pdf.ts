@@ -70,8 +70,8 @@ function lineHeight(size: number): number {
 /** Maketa A palete: zils tikai logo «VIN»; viss pārējais melns/pelēks, nekādu citu krāsu. */
 const ACCENT_PROVIN = rgb(0 / 255, 97 / 255, 210 / 255);
 const WORDMARK_BLACK = rgb(0, 0, 0);
-const INK = rgb(29 / 255, 29 / 255, 31 / 255);
-const MUTED = rgb(110 / 255, 110 / 255, 115 / 255);
+const INK = rgb(0, 0, 0);
+const MUTED = rgb(89 / 255, 89 / 255, 89 / 255);
 const LINE = rgb(229 / 255, 229 / 255, 234 / 255);
 
 type Ctx = {
@@ -134,6 +134,18 @@ function hline(ctx: Ctx, x1: number, x2: number, y: number, color: ReturnType<ty
   ctx.page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness, color });
 }
 
+const INVOICE_PDF_TITLE_PREFIX = "Rēķins ";
+
+/** Rēķina numurs no PDF metadatiem; `null` - vecs PDF bez tā (vai nenolasāms). */
+export async function readInvoicePdfNumber(bytes: Uint8Array): Promise<string | null> {
+  try {
+    const title = (await PDFDocument.load(bytes, { updateMetadata: false })).getTitle() ?? "";
+    return title.startsWith(INVOICE_PDF_TITLE_PREFIX) ? title.slice(INVOICE_PDF_TITLE_PREFIX.length) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<Uint8Array> {
   const topup = order.variant === "b2b_topup";
   const legal = getCompanyLegal();
@@ -159,6 +171,7 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
 
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
+  pdfDoc.setTitle(`${INVOICE_PDF_TITLE_PREFIX}${order.invoiceNumber}`);
   const { reg, bold } = await loadInterFontBytes();
   const font = await pdfDoc.embedFont(reg, { subset: true });
   const fontBold = await pdfDoc.embedFont(bold, { subset: true });

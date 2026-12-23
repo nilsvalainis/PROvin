@@ -1,5 +1,6 @@
 import "server-only";
 
+import { applySourceCommentFactGuards } from "@/lib/source-comment-fact-guards";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { findSellerHistoryAsks, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
@@ -123,7 +124,12 @@ function isOfficialDealerBlock(blockKey: AiSourceCommentBlockKey): boolean {
  * fiziska pārbaude un dokumenti. Izolētam dīlera produktam (bez sludinājuma / pārdevēja) nav vajadzīgs.
  */
 export async function generateSourceCommentWithAi(input: AiSourceCommentInput): Promise<string> {
-  const text = await generateSourceCommentRaw(input);
+  const raw = await generateSourceCommentRaw(input);
+  // 23.12 (BMW 530d / 540i): mērījums pie savas apskates, remonta aplēse nav atlīdzība, «pēdējais ieraksts» pēc datiem.
+  const text =
+    (input.targetField ?? "comments") === "comments" && (input.outputLang ?? "lv") === "lv"
+      ? applySourceCommentFactGuards(raw, { blockKey: input.blockKey, sourceBlocks: input.sourceBlocks, keep: input.manualBasePlain })
+      : raw;
   if (findSellerHistoryAsks(text).length === 0) return text;
   const { intermediaryImport } = buildSituationMap({
     vin: input.vin ?? null,

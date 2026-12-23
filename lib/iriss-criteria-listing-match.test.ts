@@ -147,16 +147,15 @@ describe("makes, trim, drive, color, country, damage, seats", () => {
   });
 });
 
-describe("bookmarks and filters ignore equipment, use agent notes", () => {
-  it("puts Piezīmes aģentam into includeTokens, not Obligātās prasības", () => {
+describe("bookmarks and filters ignore equipment and agent notes", () => {
+  it("keeps Piezīmes aģentam and Obligātās prasības out of the search filter", () => {
     const filter = filterFromOrderFields({
       brandModel: "Audi A6",
       equipmentRequired: "Matrix LED, 360 kamera",
       agentNotes: "pārbaudīt servisa vēsturi",
       modelExtension: "S-line",
     });
-    expect(filter.includeTokens.join(" ")).toMatch(/servisa/);
-    expect(filter.includeTokens.join(" ")).not.toMatch(/Matrix/i);
+    expect(filter.includeTokens).toEqual([]);
     expect(filter.modelExtensions).toEqual(["S-line"]);
   });
 });

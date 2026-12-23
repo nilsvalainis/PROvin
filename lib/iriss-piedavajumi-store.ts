@@ -12,12 +12,13 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
-import { del, get, put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import {
   getIrissPasutijumiBlobConfig,
   getIrissPasutijumiStorageDir,
   isIrissPasutijumiStoreEnabled,
 } from "@/lib/iriss-pasutijumi-store";
+import { readJsonDoc, updateJsonDoc, type JsonDocTarget } from "@/lib/json-doc-cas";
 import {
   applyIrissPdExpiry,
   irissPdRowEffectiveStatus,
@@ -36,7 +37,7 @@ function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const prev = writeLocks.get(key) ?? Promise.resolve();
   const next = prev.catch(() => undefined).then(fn);
   writeLocks.set(key, next);
-  void next.finally(() => {
+  void next.catch(() => undefined).finally(() => {
     if (writeLocks.get(key) === next) writeLocks.delete(key);
   });
   return next;
@@ -46,24 +47,27 @@ export function isIrissPdStoreEnabled(): boolean {
   return isIrissPasutijumiStoreEnabled();
 }
 
-async function readJson(rel: string): Promise<unknown | null> {
+function docTarget(rel: string): JsonDocTarget | null {
   const blob = getIrissPasutijumiBlobConfig();
-  if (blob) {
-    try {
-      const res = await get(`${blob.prefix}${rel}`, { access: "private", token: blob.token, useCache: false });
-      if (res?.statusCode === 200 && res.stream) return JSON.parse(await new Response(res.stream).text()) as unknown;
-    } catch {
-      return null;
-    }
-    return null;
-  }
+  if (blob) return { blob: { pathname: `${blob.prefix}${rel}`, token: blob.token }, file: null };
   const dir = getIrissPasutijumiStorageDir();
-  if (!dir) return null;
-  try {
-    return JSON.parse(await fs.readFile(path.join(dir, rel), "utf8")) as unknown;
-  } catch {
-    return null;
-  }
+  return dir ? { blob: null, file: path.join(dir, rel) } : null;
+}
+
+/** `null` = faila droši nav. Lasīšanas kļūda tiek mesta (tukšs indekss = pazuduši piedāvājumi un numurs no 1). */
+async function readJson(rel: string): Promise<unknown | null> {
+  const target = docTarget(rel);
+  return target ? readJsonDoc(target) : null;
+}
+
+/** Saraksta rindas maina svaigākajā indeksā ar CAS. */
+async function updateIndexRows(change: (rows: IrissPdListRow[]) => IrissPdListRow[]): Promise<boolean> {
+  const target = isIrissPasutijumiStoreEnabled() ? docTarget(INDEX_REL) : null;
+  if (!target) return false;
+  return updateJsonDoc(target, (raw) => ({ result: true, next: { rows: change(parseIndexRows(raw)) } })).catch((e) => {
+    console.error("[iriss-piedavajumi] index write failed", e instanceof Error ? e.message : e);
+    return false;
+  });
 }
 
 async function writeJson(rel: string, doc: unknown, opts: { once?: boolean } = {}): Promise<"ok" | "exists" | "failed"> {
@@ -128,7 +132,10 @@ export function newIrissPdToken(): string {
 }
 
 async function readIndex(): Promise<IrissPdListRow[]> {
-  const raw = await readJson(INDEX_REL);
+  return parseIndexRows(await readJson(INDEX_REL));
+}
+
+function parseIndexRows(raw: unknown | null): IrissPdListRow[] {
   const rows = raw && typeof raw === "object" && Array.isArray((raw as { rows?: unknown }).rows) ? (raw as { rows: unknown[] }).rows : [];
   return rows.map(normalizeIrissPdListRow).filter((r): r is IrissPdListRow => Boolean(r));
 }
@@ -148,15 +155,13 @@ export async function writeIrissPd(rec: IrissPiedavajums): Promise<boolean> {
   if (!isSafeIrissPdId(rec.id)) return false;
   return withLock("index", async () => {
     if ((await writeJson(recordRel(rec.id), rec)) !== "ok") return false;
-    const rows = await readIndex();
     const row = irissPdToListRow(rec);
-    const i = rows.findIndex((r) => r.id === rec.id);
-    if (i >= 0) rows[i] = row;
-    else rows.push(row);
     if (rec.linkToken) {
       await writeJson(`${DIR}tokens/${hashIrissPdToken(rec.linkToken)}.json`, { id: rec.id }, { once: true });
     }
-    return (await writeJson(INDEX_REL, { rows })) === "ok";
+    return updateIndexRows((rows) =>
+      rows.some((r) => r.id === rec.id) ? rows.map((r) => (r.id === rec.id ? row : r)) : [...rows, row],
+    );
   });
 }
 
@@ -180,13 +185,12 @@ export async function deleteIrissPd(id: string): Promise<boolean> {
   return withLock("index", async () => {
     const rec = await readIrissPd(id);
     const rows = await readIndex();
-    const nextRows = rows.filter((r) => r.id !== id);
     if (rec?.linkToken) await deleteJson(`${DIR}tokens/${hashIrissPdToken(rec.linkToken)}.json`);
     await deleteJson(`${DIR}decisions/${id}.json`);
     await deleteJson(`${DIR}views/${id}.json`);
     await deleteJson(recordRel(id));
-    if (nextRows.length === rows.length && !rec) return false;
-    return (await writeJson(INDEX_REL, { rows: nextRows })) === "ok";
+    if (!rows.some((r) => r.id === id) && !rec) return false;
+    return updateIndexRows((cur) => cur.filter((r) => r.id !== id));
   });
 }
 

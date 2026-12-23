@@ -48,7 +48,7 @@ describe("furgona siluets (03.12, variants B)", () => {
 
   it("furgonam kreisā priekšējā zona paliek virsbūvē un nepārklāj vējstiklu", () => {
     const van = withVehicleSilhouette(true, () => buildDamageZoneSilhouetteSvg(["front_left"], "t2"));
-    const m = van.match(/<rect[^>]*x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"[^>]*url\(#/);
+    const m = van.match(/<clipPath[^>]*><rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/);
     expect(m).not.toBeNull();
     const [x, y, , h] = m!.slice(1).map(Number);
     expect(x).toBeGreaterThanOrEqual(38);

@@ -29,6 +29,7 @@ import { adminRichHtmlToPdfSafeHtml } from "@/lib/admin-rich-comment-html";
 import { mergePdfVisibility, type PdfVisibilitySettings } from "@/lib/pdf-visibility";
 import { sectionIconPdfHtml } from "@/lib/section-icons";
 import { PDF_TIGHT_SELECT_EXTRA_CSS } from "@/lib/pdf-tight-comment-spacing";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
 
 function esc(s: string): string {
   return s
@@ -332,11 +333,11 @@ export function buildSelectConsultationDocumentHtml(args: {
     .pdf-slot-photo-caption{margin-top:6px;font-family:Inter,ui-sans-serif,sans-serif;font-size:0.68rem;line-height:1.35;color:#475569;word-break:break-word;}
     .pdf-slot-photo-caption strong{font-weight:700;}
   `;
-  const html = `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/>
+  const html = applyPdfPrintPalette(`<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/>
 <title>${esc(printTitle)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>${getClientReportPrintCss()}${pdfLayoutDraftExtraCss()}${extraPlainCss}</style></head>
-<body class="provin-report-doc">${lines.join("")}</body></html>`;
+<body class="provin-report-doc">${lines.join("")}</body></html>`);
   return html;
 }

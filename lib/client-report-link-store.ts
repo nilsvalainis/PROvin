@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { get } from "@vercel/blob";
 import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
@@ -11,6 +11,7 @@ import {
   readOrderDraft,
 } from "@/lib/admin-order-draft-store";
 import { readClientReportSends } from "@/lib/client-report-sends";
+import { readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import type { ClientReportSend } from "@/lib/client-report-sends-core";
 import {
   appendClientReportLink,
@@ -60,73 +61,20 @@ function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const prev = locks.get(key) ?? Promise.resolve();
   const next = prev.catch(() => undefined).then(fn);
   locks.set(key, next);
-  void next.finally(() => {
+  void next.catch(() => undefined).finally(() => {
     if (locks.get(key) === next) locks.delete(key);
   });
   return next;
 }
 
-function pfx(prefix: string): string {
-  return prefix.endsWith("/") ? prefix : `${prefix}/`;
-}
+const readJson = readOrderDraftJsonDoc;
 
-async function readJson(rel: string): Promise<unknown | null> {
-  const blob = getOrderDraftBlobConfig();
-  if (blob) {
-    try {
-      const res = await get(`${pfx(blob.prefix)}${rel}`, { access: "private", token: blob.token, useCache: false });
-      if (res?.statusCode === 200 && res.stream) return JSON.parse(await new Response(res.stream).text()) as unknown;
-    } catch {
-      /* fall through */
-    }
-  }
-  const dir = getOrderDraftStorageDir();
-  if (dir && process.env.VERCEL !== "1") {
-    try {
-      return JSON.parse(await fs.readFile(path.join(dir, rel), "utf8")) as unknown;
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-async function writeJson(rel: string, doc: unknown): Promise<boolean> {
-  const raw = JSON.stringify(doc);
-  const dir = getOrderDraftStorageDir();
-  const blob = getOrderDraftBlobConfig();
-  if (!dir && !blob) return false;
-  if (process.env.VERCEL === "1" && !blob) return false;
-  let fsOk = false;
-  let blobOk = false;
-  if (dir && process.env.VERCEL !== "1") {
-    try {
-      const dest = path.join(dir, rel);
-      await fs.mkdir(path.dirname(dest), { recursive: true });
-      const tmp = `${dest}.tmp`;
-      await fs.writeFile(tmp, raw, "utf8");
-      await fs.rename(tmp, dest);
-      fsOk = true;
-    } catch {
-      fsOk = false;
-    }
-  }
-  if (blob) {
-    try {
-      await put(`${pfx(blob.prefix)}${rel}`, raw, {
-        access: "private",
-        token: blob.token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-      blobOk = true;
-    } catch {
-      blobOk = false;
-    }
-  }
-  if (process.env.VERCEL === "1") return blobOk;
-  return fsOk || blobOk;
+/** Raksts svaigākajai versijai (CAS). `false` = nav saglabāts, esošais nav pārrakstīts. */
+async function updateDoc(rel: string, change: (raw: unknown | null) => unknown): Promise<boolean> {
+  return updateOrderDraftJsonDoc(rel, (raw) => ({ result: true, next: change(raw) })).catch((e) => {
+    console.error("[client-report-link] write failed", e instanceof Error ? e.message : e);
+    return false;
+  });
 }
 
 const docRel = (sessionId: string) => `${DOC_DIR}/${sessionId}.json`;
@@ -153,10 +101,11 @@ export async function createClientReportLink(
       locale: opts.locale,
       ...(opts.pdfVersion && opts.pdfVersion > 0 ? { pdfVersionAtCreate: opts.pdfVersion } : {}),
     };
-    const prev = (await readClientReportLinkDoc(sessionId)) ?? { sessionId, links: [] };
-    const indexed = await writeJson(indexRel(tokenHash), { sessionId, tokenHash });
+    const indexed = await updateDoc(indexRel(tokenHash), () => ({ sessionId, tokenHash }));
     if (!indexed) return { ok: false, error: "store_failed" };
-    const saved = await writeJson(docRel(sessionId), appendClientReportLink(prev, record, nowMs));
+    const saved = await updateDoc(docRel(sessionId), (raw) =>
+      appendClientReportLink(parseClientReportLinkDoc(raw, sessionId) ?? { sessionId, links: [] }, record, nowMs),
+    );
     if (!saved) return { ok: false, error: "store_failed" };
     return { ok: true, token, record };
   });
@@ -168,9 +117,11 @@ export async function revokeClientReportLinks(
 ): Promise<{ ok: true; doc: ClientReportLinkDoc } | { ok: false; error: string }> {
   if (!isSafeOrderDraftSessionId(sessionId)) return { ok: false, error: "invalid_session" };
   return withLock(sessionId, async () => {
-    const prev = (await readClientReportLinkDoc(sessionId)) ?? { sessionId, links: [] };
-    const next = revokeActiveLinks(prev, nowMs);
-    const saved = await writeJson(docRel(sessionId), next);
+    let next: ClientReportLinkDoc = { sessionId, links: [] };
+    const saved = await updateDoc(docRel(sessionId), (raw) => {
+      next = revokeActiveLinks(parseClientReportLinkDoc(raw, sessionId) ?? { sessionId, links: [] }, nowMs);
+      return next;
+    });
     if (!saved) return { ok: false, error: "store_failed" };
     return { ok: true, doc: next };
   });
@@ -186,11 +137,11 @@ export async function findUsableClientReportLink(
 ): Promise<{ sessionId: string; record: ClientReportLinkRecord } | null> {
   if (!isClientReportLinkToken(token)) return null;
   const hash = hashClientReportLinkToken(token);
-  const idx = await readJson(indexRel(hash));
+  const idx = await readJson(indexRel(hash)).catch(() => null);
   if (!idx || typeof idx !== "object") return null;
   const sessionId = String((idx as Record<string, unknown>).sessionId ?? "");
   if (!isSafeOrderDraftSessionId(sessionId)) return null;
-  const doc = await readClientReportLinkDoc(sessionId);
+  const doc = await readClientReportLinkDoc(sessionId).catch(() => null);
   let hit: ClientReportLinkRecord | null = null;
   for (const l of doc?.links ?? []) {
     // Visus ierakstus salīdzina līdz galam (bez agras izejas).

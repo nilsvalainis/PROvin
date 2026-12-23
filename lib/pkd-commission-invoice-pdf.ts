@@ -41,8 +41,8 @@ export type PkdCommissionInvoiceInput = {
 };
 
 const BLACK = rgb(0, 0, 0);
-const INK = rgb(0.12, 0.12, 0.14);
-const MUTED = rgb(0.35, 0.35, 0.38);
+const INK = rgb(0, 0, 0);
+const MUTED = rgb(89 / 255, 89 / 255, 89 / 255);
 
 function wrapText(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);

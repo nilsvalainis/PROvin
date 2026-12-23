@@ -85,10 +85,10 @@ describe("PDF design system", () => {
     expect(html).toContain("--pdf-gap-block:1em");
     expect(html).toContain("--pdf-gap-heading:1em");
     expect(html).toContain("--pdf-fs-sec:13px");
-    expect(html).toContain("--pdf-comment-bg:#F7F9FB");
+    expect(html).toContain("--pdf-comment-bg:#f9f9f9");
     expect(html).not.toContain("background:#F3F8FF");
     expect(html).toContain(".pdf-summary-tile--alert{background:#fff;}");
-    expect(html).toContain(".pdf-ltab-loss-history{\n        border-color:var(--pdf-line);background:#fff;");
+    expect(html).toContain(".pdf-ltab-loss-history{border-color:var(--pdf-line);background:#fff;");
   });
 
   it("keeps breathing room before the next heading and between cards", () => {
@@ -107,9 +107,9 @@ describe("PDF design system", () => {
 
   it("keeps the digital PDF palette unless print-ink is requested", () => {
     const html = doc();
-    expect(html).toContain("--pdf-line:#E9EDF3");
+    expect(html).toContain("--pdf-line:#ededed");
     expect(html).not.toContain('class="provin-report-print-ink"');
-    expect(html).not.toContain("--pdf-line:#C5CDD8");
+    expect(html).not.toContain("--pdf-line:#cccccc");
     expect(html).toContain("Drukāt / PDF");
     expect(html).not.toContain('document.body.innerHTML=""');
     expect(html).toContain("document.fonts.load");
@@ -125,8 +125,8 @@ describe("PDF design system", () => {
       printInk: true,
     });
     expect(html).toContain('class="provin-report-print-ink"');
-    expect(html).toContain("--pdf-line:#E9EDF3");
-    expect(html).toContain("--pdf-line:#C5CDD8");
+    expect(html).toContain("--pdf-line:#ededed");
+    expect(html).toContain("--pdf-line:#cccccc");
     expect(html).not.toContain("--pdf-line:#111827");
     expect(html).toContain("Drukājamā versija");
     expect(html).toContain("Drukāt (augsts kontrasts)");
@@ -322,7 +322,7 @@ describe("PDF design system", () => {
     expect(html).toContain("pdf-src-count-badge pdf-src-count-badge--ok");
     expect(html).toContain("2 ieraksti");
     // 03.12 (Nils): ierakstu skaits pelēks, bez krāsaina teksta.
-    expect(html).toContain(".pdf-src-count-badge--ok{background:#F1F5F9;color:#334155;}");
+    expect(html).toContain(".pdf-src-count-badge--ok{background:#f4f4f4;color:#000000;}");
     expect(html).toContain(".pdf-src-zone--autodna{border-top-color:#1E3A8A;");
     expect(html).toContain("background:linear-gradient(180deg,#FFF1E8 0%,#fff 42%)");
     expect(html).toContain('class="pdf-ico pdf-ico--brand-logo"');
@@ -408,7 +408,7 @@ describe("PDF design system", () => {
       formatBytes: () => "0 B",
     });
     expect(html).toContain("pdf-src-zone pdf-src-zone--carfax");
-    expect(html).toContain(".pdf-src-dot--carfax{background:#111827;}");
+    expect(html).toContain(".pdf-src-dot--carfax{background:#000000;}");
     expect(html).toContain("Īpašnieku skaits");
     expect(html).toContain("194 280");
     expect(html).toContain('alt="CARFAX"');
@@ -989,7 +989,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("pdf-life-rail");
     expect(html).not.toContain("pdf-life-tags");
     // 18.12 (Nils): gada josla - maigs neitrāls gradients.
-    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#EDF1F6/);
+    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#f1f1f1/);
     expect(html.indexOf(PDF_LIFECYCLE_TITLE)).toBeLessThan(html.indexOf("NOBRAUKUMA VĒSTURE"));
   });
 
@@ -1020,7 +1020,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain("pdf-life-card--alert");
     expect(html).toContain("pdf-mileage-history-row--anomaly");
     expect(html).toContain("pdf-num-warn--red");
-    expect(html).toContain(".pdf-life-card.pdf-life-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);border-color:rgba(138,28,28,.42);}");
+    expect(html).toContain(".pdf-life-card.pdf-life-card--alert{background:linear-gradient(180deg,#F8EAE8 0%,#FCF5F4 40%,#fff 78%);background-origin:border-box;background-repeat:no-repeat;border-color:#cea0a0;}");
     expect(html).not.toContain('class="pdf-life-alert-edge"');
     expect(html).not.toContain("pdf-life-alert-edge--end");
     expect(html).not.toMatch(/\.pdf-life-alert-edge--end/);

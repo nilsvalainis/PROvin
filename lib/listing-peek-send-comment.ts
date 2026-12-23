@@ -40,7 +40,10 @@ export async function sendListingPeekCustomerComment(input: {
       photos,
       ...(parsed.offer ? { offer: parsed.offer } : {}),
     });
-    await markListingPeekCommentSent(parsed.id, parsed.comment);
+    // E-pasts jau ir pie klienta: atzīmes kļūda nedrīkst izskatīties pēc «nav nosūtīts» (Nils sūtītu otrreiz).
+    await markListingPeekCommentSent(parsed.id, parsed.comment).catch((e) =>
+      console.error("[listing-peek] sent, but mark failed:", parsed.id, e),
+    );
     return { ok: true };
   } catch (e) {
     console.error("[listing-peek] send comment failed:", e);
