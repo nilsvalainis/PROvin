@@ -68,7 +68,7 @@ export function clientReportPrintInkCss(): string {
       ${root} .provin-report-doc .pdf-life-rail,
       ${root} .provin-report-doc .pdf-svc-rail{background:#94A3B8;}
       ${root} .provin-report-doc .pdf-life-rail--dash{
-        border-left-color:#94A3B8;
+        background:repeating-linear-gradient(to bottom,#94A3B8 0,#94A3B8 3px,#fff 3px,#fff 7px)!important;
       }
       ${root} .provin-report-doc .pdf-svc-dot{border-color:#94A3B8;}
       ${root} .provin-report-doc .pdf-src-mileage-spark-grid{stroke:#CBD5E1;}

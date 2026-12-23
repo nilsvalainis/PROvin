@@ -7,7 +7,7 @@ import { normalizeReportPdfGlyphs } from "@/lib/report-pdf-glyphs";
 import { REPORT_INTER_STATIC_FACES, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
 import { downscaleReportPdfDataUriImages } from "@/lib/report-pdf-image-downscale";
 import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
-import { REPORT_PDF_FLATTEN_IMAGES_SCRIPT, REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
+import { REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
 import { createBoundedSerialGate, runWithFreshBrowserRetry } from "@/lib/report-pdf-render-retry";
 
 /**
@@ -130,10 +130,6 @@ async function renderInBrowser(browser: Browser, html: string, started: number):
     await page.emulateMedia({ media: "print" });
     // Izpludinātās ēnas -> nekas (citādi lapas izmēra rastra maskas katrā lapā; sk. report-pdf-print-flatten.ts).
     await page.evaluate(REPORT_PDF_FLATTEN_SHADOWS_SCRIPT);
-    // Foto drukas izmērā, attēli bez alfa (citādi mīkstās maskas). Kļūda šeit nedrīkst apturēt atskaiti.
-    await page
-      .evaluate(REPORT_PDF_FLATTEN_IMAGES_SCRIPT)
-      .catch((e) => console.warn("[report-pdf] attēlu sagatavošana drukai:", e instanceof Error ? e.message : e));
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     return { pdf: new Uint8Array(pdf), ms: Date.now() - started, fontsReady: fontsReady && interLoaded };

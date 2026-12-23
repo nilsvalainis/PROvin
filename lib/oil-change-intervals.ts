@@ -15,7 +15,6 @@
  */
 
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
-import { pdfHatchCssImage } from "@/lib/report-pdf-print-palette";
 import {
   autoRecordsServiceWorkRowIsPrintable,
   formatServiceWorkOdometer,
@@ -38,7 +37,8 @@ export const PDF_OIL_OVER_HEX = "#7A828C";
 export const PDF_OIL_OVER_TEXT_HEX = "#475569";
 export const PDF_OIL_OK_WASH_HEX = "#E8EEEC";
 export const PDF_OIL_NEUTRAL_HEX = "#7A828C";
-export const PDF_OIL_HATCH_CSS = `#F3F4F6 ${pdfHatchCssImage("#C9C9C9")}`;
+export const PDF_OIL_HATCH_CSS =
+  "repeating-linear-gradient(-55deg,#F3F4F6 0 3px,#C5CBD3 3px 4px)";
 
 /**
  * Sistēmas piezīme zem dīlera komentāriem (Nils 01.12; 18.12 jaunais stils): virsraksts + ievads + trīs mazas kartītes,
