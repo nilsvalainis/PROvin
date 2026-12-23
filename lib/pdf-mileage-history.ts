@@ -402,7 +402,8 @@ export function buildPdfMileageHistoryChartSvg(
     const first = run[0]!;
     const last = run[run.length - 1]!;
     const pts = run.map(pt);
-    p.push(
+    // Laukums zem režģa: necaurspīdīgs (drukai), tāpēc režģa līnijas jāzīmē virs tā.
+    g.unshift(
       `<path d="M${f(X(first.sortableTime))},${f(Y(0))} L${pts.join(" L")} L${f(X(last.sortableTime))},${f(Y(0))}Z" fill="${LINE}" fill-opacity="0.06"/>`,
     );
     p.push(

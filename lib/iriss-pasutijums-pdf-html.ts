@@ -10,6 +10,7 @@ import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { orderOfferAttachmentsForPdf } from "@/lib/iriss-offer-image-sorter";
 import { IRISS_DEAL_DETAIL_OPTIONS, type IrissOfferRecord, type IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
 import { PDF_TIGHT_RICH_BODY_RULES_CSS } from "@/lib/pdf-tight-comment-spacing";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
 
 /** Sekundārā virsrakstu krāsa (Tailwind slate-900 tuvinājums). */
 const INK = "#111827";
@@ -440,7 +441,7 @@ function irissPrintShell(accent: string, title: string, body: string, opts?: { m
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;800&display=swap" rel="stylesheet"/>`;
 
   const rootClass = opts?.mutedSections ? "ipdf-root ipdf-root--muted" : "ipdf-root";
-  return `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex,nofollow"/>${fontLink}<title>${esc(title)}</title><style>${css}</style></head><body><div class="${rootClass}">${body}</div></body></html>`;
+  return applyPdfPrintPalette(`<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex,nofollow"/>${fontLink}<title>${esc(title)}</title><style>${css}</style></head><body><div class="${rootClass}">${body}</div></body></html>`);
 }
 
 /**

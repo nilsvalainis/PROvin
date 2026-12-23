@@ -6,6 +6,7 @@ import type { Browser } from "playwright-core";
 import { normalizeReportPdfGlyphs } from "@/lib/report-pdf-glyphs";
 import { REPORT_INTER_STATIC_FACES, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
 import { downscaleReportPdfDataUriImages } from "@/lib/report-pdf-image-downscale";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
 import { REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
 import { createBoundedSerialGate, runWithFreshBrowserRetry } from "@/lib/report-pdf-render-retry";
 
@@ -95,7 +96,7 @@ export async function renderReportHtmlToPdf(html: string): Promise<ReportPdfRend
   const { html: lighterHtml } = await downscaleReportPdfDataUriImages(html);
   // 01.12: simboli, kuru nav Inter apakškopā un Open Sans rezervē (m⁻¹, ↗, ✓ …), citādi PDF ir «▯».
   const doc = withReportPdfRenderCsp(
-    embedReportInterFonts(normalizeReportPdfGlyphs(lighterHtml), await loadInterFontFaceCss()),
+    embedReportInterFonts(applyPdfPrintPalette(normalizeReportPdfGlyphs(lighterHtml)), await loadInterFontFaceCss()),
   );
   return runRenderExclusive(
     () =>

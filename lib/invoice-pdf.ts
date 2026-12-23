@@ -70,8 +70,8 @@ function lineHeight(size: number): number {
 /** Maketa A palete: zils tikai logo «VIN»; viss pārējais melns/pelēks, nekādu citu krāsu. */
 const ACCENT_PROVIN = rgb(0 / 255, 97 / 255, 210 / 255);
 const WORDMARK_BLACK = rgb(0, 0, 0);
-const INK = rgb(29 / 255, 29 / 255, 31 / 255);
-const MUTED = rgb(110 / 255, 110 / 255, 115 / 255);
+const INK = rgb(0, 0, 0);
+const MUTED = rgb(89 / 255, 89 / 255, 89 / 255);
 const LINE = rgb(229 / 255, 229 / 255, 234 / 255);
 
 type Ctx = {

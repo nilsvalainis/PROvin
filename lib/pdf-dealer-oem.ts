@@ -58,6 +58,7 @@ import {
   BRAND_LOGO_OEM_WIDE_H_PX,
   BRAND_LOGO_OEM_WIDE_W_PX,
 } from "@/lib/brand-logo-display";
+import { applyPdfPrintPalette } from "@/lib/report-pdf-print-palette";
 
 function escapeHtml(s: string): string {
   return s
@@ -763,7 +764,7 @@ export function buildOemDealerDocumentHtml(args: {
     ? `<img class="oem-logo${logoIsWide ? " oem-logo--wide" : ""}${logoIsMono ? " oem-logo--mono" : ""}" src="${logoResolved.uri}" alt="" width="${logoIsWide ? BRAND_LOGO_OEM_WIDE_W_PX : BRAND_LOGO_OEM_SQUARE_PX}" height="${logoIsWide ? BRAND_LOGO_OEM_WIDE_H_PX : BRAND_LOGO_OEM_SQUARE_PX}"/>`
     : "";
 
-  return `<!DOCTYPE html>
+  return applyPdfPrintPalette(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -783,5 +784,5 @@ export function buildOemDealerDocumentHtml(args: {
     ${inner}
   </div>
 </body>
-</html>`;
+</html>`);
 }
