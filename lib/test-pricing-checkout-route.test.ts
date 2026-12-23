@@ -146,6 +146,26 @@ describe("test-pricing checkout robežas", () => {
     expect(params.metadata.dealer_consent).toBeUndefined();
   });
 
+  it("dīlera jautājums: izvēle Stripe metadatos (ne custom laukā); bez izvēles vai ar svešu vērtību pasūtījums iet cauri", async () => {
+    const dealer = { ...valid, planId: "dealer", dealerConsent: 1 };
+    for (const [reportPurpose, saved] of [
+      ["pre_purchase", "pre_purchase"],
+      ["own_car", "own_car"],
+      [undefined, "not_given"],
+      ["<script>", "not_given"],
+      [{ a: 1 }, "not_given"],
+    ] as const) {
+      state.created.length = 0;
+      expect((await post({ ...dealer, reportPurpose })).status, String(reportPurpose)).toBe(200);
+      const params = state.created[0] as { metadata: Record<string, string>; custom_fields: { key: string }[] };
+      expect(params.metadata.report_purpose).toBe(saved);
+      expect(params.custom_fields.map((f) => f.key)).toEqual(["heard_about", "client_comment", "company_reg"]);
+    }
+    state.created.length = 0;
+    await post({ ...valid, reportPurpose: "own_car" }); // AUDITS jautājuma nav
+    expect((state.created[0] as { metadata: Record<string, string> }).metadata.report_purpose).toBeUndefined();
+  });
+
   it("bez VIN vai ar nederīgu VIN netiek izveidota sesija", async () => {
     expect((await post({ ...valid, vin: "" })).status).toBe(400);
     expect((await post({ ...valid, vin: "ABC" })).status).toBe(400);

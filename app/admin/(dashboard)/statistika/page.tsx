@@ -3,6 +3,7 @@ import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardH
 import { AdminAdsAttributionCard } from "@/components/admin/AdminAdsAttributionCard";
 import { AdminHeardAboutCard } from "@/components/admin/AdminHeardAboutCard";
 import { AdminListingPeekConversionCard } from "@/components/admin/AdminListingPeekConversionCard";
+import { AdminOrderStepsCard } from "@/components/admin/AdminOrderStepsCard";
 import { AdminVinChecksCard } from "@/components/admin/AdminVinChecksCard";
 import { AdminBusinessPogaCard } from "@/components/admin/AdminBusinessPogaCard";
 import { parseBusinessPogaPeriod } from "@/lib/business-poga-period";
@@ -21,6 +22,7 @@ import type { HeardAboutOrder } from "@/lib/admin-heard-about-stats";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { adminOrderNetAmountCents, listAdminOrders } from "@/lib/admin-orders";
+import { readOrderStepWeeks } from "@/lib/order-steps-store";
 import { loadListingPeekConversionStats } from "@/lib/listing-peek-conversion-load";
 import { getSampleReportClickStats } from "@/lib/sample-report-click-store";
 import { requireAdminPage } from "@/lib/admin-auth";
@@ -113,13 +115,14 @@ export default async function AdminStatistikaPage({
   const gaId = getGaMeasurementId();
   const onVercel = isVercelDeployment();
   const sampleClicks = await getSampleReportClickStats();
-  const [peekConversion, statOrders, adSpend, adVisits, vinChecks, pogaStats] = await Promise.all([
+  const [peekConversion, statOrders, adSpend, adVisits, vinChecks, pogaStats, orderSteps] = await Promise.all([
     loadListingPeekConversionStats(),
     loadStatistikaOrders(),
     readAdSpendRows().catch(() => []),
     readAdVisitDoc().catch(() => emptyAdVisitDoc()),
     loadVinChecks(),
     loadBusinessPogaStats(pogaPeriod),
+    readOrderStepWeeks(),
   ]);
   const heardOrders = statOrders.heard;
   const nowSec = Math.floor(Date.now() / 1000);
@@ -143,6 +146,10 @@ export default async function AdminStatistikaPage({
 
       <div className="mt-6">
         <AdminListingPeekConversionCard stats={peekConversion} />
+      </div>
+
+      <div className="mt-5">
+        <AdminOrderStepsCard {...orderSteps} />
       </div>
 
       <div className="mt-5">

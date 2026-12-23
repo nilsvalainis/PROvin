@@ -1,12 +1,13 @@
 "use client";
 
 import { useContext, useEffect, useId, useState, type KeyboardEvent } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import tp5Styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { Tp5VinHighlightContext } from "@/components/test-pricing-5/Tp5MobilePricingCard";
 import type { CheckoutVinNotice } from "@/lib/checkout-vin-notice";
 import { getHomeV6HeroCopy, heroV6OptionIds } from "@/lib/home-hero-v6-copy";
 import { sanitizeVinInput } from "@/lib/order-field-validation";
+import { REPORT_PURPOSE_CHOICES, type ReportPurposeChoice } from "@/lib/report-purpose";
 import { recordSampleReportClick } from "@/lib/sample-report-click-client";
 import { publicAnchorRel } from "@/lib/seo-crawl-links";
 import type { Tp5InlineFieldErrors } from "@/lib/test-pricing-5-inline-checkout";
@@ -120,6 +121,8 @@ type Props = {
    * Poga paliek klikšķināma (Nils 03.12); klikšķis bez ķekša -> `errorTick` > 0 (kļūdas stāvoklis).
    */
   dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void; errorTick?: number } | null;
+  /** Dīlera dati: «Kāpēc pārbaudi šo auto?» (Nils 23.12). Neobligāts; otrs pieskāriens izvēli noņem. */
+  dealerPurpose?: { value: ReportPurposeChoice | null; onChange: (value: ReportPurposeChoice | null) => void } | null;
   /**
    * «Steidzami» piepirkums (Nils 05.12; 17.12 makets M1: divas radio rindas virs pogas, «Standarta» iepriekš izvēlēta).
    * `quote` null - opciju nerāda (izslēgts / limits pilns / MINI). Nekas netiek pievienots bez klienta klikšķa.
@@ -148,11 +151,13 @@ export function HeroOrderCardV6({
   onSubmit,
   dealerNotice = null,
   dealerConsent = null,
+  dealerPurpose = null,
   urgent = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
   const uiCopy = getTp5UiCopy(locale);
+  const tPurpose = useTranslations("Order.dealerPurpose");
   const vinHighlight = useContext(Tp5VinHighlightContext);
   const [keepId, setKeepId] = useState<Tp5MobileServiceId | null>(null);
   useEffect(() => {
@@ -360,6 +365,27 @@ export function HeroOrderCardV6({
                 {dealerNotice.text}
               </p>
             )
+          ) : null}
+          {activeId === "dealer" && !dealerBlocked && dealerPurpose ? (
+            <div className={styles.purpose} role="group" aria-labelledby={`${uid}-purpose`} data-dealer-purpose>
+              <span id={`${uid}-purpose`}>{tPurpose("question")}</span>
+              <div className={styles.purposeChoices}>
+                {REPORT_PURPOSE_CHOICES.map((choice) => {
+                  const on = dealerPurpose.value === choice;
+                  return (
+                    <button
+                      key={choice}
+                      type="button"
+                      aria-pressed={on}
+                      className={styles.purposeChoice}
+                      onClick={() => dealerPurpose.onChange(on ? null : choice)}
+                    >
+                      {tPurpose(choice)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ) : null}
           {service.hideListingUrl ? null : (
             <>
