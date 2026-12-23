@@ -9,7 +9,9 @@
  *  - pamatteksts, virsraksti, skaitļi -> #000; sekundārais teksts -> neitrāli pelēks, ne gaišāks par #595959;
  *  - zilganpelēkas līnijas, ikonas un laukumi -> tikpat gaišs neitrāls pelēks;
  *  - rgba / #rrggbbaa / fill-opacity -> tā pati krāsa, jau sajaukta ar balto fonu; izpludinātas ēnas -> nekas;
- * Krāsas ar nozīmi (avotu punkti, karogi, grafiki, brīdinājuma toņi, logotipi) un kartīšu gradienti paliek. Solis ir idempotents.
+ *  - gradients kartītei ar rāmi: `background-origin:border-box` + `no-repeat`. Citādi Chromium to atkārto zem 1 px rāmja un
+ *    visu kartīti ieraksta kā rastra flīzi (bitkarte iekš Pattern), nevis kā vienu vektoru gradientu.
+ * Krāsas ar nozīmi (avotu punkti, karogi, grafiki, brīdinājuma toņi, logotipi) paliek. Solis ir idempotents.
  *
  * Ko ar automātiku droši nevar (opacity grupai, filter, mask, caurspīdīgs gradients), noķer `lintPdfPrintHtml` CI testā.
  */
@@ -75,6 +77,33 @@ function isInkGray(r: number, g: number, b: number): boolean {
   return chroma <= (Math.max(r, g, b) >= 0xc0 ? 24 : 40);
 }
 
+/**
+ * Slīps svītrojums laukuma fonam (`background:` daļa). `repeating-linear-gradient` PDF ir funkciju gradients (ShadingType 1),
+ * ko printeris rēķina katram punktam; šis ir viena resna raustīta vektoru līnija.
+ */
+export function pdfHatchCssImage(color: string): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='900' height='28'><path d='M-30 14H940' transform='skewX(-35)' stroke='${color}' stroke-width='28' stroke-dasharray='1.2 3.7' fill='none'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/%20/g, " ").replace(/%3D/g, "=").replace(/%3A/g, ":").replace(/%2F/g, "/").replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29")}") 0 0 no-repeat`;
+}
+
+/**
+ * Svītrojums SVG kontūrā: viena resna raustīta līnija zem clip-path. `<pattern>` Chromium PDF ieraksta kā bitkarti
+ * (ar tukšām spraugām - arī ar mīksto masku); šis paliek vektors, un spraugās redzams zīmējums zem tā.
+ * `area` - svītrojuma centrs un rādiuss; noklusējums ir auto siluets 180x270.
+ */
+export function hatchInShapeSvg(
+  id: string,
+  shape: string,
+  color: string,
+  on: number,
+  off: number,
+  area: { cx: number; cy: number; r: number } = { cx: 90, cy: 135, r: 200 },
+): string {
+  const f = (n: number) => String(Math.round(n * 10) / 10);
+  const { cx, cy, r } = area;
+  return `<clipPath id="${id}">${shape}</clipPath><g clip-path="url(#${id})"><path d="M${f(cx - r)} ${f(cy)}H${f(cx + r)}" transform="rotate(38 ${f(cx)} ${f(cy)})" fill="none" stroke="${color}" stroke-width="${f(2 * r)}" stroke-dasharray="${on} ${off}"/></g>`;
+}
+
 type Role = "text" | "paint";
 
 /** Viena krāsa -> drukas krāsa (bez alfa). Nezināmu pierakstu atstāj. */
@@ -126,8 +155,11 @@ function printDecls(decls: Decl[], selector: string, textVars: ReadonlySet<strin
       out.push({ ...d, value: /var\(/.test(bare) ? d.value : mapColors(stripBlurredBoxShadows(bare), "paint") + imp });
     } else if (textVars.has(d.prop)) out.push({ ...d, value: mapColors(d.value, "text") });
     else {
-      // Kartīšu gradienti (Nils apstiprināja 18.12) paliek, kā ir.
-      out.push({ ...d, value: /gradient\(/i.test(d.value) && !/rgba|#[0-9a-f]{8}\b/i.test(d.value) ? d.value : mapColors(d.value, "paint") });
+      out.push({ ...d, value: mapColors(d.value, "paint") });
+      if (/^background(?:-image)?$/.test(p) && /gradient\(/i.test(d.value)) {
+        const imp = /!important/i.test(d.value) ? "!important" : "";
+        out.push({ prop: "background-origin", value: `border-box${imp}` }, { prop: "background-repeat", value: `no-repeat${imp}` });
+      }
     }
   }
   return out;
@@ -299,7 +331,7 @@ export function lintPdfPrintHtml(html: string): PdfPrintFinding[] {
       if (/opacity$/.test(p) && parseFloat(v) !== 1) out.push({ rule: "opacity", text });
       if (/^(?:-webkit-)?(?:filter|backdrop-filter|mix-blend-mode|background-blend-mode|mask(?:-image)?)$/.test(p) && !/^(?:none|normal)$/.test(v)) out.push({ rule: "effect", text });
       if (/shadow/.test(p) && !/var\(/.test(v) && splitBoxShadowLayers(v).some((l) => boxShadowLayerBlurPx(l) > 0)) out.push({ rule: "shadow", text });
-      if (/gradient\([^;]*\btransparent\b/.test(v)) out.push({ rule: "gradient", text });
+      if (/repeating-(?:linear|radial)|gradient\([^;]*\btransparent\b/.test(v)) out.push({ rule: "gradient", text });
       for (const c of v.match(COLOR_RE) ?? []) {
         const rgba = parseCssColor(c);
         if (!rgba) continue;

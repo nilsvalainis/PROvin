@@ -33,7 +33,7 @@ function longCase(): PdfRegressionCase {
     },
     autodna: { ...byId("pretruna-negadijumi").autodna, ...c.autodna },
     auctions: { photos: true, sales: SALES },
-    texts: byId("gari-teksti").texts,
+    texts: Object.fromEntries(Object.entries(byId("gari-teksti").texts!).map(([k, v]) => [k, `${v}\n\n${v}`])),
   };
 }
 
