@@ -1,8 +1,10 @@
 /**
- * AI melnraksts pret operatora galīgo tekstu, lai var izmērīt labojumus.
- * Loģiskais modelis: workspace.aiDrafts[field] / workspace.aiEdited[field].
- * Fiziski: atsevišķs Blob (`provin_ai_field_revisions.json`), ne pasūtījuma JSON.
+ * AI melnraksts pa laukiem, lai pēc sūtīšanas redz, ko cilvēks tajā izlaboja (loģiski workspace.aiDrafts[field]).
+ * Fiziski: atsevišķs dokuments (`ai-training/drafts/<id>.json`), ne pasūtījuma JSON. Gala teksts ir sūtījuma
+ * momentuzņēmumā (`client-report-comment-snapshots`).
  */
+import { claimKey } from "@/lib/training-claim-similarity";
+import { splitSentences } from "@/lib/unit-facts/check";
 
 export type AiDraftFieldMeta = {
   model: string;
@@ -11,22 +13,7 @@ export type AiDraftFieldMeta = {
   ts: string;
 };
 
-export type AiEditedFieldMeta = {
-  text: string;
-  ts: string;
-  fromDraftTs?: string;
-};
-
 export type WorkspaceAiDrafts = Record<string, AiDraftFieldMeta>;
-export type WorkspaceAiEdited = Record<string, AiEditedFieldMeta>;
-
-export type SessionAiFieldRevisions = {
-  sessionId: string;
-  aiDrafts: WorkspaceAiDrafts;
-  aiEdited: WorkspaceAiEdited;
-  updatedAt: string;
-};
-
 export const AI_DRAFT_FIELD_KEYS = [
   "technical_risks",
   "inspection",
@@ -76,61 +63,11 @@ export function parseAiDraftMeta(raw: unknown): AiDraftFieldMeta | null {
   };
 }
 
-export function parseAiEditedMeta(raw: unknown): AiEditedFieldMeta | null {
-  if (!raw || typeof raw !== "object") return null;
-  const o = raw as Record<string, unknown>;
-  if (typeof o.text !== "string" || !o.text.trim()) return null;
-  return {
-    text: o.text.trim().slice(0, 24_000),
-    ts: typeof o.ts === "string" && o.ts.trim() ? o.ts.trim() : new Date().toISOString(),
-    ...(typeof o.fromDraftTs === "string" && o.fromDraftTs.trim()
-      ? { fromDraftTs: o.fromDraftTs.trim() }
-      : {}),
-  };
-}
-
-export function mergeAiDraftMaps(
-  base: WorkspaceAiDrafts | undefined,
-  incoming: WorkspaceAiDrafts | undefined,
-): WorkspaceAiDrafts {
-  const out: WorkspaceAiDrafts = { ...(base ?? {}) };
-  for (const [k, v] of Object.entries(incoming ?? {})) {
-    const parsed = parseAiDraftMeta(v);
-    if (!parsed) continue;
-    const prev = out[k];
-    if (!prev || Date.parse(parsed.ts) >= Date.parse(prev.ts)) out[k] = parsed;
-  }
-  return out;
-}
-
-export function mergeAiEditedMaps(
-  base: WorkspaceAiEdited | undefined,
-  incoming: WorkspaceAiEdited | undefined,
-): WorkspaceAiEdited {
-  const out: WorkspaceAiEdited = { ...(base ?? {}) };
-  for (const [k, v] of Object.entries(incoming ?? {})) {
-    const parsed = parseAiEditedMeta(v);
-    if (!parsed) continue;
-    const prev = out[k];
-    if (!prev || Date.parse(parsed.ts) >= Date.parse(prev.ts)) out[k] = parsed;
-  }
-  return out;
-}
-
-export function snapshotAiEditedFromFields(
-  fields: Record<string, string | undefined>,
-  drafts: WorkspaceAiDrafts | undefined,
-  at = new Date().toISOString(),
-): WorkspaceAiEdited {
-  const out: WorkspaceAiEdited = {};
-  for (const [field, raw] of Object.entries(fields)) {
-    const text = (raw ?? "").trim();
-    if (!text) continue;
-    out[field] = {
-      text: text.slice(0, 24_000),
-      ts: at,
-      ...(drafts?.[field]?.ts ? { fromDraftTs: drafts[field]!.ts } : {}),
-    };
-  }
-  return out;
+/** No jaunā AI teksta izņem teikumus, ko pirms tam ar roku ierakstīja cilvēks (tie nebija iepriekšējā AI tekstā). */
+export function withoutManualSentences(text: string, manualBase: string, prevDraft: string): string {
+  const ai = new Set(splitSentences(prevDraft).map(claimKey));
+  const manual = new Set(splitSentences(manualBase).map(claimKey).filter((k) => !ai.has(k)));
+  return splitSentences(text)
+    .filter((s) => !manual.has(claimKey(s)))
+    .join("\n");
 }

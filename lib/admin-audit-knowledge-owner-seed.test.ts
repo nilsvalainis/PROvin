@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  claimsConflict,
-  claimsToCandidateItems,
-  findConflictClaim,
-} from "@/lib/admin-audit-knowledge-claim-extract";
+import { knowledgeCandidate } from "@/lib/training-test-fixtures";
+import { claimsConflict } from "@/lib/training-claim-similarity";
 import {
   conflictWarningFor,
   emptyKnowledgeItemsDoc,
@@ -26,7 +23,7 @@ describe("owner-verified N57 klaņu šāles", () => {
       true,
     );
 
-    const normalized = normalizeKnowledgeItemsDoc({ version: 1, items: {}, usageBySession: {} });
+    const normalized = normalizeKnowledgeItemsDoc({ version: 1, items: {} });
     expect(normalized.items.ki_owner_n57_conrod_bearings?.status).toBe("approved");
   });
 
@@ -46,13 +43,9 @@ describe("owner-verified N57 klaņu šāles", () => {
     expect(restatesOwnerVerifiedClaim("N57: klaņu šāles nodilums ir kaite", "ENGINE|N57")).toBe(true);
 
     const doc = mergeOwnerVerifiedKnowledge(emptyKnowledgeItemsDoc());
-    const [cand] = claimsToCandidateItems({
-      aggregate: "N57D30",
-      claims: [{ claim: "N57D30: šāles ir sistēmiska kaite pie 200000 km", horizon: "now" }],
-      sessionId: "cs_owner",
-    });
-    expect(conflictWarningFor(doc, cand!)).toBeNull();
-    expect(findConflictClaim(cand!.claim, [OWNER_VERIFIED_N57_CONROD_CLAIM])).toBeNull();
+    const cand = knowledgeCandidate("N57D30", "N57D30: šāles ir sistēmiska kaite pie 200000 km", "cs_owner");
+    expect(conflictWarningFor(doc, cand)).toBeNull();
+    expect(claimsConflict(cand.claim, OWNER_VERIFIED_N57_CONROD_CLAIM)).toBe(false);
   });
 
   it("does flag the opposite polarity (šāles nav kaite)", () => {
@@ -62,12 +55,8 @@ describe("owner-verified N57 klaņu šāles", () => {
     );
 
     const doc = mergeOwnerVerifiedKnowledge(emptyKnowledgeItemsDoc());
-    const [cand] = claimsToCandidateItems({
-      aggregate: "N57D30",
-      claims: [{ claim: "N57D30: šāles nav sistēmiska kaite pie 200000 km", horizon: "now" }],
-      sessionId: "cs_neg",
-    });
-    expect(conflictWarningFor(doc, cand!)).toMatch(/pretrunā/);
+    const cand = knowledgeCandidate("N57D30", "N57D30: šāles nav sistēmiska kaite pie 200000 km", "cs_neg");
+    expect(conflictWarningFor(doc, cand)).toMatch(/pretrunā/);
   });
 
   it("injects the owner fact into AI context for N57D30", () => {

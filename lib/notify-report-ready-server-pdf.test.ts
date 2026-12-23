@@ -92,6 +92,17 @@ describe("Sūtīt atskaiti ar servera PDF", () => {
     expect(m.enqueueReview.mock.calls[0]![0]).toMatchObject({ sessionId: SID, email: "klients@example.com", lang: "lv", vin: "WDC0000000TEST001" });
   });
 
+  it("AI apmācības kļūda sūtījumu neaptur", async () => {
+    vi.stubEnv("TRAINING_V2", "1");
+    // Melnraksta krātuve šeit ir viltota (bez apmācības funkcijām) - mācīšanās nevar izdoties.
+    m.draft.mockResolvedValue({ orderEdits: {}, workspace: { sourceBlocks: {}, tehniskoRiskuAnalize: "Turbīna mēdz dilt." } });
+    const res = await POST(req({ serverPdfPathname: PDF_PATH }));
+    vi.unstubAllEnvs();
+    expect(res.status).toBe(200);
+    expect(m.send).toHaveBeenCalledTimes(1);
+    expect(m.enqueueReview).toHaveBeenCalledTimes(1);
+  });
+
   it("B2B partnera atskaitei atsauksmi nelūdz", async () => {
     m.order.mockResolvedValue({ ...BASE_ORDER, partnerId: PARTNER_ID });
     await POST(req({ serverPdfPathname: PDF_PATH }));

@@ -40,7 +40,10 @@ const m = vi.hoisted(() => ({
   genSource: vi.fn(),
   readStamps: vi.fn(),
   recordStamp: vi.fn(),
+  recordDraft: vi.fn(),
 }));
+
+vi.mock("@/lib/admin-ai-field-revisions-store", () => ({ recordAiDraftRevision: m.recordDraft }));
 
 vi.mock("@/lib/ai-field-origin-store", () => ({ readFieldOriginStamps: m.readStamps, recordAiFieldWrite: m.recordStamp }));
 
@@ -531,5 +534,26 @@ describe("joj_ingest", () => {
     const r = await jojIngestHandler.commit(job("joj_ingest", { vin: VIN, listingUrl: "", skipCache: false }));
     expect(r).toMatchObject({ title: "JoJ: nav atslēgas", errorCode: "missing_joj_credentials" });
     expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).asv.jojIngest?.status).toBe("skipped");
+  });
+});
+
+describe("ai_field: AI apmācība (TRAINING_V2)", () => {
+  const run = () => aiFieldHandler.commit!(job("ai_field", { field: "technical_risks", existingDraftPlain: "", vin: VIN, modelTier: "gemini-flash" }));
+
+  it("atceras AI tekstu; krātuves kļūda darbu neaptur", async () => {
+    vi.stubEnv("TRAINING_V2", "1");
+    m.genTech.mockResolvedValue({ text: "Turbīna mēdz dilt." });
+    m.recordDraft.mockRejectedValue(new Error("blob 503"));
+    const r = (await run()) as unknown as { draftUpdated?: boolean };
+    vi.unstubAllEnvs();
+    expect(m.recordDraft).toHaveBeenCalledTimes(1);
+    expect(m.recordDraft.mock.calls[0]![0]).toMatchObject({ sessionId: SID, field: "technical_risks" });
+    expect(r.draftUpdated).toBe(true);
+  });
+
+  it("karogs izslēgts - neko nesaglabā", async () => {
+    m.genTech.mockResolvedValue({ text: "Turbīna mēdz dilt." });
+    await run();
+    expect(m.recordDraft).not.toHaveBeenCalled();
   });
 });

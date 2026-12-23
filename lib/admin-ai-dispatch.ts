@@ -408,6 +408,8 @@ export async function adminGenerateJsonText(opts: GenerateOpts): Promise<string>
       model: resolveGeminiAdminModel(opts.modelTier === "gemini-flash" ? "flash" : "pro"),
       systemInstruction: opts.systemInstruction,
       userPrompt: opts.userPrompt,
+      // Griesti tikai izsaucējam, kas dod savu laika budžetu (AI kritiķis) - pārējie JSON darbi paliek, kā bija.
+      ...(opts.budget ? { budget: opts.budget, maxOutputTokens: opts.maxTokens } : {}),
     });
   }
   return aiGenerateJsonText({

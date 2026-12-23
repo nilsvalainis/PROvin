@@ -5,7 +5,8 @@
  * POST { action: "backfill", limit?: number }
  * POST { action: "promote", writeFile?: boolean }
  * POST { action: "approve", key: string }   (v1 agregātu mācība)
- * POST { action: "approve", id: string }    (TRAINING_V2 zināšanu vienība)
+ * TRAINING_V2: list | approve | reject | delete | restore («Atsaukt») | edit (visi ar `id`) | pause { paused } |
+ *   used { sessionId } | recordDraft. Apstiprināt / labot drīkst tikai to, ko nesaka pretī kods un kur nav klienta datu.
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -15,16 +16,22 @@ import {
 } from "@/lib/admin-ai-aggregate-knowledge";
 import { approveAuditAggregateLearning, summarizeAuditLearnings } from "@/lib/admin-audit-learnings-store";
 import { isTrainingV2Enabled } from "@/lib/feature-flags-v2";
-import { conflictWarningFor } from "@/lib/admin-audit-knowledge-items-logic";
+import {
+  conflictWarningFor,
+  isCodeOwnedItem,
+  knowledgeClaimProblem,
+  knowledgeRejectProblem,
+} from "@/lib/admin-audit-knowledge-items-logic";
 import {
   editKnowledgeItem,
   getKnowledgeUsage,
   listKnowledgeItemsFromStore,
   readKnowledgeItemsDoc,
   reviewKnowledgeItem,
+  setKnowledgePaused,
   summarizeKnowledgeStore,
 } from "@/lib/admin-audit-knowledge-items-store";
-import { recordAiDraftRevision, getAiFieldRevisions } from "@/lib/admin-ai-field-revisions-store";
+import { recordAiDraftRevision } from "@/lib/admin-ai-field-revisions-store";
 import { parseAiDraftMeta } from "@/lib/admin-ai-draft-fields";
 import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
 
@@ -36,11 +43,23 @@ function reviewerName(): string {
   return process.env.ADMIN_USERNAME?.trim() || "admin";
 }
 
+const CODE_OWNED_LV = "Šis ir rakstīts kodā - panelī to nemaina.";
+
 function str(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
 export async function POST(req: Request) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    // Krātuve neatbild: nekas nav saglabāts, un to arī pasaka.
+    console.error("[api/admin/audit-knowledge]", e instanceof Error ? e.message.slice(0, 200) : e);
+    return NextResponse.json({ error: "Krātuve neatbild, nekas nav saglabāts. Mēģini vēlreiz." }, { status: 503 });
+  }
+}
+
+async function handle(req: Request) {
   const ok = await getAdminSession();
   if (!ok) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -113,23 +132,15 @@ export async function POST(req: Request) {
       ts: new Date().toISOString(),
     });
     if (!draft) return NextResponse.json({ error: "empty_draft" }, { status: 400 });
-    const saved = await recordAiDraftRevision({ sessionId, field, draft });
-    return NextResponse.json({ ok: true, aiDrafts: saved.aiDrafts });
-  }
-
-  if (action === "revisions") {
-    const sessionId = str(b.sessionId);
-    if (!sessionId) return NextResponse.json({ error: "missing_session_id" }, { status: 400 });
-    const rev = await getAiFieldRevisions(sessionId);
-    return NextResponse.json({ ok: true, trainingV2, revisions: rev });
+    await recordAiDraftRevision({ sessionId, field, draft });
+    return NextResponse.json({ ok: true });
   }
 
   if (action === "used") {
     const sessionId = str(b.sessionId);
     if (!sessionId) return NextResponse.json({ error: "missing_session_id" }, { status: 400 });
-    const used = await getKnowledgeUsage(sessionId);
-    const rev = await getAiFieldRevisions(sessionId);
-    return NextResponse.json({ ok: true, trainingV2, used, revisions: rev });
+    if (!trainingV2) return NextResponse.json({ ok: true, trainingV2, used: null });
+    return NextResponse.json({ ok: true, trainingV2, used: await getKnowledgeUsage(sessionId) });
   }
 
   if (!trainingV2) {
@@ -152,9 +163,13 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       trainingV2: true,
+      paused: doc.paused,
       items: items.map((item) => ({
         ...item,
         conflict: item.status === "candidate" ? conflictWarningFor(doc, item) : null,
+        codeOwned: isCodeOwnedItem(item.id),
+        // Apstiprināts, bet kodā pa šo laiku parādījies cits likums - AI to vairs nesaņem.
+        inactive: item.status === "approved" && !isCodeOwnedItem(item.id) ? knowledgeClaimProblem(item.claim, item.aggregate) : null,
       })),
       aggregates: (await summarizeKnowledgeStore()).aggregates,
     });
@@ -163,6 +178,16 @@ export async function POST(req: Request) {
   if (action === "approve" || action === "reject" || action === "delete" || action === "restore") {
     const id = str(b.id);
     if (!id) return NextResponse.json({ error: "missing_id" }, { status: 400 });
+    if (isCodeOwnedItem(id)) return NextResponse.json({ error: CODE_OWNED_LV }, { status: 409 });
+    const current = (await readKnowledgeItemsDoc()).items[id];
+    if (!current) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    const problem =
+      action === "approve"
+        ? knowledgeClaimProblem(str(b.claim) || current.claim, current.aggregate)
+        : action === "reject"
+          ? knowledgeRejectProblem(current.claim, current.aggregate, str(b.reason))
+          : null;
+    if (problem) return NextResponse.json({ error: problem }, { status: 422 });
     const item = await reviewKnowledgeItem(id, action, {
       by: reviewerName(),
       reason: str(b.reason) || undefined,
@@ -172,10 +197,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, item });
   }
 
+  if (action === "pause") {
+    await setKnowledgePaused(b.paused === true);
+    return NextResponse.json({ ok: true, paused: b.paused === true });
+  }
+
   if (action === "edit") {
     const id = str(b.id);
     const claim = str(b.claim);
-    if (!id || !claim) return NextResponse.json({ error: "missing_id_or_claim" }, { status: 400 });
+    if (!id || !claim) return NextResponse.json({ error: "Ieraksti teikumu." }, { status: 400 });
+    if (isCodeOwnedItem(id)) return NextResponse.json({ error: CODE_OWNED_LV }, { status: 409 });
+    const current = (await readKnowledgeItemsDoc()).items[id];
+    if (!current) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    const problem = knowledgeClaimProblem(claim, current.aggregate);
+    if (problem) return NextResponse.json({ error: problem }, { status: 422 });
     const item = await editKnowledgeItem(id, claim, { by: reviewerName() });
     if (!item) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json({ ok: true, item });
@@ -184,7 +219,7 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       error: "unknown_action",
-      hint: "status | backfill | promote | list | approve | reject | delete | restore | edit | recordDraft | used | revisions",
+      hint: "status | backfill | promote | list | approve | reject | delete | restore | edit | pause | recordDraft | used",
     },
     { status: 400 },
   );

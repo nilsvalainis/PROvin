@@ -2,7 +2,7 @@
  * Īpašnieka apstiprinātās KB zināšanas. Nav kandidāti; AI lieto kā faktus.
  * N57 klaņu šāles: apstiprināta tipiska kaite, ne kļūdains fragments.
  */
-import { claimsConflict, claimTokenSet } from "@/lib/admin-audit-knowledge-claim-extract";
+import { claimsConflict, claimStemSet } from "@/lib/training-claim-similarity";
 import type { KnowledgeItem, KnowledgeItemHistoryEntry } from "@/lib/admin-audit-knowledge-items-types";
 
 const OWNER_TS = "2026-10-16T00:00:00.000Z";
@@ -15,7 +15,6 @@ export const OWNER_VERIFIED_KNOWLEDGE_ITEMS: KnowledgeItem[] = [
     id: "ki_owner_n57_conrod_bearings",
     aggregate: "N57",
     claim: OWNER_VERIFIED_N57_CONROD_CLAIM,
-    horizon: "now",
     status: "approved",
     sources: [{ type: "kb", ref: "owner" }],
     fromOrders: [],
@@ -47,8 +46,8 @@ export function restatesOwnerVerifiedClaim(claim: string, aggregate: string): bo
   for (const seed of OWNER_VERIFIED_KNOWLEDGE_ITEMS) {
     if (!aggregatesMatchOwnerSeed(aggregate, seed.aggregate)) continue;
     if (claimsConflict(claim, seed.claim)) continue;
-    const ta = claimTokenSet(claim);
-    const tb = claimTokenSet(seed.claim);
+    const ta = claimStemSet(claim);
+    const tb = claimStemSet(seed.claim);
     let overlap = 0;
     for (const t of ta) if (tb.has(t)) overlap += 1;
     if (overlap >= 2 && /šāl|klaņ/i.test(claim) && /šāl|klaņ/i.test(seed.claim)) return true;

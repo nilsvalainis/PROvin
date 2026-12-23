@@ -6,34 +6,37 @@ import type {
   KnowledgeItem,
   KnowledgeItemHistoryEntry,
   KnowledgeItemStatus,
-  KnowledgeUsageSnapshot,
 } from "@/lib/admin-audit-knowledge-items-types";
-import { isKnowledgeItemStatus } from "@/lib/admin-audit-knowledge-items-types";
-import { findConflictClaim } from "@/lib/admin-audit-knowledge-claim-extract";
+import { isKnowledgeItemStatus, KNOWLEDGE_ORIGINS } from "@/lib/admin-audit-knowledge-items-types";
 import {
   aggregatesMatchOwnerSeed,
   mergeOwnerVerifiedKnowledge,
   OWNER_VERIFIED_KNOWLEDGE_ITEMS,
   restatesOwnerVerifiedClaim,
 } from "@/lib/admin-audit-knowledge-owner-seed";
+import { claimKey, claimsConflict } from "@/lib/training-claim-similarity";
+import {
+  trainingAggregateMatches,
+  trainingCodeConflict,
+  trainingPrivacyIssue,
+  trainingRestatesCode,
+  type TrainingVehicle,
+} from "@/lib/training-guards";
 
 export type KnowledgeItemsDoc = {
   version: 1;
   updatedAt: string;
   items: Record<string, KnowledgeItem>;
-  usageBySession: Record<string, KnowledgeUsageSnapshot>;
+  /** Pauze no paneļa: AI iemācīto nelieto (saraksts paliek). */
+  paused: boolean;
+  /** Vecās atskaites, kas jau nolasītas - atkārtota nolasīšana iet tālāk, nevis no sākuma. */
+  readOrders: string[];
 };
 
-export function emptyKnowledgeItemsDoc(): KnowledgeItemsDoc {
-  return { version: 1, updatedAt: new Date(0).toISOString(), items: {}, usageBySession: {} };
-}
+const READ_ORDERS_MAX = 3000;
 
-function parseKmBand(raw: unknown): [number, number] | undefined {
-  if (!Array.isArray(raw) || raw.length !== 2) return undefined;
-  const a = Number(raw[0]);
-  const b = Number(raw[1]);
-  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < a) return undefined;
-  return [Math.round(a), Math.round(b)];
+export function emptyKnowledgeItemsDoc(): KnowledgeItemsDoc {
+  return { version: 1, updatedAt: new Date(0).toISOString(), items: {}, paused: false, readOrders: [] };
 }
 
 function parseHistory(raw: unknown): KnowledgeItemHistoryEntry[] {
@@ -74,13 +77,12 @@ export function parseKnowledgeItem(raw: unknown): KnowledgeItem | null {
   const fromOrders = Array.isArray(o.fromOrders)
     ? o.fromOrders.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 40)
     : [];
-  const kmBand = parseKmBand(o.kmBand);
   return {
     id: o.id.trim(),
     aggregate: o.aggregate.trim().slice(0, 80),
     claim: o.claim.trim().slice(0, 500),
-    ...(kmBand ? { kmBand } : {}),
-    ...(o.horizon === "now" || o.horizon === "next100k" ? { horizon: o.horizon } : {}),
+    ...((KNOWLEDGE_ORIGINS as readonly unknown[]).includes(o.origin) ? { origin: o.origin as KnowledgeItem["origin"] } : {}),
+    ...(typeof o.before === "string" && o.before.trim() ? { before: o.before.trim().slice(0, 500) } : {}),
     status: o.status,
     sources,
     fromOrders,
@@ -90,7 +92,6 @@ export function parseKnowledgeItem(raw: unknown): KnowledgeItem | null {
     ...(typeof o.rejectReason === "string" ? { rejectReason: o.rejectReason.slice(0, 400) } : {}),
     createdAt: typeof o.createdAt === "string" ? o.createdAt : new Date(0).toISOString(),
     updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : new Date(0).toISOString(),
-    ...(typeof o.lastUsedAt === "string" ? { lastUsedAt: o.lastUsedAt } : {}),
     history: parseHistory(o.history),
   };
 }
@@ -104,41 +105,14 @@ export function normalizeKnowledgeItemsDoc(raw: unknown): KnowledgeItemsDoc {
     const item = parseKnowledgeItem(val);
     if (item) items[item.id] = item;
   }
-  const usageBySession: Record<string, KnowledgeUsageSnapshot> = {};
-  const usageRaw =
-    o.usageBySession && typeof o.usageBySession === "object"
-      ? (o.usageBySession as Record<string, unknown>)
-      : {};
-  for (const [sid, val] of Object.entries(usageRaw)) {
-    if (!val || typeof val !== "object") continue;
-    const u = val as Record<string, unknown>;
-    usageBySession[sid] = {
-      sessionId: sid,
-      at: typeof u.at === "string" ? u.at : new Date(0).toISOString(),
-      approved: Array.isArray(u.approved)
-        ? u.approved
-            .filter((x): x is { id: string; aggregate: string; claim: string } =>
-              Boolean(x && typeof x === "object" && typeof (x as { id?: unknown }).id === "string"),
-            )
-            .slice(0, 40)
-        : [],
-      rejected: Array.isArray(u.rejected)
-        ? u.rejected
-            .filter((x): x is { id: string; aggregate: string; claim: string } =>
-              Boolean(x && typeof x === "object" && typeof (x as { id?: unknown }).id === "string"),
-            )
-            .slice(0, 40)
-        : [],
-      packLabels: Array.isArray(u.packLabels)
-        ? u.packLabels.filter((x): x is string => typeof x === "string").slice(0, 12)
-        : [],
-    };
-  }
   return mergeOwnerVerifiedKnowledge({
     version: 1,
     updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : new Date(0).toISOString(),
     items,
-    usageBySession,
+    paused: o.paused === true,
+    readOrders: Array.isArray(o.readOrders)
+      ? o.readOrders.filter((x): x is string => typeof x === "string" && x.length > 0).slice(-READ_ORDERS_MAX)
+      : [],
   });
 }
 
@@ -169,38 +143,61 @@ export function summarizeKnowledgeByAggregate(doc: KnowledgeItemsDoc): Knowledge
   return [...map.values()].sort((a, b) => a.aggregate.localeCompare(b.aggregate, "lv"));
 }
 
-export function upsertCandidateItem(doc: KnowledgeItemsDoc, incoming: KnowledgeItem): KnowledgeItem {
-  const existing = Object.values(doc.items).find(
-    (i) =>
-      i.aggregate === incoming.aggregate &&
-      i.status !== "deleted" &&
-      i.claim.trim().toLowerCase() === incoming.claim.trim().toLowerCase(),
-  );
-  const now = incoming.updatedAt;
+/** Visas teikuma versijas (arī pirms labojuma) - pēc tām pazīst jau izskatītu ierakstu. */
+function knownClaimKeys(item: KnowledgeItem): Set<string> {
+  return new Set([item.claim, ...item.history.map((h) => h.claim ?? "")].map(claimKey).filter(Boolean));
+}
+
+/**
+ * Pievieno kandidātu. Ja teikums (vai tā versija pirms labojuma) jau ir bijis - arī apstiprināts, noraidīts vai izmests -
+ * jaunu nerada un lēmumu nemaina; tikai pieskaita atskaiti, ja tā ir cita. `changed: false` - rakstīt nav ko.
+ */
+export function upsertCandidateItem(
+  doc: KnowledgeItemsDoc,
+  incoming: KnowledgeItem,
+): { item: KnowledgeItem; changed: boolean } {
+  const key = claimKey(incoming.claim);
+  const existing = Object.values(doc.items).find((i) => i.aggregate === incoming.aggregate && knownClaimKeys(i).has(key));
   if (!existing) {
     doc.items[incoming.id] = incoming;
-    doc.updatedAt = now;
-    return incoming;
+    doc.updatedAt = incoming.updatedAt;
+    return { item: incoming, changed: true };
   }
-  const fromOrders = [...new Set([...existing.fromOrders, ...incoming.fromOrders])].slice(0, 40);
-  const sources = [...existing.sources];
-  for (const s of incoming.sources) {
-    if (!sources.some((x) => x.type === s.type && x.ref === s.ref)) sources.push(s);
-  }
+  const fresh = incoming.fromOrders.filter((o) => !existing.fromOrders.includes(o));
+  if (fresh.length === 0) return { item: existing, changed: false };
   const next: KnowledgeItem = {
     ...existing,
     seenCount: existing.seenCount + 1,
-    fromOrders,
-    sources: sources.slice(0, 40),
-    updatedAt: now,
-    history: [
-      ...existing.history,
-      { at: now, action: "create" as const, claim: incoming.claim },
-    ].slice(-40),
+    fromOrders: [...existing.fromOrders, ...fresh].slice(-40),
+    sources: [...existing.sources, ...incoming.sources].slice(-40),
+    updatedAt: incoming.updatedAt,
   };
   doc.items[existing.id] = next;
-  doc.updatedAt = now;
-  return next;
+  doc.updatedAt = incoming.updatedAt;
+  return { item: next, changed: true };
+}
+
+/** Kodā rakstīts īpašnieka ieraksts - panelī to nevar ne atsaukt, ne labot. */
+export function isCodeOwnedItem(id: string): boolean {
+  return OWNER_VERIFIED_KNOWLEDGE_ITEMS.some((s) => s.id === id);
+}
+
+/** Kāpēc teikumu nedrīkst apstiprināt / saglabāt (cilvēkam saprotami) vai `null`. */
+export function knowledgeClaimProblem(claim: string, aggregate: string): string | null {
+  const priv = trainingPrivacyIssue(claim);
+  if (priv) return `Teikumā ir ${priv}. Izņem to - AI māca tikai par agregātiem.`;
+  const code = trainingCodeConflict(claim, { aggregate });
+  return code ? `Par to jau ir likums kodā: ${code}` : null;
+}
+
+/** Kāpēc teikumu nedrīkst aizliegt: kods pats to saka. */
+export function knowledgeRejectProblem(claim: string, aggregate: string, reason: string): string | null {
+  const priv = trainingPrivacyIssue(reason);
+  if (priv) return `Iemeslā ir ${priv}. Izņem to.`;
+  if (restatesOwnerVerifiedClaim(claim, aggregate) || (trainingRestatesCode(claim, { aggregate }) && !trainingCodeConflict(claim, { aggregate }))) {
+    return "Kodā tas ir pārbaudīts fakts, tāpēc aizliegt to nevar. Izvēlies «Vienkārši nevajag».";
+  }
+  return null;
 }
 
 export function applyKnowledgeReview(
@@ -217,8 +214,10 @@ export function applyKnowledgeReview(
         : action === "delete"
           ? "deleted"
           : "candidate";
+  const { rejectReason: _old, ...rest } = item;
+  void _old;
   return {
-    ...item,
+    ...rest,
     status,
     ...(opts.claim && opts.claim.trim() ? { claim: opts.claim.trim().slice(0, 500) } : {}),
     reviewedBy: opts.by,
@@ -258,44 +257,82 @@ export function conflictWarningFor(doc: KnowledgeItemsDoc, item: KnowledgeItem):
   const owner = OWNER_VERIFIED_KNOWLEDGE_ITEMS.filter((s) =>
     aggregatesMatchOwnerSeed(item.aggregate, s.aggregate),
   ).map((s) => s.claim);
-  const hit = findConflictClaim(item.claim, [...local, ...related, ...owner]);
+  const hit = [...local, ...related, ...owner].find((c) => claimsConflict(item.claim, c));
   return hit ? `pretrunā ar apstiprināto: ${hit}` : null;
 }
 
-export function itemsForAiContext(doc: KnowledgeItemsDoc, aggregates: string[]): {
+/**
+ * Zināšanas šim auto. Kods uzvar arī šeit: apstiprināts ieraksts, kas (tagad) ir pretrunā likumam vai pārbaudītam
+ * faktam, AI netiek dots; aizliegums, kas aizliegtu koda faktu - arī ne.
+ */
+export function itemsForAiContext(
+  doc: KnowledgeItemsDoc,
+  aggregates: string[],
+  vehicle: Omit<TrainingVehicle, "aggregate"> = {},
+): {
   approved: KnowledgeItem[];
   rejected: KnowledgeItem[];
 } {
-  const set = new Set(aggregates);
+  if (doc.paused) return { approved: [], rejected: [] };
   const approved: KnowledgeItem[] = [];
   const rejected: KnowledgeItem[] = [];
   for (const item of Object.values(doc.items)) {
-    if (!set.has(item.aggregate) && !aggregates.some((a) => item.aggregate.includes(a) || a.includes(item.aggregate))) {
-      continue;
+    if (item.status !== "approved" && item.status !== "rejected") continue;
+    if (!trainingAggregateMatches(item.aggregate, aggregates)) continue;
+    // Auto dzinēja kods (pirmais) der precīzāk nekā ieraksta ģimene.
+    const checks: TrainingVehicle[] = [
+      { ...vehicle, aggregate: item.aggregate },
+      ...aggregates.slice(0, 1).map((aggregate) => ({ ...vehicle, aggregate })),
+    ];
+    if (trainingPrivacyIssue(item.claim)) continue;
+    if (item.status === "approved") {
+      if (isCodeOwnedItem(item.id) || !checks.some((v) => trainingCodeConflict(item.claim, v))) approved.push(item);
+    } else if (!checks.some((v) => trainingRestatesCode(item.claim, v) && !trainingCodeConflict(item.claim, v))) {
+      rejected.push(item);
     }
-    if (item.status === "approved") approved.push(item);
-    else if (item.status === "rejected") rejected.push(item);
   }
-  approved.sort((a, b) => b.seenCount - a.seenCount);
+  approved.sort((a, b) => b.seenCount - a.seenCount || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   rejected.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   return { approved: approved.slice(0, 12), rejected: rejected.slice(0, 8) };
 }
 
+export const KNOWLEDGE_AI_MAX_CHARS = 3_000;
+
+/** Atstāj tik ierakstu, cik ietilpst - teikumu nekad negriež pa vidu. */
+export function fitKnowledgeForAi(
+  picked: { approved: KnowledgeItem[]; rejected: KnowledgeItem[] },
+  maxChars = KNOWLEDGE_AI_MAX_CHARS,
+): { approved: KnowledgeItem[]; rejected: KnowledgeItem[]; text: string } {
+  const approved = [...picked.approved];
+  const rejected = [...picked.rejected];
+  let text = formatKnowledgeItemsForAi(approved, rejected);
+  while (text.length > maxChars && approved.length + rejected.length > 0) {
+    if (rejected.length >= approved.length) rejected.pop();
+    else approved.pop();
+    text = formatKnowledgeItemsForAi(approved, rejected);
+  }
+  return { approved, rejected, text };
+}
+
+function oneLine(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
 export function formatKnowledgeItemsForAi(approved: KnowledgeItem[], rejected: KnowledgeItem[]): string {
-  const parts: string[] = [];
+  if (approved.length === 0 && rejected.length === 0) return "";
+  const parts: string[] = [
+    "### Iemācītais no iepriekšējām atskaitēm (zemākā prioritāte)",
+    "Ja kaut kas šeit nesakrīt ar likumiem, pārbaudītajiem faktiem, situācijas karti, faktu lapu vai operatora ar roku rakstītu tekstu - uzvar tie. Lieto tikai, ja attiecas uz šo auto un šo lauku.",
+  ];
   if (approved.length > 0) {
-    parts.push("### Apstiprinātās agregātu zināšanas (fakti, kurus drīkst lietot)");
-    for (const i of approved) {
-      const km = i.kmBand ? ` [${i.kmBand[0]}-${i.kmBand[1]} km]` : "";
-      const hor = i.horizon === "next100k" ? " (nākamie 100 000 km)" : "";
-      parts.push(`- ${i.aggregate}${km}${hor}: ${i.claim}`);
-    }
+    parts.push("Apstiprinātās agregātu zināšanas:");
+    for (const i of approved) parts.push(`- ${i.aggregate}: ${oneLine(i.claim)}`);
   }
   if (rejected.length > 0) {
-    parts.push("### Nepareizi apgalvojumi (AI NEDRĪKST atkārtot)");
+    parts.push("Nepareizi apgalvojumi (AI NEDRĪKST atkārtot):");
     for (const i of rejected) {
-      const why = i.rejectReason ? ` Iemesls: ${i.rejectReason}` : "";
-      parts.push(`- ${i.aggregate}: ${i.claim}.${why}`);
+      const why = i.rejectReason ? ` Iemesls: ${oneLine(i.rejectReason)}` : "";
+      parts.push(`- ${i.aggregate}: ${oneLine(i.claim)}${why}`);
     }
   }
   return parts.join("\n");
