@@ -294,8 +294,9 @@ function parseEquipmentCodes(text: string): {
       priority: NAMED_UPHOLSTERY_RE.test(value) ? 2 : 1,
     });
   }
+  // Apraksts var turpināties nākamajā PDF rindā ar mazo burtu («... for» + «four-wheel drive vehicle»).
   for (const m of text.matchAll(
-    /(?<![A-Z0-9])([0-9A-Z]{3})(\d-speed\s+[a-z][A-Za-z -]{0,60}?)(?=[0-9A-Z]{3}[A-Za-z]|$|\n)/g,
+    /(?<![A-Z0-9])([0-9A-Z]{3})(\d-speed\s+[a-z](?:[A-Za-z -]|\n(?=[a-z])){0,70}?)(?=[0-9A-Z]{3}[A-Za-z]|$|\n(?![a-z]))/g,
   )) {
     transmissionCandidates.push({ value: m[2]!.trim(), code: m[1]! });
   }

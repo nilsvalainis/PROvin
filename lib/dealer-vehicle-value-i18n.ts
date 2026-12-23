@@ -575,6 +575,27 @@ function isHalfTranslated(original: string, out: string): boolean {
   return outWords.some((w) => w !== w.toUpperCase() && origWords.has(w.toLowerCase()) && !KEEP_BRAND_WORDS.has(w.toLowerCase()));
 }
 
+const TRANSMISSION_CORE: Record<"manual" | "automatic" | "dual", LangMap> = {
+  manual: { lv: "manuālā ātrumkārba", en: "manual transmission", ru: "механическая коробка передач", de: "Schaltgetriebe" },
+  automatic: { lv: "automātiskā ātrumkārba", en: "automatic transmission", ru: "автоматическая коробка передач", de: "Automatikgetriebe" },
+  dual: { lv: "divsajūgu ātrumkārba", en: "dual-clutch transmission", ru: "коробка передач с двумя сцеплениями", de: "Doppelkupplungsgetriebe" },
+};
+
+/**
+ * 23.12 (carVertical «7-speed automatic... (G1D)»): apraksts aprauts vai ar asti, kuras nav vārdnīcā. Puslatviska teksta
+ * vietā tikai drošie fakti: pakāpes, veids, pilnpiedziņa un kods iekavās. null - pakāpes un veids nav skaidri.
+ */
+function transmissionCoreLabel(raw: string, lang: ClientReportLang): string | null {
+  const speeds = /^(\d{1,2})[- ]?speed\b/i.exec(raw)?.[1];
+  const kind = /\bdual[- ]clutch\b/i.test(raw) ? "dual" : /\bmanual\b/i.test(raw) ? "manual" : /\bautomatic\b/i.test(raw) ? "automatic" : null;
+  if (!speeds || !kind) return null;
+  const code = /\(([A-Z0-9]{2,8})\)\s*$/.exec(raw)?.[1];
+  const awd = /\b(?:four|all|4)[- ]wheel drive\b|\b(?:awd|4wd)\b/i.test(raw);
+  const n = { lv: `${speeds} pakāpju`, en: `${speeds}-speed`, ru: `${speeds}-ступенчатая`, de: `${speeds}-Gang` }[lang];
+  const drive = { lv: "pilnpiedziņa", en: "all-wheel drive", ru: "полный привод", de: "Allradantrieb" }[lang];
+  return `${n} ${TRANSMISSION_CORE[kind][lang]}${awd ? `, ${drive}` : ""}${code ? ` (${code})` : ""}`;
+}
+
 function exactHit(raw: string, lang: ClientReportLang): string | null {
   const key = normKey(raw);
   let best: (typeof EXACT)[number] | null = null;
@@ -722,6 +743,9 @@ export function translateDealerVehicleValue(
   if (exact) return exact;
   if (field === "color" || field === "interior") return translateColorLikeValue(t, lang);
 
+  if (field === "transmission") t = collapse(t.replace(/\s*(?:\.{2,}|…)\s*/g, " "));
+  /** Pustulkota ātrumkārba: drošais kodols klienta valodā; citādi oriģināls. */
+  const partialFallback = (): string => (field === "transmission" ? transmissionCoreLabel(t, lang) : null) ?? t;
   const guardPartial = lang !== "en" && PARTIAL_TRANSLATION_GUARD_FIELDS.has(String(field));
 
   // 13.12 (VW OE VIN Lookup): «5-speed manual transmission (G0C) · LEG» - tas, kas aiz iekavām, nav iekavu saturs
@@ -743,12 +767,12 @@ export function translateDealerVehicleValue(
       if (normKey(dedupedInner) === normKey(outerT)) return outerT;
       const out = `${outerT} (${dedupedInner})`;
       // Pustulkojuma vietā labāk oriģināls nekā „Continuously Variable ātrumkārba”.
-      return guardPartial && isHalfTranslated(t, out) ? t : out;
+      return guardPartial && isHalfTranslated(t, out) ? partialFallback() : out;
     }
   }
 
   const tokened = applyTokens(t, lang, String(field));
-  if (guardPartial && tokened && isHalfTranslated(t, tokened)) return t;
+  if (guardPartial && tokened && isHalfTranslated(t, tokened)) return partialFallback();
   return tokened || t;
 }
 
