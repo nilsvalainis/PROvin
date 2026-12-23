@@ -403,3 +403,16 @@ describe("atjaunošanas skripts", () => {
     expect(() => execFileSync(process.execPath, [SCRIPT], { cwd: tmp, stdio: "pipe" })).toThrow();
   });
 });
+
+describe("dienas kopijas brīdinājums rīta kopsavilkumā", () => {
+  const at = Date.parse("2026-12-23T06:00:00Z");
+  it("šodienas kopija ir - klusē; vakardienas, neviena vai sarukusi - brīdina", async () => {
+    const { dailyBackupWarningLine } = await import("@/lib/offsite-backup");
+    const s = (date: string, size = 100) => ({ date, size });
+    expect(dailyBackupWarningLine([s("2026-12-23"), s("2026-12-22")], at)).toBeNull();
+    expect(dailyBackupWarningLine([s("2026-12-21")], at)).toContain("21.12.2026");
+    expect(dailyBackupWarningLine([], at)).toContain("nav nevienas");
+    expect(dailyBackupWarningLine([s("2026-12-23", 50), s("2026-12-22", 100)], at)).toContain("mazāka");
+    expect(dailyBackupWarningLine([s("2026-12-22")], Date.parse("2026-12-23T01:00:00Z"))).toBeNull();
+  });
+});

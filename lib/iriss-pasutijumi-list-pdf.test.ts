@@ -18,6 +18,9 @@ vi.mock("server-only", () => ({}));
 import { buildIrissPasutijumiListPdfBytes, buildIrissPasutijumsPdfBytes } from "@/lib/iriss-pasutijums-pdf";
 import { emptyIrissPasutijums, type IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
 
+// PDF ar iegultiem fontiem noslogotā CI ilgst 4-6 s (23.12 apturēja publicēšanu).
+vi.setConfig({ testTimeout: 30_000 });
+
 describe("IRISS pasūtījumu saraksta PDF", () => {
   it("builds a PDF with client, spec, equipment and notes", async () => {
     const rec = emptyIrissPasutijums("list-pdf-test", "2026-08-17T12:00:00.000Z");
