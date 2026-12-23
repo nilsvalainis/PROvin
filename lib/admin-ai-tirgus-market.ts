@@ -20,6 +20,7 @@ import {
   marketFactsToTirgusFields,
   marketTextWarnings,
 } from "@/lib/market-facts";
+import { enforceListingStartKm } from "@/lib/listing-history-facts";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
 export type TirgusMarketAiResult = {
@@ -94,7 +95,9 @@ Sagatavo tirgus komentāru latviešu valodā. Dienas pārdošanā, cenas izmaiņ
     temperature: 0.25,
   });
 
-  const comments = enforceMarketNumbers(parseTirgusMarketComment(raw), market, input.manualBasePlain ?? "");
+  const keep = input.manualBasePlain ?? "";
+  // 23.12 (BMW 530d): «sākotnējais nobraukums» = pirmais sludinājuma ieraksts, ne jaunākais.
+  const comments = enforceListingStartKm(enforceMarketNumbers(parseTirgusMarketComment(raw), market, keep), existingTirgus, keep);
   const parsed: TirgusMarketAiResult = { ...marketFactsToTirgusFields(market), comments, warnings: marketTextWarnings(comments, market) };
 
   if (!parsed.comments.trim()) {

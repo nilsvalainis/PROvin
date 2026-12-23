@@ -4,6 +4,8 @@
  *
  * Tīrs fails (klients + serveris).
  */
+import type { CsddEmissionsForm } from "@/lib/csdd-inspection-emissions";
+import { dealerLatestRecord, type DealerLatestRecord } from "@/lib/source-comment-fact-guards";
 import { buildSituationMap, type SituationMap } from "@/lib/ai-situation-map";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { mergeSourceBlocksWithDefaults, type TirgusFormFields, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -31,6 +33,10 @@ export type LawOrderContext = {
   listingText: string;
   market: MarketFacts;
   tirgus: Pick<TirgusFormFields, "listedForSale" | "priceDrop" | "priceHistory">;
+  /** 23.12: CSDD izplūdes mērījumi (katrs ar savu apskates datumu). */
+  csdd?: CsddEmissionsForm;
+  /** 23.12: jaunākais dīlera ieraksts (darbu saraksts un nobraukuma tabula). */
+  dealerLatest?: DealerLatestRecord;
 };
 
 export type LawOrderContextInput = {
@@ -76,5 +82,7 @@ export function buildLawOrderContext(input: LawOrderContextInput): LawOrderConte
       .join("\n"),
     market: computeMarketFacts({ tirgus: blocks.tirgus, ...(input.now ? { now: input.now } : {}) }),
     tirgus: blocks.tirgus,
+    csdd: blocks.csdd,
+    dealerLatest: dealerLatestRecord(input.sourceBlocks),
   };
 }
