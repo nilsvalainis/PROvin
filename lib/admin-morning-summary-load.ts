@@ -3,6 +3,7 @@ import "server-only";
 import { getAuditDeadlineStateMap } from "@/lib/admin-audit-complete-store";
 import {
   buildMorningSummary,
+  MORNING_PEEKS_UNAVAILABLE_LINE,
   type MorningSummary,
   type MorningSummaryOrderInput,
 } from "@/lib/admin-morning-summary";
@@ -60,7 +61,10 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
   ]);
   const [{ rows, stripeError }, peeks] = await Promise.all([
     listAdminOrders(),
-    listListingPeeks(200).catch(() => []),
+    listListingPeeks(200).catch((err) => {
+      console.error("[morning-summary] listing peeks read failed", err instanceof Error ? err.message : err);
+      return null;
+    }),
   ]);
   const orders = filterAdminOrdersForDashboard(rows, false);
   const ids = orders.map((o) => o.id);
@@ -95,13 +99,14 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
 
   return {
     summary: {
-      ...buildMorningSummary(inputs, peeks, nowMs),
+      ...buildMorningSummary(inputs, peeks ?? [], nowMs),
+      ...(peeks ? {} : { peeksUnavailable: true }),
       failingSources,
       costAlerts,
       dealerShadowLine,
       vinScanLines,
       offsiteBackupLine,
     },
-    stripeError: stripeError ?? null,
+    stripeError: [stripeError, peeks ? null : MORNING_PEEKS_UNAVAILABLE_LINE].filter(Boolean).join(" ") || null,
   };
 }

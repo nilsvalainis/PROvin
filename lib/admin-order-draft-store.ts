@@ -9,6 +9,7 @@ import os from "os";
 import path from "path";
 import { get } from "@vercel/blob";
 import { normalizeBlobEtag } from "@/lib/blob-etag";
+import { BlobReadFailedError, isBlobMissingError } from "@/lib/blob-read";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { ConditionalWriteConflict, isConditionalWriteConflict } from "@/lib/conditional-write";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
@@ -101,7 +102,7 @@ function withDraftWriteLock<T>(sessionId: string, fn: () => Promise<T>): Promise
     throw last instanceof Error ? last : new ConditionalWriteConflict();
   });
   draftWriteLocks.set(sessionId, next);
-  void next.finally(() => {
+  void next.catch(() => undefined).finally(() => {
     if (draftWriteLocks.get(sessionId) === next) draftWriteLocks.delete(sessionId);
   });
   return next;
@@ -156,27 +157,53 @@ function orderDraftBlobPathname(prefix: string, sessionId: string): string {
   return `${prefix}${sessionId}.json`;
 }
 
+const DRAFT_READ_RETRY_MS = 300;
+
+/**
+ * `null` = melnraksta droši nav (404). Jebkura cita kļūda (429, tīkls, bojāts JSON) pēc atkārtojuma tiek mesta:
+ * 23.12 - agrāk tā kļuva par «tukšs», un nākamais raksts (piem. rēķina numurs) pārrakstīja visu darba zonu.
+ */
 async function readOrderDraftJsonFromBlob(
   sessionId: string,
   blob: OrderDraftBlobConfig,
 ): Promise<unknown | null> {
   try {
-    const res = await get(orderDraftBlobPathname(blob.prefix, sessionId), {
+    return await readOrderDraftJsonFromBlobOnce(sessionId, blob);
+  } catch {
+    await new Promise((r) => setTimeout(r, DRAFT_READ_RETRY_MS));
+    return readOrderDraftJsonFromBlobOnce(sessionId, blob);
+  }
+}
+
+async function readOrderDraftJsonFromBlobOnce(
+  sessionId: string,
+  blob: OrderDraftBlobConfig,
+): Promise<unknown | null> {
+  let res: Awaited<ReturnType<typeof get>>;
+  try {
+    res = await get(orderDraftBlobPathname(blob.prefix, sessionId), {
       access: "private",
       token: blob.token,
       /** Bez keša — citādi „Izpildīts” / workspace PATCH var nolasīt novecojušu JSON un pārrakstīt. */
       useCache: false,
     });
-    if (!res || res.statusCode !== 200 || !res.stream) {
-      noteBlobLease(null);
-      return null;
-    }
-    const text = await new Response(res.stream).text();
+  } catch (err) {
+    if (!isBlobMissingError(err)) throw new BlobReadFailedError(err instanceof Error ? err.message : "blob_get_failed");
+    res = null;
+  }
+  if (!res) {
+    noteBlobLease(null);
+    return null;
+  }
+  if (res.statusCode !== 200 || !res.stream) throw new BlobReadFailedError(`blob_get_status_${res.statusCode}`);
+  try {
+    const parsed = JSON.parse(await new Response(res.stream).text()) as unknown;
+    if (!parsed || typeof parsed !== "object") throw new Error("json_not_object");
     /** `get()` atgriež vāju ETag (`W/"…"`); `put({ ifMatch })` prasa stipro - citādi katrs saglabājums ir konflikts. */
     noteBlobLease(normalizeBlobEtag(res.blob?.etag));
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
+    return parsed;
+  } catch (err) {
+    throw new BlobReadFailedError(err instanceof Error ? err.message : "blob_body_failed");
   }
 }
 
@@ -1131,7 +1158,9 @@ async function patchOrderDraftUnlocked(
       };
     }
 
-    void runVerify();
+    void runVerify().catch((err) => {
+      console.warn("[workspace:verify_read_failed]", { sessionId, detail: err instanceof Error ? err.message : String(err) });
+    });
     return { ...successPayload, verifyLatencyMs: 0 };
   }
 

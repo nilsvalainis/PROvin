@@ -794,6 +794,34 @@ export async function sendProvinSelectConsultationLeadEmail(opts: {
 }
 
 /** Admin: jauns bezmaksas sludinājuma komentāra pieprasījums. */
+async function sendUnsavedListingPeekLeadEmail(opts: {
+  adminTo: string;
+  email: string;
+  phone: string;
+  listingUrl: string;
+  vin?: string | null;
+  heardAbout?: string | null;
+}): Promise<void> {
+  const lines = [
+    "Ātrā vērtējuma pieteikumu NEIZDEVĀS saglabāt sistēmā. Adminā tā nav, klients redzēja kļūdu.",
+    "",
+    `E-pasts: ${opts.email}`,
+    `Tālrunis: ${opts.phone}`,
+    `Sludinājums: ${opts.listingUrl}`,
+    `VIN: ${opts.vin?.trim() || "-"}`,
+    `Kur uzzināja: ${opts.heardAbout?.trim() || "-"}`,
+    "",
+    "Klients var iesniegt vēlreiz. Ja jauns pieteikums neparādās, atbildi klientam uz šo e-pastu.",
+  ];
+  await sendSmtpMail({
+    to: opts.adminTo,
+    subject: "PROVIN: ātrā vērtējuma pieteikums NAV saglabāts",
+    text: lines.join("\n"),
+    html: lines.map((l) => (l ? `<p style="margin:0 0 6px;font-family:sans-serif;font-size:14px;">${escHtmlMail(l)}</p>` : "<br>")).join("\n"),
+    replyTo: opts.email,
+  });
+}
+
 export async function sendListingPeekLeadEmail(opts: {
   adminTo: string;
   email: string;
@@ -801,8 +829,10 @@ export async function sendListingPeekLeadEmail(opts: {
   listingUrl: string;
   vin?: string | null;
   heardAbout?: string | null;
-  id: string;
+  /** `null` = pieteikumu neizdevās saglabāt - šis e-pasts ir vienīgā kopija. */
+  id: string | null;
 }): Promise<void> {
+  if (opts.id === null) return sendUnsavedListingPeekLeadEmail(opts);
   const subject = "PROVIN: jauns ātrā vērtējuma pieprasījums";
   // Tieša saite uz šo ātro vērtējumu; bez sesijas admin atver pieteikšanos un pēc tās atgriež šeit (?next=).
   const adminUrl = `${getSiteOrigin()}/admin/atras-vertesanas/${encodeURIComponent(opts.id)}`;

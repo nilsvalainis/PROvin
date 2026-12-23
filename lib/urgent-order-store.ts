@@ -8,6 +8,7 @@ import {
   getOrderDraftStorageDir,
   isSafeOrderDraftSessionId,
 } from "@/lib/admin-order-draft-store";
+import { readOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import { parseUrgentSettings, type UrgentSettings } from "@/lib/urgent-order";
 
 /**
@@ -124,7 +125,8 @@ function parseRefundRecord(raw: unknown): UrgentRefundRecord | null {
 
 export async function readUrgentRefundRecord(sessionId: string): Promise<UrgentRefundRecord | null> {
   if (!isSafeOrderDraftSessionId(sessionId)) return null;
-  return parseRefundRecord(await readJson(`${REFUND_DIR}/${sessionId}.json`));
+  // Lasīšanas kļūda tiek mesta: «žurnāla nav» nozīmētu, ka drīkst atmaksāt vēlreiz.
+  return parseRefundRecord(await readOrderDraftJsonDoc(`${REFUND_DIR}/${sessionId}.json`));
 }
 
 export async function writeUrgentRefundRecord(sessionId: string, rec: UrgentRefundRecord): Promise<boolean> {

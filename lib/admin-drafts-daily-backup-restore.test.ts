@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const blobs = new Map<string, string>();
 const puts: string[] = [];
+const failReads = new Set<string>();
 
 vi.mock("@vercel/blob", () => ({
   list: async ({ prefix }: { prefix: string }) => ({
@@ -13,6 +14,7 @@ vi.mock("@vercel/blob", () => ({
     hasMore: false,
   }),
   get: async (pathname: string) => {
+    if (failReads.has(pathname)) throw new Error("429 Too Many Requests");
     const body = blobs.get(pathname);
     if (body === undefined) return null;
     return { statusCode: 200, stream: new Response(body).body };
@@ -60,6 +62,7 @@ const saved: Record<string, string | undefined> = {};
 beforeEach(() => {
   blobs.clear();
   puts.length = 0;
+  failReads.clear();
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "provin-backup-test-"));
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   /** Fails, nevis mape - `mkdir` zem tā krīt kā Vercel read-only `/var/task`. */
@@ -149,6 +152,47 @@ describe("PRO pasūtījumi dienas backupā", () => {
     };
     expect(stored.snapshotPayload["order-drafts-blob"]).toBeUndefined();
     expect(res.warnings.join("\n")).toContain("Order drafts in Blob are NOT in this snapshot");
+  });
+});
+
+describe("pārējās krātuves un neizdevušies faili (23.12)", () => {
+  const EXTRA = {
+    "listing-peeks/index.json": "listing-peeks",
+    "quick-evals/p1.json": "quick-evals",
+    "b2b-partners/partners.json": "b2b-partners",
+    "b2b-partner-wallets/ptr_1.json": "b2b-partner-wallets",
+    "iriss-staff/users.json": "iriss-staff",
+    "iriss-waybill-requests/requests.json": "iriss-waybill-requests",
+    "iriss-logistics/orders.json": "iriss-logistics",
+  };
+
+  it("iekļauj ātros vērtējumus, partneru kontus/makus, darbiniekus, pavadzīmes un loģistiku", async () => {
+    process.env.ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB = "1";
+    for (const k of Object.keys(EXTRA)) blobs.set(k, "{}");
+    const res = await runDailyAdminDraftBackup();
+    const { payload } = normalizeSnapshot(JSON.parse(blobs.get(res.backupBlobPath!)!));
+    const { files, report } = planRestore(payload);
+    expect([...files.keys()]).toEqual(expect.arrayContaining(Object.keys(EXTRA)));
+    expect(report.unknownSources).toEqual([]);
+    expect(res.failedFiles).toBe(0);
+  });
+
+  it("neizdevušos failu saskaita pārskatā un statusa failā, nevis klusi izlaiž", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    process.env.ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB = "1";
+    blobs.set("b2b-partner-wallets/ptr_1.json", "{}");
+    failReads.add("b2b-partner-wallets/ptr_1.json");
+    failReads.add(`admin-order-drafts/${ORDER.sessionId}.json`);
+    const res = await runDailyAdminDraftBackup();
+    expect(res.failedFiles).toBe(2);
+    expect(res.reports.find((r) => r.source === "order-drafts-blob")).toMatchObject({ files: 4, failed: 1 });
+    expect(res.reports.find((r) => r.source === "b2b-partner-wallets-blob")).toMatchObject({ files: 0, failed: 1 });
+    const status = JSON.parse(blobs.get("admin-daily-backups/_status.json")!) as { date: string; failedFiles: number };
+    expect(status.failedFiles).toBe(2);
+    const { dailyBackupIncompleteLine } = await import("@/lib/offsite-backup");
+    expect(dailyBackupIncompleteLine(status, status.date)).toContain("2 failus");
+    expect(dailyBackupIncompleteLine({ ...status, failedFiles: 0 }, status.date)).toBeNull();
+    errSpy.mockRestore();
   });
 });
 

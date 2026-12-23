@@ -34,6 +34,39 @@ function rateLimitedJson(retryAfterSec: number, error: string) {
   );
 }
 
+/** E-pasts Nilam. `id: null` = pieteikumu neizdevās saglabāt, e-pasts ir vienīgā kopija. */
+async function notifyLead(lead: {
+  id: string | null;
+  email: string;
+  phone: string;
+  listingUrl: string;
+  vin?: string;
+  heardAbout?: string;
+}): Promise<void> {
+  const adminTo = getAdminOrderNotifyEmail();
+  if (!adminTo || !isSmtpConfigured()) {
+    console.warn(
+      lead.id
+        ? "[listing-peek] SMTP / admin e-pasts nav konfigurēts — pieprasījums saglabāts bez paziņojuma."
+        : "[listing-peek] SMTP / admin e-pasts nav konfigurēts, un pieprasījums NAV saglabāts.",
+    );
+    return;
+  }
+  try {
+    await sendListingPeekLeadEmail({
+      adminTo,
+      email: lead.email,
+      phone: lead.phone,
+      listingUrl: lead.listingUrl,
+      vin: lead.vin,
+      heardAbout: heardAboutDisplayLabel(lead.heardAbout, "lv"),
+      id: lead.id,
+    });
+  } catch (e) {
+    console.error("[listing-peek] notify email failed:", e);
+  }
+}
+
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
 
@@ -87,7 +120,15 @@ export async function POST(req: Request) {
     }
   }
 
-  const created = await createListingPeek({ email, phone, listingUrl, vin, heardAbout });
+  let created: Awaited<ReturnType<typeof createListingPeek>>;
+  try {
+    created = await createListingPeek({ email, phone, listingUrl, vin, heardAbout });
+  } catch (err) {
+    // Krātuve neatbild: klients redz kļūdu (ievadītais formā paliek), bet pieteikums aiziet Nilam e-pastā.
+    console.error("[listing-peek] store failed:", err instanceof Error ? err.message : err);
+    await notifyLead({ id: null, email, phone, listingUrl, vin, heardAbout });
+    return NextResponse.json({ error: "store_failed" }, { status: 503 });
+  }
   if (!created.ok) {
     if (created.reason === "queue_paused") {
       return NextResponse.json(
@@ -108,28 +149,10 @@ export async function POST(req: Request) {
     }
   });
 
-  await sendAdminPush(adminPushQuickEvalMessage({ id: created.entry.id, vin: created.entry.vin ?? null }));
-
-  const adminTo = getAdminOrderNotifyEmail();
-  if (adminTo && isSmtpConfigured()) {
-    try {
-      await sendListingPeekLeadEmail({
-        adminTo,
-        email: created.entry.email,
-        phone: created.entry.phone,
-        listingUrl: created.entry.listingUrl,
-        vin: created.entry.vin,
-        heardAbout: heardAboutDisplayLabel(created.entry.heardAbout, "lv"),
-        id: created.entry.id,
-      });
-    } catch (e) {
-      console.error("[listing-peek] notify email failed:", e);
-    }
-  } else {
-    console.warn(
-      "[listing-peek] SMTP / admin e-pasts nav konfigurēts — pieprasījums saglabāts bez paziņojuma.",
-    );
-  }
+  await notifyLead(created.entry);
+  await sendAdminPush(adminPushQuickEvalMessage({ id: created.entry.id, vin: created.entry.vin ?? null })).catch(
+    (err) => console.error("[listing-peek] push failed:", err),
+  );
 
   return NextResponse.json({ ok: true, id: created.entry.id });
 }

@@ -2,8 +2,10 @@ import "server-only";
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { put } from "@vercel/blob";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir, isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
+import { jsonDocShapeError } from "@/lib/json-doc-cas";
+import { orderDraftJsonTarget, readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import { nextClientReportVersion, versionedReportFilename, type ClientReportSend } from "@/lib/client-report-sends-core";
 import {
   appendCommentSnapshot,
@@ -20,23 +22,19 @@ function pfx(prefix: string): string {
   return prefix.endsWith("/") ? prefix : `${prefix}/`;
 }
 
+const sendsRel = (sessionId: string) => `client-report-sends/${sessionId}.json`;
+const snapshotsRel = (sessionId: string) => `client-report-comment-snapshots/${sessionId}.json`;
+
+function parseList<T>(raw: unknown | null, what: string): T[] {
+  if (raw === null) return [];
+  if (!Array.isArray(raw)) throw jsonDocShapeError(what);
+  return raw as T[];
+}
+
+/** `[]` = nekas nav sūtīts. Lasīšanas kļūda tiek mesta (nav tas pats, kas «nav sūtīts»). */
 export async function readClientReportSends(sessionId: string): Promise<ClientReportSend[]> {
   if (!isSafeOrderDraftSessionId(sessionId)) return [];
-  const blob = getOrderDraftBlobConfig();
-  try {
-    if (blob) {
-      const res = await get(`${pfx(blob.prefix)}client-report-sends/${sessionId}.json`, { access: "private", token: blob.token, useCache: false });
-      if (!res || res.statusCode !== 200 || !res.stream) return [];
-      const j = JSON.parse(await new Response(res.stream).text()) as unknown;
-      return Array.isArray(j) ? (j as ClientReportSend[]) : [];
-    }
-    const dir = getOrderDraftStorageDir();
-    if (!dir) return [];
-    const j = JSON.parse(await fs.readFile(path.join(dir, "client-report-sends", `${sessionId}.json`), "utf8")) as unknown;
-    return Array.isArray(j) ? (j as ClientReportSend[]) : [];
-  } catch {
-    return [];
-  }
+  return parseList<ClientReportSend>(await readOrderDraftJsonDoc(sendsRel(sessionId)), "client_report_sends");
 }
 
 /** Saglabā PDF kā jaunu versiju un ieraksta žurnālā. Atgriež ierakstu (ar `archivePath`, ja izdevās). */
@@ -45,35 +43,43 @@ export async function recordClientReportSend(
   entry: Omit<ClientReportSend, "version" | "archivePath">,
   pdf: Uint8Array,
 ): Promise<ClientReportSend> {
-  const prev = await readClientReportSends(sessionId);
-  const version = nextClientReportVersion(prev);
-  const file = versionedReportFilename(version, entry.filename);
-  const out: ClientReportSend = { ...entry, version };
   const blob = getOrderDraftBlobConfig();
-  if (blob) {
-    const archivePath = `${pfx(blob.prefix)}client-reports/${sessionId}/${file}`;
-    await put(archivePath, Buffer.from(pdf), { access: "private", token: blob.token, addRandomSuffix: false, allowOverwrite: true, contentType: "application/pdf" });
-    out.archivePath = archivePath;
-    await put(`${pfx(blob.prefix)}client-report-sends/${sessionId}.json`, JSON.stringify([...prev, out], null, 1), {
-      access: "private",
-      token: blob.token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-    });
-    return out;
-  }
   const dir = getOrderDraftStorageDir();
-  if (dir) {
-    const fp = path.join(dir, "client-reports", sessionId, file);
-    await fs.mkdir(path.dirname(fp), { recursive: true });
-    await fs.writeFile(fp, pdf);
-    out.archivePath = fp;
-    const logPath = path.join(dir, "client-report-sends", `${sessionId}.json`);
-    await fs.mkdir(path.dirname(logPath), { recursive: true });
-    await fs.writeFile(logPath, JSON.stringify([...prev, out], null, 1));
+  const archivePathFor = (version: number): string | null => {
+    const file = versionedReportFilename(version, entry.filename);
+    if (blob) return `${pfx(blob.prefix)}client-reports/${sessionId}/${file}`;
+    return dir ? path.join(dir, "client-reports", sessionId, file) : null;
+  };
+  if (!orderDraftJsonTarget(sendsRel(sessionId))) return { ...entry, version: 1 };
+
+  // Vispirms žurnāls (CAS) - tas rezervē versijas numuru, tad PDF. Tā divi sūtījumi nepārraksta viens otra PDF.
+  const out = await updateOrderDraftJsonDoc<ClientReportSend>(sendsRel(sessionId), (raw) => {
+    const prev = parseList<ClientReportSend>(raw, "client_report_sends");
+    const version = nextClientReportVersion(prev);
+    const archivePath = archivePathFor(version);
+    const next: ClientReportSend = { ...entry, version, ...(archivePath ? { archivePath } : {}) };
+    return { result: next, next: [...prev, next] };
+  });
+  if (!out.archivePath) return out;
+  try {
+    if (blob) {
+      await put(out.archivePath, Buffer.from(pdf), { access: "private", token: blob.token, addRandomSuffix: false, allowOverwrite: true, contentType: "application/pdf" });
+    } else {
+      await fs.mkdir(path.dirname(out.archivePath), { recursive: true });
+      await fs.writeFile(out.archivePath, pdf);
+    }
+    return out;
+  } catch (err) {
+    // Sūtījums ir noticis un paliek žurnālā, tikai bez arhīva faila.
+    console.error("[client-report-sends] pdf archive failed", { sessionId, error: err instanceof Error ? err.message : String(err) });
+    const bare: ClientReportSend = { ...out };
+    delete bare.archivePath;
+    await updateOrderDraftJsonDoc(sendsRel(sessionId), (raw) => ({
+      result: undefined,
+      next: parseList<ClientReportSend>(raw, "client_report_sends").map((x) => (x.version === out.version ? bare : x)),
+    })).catch(() => undefined);
+    return bare;
   }
-  return out;
 }
 
 /**
@@ -82,27 +88,7 @@ export async function recordClientReportSend(
  */
 export async function readClientReportCommentSnapshots(sessionId: string): Promise<ClientReportCommentSnapshot[]> {
   if (!isSafeOrderDraftSessionId(sessionId)) return [];
-  const blob = getOrderDraftBlobConfig();
-  try {
-    if (blob) {
-      const res = await get(`${pfx(blob.prefix)}client-report-comment-snapshots/${sessionId}.json`, {
-        access: "private",
-        token: blob.token,
-        useCache: false,
-      });
-      if (!res || res.statusCode !== 200 || !res.stream) return [];
-      const j = JSON.parse(await new Response(res.stream).text()) as unknown;
-      return Array.isArray(j) ? (j as ClientReportCommentSnapshot[]) : [];
-    }
-    const dir = getOrderDraftStorageDir();
-    if (!dir) return [];
-    const j = JSON.parse(
-      await fs.readFile(path.join(dir, "client-report-comment-snapshots", `${sessionId}.json`), "utf8"),
-    ) as unknown;
-    return Array.isArray(j) ? (j as ClientReportCommentSnapshot[]) : [];
-  } catch {
-    return [];
-  }
+  return parseList<ClientReportCommentSnapshot>(await readOrderDraftJsonDoc(snapshotsRel(sessionId)), "comment_snapshots");
 }
 
 export async function recordClientReportCommentSnapshot(
@@ -110,22 +96,9 @@ export async function recordClientReportCommentSnapshot(
   snapshot: ClientReportCommentSnapshot,
 ): Promise<void> {
   if (!isSafeOrderDraftSessionId(sessionId)) return;
-  const prev = await readClientReportCommentSnapshots(sessionId);
-  const body = JSON.stringify(appendCommentSnapshot(prev, snapshot), null, 1);
-  const blob = getOrderDraftBlobConfig();
-  if (blob) {
-    await put(`${pfx(blob.prefix)}client-report-comment-snapshots/${sessionId}.json`, body, {
-      access: "private",
-      token: blob.token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-    });
-    return;
-  }
-  const dir = getOrderDraftStorageDir();
-  if (!dir) return;
-  const fp = path.join(dir, "client-report-comment-snapshots", `${sessionId}.json`);
-  await fs.mkdir(path.dirname(fp), { recursive: true });
-  await fs.writeFile(fp, body);
+  if (!orderDraftJsonTarget(snapshotsRel(sessionId))) return;
+  await updateOrderDraftJsonDoc(snapshotsRel(sessionId), (raw) => ({
+    result: undefined,
+    next: appendCommentSnapshot(parseList<ClientReportCommentSnapshot>(raw, "comment_snapshots"), snapshot),
+  }));
 }

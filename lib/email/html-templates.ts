@@ -1362,6 +1362,8 @@ export function morningSummaryEmailHtml(opts: {
   vinScanLines?: readonly string[];
   /** Ārējās rezerves kopijas brīdinājums (tikai problēmas gadījumā). */
   offsiteBackupLine?: string | null;
+  /** Ātro vērtējumu krātuve nebija nolasāma. */
+  peeksUnavailableLine?: string | null;
 }): string {
   const vinScan = (opts.vinScanLines ?? [])
     .map((line) => `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(line)}</p>`)
@@ -1372,8 +1374,9 @@ export function morningSummaryEmailHtml(opts: {
   const shadow = opts.dealerShadowLine
     ? `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(opts.dealerShadowLine)}</p>`
     : "";
-  const empty =
-    opts.overdueItems.length + opts.dueTodayAudits.length + opts.newPeeks.length === 0
+  const empty = opts.peeksUnavailableLine
+    ? `<p style="margin:20px 0 0;font-size:14px;font-weight:600;color:${INK};">${esc(opts.peeksUnavailableLine)}</p>`
+    : opts.overdueItems.length + opts.dueTodayAudits.length + opts.newPeeks.length === 0
       ? `<p style="margin:20px 0 0;font-size:15px;color:${MUTED};">Nokavētu pasūtījumu nav, un pēdējās 24 h nav jaunu vērtējumu.</p>`
       : "";
   const inner = `

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { del, get, list, put } from "@vercel/blob";
+import { parseJsonDocText } from "@/lib/b2b-json-doc-store";
+import { BlobReadFailedError } from "@/lib/blob-read";
 import fs from "fs/promises";
 import os from "node:os";
 import path from "path";
@@ -360,12 +362,10 @@ async function streamToUtf8(stream: ReadableStream<Uint8Array>): Promise<string>
 
 async function readJsonFromBlob(pathname: string, token: string): Promise<unknown | null> {
   const res = await get(pathname, { access: "private", token, useCache: false });
-  if (!res || res.statusCode !== 200 || !res.stream) return null;
-  try {
-    return JSON.parse(await streamToUtf8(res.stream)) as unknown;
-  } catch {
-    return null;
-  }
+  if (!res || !res.stream) return null;
+  if (res.statusCode !== 200) throw new BlobReadFailedError(`blob_get_status_${res.statusCode}`);
+  // Bojāts vai nepilns JSON nav «ieraksta nav»: nākamais raksts citādi pārrakstītu klienta pasūtījumu bez kopijas.
+  return parseJsonDocText(await streamToUtf8(res.stream));
 }
 
 async function trimFsBackups(dir: string, id: string): Promise<void> {

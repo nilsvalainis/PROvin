@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAiOrderContextText, redactContactDataForAi } from "@/lib/admin-ai-order-context";
+import { buildTechRiskSourceFactsBrief } from "@/lib/admin-ai-tech-risk-source-facts";
 import { createDefaultSourceBlocks, vendorAvotuBlockToPlainText, emptyVendorAvotuBlock } from "@/lib/admin-source-blocks";
 import { carfaxReportToPlainText } from "@/lib/carfax-report";
 import { emptyCarfaxReport } from "@/lib/carfax-report-parse";
@@ -23,6 +24,21 @@ describe("25.11: AI kontekstā nav klienta personas datu", () => {
     expect(text).not.toContain("29502039");
     expect(text).toContain("WBA5R1C0XLFH42873");
     expect(text).toContain("156 042 km");
+  });
+
+  it("23.12: vārds un kontakti piezīmēs neiet ne pilnajā kontekstā, ne tehnisko risku solī", () => {
+    const input = {
+      sessionId: "cs_test_3",
+      vin: "WBA5R1C0XLFH42873",
+      listingUrl: null,
+      customerName: "Jānis Bērziņš",
+      notes: "Ar cieņu, JĀNIS Bērziņš, +371 20 000 000, janis@example.test. Vai ķēde mainīta?",
+      sourceBlocks: createDefaultSourceBlocks(),
+    };
+    for (const text of [buildAiOrderContextText(input), buildTechRiskSourceFactsBrief(input)]) {
+      expect(text).not.toMatch(/jānis|bērziņš|janis@|20 000 000/i);
+      expect(text).toContain("Vai ķēde mainīta?");
+    }
   });
 
   it("02.12: partnera nosaukums piezīmēs nav ekspluatācijas valsts (Itālijas brīfs) AI kontekstā", () => {

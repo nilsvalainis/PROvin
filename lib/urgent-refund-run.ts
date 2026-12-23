@@ -1,10 +1,10 @@
 import "server-only";
 
-import { getAuditCompletedAtMap } from "@/lib/admin-audit-complete-store";
+import { readAuditCompletedAtStrict } from "@/lib/admin-audit-complete-store";
 import { adminOrderFullyReversed, listAdminOrders, type AdminOrderRow } from "@/lib/admin-orders";
 import { sendAdminPush } from "@/lib/admin-push";
 import { readClientReportSends } from "@/lib/client-report-sends";
-import { readOrderClientMarks } from "@/lib/order-client-marks-store";
+import { readOrderClientMarksStrict } from "@/lib/order-client-marks-store";
 import { getStripe } from "@/lib/stripe";
 import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
 import {
@@ -59,10 +59,11 @@ function defaultDeps(): UrgentRefundDeps {
     autoRefundEnabled: async () => (await readUrgentSettings({ fresh: true })).autoRefund,
     durable: isUrgentStoreDurable,
     deliveredAt: async (sessionId) => {
+      // Lasīšanas kļūda nedrīkst izskatīties pēc «nav nosūtīts» - tad pasūtījums šajā reizē tiek izlaists (errors).
       const [completed, sends, marks] = await Promise.all([
-        getAuditCompletedAtMap([sessionId]).then((m) => m.get(sessionId) ?? null),
-        readClientReportSends(sessionId).catch(() => []),
-        readOrderClientMarks(sessionId).catch(() => ({}) as Awaited<ReturnType<typeof readOrderClientMarks>>),
+        readAuditCompletedAtStrict(sessionId),
+        readClientReportSends(sessionId),
+        readOrderClientMarksStrict(sessionId),
       ]);
       return [
         ...(completed ? [completed] : []),

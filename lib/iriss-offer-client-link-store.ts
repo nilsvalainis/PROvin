@@ -2,12 +2,13 @@ import "server-only";
 
 import fs from "fs/promises";
 import path from "path";
-import { del, get, list, put } from "@vercel/blob";
+import { del, list, put } from "@vercel/blob";
 import {
   getIrissPasutijumiBlobConfig,
   getIrissPasutijumiStorageDir,
   isIrissPasutijumiStoreEnabled,
 } from "@/lib/iriss-pasutijumi-store";
+import { readJsonDoc, updateJsonDoc, type JsonDocTarget } from "@/lib/json-doc-cas";
 import {
   applyIrissOfferLinkResponse,
   applyIrissOfferLinkRevoke,
@@ -39,7 +40,7 @@ function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const prev = writeLocks.get(key) ?? Promise.resolve();
   const next = prev.catch(() => undefined).then(fn);
   writeLocks.set(key, next);
-  void next.finally(() => {
+  void next.catch(() => undefined).finally(() => {
     if (writeLocks.get(key) === next) writeLocks.delete(key);
   });
   return next;
@@ -217,26 +218,17 @@ function withClaimedDecision(
   return { ...rec, decision: claimed.decision as IrissOfferClientDecision, decidedAt: claimed.decidedAt };
 }
 
-async function readJson(rel: string): Promise<unknown | null> {
+function docTarget(rel: string): JsonDocTarget | null {
   const blob = getIrissPasutijumiBlobConfig();
-  if (blob) {
-    try {
-      const res = await get(`${blob.prefix}${rel}`, { access: "private", token: blob.token, useCache: false });
-      if (res?.statusCode === 200 && res.stream) {
-        return JSON.parse(await new Response(res.stream).text()) as unknown;
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }
+  if (blob) return { blob: { pathname: `${blob.prefix}${rel}`, token: blob.token }, file: null };
   const dir = getIrissPasutijumiStorageDir();
-  if (!dir) return null;
-  try {
-    return JSON.parse(await fs.readFile(path.join(dir, rel), "utf8")) as unknown;
-  } catch {
-    return null;
-  }
+  return dir ? { blob: null, file: path.join(dir, rel) } : null;
+}
+
+/** `null` = faila droši nav. Lasīšanas kļūda tiek mesta - citādi tukšs indekss pazaudētu pārējo piedāvājumu saites. */
+async function readJson(rel: string): Promise<unknown | null> {
+  const target = docTarget(rel);
+  return target ? readJsonDoc(target) : null;
 }
 
 async function writeJson(rel: string, doc: unknown): Promise<boolean> {
@@ -289,8 +281,14 @@ async function readOrderIndex(orderId: string): Promise<Record<string, string>> 
   return parseOrderIndex(await readJson(orderRel(orderId)));
 }
 
-async function writeOrderIndex(orderId: string, offers: Record<string, string>): Promise<boolean> {
-  return writeJson(orderRel(orderId), { offers });
+/** Pieraksta vienu saiti svaigākajā pasūtījuma indeksā (CAS); pārējās paliek. */
+async function addToOrderIndex(orderId: string, offerId: string, hash: string): Promise<boolean> {
+  const target = isIrissPasutijumiStoreEnabled() ? docTarget(orderRel(orderId)) : null;
+  if (!target) return false;
+  return updateJsonDoc(target, (raw) => ({
+    result: true,
+    next: { offers: { ...parseOrderIndex(raw), [offerId]: hash } },
+  })).catch(() => false);
 }
 
 function parseSummaryEntry(raw: unknown): IrissOfferLinkSummaryEntry | null {
@@ -308,7 +306,10 @@ function parseSummaryEntry(raw: unknown): IrissOfferLinkSummaryEntry | null {
  * Vecām saitēm ieraksta nav - zīme netiek rādīta (dati netiek migrēti).
  */
 export async function readIrissOfferLinkSummary(): Promise<Record<string, IrissOfferLinkSummaryEntry>> {
-  const raw = await readJson(SUMMARY_REL);
+  return parseSummary(await readJson(SUMMARY_REL));
+}
+
+function parseSummary(raw: unknown | null): Record<string, IrissOfferLinkSummaryEntry> {
   const out: Record<string, IrissOfferLinkSummaryEntry> = {};
   const bag = raw && typeof raw === "object" ? (raw as { orders?: unknown }).orders : null;
   if (!bag || typeof bag !== "object") return out;
@@ -323,12 +324,14 @@ export async function readIrissOfferLinkSummary(): Promise<Record<string, IrissO
 /** Kļūda kopsavilkumā nekad neaptur saites darbību (tikai zīme sarakstā). */
 async function updateIrissOfferLinkSummary(orderId: string, entry: IrissOfferLinkSummaryEntry): Promise<void> {
   try {
-    await withLock("summary", async () => {
-      const all = await readIrissOfferLinkSummary();
+    const target = isIrissPasutijumiStoreEnabled() ? docTarget(SUMMARY_REL) : null;
+    if (!target) return;
+    await updateJsonDoc(target, (raw) => {
+      const all = parseSummary(raw);
       const prev = all[orderId];
       // Atsaukta vecāka piedāvājuma saite nenotīra jaunāka piedāvājuma zīmi.
-      if (entry.status === "revoked" && prev && prev.offerId !== entry.offerId) return;
-      await writeJson(SUMMARY_REL, { orders: { ...all, [orderId]: entry } });
+      if (entry.status === "revoked" && prev && prev.offerId !== entry.offerId) return { result: undefined };
+      return { result: undefined, next: { orders: { ...all, [orderId]: entry } } };
     });
   } catch (e) {
     console.error("[iriss-offer-link] summary", e instanceof Error ? e.message : e);
@@ -418,7 +421,7 @@ export async function createIrissOfferClientLink(input: {
     };
     const saved = await writeJson(tokenRel(tokenHash), record);
     if (!saved) return { ok: false, error: "store_failed" };
-    const indexed = await writeOrderIndex(input.orderId, { ...index, [input.offerId]: tokenHash });
+    const indexed = await addToOrderIndex(input.orderId, input.offerId, tokenHash);
     if (!indexed) {
       await writeJson(tokenRel(tokenHash), applyIrissOfferLinkRevoke(record, createdAt));
       return { ok: false, error: "store_failed" };

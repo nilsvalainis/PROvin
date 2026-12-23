@@ -6,6 +6,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { getConsultationDraftStorageDir, isConsultationDraftStoreEnabled } from "@/lib/admin-consultation-draft-store";
+import { isBlobMissingError } from "@/lib/blob-read";
 import { getOrderDraftStorageDir, isOrderDraftStoreEnabled } from "@/lib/admin-order-draft-store";
 import { getIrissPasutijumiStorageDir, getIrissPasutijumiStorageState } from "@/lib/iriss-pasutijumi-store";
 import { getIrissPavadzimesStorageDir, IRISS_PAVADZIMES_BLOB_PREFIX } from "@/lib/iriss-pavadzimes-store";
@@ -15,6 +16,8 @@ type BackupSourceReport = {
   source: string;
   files: number;
   bytes: number;
+  /** Faili, ko neizdevās nolasīt (vai nepaguva) - to kopijā NAV. */
+  failed?: number;
 };
 
 export type DailyDraftBackupResult = {
@@ -29,12 +32,45 @@ export type DailyDraftBackupResult = {
   /** Vai snapshot ir saglabāts noturīgi (Blob vai pastāvīgs disks), nevis tikai `/tmp`. */
   persisted: boolean;
   reports: BackupSourceReport[];
+  /** Kopā visos avotos. 0 = kopija ir pilna. */
+  failedFiles: number;
 };
 
 const DEFAULT_BACKUP_ROOT = ".data/daily-admin-draft-backups";
 const DEFAULT_BLOB_BACKUP_PREFIX = "admin-daily-backups/";
 /** Sk. `lib/b2b-partner-credit-store.ts`. */
 const B2B_PARTNER_CREDITS_BLOB_PREFIX = "b2b-partner-credits/";
+
+/**
+ * 23.12: krātuves ar savu prefiksu (ārpus pasūtījumu melnrakstiem), kurās ir neatjaunojami dati.
+ * Kešus, avotu indeksus un sesijas (`admin-google/`, `*-dedupe/`) apzināti neiekļauj.
+ */
+export const DAILY_BACKUP_EXTRA_BLOB_PREFIXES: readonly { label: string; prefix: string }[] = [
+  { label: "listing-peeks-blob", prefix: "listing-peeks/" },
+  { label: "quick-evals-blob", prefix: "quick-evals/" },
+  { label: "b2b-partners-blob", prefix: "b2b-partners/" },
+  { label: "b2b-partner-wallets-blob", prefix: "b2b-partner-wallets/" },
+  { label: "b2b-partner-leads-blob", prefix: "b2b-partner-leads/" },
+  { label: "stripe-payment-adjustments-blob", prefix: "stripe-payment-adjustments/" },
+  { label: "vendor-purchase-blob", prefix: "vendor-purchase/" },
+  { label: "review-ask-blob", prefix: "review-ask/" },
+  { label: "admin-costs-blob", prefix: "admin-costs/" },
+  { label: "admin-pkd-commission-invoices-blob", prefix: "admin-pkd-commission-invoices/" },
+  { label: "blog-posts-blob", prefix: "blog-posts/" },
+  { label: "blog-comments-blob", prefix: "blog-comments/" },
+  { label: "iriss-staff-blob", prefix: "iriss-staff/" },
+  { label: "iriss-waybill-requests-blob", prefix: "iriss-waybill-requests/" },
+  { label: "iriss-waybill-duty-blob", prefix: "iriss-waybill-duty/" },
+  { label: "iriss-waybill-dismissed-blob", prefix: "iriss-waybill-dismissed/" },
+  { label: "iriss-logistics-blob", prefix: "iriss-logistics/" },
+  { label: "iriss-settings-blob", prefix: "iriss-settings/" },
+];
+
+/** Cron drīkst 300 s. Pēc šī laika jaunus failus nelasa, lai paspētu saglabāt to, kas jau nolasīts. */
+const READ_BUDGET_MS = 220_000;
+
+/** `{ date, failedFiles }` blakus dienas kopijām; nosaukums neatbilst `YYYY-MM-DD.json`, tāpēc sarakstos netraucē. */
+export const DAILY_BACKUP_STATUS_FILE = "_status.json";
 
 function envFlag(name: string, defaultValue: boolean): boolean {
   const raw = process.env[name]?.trim().toLowerCase() ?? "";
@@ -117,8 +153,27 @@ async function readJsonFilesFromDir(dir: string): Promise<Map<string, string>> {
 // 22.12: ar 8 kopija vairs neiekļāvās 120 s (pasūtījumu skaits audzis) - 24 paralēli un cron 300 s.
 const BLOB_READ_CONCURRENCY = 24;
 
-async function readJsonFilesFromBlob(prefix: string, token: string): Promise<Map<string, string>> {
+type BlobGroup = { files: Map<string, string>; failed: number };
+
+/** `null` = fails pa to laiku dzēsts (nav kļūda). Pārejošu kļūdu atkārto vienreiz. */
+async function readBlobText(pathname: string, token: string): Promise<string | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const got = await get(pathname, { access: "private", token, useCache: false });
+      if (!got) return null;
+      if (got.statusCode !== 200 || !got.stream) throw new Error(`blob_get_status_${got.statusCode}`);
+      return await new Response(got.stream).text();
+    } catch (err) {
+      if (isBlobMissingError(err)) return null;
+      if (attempt > 0) throw err;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+}
+
+async function readJsonFilesFromBlob(prefix: string, token: string, deadlineMs: number): Promise<BlobGroup> {
   const out = new Map<string, string>();
+  let failed = 0;
   const pathnames: string[] = [];
   let cursor: string | undefined;
   do {
@@ -133,18 +188,21 @@ async function readJsonFilesFromBlob(prefix: string, token: string): Promise<Map
   const worker = async (): Promise<void> => {
     while (next < pathnames.length) {
       const pathname = pathnames[next++]!;
+      if (Date.now() > deadlineMs) {
+        failed += 1;
+        continue;
+      }
       try {
-        const got = await get(pathname, { access: "private", token, useCache: false });
-        if (!got?.stream || got.statusCode !== 200) continue;
-        const text = await new Response(got.stream).text();
-        out.set(pathname.slice(prefix.length), text);
-      } catch {
-        /* ignore one blob */
+        const text = await readBlobText(pathname, token);
+        if (text !== null) out.set(pathname.slice(prefix.length), text);
+      } catch (err) {
+        failed += 1;
+        console.error("[cron/admin-drafts-daily-backup] read failed", pathname, err instanceof Error ? err.message : err);
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(BLOB_READ_CONCURRENCY, pathnames.length) }, worker));
-  return out;
+  return { files: out, failed };
 }
 
 function sizeOfMap(m: Map<string, string>): number {
@@ -155,6 +213,7 @@ function sizeOfMap(m: Map<string, string>): number {
 
 export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult> {
   const startedAt = new Date().toISOString();
+  const readDeadlineMs = Date.now() + READ_BUDGET_MS;
   const warnings: string[] = [];
   const reports: BackupSourceReport[] = [];
 
@@ -222,21 +281,35 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
   const irissBlobPrefix = "iriss-pasutijumi/";
   if (!token) warnings.push("BLOB_READ_WRITE_TOKEN is missing; no offsite Blob snapshot was created.");
 
+  const addBlobGroup = (label: string, group: BlobGroup): void => {
+    if (group.files.size === 0 && group.failed === 0) return;
+    snapshotPayload[label] = Object.fromEntries(group.files);
+    reports.push({
+      source: label,
+      files: group.files.size,
+      bytes: sizeOfMap(group.files),
+      ...(group.failed > 0 ? { failed: group.failed } : {}),
+    });
+  };
+  /** Viena avota saraksta kļūda neaptur pārējos, bet ir redzama kopijas pārskatā. */
+  const addBlobSource = async (label: string, prefix: string): Promise<void> => {
+    const group = await readJsonFilesFromBlob(prefix, token, readDeadlineMs).catch((err): BlobGroup => {
+      console.error("[cron/admin-drafts-daily-backup] source failed", label, err instanceof Error ? err.message : err);
+      return { files: new Map(), failed: 1 };
+    });
+    addBlobGroup(label, group);
+  };
+
   if (token && orderBlobPrefix && shouldIncludeOrderDraftsFromBlob()) {
-    const files = await readJsonFilesFromBlob(orderBlobPrefix, token);
-    if (files.size > 0) {
-      const relPayload: Record<string, string> = {};
-      for (const [k, v] of files) relPayload[k] = v;
-      snapshotPayload["order-drafts-blob"] = relPayload;
-      reports.push({ source: "order-drafts-blob", files: files.size, bytes: sizeOfMap(files) });
-    }
+    // Bez pasūtījumiem kopijai nav jēgas: ja to sarakstu nevar nolasīt, krīt viss (iepriekšējā kopija paliek).
+    addBlobGroup("order-drafts-blob", await readJsonFilesFromBlob(orderBlobPrefix, token, readDeadlineMs));
     /** Partneru kredītu atlikumi (nauda) - tā pati pasūtījumu datu grupa. */
-    const credits = await readJsonFilesFromBlob(B2B_PARTNER_CREDITS_BLOB_PREFIX, token);
-    if (credits.size > 0) {
-      const relPayload: Record<string, string> = {};
-      for (const [k, v] of credits) relPayload[k] = v;
-      snapshotPayload["b2b-partner-credits-blob"] = relPayload;
-      reports.push({ source: "b2b-partner-credits-blob", files: credits.size, bytes: sizeOfMap(credits) });
+    await addBlobSource("b2b-partner-credits-blob", B2B_PARTNER_CREDITS_BLOB_PREFIX);
+  }
+  if (token) {
+    for (const src of DAILY_BACKUP_EXTRA_BLOB_PREFIXES) {
+      const override = src.label === "iriss-logistics-blob" ? process.env.ADMIN_IRISS_LOGISTICS_BLOB_PREFIX?.trim() : "";
+      await addBlobSource(src.label, override || src.prefix);
     }
   }
   if (token && shouldIncludeIrissFromBlob()) {
@@ -247,12 +320,7 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
     ];
     for (const src of irissBlobSources) {
       if (!src.include) continue;
-      const files = await readJsonFilesFromBlob(src.prefix, token);
-      if (files.size === 0) continue;
-      const relPayload: Record<string, string> = {};
-      for (const [k, v] of files) relPayload[k] = v;
-      snapshotPayload[src.label] = relPayload;
-      reports.push({ source: src.label, files: files.size, bytes: sizeOfMap(files) });
+      await addBlobSource(src.label, src.prefix);
     }
   }
 
@@ -260,7 +328,15 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
     warnings.push("Order drafts in Blob are NOT in this snapshot (ADMIN_DRAFT_DAILY_BACKUP_INCLUDE_ORDER_BLOB=0).");
   }
 
+  const failedFiles = reports.reduce((n, x) => n + (x.failed ?? 0), 0);
+  if (failedFiles > 0) {
+    const where = reports.filter((x) => x.failed).map((x) => `${x.source}: ${x.failed}`).join(", ");
+    warnings.push(`${failedFiles} files could not be read and are NOT in this snapshot (${where}).`);
+    console.error("[cron/admin-drafts-daily-backup] incomplete", { failedFiles, where });
+  }
+
   const manifest = {
+    failedFiles,
     startedAt,
     finishedAt: new Date().toISOString(),
     warnings,
@@ -292,6 +368,14 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
       },
     );
     backupBlobPath = blobPath;
+    // Mazs statusa fails rīta kopsavilkumam (pati kopija ir daudzi MB).
+    await put(`${safePrefix}${DAILY_BACKUP_STATUS_FILE}`, JSON.stringify({ date: dateSlug(), failedFiles }), {
+      token,
+      access: "private",
+      contentType: "application/json; charset=utf-8",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    }).catch((err) => console.error("[cron/admin-drafts-daily-backup] status write failed", err instanceof Error ? err.message : err));
   }
 
   if (fsWritable) await trimFsBackupDirs(backupBase, fsRetentionFolderCount());
@@ -315,6 +399,7 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
     backupBlobPath,
     persisted,
     reports,
+    failedFiles,
   };
 }
 
