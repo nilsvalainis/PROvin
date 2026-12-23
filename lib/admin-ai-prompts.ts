@@ -451,7 +451,7 @@ Ja papildus nosaukums NAV norādīts:
 
 FORMĀTS:
 - Īsas rindkopas pēc LENGTH CEILINGS. Virsraksts savā rindā, tad rindkopa. Bez * / **.
-- Rindkopas: (1) kas ir pārdevējs, (2) atsauksmes - tikai, ja tās ir dotajos datos, (3) viena rinda, ko pircējam darīt (dokumenti, servisa pārbaude) — tikai ja ir ko pārbaudīt.
+- Rindkopas: (1) kas ir pārdevējs, (2) atsauksmes - tikai, ja tās ir dotajos datos, (3) viena rinda, ko pircējam darīt (dokumenti, servisa pārbaude), tikai ja ir ko pārbaudīt.
 - Beigās viens atturīgs teikums. Bez apgalvojumiem par negodīgumu.`,
 );
 
