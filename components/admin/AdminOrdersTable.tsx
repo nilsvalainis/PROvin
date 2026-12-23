@@ -12,6 +12,18 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { Check, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { formatMoneyEur } from "@/lib/format-money";
+import {
+  adminOrderCardTitle,
+  orderRowView,
+  parseAmountInputToCents,
+  patchManualOrderRequest,
+  phoneDeadlineText,
+  phoneShortDate,
+  rowDeadlineStartUnix,
+  rowDeadlineWindowMs,
+  unixToDatetimeLocalValue,
+  type ClientOverride,
+} from "@/lib/admin-orders-row-view";
 import type { SerializedAdminOrderTableRow } from "@/lib/serialize-admin-order-table";
 import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
 import { adminOrderCardTone } from "@/lib/admin-order-card-tone";
@@ -68,6 +80,7 @@ import {
 import {
   AdminAuditResultColorControl,
 } from "@/components/admin/AdminAuditResultColorControl";
+import { AdminOrdersPhoneList, type OrdersPhoneListProps } from "@/components/admin/AdminOrdersPhoneList";
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
 import { CtrListTag } from "@/components/admin/AdminCheckThisRegTask";
@@ -91,6 +104,7 @@ const AdminReviewRequestQueue = dynamic(
   { ssr: false },
 );
 
+export { adminOrderCardTitle, phoneDeadlineText, phoneShortDate };
 export type AdminOrdersTableRow = SerializedAdminOrderTableRow;
 
 /** Avots: neitrāls pelēks čips ar vienkrāsainu ikonu (H2). Nosaukums arī tooltipā. */
@@ -149,23 +163,6 @@ export function adminOrderDayLabel(dayKey: string, nowMs: number): string {
   if (dayKey === yesterday) return `Vakar · ${short}`;
   const thisYear = today.slice(0, 4) === String(y);
   return `${d}. ${LV_MONTHS[m - 1]}${thisYear ? "" : ` ${y}`}`;
-}
-
-/** Termiņa garums rindai: dīlera dati 24 h, pārējie 48 h (Nils 01.12). Piepirkumam rinda jau ir mērķa produkts. */
-function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null; urgentDeadlineIso?: string }): number {
-  // «Steidzami»: termiņš ir solītais brīdis (sākums = termiņš, logs 0).
-  if (urgentDeadlineUnix(o) != null) return 0;
-  return orderPreparationWindowMs({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal });
-}
-
-function urgentDeadlineUnix(o: { urgentDeadlineIso?: string }): number | null {
-  const ms = o.urgentDeadlineIso ? Date.parse(o.urgentDeadlineIso) : NaN;
-  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
-}
-
-/** Termiņa skaitīšanas sākums: steidzamajiem - solītais termiņš, citiem - pasūtījums / piepirkums. */
-function rowDeadlineStartUnix(o: { created: number; deadlineFromUnix?: number; urgentDeadlineIso?: string }): number {
-  return urgentDeadlineUnix(o) ?? o.deadlineFromUnix ?? o.created;
 }
 
 /** Stripe atmaksa / strīds: sarkans teksts tajā pašā čipa formā. */
@@ -249,17 +246,7 @@ function PaymentStatusPill({ status }: { status: string }) {
   );
 }
 
-function invoicePdfHref(row: AdminOrdersTableRow): string | null {
-  if (row.paymentStatus !== "paid" || row.amountTotal == null) return null;
-  return row.invoicePdfUrl ?? `/api/admin/invoice/${encodeURIComponent(row.id)}/pdf`;
-}
-
 const CONSULTATION_EDITS_PREFIX = "provin-admin-consultation-edits-v1-";
-
-function rowDetailHrefBase(row: AdminOrdersTableRow, defaultBase: string): string {
-  if (row.checkoutLine === "provin_select") return "/admin/konsultacijas";
-  return defaultBase;
-}
 
 function rowEditsLocalStoragePrefix(row: AdminOrdersTableRow, tableDefaultPrefix: string): string {
   if (row.checkoutLine === "provin_select") return CONSULTATION_EDITS_PREFIX;
@@ -293,41 +280,6 @@ function AmountStack({ main, sub }: { main: ReactNode; sub?: ReactNode }) {
 
 const manualCellEditBtn =
   "inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200/90 bg-white text-[var(--color-provin-muted)] shadow-sm transition hover:border-[var(--color-provin-accent)]/35 hover:text-[var(--color-provin-accent)] disabled:cursor-not-allowed disabled:opacity-50";
-
-async function patchManualOrderRequest(
-  id: string,
-  patch: { created?: number; amountTotal?: number | null },
-): Promise<{ ok: boolean; error: string | null }> {
-  try {
-    const res = await fetch("/api/admin/manual-orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...patch }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: unknown };
-    if (!res.ok) {
-      return { ok: false, error: typeof data.error === "string" ? data.error : "Neizdevās saglabāt" };
-    }
-    return { ok: true, error: null };
-  } catch (e) {
-    return { ok: false, error: adminErrorLv(e, "Tīkla kļūda") };
-  }
-}
-
-function unixToDatetimeLocalValue(unixSec: number): string {
-  const d = new Date(unixSec * 1000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** "79,99" / "79.99" / "80" → centi; tukšs → null; nederīgs → undefined. */
-function parseAmountInputToCents(raw: string): number | null | undefined {
-  const t = raw.trim().replace(/\s+/g, "").replace(/€$/u, "").replace(",", ".");
-  if (!t) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return undefined;
-  const cents = Math.round(Number.parseFloat(t) * 100);
-  return Number.isFinite(cents) ? cents : undefined;
-}
 
 /** Manuālā pasūtījuma “Laiks” - skats + labošana (datetime-local). */
 function ManualOrderDateCell({ id, created }: { id: string; created: number }) {
@@ -543,33 +495,6 @@ function ManualOrderDeleteButton({ id }: { id: string }) {
   );
 }
 
-type OrderRowView = {
-  pdfHref: string | null;
-  detailBase: string;
-  orderHref: string;
-  vin: string;
-  hasVin: boolean;
-  primaryClient: string;
-  secondaryClient: string;
-  dealerHighlight: boolean;
-  miniHighlight: boolean;
-  partnerHighlight: boolean;
-  partnerCompanyName: string;
-  partnerPurposeLabel: string;
-  paidServiceLabel: string;
-  reportLangLabel: string;
-  isPack: boolean;
-  packLabel: string;
-  isPartnerVin: boolean;
-};
-
-type ClientOverride = {
-  customerName?: string;
-  customerEmail?: string;
-  customerPhone?: string;
-  vin?: string;
-};
-
 function AdminOrdersMobileChrome({
   colorFilter,
   onColorFilter,
@@ -720,117 +645,6 @@ const ADMIN_INGEST_CHIPS: { id: Exclude<AdminIngestFilter, "all">; label: string
   { id: "running", label: "Ielasa" },
 ];
 
-/**
- * Telefona kartītes virsraksts: auto (CSDD melnrakstā, citādi no VIN), tad klients vai VIN; nekad tikai "-".
- * 23.11: e-pasts / klienta vārds virsrakstā nav auto - ja VIN atšifrējas, rāda auto.
- */
-export function adminOrderCardTitle(
-  makeModel: string | null | undefined,
-  v: { primaryClient: string; vin: string; hasVin: boolean },
-): string {
-  const model = makeModel?.trim();
-  if (model) return model;
-  const fromVin = v.hasVin ? adminPhoneCarFromVin(v.vin) : null;
-  if (fromVin) return fromVin;
-  if (v.primaryClient && v.primaryClient !== "-") return v.primaryClient;
-  if (v.hasVin) return v.vin;
-  return "Pasūtījums bez datiem";
-}
-
-/** «Atlikušas 45 h» -> «45 h» (rindā vieta ir maza); «Kavē 6 h», «Gatavs» paliek. */
-/** Telefona kartītē īss laiks: «03.12 12:09» (cits gads - «03.12.25 12:09»). Rīgas laikā. */
-export function phoneShortDate(createdUnix: number, nowMs: number | null): string {
-  const fmt = new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Europe/Riga",
-  });
-  const partsOf = (d: Date) => {
-    const parts = fmt.formatToParts(d);
-    return (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  };
-  const get = partsOf(new Date(createdUnix * 1000));
-  const sameYear = nowMs == null || partsOf(new Date(nowMs))("year") === get("year");
-  const date = sameYear ? `${get("day")}.${get("month")}` : `${get("day")}.${get("month")}.${get("year")}`;
-  return `${date} ${get("hour")}:${get("minute")}`;
-}
-
-export function phoneDeadlineText(tag: AdminMobileDeadlineTag): string {
-  return tag.label.replace(/^Atlikušas\s+/, "");
-}
-
-/** Viena rinda gan tabulai, gan telefona kartēm, lai abi skati nekad neatšķiras. */
-function orderRowView(
-  o: AdminOrdersTableRow,
-  ov: ClientOverride | undefined,
-  detailBaseNormalized: string,
-): OrderRowView {
-  const detailBase = rowDetailHrefBase(o, detailBaseNormalized);
-  const name = ov?.customerName ?? (o.customerName?.trim() ?? "");
-  const email = ov?.customerEmail ?? (o.customerEmail?.trim() ?? "");
-  const phone = ov?.customerPhone ?? (o.customerPhone?.trim() ?? "");
-  const vin = ov?.vin ?? (o.vin?.trim() ?? "");
-  const partnerCompanyName = o.partnerCompanyName?.trim() ?? "";
-  const isPack = isB2bPackAdminOrder(o);
-  const partnerHighlight =
-    !isPack &&
-    isPartnerHighlightAdminOrder({
-      partnerId: o.partnerId,
-      notes: o.notes,
-    });
-  const isPartnerVin = isPartnerVinAdminOrder({
-    isB2bPack: o.isB2bPack,
-    isManual: o.isManual,
-    isDemo: o.isDemo,
-    checkoutLine: o.checkoutLine,
-    vin: o.vin,
-    partnerId: o.partnerId,
-    notes: o.notes,
-  });
-  return {
-    pdfHref: invoicePdfHref(o),
-    detailBase,
-    orderHref: `${detailBase}/${encodeURIComponent(o.id)}`,
-    vin,
-    hasVin: vin.length > 0,
-    primaryClient: partnerCompanyName || name || email || phone || "-",
-    secondaryClient: [partnerCompanyName && name ? name : "", name && !partnerCompanyName ? email : "", phone]
-      .filter(Boolean)
-      .join(" · "),
-    dealerHighlight:
-      !isPack &&
-      !partnerHighlight &&
-      isDealerHighlightAdminOrder({
-        checkoutLine: o.checkoutLine,
-        amountTotalCents: o.amountTotal,
-      }),
-    miniHighlight:
-      !isPack &&
-      !partnerHighlight &&
-      isMiniHighlightAdminOrder({
-        checkoutLine: o.checkoutLine,
-        amountTotalCents: o.amountTotal,
-      }),
-    partnerHighlight,
-    partnerCompanyName,
-    partnerPurposeLabel: isPack ? "" : partnerAuditPurposeLabelLv(o.partnerAuditPurpose),
-    paidServiceLabel:
-      !isPack && partnerHighlight
-        ? b2bPaidServiceLabelLv({ notes: o.notes, checkoutLine: o.checkoutLine }) ?? ""
-        : "",
-    reportLangLabel: !isPack && partnerHighlight ? b2bChosenReportLangLabel(o.notes) ?? "" : "",
-    isPack,
-    packLabel: isPack
-      ? b2bPackInfoLabelLv({ checkoutLine: o.checkoutLine, packQty: o.packQty, fulfillment: o.isB2bTopup ? "b2b_wallet_topup" : null })
-      : "",
-    isPartnerVin,
-  };
-}
-
 export function AdminOrdersTable({
   orders,
   orderDetailHrefBase = "/admin/orders",
@@ -844,7 +658,10 @@ export function AdminOrdersTable({
   belowTopBar,
   showUnpaidViewSwitch = false,
   reviewQueueOrders,
+  phone,
 }: {
+  /** Pasūtījumu saraksta telefona skats (iOS slānis): lapošana, papildu filtri, Stripe kļūda. */
+  phone?: Pick<OrdersPhoneListProps, "paging" | "extraFilters" | "stripeError" | "nowMs">;
   /** 03.12 (Nila «labāka, ergonomiskāka, kompaktāka» rīkjosla): 1. rinda - filtri + plaša meklēšana. */
   toolbarSearch?: ReactNode;
   /** 2. rinda kreisajā pusē: skaitītāji / ātrie filtri (summas čips, arhīva čipi), aiz «Gaida atsauksmes lūgumu». */
@@ -1040,13 +857,42 @@ export function AdminOrdersTable({
     };
   }, [orders, colorOverride]);
   const ingestCounts = useMemo(() => countAdminIngestFilters(orders.map((o) => o.ingest)), [orders]);
+  /** Telefona skaitītājos paraugu nav (Nila lēmums 23.12.2026). */
+  const phoneCounts = useMemo(() => {
+    const real = orders.filter((o) => !o.isDemo);
+    const colors = real.map((o) => (o.id in colorOverride ? colorOverride[o.id] : (o.auditResultColor ?? null)));
+    const n = (c: AuditResultColor | null) => colors.filter((x) => x === c).length;
+    return {
+      color: { all: real.length, green: n("green"), orange: n("orange"), red: n("red"), none: n(null) },
+      ingest: countAdminIngestFilters(real.map((o) => o.ingest)),
+    };
+  }, [orders, colorOverride]);
+  const clearDeadlineFilter = () => {
+    const next = new URLSearchParams(searchParams?.toString() ?? "");
+    next.delete(ADMIN_ORDERS_DEADLINE_PARAM);
+    const q = next.toString();
+    router.replace(q ? `${pathname}?${q}` : pathname || "/admin/dashboard");
+  };
+  /** Telefona meklēšana / kārtošana: tie paši URL parametri, ko lasa serveris. */
+  const pushQuery = (patch: { q?: string; sort?: "newest" | "oldest" }) => {
+    const next = new URLSearchParams(searchParams?.toString() ?? "");
+    if (patch.q !== undefined) {
+      if (patch.q.trim()) next.set("q", patch.q.trim());
+      else next.delete("q");
+    }
+    if (patch.sort === "oldest") next.set("sort", "oldest");
+    else if (patch.sort === "newest") next.delete("sort");
+    next.delete("limit");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname || "/admin/dashboard", { scroll: false });
+  };
 
   return (
     <>
       {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
       {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
-      <div className="mt-2 hidden flex-col gap-2 md:flex" data-orders-toolbar>
+      <div className={`mt-2 hidden flex-col gap-2 ${consultationList ? "md:flex" : "lg:flex"}`} data-orders-toolbar>
         {/* 1. rinda: filtri (skats + rezultāts) kreisi, plaša meklēšana + kārtošana pārējā platumā. */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2" data-orders-toolbar-row="filters">
           {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
@@ -1098,6 +944,40 @@ export function AdminOrdersTable({
       </div>
 
       {/* Telefonā: stikla josla + kartītes. Desktop tabula zemāk paliek neskarta. */}
+      {consultationList ? null : (
+        <div className="lg:hidden" data-orders-phone>
+          <AdminOrdersPhoneList
+            rows={displayedOrders}
+            overrides={clientOverrides}
+            detailBase={detailBaseNormalized}
+            colorFilter={colorFilter}
+            onColorFilter={(c) => {
+              setIngestFilter("all");
+              setColorFilter(c);
+            }}
+            ingestFilter={ingestFilter}
+            onIngestFilter={(f) => {
+              setColorFilter("all");
+              setIngestFilter(f);
+            }}
+            filterCounts={phoneCounts.color}
+            ingestCounts={phoneCounts.ingest}
+            query={searchParams?.get("q") ?? ""}
+            sort={searchParams?.get("sort") === "oldest" ? "oldest" : "newest"}
+            onSearch={(next) => pushQuery({ q: next })}
+            onSort={(next) => pushQuery({ sort: next })}
+            deadlineFilterLabel={deadlineFilter ? adminOrdersDeadlineFilterLabel(deadlineFilter) : null}
+            onClearDeadlineFilter={clearDeadlineFilter}
+            dayLabel={(o, now) => adminOrderDayLabel(RIGA_DAY.format(new Date(o.created * 1000)), now)}
+            onToggleComplete={(o, title) => void swipeToggleComplete(o.id, Boolean(o.auditComplete), title)}
+            onColor={markColor}
+            undo={undo ? { label: undo.label, run: () => void undoSwipe() } : null}
+            reviewQueue={<AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />}
+            {...phone}
+          />
+        </div>
+      )}
+      {consultationList ? (
       <div className="amx amx-orders md:hidden">
         <AdminOrdersMobileChrome
           colorFilter={colorFilter}
@@ -1122,22 +1002,12 @@ export function AdminOrdersTable({
           <button
             type="button"
             className="am-press min-h-9 rounded-full bg-[var(--fill-secondary)] px-3 text-[13px] font-semibold text-[var(--label)]"
-            onClick={() => {
-              const next = new URLSearchParams(searchParams?.toString() ?? "");
-              next.delete(ADMIN_ORDERS_DEADLINE_PARAM);
-              const q = next.toString();
-              router.replace(q ? `${pathname}?${q}` : pathname || "/admin/dashboard");
-            }}
+            onClick={clearDeadlineFilter}
           >
             Rādīt visus
           </button>
         </div>
       ) : null}
-      {consultationList ? null : (
-        <div className="mx-4 mt-2">
-          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
-        </div>
-      )}
       {/* 22.11 makets v2/v3: dienas grupa - viens stikla saraksts; rindā auto, VIN, produkts · laiks · cena,
           termiņš labajā pusē (punkts + teksts, sarkans tikai kavējot), ielases ikona kreisajā pusē. */}
       <div className="mt-2 px-4" data-amx-order-list>
@@ -1475,8 +1345,9 @@ export function AdminOrdersTable({
         </div>
       ) : null}
       </div>
+      ) : null}
 
-      <div className="mt-3 hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)] md:block">
+      <div className={`mt-3 hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)] ${consultationList ? "md:block" : "lg:block"}`}>
         <div className="overflow-x-auto">
         <table className="w-full min-w-[960px] text-left text-sm">
           <thead>

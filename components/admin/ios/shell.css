@@ -1,0 +1,35 @@
+/* Čaula iOS slāņa lapām: 768-1023 px tāpat kā telefonā - bez sānjoslas, ar apakšējo joslu. No 1024 px nekas nemainās. */
+@media (max-width: 1023px) {
+  .admin-m[data-admin-ios] {
+    background: #f2f2f7;
+  }
+  .admin-m[data-admin-ios] > aside {
+    display: none;
+  }
+  .admin-m[data-admin-ios] main {
+    padding: 0;
+    margin: 0;
+  }
+  .admin-m[data-admin-ios] > .admin-m-tabbar-dock {
+    display: flex;
+    left: 0;
+    right: 0;
+    bottom: var(--admin-tab-bottom, max(10px, env(safe-area-inset-bottom, 0px)));
+  }
+}
+@media (max-width: 1023px) and (prefers-color-scheme: dark) {
+  .admin-m[data-admin-ios] {
+    background: #000;
+  }
+  .admin-m[data-admin-ios] .am-capsule {
+    background: #1c1c1e;
+    box-shadow: 0 0 0 0.5px rgba(84, 84, 88, 0.65);
+  }
+  .admin-m[data-admin-ios] .am-capsule .admin-nav-link {
+    color: #a0a0a7;
+  }
+  .admin-m[data-admin-ios] .am-capsule .admin-nav-link[aria-current="page"] {
+    color: #fff;
+    background: rgba(118, 118, 128, 0.24);
+  }
+}

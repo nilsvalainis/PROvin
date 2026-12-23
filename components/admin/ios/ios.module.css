@@ -885,3 +885,155 @@ button.row:active {
     font-size: 10px;
   }
 }
+/* ---- Pasūtījumu saraksts ---- */
+.ordersPage {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+.orders {
+  list-style: none;
+  padding: 0;
+  margin-top: 0;
+}
+.order {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-height: 60px;
+  background: var(--ios-card);
+  touch-action: pan-y;
+  transition: transform 0.2s ease;
+}
+.order + .order::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 36px;
+  right: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  transform: scaleY(0.5);
+}
+.orderMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 9px 0 9px 16px;
+  color: var(--ios-tx);
+  text-decoration: none;
+  -webkit-touch-callout: none;
+}
+.orderMain:active {
+  background: var(--ios-fill);
+}
+.orderEnd {
+  flex: none;
+  margin-left: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.orderMore {
+  flex: none;
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ios-tx2);
+}
+.sbStrong {
+  color: var(--ios-tx);
+}
+.sheetNote {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+  padding: 4px 16px 12px;
+}
+.sheetErr {
+  padding: 4px 16px 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.fact {
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--ios-tx);
+  overflow-wrap: anywhere;
+}
+.legacyRow {
+  padding: 8px 16px;
+}
+/* Esošās «sheet» pogas (klienta saite, eksports) kā iOS rindas bez otras kartītes. */
+.legacyRows > div {
+  margin: 0 !important;
+}
+.legacyRows button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  height: auto !important;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 11px 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ios-tx) !important;
+  font-size: 17px !important;
+  line-height: 22px;
+  border-top: 0.5px solid var(--ios-sep) !important;
+}
+.legacyRows button svg {
+  display: none;
+}
+.legacyRows p {
+  padding: 8px 16px 10px !important;
+  border-top: 0.5px solid var(--ios-sep);
+}
+.undo {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 4px 0 16px;
+  border-radius: 14px;
+  background: var(--ios-pri);
+  color: var(--ios-prit);
+  font-size: 15px;
+}
+.undo span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.undo button {
+  min-height: 48px;
+  padding: 0 14px !important;
+  font-weight: 600 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .order {
+    transition: none;
+  }
+}
+.layer.layerUnder {
+  z-index: 50;
+}
+.phoneOnly {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .phoneOnly {
+    display: block;
+  }
+}

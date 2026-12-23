@@ -28,35 +28,39 @@ const row = (p: Partial<SerializedAdminOrderTableRow>): SerializedAdminOrderTabl
   ...p,
 });
 
-function mobilePart(html: string): string {
-  return html.slice(html.indexOf('class="amx amx-orders md:hidden"'));
-}
+const NOW = 1_763_800_000_000 + 10 * 3_600_000;
+const phoneText = (rows: SerializedAdminOrderTableRow[]) => {
+  const html = renderHtml(<AdminOrdersTable orders={rows} phone={{ nowMs: NOW }} />);
+  return html.slice(html.indexOf("data-orders-phone"), html.indexOf("<table"));
+};
 
-describe("Pasūtījumu kartīte telefonā (03.12, 2. kārta)", () => {
-  it("kartītes darbību poga ir redzama (nevis 1×1 sr-only)", () => {
-    const html = mobilePart(renderHtml(<AdminOrdersTable orders={[row({})]} />));
-    const btn = html.match(/<button[^>]*aria-label="Kartītes darbības"[^>]*>/)?.[0] ?? "";
-    expect(btn).toContain('class="amx-row-more"');
-    expect(btn).not.toContain("sr-only");
+describe("Pasūtījuma rinda telefonā (iOS slānis)", () => {
+  it("auto, statuss, produkts, VIN beigas un atlikušais laiks; darbību poga ar auto nosaukumu", () => {
+    const html = phoneText([row({ ingest: { state: "done", label: "Ielasīts · 5", count: 5, source: "dealer", sent: false } })]);
+    expect(html).toContain("Audi A4 2021");
+    expect(html).toContain("Nav nosūtīts · AUDITS · 001421");
+    expect(html).toContain(">38 h<");
+    expect(html).toContain('aria-label="Darbības: Audi A4 2021"');
   });
 
-  it("VIN beigas (6 zīmes) izceltas atsevišķi", () => {
-    const html = mobilePart(renderHtml(<AdminOrdersTable orders={[row({})]} />));
-    expect(html).toContain('<span class="amx-vin-head">7A81G1E0794</span><span class="amx-vin-tail">001421</span>');
+  it("izņēmumi ir redzami rindā: steidzams, CheckThisReg, dīlera kļūda, piezīme", () => {
+    const html = phoneText([
+      row({
+        urgentDeadlineIso: new Date(NOW + 3_600_000).toISOString(),
+        ctrTodo: { car: "Audi A4" } as never,
+        dealerJobAlert: "Dīlera ielase: kļūda",
+        adminNote: { text: "zvanīt", color: "red" } as never,
+      }),
+    ]);
+    expect(html).toContain("Steidzami · Jāpasūta CheckThisReg · Dīlera ielase: kļūda · Piezīme");
   });
 
-  it("Nav nosūtīts - statusa rindā pie ielases, ne labajā kolonnā", () => {
-    const html = mobilePart(
-      renderHtml(
-        <AdminOrdersTable
-          orders={[row({ checkoutLine: "dealer", amountTotal: 2499, ingest: { state: "done", label: "Ielasīts · 5", count: 5, source: "dealer", sent: false } })]}
-        />,
-      ),
-    );
-    const side = html.slice(html.indexOf("amx-row-side"));
-    expect(side).not.toContain("Nav nosūtīts");
-    expect(html).toContain("Ielasīts · 5");
-    expect(html).toContain("Nav nosūtīts");
+  it("paraugi nav grupās, skaitā un summā - tikai savā rindā", () => {
+    const html = phoneText([row({}), row({ id: "demo_1", makeModel: "Paraugs X", isDemo: true, created: 1_700_000_000 })]);
+    expect(html).toMatch(/1 aktīvs · 99,99\s€/);
+    expect(html).not.toContain("Kavē");
+    expect(html).not.toContain("Paraugs X");
+    expect(html).toContain("Paraugu pasūtījumi");
   });
 });
 

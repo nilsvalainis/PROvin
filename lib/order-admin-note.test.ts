@@ -124,6 +124,7 @@ describe("piezīme nekad nenonāk klientam", () => {
       "components/admin/AdminOrderDetailView.tsx",
       "components/admin/AdminOrderNote.tsx",
       "components/admin/AdminOrdersTable.tsx",
+      "components/admin/AdminOrdersPhoneList.tsx",
     ]);
     const hits: string[] = [];
     const walk = (dir: string) => {

@@ -17,12 +17,17 @@ import {
   useAdminMobileViewport,
   useSyncAdminMobileThemeColor,
 } from "@/components/admin/useAdminMobileViewport";
+import { AdminPhoneQueryContext } from "@/lib/use-admin-is-phone";
+import "@/components/admin/ios/shell.css";
 import {
+  ADMIN_IOS_MQ,
+  ADMIN_MOBILE_MQ,
   ADMIN_MOBILE_TABBAR_DOCK_WRAPPER,
   ADMIN_MOBILE_TABBAR_H_CSS,
   IRISS_MOBILE_TABBAR_H_CSS,
   adminMobilePullToRefreshEnabled,
   isAdminDetailPath,
+  isAdminIosPath,
   proMobileBackFallback,
   proMobileNeedsBack,
 } from "@/lib/admin-mobile-shell";
@@ -41,7 +46,16 @@ type Props = {
   workspace?: AdminShellWorkspace;
 };
 
-export function AdminShell({ children, notice, workspace = "pro" }: Props) {
+export function AdminShell(props: Props) {
+  const ios = props.workspace !== "iriss" && isAdminIosPath(usePathname() ?? "");
+  return (
+    <AdminPhoneQueryContext.Provider value={ios ? ADMIN_IOS_MQ : ADMIN_MOBILE_MQ}>
+      <AdminShellFrame {...props} ios={ios} />
+    </AdminPhoneQueryContext.Provider>
+  );
+}
+
+function AdminShellFrame({ children, notice, workspace = "pro", ios }: Props & { ios: boolean }) {
   const pathname = usePathname() ?? "";
   const isProWorkspace = workspace === "pro";
   const isDetailScreen = isAdminDetailPath(pathname);
@@ -73,6 +87,7 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
         workspace === "iriss" ? "" : "bg-[var(--am-bg,#F2F2F7)]"
       } ${hideTabBar ? "" : "max-md:pb-[var(--admin-tabbar-h)]"}`}
       {...adminChromeDataset(workspace, adminTheme)}
+      data-admin-ios={ios ? "" : undefined}
       style={{
         ["--admin-tabbar-h" as string]: hideTabBar
           ? "0px"

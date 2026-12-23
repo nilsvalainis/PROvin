@@ -62,7 +62,8 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
     listAdminOrders(),
     listListingPeeks(200).catch(() => []),
   ]);
-  const orders = filterAdminOrdersForDashboard(rows, false);
+  // Paraugi kopsavilkumā neskaitās (Nila lēmums 23.12.2026).
+  const orders = filterAdminOrdersForDashboard(rows, false).filter((o) => !o.isDemo);
   const ids = orders.map((o) => o.id);
   const [done, upsell, drafts] = await Promise.all([
     getAuditDeadlineStateMap(ids),

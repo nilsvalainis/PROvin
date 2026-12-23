@@ -369,7 +369,7 @@ export function AlertBox({ title, text, yes, onYes, onNo, busy, extra }: { title
 }
 
 /** Lapa no apakšas (datorā - logs centrā). Portālā uz body; Escape un fons aizver tikai, ja nav jautājuma. */
-export function SheetLayer({ children, full, onClose, locked, label = "Pavadzīme" }: { children: ReactNode; full?: boolean; onClose: () => void; locked?: boolean; label?: string }) {
+export function SheetLayer({ children, full, onClose, locked, label = "Pavadzīme", under }: { children: ReactNode; full?: boolean; onClose: () => void; locked?: boolean; label?: string; /** Zem esošajiem logiem (z 50), ko var atvērt no šīs lapas. */ under?: boolean }) {
   useAdminScrollLock(true);
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -391,7 +391,7 @@ export function SheetLayer({ children, full, onClose, locked, label = "Pavadzīm
   return createPortal(
     <div
       ref={layer}
-      className={cx("ios-t", s.layer)}
+      className={cx("ios-t", s.layer, under && s.layerUnder)}
       data-wbios-layer=""
       onMouseDown={(e) => {
         if (e.target === layer.current && !locked) onClose();
@@ -413,7 +413,7 @@ function SheetBody({ title, onClose, children, footer, left }: { title: string; 
   // Tastatūra: lapa nekad nav augstāka par redzamo logu, tāpēc lauks un poga paliek virs tās.
   const vvh = useVisualViewportHeight(true);
   return (
-    <SheetLayer onClose={back} label={title}>
+    <SheetLayer onClose={back} label={title} under>
       <div className={s.sheetIn} style={vvh ? { maxHeight: `${Math.round(vvh - 12)}px` } : undefined} data-ios-sheet={title}>
         <Nav title={title} left={left} onLeft={back} />
         <div className={cx(s.scroll, !footer && s.scrollPad)}>{children}</div>
