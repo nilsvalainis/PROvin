@@ -6,7 +6,7 @@ const { esc } = L, here = path.dirname(fileURLToPath(import.meta.url)), out = pa
 const rd = (f) => fs.readFileSync(path.join(here, f)), b64 = (f) => rd(f).toString("base64");
 const CSS = `@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/woff2;base64,${b64("inter-l.woff2")}) format("woff2");unicode-range:U+0-FF,U+2000-20CF,U+2212}@font-face{font-family:Inter;font-weight:100 900;src:url(data:font/woff2;base64,${b64("inter-e.woff2")}) format("woff2");unicode-range:U+100-17F}` + rd("sistema.css");
 const JS = rd("app.js").toString();
-const doc = (t, body, o = {}) => `<!DOCTYPE html>\n<html lang="lv" data-t="l"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>${esc(t)}</title><style>${CSS}${o.css ?? ""}</style></head><body${o.cls ? ` class="${o.cls}"` : ""}>${body}<script>${JS}${o.js ?? ""}</script></body></html>\n`;
+const doc = (t, body, o = {}) => `<!DOCTYPE html>\n<html lang="lv" data-t="l"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(t)}</title><meta name="claude:search" content="Interaktīvi admina paneļa telefona un datora maketi iOS izskatā: dizaina sistēma, lapu saraksts un ieviešanas plāns. Lapas var atvērt un spiest. Visi dati ir izdomāti."><style>${CSS}${o.css ?? ""}</style></head><body${o.cls ? ` class="${o.cls}"` : ""}>${body}<script>${JS}${o.js ?? ""}</script></body></html>\n`;
 const iriss = [...ia, ...ib], all = [...pro, ...iriss];
 const file = (s) => (pro.includes(s) ? "pro.html" : "iriss.html");
 const groups = (l) => [...new Set(l.map((s) => s.grp))].map((g) => [g, l.filter((s) => s.grp === g)]);
