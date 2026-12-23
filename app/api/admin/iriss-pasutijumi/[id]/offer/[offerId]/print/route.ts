@@ -19,7 +19,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; off
   const rec = await hydrateIrissPasutijumsImages(stored);
   const offer = rec.offers.find((o) => o.id === offerId);
   if (!offer) return NextResponse.json({ error: "offer_not_found" }, { status: 404 });
-  const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "long" });
+  const dateFmt = new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", dateStyle: "long" });
   const generated = dateFmt.format(new Date());
   const url = new URL(req.url);
   const pdfCache =

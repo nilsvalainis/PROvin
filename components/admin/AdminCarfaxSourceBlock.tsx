@@ -495,7 +495,7 @@ function CarfaxPurchasePanel({
         <div key={u.md5} className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
           <span className="text-red-700">
             Pastā PDF bez pasūtījuma: {u.fileName}
-            {u.receivedAt ? ` · ${new Date(u.receivedAt).toLocaleString("lv-LV")}` : ""}
+            {u.receivedAt ? ` · ${new Date(u.receivedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })}` : ""}
           </span>
           <button
             type="button"

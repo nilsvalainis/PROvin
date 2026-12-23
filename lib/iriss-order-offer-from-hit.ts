@@ -53,7 +53,7 @@ function formatAuctionEnd(raw: string): string {
   if (!t) return "";
   const d = new Date(t);
   if (Number.isNaN(d.getTime())) return t.slice(0, 40);
-  return new Intl.DateTimeFormat("lv-LV", { dateStyle: "short", timeStyle: "short" }).format(d);
+  return new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", dateStyle: "short", timeStyle: "short" }).format(d);
 }
 
 /** Aizpilda piedāvājuma laukus no istabas hit (bez foto importa). */

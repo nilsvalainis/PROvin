@@ -84,7 +84,7 @@ export async function BlogIndex({ locale }: Props) {
 function formatPostDate(isoDate: string, locale: string): string {
   const d = new Date(`${isoDate}T12:00:00`);
   if (Number.isNaN(d.getTime())) return isoDate;
-  return d.toLocaleDateString(b2bDateLocale(locale), {
+  return d.toLocaleDateString(b2bDateLocale(locale), { timeZone: "Europe/Riga",
     year: "numeric",
     month: "long",
     day: "numeric",

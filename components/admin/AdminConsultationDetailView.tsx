@@ -87,7 +87,7 @@ export function AdminConsultationDetailView({
   serverWorkspaceJson: string | null;
   consultationDraftPersistenceEnabled: boolean;
 }) {
-  const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "long", timeStyle: "short" });
+  const dateFmt = new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", dateStyle: "long", timeStyle: "short" });
   const [edits, setEdits] = useState<ConsultationEdits>(() => initialEditsFromServerDraft(serverConsultationDraft));
   const [hydrated, setHydrated] = useState(false);
   const [orderEditsAutosaveFlash, setOrderEditsAutosaveFlash] = useState(false);

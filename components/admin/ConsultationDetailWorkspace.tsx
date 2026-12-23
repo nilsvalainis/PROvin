@@ -427,7 +427,7 @@ export function ConsultationDetailWorkspace({
         }
       }
     }
-    const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "long", timeStyle: "short" });
+    const dateFmt = new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", dateStyle: "long", timeStyle: "short" });
     // Smagais PDF HTML ģenerators (~290 kB gz) — ielādē tikai drukas brīdī.
     const { buildSelectConsultationDocumentHtml } = await import("@/lib/select-consultation-report-html");
     const html = buildSelectConsultationDocumentHtml({

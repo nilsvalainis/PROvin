@@ -367,7 +367,7 @@ export function fmtLv(iso: string | null | undefined, withTime = true): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return iso;
   return withTime
-    ? d.toLocaleString("lv-LV", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString("lv-LV", { day: "2-digit", month: "2-digit", year: "numeric" });
+    ? d.toLocaleString("lv-LV", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 

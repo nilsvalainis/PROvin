@@ -445,7 +445,7 @@ export function AdminBlogPostEditor({ initialPost, initialComments }: Props) {
                     <p className="text-sm font-semibold text-[var(--color-apple-text)]">
                       {c.authorName}
                       <span className="ml-2 font-normal text-[var(--color-provin-muted)]">
-                        {new Date(c.createdAt).toLocaleString("lv-LV")}
+                        {new Date(c.createdAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })}
                       </span>
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{c.body}</p>

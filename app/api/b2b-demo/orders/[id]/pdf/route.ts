@@ -19,7 +19,7 @@ export async function GET(req: Request, ctx: Ctx) {
   if (!order) return NextResponse.json({ error: "Pasūtījums nav atrasts." }, { status: 404 });
   const settings = await readB2bDemoTenantSettings(tenantId);
   if (!settings) return NextResponse.json({ error: "Iestatījumi nav atrasti." }, { status: 404 });
-  const generatedAt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "long" }).format(new Date());
+  const generatedAt = new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", dateStyle: "long" }).format(new Date());
   const opts = { tenantName: gate.actor.tenant.name, generatedAt };
   const url = new URL(req.url);
   const cache = "no-store, no-cache, must-revalidate, max-age=0, private";
