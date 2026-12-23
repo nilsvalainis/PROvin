@@ -11,20 +11,12 @@
 import { ecarstradeHasAnyPrice } from "@/lib/iriss-listings-ecarstrade";
 import { resolveMakeModelPairsFromBrand, type EcarstradeMark, type EcarstradeModel } from "@/lib/iriss-listings-ecarstrade-catalog";
 import { makeMatchesHay } from "@/lib/iriss-listings-search-filter";
+import { listingModelMatches, normListingText } from "@/lib/iriss-model-match";
 import { isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 
 export type ListingMakeModelVehicle = { manufacturer?: string; title?: string };
 
 type GatePair = { make: EcarstradeMark; models: string[] };
-
-function norm(raw: string): string {
-  return raw
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
 
 const pairCache = new Map<string, GatePair[]>();
 
@@ -34,45 +26,15 @@ function gatePairs(brandModel: string): GatePair[] {
   if (hit) return hit;
   const pairs = resolveMakeModelPairsFromBrand(key).map((p) => {
     const names = p.models.map((m: EcarstradeModel) => m.name).filter(Boolean);
-    const typed = norm(p.modelText).split(" ")[0] ?? "";
+    const typed = normListingText(p.modelText).split(" ")[0] ?? "";
     // Katalogs „GLC” piesaista „GL-Class”; pasūtījumā rakstītais vārds paliek kā otrs variants.
-    const catalogWords = new Set(names.flatMap((n) => norm(n).split(" ")));
+    const catalogWords = new Set(names.flatMap((n) => normListingText(n).split(" ")));
     const models = typed && !catalogWords.has(typed) ? [...names, typed] : names;
     return { make: p.make, models };
   });
   if (pairCache.size > 2_000) pairCache.clear();
   pairCache.set(key, pairs);
   return pairs;
-}
-
-/** „2 Series” / „2er” = 218d, 220i; „E-Class” = E 220 d, E220. Virsrakstos kataloga nosaukuma bieži nav. */
-function seriesOrClassMatches(tokens: readonly string[], model: string): boolean {
-  const series = /^(\d) series$/.exec(model);
-  if (series) {
-    const n = series[1]!;
-    return tokens.some((t, i) => t === `${n}er` || new RegExp(`^${n}\\d{2}[a-z]{0,2}$`).test(t) || (t === n && tokens[i + 1] === "series"));
-  }
-  const cls = /^([a-z]{1,3}) class$/.exec(model);
-  if (cls) {
-    const c = cls[1]!;
-    return tokens.some(
-      (t, i) =>
-        new RegExp(`^${c}\\d{2,3}[a-z]{0,2}$`).test(t) ||
-        (t === c && (/^\d{2,3}[a-z]{0,2}$/.test(tokens[i + 1] ?? "") || /^(class|klasse|klase)$/.test(tokens[i + 1] ?? ""))),
-    );
-  }
-  return false;
-}
-
-function modelMatches(hayNorm: string, tokens: readonly string[], model: string): boolean {
-  const m = norm(model);
-  if (!m) return false;
-  if (seriesOrClassMatches(tokens, m)) return true;
-  if (` ${hayNorm} `.includes(` ${m} `)) return true;
-  const compact = m.replace(/ /g, "");
-  if (tokens.includes(compact)) return true;
-  // Skaitlisks modelis: „220” = 220d / 220i, ne 2200.
-  return /\d$/.test(compact) && tokens.some((t) => t.startsWith(compact) && /^[a-z]{1,2}$/.test(t.slice(compact.length)));
 }
 
 /**
@@ -85,12 +47,10 @@ export function listingMatchesOrderMakeModel(vehicle: ListingMakeModelVehicle, b
   if (pairs.length === 0) return true;
   const hay = `${vehicle.manufacturer ?? ""} ${vehicle.title ?? ""}`.trim();
   if (!hay) return true;
-  const hayNorm = norm(hay);
-  const tokens = hayNorm.split(" ");
   return pairs.some((p) => {
     if (!makeMatchesHay(hay, p.make.name)) return false;
     if (p.models.length === 0) return true;
-    return p.models.some((model) => modelMatches(hayNorm, tokens, model));
+    return p.models.some((model) => listingModelMatches(hay, model));
   });
 }
 

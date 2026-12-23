@@ -218,10 +218,11 @@ export const IGNORED_SEARCH_PARAM_KEYS = new Set([
   "sr",
 ]);
 
-/** Openlane `fuelTypes=100003` (IRISS: 100003 dīzelis, 100001 benzīns, 100013 hibrīds). */
+/** Openlane `fuelTypes=100003` (IRISS: 100003 dīzelis, 100001 benzīns, 100004 elektro, 100013 hibrīds). */
 export const OPENLANE_FUEL_ID_TO_NAME: Record<string, string> = {
   "100001": "petrol",
   "100003": "diesel",
+  "100004": "electric",
   "100013": "hybrid",
 };
 
