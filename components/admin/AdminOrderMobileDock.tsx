@@ -14,7 +14,7 @@ import {
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
 
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
-import { BarStatus, BottomBar, Gh, Grp, Row, Segments, Sheet, SwitchRow } from "@/components/admin/ios/ui";
+import { BarStatus, BottomBar, Btn, Gh, Grp, LegacyBody, Row, Segments, Sheet, StateBox, SwitchRow } from "@/components/admin/ios/ui";
 import { useIosSubpages } from "@/components/admin/ios/subpages";
 import { type AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
 import { fetchAdminWhatsappPrefill } from "@/lib/admin-whatsapp-prefill-client";
@@ -34,7 +34,6 @@ import {
   flashMaxRunnableCount,
   useFlashMaxDraft,
 } from "@/components/admin/AdminFlashMaxPanel";
-import { AdminResponsiveModal } from "@/components/admin/AdminResponsiveModal";
 import { DealerExtraList } from "@/components/admin/AdminDealerExtraMenu";
 import type { DealerExtraAvailability, DealerExtraKey } from "@/lib/dealer-pdf-extra";
 import {
@@ -365,42 +364,30 @@ export function AdminOrderMobileDock({
       )}
 
       {/* 17.11: tas pats izvēles saturs kā datorā (sadaļas, platums, modelis, piezīmes); tukšās sadaļas izķeksētas. */}
-      <AdminResponsiveModal
+      <Sheet
         open={sheet === "flash" && !dockCovered}
         title="FLASH MAX"
+        left="Atcelt"
         onClose={() => setSheet(null)}
-        zClass="z-[70]"
         footer={
-          <>
-            <button
-              type="button"
-              className="min-h-11 rounded-full bg-slate-100 px-4 text-[15px] font-semibold text-slate-700"
-              onClick={() => setSheet(null)}
-            >
-              Atcelt
-            </button>
-            <button
-              type="button"
-              className="min-h-11 flex-1 rounded-full bg-teal-600 px-4 text-[15px] font-semibold text-white disabled:opacity-45"
-              disabled={flashDisabled || flashCount === 0}
-              onClick={runFlash}
-            >
-              Ģenerēt {flashCount}
-            </button>
-          </>
+          <Btn disabled={flashDisabled || flashCount === 0} onClick={runFlash}>
+            Ģenerēt {flashCount}
+          </Btn>
         }
       >
         {flashDisabled ? (
-          <p className="pb-2 text-[13px] leading-snug text-[#b42318]">
-            {!aiAllowed
-              ? "AI šim pasūtījumam nav atļauts."
-              : flashMaxBusy
-                ? "FLASH MAX jau darbojas."
-                : "Pasūtījums vēl ielādējas. Pagaidi dažas sekundes."}
-          </p>
+          <StateBox
+            kind="empty"
+            title="FLASH MAX nav pieejams"
+            text={
+              !aiAllowed ? "AI šim pasūtījumam nav atļauts." : flashMaxBusy ? "FLASH MAX jau darbojas." : "Pasūtījums vēl ielādējas. Pagaidi dažas sekundes."
+            }
+          />
         ) : null}
-        <AdminFlashMaxPanel draft={flashDraft} sourceBlocks={sourceBlocks} busy={flashDisabled} size="touch" sessionId={flashMaxSessionId} />
-      </AdminResponsiveModal>
+        <LegacyBody>
+          <AdminFlashMaxPanel draft={flashDraft} sourceBlocks={sourceBlocks} busy={flashDisabled} size="touch" sessionId={flashMaxSessionId} />
+        </LegacyBody>
+      </Sheet>
 
       <Sheet open={sheet === "pdf" && !dockCovered} title="Ģenerēt PDF" onClose={() => setSheet(null)}>
         <Gh>Valoda</Gh>

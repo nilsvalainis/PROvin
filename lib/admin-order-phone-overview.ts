@@ -2,6 +2,7 @@
  * Pasūtījuma pārskats telefonā: avotu rindas ar statusu un īsu faktu, apakšlapu nosaukumi. Tikai skats virs esošā
  * stāvokļa - neko neraksta un neizdomā: ja avotā datuma vai km nav, rindā to nav.
  */
+import type { ReactNode } from "react";
 import type { AutoIngestChip } from "@/lib/admin-auto-ingest";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import type { SourceBlockKey, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -117,3 +118,13 @@ export function buildOrderSourceRows(
   });
   return { filled: rows.filter((r) => r.tone !== "muted"), empty: rows.filter((r) => r.tone === "muted") };
 }
+
+export type MobileCommentRow = {
+  id: string;
+  title: string;
+  filled: boolean;
+  /** `null` - šim laukam PDF slēdža nav. */
+  pdf: { checked: boolean; onChange: (next: boolean) => void } | null;
+  /** Esošais komentāra lauks (rediģēšana + ✨ + ģenerēšana) - tas pats stāvoklis, ko izmanto avota bloks. */
+  editor: ReactNode;
+};

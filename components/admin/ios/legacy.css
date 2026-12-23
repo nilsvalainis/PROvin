@@ -250,7 +250,7 @@
 }
 
 /* Pogas: 44 px, plakanas, viens tonis; galvenā melna. */
-[data-ios-page] [data-ios-on] :is(button, label:has(> input[type="file"]), a[class*="rounded"], .amx-pill, .amx-btn, a[class*="border"], label[class*="border"]):not([data-ios-row], [data-ios-keep], [role="menuitemradio"], .provin-rich-toolbar *, [class*="aspect-"], [class*="absolute"], [data-source-head-tail] *) {
+[data-ios-page] [data-ios-on] :is(button, label:has(> input[type="file"]), a[class*="rounded"], .amx-pill, .amx-btn, a[class*="border"], label[class*="border"]):not([data-ios-row], [data-ios-keep], [data-ios-keep] *, [role="menuitemradio"], .provin-rich-toolbar *, [class*="aspect-"], [class*="absolute"], [data-source-head-tail] *) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -605,4 +605,92 @@
   aspect-ratio: 1;
   border: 0 !important;
   border-radius: 8px;
+}
+
+/* Tumšā režīma un pelēkie bloku foni (klases ar .dark) - viens līmenis arī tur. */
+[data-ios-page] [data-ios-on] :is(div, section, fieldset, details, li):is([class*="bg-slate-"], [class*="bg-white"], [class*="bg-zinc-"], [class*="bg-gray-"], [class*="bg-[var(--admin"], [class*="bg-[var(--color-canvas"]):not(.border-dashed, [data-ios-keep] *, [data-ios-list] *, .provin-rich-toolbar, [class*="h-1"], [class*="h-2"], [class*="absolute"], [class*="aspect-"], :has(> table)) {
+  background: transparent !important;
+}
+/* Lauks ar savu minimālo platumu formas rindā - katrs savā rindā; izvēlne blakus laukam nesaspiež to. */
+[data-ios-page] [data-ios-on] label.flex-1[class*="min-w-["] {
+  flex-basis: 100%;
+}
+[data-ios-page] [data-ios-on] :is(span, div).flex > select[class*="shrink-0"] {
+  width: 112px;
+}
+/* Piezīmes krāsas: 44 px poga ar krāsas punktu, izvēlētajai fons. */
+[data-ios-page] [data-ios-on] button[data-note-color] {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-ios-page] [data-ios-on] button[data-note-color][aria-pressed="true"] {
+  background: var(--ios-fill) !important;
+}
+[data-ios-page] [data-ios-on] button[data-note-color]::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ios-red);
+}
+[data-ios-page] [data-ios-on] button[data-note-color="yellow"]::before {
+  background: var(--ios-orange);
+}
+[data-ios-page] [data-ios-on] button[data-note-color="green"]::before {
+  background: var(--ios-green);
+}
+/* 320-374 px: tabulas kolonnas šaurākas, divi lauki rindā - pa vienam. */
+@media (max-width: 374px) {
+  [data-ios-page] [data-ios-on] tr:has(> :nth-child(4):last-child) {
+    grid-template-columns: 98px 70px minmax(0, 1fr) 36px;
+  }
+  [data-ios-page] [data-ios-on] tr:has(> :nth-child(5):last-child),
+  [data-ios-page] [data-ios-on] tr:has(> :nth-child(6):last-child) {
+    grid-template-columns: 98px 66px minmax(0, 1fr) 32px 36px;
+  }
+  [data-ios-page] [data-ios-on] td :is(input:not([type="checkbox"]), textarea, select) {
+    font-size: 16px !important;
+    padding-left: 10px !important;
+    padding-right: 0 !important;
+    letter-spacing: -0.3px;
+  }
+  [data-ios-page] [data-ios-on] td button {
+    min-width: 32px;
+  }
+  [data-ios-page] [data-ios-on] .grid-cols-2:has(input, textarea) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+[data-ios-page] [data-ios-on] .provin-mileage-bar {
+  flex-wrap: wrap;
+}
+/* Krāsu palete atveras zem rīkjoslas; kamēr tā vaļā, rīkjosla neapgriež. */
+[data-ios-page] [data-ios-on] .provin-rich-toolbar:has(.absolute) {
+  position: relative;
+  flex-wrap: wrap;
+  overflow: visible !important;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar .absolute {
+  left: 0;
+  width: min(100%, calc(100vw - 32px)) !important;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ios-card);
+  padding: 8px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+}
+/* FLASH MAX: sadaļas nosaukums savā rindā, platums un modelis zem tā. */
+[data-ios-page] [data-ios-on] [data-flash-job] {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+[data-ios-page] [data-ios-on] [data-flash-job] > label:first-child {
+  flex: 1 0 100%;
+}
+[data-ios-page] [data-ios-on] [data-flash-job] > select {
+  flex: 1 1 0;
 }

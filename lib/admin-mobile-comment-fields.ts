@@ -15,13 +15,7 @@ import {
 import { citiSectionPdfBlock } from "@/lib/pdf-field-toggles-apply";
 import type { PdfVisibilitySettings } from "@/lib/pdf-visibility";
 
-export type MobileCommentView = "dati" | "komentari" | "kopsavilkumi";
 
-export const MOBILE_COMMENT_VIEWS: readonly { id: MobileCommentView; label: string }[] = [
-  { id: "dati", label: "Dati" },
-  { id: "komentari", label: "Komentāri" },
-  { id: "kopsavilkumi", label: "Kopsavilkumi" },
-];
 
 /** PDF slēdzis: viss bloks (`pdfVisibility[key]`) vai atsevišķs lauks (`pdfVisibility.fields[key]`). */
 export type MobileCommentPdf =
@@ -50,9 +44,6 @@ export function mobileCommentCounts(fields: readonly Pick<MobileCommentField, "v
   return { filled: fields.filter((f) => mobileCommentFilled(f.value)).length, total: fields.length };
 }
 
-export function mobileCommentCounterLabel(c: { filled: number; total: number }): string {
-  return `${c.filled} no ${c.total} aizpildīti`;
-}
 
 /** Avoti ar savu bloka līmeņa PDF slēdzi (kā esošajā blokā); pārējie lieto lauka slēdzi `<bloks>:comments`. */
 const FIELD_LEVEL_PDF_BLOCKS: ReadonlySet<SourceBlockKey> = new Set<SourceBlockKey>([

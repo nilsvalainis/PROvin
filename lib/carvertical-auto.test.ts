@@ -118,7 +118,7 @@ describe("CarVertical fona pirkums: aizsardzība", { timeout: 30_000 }, () => {
   it("VIN SCAN paneļi nesasniedz fona pirkuma pogu", () => {
     const reached = reachableProjectFiles([
       "components/admin/AdminVinScanPanel.tsx",
-      "components/admin/AdminVinScanPageClient.tsx",
+      "components/admin/AdminAtraParbaudePhone.tsx",
       "components/admin/AdminOrderVinScanCard.tsx",
     ]);
     expect(reached.has("components/admin/AdminCarVerticalAutoPanel.tsx")).toBe(false);

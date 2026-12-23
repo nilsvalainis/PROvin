@@ -606,6 +606,8 @@ button.row:active {
 .barWrap * {
   box-sizing: border-box;
 }
+/* `base` slānī: lapā ievietotie esošie logi (FLASH MAX, frāzes, rezerves) patur savas pogu klases. */
+@layer base {
 :where(.page, .barWrap) :where(button, input, select) {
   font-family: inherit;
   font-size: 17px;
@@ -622,6 +624,7 @@ button.row:active {
   -webkit-appearance: none;
   appearance: none;
   touch-action: manipulation;
+}
 }
 .page :is(button, a):focus-visible,
 .barWrap button:focus-visible {
@@ -1135,4 +1138,133 @@ button.row:active {
 }
 .switchOn::after {
   transform: translateX(20px);
+}
+
+/* ---- VIN SCAN rezultāts ---- */
+.pad {
+  padding: 14px 16px;
+}
+.big {
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+.scanStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+  margin-bottom: 14px;
+}
+.mainBtn {
+  margin-bottom: 20px;
+}
+/* Poga rindas labajā pusē. */
+.rowBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px !important;
+  border-radius: 10px;
+  background: var(--ios-fill) !important;
+  color: var(--ios-tx) !important;
+  font-size: 15px !important;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.rowBtn[disabled] {
+  color: var(--ios-tx2) !important;
+}
+.rowBtnPri {
+  background: var(--ios-pri) !important;
+  color: var(--ios-prit) !important;
+}
+.ask {
+  padding: 4px 16px 14px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.ask > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.ask .btn + .btn {
+  margin-top: 0;
+}
+.rowNote {
+  padding: 0 16px 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+/* Rindas, kas ietītas palīgelementā (avots ar savu lapu), arī atdalītas ar līniju. */
+.grp div + div .row:first-child::before,
+.grp .row + div .row:first-child::before,
+.grp div + .row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  -webkit-transform: scaleY(0.5);
+  transform: scaleY(0.5);
+}
+.histRow {
+  display: flex;
+  align-items: center;
+}
+.histRow > .rowBtn {
+  margin-right: 12px;
+}
+.fnBelow {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+  padding: 0 16px;
+  margin: -4px 0 20px;
+}
+/* Krāsa ir tikai punktam, tekstam nē. */
+.row .sb :where(span, b, p, a, div):not(.rowBtn) {
+  color: inherit !important;
+}
+.fieldIn:is(select) {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: 0;
+  width: 100%;
+}
+.fieldIn:focus-visible {
+  outline: none;
+}
+.chart path {
+  stroke: var(--ios-tx);
+}
+.chart line {
+  stroke: var(--ios-sep);
+}
+.chart text {
+  fill: var(--ios-tx2);
+  font-size: 12px;
+}
+.chart circle {
+  fill: var(--ios-card);
+  stroke: var(--ios-tx);
+}
+.chart circle[data-bad] {
+  fill: var(--ios-red);
+  stroke: var(--ios-red);
 }

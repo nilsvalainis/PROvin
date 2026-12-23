@@ -122,7 +122,7 @@ describe("AutoDNA fona pirkums: aizsardzība", () => {
   it("VIN SCAN paneļi nesasniedz fona pirkuma pogu", () => {
     const reached = reachableProjectFiles([
       "components/admin/AdminVinScanPanel.tsx",
-      "components/admin/AdminVinScanPageClient.tsx",
+      "components/admin/AdminAtraParbaudePhone.tsx",
       "components/admin/AdminOrderVinScanCard.tsx",
     ]);
     expect(reached.has("components/admin/AdminAutodnaAutoPanel.tsx")).toBe(false);

@@ -243,6 +243,7 @@ export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop"
                   type="button"
                   aria-label={COLOR_LABEL[c]}
                   aria-pressed={on}
+                  data-note-color={c}
                   title={COLOR_LABEL[c]}
                   onClick={() => update({ color: c, ...(editing.resolved ? { resolved: false } : {}) })}
                   className={`h-[22px] w-[22px] shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${TONE[c].dot} ${

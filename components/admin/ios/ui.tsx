@@ -13,6 +13,7 @@ import { useVisualViewportHeight } from "@/lib/use-visual-viewport-height";
 import { useIosBack } from "./useIosBack";
 import { cx, iosStyles as s } from "./cx";
 import "./tokens.css";
+import "./legacy.css";
 
 export { cx, iosStyles } from "./cx";
 
@@ -304,7 +305,7 @@ export function Field({
 /** Rinda ar slēdzi. */
 export function SwitchRow({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: (next: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} className={s.row} onClick={() => onChange(!checked)}>
+    <button type="button" role="switch" aria-checked={checked} data-ios-row="sledzis" className={s.row} onClick={() => onChange(!checked)}>
       <span className={s.main}>
         <span className={s.tt}>{label}</span>
         {sub ? <span className={s.sb}>{sub}</span> : null}
@@ -476,6 +477,17 @@ export function BarStatus({ status, onDismiss }: { status: { text: string; tone?
           <Icon name="close" size={18} />
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** Esošs bloks (pogas, formas) jaunajā lapā vai apakšlapā: izskatu dod legacy.css, funkcijas nemainās. */
+export function LegacyBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div data-ios-page="" className={className}>
+      <div className="ios-legacy" data-ios-on="">
+        {children}
+      </div>
     </div>
   );
 }

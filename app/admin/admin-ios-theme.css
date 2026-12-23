@@ -90,7 +90,7 @@ body:has(.admin-ios-theme) {
  * (25.11 - agrāk šī kārtula to pārkrāsoja melnu uz melna). Pašam elementam ar `text-white` arī paliek sava krāsa.
  * Viss :where() iekšā - specifiskums nemainās. `[data-ios-page]` (components/admin/ios) krāsas nāk no tokeniem, nevis no šejienes.
  */
-.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd):not(:where([data-ios-page] *, .am-badge, .am-icon, .am-chip-count, [class*="text-white"], :is(a, button, [role="button"])[class*="text-white"] *)) {
+.admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd):not(:where(.am-badge, .am-icon, .am-chip-count, [class*="text-white"], :is(a, button, [role="button"])[class*="text-white"] *, [data-ios-page] *)) {
   color: var(--admin-ios-force-ink, #000000);
 }
 

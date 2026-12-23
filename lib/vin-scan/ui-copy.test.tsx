@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/vin-scan",
 }));
 
-import { AdminVinScanPageClient } from "@/components/admin/AdminVinScanPageClient";
+import { AdminAtraParbaudePage } from "@/components/admin/AdminAtraParbaudePage";
 import { AdminVinScanResultCards } from "@/components/admin/AdminVinScanResultCards";
 import { renderHtml } from "@/lib/test-render";
 
@@ -18,7 +18,6 @@ const VIN = "WBA5R1C0XLFH42873";
 
 const UI_FILES = [
   "app/admin/(dashboard)/vin-scan/page.tsx",
-  "components/admin/AdminVinScanPageClient.tsx",
   "components/admin/AdminVinScanPanel.tsx",
   "components/admin/AdminVinScanResultCards.tsx",
 ] as const;
@@ -40,8 +39,8 @@ const BANNED = [
 ];
 
 /** Tas pats aizliegumu saraksts, attiecināts uz renderēto HTML (JSX specifiskie ieraksti kļūst par atribūtiem). */
-function expectNoHelpCopy(html: string) {
-  for (const banned of BANNED.filter((b) => !/[={]/.test(b) && b !== "vinScanFormatHint")) {
+function expectNoHelpCopy(html: string, allowed: readonly string[] = []) {
+  for (const banned of BANNED.filter((b) => !allowed.includes(b)).filter((b) => !/[={]/.test(b) && b !== "vinScanFormatHint")) {
     expect(html, banned).not.toContain(banned);
   }
   expect(html).not.toMatch(/\splaceholder="/);
@@ -50,11 +49,12 @@ function expectNoHelpCopy(html: string) {
 
 describe("VIN SCAN UI copy", () => {
   it("atvērta VIN SCAN lapa (forma un avotu saraksts) nerāda palīdzības tekstus, vietturus un uzvedņu title", () => {
-    const html = renderHtml(<AdminVinScanPageClient initialVin={VIN} />);
+    const html = renderHtml(<AdminAtraParbaudePage initialVin={VIN} isAdmin={false} thecarapiEnabled={false} dealer={null} ios={{ tabs: null }} />);
     expect(html).toContain("Pārbaudīt");
     // VIN SCAN v4: avoti parādās pakāpeniski tikai pēc «Pārbaudīt» (līdz tam avotu saraksta nav).
     expect(html).not.toContain("data-vin-scan-v4");
-    expectNoHelpCopy(html);
+    // «Avoti» telefonā ir rinda uz avotu izvēli (makets 03), nevis palīdzības teksts.
+    expectNoHelpCopy(html, ["Avoti"]);
     /* Pirkums šajā rīkā nav pieejams (tikai pasūtījuma lapā pēc apstiprinājuma). */
     expect(html).not.toMatch(/pirkt/i);
   });

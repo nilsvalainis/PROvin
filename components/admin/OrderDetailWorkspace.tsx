@@ -72,12 +72,9 @@ import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard"
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { OrderPhoneHead, OrderPhoneOverview, OrderSendSheet, OrderSubRows, sentenceCase, type OrderPhoneItem } from "@/components/admin/mobile/OrderPhoneOverview";
 import { compactProvinWarnings } from "@/components/admin/AdminProvinAlertBanners";
-import { IosSub, useIosSubpages } from "@/components/admin/ios/subpages";
+import { IOS_OVERVIEW, IosSub, useIosSubpages } from "@/components/admin/ios/subpages";
 import { iosStyles } from "@/components/admin/ios/cx";
-import { buildOrderSourceRows } from "@/lib/admin-order-phone-overview";
-import {
-  type MobileCommentRow,
-} from "@/components/admin/mobile/MobileCommentsView";
+import { buildOrderSourceRows, type MobileCommentRow } from "@/lib/admin-order-phone-overview";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
 import {
   buildMobileSourceCommentFields,
@@ -9394,20 +9391,20 @@ export function OrderDetailWorkspace({
       </div>
 
       {/* 28.11 (Nils 2): gatavā PDF teksti (kartītes, signāli, tulkojumi) - tikai brīdinājumi, PDF nebloķē. */}
-      <div className={`mx-auto w-full min-w-0 ${ADMIN_CONTENT_MAX}`}>
+      <IosSub sub={IOS_OVERVIEW} className={`mx-auto w-full min-w-0 ${ADMIN_CONTENT_MAX}`}>
         <AdminFactCheckPanel
           title="PDF teksti"
           flags={pdfTextFactFlags(factCheckByField, pdfTextFieldLabels)}
           dismissed={factCheckDismissed}
           onDismiss={dismissFactCheckFlag}
         />
-      </div>
+      </IosSub>
 
       {/* Telefonā PDF ir apakšējā doka sheet; fiksētā kājene paliek tikai md+. */}
       <div
         data-order-pdf-bar
         className={`fixed bottom-0 left-0 right-0 z-40 hidden border-t border-[var(--admin-border-subtle)] bg-[var(--admin-footer-bg)] px-3 py-2.5 shadow-[0_-4px_24px_rgba(15,23,42,0.06)] backdrop-blur-sm dark:shadow-[0_-4px_24px_rgba(0,0,0,0.35)] ${
-          adminOverlayCovered ? "" : "md:block"
+          adminOverlayCovered || phoneStack ? "" : "md:block"
         }`}
       >
         <div className={`mx-auto flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 ${ADMIN_CONTENT_MAX}`}>
