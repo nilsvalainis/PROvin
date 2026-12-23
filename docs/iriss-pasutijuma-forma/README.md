@@ -1,5 +1,7 @@
 # IRISS pasūtījuma lapa: kartītes ar vērtībām
 
+Pārskata kartītes un iekšskatus aizstāja rindas, sk. `docs/iriss-kompakts/README.md`. Lauku un sadaļu tabula zemāk joprojām ir spēkā.
+
 Lapas `/admin/iriss/pasutijumi/[id]` un `/new` pēc maketa `docs/maketi/iriss-pasutijuma-forma-23-12.html`.
 Izskats no `components/admin/ios/` (sk. `docs/admin-ios-1/README.md`). Dati attēlos ir izdomāti.
 

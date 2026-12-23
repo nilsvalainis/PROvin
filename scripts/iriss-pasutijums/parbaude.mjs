@@ -92,11 +92,8 @@ async function telefons() {
   await rows.first().locator("button").first().click();
   await page.locator("[data-iriss-hit-card]").waitFor();
   await page.locator('[data-ios-row="statuss-interesants"]').click();
-  await page.getByRole("button", { name: "Saglabāt", exact: true }).last().click();
   check("sludinājuma lapā statuss un piedāvājums", (await page.getByRole("button", { name: "Sagatavot piedāvājumu" }).count()) === 1);
   await back(page);
-  await page.getByRole("button", { name: /^Saglabāti/ }).click();
-  check("saglabātais ir savā čipā", (await rows.count()) === 1);
   await page.getByRole("button", { name: "Filtri un ielāde" }).click();
   await page.locator('[data-ios-row="ielade"]').click();
   await page.getByText("Pēdējā ielāde").waitFor();
@@ -242,10 +239,35 @@ async function sludinajumi(phone) {
   await page.waitForTimeout(400);
   const less = await rows.count();
   check(`${kur}: cenas filtrs`, less > 0 && less < n, `${less} no ${n}`);
-  await page.getByRole("button", { name: "Vairāk", exact: true }).click();
+  await page.getByRole("button", { name: "Vairāk", exact: true }).first().click();
   await page.getByRole("button", { name: /^Avotu statuss/ }).click();
   await page.getByRole("dialog", { name: "Avotu statuss" }).waitFor();
   check(`${kur}: avotu statuss`, true);
+
+  // Pasūtījuma sludinājumi: saglabātais pāriet savā čipā, «Neder» - savā.
+  await page.goto(`${base}/admin/iriss/pasutijumi/${id(phone ? 10 : 11)}?room=search`);
+  await rows.first().waitFor();
+  await page.waitForTimeout(700);
+  const all = await rows.count();
+  await rows.first().locator("button").first().click();
+  await page.locator("[data-iriss-hit-card]").getByRole("button", { name: "Saglabāt", exact: true }).click();
+  await page.getByRole("button", { name: "Aizvērt", exact: true }).click();
+  await page.getByRole("button", { name: /^Saglabāti/ }).click();
+  check(`${kur}: saglabātais ir savā čipā`, (await rows.count()) === 1);
+  await rows.first().locator("button").first().click();
+  await page.locator("[data-iriss-hit-card]").getByRole("button", { name: "Neder", exact: true }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: /^Neder/ }).first().click();
+  check(`${kur}: «Neder» ir savā čipā`, (await rows.count()) === 1);
+  await rows.first().locator("button").first().click();
+  await page.getByRole("button", { name: "Rādīt atkal", exact: true }).last().click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: /^Saglabāti/ }).click();
+  await rows.first().locator("button").first().click();
+  await page.getByRole("button", { name: "Noņemt no saglabātajiem", exact: true }).last().click();
+  await page.getByRole("button", { name: "Aizvērt", exact: true }).click();
+  await page.getByRole("button", { name: /^Jauni/ }).click();
+  check(`${kur}: atgriezts «Jauni»`, (await rows.count()) === all, `${await rows.count()} no ${all}`);
   await ctx.close();
 }
 
@@ -315,7 +337,11 @@ async function dators() {
   await ctx.close();
 }
 
-const res = await Promise.allSettled([telefons(), jauns(true), jauns(false), dators(), saraksts(true), saraksts(false), sludinajumi(true), sludinajumi(false)]);
+// Divos piegājienos: astoņi pārlūki reizē lapas atdzīvina lēnāk, nekā skripts spiež.
+const res = [
+  ...(await Promise.allSettled([telefons(), jauns(true), saraksts(true), sludinajumi(true)])),
+  ...(await Promise.allSettled([dators(), jauns(false), saraksts(false), sludinajumi(false)])),
+];
 for (const x of res) if (x.status === "rejected") check("scenārijs", false, String(x.reason).slice(0, 400));
 await browser.close();
 console.log(bad ? `SLIKTI: ${bad}` : "Viss labi");
