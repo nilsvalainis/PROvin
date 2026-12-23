@@ -622,7 +622,10 @@ function checkDealerVsRegistryMileage(rows: UnifiedMileageRow[], out: SourceIssu
   const top = dealer.reduce((a, b) => (b.km > a.km || (b.km === a.km && b.t < a.t) ? b : a));
   const min = Math.max(CROSS_SOURCE_DROP_MIN_KM, top.km * CROSS_SOURCE_DROP_RATIO);
   let hit: { reg: P; drop: number } | null = null;
+  // 23.12 (BMW 530d): «271 675 km pret 17 168 km» - izlaists cipars nav avotu pretruna.
+  const typos = analyzeUnifiedMileageAnomalies(rows).dataEntryErrorSourceOrders;
   for (const r of rows) {
+    if (typos.has(r.sourceOrder)) continue;
     if (DEALER_LABEL_RE.test(r.sourceLabel ?? "") || r.documentValue) continue;
     const p = usable(r);
     if (!p || mileageRowTrust(r, p.km) !== 1) continue;

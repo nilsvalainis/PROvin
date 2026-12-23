@@ -18,7 +18,9 @@ import {
 import type { SummaryVariant } from "@/lib/summary-shape";
 import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
 import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
-import { enforceOdometerLowReadingText, type OdometerLowReading } from "@/lib/odometer-isolated-low";
+import { enforceOdometerLowReadingText, sentenceMentionsLowReading, type OdometerLowReading } from "@/lib/odometer-isolated-low";
+import { odometerActualKmSentenceLv, type OdometerCorrection } from "@/lib/odometer-correction-estimate";
+import { enforceIsolatedEntryTypoText, type IsolatedEntryTypo } from "@/lib/odometer-isolated-entry-typo";
 import { extractManualKeyFacts } from "@/lib/ai-field-origin";
 import { enforceMileageRateAnomalyText, type MileageRateAnomaly } from "@/lib/mileage-rate-anomalies";
 
@@ -334,6 +336,70 @@ export function dedupeRepeatedQuantities(text: string): string {
   return out.map((ss) => ss.join(" ")).join("\n\n");
 }
 
+// -------------------------------------------------------------------------------------------
+// Faktiskais nobraukums (23.12, BMW 530d)
+// -------------------------------------------------------------------------------------------
+
+const ODOMETER_DROP_WORD_RE = /zemāk|mazāk|samazin|kritum|korekcij|manipul|attīt/iu;
+const ACTUAL_KM_RE = /faktisk\p{L}*\s+nobraukum|reāl\p{L}*\s+nobraukum|nobraukum\p{L}*\s+faktisk/iu;
+const ODOMETER_ORPHAN_RE = /^(?:Tas|Tā|Šis|Šāds|Šī|Vienlaikus)\s[^.!?]*(?:samazinājum|korekcij|kritum|ievades\s+kļūd)/iu;
+const ODOMETER_DOCS_RE = /^Ieteicams\s+pieprasīt\s+(?:servisa|apkop)[^.!?]*(?:periodu|vadības\s+blok)/iu;
+
+/**
+ * Pierādītai korekcijai kopsavilkumā pietiek ar secinājumu (abi rādījumi 1. rindkopā) un VIENU skaitli - faktisko
+ * nobraukumu. Pilnais odometra teksts ar versijām un dokumentu ieteikumu ir nobraukuma laukā; agrāk tas tika iekopēts
+ * arī šeit, garuma griesti nogrieza tā sākumu, un palika «Tas ir nobraukuma samazinājums …» bez priekšmeta.
+ */
+export function enforceActualKmSummary(
+  text: string,
+  lows: readonly OdometerLowReading[],
+  correction: OdometerCorrection,
+  listingKm: number | null | undefined,
+): string {
+  const canon = odometerActualKmSentenceLv(correction, listingKm);
+  const paras = paragraphs(text).map((p, idx) =>
+    idx === 0
+      ? p
+      : splitSummarySentences(p)
+          // Kanona teikums sākas ar datumu - parastais dalītājs to atstāj kopā ar iepriekšējo (īpašnieku) teikumu.
+          .flatMap((s) => s.split(/(?<=[.!?])\s+(?=\d{2}\.\d{2}\.\d{4}\s+rādījum)/u))
+          .filter(
+            (s) =>
+              s !== canon &&
+              !ACTUAL_KM_RE.test(s) &&
+              !ODOMETER_ORPHAN_RE.test(s) &&
+              !ODOMETER_DOCS_RE.test(s) &&
+              !(ODOMETER_DROP_WORD_RE.test(s) && lows.some((l) => sentenceMentionsLowReading(s, l))),
+          )
+          .join(" "),
+  );
+  if (paras.length < 2) return [...paras, canon].join("\n\n");
+  paras[1] = `${canon} ${paras[1]}`.trim();
+  return paras.filter(Boolean).join("\n\n");
+}
+
+/** Vai korekcija apraksta tieši šo kritumu (tas pats rādījums pēc krituma). */
+function correctionCovers(c: OdometerCorrection, l: OdometerLowReading): boolean {
+  return l.kind === "real_drop" && l.km === c.firstAfter.km && Math.abs(l.prevKm - c.high.km) < 1_000;
+}
+
+// -------------------------------------------------------------------------------------------
+// Riska rindkopa bez secinājuma
+// -------------------------------------------------------------------------------------------
+
+const MECHANICAL_RE =
+  /(?<!\p{L})(?:dzinēj|motor|ķēd|siksn|turb|kārb|gultņ|ieliktņ|filtr|sprausl|iesmidzinātāj|piekar|mehatronik|EGR|DPF)\p{L}*/iu;
+const RISK_CONCLUSION_RE =
+  /jāpārbaud|pārbaud|jānoskaidro|jāvērtē|ieteicam|risk|(?<!\p{L})var(?!\p{L})|svarīg|nolietoj|nodil|izstiep|noplūd|bojā|kaite|remont|nomaiņ|uzmanīb|resurs|tuvu\s+beig/iu;
+export const RISK_CONCLUSION_SENTENCE = "Šajā nobraukuma posmā šī mezgla stāvoklis jāpārbauda pirmām kārtām.";
+
+/** Pēdējā rindkopa nosauc mezglu, bet nepasaka, kāpēc tas svarīgi («sadales ķēde atrodas motora aizmugurē»). */
+export function riskParagraphUnfinished(text: string): boolean {
+  const paras = paragraphs(text);
+  const last = paras.length >= 2 ? paras[paras.length - 1]! : "";
+  return MECHANICAL_RE.test(last) && !RISK_CONCLUSION_RE.test(last);
+}
+
 const GENERIC_ADVICE_RE = /(?:klātienē|servisā|apskatē|pārbaudes\s+laikā)\s+(?:\p{L}+\s+)?(?:jāpārbauda|jāvērtē|ieteicams|vērts)|(?:jāpārbauda|jāvērtē)\s+(?:\p{L}+\s+){0,2}(?:klātienē|servisā)/iu;
 
 function normSentence(s: string): string {
@@ -348,6 +414,8 @@ function normSentence(s: string): string {
 export type SummaryProtect = RegExp | ((sentence: string) => boolean);
 
 function protects(protect: SummaryProtect | undefined, s: string): boolean {
+  // 23.12: kanona teikumi iet kopā - bez pirmā («… ir par 155 697 km zemāks») nākamais «Tas ir …» paliek bez priekšmeta.
+  if (isCodeProtectedSentence(s) && !/km gadā/u.test(s)) return true;
   if (!protect) return false;
   return typeof protect === "function" ? protect(s) : protect.test(s);
 }
@@ -410,8 +478,14 @@ export function hardTrimSummary(text: string, hardMax: number, protect?: Summary
   const last = paras.length - 1;
   const order = [...Array.from({ length: Math.max(0, last - 1) }, (_, i) => last - 1 - i), ...(last >= 1 ? [last] : [])];
   for (const pi of order) {
+    // 23.12: pēdējā (risku) rindkopā paliek teikums ar iemeslu, ne tikai «ķēde atrodas dzinēja aizmugurē».
+    const first = paras[pi]![0] ?? "";
+    const reason =
+      pi === last && MECHANICAL_RE.test(first) && !RISK_CONCLUSION_RE.test(first)
+        ? paras[pi]!.find((s) => RISK_CONCLUSION_RE.test(s))
+        : undefined;
     for (let si = paras[pi]!.length - 1; si >= 1 && join().length > hardMax; si--) {
-      if (!keep(paras[pi]![si]!)) paras[pi]!.splice(si, 1);
+      if (paras[pi]![si] !== reason && !keep(paras[pi]![si]!)) paras[pi]!.splice(si, 1);
     }
     if (join().length <= hardMax) return join();
   }
@@ -432,6 +506,11 @@ export type SummaryPostprocessContext = {
   rateSentence?: string;
   /** 17.12 (Vivaro): odometra anomālijas - kanonisks teksts, «manipulāciju pazīmju nav» aizliegts. */
   odometerLowReadings?: readonly OdometerLowReading[];
+  /** 23.12 (BMW 530d): pierādītā korekcija - kopsavilkumā viens skaitlis, ne viss odometra teksts. */
+  odometerCorrection?: OdometerCorrection | null;
+  listingKm?: number | null;
+  /** 23.12: acīmredzamas ievades kļūdas - kopsavilkumā nepiemin. */
+  entryTypos?: readonly IsolatedEntryTypo[];
   /**
    * 18.12 (BMW 530d): tempa anomālijas - ja nav pieminētas vai nosauktas par «mierīgu», kods ieliek kanonu.
    * Papildināšanas režīmā (`manualPlain`) netiek ieliktas - tikai brīdinājums faktu pārbaudē pirms PDF.
@@ -462,7 +541,12 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = enforceSingleNextStep(t, ctx.nextStep);
   t = stripEmptyEvaluationPhrases(t);
   t = enforceCanonicalRateSentence(t, ctx.rateSentence ?? "");
-  t = enforceOdometerLowReadingText(t, ctx.odometerLowReadings ?? [], { insertParagraph: 1 });
+  t = enforceIsolatedEntryTypoText(t, ctx.entryTypos ?? [], { insert: false, keep: ctx.manualPlain ?? "" });
+  const lows = ctx.odometerLowReadings ?? [];
+  const correction = ctx.odometerCorrection;
+  const covered = correction && !ctx.manualPlain?.trim() ? lows.filter((l) => correctionCovers(correction, l)) : [];
+  t = enforceOdometerLowReadingText(t, lows.filter((l) => !covered.includes(l)), { insertParagraph: 1 });
+  if (correction && covered.length > 0) t = enforceActualKmSummary(t, covered, correction, ctx.listingKm);
   t = dedupeRepeatedQuantities(t);
   if (!ctx.manualPlain?.trim()) t = enforceMileageRateAnomalyText(t, ctx.rateAnomalies ?? [], { insertParagraph: 1 });
   if (!ctx.skipLengthTrim) {
@@ -476,5 +560,6 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
     // Papildināšanas režīmā operatora teikumi var neietilpt - cietie griesti ir svarīgāki (Opel, BMW > 1 200).
     if (manual && t.length > SUMMARY_HARD_MAX_CHARS) t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, stepRe);
   }
+  if (!ctx.manualPlain?.trim() && ctx.variant !== "B2B" && riskParagraphUnfinished(t)) t = `${t.trim()} ${RISK_CONCLUSION_SENTENCE}`;
   return t.trim() ? t : text;
 }

@@ -21,6 +21,7 @@ import { resolveDealerAutoRecords } from "@/lib/oneauto-to-auto-records";
 import { dealerApiCountryForRow, dealerApiServiceEvents } from "@/lib/dealer-api-service-priority";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { findObviousMileageOutlierIndices } from "@/lib/mileage-obvious-outliers";
+import { findIsolatedEntryTypos, type IsolatedEntryTypo } from "@/lib/odometer-isolated-entry-typo";
 import {
   autoRecordsRowHasData,
   formatAutoRecordsDateForOutput,
@@ -786,9 +787,10 @@ export function isSpuriousMileageSpike(
   const down = currKm - nextKm;
   if (isSingleDigitTypoSpike(currKm, prevKm, nextKm, times)) return true;
   if (down < Math.max(UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM, up * 0.4)) return false;
-  if (looksLikeExtraDigitOdometerTypo(currKm, prevKm) || looksLikeExtraDigitOdometerTypo(currKm, nextKm)) {
-    return true;
-  }
+  if (looksLikeExtraDigitOdometerTypo(currKm, prevKm)) return true;
+  // 23.12 (BMW 530d): ×10 pret NĀKAMO ir izlēcējs tikai, ja nākamais ir iepriekšējā līmenī. Citādi (156 659 -> 169 214 ->
+  // 17 168) tieši zemais ir neparastais, un ticamais 169 214 pazuda no līknes un krituma aprēķina.
+  if (nextKm * 2 >= prevKm && looksLikeExtraDigitOdometerTypo(currKm, nextKm)) return true;
   // Liels lēciens uz augšu, tad lielākā daļa „pazūd”, un nākamais punkts ir tuvāk iepriekšējam.
   if (up >= 80_000 && Math.abs(nextKm - prevKm) < Math.abs(nextKm - currKm) * 0.5) return true;
   if (up >= 100_000 && nextKm <= prevKm + Math.max(up * 0.25, 50_000) && nextKm >= prevKm * 0.3) {
@@ -822,6 +824,8 @@ export type UnifiedMileageAnomalyAnalysis = {
   anomalyReferenceBySourceOrder?: Map<number, ListingBelowReference>;
   /** 19.11: viena cipara izlēcējs uz augšu (sk. {@link isSingleDigitTypoSpike}) - nav salīdzināšanas punkts kritumam. */
   typoSpikeSourceOrders?: Set<number>;
+  /** 23.12 (Nils A): acīmredzama ievades kļūda starp viena avota rādījumiem; ir arī `dataEntryErrorSourceOrders`. */
+  isolatedEntryTypos?: IsolatedEntryTypo[];
 };
 
 /** Agrāks fiksēts (ne sludinājuma) rādījums, ar kuru salīdzināts sludinājuma km. */
@@ -1145,6 +1149,28 @@ function findObviousMileageOutliersInRows(sorted: UnifiedMileageRow[], skip: Set
   return out;
 }
 
+/** Nobraukuma rindas -> {@link findIsolatedEntryTypos}; `id` = `sourceOrder`. */
+export function findIsolatedEntryTyposInRows(rows: readonly UnifiedMileageRow[]): IsolatedEntryTypo[] {
+  return findIsolatedEntryTypos(
+    rows.flatMap((r) => {
+      const km = parseOdometerKm(r.odometer);
+      if (km == null) return [];
+      const labels = (r as Partial<UnifiedMileageDisplayRow>).sourceLabels;
+      return [
+        {
+          id: r.sourceOrder,
+          t: r.sortableTime,
+          km,
+          sources: labels?.length ? labels : [r.sourceLabel],
+          country: r.country,
+          listing: isListingMileageSource(r),
+          monthOnly: r.datePrecision === "month",
+        },
+      ];
+    }),
+  );
+}
+
 export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): UnifiedMileageAnomalyAnalysis {
   const sorted = sortMileageChronological(rows);
   const rowByOrder = new Map(sorted.map((r) => [r.sourceOrder, r]));
@@ -1171,7 +1197,13 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
     dataEntryErrors.add(so);
     chartExclude.add(so);
   }
-  const pts = allPts.filter((p) => !sameDayErrors.has(p.sourceOrder) && !obviousOutliers.has(p.sourceOrder));
+  // 23.12 (Nils A): izlaists / pārvietots cipars starp viena avota augošiem rādījumiem (169 214 -> 17 168 -> 178 088).
+  const isolatedEntryTypos = findIsolatedEntryTyposInRows(sorted).filter((e) => !dataEntryErrors.has(e.id));
+  for (const e of isolatedEntryTypos) {
+    dataEntryErrors.add(e.id);
+    chartExclude.add(e.id);
+  }
+  const pts = allPts.filter((p) => !dataEntryErrors.has(p.sourceOrder));
 
   for (let i = 0; i < pts.length; i++) {
     const prev = i > 0 ? pts[i - 1]!.km : null;
@@ -1304,6 +1336,7 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
     listingBelowReferenceBySourceOrder: listingBelowRef,
     anomalyReferenceBySourceOrder: anomalyRef,
     typoSpikeSourceOrders: typoSpikes,
+    isolatedEntryTypos,
   };
 }
 

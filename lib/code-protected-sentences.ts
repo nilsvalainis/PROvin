@@ -37,6 +37,12 @@ const PATTERNS: readonly RegExp[] = [
   /^Ieteicams pieprasīt servisa un apskašu dokumentus par periodu/u,
   /^No \d{2}\.\d{4} līdz \d{2}\.\d{4} nobraukums pieaudzis (?:tikai )?par [\d ]+ km/u,
   /^Iespējamie skaidrojumi: /u,
+  // 23.12 (BMW 530d): faktiskais nobraukums, ievades kļūda ar aprēķinu, daļiņu filtrs.
+  /^Faktiskais nobraukums ir (?:aptuveni|vismaz ap) [\d ]+ km, nevis /u,
+  /^\d{2}\.\d{2}\.\d{4} ierakstā ir [\d ]+ km, bet \d{2}\.\d{2}\.\d{4} bija [\d ]+ km un /u,
+  /^Lai šis rādījums būtu īsts, līdz nākamajam ierakstam /u,
+  /^Ja, ievadot rādījumu, (?:izlaists viens cipars|viens cipars ierakstīts nepareizā vietā) /u,
+  /^\d{2}\.\d{2}\.\d{4} apskatē izplūdes cieto daļiņu koncentrācija /u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,
   /^Pēc dīlera datiem \d{1,2}\.\d{1,2}\.\d{4}(?: ar nobraukumu [\d ]+ km)? pie šī mezgla jau veikts darbs\.$/u,
 ];

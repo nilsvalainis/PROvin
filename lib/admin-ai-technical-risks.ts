@@ -13,6 +13,7 @@ import {
   type AiOrderContextInput,
 } from "@/lib/admin-ai-order-context";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
+import { ensureParticulateRiskSection } from "@/lib/csdd-inspection-emissions";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { ADMIN_TECHNICAL_RISKS_LABEL } from "@/lib/admin-workspace-field-labels";
 import {
@@ -606,7 +607,10 @@ export async function generateTechnicalRiskAnalysisWithAi(
     // 22.12: OEM eļļas intervāls tikai, ja droši zināms; pārsniegums vienmēr ar «Tas nenozīmē …» (Nils 06.12, 26.11).
     const facts = buildCanonicalFacts(input);
     const oilSafe = oilOemUnknownFromFacts(facts) ? stripOemOilIntervalClaims(result.text, input.manualBasePlain ?? "") : result.text;
-    return { ...result, text: ensureOilNotSkippedNote(oilSafe.trim() ? oilSafe : result.text, input.manualBasePlain ?? "") };
+    const withOilNote = ensureOilNotSkippedNote(oilSafe.trim() ? oilSafe : result.text, input.manualBasePlain ?? "");
+    // 23.12 (BMW 530d): CSDD fiksēts cieto daļiņu pārsniegums - daļiņu filtrs risku sadaļā obligāti (ar roku labotam laukam - tikai brīdinājums).
+    const csdd = mergeSourceBlocksWithDefaults(input.sourceBlocks).csdd;
+    return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureParticulateRiskSection(withOilNote, csdd) };
   }
   throw new Error("powertrain_contradiction");
 }

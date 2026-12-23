@@ -300,5 +300,7 @@
  *   prompta griesti); nekad «mierīgs / normāls lietošanas posms». Kanonisko teikumu ieliek kods, faktu pārbaude pirms PDF brīdina.
  * - 2026-12-22.0 - Tirgus skaitļi kodā (lib/market-facts.ts): dienas pārdošanā, cenas izmaiņa un novirze no mediānas
  *   nāk kā «TIRGUS APRĒĶINS (kods)»; AI raksta tikai komentāru.
+ * - 2026-12-23.0 - BMW 530d / 540i / Golf kļūdas kodā: ievades kļūda starp viena avota rādījumiem, faktiskais nobraukums
+ *   kopsavilkumā, izplūdes mērījumi pa apskatēm, sludinājuma sākuma km, daļiņu filtrs riskos, remonta aplēse nav atlīdzība.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-22.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-23.0";

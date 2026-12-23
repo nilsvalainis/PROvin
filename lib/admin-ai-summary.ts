@@ -34,6 +34,7 @@ import { summaryVariantFromClientKind } from "@/lib/summary-shape";
 import { resolveSummaryNextStep, summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
 import { formatReportNextStepBlock } from "@/lib/report-next-step-by-country";
 import { formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
+import { odometerActualKmSentenceLv } from "@/lib/odometer-correction-estimate";
 import { postprocessSummaryText } from "@/lib/summary-postprocess";
 import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { ManualFactsLostError, findLostManualFacts } from "@/lib/ai-field-origin";
@@ -130,6 +131,9 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
         hasRateAnomaly: (facts.mileageRateAnomalies ?? []).length > 0,
       }),
       odometerLowReadings: facts.odometerLowReadings,
+      odometerCorrection: facts.odometerCorrection,
+      listingKm: facts.listingMileage?.km ?? null,
+      entryTypos: facts.entryTypos,
       rateAnomalies: facts.mileageRateAnomalies,
       ...(manualBase ? { manualPlain: manualBase } : {}),
     };
@@ -143,7 +147,15 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   };
   const shapeBlocks = summaryShapePromptBlocks({
     variant,
-    closingBlock: reportClosingPromptBlock(closing),
+    closingBlock: [
+      reportClosingPromptBlock(closing),
+      // 23.12 (BMW 530d): viens skaitlis par faktisko nobraukumu; pilnais odometra teksts paliek nobraukuma laukā.
+      facts.odometerCorrection
+        ? `FAKTISKAIS NOBRAUKUMS (2. rindkopas sākumā, burtiski, vienreiz): «${odometerActualKmSentenceLv(facts.odometerCorrection, facts.listingMileage?.km)}» «ODOMETRA ANOMĀLIJA» tekstu un ievades kļūdas šeit NEKOPĒ. Tālāk - īpašnieki, valstis, bojājumi vienā teikumā, svarīgākais tehniskais risks ar iemeslu.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
     nextStepBlock: formatReportNextStepBlock(nextStep),
     technicalRisksPlain: adminRichHtmlToPlainText(technicalRisks),
     timingDriveBlock: summaryTimingDriveBlock(input),

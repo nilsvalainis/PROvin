@@ -23,13 +23,20 @@ import {
 } from "@/lib/law-text-guards";
 import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import type { LawOrderContext } from "@/lib/law-order-context";
+import { findSmokeDateMismatches, missesParticulateRisk } from "@/lib/csdd-inspection-emissions";
+import { findListingStartKmMismatches } from "@/lib/listing-history-facts";
+import { fixLastDealerRecordWording, fixRepairEstimateWording } from "@/lib/source-comment-fact-guards";
+import { riskParagraphUnfinished } from "@/lib/summary-postprocess";
 import {
+  findEntryTypoCalledDrop,
   findOdometerCorrectionMismatches,
   findOemOilIntervalClaims,
   findOilExceededClaims,
   findUncheckedNegativeClaims,
+  findOrphanOdometerSentence,
   odometerCorrectionHint,
   oilNotSkippedSaid,
+  summaryMissesActualKm,
   summaryMissesRiskParagraph,
 } from "@/lib/law-order-guards";
 import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
@@ -190,6 +197,17 @@ export function checkOrderLawLint(
     if (km) {
       push(f.label, "law_odometer_correction_km", `odometra korekcijas km nesakrīt - ${odometerCorrectionHint(order.odometer)} (Nils 03.12).`, km.sentence);
     }
+    // 23.12 (Nils, BMW 530d / 540i): katrai ar roku labotajai kļūdai - pārbaude arī pirms PDF.
+    const typoAsDrop = findEntryTypoCalledDrop(text, order.odometer)[0];
+    if (typoAsDrop) push(f.label, "law_entry_typo_as_drop", "acīmredzama ievades kļūda (izlaists cipars) nosaukta par korekciju.", typoAsDrop);
+    const smoke = order.csdd ? findSmokeDateMismatches(text, order.csdd)[0] : undefined;
+    if (smoke) push(f.label, "law_smoke_date", `dūmainība ${smoke.value} ir ${smoke.actualDates.join(", ")} apskatē, ne ${smoke.date}.`, smoke.sentence);
+    if (f.label === SOURCE_BLOCK_LABELS.carvertical && fixRepairEstimateWording(text, order.situation.damageAmounts ?? []) !== text) {
+      push(f.label, "law_repair_not_compensation", "carVertical summa ir remonta izmaksu aplēse, ne zaudējumu atlīdzība.", "zaudējumu atlīdzība");
+    }
+    if (f.label === SOURCE_BLOCK_LABELS.auto_records && order.dealerLatest && fixLastDealerRecordWording(text, order.dealerLatest) !== text) {
+      push(f.label, "law_last_dealer_record", `«pēdējais ieraksts» nav pēdējais - dīlera nobraukuma tabulā ir ${order.dealerLatest.any}.`, "pēdējais ieraksts");
+    }
     const seen = new Set<string>();
     for (const c of findUncheckedNegativeClaims(text, order.evidence)) {
       if (seen.has(c.topic.id)) continue;
@@ -214,6 +232,8 @@ export function checkOrderLawLint(
     const mixup = findDamageAmountMixups(text, damageAmounts)[0];
     if (mixup) push(f.label, "law_damage_amount_kind", `${mixup.amount} € - ${mixup.reason}.`, mixup.sentence);
     if (f.label === SOURCE_BLOCK_LABELS.tirgus) {
+      const km = findListingStartKmMismatches(text, order.tirgus)[0];
+      if (km) push(f.label, "law_listing_start_km", `sludinājuma sākumā bija ${km.expected} km, ne ${km.found} km.`, km.sentence);
       const m = findMarketNumberMismatches(text, order.market, order.tirgus)[0];
       if (m) {
         const what = m.kind === "days" ? `dienas pārdošanā tekstā ${m.found}, aprēķināts ${m.expected}` : `cenas izmaiņa tekstā ${m.found} €, aprēķināts ${m.expected} €`;
@@ -225,6 +245,23 @@ export function checkOrderLawLint(
   if (order.printed.risks && order.printed.inspection) {
     const dup = findRiskInspectionDuplicates(textOf(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING), textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING))[0];
     if (dup) push(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, "law_risk_inspection_duplicate", "tas pats teikums jau ir laukā „Risku analīze”.", dup);
+  }
+
+  const risksText = textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING);
+  if (order.csdd && order.printed.risks && missesParticulateRisk(risksText, order.csdd)) {
+    push(ADMIN_SUMMARY_SECTION_RISK_HEADING, "law_particulate_risk", "CSDD fiksēts cieto daļiņu pārsniegums, bet par daļiņu filtru nav ne vārda.", "daļiņu filtrs nav minēts");
+  }
+  const summaryText = order.printed.summary ? textOf(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING) : "";
+  if (summaryText) {
+    const at = ADMIN_SUMMARY_SECTION_SUMMARY_HEADING;
+    const orphan = findOrphanOdometerSentence(summaryText);
+    if (orphan) push(at, "law_summary_orphan", "teikums par nobraukuma kritumu bez rādījumiem - nav skaidrs, par ko tas ir.", orphan);
+    if (summaryMissesActualKm(summaryText, order.odometer)) {
+      push(at, "law_summary_actual_km", `nav faktiskā nobraukuma - ${odometerCorrectionHint(order.odometer)}.`, "faktiskais nobraukums nav minēts");
+    }
+    if (order.clientKind !== "b2b" && riskParagraphUnfinished(summaryText)) {
+      push(at, "law_summary_risk_unfinished", "risku rindkopa nosauc mezglu, bet nepasaka, kāpēc tas svarīgi.", summaryText.split(/\n\s*\n/).pop() ?? "");
+    }
   }
 
   if (order.clientKind === "b2b") {

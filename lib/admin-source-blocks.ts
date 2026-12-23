@@ -2,6 +2,7 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { datedTopEmissions } from "@/lib/csdd-inspection-emissions";
 import { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL } from "@/lib/csdd-mileage-country-unknown";
 import { VENDOR_DEREGISTRATION_EVENT_RE } from "@/lib/deregistration-text";
 import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
@@ -750,7 +751,7 @@ export function tirgusFormToPlainText(f: TirgusFormFields): string {
     for (const row of f.priceHistory) {
       const delta = formatAdifyDeltaLabel(row.delta);
       lines.push(
-        [formatAdifyPriceLabel(row.price) + (delta ? ` ${delta}` : ""), row.date].filter(Boolean).join(" · "),
+        [formatAdifyPriceLabel(row.price) + (delta ? ` ${delta}` : ""), row.date, row.mileage ? `${row.mileage} km` : ""].filter(Boolean).join(" · "),
       );
     }
   }
@@ -958,7 +959,14 @@ export function csddFormHasContent(f: CsddFormFields): boolean {
 /** Teksts km/VIN heuristiku (`extractKmCandidates`, u.c.) — ietver arī raw. */
 export function csddFormToPlainText(f: CsddFormFields): string {
   const lines: string[] = [];
+  // 23.12: augšējie mērījumu lauki ir bez datuma - AI dūmainību no iepriekšējās apskates pierakstīja pēdējai.
+  const emissions = datedTopEmissions(f);
   for (const { key, label } of CSDD_FORM_STRUCTURED_FIELDS) {
+    if (key === "opacityCoefficient" || key === "particulateMatter") {
+      const e = key === "opacityCoefficient" ? emissions.smoke : emissions.particles;
+      if (e) lines.push(`${label} ${e.value}${e.date ? ` (apskate ${e.date}${e.isLast ? "" : ", NE pēdējā apskate"})` : ""}`);
+      continue;
+    }
     const v = String((f[key] as string | undefined) ?? "").trim();
     if (v) lines.push(`${label} ${v}`);
   }
@@ -976,6 +984,7 @@ export function csddFormToPlainText(f: CsddFormFields): string {
   const prev = f.prevInspectionBlock;
   if (previousInspectionBlockHasData(prev)) {
     lines.push(CSDD_PREVIOUS_INSPECTION_TITLE);
+    if (prev.inspectionDateText.trim()) lines.push(`Apskates datums: ${prev.inspectionDateText.trim()}`);
     if (prev.inspectionType.trim()) lines.push(`Pārbaudes veids: ${prev.inspectionType.trim()}`);
     if (prev.odometer.trim()) lines.push(`Odometra rādījums: ${prev.odometer.trim()}`);
     if (prev.ratingLabel.trim()) lines.push(`Novērtējums: ${prev.ratingLabel.trim()}`);

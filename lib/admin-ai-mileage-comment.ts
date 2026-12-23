@@ -18,6 +18,7 @@ import { buildSituationMap } from "@/lib/ai-situation-map";
 import { rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
 import { enforceOdometerLowReadingText } from "@/lib/odometer-isolated-low";
+import { enforceIsolatedEntryTypoText } from "@/lib/odometer-isolated-entry-typo";
 import { enforceMileageRateAnomalyText } from "@/lib/mileage-rate-anomalies";
 
 /** 17.12 (Vivaro): odometra anomālija -> kanonisks teksts; «manipulāciju pazīmju nav» ārā. */
@@ -25,6 +26,16 @@ export function applyOdometerLowReadingGuard(text: string, input: Pick<AiOrderCo
   try {
     const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
     return enforceOdometerLowReadingText(text, facts.odometerLowReadings ?? [], { insertParagraph: 0 });
+  } catch {
+    return text;
+  }
+}
+
+/** 23.12 (Nils A, BMW 530d): izlaists cipars starp viena avota rādījumiem - neitrāls teksts ar aprēķinu, ne korekcija. */
+export function applyIsolatedEntryTypoGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
+  try {
+    const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
+    return enforceIsolatedEntryTypoText(text, facts.entryTypos ?? [], { insert: true });
   } catch {
     return text;
   }
@@ -103,7 +114,9 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
   // tie pēc tam pārbauda, ka kritums / tempa anomālija tekstā ir.
   const asked = rewriteSellerHistoryAsks(softened, buildSituationMap(input).intermediaryImport, input.manualBasePlain ?? "");
   const lowGuarded = applyOdometerLowReadingGuard(asked, input);
-  const guarded = opts.manualField ? lowGuarded : applyMileageRateAnomalyGuard(lowGuarded, input);
+  const guarded = opts.manualField
+    ? lowGuarded
+    : applyIsolatedEntryTypoGuard(applyMileageRateAnomalyGuard(lowGuarded, input), input);
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);
