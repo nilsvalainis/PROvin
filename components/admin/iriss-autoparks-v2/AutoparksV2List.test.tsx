@@ -47,6 +47,12 @@ describe("Autoparks v2 saraksts (m01 plakans)", () => {
     expect(html).not.toContain("<section");
   });
 
+  it("telefonā trīs rindiņas: nosaukums, statuss, iegāde ar pilnu datumu pirms gada un krāsas; VIN zem «···»", () => {
+    const html = renderHtml(<AutoparksV2ListBody rows={[{ ...rows[0]!, purchaseDate: "2026-12-07" }]} shown="date" />);
+    const phone = html.match(/<span class="[^"]*phone[^"]*">(.*?)<\/span><\/span><\/span>/)?.[1] ?? "";
+    expect(phone.replace(/<[^>]+>/g, "|").split("|").filter(Boolean)).toEqual(["Servisā", "Iegāde 07.12.2026 · 2019 · Pelēka"]);
+  });
+
   it("«···» ir viss, kas agrāk bija kartītē un datora kolonnās", () => {
     const r = { ...rows[0]!, purchaseDate: "2026-10-20", vatMode: "margin" as const, clientOrder: true, inTrade: true, priceSheetState: "soon" as const };
     const html = renderHtml(<AutoparksV2RowMenu r={r} showVat showSum={false} onStatus={() => {}} />);

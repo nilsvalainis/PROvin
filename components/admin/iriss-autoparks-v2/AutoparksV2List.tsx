@@ -300,8 +300,7 @@ export function AutoparksV2ListBody({
             sub={[meta, ...tags, shown === "sum" ? sortValueLabel(r, shown) : "", r.transitNoLogistics ? NO_LOGISTICS_LV : ""].filter(Boolean).join(" · ")}
             lines={[
               { text: [statusOf(r), ...tags].join(" · "), dot: warn },
-              { text: [meta, shown ? sortValueLabel(r, shown) : ""].filter(Boolean).join(" · ") },
-              { text: r.vin },
+              { text: [shown ? sortValueLabel(r, shown) : "", meta].filter(Boolean).join(" · ") },
             ]}
             cells={[...(showVat ? [V2_VAT_MODE_LV[r.vatMode] || "-"] : []), purchaseDateLv(r.purchaseDate)]}
             side={
@@ -322,6 +321,7 @@ export function AutoparksV2ListBody({
             }
             onMenu={() => onMenu(r.id)}
             menuOnDesktop={false}
+            titleOneLine
           />
         );
       })}

@@ -65,6 +65,10 @@
   line-height: 19px;
   font-weight: 600;
 }
+.titleOne {
+  -webkit-line-clamp: 1;
+  overflow-wrap: anywhere;
+}
 .line {
   display: flex;
   align-items: center;

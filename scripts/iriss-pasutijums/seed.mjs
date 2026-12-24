@@ -140,7 +140,7 @@ async function seedRest(ctx, base) {
   for (let i = 0; i < 14; i += 1) {
     const [make, model, year] = CARS[i % CARS.length];
     const o = LIST_ORDERS[i % LIST_ORDERS.length];
-    const { id: pd } = await POST(ctx, P, { kind: i % 7 === 6 ? "request" : "manual", client: { name: `${o.clientFirstName} ${o.clientLastName}`.trim(), phone: o.phone } });
+    const { id: pd } = await POST(ctx, P, { kind: i % 7 === 6 ? "request" : "manual", client: { name: `${o.clientFirstName} ${o.clientLastName}`.trim(), phone: o.phone, ...(i === 6 ? { orderId: o.id } : {}) } });
     if (!pd || i % 7 === 6) continue;
     const r = await ctx.request.patch(`${P}/${pd}`, { data: { vehicle: { title: `${make} ${model}`, vin: vinOf(i), firstRegistration: year }, price: String(14500 + i * 950), validUntil: day(i + 3) } });
     if (!r.ok()) console.log("SEED pd patch", r.status(), (await r.text()).slice(0, 160));
