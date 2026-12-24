@@ -79,7 +79,7 @@ export default async function IrissPasutijumiListPage() {
       ) : null}
 
       {storeEnabled && !loadError ? (
-        <IrissPasutijumiListClient rows={rows} initialListOrder={initialListOrder} newHitsByOrder={newHitsByOrder} offerSummary={offerSummary} />
+        <IrissPasutijumiListClient isAdmin={isAdmin} rows={rows} initialListOrder={initialListOrder} newHitsByOrder={newHitsByOrder} offerSummary={offerSummary} />
       ) : null}
 
       {isAdmin ? (
@@ -88,7 +88,7 @@ export default async function IrissPasutijumiListPage() {
         </div>
       ) : null}
 
-      {storeEnabled && rows.length === 0 && !loadError ? (
+      {isAdmin && storeEnabled && rows.length === 0 && !loadError ? (
         <div className="mt-4 hidden md:block">
           <AdminIrissOrdersExportButton compact />
         </div>

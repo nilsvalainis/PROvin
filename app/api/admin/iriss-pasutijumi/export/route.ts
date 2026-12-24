@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireIrissSectionApi } from "@/lib/staff-auth";
+import { requireAdminOnlyApi } from "@/lib/staff-auth";
 import {
   buildIrissOrdersBackupJsonString,
   buildIrissOrdersBackupZipBuffer,
@@ -18,7 +18,7 @@ function parseFormat(raw: string | null): "zip" | "json" | "pdf" {
 }
 
 export async function GET(req: Request) {
-  const gate = await requireIrissSectionApi("pasutijumi");
+  const gate = await requireAdminOnlyApi();
   if (!gate.ok) return gate.response;
 
   const url = new URL(req.url);
