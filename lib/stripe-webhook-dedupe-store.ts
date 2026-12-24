@@ -84,3 +84,11 @@ export async function completeStripeEvent(eventId: string, now = Date.now()): Pr
   if (!usesPersistentDedupe()) return;
   await store.update(key, () => ({ value: undefined, next: done }));
 }
+
+/**
+ * Vai apmaksāta Checkout sesija ir apstrādāta līdz galam (webhook atzīme `fulfill:{id}` = «done»). Tikai lasa;
+ * lasīšanas kļūda tiek mesta - tā nav «nav apstrādāts».
+ */
+export async function isStripeSessionFulfilled(sessionId: string): Promise<boolean> {
+  return (await store.read(stripeDedupeBlobKey(`fulfill:${sessionId}`)))?.status === "done";
+}

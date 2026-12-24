@@ -9,11 +9,12 @@ import {
 } from "@/lib/admin-morning-summary";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
-import { adminOrderFullyReversed, listAdminOrders } from "@/lib/admin-orders";
+import { adminOrderFullyReversed, listAdminOrders, type AdminOrderRow } from "@/lib/admin-orders";
 import { isB2bPackAdminOrder } from "@/lib/b2b-partner-orders";
-import { listListingPeeks } from "@/lib/listing-peek-store";
+import { listListingPeeks, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { loadDailyBackupWarningLine, loadOffsiteBackupWarningLine } from "@/lib/offsite-backup";
-import { upsellListOverlay } from "@/lib/order-upsell";
+import type { ReconcileOrder } from "@/lib/money-reconcile";
+import { upsellListOverlay, type UpsellOfferSnapshot } from "@/lib/order-upsell";
 import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
 import { resolveCostMonth } from "@/lib/admin-costs";
 import { loadCostAlerts } from "@/lib/admin-costs-load";
@@ -40,6 +41,15 @@ async function loadVinScanLines(nowMs: number): Promise<string[]> {
 export type MorningSummaryLoad = {
   summary: MorningSummary;
   stripeError: string | null;
+  /** Jau nolasītie dati e-pasta pārbaudēm (lib/morning-checks-load.ts), lai tos nelasa otrreiz. */
+  raw: {
+    rows: AdminOrderRow[];
+    rowsIncomplete: boolean;
+    orders: Map<string, ReconcileOrder>;
+    hasInvoice: (orderId: string) => boolean;
+    offers: UpsellOfferSnapshot[];
+    peeks: ListingPeekEntry[] | null;
+  };
 };
 
 /** Viegls rīta skats: tie paši SLA avoti kā sarakstam, bez OrderDetailWorkspace. */
@@ -109,5 +119,26 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       offsiteBackupLine,
     },
     stripeError: [stripeError, peeks ? null : MORNING_PEEKS_UNAVAILABLE_LINE].filter(Boolean).join(" ") || null,
+    raw: {
+      rows: orders,
+      rowsIncomplete: stripeError !== null,
+      orders: new Map(
+        inputs.map((o) => [
+          o.id,
+          {
+            id: o.id,
+            makeModel: o.makeModel ?? null,
+            vin: o.vin ?? null,
+            auditComplete: Boolean(o.auditComplete),
+            reopened: Boolean(o.reopened),
+            isB2bPack: Boolean(o.isB2bPack),
+            fullyReversed: Boolean(o.fullyReversed),
+          },
+        ]),
+      ),
+      hasInvoice: (id) => Boolean(drafts.get(id)?.invoicePdfUrl),
+      offers: [...upsell.values()].flat(),
+      peeks,
+    },
   };
 }

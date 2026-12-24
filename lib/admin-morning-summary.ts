@@ -13,6 +13,7 @@ import {
   formatListingPeekDeadlineRemaining,
   listingPeekCreatedMs,
 } from "@/lib/listing-peek-deadline";
+import type { MorningCheckLine } from "@/lib/morning-check-line";
 import { isOpenListingPeekWork } from "@/lib/listing-peek-queue";
 
 export type MorningSummaryOrderInput = {
@@ -104,6 +105,9 @@ export type MorningSummary = {
   offsiteBackupLine?: string | null;
   /** Ātros vērtējumus neizdevās nolasīt: «0 vērtējumu» tad nav patiesība. */
   peeksUnavailable?: boolean;
+  /** Tikai e-pastā: pirmdienas skaitļi (6 rindas) un naudas saskaņošana (viena rinda, ja kaut kas atrasts). */
+  weeklyLines?: MorningCheckLine[];
+  moneyLine?: MorningCheckLine | null;
 };
 
 function peekHost(url: string | undefined): string {

@@ -99,6 +99,19 @@ async function updateAggregate(fn: (cur: DealerCoverageAggregate) => DealerCover
   return p.catch(() => false);
 }
 
+/** Marka un gads no pasūtījuma CSDD bloka; citādi VIN (WMI, 10. zīme tikai drošām markām). Tikai lasa. */
+export async function resolveDealerMakeYear(
+  sessionId: string,
+  vinRaw: string | null | undefined,
+): Promise<{ make: string | null; year: number | null }> {
+  const draft = await readOrderDraft(sessionId);
+  const blocks = draft?.workspace?.sourceBlocks ? mergeSourceBlocksWithDefaults(draft.workspace.sourceBlocks) : null;
+  const vin = (vinRaw ?? "").trim();
+  const input = dealerForecastInputFromBlocks(blocks, vin);
+  const make = resolveDealerForecastMake(input);
+  return { make, year: dealerForecastYearFrom(input.year ?? null) ?? dealerForecastYearFromVin(vin, make) };
+}
+
 /**
  * Pieskaita viena pasūtījuma iznākumu vienam avotam. Marka/gads no pasūtījuma CSDD bloka
  * (citādi VIN WMI / 10. zīme tikai drošām markām). Katrs pasūtījums+avots skaitās vienreiz.
@@ -111,12 +124,7 @@ export async function recordDealerCoverageForSession(args: {
   vin?: string | null;
 }): Promise<boolean> {
   try {
-    const draft = await readOrderDraft(args.sessionId);
-    const blocks = draft?.workspace?.sourceBlocks ? mergeSourceBlocksWithDefaults(draft.workspace.sourceBlocks) : null;
-    const vin = (args.vin ?? "").trim();
-    const input = dealerForecastInputFromBlocks(blocks, vin);
-    const make = resolveDealerForecastMake(input);
-    const year = dealerForecastYearFrom(input.year ?? null) ?? dealerForecastYearFromVin(vin, make);
+    const { make, year } = await resolveDealerMakeYear(args.sessionId, args.vin);
     const outcome = {
       seenId: seenIdFor(args.sessionId, args.source),
       source: args.source,

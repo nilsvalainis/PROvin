@@ -14,6 +14,8 @@ import {
   mergeDealerDataJobPatch,
   type DealerDataJobPatch,
 } from "@/lib/dealer-data-job-merge";
+import { listBlobJsonVersions } from "@/lib/blob-list-versions";
+import { parseDealerOutcomeIndex, type DealerOutcomeIndex } from "@/lib/dealer-data-groups";
 import type { DealerShadowFeedback, DealerShadowGate } from "@/lib/dealer-shadow-types";
 import {
   dealerDataJobRetryDue,
@@ -37,6 +39,9 @@ const INDEX_KEY = "_pending-index";
 /** Ēnu režīma statistikai: darbi, kuriem ir kvalitātes pārbaudes spriedums. */
 const SHADOW_INDEX_KEY = "_shadow-index";
 const SHADOW_INDEX_MAX = 500;
+
+/** Iznākumu kopsavilkums «ir dati / nav datu» (lib/dealer-data-groups.ts). */
+const OUTCOME_INDEX_KEY = "_outcome-index";
 
 /** Cik nepabeigtus darbus indekss tur; vecākos izmet, tos pārņem operators. */
 const PENDING_INDEX_MAX = 200;
@@ -467,4 +472,49 @@ export async function listDealerShadowJobs(): Promise<DealerDataJob[]> {
     for (const [id, job] of await readDealerDataJobs(ids.slice(i, i + 25))) jobs.set(id, job);
   }
   return ids.map((id) => jobs.get(id)).filter((j): j is DealerDataJob => Boolean(j?.shadowGate));
+}
+
+/** Visu darbu failu versijas no viena `list` (failus nelasa). Kļūda tiek mesta. */
+export async function listDealerDataJobVersions(): Promise<Map<string, { version: string; modifiedMs: number }>> {
+  const out = new Map<string, { version: string; modifiedMs: number }>();
+  const blob = resolveBlob();
+  if (blob) {
+    for (const [id, version] of await listBlobJsonVersions(blob.prefix, blob.token)) {
+      // Versija sākas ar uploadedAt (ms).
+      if (isSafeDealerJobSessionId(id)) out.set(id, { version, modifiedMs: Number.parseInt(version, 10) });
+    }
+    return out;
+  }
+  const dir = resolveDir();
+  if (!dir) return out;
+  const names = await fs.readdir(dir).catch((err: unknown) => {
+    if (isNodeNotFoundError(err)) return [] as string[];
+    throw err;
+  });
+  for (const name of names) {
+    const id = name.endsWith(".json") ? name.slice(0, -5) : "";
+    if (!isSafeDealerJobSessionId(id)) continue;
+    const st = await fs.stat(path.join(dir, name));
+    out.set(id, { version: `${st.mtimeMs}:${st.size}`, modifiedMs: st.mtimeMs });
+  }
+  return out;
+}
+
+/** Kļūda tiek mesta: nenolasāms indekss nav «darbu nav». */
+export async function readDealerOutcomeIndex(): Promise<DealerOutcomeIndex> {
+  return parseDealerOutcomeIndex((await snapshot(OUTCOME_INDEX_KEY)).value);
+}
+
+export async function updateDealerOutcomeIndex(
+  update: (cur: DealerOutcomeIndex) => DealerOutcomeIndex,
+): Promise<DealerOutcomeIndex> {
+  return compareAndSwap<unknown, DealerOutcomeIndex>({
+    read: () => snapshot(OUTCOME_INDEX_KEY),
+    write: (next, etag) => writeConditional(OUTCOME_INDEX_KEY, next, etag),
+    update: (raw) => {
+      const next = update(parseDealerOutcomeIndex(raw));
+      return { next, result: next };
+    },
+    maxAttempts: 8,
+  });
 }

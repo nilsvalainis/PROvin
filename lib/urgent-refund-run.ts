@@ -4,6 +4,7 @@ import { readAuditCompletedAtStrict } from "@/lib/admin-audit-complete-store";
 import { adminOrderFullyReversed, listAdminOrders, type AdminOrderRow } from "@/lib/admin-orders";
 import { sendAdminPush } from "@/lib/admin-push";
 import { readClientReportSends } from "@/lib/client-report-sends";
+import { mapWithConcurrency } from "@/lib/map-with-concurrency";
 import { readOrderClientMarksStrict } from "@/lib/order-client-marks-store";
 import { getStripe } from "@/lib/stripe";
 import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
@@ -14,7 +15,12 @@ import {
   isUrgentStoreDurable,
   type UrgentRefundRecord,
 } from "@/lib/urgent-order-store";
-import { decideUrgentRefund, urgentRefundIdempotencyKey, type UrgentOrderInfo } from "@/lib/urgent-order";
+import {
+  decideUrgentRefund,
+  URGENT_REFUND_LOOKBACK_MS,
+  urgentRefundIdempotencyKey,
+  type UrgentOrderInfo,
+} from "@/lib/urgent-order";
 import { formatUrgentEur } from "@/lib/urgent-order-copy";
 
 /**
@@ -172,4 +178,40 @@ export async function runUrgentRefunds(nowMs = Date.now(), deps: UrgentRefundDep
     }
   }
   return out;
+}
+
+/** Cik ilgi pēc termiņa neatmaksātu piemaksu rāda rīta e-pastā (automātika to dara tikai 7 dienas). */
+const MISSED_REPORT_MS = 30 * 24 * 60 * 60 * 1000;
+/** Automātika strādā ik 15 min - tikko nokavētu vēl nerāda. */
+const MISSED_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * Naudas saskaņošanai: pasūtījumi, kam «Steidzami» termiņš nokavēts, bet piemaksa nav atmaksāta (arī tad, ja
+ * automātiskā atmaksa izslēgta). Tie paši noteikumi, kas automātikai, bet TIKAI lasa. Lasīšanas kļūda tiek mesta.
+ */
+export async function findMissedUrgentRefunds(
+  rows: readonly AdminOrderRow[],
+  nowMs = Date.now(),
+  deps: Pick<UrgentRefundDeps, "readRecord" | "deliveredAt" | "paymentIntentId" | "existingRefundCents"> = defaultDeps(),
+): Promise<string[]> {
+  const missed = await mapWithConcurrency(rows, 6, async (row) => {
+    if (!row.urgent || row.isDemo || row.paymentStatus !== "paid" || adminOrderFullyReversed(row)) return false;
+    const deadline = Date.parse(row.urgent.deadlineIso);
+    const lateMs = nowMs - deadline;
+    if (!(lateMs >= MISSED_GRACE_MS && lateMs <= MISSED_REPORT_MS)) return false;
+    // Jau zināma atmaksa vismaz piemaksas apmērā - papildu lasījumi nav vajadzīgi.
+    if ((row.paymentAdjustment?.clawbackCents ?? 0) >= row.urgent.priceCents) return false;
+    const alreadyRecorded = (await deps.readRecord(row.id))?.status === "refunded";
+    const decision = decideUrgentRefund({
+      urgent: { ...row.urgent, phase: null },
+      // Automātikas 7 dienu robeža uz pārskatu neattiecas.
+      nowMs: Math.min(nowMs, deadline + URGENT_REFUND_LOOKBACK_MS),
+      deliveredAtIsos: alreadyRecorded ? [] : await deps.deliveredAt(row.id),
+      alreadyRecorded,
+    });
+    if (decision.kind !== "refund") return false;
+    const pi = await deps.paymentIntentId(row.id);
+    return !(pi && (await deps.existingRefundCents(pi)) >= row.urgent.priceCents);
+  });
+  return rows.filter((_, i) => missed[i]).map((r) => r.id);
 }

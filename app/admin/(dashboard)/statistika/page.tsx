@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminAdsAttributionCard } from "@/components/admin/AdminAdsAttributionCard";
+import { AdminDealerDataGroupsCard } from "@/components/admin/AdminDealerDataGroupsCard";
 import { AdminHeardAboutCard } from "@/components/admin/AdminHeardAboutCard";
 import { AdminListingPeekConversionCard } from "@/components/admin/AdminListingPeekConversionCard";
 import { AdminOrderStepsCard } from "@/components/admin/AdminOrderStepsCard";
@@ -8,6 +9,8 @@ import { AdminVinChecksCard } from "@/components/admin/AdminVinChecksCard";
 import { AdminBusinessPogaCard } from "@/components/admin/AdminBusinessPogaCard";
 import { parseBusinessPogaPeriod } from "@/lib/business-poga-period";
 import { loadBusinessPogaStats } from "@/lib/business-poga-stats-load";
+import { buildDealerDataGroups } from "@/lib/dealer-data-groups";
+import { loadDealerOutcomeIndexForPage } from "@/lib/dealer-data-groups-load";
 import { emptyAdVisitDoc } from "@/lib/admin-ad-visits";
 import { readAdSpendRows } from "@/lib/admin-ad-spend-store";
 import { readAdVisitDoc } from "@/lib/admin-ad-visit-store";
@@ -115,7 +118,7 @@ export default async function AdminStatistikaPage({
   const gaId = getGaMeasurementId();
   const onVercel = isVercelDeployment();
   const sampleClicks = await getSampleReportClickStats();
-  const [peekConversion, statOrders, adSpend, adVisits, vinChecks, pogaStats, orderSteps] = await Promise.all([
+  const [peekConversion, statOrders, adSpend, adVisits, vinChecks, pogaStats, orderSteps, dealerIndex] = await Promise.all([
     loadListingPeekConversionStats(),
     loadStatistikaOrders(),
     readAdSpendRows().catch(() => []),
@@ -123,6 +126,10 @@ export default async function AdminStatistikaPage({
     loadVinChecks(),
     loadBusinessPogaStats(pogaPeriod),
     readOrderStepWeeks(),
+    loadDealerOutcomeIndexForPage().catch((err) => {
+      console.error("[statistika] dealer groups failed", err instanceof Error ? err.message : err);
+      return null;
+    }),
   ]);
   const heardOrders = statOrders.heard;
   const nowSec = Math.floor(Date.now() / 1000);
@@ -154,6 +161,13 @@ export default async function AdminStatistikaPage({
 
       <div className="mt-5">
         <AdminVinChecksCard {...vinChecks} />
+      </div>
+
+      <div className="mt-5">
+        <AdminDealerDataGroupsCard
+          groups={dealerIndex ? buildDealerDataGroups(Object.values(dealerIndex.entries), Date.now()) : null}
+          pending={dealerIndex?.pending ?? 0}
+        />
       </div>
 
       <div id="business-poga" className="mt-5 scroll-mt-4">
