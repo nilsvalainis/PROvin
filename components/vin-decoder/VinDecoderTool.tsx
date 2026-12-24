@@ -349,6 +349,7 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
             autoCapitalize="characters"
             spellCheck={false}
             maxLength={24}
+            aria-label={labels.inputLabel}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "vin-decoder-error" : undefined}
             className={inputStyles.input}

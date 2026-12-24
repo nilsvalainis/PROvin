@@ -8,7 +8,8 @@ const STEPS = ["open", "vin", "submit", "thanks"];
 /** Šīs nedēļas četri skaitļi admina statistikā. */
 async function counts(admin: Page): Promise<number[]> {
   await admin.goto("/admin/statistika");
-  return Promise.all(STEPS.map(async (s) => Number(await admin.locator(`[data-order-step=${s}] td`).first().innerText())));
+  // šūnā ir skaits un (no otrā soļa) daļa no iepriekšējā: ņem skaitu
+  return Promise.all(STEPS.map(async (s) => Number(await admin.locator(`[data-order-step=${s}] td`).first().evaluate((td) => td.firstChild?.textContent ?? ""))));
 }
 
 test("soļi no sākumlapas līdz «Paldies»: katrs apmeklējumā vienreiz", async ({ page, context }) => {
