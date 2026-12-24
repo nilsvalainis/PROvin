@@ -48,7 +48,6 @@ export function FaqPageT1({ title, items, links }: Props) {
               >
                 <button
                   type="button"
-                  id={`faq-q-${item.id}`}
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => setOpen(isOpen ? null : item.id)}
@@ -57,7 +56,7 @@ export function FaqPageT1({ title, items, links }: Props) {
                   <span className={`provin-faq-q text-[15px] font-semibold leading-[1.4] ${isOpen ? "text-white" : "text-zinc-300"}`}>{item.q}</span>
                   <span aria-hidden className="provin-faq-plus" />
                 </button>
-                <div id={panelId} role="region" aria-labelledby={`faq-q-${item.id}`} className="provin-faq-panel">
+                <div id={panelId} role="region" className="provin-faq-panel">
                   <div>
                     <p className="whitespace-pre-line px-5 pb-4 pr-11 text-[14px] leading-[1.6] text-zinc-400">
                       <LinkedVinCheckText text={item.a} locale={locale} />

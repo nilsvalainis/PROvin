@@ -40,17 +40,6 @@ export function sumOrderSteps(days: readonly VinCheckDay[]): OrderStepCounts {
   return out;
 }
 
-/** Katra soļa daļa (%) no iepriekšējā soļa. Pirmajam solim un solim pēc tukša soļa daļas nav (`null`). */
-export function stepShares(counts: OrderStepCounts): Record<OrderStep, number | null> {
-  const out = { open: null } as Record<OrderStep, number | null>;
-  ORDER_STEPS.forEach((s, i) => {
-    if (i === 0) return;
-    const prev = counts[ORDER_STEPS[i - 1]!];
-    out[s] = prev > 0 ? Math.round((counts[s] / prev) * 100) : null;
-  });
-  return out;
-}
-
 /** Rīgas nedēļa no pirmdienas: šī (līdz šodienai) un visa iepriekšējā. */
 export function orderStepWeekDates(now: Date = new Date()): { current: string[]; previous: string[] } {
   const today = new Date(`${rigaDate(now)}T00:00:00Z`);

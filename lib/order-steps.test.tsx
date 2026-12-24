@@ -6,7 +6,7 @@ vi.mock("@vercel/blob", async () => (await import("@/lib/test-fake-blob")).fakeB
 
 import { POST } from "@/app/api/order-steps/route";
 import { AdminOrderStepsCard } from "@/components/admin/AdminOrderStepsCard";
-import { newOrderSteps, orderStepWeekDates, parseOrderSteps, stepShares } from "@/lib/order-steps";
+import { newOrderSteps, orderStepWeekDates, parseOrderSteps } from "@/lib/order-steps";
 import { readOrderStepWeeks } from "@/lib/order-steps-store";
 import { fakeBlob } from "@/lib/test-fake-blob";
 import { renderText } from "@/lib/test-render";
@@ -48,13 +48,6 @@ describe("soļi", () => {
     for (const bad of [null, "x", {}, { steps: "open" }]) expect(parseOrderSteps(bad)).toEqual([]);
   });
 
-  it("daļa no iepriekšējā soļa: pirmajam solim un solim pēc tukša soļa nav; pēc 0 nav daļas", () => {
-    expect(stepShares({ open: 200, vin: 50, submit: 25, thanks: 20 })).toEqual({ open: null, vin: 25, submit: 50, thanks: 80 });
-    expect(stepShares({ open: 0, vin: 0, submit: 0, thanks: 0 })).toEqual({ open: null, vin: null, submit: null, thanks: null });
-    expect(stepShares({ open: 3, vin: 0, submit: 0, thanks: 0 }).submit).toBeNull();
-    expect(stepShares({ open: 3, vin: 2, submit: 0, thanks: 0 }).thanks).toBeNull();
-  });
-
   it("nedēļa sākas pirmdien pēc Rīgas laika", () => {
     expect(orderStepWeekDates(new Date("2026-12-23T10:00:00Z")).current).toEqual(["2026-12-21", "2026-12-22", "2026-12-23"]);
     const monday = orderStepWeekDates(new Date("2026-12-20T22:30:00Z")); // Rīgā jau pirmdiena
@@ -76,11 +69,10 @@ describe("/api/order-steps -> admins", () => {
     const text = renderText(createElement(AdminOrderStepsCard, await readOrderStepWeeks()));
     expect(text).toContain("Šonedēļ 21.12. - 23.12.");
     expect(text).toContain("Iepriekšējā 14.12. - 20.12.");
-    // skaits un daļa no iepriekšējā soļa, šonedēļ un iepriekšējā nedēļā
     expect(text).toContain("Atvēra pasūtīšanas bloku 2 40");
-    expect(text).toContain("Ievadīja derīgu VIN vai numuru 1 50 % 22 55 %");
-    expect(text).toContain("Nospieda «Pasūtīt» 1 100 % 9 41 %");
-    expect(text).toContain("Nonāca «Paldies» 1 100 % 3 33 %");
+    expect(text).toContain("Ievadīja derīgu VIN vai numuru 1 22");
+    expect(text).toContain("Nospieda «Pasūtīt» 1 9");
+    expect(text).toContain("Nonāca «Paldies» 1 3");
   });
 
   it("bojāts vai tukšs ķermenis, preview vide un pārsniegts limits neko neraksta", async () => {
