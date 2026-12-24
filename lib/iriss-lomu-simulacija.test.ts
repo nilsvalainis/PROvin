@@ -156,6 +156,20 @@ describe("IRISS route aizsargi (otrais slānis pēc middleware)", () => {
     expect(bad).toEqual([]);
   });
 
+  it("visu pasūtījumu eksports un Google kontaktu masveida aizpilde: tikai administrators (24.12)", () => {
+    for (const pathname of [
+      "/api/admin/iriss-pasutijumi/export",
+      "/api/admin/iriss-pasutijumi/google-contacts-backfill",
+    ]) {
+      const hs = HANDLERS.filter((h) => h.pathname === pathname);
+      expect(hs.length, pathname).toBeGreaterThan(0);
+      for (const h of hs) {
+        expect(/\brequireAdminOnlyApi\(/.test(h.body), `${h.method} ${pathname}`).toBe(true);
+        expect(/\brequireIrissSectionApi\(/.test(h.body), `${h.method} ${pathname}`).toBe(false);
+      }
+    }
+  });
+
   it("lapas ārpus middleware kartes prasa administratoru (izņemot IRISS sākumu un PD ieeju)", () => {
     const bad: string[] = [];
     for (const f of IRISS_PAGE_FILES) {

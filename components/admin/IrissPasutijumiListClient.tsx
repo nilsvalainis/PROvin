@@ -176,11 +176,14 @@ async function persistListOrder(order: IrissPasutijumiListOrder): Promise<boolea
 }
 
 export function IrissPasutijumiListClient({
+  isAdmin = false,
   rows,
   initialListOrder,
   newHitsByOrder = {},
   offerSummary = {},
 }: {
+  /** Eksports un Google kontaktu aizpilde tikai adminam; pēc noklusējuma paslēpts. */
+  isAdmin?: boolean;
   rows: IrissPasutijumsListRow[];
   initialListOrder: IrissPasutijumiListOrder | null;
   newHitsByOrder?: Record<string, number>;
@@ -690,10 +693,14 @@ export function IrissPasutijumiListClient({
     <IrissOverflowMenu label="Vairāk">
       <IrissOverflowLabel>Saraksts</IrissOverflowLabel>
       <IrissOverflowItem href="/admin/iriss/atskaite">Mēneša atskaite</IrissOverflowItem>
-      <IrissOverflowLabel>Eksports</IrissOverflowLabel>
-      <AdminIrissOrdersExportButton menu />
-      <IrissOverflowLabel>Klienti</IrissOverflowLabel>
-      <IrissGoogleContactsBackfillButton menu />
+      {isAdmin ? (
+        <>
+          <IrissOverflowLabel>Eksports</IrissOverflowLabel>
+          <AdminIrissOrdersExportButton menu />
+          <IrissOverflowLabel>Klienti</IrissOverflowLabel>
+          <IrissGoogleContactsBackfillButton menu />
+        </>
+      ) : null}
     </IrissOverflowMenu>
   );
 
@@ -792,9 +799,11 @@ export function IrissPasutijumiListClient({
           <Link href="/admin/iriss/atskaite" className="flex min-h-12 items-center px-4 text-[17px] text-[var(--ink)]">
             Mēneša atskaite
           </Link>
-          <div className="border-t border-[var(--hair)] px-4 py-2">
-            <IrissGoogleContactsBackfillButton compact />
-          </div>
+          {isAdmin ? (
+            <div className="border-t border-[var(--hair)] px-4 py-2">
+              <IrissGoogleContactsBackfillButton compact />
+            </div>
+          ) : null}
         </div>
       </AdminMobileSheet>
 
