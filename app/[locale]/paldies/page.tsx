@@ -4,7 +4,6 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Footer } from "@/components/Footer";
 import { GoogleAdsPurchaseConversion } from "@/components/GoogleAdsPurchaseConversion";
-import { OrderThanksStep } from "@/components/OrderThanksStep";
 import { MetaPurchaseConversion } from "@/components/MetaPurchaseConversion";
 import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
@@ -115,7 +114,6 @@ export default async function ThanksPage({ searchParams, params }: Props) {
         </div>
         <Footer />
       </div>
-      {checkout?.fromOrderCard ? <OrderThanksStep /> : null}
       <ThanksSessionUrlCleanup />
       {conversion ? (
         <GoogleAdsPurchaseConversion

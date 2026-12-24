@@ -23,7 +23,6 @@ import { AdminCustomerHistoryPanel } from "@/components/admin/AdminCustomerHisto
 import { AdminOrderVinHistoryPanel } from "@/components/admin/AdminOrderVinHistoryPanel";
 import { ClientHydrationGate } from "@/components/admin/ClientHydrationGate";
 import { formatMoneyEur } from "@/lib/format-money";
-import { reportPurposeAdminLabel, type ReportPurpose } from "@/lib/report-purpose";
 import { isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
 import { b2bPaidServiceLabelLv } from "@/lib/b2b-paid-service-label";
 import { b2bChosenReportLangLabel } from "@/lib/b2b-report-lang-lock";
@@ -121,8 +120,6 @@ export type AdminOrderDetailClientModel = {
   notes: string | null;
   /** Iekšēji: kur klients uzzināja par PROVIN. Nav PDF. */
   heardAbout?: string | null;
-  /** Dīlera dati: klienta atbilde «Kāpēc pārbaudi šo auto?». Vecākiem pasūtījumiem nav. */
-  reportPurpose?: ReportPurpose;
   /** Jauns pasūtījums: first-party avots. Veciem: nav datu. */
   attribution?: {
     channel: string | null;
@@ -606,12 +603,6 @@ function AdminOrderDetailBody({
                   resetVersion={orderFieldResetKey}
                 />
               </div>
-              {order.reportPurpose ? (
-                <p className="px-0.5 text-[11px] text-[var(--color-provin-muted)]" data-report-purpose={order.reportPurpose}>
-                  Kāpēc pārbauda:{" "}
-                  <span className="font-medium text-[var(--color-apple-text)]">{reportPurposeAdminLabel(order.reportPurpose)}</span>
-                </p>
-              ) : null}
               {order.heardAbout?.trim() ? (
                 <p className="px-0.5 text-[11px] text-[var(--color-provin-muted)]">
                   Kur uzzināja: <span className="font-medium text-[var(--color-apple-text)]">{order.heardAbout.trim()}</span>

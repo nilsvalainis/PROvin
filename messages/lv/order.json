@@ -65,11 +65,6 @@
       "listing": "Lūdzu, ievadiet derīgu saiti uz sludinājumu.",
       "email": "Lauks nav aizpildīts pareizi.",
       "phone": "Lūdzu, ievadiet tālruņa numuru ar vismaz 8 cipariem (ar vai bez +371)."
-    },
-    "dealerPurpose": {
-      "question": "Kāpēc pārbaudi šo auto?",
-      "pre_purchase": "Pirms pirkuma",
-      "own_car": "Mans auto"
     }
   }
 }

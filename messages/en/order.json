@@ -65,11 +65,6 @@
       "listing": "Please enter a valid listing URL.",
       "email": "Please enter a valid email address.",
       "phone": "Please enter a phone number with at least 8 digits (with or without +371)."
-    },
-    "dealerPurpose": {
-      "question": "Why are you checking this car?",
-      "pre_purchase": "Before buying",
-      "own_car": "My own car"
     }
   }
 }

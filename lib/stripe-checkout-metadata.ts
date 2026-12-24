@@ -66,8 +66,6 @@ export const STRIPE_SERVER_METADATA_KEYS = [
   "urgentDeadlineIso",
   "urgentPriceCents",
   "urgentPhase",
-  /** Dīlera datu jautājums - pārbaudīta vērtība (`lib/report-purpose.ts`). */
-  "report_purpose",
 ] as const;
 
 export type StripeServerMetadataKey = (typeof STRIPE_SERVER_METADATA_KEYS)[number];

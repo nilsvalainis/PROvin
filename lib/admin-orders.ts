@@ -1,6 +1,5 @@
 import "server-only";
 import { parseUrgentMetadata } from "@/lib/urgent-order";
-import { parseReportPurpose, REPORT_PURPOSE_METADATA_KEY, type ReportPurpose } from "@/lib/report-purpose";
 import { hasWithdrawalWaiverAck } from "@/lib/email/client-email-contact";
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, type ClientLangStoredSignals } from "@/lib/client-lang-detect";
@@ -91,8 +90,6 @@ export type AdminOrderRow = {
   paymentAdjustment?: AdminPaymentAdjustment | null;
   /** «Steidzami» piepirkums (Stripe metadata): solītais termiņš un piemaksa, fiksēti pasūtījuma brīdī. */
   urgent?: { deadlineIso: string; priceCents: number } | null;
-  /** Dīlera dati: «Kāpēc pārbaudi šo auto?». Pasūtījumiem pirms 24.12.2026 nav. */
-  reportPurpose?: ReportPurpose | null;
 };
 
 export type AdminPaymentAdjustment = {
@@ -220,11 +217,6 @@ function manualOrderToAdminOrderRow(rec: ManualOrderRecord): AdminOrderRow {
   };
 }
 
-function reportPurposeField(metadata: Stripe.Metadata | null): Pick<AdminOrderRow, "reportPurpose"> {
-  const reportPurpose = parseReportPurpose(metadata?.[REPORT_PURPOSE_METADATA_KEY]);
-  return reportPurpose ? { reportPurpose } : {};
-}
-
 function sessionToAdminOrderRow(s: Stripe.Checkout.Session): AdminOrderRow | null {
   if (s.payment_status !== "paid") return null;
   if (isOrderUpsellFulfillment(s.metadata?.fulfillment, s.metadata?.upgrade_of)) return null;
@@ -248,7 +240,6 @@ function sessionToAdminOrderRow(s: Stripe.Checkout.Session): AdminOrderRow | nul
     partnerRef: isSafeB2bPartnerId(s.metadata?.partner_ref?.trim() ?? "") ? s.metadata!.partner_ref!.trim() : null,
     packQty: parseB2bPackQty(s.metadata?.pack_qty),
     companyName: order.companyName,
-    ...reportPurposeField(s.metadata),
     ...(() => {
       const u = parseUrgentMetadata(s.metadata);
       return u ? { urgent: { deadlineIso: u.deadlineIso, priceCents: u.priceCents } } : {};
@@ -512,7 +503,6 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     locale: checkoutSessionSiteLang(session),
     promo: session.metadata?.promo?.trim() || null,
     withdrawalWaiverAck: hasWithdrawalWaiverAck(session.metadata),
-    ...reportPurposeField(session.metadata),
     ...(() => {
       const u = parseUrgentMetadata(session.metadata);
       return u ? { urgent: { deadlineIso: u.deadlineIso, priceCents: u.priceCents } } : {};

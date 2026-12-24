@@ -65,11 +65,6 @@
       "listing": "Bitte geben Sie eine gültige Inserat-URL ein.",
       "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       "phone": "Bitte geben Sie eine Telefonnummer mit mindestens 8 Ziffern ein (mit oder ohne +371)."
-    },
-    "dealerPurpose": {
-      "question": "Warum prüfen Sie dieses Auto?",
-      "pre_purchase": "Vor dem Kauf",
-      "own_car": "Mein Auto"
     }
   }
 }
