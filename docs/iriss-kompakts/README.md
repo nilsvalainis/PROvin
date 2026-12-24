@@ -160,6 +160,18 @@ Datorā karte ar peldošajiem paneļiem ir palikusi, kā Nils apstiprināja 27.1
 | Tukša krava: kaste un atsevišķa poga | Viena rinda |
 | Tumšajā režīmā balts kravu plāns | Tumšs |
 
+### Kas traucē un «Neder» iemesli (24.12)
+
+| Kas | Kā |
+| --- | --- |
+| «Kas traucē» | Rinda pasūtījuma pārskatā zem «Sludinājumi», atver lapu no apakšas: «Atbilst tagad» un līdz 5 kritēriji, kuru maiņa pievieno auto (km +25 000, gadi ±1, budžets +2 000 €, jauda ±10 kW, tilpums ±200 cm³, vēl viena degviela). Pieskāriens kritērijam tikai atver tā labošanu |
+| Aprēķins | `lib/iriss-kas-traucet.ts`, ar to pašu `irissListingFit`, ko lieto saraksts. Auto no pasūtījumam piesaistītajiem, bez noraidītajiem, saglabātajiem, piedāvātajiem un ar roku atzīmētajiem |
+| Datu apjoms | Zem 20 auto rinda saka «Par maz datu», nevis nulles. Lapas apakšā «Dati»: auto skaits un dienas no vecākā auto atrašanas |
+| Nav iekļauti | Kārba (nekad neizmet, tikai atzīme) un modelis (citu modeļu auto pasūtījumam nav piesaistīti) |
+| «Neder» iemesls | Pēc «Neder» (rinda, pavilkšana, auto lapa) atveras «Kāpēc neder?»: Cena, Nobraukums, Bojājumi, Aprīkojums, Krāsa. «Izlaist» aizver bez iemesla, noraidīšana jau notikusi. Atkārtots pieskāriens noņem iemeslu, «Atsaukt» atceļ noraidīšanu |
+| Glabāšana | `dismissed.json` ierakstam papildu neobligāti `orderId` un `reason`; veciem ierakstiem to nav un tie nemainās |
+| Ieteikums | Pēc 3 vienādiem iemesliem vienā pasūtījumā sludinājumu lapā viena rinda «3 auto neder cenas dēļ - Labot budžetu» |
+
 ## Mērījumi
 
 | Lapas garums, px | 390 pirms | 390 pēc | 1280 pirms | 1280 pēc |

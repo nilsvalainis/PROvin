@@ -83,7 +83,16 @@ const LOTS = [
   // Pielaidē (km +8 000, gads 2017) un ārpus tās (vecs, liels nobraukums, benzīns).
   lot(56, 10, "Audi", "Audi A6 Avant 40 TDI Business", 2019, 158000, 19400), lot(57, 10, "Audi", "Audi A6 Avant 2.0 TDI ultra", 2017, 121000, 17100),
   lot(58, 10, "Audi", "Audi A6 Avant 3.0 TDI", 2014, 212000, 11200), lot(59, 10, "Audi", "Audi A6 Avant 45 TFSI", 2020, 64000, 25900, { fuel: "Benzīns" }), lot(60, 10, "Audi", "Audi A6 Avant 50 TDI", 2020, 241000, 18800),
+  // «Kas traucē»: nobraukums (180-195 tūkst. km), degviela un gads ārpus pielaides; vecākais auto atrasts pirms 100 dienām.
+  ...[180000, 184000, 188000, 191000, 193000, 195000].map((km, i) => lot(61 + i, 10, "Audi", `Audi A6 Avant 40 TDI Nr. K${i + 1}`, 2019, km, 17000 + i * 150, { firstSeenAt: inH(-24 * (100 - i * 9)) })),
+  ...[0, 1, 2].map((i) => lot(67 + i, 10, "Audi", `Audi A6 Avant 45 TFSI Nr. B${i + 1}`, 2020, 70000 + i * 4000, 24000 + i * 300, { fuel: "Benzīns" })),
+  ...[0, 1].map((i) => lot(70 + i, 10, "Audi", `Audi A6 Avant 40 TDI Nr. G${i + 1}`, 2016, 90000 + i * 5000, 17500 + i * 300)),
+  ...[0, 1, 2, 3, 4].map((i) => lot(72 + i, 10, "Audi", `Audi A6 Avant 35 TDI Nr. T${i + 1}`, 2019 + (i % 2), 60000 + i * 12000, 21000 + i * 500)),
+  // Noraidīti ar iemeslu (trīs «cena» -> ieteikums labot budžetu).
+  ...[0, 1, 2, 3].map((i) => lot(80 + i, 10, "Audi", `Audi A6 Avant 50 TDI Nr. N${i + 1}`, 2020, 100000 + i * 3000, 27500 + i * 200)),
 ];
+/** Noraidījumi ar iemeslu: lot 80-82 - cena, 83 - nobraukums. */
+export const DISMISSED_WITH_REASON = [[80, "price"], [81, "price"], [82, "price"], [83, "km"]];
 /** IRISS_DAUDZ=1: vēl 140 auto vienam pasūtījumam (ritināšana un ātrums garā sarakstā). */
 const MANY = process.env.IRISS_DAUDZ ? Array.from({ length: 140 }, (_, i) => lot(200 + i, 10, "Audi", `Audi A6 Avant 40 TDI Nr. ${i + 1}`, 2016 + (i % 7), 70000 + i * 1100, 16000 + i * 70)) : [];
 export const LISTINGS = {
@@ -102,6 +111,11 @@ export async function seed(ctx, base) {
   const marked = await ctx.request.patch(`${base}/api/admin/iriss-listings/match-status`, { data: { items: LOTS.filter((v) => v.id !== "parauga-auto-52").map((v) => ({ orderId: v.orderIds[0], listingId: v.id, status: "jauns" })) } });
   if (!marked.ok()) console.log("Jaunie sludinājumi nav atzīmēti:", marked.status(), (await marked.text()).slice(0, 200));
   await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${ORDER.miskaste}`);
+  for (const [n, reason] of DISMISSED_WITH_REASON) {
+    const veh = LOTS.find((v) => v.id === `parauga-auto-${n}`);
+    const res = await ctx.request.patch(`${base}/api/admin/iriss-listings/dismiss`, { data: { items: [{ id: veh.id, platform: veh.platform, externalId: veh.externalId, hidden: true, orderId: id(10), reason }] } });
+    if (!res.ok()) console.log("Noraidījums nav saglabāts:", res.status(), (await res.text()).slice(0, 200));
+  }
   await seedRest(ctx, base);
 }
 
