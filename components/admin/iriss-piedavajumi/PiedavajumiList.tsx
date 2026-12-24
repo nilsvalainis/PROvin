@@ -140,7 +140,7 @@ export function PiedavajumiList({
   viewer?: PdListViewer;
 }) {
   const router = useRouter();
-  // Dzēstais pazūd uzreiz: lapas aizvēršana (vēstures «atpakaļ») mēdz atcelt router.refresh().
+  // Dzēstais pazūd uzreiz, negaidot atsvaidzināšanu.
   const [gone, setGone] = useState<readonly string[]>([]);
   const rows = useMemo(() => allRows.filter((x) => !gone.includes(x.id)), [allRows, gone]);
   const staff = viewer.kind === "staff";
@@ -173,7 +173,8 @@ export function PiedavajumiList({
     try {
       await deleteIrissPdRequest(row.id);
       setGone((g) => [...g, row.id]);
-      router.refresh();
+      // Pēc lapas aizvēršanas: tās vēstures «atpakaļ» citādi atceļ atsvaidzināšanu, un kešā paliek dzēstais.
+      window.setTimeout(() => router.refresh(), 200);
     } catch (e) {
       setDeleteError(irissErrorLv(e, "Neizdevās dzēst."));
     } finally {
