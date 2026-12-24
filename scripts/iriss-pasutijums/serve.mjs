@@ -14,7 +14,7 @@ const mode = process.argv[3] === "dev" ? "dev" : "start";
 fs.mkdirSync(path.join(dir, "sludinajumi"), { recursive: true });
 fs.mkdirSync(path.join(dir, "pasutijumi"), { recursive: true });
 fs.writeFileSync(path.join(dir, "sludinajumi/latest.json"), JSON.stringify(LISTINGS));
-const env = cleanEnv({ ADMIN_IRISS_PASUTIJUMI_DIR: path.join(dir, "pasutijumi"), ADMIN_IRISS_LISTINGS_DIR: path.join(dir, "sludinajumi"), ADMIN_ORDER_DRAFT_DIR: path.join(dir, "melnraksti") });
+const env = cleanEnv({ ADMIN_IRISS_PASUTIJUMI_DIR: path.join(dir, "pasutijumi"), ADMIN_IRISS_LISTINGS_DIR: path.join(dir, "sludinajumi"), ADMIN_IRISS_LOGISTICS_DIR: path.join(dir, "logistika"), ADMIN_ORDER_DRAFT_DIR: path.join(dir, "melnraksti") });
 const child = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin/next"), mode, "-H", "127.0.0.1", "-p", String(APP_PORT)], { cwd: ROOT, env, stdio: "inherit" });
 for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => child.kill("SIGTERM"));
 child.on("exit", (code) => process.exit(code ?? 0));

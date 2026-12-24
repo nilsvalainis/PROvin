@@ -46,8 +46,8 @@ function vehicle(partial: Partial<IrissListingMatchVehicle> & Pick<IrissListingM
 }
 
 describe("discoverListingOrderMatches", () => {
-  it("reuses eCarsTrade year and price priority from the client filter", () => {
-    const orders = [order({ id: "o-et" })];
+  it("uses the order criteria with tolerance and the eCarsTrade price priority", () => {
+    const orders = [order({ id: "o-et", productionYears: "2018-2020", maxMileage: "150000", totalBudget: "28000", engineType: "Dīzelis" })];
     const fit = vehicle({ id: "fit" });
     const tooNew = vehicle({ id: "new", firstRegistration: "01/2023" });
     const pricey = vehicle({ id: "price", priceEstimate: 40_000 });

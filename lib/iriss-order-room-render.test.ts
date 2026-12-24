@@ -221,11 +221,44 @@ describe("IrissOrderRoom render", () => {
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 
+  it("sākumā stingrais filtrs izslēgts: pielaidē esošais redzams ar novirzi, ārpus kritērijiem - vienā rindā beigās", async () => {
+    const { html, errors } = await renderHtml(
+      room({
+        initialTab: "search",
+        rec: { brandModel: "Audi A6", productionYears: "2018-2021", maxMileage: "150000", transmission: "" },
+        hits: [
+          hit({ id: "ieksa", title: "Audi A6 iekšā", year: "2019", firstRegistration: "2019-05", mileageKm: 120000, vin: "" }),
+          hit({ id: "pielaide", title: "Audi A6 pielaidē", year: "2019", firstRegistration: "2019-05", mileageKm: 158000, vin: "" }),
+          hit({ id: "arpus", title: "Audi A6 ārpus", year: "2009", firstRegistration: "2009-05", mileageKm: 320000, vin: "" }),
+        ],
+      }),
+    );
+    expect(errors).toEqual([]);
+    expect(html).toContain("Audi A6 iekšā");
+    expect(html).toContain("km +8 000");
+    expect(html.indexOf("Audi A6 iekšā")).toBeLessThan(html.indexOf("Audi A6 pielaidē"));
+    expect(html).not.toContain("Audi A6 ārpus");
+    expect(html).toContain("Paslēpts 1 auto ārpus kritērijiem");
+  });
+
+  it("ar roku statusots auto ārpus kritērijiem paliek sarakstā", async () => {
+    const { html } = await renderHtml(
+      room({
+        initialTab: "search",
+        rec: { brandModel: "Audi A6", productionYears: "2018-2021", maxMileage: "150000", transmission: "" },
+        hits: [hit({ id: "arpus", title: "Audi A6 ārpus", year: "2009", firstRegistration: "2009-05", mileageKm: 320000, vin: "" })],
+        initialHitStatus: { arpus: "interesants" },
+      }),
+    );
+    expect(html).toContain("Audi A6 ārpus");
+    expect(html).not.toContain("ārpus kritērijiem");
+  });
+
   it("opens the search tab when match props are null", async () => {
     const { html, errors } = await renderHtml(room({ initialHitStatus: null, duplicatesByListing: null, initialTab: "search" }));
     expect(errors).toEqual([]);
     assertOrderStaysOpen(html);
-    for (const label of ["Jauni", "Saglabāti", "Piedāvāti", "Neder", "Cena kritusies", "Cena kāpusi", "Pēc kritērijiem", "Filtri un ielāde"]) expect(html, label).toContain(label);
+    for (const label of ["Jauni", "Saglabāti", "Piedāvāti", "Neder", "Cena kritusies", "Cena kāpusi", "Filtri un ielāde"]) expect(html, label).toContain(label);
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 

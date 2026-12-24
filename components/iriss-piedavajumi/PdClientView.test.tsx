@@ -7,7 +7,7 @@ vi.mock("next/image", () => ({
     createElement("img", { alt: props.alt ?? "", src: typeof props.src === "string" ? props.src : "" }),
 }));
 
-import { PiedavajumiList } from "@/components/admin/iriss-piedavajumi/PiedavajumiList";
+import { PiedavajumiList, PiedavajumiRowMenu } from "@/components/admin/iriss-piedavajumi/PiedavajumiList";
 import { IrissOfferPublicGallery } from "@/components/iriss-offer-public/IrissOfferPublicGallery";
 import { PdClientView, pdGalleryUrlMap } from "@/components/iriss-piedavajumi/PdClientView";
 import { PdStatusChip } from "@/components/iriss-piedavajumi/PdStatusChip";
@@ -134,13 +134,21 @@ describe("Statusu čipi un saraksts", () => {
     const text = renderText(<PiedavajumiList rows={rows} nowMs={NOW} storeEnabled loadError="" />);
     expect(text).toContain("3 piedāvājumi");
     expect(text).toContain("Aizpildīt");
-    expect(text).toContain("Dzēst");
     expect(text).toContain("Jauns uz šī bāzes");
     expect(text).toContain("Beidzies termiņš");
     expect(html).toContain('href="/admin/iriss/pasutijumi/44444444-4444-4444-8444-444444444444"');
     // 02.12: avots un Auto1 dati vienā žetonā.
     expect(text).toContain("Auto1 ✓");
     expect(text).not.toContain("✓ Auto1 dati ielasīti");
+  });
+
+  it("«···» ir visi rindas dati un dzēšana; bez tiesības dzēst - rindas nav", () => {
+    const row = irissPdToListRow(rec({ status: "sent", number: 2, client: { ...rec().client, name: "Anna Paraudziņa" } }));
+    const props = { row, status: "sent" as const, staff: false, action: { label: "Kopēt saiti", run: "copy" as const }, busy: false, copied: false, onRun: () => undefined, onDelete: () => undefined };
+    const text = renderText(<PiedavajumiRowMenu {...props} canDelete />);
+    for (const label of ["Kopēt saiti", "Atvērt", "Nosūtīts", "Anna Paraudziņa", "Auto1 ✓", "PD-0002", "WF0YXXTTGYKA34521", "Dzēst"]) expect(text, label).toContain(label);
+    expect(renderText(<PiedavajumiRowMenu {...props} canDelete={false} />)).not.toContain("Dzēst");
+    expect(renderText(<PiedavajumiRowMenu {...props} copied canDelete />)).toContain("Saite nokopēta");
   });
 
   it("tukšs saraksts", () => {

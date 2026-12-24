@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { AUTOPARKS_STATUS_LV, AUTOPARKS_STATUS_SHORT_LV, type AutoparksOwner, type AutoparksStatus } from "@/lib/iriss-autoparks";
+import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuButton";
+import { Btn, Field, FilterChips, Gh, Grp, IconBtn, LargeTitle, Page, Row, SearchBox, Segments, Sheet, StateBox, SwitchRow, cx, iosStyles as ios } from "@/components/admin/ios/ui";
+import l from "@/components/admin/iriss-order/list.module.css";
+import { CopyVin, CopyVinRow, Facts, Line, Notice, PhotoRow, PhotoRows, photoRowStyles as pr } from "@/components/admin/iriss-ui/PhotoRow";
+import { AUTOPARKS_STATUS_LV, type AutoparksOwner, type AutoparksStatus } from "@/lib/iriss-autoparks";
 import { AUTOPARKS_V2_STATUS_ORDER, V2_VAT_MODE_LV } from "@/lib/iriss-autoparks-v2";
 import {
   AUTOPARKS_V2_DEFAULT_SORT,
@@ -18,20 +21,20 @@ import {
   type AutoparksV2ListRow,
   type AutoparksV2OwnerFilter,
 } from "@/lib/iriss-autoparks-v2-list";
-import { CarImg, VinCopy, yearColor } from "./ui";
-import { RegistryFreshText, RegistryStaleBanner } from "./AutoparksV2RegistryFresh";
+import { CarImg, yearColor } from "./ui";
+import { RegistryStaleBanner } from "./AutoparksV2RegistryFresh";
 import type { RegistryFreshness } from "@/lib/iriss-autoparks-registry-freshness";
 
 /** Kārtošana pēc iegādes summas - izslēgta līdz izmaksu sadaļai (Nils 27.10). */
 const SHOW_SUM_SORT = false;
 const BASE = "/admin/iriss/autoparks-v2";
-/** Datora statusu flīzes (D1): visi + statusi bez "Pārdots". */
 /** P2 (Nils 20.11): glabāts «Ceļā», bet aktīva Loģistikas ieraksta nav. */
 export const NO_LOGISTICS_LV = "Ceļā bez Loģistikas";
 /** «Ceļā» filtrs - tikai ar aktīvu Loģistikas ierakstu. */
 function rowInStatus(r: AutoparksV2ListRow, s: AutoparksStatus): boolean {
   return r.status === s && !(s === "in_transit" && r.transitNoLogistics);
 }
+/** Statusu čipi: visi + statusi bez «Pārdots». */
 const PIPE: readonly AutoparksStatus[] = AUTOPARKS_V2_STATUS_ORDER.filter((s) => s !== "sold");
 
 export function AutoparksV2List({
@@ -68,6 +71,9 @@ export function AutoparksV2List({
   // Nils 27.10: rādīt tikai tirdzniecībā pieņemtos (CSDD akts).
   const [inTradeOnly, setInTradeOnly] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [sheet, setSheet] = useState<"" | "filter">("");
+  const [menuId, setMenuId] = useState("");
+  const menuCar = cars.find((c) => c.id === menuId) ?? null;
   // Nils 27.10: noklusējumā visiem profiliem «Iegāde: jaunākie».
   const [sort, setSort] = useState<AutoparksV2Sort>(AUTOPARKS_V2_DEFAULT_SORT);
   // Nils 27.10: cenas Autoparkā pagaidām nerāda - arī kārtošanas pēc summas nav (vēlāk izmaksu sadaļa).
@@ -104,119 +110,140 @@ export function AutoparksV2List({
   );
   const shown: "date" | "sum" | null = sort.startsWith("date_") ? "date" : sort.startsWith("sum_") ? "sum" : null;
 
-  const chips: Array<{ id: AutoparksV2OwnerFilter; m: string; d: string }> = [
-    { id: "all", m: `Visi ${ownerCounts.all}`, d: "Visi īpašnieki" },
-    { id: "IRISS", m: `ĪRISS ${ownerCounts.IRISS}`, d: "ĪRISS" },
-    { id: "DZA", m: `Dzintarzeme ${ownerCounts.DZA}`, d: "Dzintarzeme" },
-    { id: "archive", m: "Arhīvs", d: "Arhīvs" },
+  const owners: { id: AutoparksV2OwnerFilter; label: string; count?: number }[] = [
+    { id: "all", label: "Visi", count: ownerCounts.all },
+    { id: "IRISS", label: "ĪRISS", count: ownerCounts.IRISS },
+    { id: "DZA", label: "Dzintarzeme", count: ownerCounts.DZA },
+    { id: "archive", label: "Arhīvs" },
   ];
+  const filtered = owner !== "all" || inTradeOnly;
+  const noLogistics = cars.filter((c) => c.transitNoLogistics && !c.archived).length;
+  const sub = [
+    owner === "all" ? "" : owners.find((o) => o.id === owner)?.label,
+    `${base.length} auto`,
+    inTradeOnly ? "tirdzniecībā" : "",
+    registryFresh ? `CSDD ${registryFresh.label}` : "",
+  ].filter(Boolean);
 
   return (
-    <div className="ap2">
-      <div className="ap2-top">
-        <h1>Autoparks</h1>
-        <span className="ap2-top-n">{base.length} auto</span>
-        <div className="ap2-search ap2-search-d">
-          <span aria-hidden>⌕</span>
-          <input data-bare value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Marka, modelis, VIN vai numurs" aria-label="Meklēt" />
+    <Page className={cx(ios.ordersPage, l.page)} bar={false}>
+      <div className={l.in}>
+        <LargeTitle
+          sub={sub.join(" · ")}
+          end={
+            <>
+              <AdminCollapsedMenuButton />
+              <IconBtn icon="filter" label="Filtri un kārtošana" primary={filtered} onClick={() => setSheet("filter")} />
+              {canAddCar ? <IconBtn icon="plus" label="Jauns auto" primary onClick={() => setAdding(true)} /> : null}
+            </>
+          }
+        >
+          Autoparks
+        </LargeTitle>
+        <div className={l.tools}>
+          <SearchBox value={query} onChange={setQuery} placeholder="Marka, VIN, numurs" />
+          <FilterChips
+            label="Statusi"
+            items={[
+              { id: "all", label: "Visi", count: base.length, on: status === null, onClick: () => setStatus(null) },
+              ...PIPE.map((s) => ({ id: s, label: AUTOPARKS_STATUS_LV[s], count: statusCounts[s], on: status === s, onClick: () => setStatus((cur) => (cur === s ? null : s)) })),
+            ]}
+          />
         </div>
-        {canAddCar ? (
-          <button type="button" className="ap2-btn dark sm ap2-add" onClick={() => setAdding(true)}>
-            + Auto
-          </button>
-        ) : null}
-      </div>
-
-      <div className="ap2-search ap2-search-m">
-        <span aria-hidden>⌕</span>
-        <input data-bare value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Marka, modelis, VIN vai numurs" aria-label="Meklēt" />
-      </div>
-
-      {registryFresh ? <RegistryStaleBanner fresh={registryFresh} /> : null}
-
-      <div className="ap2-pipe" role="tablist" aria-label="Statusi">
-        <button type="button" className={`ap2-pp ${status === null ? "on" : ""}`} onClick={() => setStatus(null)}>
-          <span className="n">{base.length}</span>
-          <span className="l">Visi</span>
-        </button>
-        {logisticsCount != null ? (
-          <Link href="/admin/iriss/logistika?view=map" className="ap2-pp ap2-pp-link" title="Auto ceļā: karte un kravas">
-            <span className="n">{logisticsCount}</span>
-            <span className="l">Loģistika →</span>
-          </Link>
-        ) : null}
+        {registryFresh ? <RegistryStaleBanner fresh={registryFresh} /> : null}
         {transitFixHref ? (
-          <Link href={transitFixHref} className="ap2-pp ap2-pp-link ap2-pp-warn">
-            <span className="n">{cars.filter((c) => c.transitNoLogistics && !c.archived).length}</span>
-            <span className="l">{NO_LOGISTICS_LV} →</span>
-          </Link>
+          <Grp>
+            <Row dot="warn" tt={NO_LOGISTICS_LV} val={noLogistics} chv href={transitFixHref} data="bez-logistikas" />
+          </Grp>
         ) : null}
-        {PIPE.map((s) => (
-          <button key={s} type="button" className={`ap2-pp st-${s} ${status === s ? "on" : ""}`} onClick={() => setStatus((cur) => (cur === s ? null : s))}>
-            <span className="n">{statusCounts[s]}</span>
-            <span className="l">{AUTOPARKS_STATUS_SHORT_LV[s]}</span>
-          </button>
-        ))}
+
+        <AutoparksV2ListBody
+          rows={rows}
+          shown={shown}
+          showVat={showVat}
+          onStatus={canChangeStatus ? (id, s) => void changeStatus(id, s) : undefined}
+          onMenu={setMenuId}
+          onReset={query || filtered || status ? () => { setQuery(""); setOwner("all"); setInTradeOnly(false); setStatus(null); } : undefined}
+        />
       </div>
 
-      <div className="ap2-chips-row">
-        <div className="ap2-chips">
-          {chips.map((c) => (
-            <button key={c.id} type="button" className={`ap2-chip ${owner === c.id ? "on" : ""}`} onClick={() => setOwner(c.id)}>
-              <span className="ap2-m">{c.m}</span>
-              <span className="ap2-d">{c.d}</span>
-            </button>
-          ))}
-          <button type="button" className={`ap2-chip ${inTradeOnly ? "on" : ""}`} aria-pressed={inTradeOnly} onClick={() => setInTradeOnly((v) => !v)}>
-            <span className="ap2-m">Tirdzniecībā {inTradeCount}</span>
-            <span className="ap2-d">Pieņemti tirdzniecībā {inTradeCount}</span>
-          </button>
-        </div>
-        {registryFresh ? (
-          <span className="ap2-fresh-d">
-            <RegistryFreshText fresh={registryFresh} prefix="CSDD reģistrs: " />
-          </span>
-        ) : null}
-        <label className="ap2-sort">
-          <span className="sr-only">Kārtot</span>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
-          </svg>
-          <select value={sort} onChange={(e) => setSort(e.target.value as AutoparksV2Sort)} aria-label="Kārtot">
-            {sortOptions.map((s) => (
-              <option key={s} value={s}>
-                {AUTOPARKS_V2_SORT_LV[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      {registryFresh ? (
-        <div className="ap2-fresh-m">
-          <RegistryFreshText fresh={registryFresh} prefix="CSDD reģistrs: " />
-        </div>
-      ) : null}
-
-      {statusErr ? <p className="ap2-err" role="alert">{statusErr}</p> : null}
-
-      <div className="ap2-thd">
-        <span />
-        <span>Auto</span>
-        <span>VIN</span>
-        <span>{showVat ? "PVN" : ""}</span>
-        <span>Iegāde</span>
-        <span>Statuss</span>
-      </div>
-
-      <AutoparksV2ListBody rows={rows} shown={shown} onStatus={canChangeStatus ? (id, s) => void changeStatus(id, s) : undefined} />
-
+      <Sheet open={sheet === "filter"} title="Filtri un kārtošana" onClose={() => setSheet("")}>
+        <AutoparksV2Filters
+          owners={owners}
+          owner={owner}
+          onOwner={setOwner}
+          inTradeOnly={inTradeOnly}
+          inTradeCount={inTradeCount}
+          onInTrade={setInTradeOnly}
+          sorts={sortOptions}
+          sort={sort}
+          onSort={setSort}
+          logisticsCount={logisticsCount}
+          registryLabel={registryFresh?.label ?? ""}
+        />
+      </Sheet>
+      <Sheet open={Boolean(menuCar)} title={menuCar?.title ?? ""} onClose={() => setMenuId("")}>
+        {menuCar ? <AutoparksV2RowMenu r={menuCar} showVat={showVat} showSum={canSortBySum && SHOW_SUM_SORT} onStatus={canChangeStatus ? (s) => void changeStatus(menuCar.id, s) : undefined} /> : null}
+      </Sheet>
       {adding && canAddCar ? <AddCarSheet onClose={() => setAdding(false)} /> : null}
-    </div>
+      {statusErr ? <Notice error text={statusErr} onClose={() => setStatusErr("")} /> : null}
+    </Page>
   );
 }
 
-/** Plakans saraksts (m01): statuss ir tikai filtra virsraksts, ne sadaļa un ne atkārtots uz kartītes. */
+/** Filtru lapa: īpašnieks, tirdzniecībā, kārtošana, pāreja uz Loģistiku. */
+export function AutoparksV2Filters({
+  owners,
+  owner,
+  onOwner,
+  inTradeOnly,
+  inTradeCount,
+  onInTrade,
+  sorts,
+  sort,
+  onSort,
+  logisticsCount,
+  registryLabel,
+}: {
+  owners: readonly { id: AutoparksV2OwnerFilter; label: string; count?: number }[];
+  owner: AutoparksV2OwnerFilter;
+  onOwner: (o: AutoparksV2OwnerFilter) => void;
+  inTradeOnly: boolean;
+  inTradeCount: number;
+  onInTrade: (on: boolean) => void;
+  sorts: readonly AutoparksV2Sort[];
+  sort: AutoparksV2Sort;
+  onSort: (s: AutoparksV2Sort) => void;
+  logisticsCount: number | null;
+  registryLabel: string;
+}) {
+  return (
+    <>
+      <Gh>Īpašnieks</Gh>
+      <Grp>
+        {owners.map((o) => (
+          <Row key={o.id} tt={o.label} val={o.count} ck={owner === o.id} onClick={() => onOwner(o.id)} data={`ipasnieks-${o.id}`} />
+        ))}
+      </Grp>
+      <Grp>
+        <SwitchRow label={`Tikai tirdzniecībā (${inTradeCount})`} checked={inTradeOnly} onChange={onInTrade} />
+      </Grp>
+      <Gh>Kārtot</Gh>
+      <Grp>
+        {sorts.map((s) => (
+          <Row key={s} tt={AUTOPARKS_V2_SORT_LV[s]} ck={sort === s} onClick={() => onSort(s)} data={`kartot-${s}`} />
+        ))}
+      </Grp>
+      {logisticsCount != null || registryLabel ? (
+        <Grp>
+          {logisticsCount != null ? <Row tt="Loģistika" val={logisticsCount} chv href="/admin/iriss/logistika?view=map" data="logistika" /> : null}
+          {registryLabel ? <Row tt="CSDD reģistrs" val={registryLabel} /> : null}
+        </Grp>
+      ) : null}
+    </>
+  );
+}
+
 /** «Iegāde 12.10.2026» / «12 300 €» - rāda tikai, kārtojot pēc datuma vai summas. */
 function sortValueLabel(r: AutoparksV2ListRow, shown: "date" | "sum" | null): string {
   if (shown === "date") {
@@ -234,85 +261,103 @@ function purchaseDateLv(iso: string): string {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : "-";
 }
 
-/**
- * Saraksts (Nils 27.10 makets): katrs auto - sava kartīte. Visa kartīte ir saite uz kabinetu (izstiepta saite),
- * statusa izvēle un VIN kopēšana - virs tās. Statuss neitrāls, krāsa tikai punktā.
- */
-/** Nils 20.11: čips «Drīzumā»/«Rezervēts» - kurām cenu lapām logā jāmaina; «Rezervēts» nedublē statusu. */
-function PriceSheetStateBadge({ r }: { r: AutoparksV2ListRow }) {
-  if (r.priceSheetState === "soon") return <span className="ap2-soon-badge">Drīzumā</span>;
-  if (r.priceSheetState === "reserved" && r.status !== "reserved") return <span className="ap2-soon-badge">Rezervēts</span>;
-  return null;
+/** Atzīmes rindā: klienta pasūtījums, cenu lapas stāvoklis (Nils 20.11; «Rezervēts» nedublē statusu). */
+function tagsOf(r: AutoparksV2ListRow): string[] {
+  const sheet = r.priceSheetState === "soon" ? "Drīzumā" : r.priceSheetState === "reserved" && r.status !== "reserved" ? "Rezervēts" : "";
+  return [r.clientOrder ? "Pasūtījums" : "", sheet].filter(Boolean);
 }
+const statusOf = (r: AutoparksV2ListRow) => (r.transitNoLogistics ? NO_LOGISTICS_LV : AUTOPARKS_STATUS_LV[r.status]);
 
 export function AutoparksV2ListBody({
   rows,
   shown = null,
+  showVat = false,
   onStatus,
+  onMenu = () => undefined,
+  onReset,
 }: {
   rows: readonly AutoparksV2ListRow[];
   shown?: "date" | "sum" | null;
+  showVat?: boolean;
   onStatus?: (id: string, status: AutoparksStatus) => void;
+  onMenu?: (id: string) => void;
+  onReset?: () => void;
 }) {
-  if (rows.length === 0) return <p className="ap2-empty">Nav auto</p>;
+  if (rows.length === 0) return <StateBox kind="empty" title="Nav auto" action={onReset ? { label: "Notīrīt filtrus", onClick: onReset } : undefined} />;
   return (
-    <div className="ap2-list">
-      {rows.map((r) => (
-        <div key={r.id} className="ap2-row">
-          <Link href={`${BASE}/${encodeURIComponent(r.id)}`} className="ap2-row-hit" aria-label={r.title} />
-          <div className="ap2-row-m">
-            <CarImg carId={r.id} />
-            <span className="ap2-rt">
-              <b>
-                {r.title}
-                {r.clientOrder ? <span className="ap2-client-badge">Pasūtījums</span> : null}
-                <PriceSheetStateBadge r={r} />
-              </b>
-              {/* Telefonā (Nils 28.10, makets B): gads · krāsa · iegāde vienā rindā, apakšā neitrāls statuss + VIN. */}
-              <span className="meta">{[yearColor(r.year, r.color), shown ? sortValueLabel(r, shown) : ""].filter(Boolean).join(" · ")}</span>
-              <span className="ap2-mbot">
-                <span className={r.transitNoLogistics ? "ap2-mst ap2-nolog-badge" : "ap2-mst"}>{r.transitNoLogistics ? NO_LOGISTICS_LV : AUTOPARKS_STATUS_LV[r.status]}</span>
-                <VinCopy vin={r.vin} />
-              </span>
-            </span>
-          </div>
-          <div className="cols">
-            <CarImg carId={r.id} />
-            <span className="ap2-rt">
-              <b>
-                {r.title}
-                {r.clientOrder ? <span className="ap2-client-badge">Pasūtījums</span> : null}
-                <PriceSheetStateBadge r={r} />
-                {r.transitNoLogistics ? <span className="ap2-nolog-badge">{NO_LOGISTICS_LV}</span> : null}
-              </b>
-              <span className="meta">{yearColor(r.year, r.color)}</span>
-              {shown === "sum" ? <span className="meta ap2-sortval">{sortValueLabel(r, shown)}</span> : null}
-            </span>
-            <span className="ap2-over">
-              <VinCopy vin={r.vin} />
-            </span>
-            <span className="ap2-vat">{V2_VAT_MODE_LV[r.vatMode] || "-"}</span>
-            <span className="ap2-date">{purchaseDateLv(r.purchaseDate)}</span>
-            <span className="ap2-over">
-              {onStatus ? (
-                <label className={`ap2-pill ap2-pill-sel st-${r.status}`}>
-                  <span className="sr-only">Mainīt statusu: {r.title}</span>
-                  <select value={r.status} onChange={(e) => onStatus(r.id, e.target.value as AutoparksStatus)}>
+    <PhotoRows cols={`minmax(0, 1fr) ${showVat ? "64px " : ""}96px`} side="190px 150px">
+      {rows.map((r) => {
+        const meta = yearColor(r.year, r.color);
+        const tags = tagsOf(r);
+        const warn = r.transitNoLogistics ? ("warn" as const) : undefined;
+        return (
+          <PhotoRow
+            key={r.id}
+            id={r.id}
+            href={`${BASE}/${encodeURIComponent(r.id)}`}
+            photo={<CarImg carId={r.id} className="" />}
+            title={r.title}
+            sub={[meta, ...tags, shown === "sum" ? sortValueLabel(r, shown) : "", r.transitNoLogistics ? NO_LOGISTICS_LV : ""].filter(Boolean).join(" · ")}
+            lines={[
+              { text: [statusOf(r), ...tags].join(" · "), dot: warn },
+              { text: [meta, shown ? sortValueLabel(r, shown) : ""].filter(Boolean).join(" · ") },
+              { text: r.vin },
+            ]}
+            cells={[...(showVat ? [V2_VAT_MODE_LV[r.vatMode] || "-"] : []), purchaseDateLv(r.purchaseDate)]}
+            side={
+              <>
+                <CopyVin vin={r.vin} />
+                {onStatus ? (
+                  <select className={pr.pick} value={r.status} aria-label={`Mainīt statusu: ${r.title}`} onChange={(e) => onStatus(r.id, e.target.value as AutoparksStatus)}>
                     {AUTOPARKS_V2_STATUS_ORDER.map((s) => (
                       <option key={s} value={s}>
                         {AUTOPARKS_STATUS_LV[s]}
                       </option>
                     ))}
                   </select>
-                </label>
-              ) : (
-                <span className={`ap2-pill st-${r.status}`}>{AUTOPARKS_STATUS_SHORT_LV[r.status]}</span>
-              )}
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
+                ) : (
+                  <Line text={AUTOPARKS_STATUS_LV[r.status]} />
+                )}
+              </>
+            }
+            onMenu={() => onMenu(r.id)}
+            menuOnDesktop={false}
+          />
+        );
+      })}
+    </PhotoRows>
+  );
+}
+
+/** «···»: atvērt, VIN, dati un statusa maiņa (tā pati, kas datora kolonnā). */
+export function AutoparksV2RowMenu({ r, showVat, showSum, onStatus }: { r: AutoparksV2ListRow; showVat: boolean; showSum: boolean; onStatus?: (status: AutoparksStatus) => void }) {
+  return (
+    <>
+      <Grp>
+        <Row tt="Atvērt auto" act chv href={`${BASE}/${encodeURIComponent(r.id)}`} data="atvert" />
+        <CopyVinRow vin={r.vin} />
+      </Grp>
+      <Facts
+        rows={[
+          ["Gads, krāsa", yearColor(r.year, r.color)],
+          ["Iegāde", r.purchaseDate ? purchaseDateLv(r.purchaseDate) : ""],
+          ["PVN", showVat ? V2_VAT_MODE_LV[r.vatMode] || "" : ""],
+          ["Summa", showSum && r.purchasePriceEur != null ? sortValueLabel(r, "sum") : ""],
+          ["Atzīmes", [...tagsOf(r), r.inTrade ? "Tirdzniecībā" : ""].filter(Boolean).join(", ")],
+          ["Statuss", onStatus && !r.transitNoLogistics ? "" : statusOf(r)],
+        ]}
+      />
+      {onStatus ? (
+        <>
+          <Gh>Statuss</Gh>
+          <Grp>
+            {AUTOPARKS_V2_STATUS_ORDER.map((s) => (
+              <Row key={s} tt={AUTOPARKS_STATUS_LV[s]} ck={r.status === s} onClick={() => onStatus(s)} data={`statuss-${s}`} />
+            ))}
+          </Grp>
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -333,10 +378,10 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: "make" | "model" | "vin" | "year" | "color") => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  async function save() {
+    if (busy) return;
     setBusy(true);
     setError("");
     const res = await fetch("/api/admin/iriss-autoparks-v2/pamatdati", {
@@ -355,57 +400,49 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <>
-      <div className="ap2-dim" onClick={onClose} />
-      <form className="ap2-sheet ap2-form" onSubmit={save}>
-        <div className="ap2-grab" />
-        <h4>Jauns auto</h4>
-        <label>
-          Marka
-          <input value={form.make} onChange={set("make")} autoFocus />
-        </label>
-        <label>
-          Modelis
-          <input value={form.model} onChange={set("model")} />
-        </label>
-        <label>
-          VIN
-          <input value={form.vin} onChange={set("vin")} autoCapitalize="characters" spellCheck={false} />
-        </label>
-        <label>
-          Gads
-          <input value={form.year} onChange={set("year")} inputMode="numeric" />
-        </label>
-        <label>
-          Krāsa
-          <input value={form.color} onChange={set("color")} />
-        </label>
-        <div className="ap2-chips" style={{ marginTop: 14 }}>
-          {(["IRISS", "DZA"] as const).map((o) => (
-            <button key={o} type="button" className={`ap2-chip ${form.owner === o ? "on" : ""}`} onClick={() => setForm((f) => ({ ...f, owner: o }))}>
-              {o === "IRISS" ? "ĪRISS" : "Dzintarzeme"}
-            </button>
-          ))}
-        </div>
-        <div className="ap2-chips" style={{ marginTop: 10 }} role="radiogroup" aria-label="Statuss">
-          {ADD_CAR_STATUSES.map((st) => (
-            <button
-              key={st}
-              type="button"
-              role="radio"
-              aria-checked={form.status === st}
-              className={`ap2-chip ${form.status === st ? "on" : ""}`}
-              onClick={() => setForm((f) => ({ ...f, status: st }))}
-            >
-              {AUTOPARKS_STATUS_LV[st]}
-            </button>
-          ))}
-        </div>
-        {error ? <p className="ap2-err">{error}</p> : null}
-        <button type="submit" className="ap2-btn dark" disabled={busy}>
-          Saglabāt
-        </button>
+    <Sheet
+      open
+      title="Jauns auto"
+      left="Atcelt"
+      onClose={onClose}
+      footer={
+        <Btn onClick={() => void save()} disabled={busy}>
+          {busy ? "Saglabā…" : "Saglabāt"}
+        </Btn>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        {error ? (
+          <div role="alert">
+            <Grp>
+              <Row dot="err" tt={error} />
+            </Grp>
+          </div>
+        ) : null}
+        <Grp>
+          <Field label="Marka" value={form.make} onChange={set("make")} autoFocus />
+          <Field label="Modelis" value={form.model} onChange={set("model")} />
+          <Field label="VIN" value={form.vin} onChange={set("vin")} autoCapitalize="characters" spellCheck={false} mono />
+          <Field label="Gads" value={form.year} onChange={set("year")} inputMode="numeric" />
+          <Field label="Krāsa" value={form.color} onChange={set("color")} />
+        </Grp>
+        <Segments
+          label="Īpašnieks"
+          items={[
+            { id: "IRISS", label: "ĪRISS" },
+            { id: "DZA", label: "Dzintarzeme" },
+          ]}
+          value={form.owner}
+          onChange={(owner) => setForm((f) => ({ ...f, owner }))}
+        />
+        <Segments label="Statuss" items={ADD_CAR_STATUSES.map((id) => ({ id, label: AUTOPARKS_STATUS_LV[id] }))} value={form.status} onChange={(status) => setForm((f) => ({ ...f, status }))} />
+        <button type="submit" hidden />
       </form>
-    </>
+    </Sheet>
   );
 }

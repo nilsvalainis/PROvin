@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AutoparksV2List, AutoparksV2ListBody } from "@/components/admin/iriss-autoparks-v2/AutoparksV2List";
+import { AutoparksV2Filters, AutoparksV2List, AutoparksV2ListBody, AutoparksV2RowMenu } from "@/components/admin/iriss-autoparks-v2/AutoparksV2List";
 import type { AutoparksV2ListRow } from "@/lib/iriss-autoparks-v2-list";
 import { renderHtml, renderText } from "@/lib/test-render";
 import { autoparksYearColor, cleanAutoparksColor } from "@/components/admin/iriss-autoparks-v2/ui";
@@ -38,50 +38,63 @@ const rows: AutoparksV2ListRow[] = [
 ];
 
 describe("Autoparks v2 saraksts (m01 plakans)", () => {
-  it("rāda kartītes bez statusa sadaļu virsrakstiem", () => {
+  it("viena rinda katram auto: nosaukums, statuss vārdos, VIN; darbības zem «···»", () => {
     const html = renderHtml(<AutoparksV2ListBody rows={rows} />);
     const text = renderText(<AutoparksV2ListBody rows={rows} />);
-    expect(html).not.toContain("ap2-sec");
+    expect(html.match(/data-photo-row=/g)).toHaveLength(2);
+    for (const label of ["Volkswagen Passat Variant", "Audi A6 Avant", "WVWZZZ3CZKE012345", "Servisā", "Pārdošanā"]) expect(text, label).toContain(label);
+    expect(html).toContain('aria-label="Darbības: Audi A6 Avant"');
     expect(html).not.toContain("<section");
-    expect(text).toContain("Volkswagen Passat Variant");
-    expect(text).toContain("Audi A6 Avant");
-    expect(text).toContain("WVWZZZ3CZKE012345");
   });
 
-  it("telefona kartītē statuss vārdos, bez krāsas (makets B, 28.10)", () => {
-    const text = renderText(<AutoparksV2ListBody rows={rows} onStatus={() => {}} />);
-    expect(text).toContain("Servisā");
-    expect(text).toContain("Pārdošanā");
-    const html = renderHtml(<AutoparksV2ListBody rows={rows} onStatus={() => {}} />);
-    expect(html).toMatch(/class="ap2-mst">Servisā</);
-  });
-
-  it("statuss uz kartītes nav sadaļas virsraksts (desktop kolonna paliek .cols)", () => {
-    const html = renderHtml(<AutoparksV2ListBody rows={rows} />);
-    expect(html).toContain("ap2-row");
-    expect(html.match(/ap2-sec/g)).toBeNull();
+  it("«···» ir viss, kas agrāk bija kartītē un datora kolonnās", () => {
+    const r = { ...rows[0]!, purchaseDate: "2026-10-20", vatMode: "margin" as const, clientOrder: true, inTrade: true, priceSheetState: "soon" as const };
+    const html = renderHtml(<AutoparksV2RowMenu r={r} showVat showSum={false} onStatus={() => {}} />);
+    const text = renderText(<AutoparksV2RowMenu r={r} showVat showSum={false} onStatus={() => {}} />);
+    for (const label of ["Atvērt auto", "WVWZZZ3CZKE012345", "Kopēt", "2019 · Pelēka", "20.10.2026", "Margin", "Pasūtījums", "Drīzumā", "Tirdzniecībā", "Ceļā", "Pārdots"]) expect(text, label).toContain(label);
+    expect(html.match(/data-ios-row="statuss-/g)).toHaveLength(6);
+    const readOnly = renderHtml(<AutoparksV2RowMenu r={r} showVat={false} showSum={false} />);
+    expect(readOnly).not.toContain("statuss-");
+    expect(readOnly).not.toContain("Margin");
   });
 });
+
+const filters = (logisticsCount: number | null) => (
+  <AutoparksV2Filters
+    owners={[{ id: "all", label: "Visi", count: 2 }, { id: "DZA", label: "Dzintarzeme", count: 0 }, { id: "archive", label: "Arhīvs" }]}
+    owner="all"
+    onOwner={() => {}}
+    inTradeOnly={false}
+    inTradeCount={1}
+    onInTrade={() => {}}
+    sorts={["process", "make", "date_desc"]}
+    sort="date_desc"
+    onSort={() => {}}
+    logisticsCount={logisticsCount}
+    registryLabel="šodien 03:41"
+  />
+);
 
 describe("Autoparks v2 saraksts bez Pamatdatu tiesības (j69)", () => {
   it("darbinieks tikai ar Servisu redz auto, bet ne pogu + Auto", () => {
     const text = renderText(<AutoparksV2List initialCars={rows} canAddCar={false} />);
     expect(text).toContain("Volkswagen Passat Variant");
-    expect(text).not.toContain("+ Auto");
+    expect(renderHtml(<AutoparksV2List initialCars={rows} canAddCar={false} />)).not.toContain("Jauns auto");
   });
 
-  it("ar Pamatdatiem poga + Auto paliek", () => {
-    expect(renderText(<AutoparksV2List initialCars={rows} canAddCar />)).toContain("+ Auto");
+  it("ar Pamatdatiem poga «Jauns auto» paliek", () => {
+    expect(renderHtml(<AutoparksV2List initialCars={rows} canAddCar />)).toContain('aria-label="Jauns auto"');
   });
 
   it("ar Loģistikas tiesību rāda pāreju uz Loģistiku ar aktīvo auto skaitu", () => {
-    const html = renderHtml(<AutoparksV2List initialCars={rows} logisticsCount={6} />);
-    expect(html).toContain('href="/admin/iriss/logistika?view=map"');
-    expect(renderText(<AutoparksV2List initialCars={rows} logisticsCount={6} />)).toMatch(/6\s*Loģistika →/);
+    expect(renderHtml(filters(6))).toContain('href="/admin/iriss/logistika?view=map"');
+    const text = renderText(filters(6));
+    expect(text).toMatch(/Loģistika\s*6/);
+    for (const label of ["Dzintarzeme", "Arhīvs", "Tikai tirdzniecībā (1)", "Marka A-Z", "šodien 03:41"]) expect(text, label).toContain(label);
   });
 
   it("bez Loģistikas tiesības pārejas nav", () => {
-    expect(renderHtml(<AutoparksV2List initialCars={rows} />)).not.toContain("/admin/iriss/logistika");
+    expect(renderHtml(filters(null))).not.toContain("/admin/iriss/logistika");
   });
 });
 
@@ -90,8 +103,8 @@ describe("Autoparks saraksts (Nils 27.10 makets)", () => {
 
   it("kolonnas PVN un Iegāde; nav zināms - «-»", () => {
     const text = renderText(<AutoparksV2List initialCars={withData} showVat />);
-    expect(text).toContain("PVN");
     expect(text).toContain("Margin");
+    expect(renderText(<AutoparksV2List initialCars={withData} />)).not.toContain("Margin");
     expect(text).toContain("20.10.2026");
   });
 
@@ -105,7 +118,7 @@ describe("Autoparks saraksts (Nils 27.10 makets)", () => {
 
   it("katrs auto - sava kartīte ar saiti uz kabinetu", () => {
     const html = renderHtml(<AutoparksV2ListBody rows={withData} />);
-    expect(html.match(/class="ap2-row"/g)).toHaveLength(2);
+    expect(html.match(/data-photo-row=/g)).toHaveLength(2);
     expect(html).toContain('href="/admin/iriss/autoparks-v2/a"');
   });
 });
@@ -143,7 +156,7 @@ describe("P2: «Ceļā bez Loģistikas» (Nils 20.11)", () => {
 
   it("brīdinājuma zīme tikai auto bez aktīva Loģistikas ieraksta", () => {
     const html = renderHtml(<AutoparksV2ListBody rows={[transit("x", true), transit("y", false)]} />);
-    expect(html.match(/ap2-nolog-badge/g)?.length).toBe(2); // telefona statuss + datora virsraksts tikai rindai x
+    expect(html.match(/Ceļā bez Loģistikas/g)?.length).toBe(2); // telefona rindiņa + datora apakšrinda tikai rindai x
     const textOk = renderText(<AutoparksV2ListBody rows={[transit("y", false)]} />);
     expect(textOk).not.toContain("Ceļā bez Loģistikas");
   });
@@ -151,7 +164,7 @@ describe("P2: «Ceļā bez Loģistikas» (Nils 20.11)", () => {
   it("«Ceļā» skaits neskaita auto bez Loģistikas; admina saite redzama tikai ar href", () => {
     const html = renderHtml(<AutoparksV2List initialCars={[transit("x", true), transit("y", false)]} transitFixHref="/admin/iriss/autoparks-v2/cela-bez-logistikas" />);
     expect(html).toContain("/admin/iriss/autoparks-v2/cela-bez-logistikas");
-    expect(html).toMatch(/<span class="n">1<\/span><span class="l">Ceļā<\/span>/);
+    expect(renderText(<AutoparksV2List initialCars={[transit("x", true), transit("y", false)]} />)).toMatch(/Ceļā\s*1/);
     const plain = renderHtml(<AutoparksV2List initialCars={[transit("x", true)]} />);
     expect(plain).not.toContain("cela-bez-logistikas");
   });

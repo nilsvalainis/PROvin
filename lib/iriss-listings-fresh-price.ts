@@ -11,9 +11,6 @@ import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 export type ListingSearchPriceBounds = { from: number | null; to: number | null };
 
 /**
- * Griestus platformas īstajā parametrā (`platformTo`: Auto1 `priceMax`, Openlane `prices`) pagaidām nesūtām: sistēmas griesti
- * ir zemāki nekā Nila paša saitēs, un viņa lēmuma vēl nav (23.12). Cenu līdz tam pārbauda mūsu ielases filtrs.
- *
  * `platformTo`: parametrs, ko platforma tiešām ievēro (griesti). Mūsu `from`/`to` paliek saitē ielases filtram.
  * Grīdu platformai nesūtām. Autobid `startPrice2` ir STARTA cena, ne pašreizējais solījums (starts 14 500, solījums
  * 10 300), tāpēc tur cenu pārbauda tikai mūsu filtrs.
@@ -25,8 +22,8 @@ type PriceParamStyle =
 
 const PRICE_STYLE: Record<IrissListingPlatform, PriceParamStyle> = {
   ecarstrade: { kind: "pair", from: "price_from", to: "price_to" },
-  auto1: { kind: "pair", from: "minPrice", to: "maxPrice" },
-  openline: { kind: "pair", from: "priceFrom", to: "priceTo" },
+  auto1: { kind: "pair", from: "minPrice", to: "maxPrice", platformTo: { key: "priceMax", value: String } },
+  openline: { kind: "pair", from: "priceFrom", to: "priceTo", platformTo: { key: "prices", value: (to) => `0,${to}` } },
   autobid: { kind: "pair", from: "priceFrom-price", to: "priceTo-price" },
   mobilede: { kind: "colon", key: "p" },
   autoscout24: { kind: "pair", from: "pricefrom", to: "priceto" },

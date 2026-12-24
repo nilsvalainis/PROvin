@@ -33,6 +33,9 @@ const PAGES = {
   komunikacija: `${base}/admin/iriss/pasutijumi/${id(1)}`,
   dokumenti: `${base}/admin/iriss/pasutijumi/${id(1)}`,
   "visi-sludinajumi": `${base}/admin/iriss/sludinajumi`,
+  "visi-piedavajumi": `${base}/admin/iriss/piedavajumi`,
+  autoparks: `${base}/admin/iriss/autoparks-v2`,
+  logistika: `${base}/admin/iriss/logistika`,
 };
 const VIEW = { piedavajumi: ["offers", "Piedāvājumi"], komunikacija: ["communication", "Komunikācija"], dokumenti: ["documents", "Dokumenti"] };
 const report = {};
@@ -60,7 +63,7 @@ for (const w of widths.split(",").map(Number)) {
           const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
           const root = document.querySelector("main") ?? document.body;
           const small = [...root.querySelectorAll("button, a, [role=button]")].filter(vis).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; });
-          const rows = [...root.querySelectorAll("[data-order-row], .iriss-pas-card, [data-listing-row], [data-iriss-hit-card]")].filter(vis).filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - (innerWidth < 1024 ? 76 : 0); });
+          const rows = [...root.querySelectorAll("[data-photo-row],[data-order-row], .iriss-pas-card, [data-listing-row], [data-iriss-hit-card]")].filter(vis).filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - (innerWidth < 1024 ? 76 : 0); });
           return { garums: document.documentElement.scrollHeight, parpluds: document.documentElement.scrollWidth - innerWidth, pogas: [...root.querySelectorAll("button, a")].filter(vis).filter((e) => e.getBoundingClientRect().top < innerHeight).length, rindas: rows.length, zem44: small.length, mazas: small.slice(0, 5).map((e) => (e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 24)) };
         });
       } catch (e) {

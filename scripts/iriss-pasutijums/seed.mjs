@@ -77,11 +77,17 @@ const LOTS = [
   lot(41, 10, "Audi", "Audi A6 Avant 40 TDI quattro", 2020, 98000, 24300), lot(42, 10, "Audi", "Audi A6 Avant 45 TDI S line", 2021, 121000, 27900), lot(43, 10, "Audi", "Audi A6 Avant 35 TDI", 2019, 134000, 19800),
   lot(44, 10, "Audi", "Audi A6 Avant 50 TDI quattro tiptronic", 2020, 143000, 26100), lot(45, 10, "Audi", "Audi A6 Avant 40 TDI Sport", 2018, 149000, 18700), lot(46, 10, "Audi", "Audi A6 Avant 40 TDI Design", 2019, 88000, 23400),
   lot(47, 10, "Audi", "Audi A6 Avant 45 TDI quattro", 2020, 112000, 25500), lot(48, 11, "BMW", "BMW X3 xDrive20d", 2019, 88000, 22400), lot(49, 11, "BMW", "BMW X3 xDrive30d M Sport", 2018, 131000, 23900),
-  lot(50, 13, "Volvo", "Volvo V60 D4 Momentum", 2019, 110000, 17900), lot(51, 13, "Volvo", "Volvo V60 B4 Inscription", 2020, 76000, 22600), lot(52, 13, "Volvo", "Volvo V60 D3", 2019, 141000, 16200),
+  lot(50, 13, "Volvo", "Volvo V60 D4 Momentum", 2019, 110000, 17900, { powerKw: "145" }), lot(51, 13, "Volvo", "Volvo V60 B4 Inscription", 2020, 76000, 22600, { powerKw: "145" }), lot(52, 13, "Volvo", "Volvo V60 D3", 2019, 141000, 16200),
   lot(53, 16, "Mercedes-Benz", "Mercedes-Benz E 220 d Avantgarde", 2020, 104000, 27800), lot(54, 17, "Peugeot", "Peugeot 5008 1.5 BlueHDi Allure", 2019, 92000, 15400), lot(55, 19, "Kia", "Kia Sportage 1.6 CRDi", 2020, 83000, 17300),
+  // Volvo ar 140 kW (52) IRISS nerāda nekur - izslēgšanas noteikums (lib/iriss-listings-exclude-rules.ts).
+  // Pielaidē (km +8 000, gads 2017) un ārpus tās (vecs, liels nobraukums, benzīns).
+  lot(56, 10, "Audi", "Audi A6 Avant 40 TDI Business", 2019, 158000, 19400), lot(57, 10, "Audi", "Audi A6 Avant 2.0 TDI ultra", 2017, 121000, 17100),
+  lot(58, 10, "Audi", "Audi A6 Avant 3.0 TDI", 2014, 212000, 11200), lot(59, 10, "Audi", "Audi A6 Avant 45 TFSI", 2020, 64000, 25900, { fuel: "Benzīns" }), lot(60, 10, "Audi", "Audi A6 Avant 50 TDI", 2020, 241000, 18800),
 ];
+/** IRISS_DAUDZ=1: vēl 140 auto vienam pasūtījumam (ritināšana un ātrums garā sarakstā). */
+const MANY = process.env.IRISS_DAUDZ ? Array.from({ length: 140 }, (_, i) => lot(200 + i, 10, "Audi", `Audi A6 Avant 40 TDI Nr. ${i + 1}`, 2016 + (i % 7), 70000 + i * 1100, 16000 + i * 70)) : [];
 export const LISTINGS = {
-  version: 2, generatedAt: AT, sources: [], vehicles: [...Array.from({ length: 25 }, (_, i) => car(i + 1)), ...LOTS],
+  version: 2, generatedAt: AT, sources: [], vehicles: [...Array.from({ length: 25 }, (_, i) => car(i + 1)), ...LOTS, ...MANY],
   summary: { runId: "paraugs", startedAt: AT, finishedAt: AT, vehicleCount: 25, newCount: 3, changedCount: 0, goneCount: 0, okSources: 1, failedSources: 0, skippedSources: 0 },
 };
 
@@ -96,4 +102,49 @@ export async function seed(ctx, base) {
   const marked = await ctx.request.patch(`${base}/api/admin/iriss-listings/match-status`, { data: { items: LOTS.filter((v) => v.id !== "parauga-auto-52").map((v) => ({ orderId: v.orderIds[0], listingId: v.id, status: "jauns" })) } });
   if (!marked.ok()) console.log("Jaunie sludinājumi nav atzīmēti:", marked.status(), (await marked.text()).slice(0, 200));
   await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${ORDER.miskaste}`);
+  await seedRest(ctx, base);
+}
+
+const POST = async (ctx, url, data) => {
+  const res = await ctx.request.post(url, { data });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok()) console.log("SEED", url.replace(/^https?:..[^/]+/, ""), res.status(), JSON.stringify(json).slice(0, 160));
+  return json;
+};
+/** 2. kārta: Loģistika, Autoparks, Piedāvājumi - izdomāti auto un VIN (ar Z sākumā, tādu nav). */
+const CARS = [
+  ["Audi", "A6 Avant 40 TDI quattro", "2019", "Melna", "IRISS"], ["BMW", "X3 xDrive20d", "2020", "Zila", "DZA"], ["Volkswagen", "Passat Variant 2.0 TDI", "2018", "Pelēka", "IRISS"], ["Volvo", "V60 D4", "2019", "Balta", "IRISS"],
+  ["Škoda", "Octavia Combi", "2020", "Sarkana", "DZA"], ["Toyota", "RAV4 Hybrid", "2021", "Sudraba", "IRISS"], ["Mercedes-Benz", "E 220 d T-Modell", "2018", "Melna", "DZA"], ["Peugeot", "5008 BlueHDi", "2019", "Zaļa", "IRISS"],
+  ["Ford", "Transit Custom 2.0 L2H1", "2020", "Balta", "IRISS"], ["Kia", "Sportage", "2021", "Pelēka", "DZA"], ["Opel", "Insignia Sports Tourer", "2017", "Zila", "IRISS"], ["Hyundai", "Tucson", "2020", "Melna", "IRISS"],
+];
+const vinOf = (n) => `ZZZPARAUGS0${String(100000 + n * 7).slice(-6)}`;
+const STAT = ["prep_waiting", "in_service", "for_sale", "reserved", "for_sale", "in_service"];
+async function seedRest(ctx, base) {
+  const L = `${base}/api/admin/iriss-logistics/orders`;
+  const day = (n) => new Date(Date.UTC(2026, 11, 24 + n)).toISOString().slice(0, 10);
+  const PLACE = [["Paraugstrasse 1, Bremen", 53.08, 8.8], ["Musterweg 5, Leipzig", 51.34, 12.37], ["Voorbeeldlaan 9, Utrecht", 52.09, 5.12]];
+  for (let i = 0; i < 9; i += 1) {
+    const [make, model] = CARS[i];
+    const p = PLACE[i % 3];
+    await POST(ctx, L, { make, model, title: `${make} ${model}`, vin: vinOf(50 + i), auction: ["auto1", "autobid", "openlane"][i % 3], priceEur: 9800 + i * 1350, mileageKm: 90000 + i * 9000, pickupAddress: p[0], pickupLat: p[1], pickupLng: p[2], geocodeStatus: "manual", pickupDate: i % 4 ? day(i - 1) : "", freeParkingUntil: i % 2 ? day(i - 2) : "", pickupRef: `PAR-${i}`, stockNo: `ST${i}`, toAutoparks: i < 2, nextAction: i === 3 ? "Gaidām dokumentus" : "" });
+  }
+  const A = `${base}/api/admin/iriss-autoparks-v2`;
+  for (let i = 0; i < 24; i += 1) {
+    const [make, model, year, color, owner] = CARS[i % CARS.length];
+    const { id: carId } = await POST(ctx, `${A}/pamatdati`, { make, model, year, color, owner, vin: vinOf(i), status: "prep_waiting" });
+    if (!carId) continue;
+    if (i % STAT.length) await POST(ctx, `${A}/pamatdati/${carId}/statuss`, { status: STAT[i % STAT.length] });
+    await ctx.request.patch(`${A}/iegade/${carId}`, { data: { purchaseDate: day(-3 * i - 2), vatMode: i % 2 ? "margin" : "gross" } });
+  }
+  const P = `${base}/api/admin/iriss-piedavajumi`;
+  for (let i = 0; i < 14; i += 1) {
+    const [make, model, year] = CARS[i % CARS.length];
+    const o = LIST_ORDERS[i % LIST_ORDERS.length];
+    const { id: pd } = await POST(ctx, P, { kind: i % 7 === 6 ? "request" : "manual", client: { name: `${o.clientFirstName} ${o.clientLastName}`.trim(), phone: o.phone } });
+    if (!pd || i % 7 === 6) continue;
+    const r = await ctx.request.patch(`${P}/${pd}`, { data: { vehicle: { title: `${make} ${model}`, vin: vinOf(i), firstRegistration: year }, price: String(14500 + i * 950), validUntil: day(i + 3) } });
+    if (!r.ok()) console.log("SEED pd patch", r.status(), (await r.text()).slice(0, 160));
+    const todo = [[], ["send"], ["send", "decline"], ["send"], ["send", "approve"], ["send", "approve"]][i % 7];
+    for (const action of todo) await POST(ctx, `${P}/${pd}`, { action });
+  }
 }

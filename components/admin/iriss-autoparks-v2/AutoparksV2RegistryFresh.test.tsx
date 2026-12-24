@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AutoparksV2Csdd } from "@/components/admin/iriss-autoparks-v2/AutoparksV2Csdd";
 import { AutoparksV2List } from "@/components/admin/iriss-autoparks-v2/AutoparksV2List";
-import { RegistryStaleBanner } from "@/components/admin/iriss-autoparks-v2/AutoparksV2RegistryFresh";
+import { RegistryStaleBanner, RegistryStaleHelp } from "@/components/admin/iriss-autoparks-v2/AutoparksV2RegistryFresh";
 import type { AutoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 import { registryFreshness } from "@/lib/iriss-autoparks-registry-freshness";
 import { renderHtml, renderText } from "@/lib/test-render";
@@ -24,23 +24,23 @@ const basics: AutoparksV2Basics = {
 describe("CSDD reģistra svaigums Autoparkā", () => {
   it("sarakstā rāda svaiguma rindu bez joslas, kad dati ir svaigi", () => {
     const html = renderHtml(<AutoparksV2List initialCars={[]} registryFresh={fresh} />);
-    expect(html).toContain("CSDD reģistrs: šodien 03:41");
-    expect(html).toContain("ap2-fresh ok");
-    expect(html).not.toContain("ap2-stale");
+    expect(html).toContain("CSDD šodien 03:41");
+    expect(html).not.toContain("csdd-vecs");
   });
 
   it("2-7 dienas - dzeltens teksts, josla vēl nav", () => {
     const html = renderHtml(<AutoparksV2List initialCars={[]} registryFresh={warn} />);
-    expect(html).toContain("CSDD reģistrs: pirms 3 d. (14.11.)");
-    expect(html).toContain("ap2-fresh warn");
-    expect(html).not.toContain("ap2-stale");
+    expect(html).toContain("CSDD pirms 3 d. (14.11.)");
+    expect(html).not.toContain("csdd-vecs");
   });
 
   it("vecāks par nedēļu - sarkanā josla ar pēdējo datumu un padomu", () => {
     const text = renderText(<AutoparksV2List initialCars={[]} registryFresh={stale} />);
     expect(text).toContain("CSDD reģistra dati nav atjaunoti 20 dienas");
     expect(text).toContain("Pēdējo reizi 28.10.");
-    expect(text).toContain("Kas jādara?");
+    const help = renderText(<RegistryStaleHelp last="Pēdējo reizi 28.10." />);
+    expect(help).toContain("Ziņo Andrim");
+    expect(help).toContain("pārbaudi e-CSDD");
   });
 
   it("datums bez laika - joslā viens punkts, ne divi", () => {
@@ -52,7 +52,7 @@ describe("CSDD reģistra svaigums Autoparkā", () => {
 
   it("bez krātuves (null) neko nerāda", () => {
     const html = renderHtml(<AutoparksV2List initialCars={[]} registryFresh={null} />);
-    expect(html).not.toContain("ap2-fresh");
+    expect(html).not.toContain("CSDD");
   });
 
   it("josla nerādās svaigiem datiem un datiem bez datuma", () => {

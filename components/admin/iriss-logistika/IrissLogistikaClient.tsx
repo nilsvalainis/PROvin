@@ -21,7 +21,7 @@ import { IrissLogistikaMap, type IrissLogistikaMapHandle } from "@/components/ad
 import { IrissLogistikaNewPurchase } from "@/components/admin/iriss-logistika/IrissLogistikaNewPurchase";
 import { irissCreateOfferHref } from "@/components/admin/IrissCreateOfferButton";
 import { IrissLogistikaPrintList } from "@/components/admin/iriss-logistika/IrissLogistikaPrintList";
-import { AdminMobileChips, AdminMobileRoundBtn, AdminMobileSearchField, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
+import { LogistikaPhoneHead } from "@/components/admin/iriss-logistika/LogistikaPhoneHead";
 import { IrissLogistikaRouteTemplatesPanel } from "@/components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel";
 import { StatusFilterChip, StatusFilterChipRow } from "@/components/shared/StatusFilterChips";
 import { filterLogisticsOrdersByView, isLogisticsOrderActive, isLogisticsOrderArchived } from "@/lib/iriss-logistics-archive";
@@ -831,47 +831,38 @@ export function IrissLogistikaClient({
     // Nils 27.10 (makets A): datorā (≥1024 px) Auto cilnē karte ir visas lapas fons, viss pārējais peld virs tās (CSS .iriss-log-desk).
     <div className={`iriss-log-screen px-3 pb-28 pt-3 max-md:px-0 md:px-4 md:pb-8 ${pageTab === "orders" && !mapFullscreen ? "iriss-log-desk" : ""} ${panelCollapsed ? "iriss-log-desk-collapsed" : ""}`}>
       <div className="iriss-log-no-print md:hidden">
-        <AdminMobileTopBar
-          title="Loģistika"
-          trailing={
-            <>
-              {canCreateOffer ? <AdminMobileRoundBtn name="pdf" label="Jauns piedāvājums" href={irissCreateOfferHref()} /> : null}
-              <AdminMobileRoundBtn name="pievienot" primary label="Nopirkts" onClick={() => setPurchaseOpen(true)} />
-            </>
-          }
-        >
-          <AdminMobileSearchField
-            value={pageTab === "points" ? pointQuery : query}
-            onChange={pageTab === "points" ? setPointQuery : setQuery}
-            placeholder={pageTab === "points" ? "Meklēt punktu, pilsētu" : "VIN, nosaukums, pickup"}
-          />
-          <AdminMobileChips
-            value={pageTab}
-            onChange={(id) => setPageTab(id as PageTab)}
-            items={[
-              { id: "orders", label: "Auto", count: counts.active },
-              { id: "points", label: "Vietas", count: points.length },
-              { id: "settings", label: "Iestatījumi" },
-            ]}
-          />
-        </AdminMobileTopBar>
-        {pageTab === "orders" ? (
-          <div className="mt-2 px-4">
-            <StatusFilterChipRow layout="scroll" label="Loģistikas filtri">
-              {/* Nils 27.10: «Visi auto» un «Termiņš»; Arhīvs ikdienā nav vajadzīgs - tas ir Iestatījumos. */}
-              {(view === "archive" ? (["active", "due", "archive"] as const) : (["active", "due"] as const)).map((key) => (
-                <StatusFilterChip
-                  key={key}
-                  label={LOGISTICS_LIST_VIEW_LV[key]}
-                  count={counts[key]}
-                  pressed={view === key}
-                  tone={key === "archive" ? "inactive" : key === "due" ? "searching" : "active"}
-                  onClick={() => setView(key)}
-                />
-              ))}
-            </StatusFilterChipRow>
-          </div>
-        ) : null}
+        <LogistikaPhoneHead
+          sub={[`${counts.active} aktīvi`, counts.archive ? `${counts.archive} arhīvā` : ""].filter(Boolean).join(" · ")}
+          query={pageTab === "points" ? pointQuery : query}
+          onQuery={pageTab === "points" ? setPointQuery : setQuery}
+          placeholder={pageTab === "points" ? "Punkts, pilsēta" : "VIN, nosaukums, pickup"}
+          chips={[
+            // Nils 27.10: «Visi auto» un «Termiņš»; Arhīvs ikdienā nav vajadzīgs - tas ir Iestatījumos.
+            ...(view === "archive" ? (["active", "due", "archive"] as const) : (["active", "due"] as const)).map((key) => ({
+              id: key,
+              label: LOGISTICS_LIST_VIEW_LV[key],
+              count: counts[key],
+              on: pageTab === "orders" && view === key,
+              onClick: () => {
+                setPageTab("orders");
+                setView(key);
+              },
+            })),
+            { id: "points", label: "Vietas", count: points.length, on: pageTab === "points", onClick: () => setPageTab("points") },
+            { id: "settings", label: "Iestatījumi", on: pageTab === "settings", onClick: () => setPageTab("settings") },
+          ]}
+          onAdd={() => setPurchaseOpen(true)}
+          showLabels={showLabels}
+          onLabels={toggleLabels}
+          duplex={printDuplex}
+          onDuplex={togglePrintDuplex}
+          onPrint={() => {
+            setPageTab("orders");
+            void printCurrentMap();
+          }}
+          offerHref={canCreateOffer ? irissCreateOfferHref() : ""}
+          autoparksHref={showAutoparksLink ? "/admin/iriss/autoparks-v2" : ""}
+        />
       </div>
       {notice ? (
         <div className="iriss-log-no-print mx-3 mt-2 flex items-center gap-2 rounded-[12px] bg-white px-3 py-2 text-[13px] shadow-sm max-md:mx-4" role="status">
@@ -1125,7 +1116,7 @@ export function IrissLogistikaClient({
                     </button>
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <div className="iriss-log-map-tools flex flex-wrap items-center justify-end gap-1.5">
                   <label className="mr-1 inline-flex cursor-pointer items-center gap-2 text-[12px] font-semibold max-md:min-h-11">
                     <button
                       type="button"

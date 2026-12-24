@@ -35,15 +35,15 @@ export function IrissListingOrderChips({
                     <span
                       key={m.id}
                       className="inline-flex items-center gap-1 rounded-md bg-[var(--iriss-surface-2)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--iriss-ink)]"
-                      title={m.pass ? "Atbilst prasībām" : "Neatbilst prasībām"}
+                      title={m.pass ? "Atbilst prasībām" : m.near ? "Pielaidē" : "Neatbilst prasībām"}
                     >
                       {/* Ikona, ne ✓/✕ simbols (iOS emoji); krāsa tokenā - admin-ios-theme .text-red-600 pārvērš to sarkanā žetonā. */}
-                      {m.pass ? (
+                      {m.near ? null : m.pass ? (
                         <Check aria-hidden className="h-3 w-3 text-[var(--iriss-ok)]" strokeWidth={3} />
                       ) : (
                         <X aria-hidden className="h-3 w-3 text-[var(--iriss-bad)]" strokeWidth={3} />
                       )}
-                      <span className="sr-only">{m.pass ? "Atbilst:" : "Neatbilst:"}</span>
+                      <span className="sr-only">{m.pass ? "Atbilst:" : m.near ? "Pielaidē:" : "Neatbilst:"}</span>
                       {m.label}
                     </span>
                   ))}
