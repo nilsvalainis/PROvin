@@ -127,7 +127,7 @@ export function PiedavajumiRowMenu({ row, status, staff, action, busy, copied, c
 }
 
 export function PiedavajumiList({
-  rows,
+  rows: allRows,
   nowMs,
   storeEnabled,
   loadError,
@@ -140,6 +140,9 @@ export function PiedavajumiList({
   viewer?: PdListViewer;
 }) {
   const router = useRouter();
+  // Dzēstais pazūd uzreiz: lapas aizvēršana (vēstures «atpakaļ») mēdz atcelt router.refresh().
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const rows = useMemo(() => allRows.filter((x) => !gone.includes(x.id)), [allRows, gone]);
   const staff = viewer.kind === "staff";
   // 2A (Nils 20.11): darbiniekam pēc noklusējuma «Mani», slēdzis «Visi» (citu PD tikai atvērt).
   const [scope, setScope] = useState<IrissPdListScope>(staff ? "mine" : "all");
@@ -169,6 +172,7 @@ export function PiedavajumiList({
     setSeenError("");
     try {
       await deleteIrissPdRequest(row.id);
+      setGone((g) => [...g, row.id]);
       router.refresh();
     } catch (e) {
       setDeleteError(irissErrorLv(e, "Neizdevās dzēst."));

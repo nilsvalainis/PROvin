@@ -36,7 +36,7 @@ async function piedavajumi() {
   check("čips «Nosūtīts» filtrē", (await rows.count()) < all && (await sent.innerText()).includes("Nosūtīts"));
   await menu(sent);
   await page.locator('[data-ios-row="galvena"]').click();
-  await page.getByText("Saite nokopēta").first().waitFor();
+  await page.getByText("Saite nokopēta").locator("visible=true").first().waitFor();
   check("saite nokopēta", /\/p\/d\//.test(await page.evaluate(() => navigator.clipboard.readText())));
   await page.locator('[data-ios-row="vin"]').click();
   await page.waitForTimeout(200);
@@ -60,7 +60,7 @@ async function piedavajumi() {
   await page.locator('[data-ios-row="dzest"]').click();
   await page.getByText("Šo nevar atsaukt").waitFor();
   await page.waitForTimeout(300);
-  await page.getByRole("button", { name: "Atcelt" }).click();
+  await page.getByRole("button", { name: "Atcelt", exact: true }).click();
   await sheet.waitFor({ state: "detached" });
   check("«Atcelt» neko nedzēš", (await json("/api/admin/iriss-piedavajumi", "rows")).some((x) => x.id === pid));
   await menu(last);
@@ -126,9 +126,9 @@ async function autoparks() {
   await page.getByRole("button", { name: "Saglabāt" }).click();
   await page.getByText("Ievadi marku, modeli vai VIN").waitFor();
   check("tukšu auto nesaglabā", true);
-  check("ievade vismaz 16 px", await page.getByLabel("Marka").evaluate((e) => parseFloat(getComputedStyle(e).fontSize) >= 16));
-  await page.getByLabel("Marka").fill("Paraugs");
-  await page.getByLabel("Modelis").fill(`Tests ${w}`);
+  check("ievade vismaz 16 px", await page.getByLabel("Marka", { exact: true }).evaluate((e) => parseFloat(getComputedStyle(e).fontSize) >= 16));
+  await page.getByLabel("Marka", { exact: true }).fill("Paraugs");
+  await page.getByLabel("Modelis", { exact: true }).fill(`Tests ${w}`);
   await page.getByRole("button", { name: "Saglabāt" }).click();
   await page.waitForURL(/autoparks-v2\/ap-/);
   check("jauns auto atver kabinetu", true);
@@ -153,7 +153,7 @@ async function logistika() {
   await page.getByRole("button", { name: /^Visi auto/ }).click();
   await cars.first().waitFor();
   check("sadaļas čipos un atpakaļ", (await cars.count()) === n);
-  await page.getByRole("button", { name: "Vairāk", exact: true }).click();
+  await page.locator(".iriss-log-phone-head").getByRole("button", { name: "Vairāk" }).click();
   await page.getByRole("switch", { name: "Nosaukumi kartē" }).click();
   check("slēdzis «Nosaukumi»", (await page.getByRole("switch", { name: "Nosaukumi kartē" }).getAttribute("aria-checked")) === "true");
   await back();
