@@ -16,10 +16,7 @@ const files = [
 describe("IRISS DIAPAZONI mockup v2", () => {
   const sources = Object.fromEntries(files.map((file) => [file, readFileSync(file, "utf8")]));
 
-  it("embeds the ranges block in both spec editors", () => {
-    expect(sources["components/admin/IrissOrderRoom.tsx"]).toContain("IrissSpecDiapazoniBlock");
-    // Nils 31.10: jaunais pasūtījums lieto tās pašas soļu kartītes (IrissOrderStepCards ar diapazoniem).
-    expect(sources["components/admin/IrissPasutijumsEditor.tsx"]).toContain("IrissOrderStepCards");
+  it("keeps the ranges block labels (radari); pasūtījumā - components/admin/iriss-order/sections.test.tsx", () => {
     expect(sources["components/admin/IrissSpecDiapazoniBlock.tsx"]).toContain("DIAPAZONI");
     expect(sources["components/admin/IrissSpecDiapazoniBlock.tsx"]).toContain('label="Gadi"');
     expect(sources["components/admin/IrissSpecDiapazoniBlock.tsx"]).toContain('label="Cena"');

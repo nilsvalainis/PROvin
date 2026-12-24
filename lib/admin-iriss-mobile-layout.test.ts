@@ -60,18 +60,9 @@ describe("IRISS mobile safe-area layout", () => {
     expect(src.irissAdmin).toMatch(/\.iriss-limits-card/);
   });
 
-  it("uses compact editor icons, scrolling tabs, and keeps Saglabāt", () => {
-    expect(src.room).toContain("AdminDashboardHeaderWithMenu");
-    expect(src.room).toMatch(/mobileTitle=\{title\}/);
-    expect(src.room).toMatch(/AdminMobileSaveStatus/);
-    expect(src.room).toMatch(/aria-label="Zvanīt"/);
-    expect(src.room).toMatch(/aria-label="Atvērt WhatsApp"/);
-    expect(src.room).not.toMatch(/grid grid-cols-3 gap-2 md:hidden/);
+  it("keeps compact spec field icons in the radar editor", () => {
+    // Pasūtījuma lapa no 23.12 - iOS slānī: components/admin/iriss-order/page.test.tsx.
     expect(src.room).not.toMatch(/sticky top-0/);
-    expect(src.room).toMatch(/iriss-action-dock/);
-    expect(src.room).toMatch(/Saglabāt/);
-    expect(src.editor).toMatch(/iriss-action-dock/);
-    expect(src.editor).toMatch(/Saglabāt/);
     expect(src.range).toMatch(/phoneUnit/);
     expect(src.spec).toMatch(/phoneUnit="€"/);
     expect(src.spec).toMatch(/phoneUnit="g\."/);
