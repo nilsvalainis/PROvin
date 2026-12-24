@@ -95,6 +95,8 @@ const ICONS = {
   doc: <path d="M6.5 3.5h7l4 4v13h-11zM13.5 3.5v4h4M9 12.5h6M9 16h6" />,
   filter: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />,
   check: <path d="M4.5 12.5l5 5L19.5 7" />,
+  refresh: <path d="M19.5 12a7.5 7.5 0 11-2.2-5.3L19.5 9M19.5 4.5V9H15" />,
+  edit: <path d="M4.5 19.5l1-4L16 5a1.8 1.8 0 012.6 0l.4.4a1.8 1.8 0 010 2.6L8.5 18.5z" />,
   send: <path d="M20.5 3.5L3.5 10.5l6.5 3 3 6.5zM10 13.5l4-4" />,
 } as const;
 
@@ -233,12 +235,13 @@ export function Btn({
   );
 }
 
-export function Segments<T extends string>({ items, value, onChange, label }: { items: readonly { id: T; label: string; sub?: string }[]; value: T; onChange: (id: T) => void; label: string }) {
+export function Segments<T extends string>({ items, value, onChange, label }: { items: readonly { id: T; label: string; sub?: string; count?: number | null }[]; value: T; onChange: (id: T) => void; label: string }) {
   return (
     <div className={s.seg} role="tablist" aria-label={label}>
       {items.map((it) => (
         <button key={it.id} type="button" role="tab" aria-selected={it.id === value} className={it.id === value ? s.on : undefined} onClick={() => onChange(it.id)}>
           {it.label}
+          {it.count ? <span className={s.segN}>{it.count}</span> : null}
           {it.sub ? <small>{it.sub}</small> : null}
         </button>
       ))}

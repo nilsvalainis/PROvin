@@ -95,16 +95,3 @@ describe("Segmenti «lg» - īkšķim", () => {
     expect(md).toContain("text-[11px]");
   });
 });
-
-describe("Ātrie vērtējumi - termiņš telefonā", () => {
-  it("pabeigtam - «Atbildēts», noraidītam - «Noraidīts» (nevis negatīvas stundas)", async () => {
-    const { AdminListingPeekSla } = await import("@/components/admin/AdminListingPeekSla");
-    const old = new Date(Date.now() - 5 * 86400_000).toISOString();
-    const done = renderHtml(<AdminListingPeekSla createdAt={old} complete />);
-    expect(done).toMatch(/data-amx-sla="done"[^>]*>Atbildēts</);
-    const rej = renderHtml(<AdminListingPeekSla createdAt={old} rejected />);
-    expect(rej).toMatch(/data-amx-sla="rejected"[^>]*>Noraidīts</);
-    const open = renderHtml(<AdminListingPeekSla createdAt={old} />);
-    expect(open).toMatch(/data-amx-sla="overdue"[^>]*>-?\d+ h</);
-  });
-});

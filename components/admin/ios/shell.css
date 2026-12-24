@@ -42,3 +42,10 @@
     padding: 0;
   }
 }
+
+/* Lapa, kas arī datorā ir iOS slānī (Ātrie): tumšajā režīmā fons visam saturam, ne tikai lapas kastei. */
+@media (min-width: 1024px) and (prefers-color-scheme: dark) {
+  .admin-m[data-admin-ios]:has([data-ios-wide]) {
+    background: #000;
+  }
+}
