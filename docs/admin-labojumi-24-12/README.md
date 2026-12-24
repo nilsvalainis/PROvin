@@ -56,8 +56,8 @@ Paliek: «Pārklājums: vidējs - Toyota», kļūdas un brīdinājumi (piem. «m
 
 ## 4. Visu telefona skatu pārskats
 
-Skripts: izdomāti dati (`scripts/admin-ios/seed.mjs`), 80 skati × 320, 390, 430 px × gaišs, tumšs. Katram mērīts: horizontāla pārplūde,
-pogas zem 44 px, teksts ar zemu kontrastu pret fonu (< 2,2), nogriezti virsraksti. Rezultāts - `skati.md` (maršruts, stāvoklis, mērījumi)
+Skripts `scripts/admin-ios/skati.mjs`: izdomāti dati (`scripts/admin-ios/seed.mjs`), 80 skati × 320, 390, 430 px × gaišs, tumšs. Katram mērīts: horizontāla pārplūde,
+pogas zem 44 px, teksts ar zemu kontrastu pret fonu (< 2,2), nogriezti virsraksti. Rezultāts pēc visiem labojumiem (480 ekrāni) - `skati.md` (maršruts, stāvoklis, mērījumi: pārplūde 0 visur, kļūdu 0)
 un `skati-390-*.webp` (kontaktlapas).
 
 ### Izņemtie teksti (4. punkts)
@@ -123,7 +123,7 @@ Neviena darbība nav pazudusi, izņemot 1. un 2. punktā nosaukto.
 
 ## Pārbaude
 
-`npx tsc --noEmit`, `npx vitest run` (25 302 zaļi), `eslint` mainītajiem failiem, `next build`, `npx playwright test` (40 zaļi,
+`npx tsc --noEmit`, `npx vitest run` (25 304 zaļi), `eslint` mainītajiem failiem, `next build`, `npx playwright test` (40 zaļi,
 tostarp jaunais `e2e/telefons-labojumi.spec.ts`: kontrasts abos režīmos, «···», tukšā tabula un «+ Rinda»).
 
 ## Kas NAV pārbaudīts
