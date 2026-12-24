@@ -237,13 +237,17 @@ export function siteState(car: AutoparksCar, v2: AutoparksCarV2): SiteState {
   return { visible, soon: visible && s === "soon", reserved: visible && s === "reserved" };
 }
 
-/** Kas trūkst pilnam sludinājumam - tikai brīdinājums, sūtīšanu neaptur. */
-export function siteMissing(fields: SiteFields, opts: { photos: number | null; description: boolean }): string[] {
+/**
+ * Kas trūkst pilnam sludinājumam - tikai brīdinājums, sūtīšanu neaptur.
+ * `onPage`: lauki, kas dzīvajā lapā jau ir aizpildīti (`siteOnPageKeys`); tos nesauc par trūkstošiem. Ja nav nekur, paliek.
+ */
+export function siteMissing(fields: SiteFields, opts: { photos: number | null; description: boolean; onPage?: readonly string[] }): string[] {
   const out: string[] = [];
+  const onPage = new Set(opts.onPage ?? []);
   for (const k of ["make", "model", "year", "mileage", "price", "type", "engine_type", "gearbox", "color"] as const) {
-    if (fields[k] === undefined) out.push(SITE_FIELD_LV[k]);
+    if (fields[k] === undefined && !onPage.has(k)) out.push(SITE_FIELD_LV[k]);
   }
-  if (!opts.description) out.push(SITE_FIELD_LV.description_lv);
+  if (!opts.description && !onPage.has("description_lv")) out.push(SITE_FIELD_LV.description_lv);
   if (opts.photos === 0) out.push("Bildes");
   return out;
 }
@@ -305,6 +309,19 @@ export function siteKeepValues(diff: unknown): Record<string, string> {
   );
 }
 
+/** Lauki, kas mājaslapā jau bija aizpildīti (salīdzinājuma kreisā puse nav tukša). */
+export function sitePageKeys(diff: unknown): string[] {
+  if (!diff || typeof diff !== "object") return [];
+  const d = diff as Record<string, unknown>;
+  return SITE_FIELD_KEYS.filter((k) => Array.isArray(d[k]) && String((d[k] as unknown[])[0] ?? "").trim() !== "");
+}
+
+/** Lauki, kas dzīvajā lapā ir aizpildīti: jau nosūtītie, lapas paturētie, sasaistes brīdī atrastie un lapas apraksts. */
+export function siteOnPageKeys(sync: V2Web["sync"]): string[] {
+  if (!sync?.siteId) return [];
+  return [...sync.sentKeys, ...Object.keys(sync.keep), ...(sync.pageKeys ?? []), ...(sync.descBase.trim() ? ["description_lv"] : [])];
+}
+
 export function siteDiffRows(diff: unknown): SiteDiffRow[] {
   if (!diff || typeof diff !== "object") return [];
   const d = diff as Record<string, unknown>;
@@ -356,6 +373,8 @@ export type SiteView = {
   /** Ko dod PVN režīms Dokumentos, ja nav izvēlēts ar roku. */
   vatAuto: boolean;
   missing: string[];
+  /** Lauki, kas dzīvajā lapā jau ir aizpildīti (`siteOnPageKeys`). */
+  onPage: string[];
   price: number | null;
   sold: boolean;
   configured: boolean;
@@ -374,7 +393,8 @@ export function siteView(car: AutoparksCar, v2: AutoparksCarV2, configured: bool
   return {
     web: rest,
     vatAuto: siteVatIncluded({ vatIncluded: null }, v2.purchase.vat.mode) ?? false,
-    missing: siteMissing(buildSiteFields(car, v2), { photos: null, description: Boolean(web.descriptionLv.trim()) }),
+    missing: siteMissing(buildSiteFields(car, v2), { photos: null, description: Boolean(web.descriptionLv.trim()), onPage: siteOnPageKeys(sync) }),
+    onPage: siteOnPageKeys(sync),
     price: sitePriceEur(car, v2),
     sold: car.status === "sold" || autoparksCarArchived(car),
     configured,

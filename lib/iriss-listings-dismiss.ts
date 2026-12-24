@@ -8,11 +8,22 @@ import { IRISS_LISTING_PLATFORMS, type IrissListingPlatform, type IrissListingVe
 
 export const IRISS_LISTINGS_DISMISSED_MAX = 10_000;
 
+/** Īsie «Neder» iemesli. Vecajiem ierakstiem to nav; iemeslu drīkst izlaist. */
+export const IRISS_DISMISS_REASONS = ["price", "km", "damage", "equipment", "color"] as const;
+export type IrissDismissReason = (typeof IRISS_DISMISS_REASONS)[number];
+
+export function isIrissDismissReason(v: unknown): v is IrissDismissReason {
+  return typeof v === "string" && (IRISS_DISMISS_REASONS as readonly string[]).includes(v);
+}
+
 export type IrissListingDismissedEntry = {
   id: string;
   platform?: IrissListingPlatform;
   externalId?: string;
   at: string;
+  /** Pasūtījums, kurā noraidīts, un iemesls (abi neobligāti). */
+  orderId?: string;
+  reason?: IrissDismissReason;
 };
 
 export type IrissListingsDismissedView = {
@@ -26,6 +37,9 @@ export type IrissListingDismissPatch = {
   id?: string;
   platform?: string;
   externalId?: string;
+  orderId?: string;
+  /** Nav lauka: iepriekšējais iemesls paliek. Tukša virkne: iemeslu noņem. */
+  reason?: string;
 };
 
 export type IrissListingDismissKey = Pick<IrissListingVehicle, "id" | "platform" | "externalId">;
@@ -53,11 +67,15 @@ export function parseDismissedEntry(v: unknown): IrissListingDismissedEntry | nu
   const platform = isPlatform(platformRaw) ? platformRaw : undefined;
   const externalId = str(v.externalId).slice(0, 160) || undefined;
   if (!id && !(platform && externalId)) return null;
+  const orderId = str(v.orderId).slice(0, 160) || undefined;
+  const reason = isIrissDismissReason(v.reason) ? v.reason : undefined;
   return {
     id,
     ...(platform ? { platform } : {}),
     ...(externalId ? { externalId } : {}),
     at: str(v.at),
+    ...(orderId ? { orderId } : {}),
+    ...(reason ? { reason } : {}),
   };
 }
 
@@ -125,11 +143,16 @@ export function parseDismissPatches(body: unknown): IrissListingDismissPatch[] {
     const platform = str(item.platform);
     const externalId = str(item.externalId).slice(0, 160);
     if (!id && !(isPlatform(platform) && externalId)) continue;
+    const orderId = str(item.orderId).slice(0, 160);
+    // Nezināms iemesls = nav iemesla (neatceļ iepriekšējo); tikai tukša virkne to noņem.
+    const reason = item.reason === "" ? "" : isIrissDismissReason(item.reason) ? item.reason : undefined;
     out.push({
       hidden: item.hidden,
       ...(id ? { id } : {}),
       ...(platform ? { platform } : {}),
       ...(externalId ? { externalId } : {}),
+      ...(orderId ? { orderId } : {}),
+      ...(reason !== undefined ? { reason } : {}),
     });
   }
   return out;
@@ -157,11 +180,15 @@ export function applyListingDismissPatch(
   const prev = entries.find((e) => entryMatchesKey(e, patch));
   const resolvedPlatform = platform ?? prev?.platform;
   const resolvedExternalId = externalId ?? prev?.externalId;
+  const orderId = (patch.orderId ?? "").trim().slice(0, 160) || prev?.orderId;
+  const reason = patch.reason === "" ? undefined : isIrissDismissReason(patch.reason) ? patch.reason : prev?.reason;
   const entry: IrissListingDismissedEntry = {
     id: id || prev?.id || "",
     at,
     ...(resolvedPlatform ? { platform: resolvedPlatform } : {}),
     ...(resolvedExternalId ? { externalId: resolvedExternalId } : {}),
+    ...(orderId ? { orderId } : {}),
+    ...(reason ? { reason } : {}),
   };
   return capDismissed(dedupeDismissed([...next, entry]));
 }
@@ -184,11 +211,15 @@ function dedupeDismissed(entries: IrissListingDismissedEntry[]): IrissListingDis
       const prev = out[idx];
       const platform = e.platform ?? prev.platform;
       const externalId = e.externalId ?? prev.externalId;
+      const orderId = e.orderId ?? prev.orderId;
+      const reason = e.reason ?? prev.reason;
       out[idx] = {
         id: e.id || prev.id,
         at: e.at || prev.at,
         ...(platform ? { platform } : {}),
         ...(externalId ? { externalId } : {}),
+        ...(orderId ? { orderId } : {}),
+        ...(reason ? { reason } : {}),
       };
       continue;
     }

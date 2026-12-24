@@ -12,6 +12,7 @@ import {
   siteClearKeys,
   siteDiffRows,
   siteKeepValues,
+  sitePageKeys,
   siteStateDiff,
   siteKeepsPhotos,
   sitePhotoOrder,
@@ -112,6 +113,7 @@ const emptySync = (): V2WebSync => ({
   sentKeys: [],
   descBase: "",
   keep: {},
+  pageKeys: [],
   sitePhotos: 0,
   at: "",
   error: "",
@@ -209,6 +211,7 @@ export async function syncCarToSite(
               sitePhotos: link.data.photos ?? 0,
               descBase: cur?.description.trim() ?? "",
               keep: siteKeepValues(dry.data.diff),
+              pageKeys: [...sitePageKeys(dry.data.diff), ...(cur?.description.trim() ? ["description_lv"] : [])],
             },
           };
           return { result: c, write: true, history: [{ field: "web.sync", from: "", to: "Sasaistīts ar esošu auto lapā" }] };
