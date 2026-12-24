@@ -2,6 +2,7 @@
 
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import Link from "next/link";
+import { AdminLink } from "@/components/admin/AdminLink";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminClientOrdersChip } from "@/components/admin/AdminClientOrdersChip";
 import { AdminOrderNoteDot } from "@/components/admin/AdminOrderNote";
@@ -1531,9 +1532,9 @@ export function AdminOrdersTable({
                       {isPack ? (
                         <span className="truncate text-[13.5px] text-[#1d1d1f]">{primaryClient}</span>
                       ) : (
-                        <Link href={orderHref} className="admin-nav-link truncate text-[13.5px] text-[#1d1d1f] hover:underline" aria-label={`Atvērt pasūtījumu: ${primaryClient}`}>
+                        <AdminLink href={orderHref} className="admin-nav-link truncate text-[13.5px] text-[#1d1d1f] hover:underline" aria-label={`Atvērt pasūtījumu: ${primaryClient}`}>
                           {primaryClient}
-                        </Link>
+                        </AdminLink>
                       )}
                       <AdminOrderNoteDot note={o.adminNote} />
                       {ctrTodo ? <CtrListTag /> : null}

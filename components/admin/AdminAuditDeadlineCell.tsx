@@ -35,7 +35,7 @@ export function AdminAuditDeadlineCell({
   /** Tūlītējai saraksta pārkārtošanai pēc „Izpildīts”. */
   onCompleteChange?: (complete: boolean) => void;
 }) {
-  const tick = useAdminAuditDeadlineTick();
+  const now = useAdminAuditDeadlineTick();
   const [isComplete, setIsComplete] = useState(initialComplete);
   const [saving, setSaving] = useState(false);
 
@@ -43,8 +43,7 @@ export function AdminAuditDeadlineCell({
     setIsComplete(initialComplete);
   }, [initialComplete, sessionId]);
 
-  void tick;
-  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec, Date.now(), windowMs);
+  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec, now, windowMs);
 
   const onToggle = useCallback(async () => {
     if (saving) return;

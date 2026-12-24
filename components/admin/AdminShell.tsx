@@ -8,7 +8,6 @@ import { AdminGlobalSearch } from "./AdminGlobalSearch";
 import { AdminMobileBackRow } from "@/components/admin/mobile/AdminMobileChrome";
 import { AdminMobileTabBar, AdminSidebar, useAdminSidebarCollapsed } from "./AdminSidebar";
 import { AdminShellMainWithMobilePull } from "./AdminShellMainWithMobilePull";
-import { AdminAuditDeadlineTickProvider } from "./AdminAuditDeadlineTickProvider";
 import { AdminVinHandoffProvider } from "./AdminVinHandoffContext";
 import { AdminShellLayoutContext } from "@/components/admin/AdminShellLayoutContext";
 import { useHideOnScrollDown } from "@/components/admin/mobile/useHideOnScrollDown";
@@ -92,7 +91,6 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
       {mobile ? null : <AdminSidebar collapsed={collapsed} onToggle={toggle} workspace={workspace} />}
       <div className={`flex min-w-0 flex-1 flex-col ${!isProWorkspace ? "iriss-admin-scope" : ""}`}>
         {null}
-          <AdminAuditDeadlineTickProvider>
             <AdminPhoneQueryContext.Provider value={ios ? ADMIN_IOS_MQ : ADMIN_MOBILE_MQ}>
             <AdminShellMainWithMobilePull
               isDetailScreen={isDetailScreen}
@@ -103,7 +101,6 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
               {children}
             </AdminShellMainWithMobilePull>
             </AdminPhoneQueryContext.Provider>
-          </AdminAuditDeadlineTickProvider>
       </div>
       {hideTabBar ? null : (
         <div className={ADMIN_MOBILE_TABBAR_DOCK_WRAPPER} data-hidden={dockHidden ? "true" : undefined}>
