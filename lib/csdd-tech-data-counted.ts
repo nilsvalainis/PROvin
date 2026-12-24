@@ -1,8 +1,9 @@
 import "server-only";
 
 import { fetchCsddTechData, type CsddTechDataResult } from "@/lib/csdd-tech-data";
-import { recordVinCheckEvent } from "@/lib/vin-check-stats-store";
+import { csddUsage, recordVinCheckEvent } from "@/lib/vin-check-stats-store";
 import type { CsddCallCaller } from "@/lib/vin-check-stats";
+import { CSDD_MONTH_CHECKOUT_STOP } from "@/lib/vin-dekoders-plate";
 
 /**
  * `fetchCsddTechData` ar uzskaiti (CSDD līgums: 10 000 ierakstu mēnesī). Visi servera zvani iet caur šo,
@@ -21,6 +22,14 @@ export async function fetchCsddTechDataCounted(
   caller: CsddCallCaller,
   opts: { timeoutMs?: number } = {},
 ): Promise<CsddTechDataResult> {
+  // Publiskie zvani pirms apmaksas nedrīkst iztērēt līguma rezervi apmaksātiem pasūtījumiem.
+  // Ja uzskaiti neizdodas nolasīt, zvanām kā līdz šim (klientam nedrīkst salūzt pirkums).
+  if (caller === "checkout") {
+    const usage = await csddUsage().catch(() => null);
+    if (usage && usage.monthTotal >= CSDD_MONTH_CHECKOUT_STOP) {
+      return { found: false, message: "CSDD dati šobrīd nav pieejami." };
+    }
+  }
   const result = await fetchCsddTechData(nr1, opts);
   const outcome = csddCallOutcome(result);
   // Gaidām: serverless funkcija pēc atbildes var tikt apturēta, un ieraksts pazustu.
