@@ -441,6 +441,15 @@ function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }
   );
 }
 
+/** Viena avota pilnās detaļas iOS lapā ārpus VIN SCAN skata (ātrā vērtējuma avotu saraksts). */
+export function VinScanV4SourceDetail({ row }: { row: VinScanV4Row }) {
+  return (
+    <IosV4.Provider value={true}>
+      <SourceDetail row={row} />
+    </IosV4.Provider>
+  );
+}
+
 function AuctionPhotos({ urls, total, date }: { urls: string[]; total: number; date: string }) {
   const shown = urls.filter((u) => /^https?:\/\//i.test(u)).slice(0, 5);
   if (!shown.length) return null;

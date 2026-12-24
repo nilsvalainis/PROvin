@@ -50,11 +50,11 @@ export const ADMIN_MOBILE_MAX_PX = 767;
 
 export const ADMIN_MOBILE_MQ = `(max-width: ${ADMIN_MOBILE_MAX_PX}px)`;
 
-/** iOS slāņa lapas (saraksts, pasūtījums, Ātrā pārbaude): telefona skats līdz 1023 px, dators no 1024 px. */
+/** iOS slāņa lapas (saraksts, pasūtījums, Ātrā pārbaude, Ātrie): telefona skats līdz 1023 px, dators no 1024 px. */
 export const ADMIN_IOS_MAX_PX = 1023;
 export const ADMIN_IOS_MQ = `(max-width: ${ADMIN_IOS_MAX_PX}px)`;
 
-const ADMIN_IOS_PATH = /^\/admin\/(?:dashboard|vin-scan|orders\/[^/]+)\/?$/;
+const ADMIN_IOS_PATH = /^\/admin\/(?:dashboard|vin-scan|orders\/[^/]+|atras-vertesanas(?:\/[^/]+)?)\/?$/;
 
 /** Vai lapa jau pārcelta uz iOS slāni (components/admin/ios). */
 export function isAdminIosPath(pathname: string): boolean {

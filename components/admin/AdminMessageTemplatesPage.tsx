@@ -8,6 +8,7 @@ import {
   type AdminProvinTiptapEditorHandle,
 } from "@/components/admin/AdminProvinTiptapEditor";
 import { adminTiptapPlainPreview } from "@/lib/admin-tiptap/storage-format";
+import { listingPeekPhraseErrors } from "@/lib/listing-peek-library";
 import { renderTemplateString, renderTemplateSubject } from "@/lib/messages/render-template";
 import {
   enrichVarsWithSharedBlocks,
@@ -17,6 +18,8 @@ import { previewMessage, validateMessageOverride } from "@/lib/messages/resolve-
 import type { MessageChannel, MessageTemplateDef } from "@/lib/messages/types";
 
 type TemplateRow = MessageTemplateDef & {
+  /** Paša pielikts teikums: koda noklusējuma nav, to var dzēst. */
+  custom?: boolean;
   overridden: boolean;
   override: { subject?: string; body: string; updatedAt: string; updatedBy: string } | null;
 };
@@ -32,6 +35,7 @@ type HistoryEntry = {
 const CHANNELS: { key: MessageChannel; label: string }[] = [
   { key: "email", label: "E-pasts" },
   { key: "whatsapp", label: "WhatsApp" },
+  { key: "peek", label: "Ātrie teikumi" },
   { key: "iriss", label: "IRISS" },
   { key: "block", label: "Kopīgie bloki" },
 ];
@@ -129,6 +133,10 @@ export function AdminMessageTemplatesPage() {
 
   const validation = useMemo(() => {
     if (!selected) return { ok: true as const, errors: [] as string[] };
+    if (selected.channel === "peek") {
+      const errors = listingPeekPhraseErrors(body, selected.custom ? "" : selected.body);
+      return { ok: errors.length === 0, errors };
+    }
     const v = validateMessageOverride(selected.id, { subject, body });
     return v.ok ? { ok: true as const, errors: [] } : { ok: false as const, errors: v.errors };
   }, [selected, subject, body]);
@@ -150,7 +158,7 @@ export function AdminMessageTemplatesPage() {
     return { text, subject: subj };
   }, [selected, body, subject, templatesDoc]);
 
-  const editorMode = selected?.channel === "whatsapp" ? "plain" : "rich";
+  const editorMode = selected?.channel === "whatsapp" || selected?.channel === "peek" ? "plain" : "rich";
 
   const save = async () => {
     if (!selected || !validation.ok) return;
@@ -172,6 +180,25 @@ export function AdminMessageTemplatesPage() {
       await load();
     } catch (e) {
       setErr(adminErrorLv(e, "Neizdevās saglabāt."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeCustom = async () => {
+    if (!selected?.custom || !window.confirm(`Dzēst teikumu «${selected.title}»?`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch(`/api/admin/message-templates/${encodeURIComponent(selected.id)}`, { method: "DELETE", credentials: "include" });
+      if (!res.ok) {
+        setErr("Neizdevās dzēst.");
+        return;
+      }
+      setSelectedId(null);
+      await load();
+    } catch (e) {
+      setErr(adminErrorLv(e, "Neizdevās dzēst."));
     } finally {
       setBusy(false);
     }
@@ -382,10 +409,10 @@ export function AdminMessageTemplatesPage() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void reset()}
+                  onClick={() => void (selected.custom ? removeCustom() : reset())}
                   className="rounded-[10px] border border-[#d2d2d7] bg-white px-4 py-2 text-[13px]"
                 >
-                  Atjaunot noklusējumu
+                  {selected.custom ? "Dzēst" : "Atjaunot noklusējumu"}
                 </button>
                 {validation.ok ? (
                   <span className="ml-auto text-[12px] text-[#34c759]">✓ Visi mainīgie derīgi</span>
@@ -400,7 +427,7 @@ export function AdminMessageTemplatesPage() {
                   Pēdējā saglabāšana: {new Date(selected.override.updatedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })} ·{" "}
                   {selected.override.updatedBy}
                 </p>
-              ) : (
+              ) : selected.custom ? null : (
                 <p className="mt-3 text-[12px] text-[#6e6e73]">Noklusējums (kods)</p>
               )}
               {history.length > 0 ? (
@@ -472,9 +499,9 @@ export function AdminMessageTemplatesPage() {
               </div>
             </div>
           ) : null}
-          {selected?.channel === "iriss" || selected?.channel === "block" ? (
+          {selected?.channel === "iriss" || selected?.channel === "block" || selected?.channel === "peek" ? (
             <div className="whitespace-pre-wrap rounded-xl border border-[#e5e5ea] p-4 text-[13px] leading-relaxed">
-              {previewRendered?.text ?? preview?.text ?? ""}
+              {selected.channel === "peek" ? body : (previewRendered?.text ?? preview?.text ?? "")}
             </div>
           ) : null}
         </div>

@@ -4,6 +4,13 @@
  * Vienā sadaļā drīkst atlasīt vairākas frāzes (secīgi, punkts + atstarpe).
  */
 
+import {
+  LISTING_PEEK_SHORT_CLOSER,
+  LISTING_PEEK_SHORT_PHRASES,
+  LISTING_PEEK_SHORT_REMOVED,
+  LISTING_PEEK_SHORT_TEXTS_ON,
+} from "@/lib/listing-peek-short-texts";
+
 /** Mantots parsēšanai vecām vēstulēm; jaunajos melnrakstos netiek pievienots (e-pasta šablons jau sākas ar Labdien!). */
 export const LISTING_PEEK_COMMENT_GREETING = "Sveiki!";
 
@@ -35,12 +42,20 @@ export function stripListingPeekCommentLeadingGreeting(text: string): string {
   return t.trim();
 }
 
-export const LISTING_PEEK_COMMENT_CLOSER =
+const LONG_CLOSER =
   "Šis ir sākotnējs, virspusējs vērtējums. PROVIN AUDITS dod pilnu ainu: nobraukuma hronoloģiju, negadījumu datus, dīleru vēsturi un šī modeļa tehniskos riskus. Tas palīdz pieņemt pārdomātu lēmumu un iegūt argumentus cenas sarunām.";
+
+export const LISTING_PEEK_COMMENT_CLOSER = LISTING_PEEK_SHORT_TEXTS_ON ? LISTING_PEEK_SHORT_CLOSER : LONG_CLOSER;
+
+/** Atbilde, ja sludinājums vairs nav pieejams. Tukšs, kamēr saīsinātie teksti nav ieslēgti - tad raksta operators. */
+export const LISTING_PEEK_REMOVED_TEXT: string = LISTING_PEEK_SHORT_TEXTS_ON ? LISTING_PEEK_SHORT_REMOVED : "";
 
 /** Veco nosūtīto vēstuļu closer - tikai parsēšanai, jaunos melnrakstos neliek. */
 const LISTING_PEEK_COMMENT_CLOSER_LEGACY =
   "Šis ir virspusējs sākotnējais vērtējums. Pilnu auto analīzi ar nobraukuma hronoloģiju, negadījumu datiem, dīleru vēsturi un specifisko tehnisko risku analīzi nodrošina PROVIN AUDITS. Tas ir drošākais veids, kā pilnvērtīgi noskaidrot digitālo auto vēsturi, izvairīties no dārgiem remontiem un iegūt argumentus cenas apspriešanai.";
+
+/** Visi noslēgumi, kādi klientiem sūtīti (pašreizējais pirmais). */
+export const LISTING_PEEK_COMMENT_CLOSERS: readonly string[] = [...new Set([LISTING_PEEK_COMMENT_CLOSER, LONG_CLOSER, LISTING_PEEK_COMMENT_CLOSER_LEGACY])];
 
 /** Veco nosūtīto vēstuļu čipu teksti - tikai parsēšanai. Jaunie čipi rāda LISTING_PEEK_TOPICS. */
 const LISTING_PEEK_PHRASE_TEXT_ALIASES: Record<string, readonly string[]> = {
@@ -68,8 +83,8 @@ const LISTING_PEEK_PHRASE_TEXT_ALIASES: Record<string, readonly string[]> = {
 };
 
 function listingPeekPhraseMatchTexts(phraseId: string, currentText: string): readonly string[] {
-  const aliases = LISTING_PEEK_PHRASE_TEXT_ALIASES[phraseId];
-  return aliases?.length ? [currentText, ...aliases] : [currentText];
+  const long = LONG_TOPICS.flatMap((t) => t.phrases).find((p) => p.id === phraseId)?.text ?? currentText;
+  return [...new Set([currentText, long, ...(LISTING_PEEK_PHRASE_TEXT_ALIASES[phraseId] ?? [])])];
 }
 
 function listingPeekPhraseMatchesText(phraseId: string, currentText: string, haystack: string): string | null {
@@ -77,10 +92,10 @@ function listingPeekPhraseMatchesText(phraseId: string, currentText: string, hay
 }
 
 function listingPeekCloserInText(text: string): { index: number; closer: string } | null {
-  const current = text.indexOf(LISTING_PEEK_COMMENT_CLOSER);
-  if (current >= 0) return { index: current, closer: LISTING_PEEK_COMMENT_CLOSER };
-  const legacy = text.indexOf(LISTING_PEEK_COMMENT_CLOSER_LEGACY);
-  if (legacy >= 0) return { index: legacy, closer: LISTING_PEEK_COMMENT_CLOSER_LEGACY };
+  for (const closer of LISTING_PEEK_COMMENT_CLOSERS) {
+    const index = text.indexOf(closer);
+    if (index >= 0) return { index, closer };
+  }
   return null;
 }
 
@@ -108,7 +123,7 @@ export type ListingPeekTopic = {
   phrases: readonly ListingPeekPhrase[];
 };
 
-export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
+const LONG_TOPICS: readonly ListingPeekTopic[] = [
   {
     id: "odometer",
     title: "Nobraukums",
@@ -353,6 +368,14 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
     ],
   },
 ] as const;
+
+/** Teikumu komplekts ar garajiem (pašreizējiem) vai saīsinātajiem tekstiem; id, nosaukumi un secība vienādi. */
+export function listingPeekTopics(short: boolean): readonly ListingPeekTopic[] {
+  if (!short) return LONG_TOPICS;
+  return LONG_TOPICS.map((t) => ({ ...t, phrases: t.phrases.map((p) => ({ ...p, text: LISTING_PEEK_SHORT_PHRASES[p.id] ?? p.text })) }));
+}
+
+export const LISTING_PEEK_TOPICS = listingPeekTopics(LISTING_PEEK_SHORT_TEXTS_ON);
 
 export const LISTING_PEEK_TOPIC_IDS = LISTING_PEEK_TOPICS.map((t) => t.id);
 
