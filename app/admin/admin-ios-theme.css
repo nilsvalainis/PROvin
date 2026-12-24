@@ -353,7 +353,7 @@ html:has(.iriss-staff-shell) body {
   .admin-m main :is(button, [role="button"], a[class*="rounded"], label:has(> input[type="file"])):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [role="tab"] *, [class*="absolute"]) {
     min-height: 44px;
   }
-  .admin-m main :is(button, [role="button"]):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [class*="absolute"]):has(> svg:only-child) {
+  .admin-m main :is(button, [role="button"]):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [class*="absolute"]) {
     min-width: 44px;
   }
 }

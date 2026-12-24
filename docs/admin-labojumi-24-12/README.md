@@ -92,7 +92,9 @@ Statistikas lapa, Mēneša atskaite, Izmaksas: skaitļi paliek (tā ir to vieta)
 | Lielie burti sarakstā («DĪLERA DATI», «DĀNIJA», «CITI AVOTI») un virsrakstos («BOJĀJUMU VĒSTURE», «REĢISTRA HRONOLOĢIJA») | Avotu komentāri, avotu lapas | Parasti burti (`lib/admin-sentence-case.ts`), saīsinājumi paliek; datorā izskats nemainās (CSS) |
 | «Kom plekt ācija» saspiests | Dīlera dati | Virsraksta poga vairs nesaņem telefona pogas stilu |
 | Radara avotu tabula nogriezta labajā malā (pogas «Ģenerēt» ārpus ekrāna) | IRISS radars | Telefonā šaurākas ailes, bez minimālā platuma |
-| Pogas zem 44 px (segmenti, čipi, «Labot», «Atvērt», «Ielādēt», mēneša bultas) | IRISS, Izmaksas, Iestatījumi, Tekstu šabloni, Dīlera datu pārbaude | Telefonā visām pogām min. 44 px |
+| Pogas zem 44 px (segmenti, čipi, «Labot», «Atvērt», «Ielādēt», mēneša bultas) | IRISS, Izmaksas, Iestatījumi, Tekstu šabloni, Dīlera datu pārbaude | Telefonā visām pogām min. 44 × 44 px |
+| Tumšajā režīmā balts teksts uz gaišas kartes («IRISS», «Autoparks», «Nākošā» ...) | IRISS sākums | Sākums paliek gaišs (karte), teksts tumšs |
+| «Nospied un tur, lai kārtotu vai pievienotu», «Izvēlies, ko likt sākumā un kādā izmērā» | IRISS un PRO sākuma režģis | Izņemts paskaidrojums; ilgais nospiediens darbojas |
 
 ## Bija -> tagad (darbības)
 
@@ -123,3 +125,14 @@ Neviena darbība nav pazudusi, izņemot 1. un 2. punktā nosaukto.
 
 `npx tsc --noEmit`, `npx vitest run` (25 302 zaļi), `eslint` mainītajiem failiem, `next build`, `npx playwright test` (40 zaļi,
 tostarp jaunais `e2e/telefons-labojumi.spec.ts`: kontrasts abos režīmos, «···», tukšā tabula un «+ Rinda»).
+
+## Kas NAV pārbaudīts
+
+- Īsts iPhone Safari un Android (tikai Chromium telefona režīmā).
+- Vercel rīkjoslas elementa nosaukums (`vercel-live-feedback`) - redzams tikai preview vidē; ja poga paliek, B variants (Vercel iestatījumi).
+- Skati, kam vajag ārējus pakalpojumus vai īstus datus: Google karte loģistikā (nav atslēgas), IRISS pasūtījums/piedāvājums ar datiem, partnera un
+  konsultācijas detaļu lapas, rēķina skats, autoparka auto lapa, blogs ar ierakstu - atvērti tikai tukšie saraksti.
+- Visi logi pēc kārtas (piem. sūtīšanas logs līdz galam, atmaksa, FLASH MAX) - atvērtas «Sūtīt», «PDF», «Vairāk» lapas un saraksta «···»; sūtīšanas logu
+  pārbauda esošie e2e testi.
+- Teksta saites teikumos (piem. «ss.lv», «Atvērt jaunā cilnē →») ir zemākas par 44 px - tās nav pogas, atstātas.
+- Ātro vērtējumu īsie šabloni un šablonu teksti nav aiztikti (pēc Nila lūguma).
