@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -253,6 +254,7 @@ export function AdminAuditSendDialog(props: Props) {
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // Telefona doks nedrīkst aizsegt «Sūtīt» pogu (22.11).
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose, busy !== null);
 
   const langOptions = auditSendLangOptions(b2b);
   const pdfFresh = prepared && prepared.lang === lang && prepared.kind === kind ? prepared : null;

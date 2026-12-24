@@ -11,6 +11,7 @@
  *   AUDITS piedāvājums (ja attiecas), Google atsauksme, rediģējams teksts, pielikuma kartīte. Tikai LV.
  * Klientam sūta tikai pēc Nila pogas «Sūtīt e-pastu».
  */
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
@@ -380,6 +381,7 @@ export function AdminAuctionArchiveSendDialog({
   const [err, setErr] = useState<string | null>(null);
   const busyClose = useModalBackdropClose(onClose, busy === null);
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose, busy !== null);
 
   useEffect(() => {
     if (!open) return;

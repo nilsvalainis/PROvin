@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
@@ -1340,6 +1341,9 @@ export function OrderDetailWorkspace({
   useHoldAdminOverlayCover(
     previewOpen || portfolioAllFilesModalOpen || notifyDialogOpen || factCheckPublishItems != null,
   );
+  useIosDialogBack(previewOpen, () => setPreviewOpen(false));
+  useIosDialogBack(portfolioAllFilesModalOpen, () => setPortfolioAllFilesModalOpen(false));
+  useIosDialogBack(notifyDialogOpen, () => setNotifyDialogOpen(false), notifyPhase === "loading");
   const factCheckPdfSkipRef = useRef(false);
   const pendingPrintOptsRef = useRef<
     | {
@@ -4527,15 +4531,30 @@ export function OrderDetailWorkspace({
 
   useEffect(() => {
     const onLeave = () => forceNavigationFlush();
+    const orderPath = window.location.pathname;
+    /**
+     * Telefonā «atpakaļ» aizver apakšlapu vai logu, pasūtījums paliek atvērts - tā nav iziešana. Piespiedu saglabāšana
+     * šeit rakstītu serverī arī bez izmaiņām (vecāka cilne - pāri jaunākiem datiem) un ar 2 s robežu izlaistu īsto
+     * iziešanu uzreiz pēc tam. Tāpēc tikai nenosūtītās izmaiņas, parastajā ceļā ar revīziju.
+     */
+    const onPop = () => {
+      if (window.location.pathname !== orderPath) {
+        forceNavigationFlush();
+        return;
+      }
+      window.setTimeout(() => {
+        if (workspaceDirtyRef.current) scheduleWorkspaceServerPatch({ immediate: true, showFlash: false });
+      }, 0);
+    };
     window.addEventListener("beforeunload", onLeave);
     window.addEventListener("pagehide", onLeave);
-    window.addEventListener("popstate", onLeave);
+    window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("beforeunload", onLeave);
       window.removeEventListener("pagehide", onLeave);
-      window.removeEventListener("popstate", onLeave);
+      window.removeEventListener("popstate", onPop);
     };
-  }, [forceNavigationFlush]);
+  }, [forceNavigationFlush, scheduleWorkspaceServerPatch]);
 
   /** Link / pogas — sinhrons flush pirms Next.js SPA navigācijas (negaidīt unmount). */
   useEffect(() => {

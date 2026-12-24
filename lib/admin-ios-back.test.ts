@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { keyboardViewportBox } from "@/lib/use-visual-viewport-height";
 import { createIosBackStack } from "@/lib/admin-ios-back";
 
 /** Pārlūka vēstures modelis: go() ir asinhrons, kā īstajā pārlūkā. */
@@ -99,5 +100,17 @@ describe("iOS atpakaļ", () => {
     release();
     b.flush();
     expect(b.index()).toBe(2);
+  });
+});
+
+describe("iPhone tastatūras redzamā daļa", () => {
+  const box = (o: Partial<Parameters<typeof keyboardViewportBox>[0]>) => keyboardViewportBox({ innerHeight: 844, height: 844, offsetTop: 0, scale: 1, ...o });
+  it("tastatūra atvērta - lapa no apakšas ieņem tikai redzamo daļu", () => {
+    expect(box({ height: 508, offsetTop: 120 })).toEqual({ top: 120, height: 508 });
+  });
+  it("bez tastatūras, ar pārlūka joslu vai tuvinātu lapu - nekas nemainās", () => {
+    expect(box({})).toBeNull();
+    expect(box({ height: 760 })).toBeNull();
+    expect(box({ height: 400, scale: 2 })).toBeNull();
   });
 });
