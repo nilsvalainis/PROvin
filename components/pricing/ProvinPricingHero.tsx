@@ -21,11 +21,12 @@ import {
 import type { MiniCsddModalVariant } from "@/lib/mini-csdd-eligibility";
 import { checkoutVinNotice } from "@/lib/checkout-vin-notice";
 import { useCheckoutCsdd } from "@/components/pricing/useCheckoutCsdd";
-import { normalizeVin } from "@/lib/order-field-validation";
+import { isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
 import { useUrgentAvailability } from "@/hooks/useUrgentAvailability";
 import { urgentProductForPlanId, type UrgentProduct } from "@/lib/urgent-order";
 import { parseHeroPlanParam } from "@/lib/home-hero-plan";
+import { trackOrderStep } from "@/lib/order-steps-client";
 import { publicOrderVinFromQuery, PUBLIC_ORDER_VIN_QUERY } from "@/lib/public-order-vin-prefill";
 import { HERO_PREFILL_EVENT, type HeroPrefillDetail } from "@/lib/hero-prefill";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
@@ -44,6 +45,7 @@ import {
   dealerCoverageHint,
 } from "@/lib/dealer-coverage-kb";
 import { dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
+import type { ReportPurposeChoice } from "@/lib/report-purpose";
 
 /**
  * `useSearchParams` atsevišķā Suspense bērnā: citādi statiskajā renderā viss hero (ar H1 un
@@ -198,6 +200,10 @@ export function ProvinPricingHero({
     [dealerConsentChecked, dealerConsentErrorTick, locale, onDealerConsentChange],
   );
 
+  /** «Kāpēc pārbaudi šo auto?» (Nils 23.12): neobligāts, tikai dīlera datiem. */
+  const [reportPurpose, setReportPurpose] = useState<ReportPurposeChoice | null>(null);
+  const dealerPurpose = useMemo(() => ({ value: reportPurpose, onChange: setReportPurpose }), [reportPurpose]);
+
   /**
    * «Steidzami» piepirkums (Nils 05.12, makets 3c): pieejamību nosaka serveris; izvēle tikai pēc klikšķa
    * un atiestatās, mainot produktu.
@@ -253,6 +259,15 @@ export function ProvinPricingHero({
     window.addEventListener(HERO_PREFILL_EVENT, onPrefill);
     return () => window.removeEventListener(HERO_PREFILL_EVENT, onPrefill);
   }, []);
+  /** Soļu skaitītājs (Nils 23.12): tikai fakts, ka solis noticis - VIN un e-pasts netiek sūtīts. */
+  useEffect(() => {
+    if (picked) trackOrderStep("open");
+  }, [picked]);
+  const vinValid = isValidVinOrPlate(normalizeVin(vin));
+  useEffect(() => {
+    if (vinValid) trackOrderStep("vin");
+  }, [vinValid]);
+
   const vinHighlight = Boolean(prefilledVin) && vin === prefilledVin;
 
   const submitCheckout = useCallback(
@@ -278,6 +293,7 @@ export function ProvinPricingHero({
             customerEmail: customerEmail?.trim() || undefined,
             withdrawalConsent: true,
             ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && dealerConsentChecked ? { dealerConsent: 1 } : {}),
+            ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && reportPurpose ? { reportPurpose } : {}),
             ...(urgentActive && urgentQuoteNow && urgentProductForPlanId(planId) === urgentProductNow
               ? { urgent: true, urgentPhase: urgentQuoteNow.phase }
               : {}),
@@ -312,6 +328,7 @@ export function ProvinPricingHero({
       listingUrl,
       locale,
       refreshUrgent,
+      reportPurpose,
       uiCopy.checkoutErrorFallback,
       urgentActive,
       urgentProductNow,
@@ -353,6 +370,7 @@ export function ProvinPricingHero({
   );
 
   const submitCheckoutForActive = useCallback(() => {
+    trackOrderStep("submit");
     void requestServiceCheckout(activeId);
   }, [activeId, requestServiceCheckout]);
 
@@ -436,7 +454,12 @@ export function ProvinPricingHero({
               <i aria-hidden>★</i> <b>5,0</b> {v6.rating}
             </p>
           </div>
-          <div className={heroStyles.cardCol}>
+          <div
+            className={heroStyles.cardCol}
+            onFocus={(e) => {
+              if (e.target instanceof HTMLInputElement) trackOrderStep("open");
+            }}
+          >
             <HeroOrderCardV6
               activeId={activeId}
               onSelect={selectService}
@@ -456,6 +479,7 @@ export function ProvinPricingHero({
               onSubmit={submitCheckoutForActive}
               dealerNotice={dealerNotice}
               dealerConsent={dealerConsent}
+              dealerPurpose={dealerPurpose}
               urgent={urgentProp}
             />
             <div className={heroStyles.pills}>

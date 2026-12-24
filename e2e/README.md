@@ -34,6 +34,8 @@ Pirms palaišanas aptur savu `next dev` / `next start` uz 4600 un 4510 portiem.
 | Fails | Ko pārbauda |
 |---|---|
 | `home-checkout.spec.ts` | sākumlapa 390 un 1280: audits, dīlera dati, «Steidzami» piemaksa, EN valoda, VIN kļūdas, piekrišana |
+| `dealer-purpose.spec.ts` | dīlera jautājums «Kāpēc pārbaudi šo auto?»: 4 valodas x 320/390/1280 līdz Stripe metadatiem, bez izvēles, admins |
+| `order-steps.spec.ts` | soļu skaitītājs: sākumlapa -> viltots Stripe -> «Paldies» -> skaitļi adminā, viens solis apmeklējumā |
 | `paldies.spec.ts` | /paldies: apmaksāts, neapmaksāts/nezināms, Stripe neatbild |
 | `admin.spec.ts` | pieteikšanās, saraksts, atvēršana, labojums pēc pārlādes, PDF priekšskats, sūtīšanas logs (adresāts, valoda), otra cilne |
 | `telefons-admin.spec.ts` | pasūtījums, saraksts un Ātrā pārbaude 390 px: teksts nepazūd pēc «Atpakaļ», ritināšanas vieta, «atpakaļ» aizver tikai augšējo lapu |

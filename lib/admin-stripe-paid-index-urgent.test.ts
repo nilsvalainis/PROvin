@@ -53,6 +53,16 @@ describe("samaksāto pasūtījumu indekss: «Steidzami»", () => {
   });
 });
 
+describe("samaksāto pasūtījumu indekss: dīlera jautājums", () => {
+  it("izvēle paliek pēc nolasīšanas un cita pasūtījuma raksta; vecā rindā vērtības nav", async () => {
+    await writeStripePaidIndex([row("cs_test_1", { reportPurpose: "own_car" }), row("cs_test_3", { reportPurpose: "cits" })]);
+    await upsertStripePaidIndexRow(row("cs_test_2"));
+    const rows = (await readStripePaidIndex())!.rows;
+    const of = (id: string) => rows.find((r) => r.id === id)?.reportPurpose ?? null;
+    expect([of("cs_test_1"), of("cs_test_2"), of("cs_test_3")]).toEqual(["own_car", null, null]);
+  });
+});
+
 describe("«Steidzami» atmaksas pierādījumi", () => {
   it("nenolasāms sūtījumu žurnāls nav «nav nosūtīts»", async () => {
     const { readClientReportSends } = await import("@/lib/client-report-sends");

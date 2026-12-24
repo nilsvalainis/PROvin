@@ -1,4 +1,5 @@
 import type { AdminOrderDetailClientModel } from "@/components/admin/AdminOrderDetailView";
+import { parseReportPurpose } from "@/lib/report-purpose";
 import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
 import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
 import { parseClientLangStoredSignals } from "@/lib/client-lang-detect";
@@ -89,6 +90,10 @@ export function toAdminOrderDetailClientModel(order: Record<string, unknown>): A
       const u = order.urgent as { deadlineIso?: unknown } | null | undefined;
       const iso = u && typeof u.deadlineIso === "string" && Number.isFinite(Date.parse(u.deadlineIso)) ? u.deadlineIso : null;
       return iso ? { urgentDeadlineIso: iso, ...(order.urgentRefunded === true ? { urgentRefunded: true } : {}) } : {};
+    })(),
+    ...(() => {
+      const reportPurpose = parseReportPurpose(order.reportPurpose);
+      return reportPurpose ? { reportPurpose } : {};
     })(),
     ...(str(order.locale).trim() ? { locale: str(order.locale).trim().toLowerCase() } : {}),
     ...(() => {
