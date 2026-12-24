@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { adminMobileThemeColor } from "@/lib/admin-mobile-collapse";
 import { irissPwaThemeColor } from "@/lib/iriss-pwa";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
@@ -23,11 +23,16 @@ export function useAdminClientReady(): boolean {
   return ready;
 }
 
+/** Krāsu režīms no iepriekšējās ielādes (sīkdatne `admin_cs`, nolasa serveris); `null` - nav zināms. */
+export const AdminColorSchemeHintContext = createContext<"light" | "dark" | null>(null);
+
 /**
  * Light/dark uz `.admin-m[data-theme]` / `[data-admin-theme]`.
- * Nav lietotāja slēdža: seko `prefers-color-scheme`.
+ * Nav lietotāja slēdža: seko `prefers-color-scheme`. Serverī / hidratācijā - pēc norādes (nav - "light"), lai
+ * tumšajā režīmā čaula tūlīt pēc ielādes nemainītu kontekstu un React nepārzīmētu straumēto lapas daļu.
  */
 export function useAdminMobileColorScheme(): "light" | "dark" {
+  const hint = useContext(AdminColorSchemeHintContext);
   return useSyncExternalStore(
     (onChange) => {
       const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -35,7 +40,7 @@ export function useAdminMobileColorScheme(): "light" | "dark" {
       return () => mq.removeEventListener("change", onChange);
     },
     () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
-    () => "light",
+    () => hint ?? "light",
   );
 }
 

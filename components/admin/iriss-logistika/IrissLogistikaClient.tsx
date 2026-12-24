@@ -54,6 +54,7 @@ import {
 } from "@/lib/iriss-logistics-cargo-plan";
 import { logisticsGoogleMapsDirUrl, logisticsGoogleMapsPlaceUrl } from "@/lib/iriss-logistics-maps-dir";
 import { logisticsOrderMapLabel } from "@/lib/iriss-logistics-labels";
+import { useAdminNow } from "@/components/admin/AdminAuditDeadlineTickProvider";
 import { logisticsReadiness, READINESS_PREF_KEY, readinessPinColors, type ReadinessKind } from "@/lib/iriss-logistics-readiness";
 import {
   LOGISTICS_PRINT_HTML_CLASS,
@@ -707,8 +708,10 @@ export function IrissLogistikaClient({
     return mapOrders.filter((o) => ids.has(o.id));
   }, [printPlan, mapOrders]);
   const printNumbers = printPlan.numbers;
+  const now = useAdminNow();
   const printSheet = useMemo(() => {
-    const t = logisticsPrintSheetTitle(new Date(), printPlan.rows.length);
+    // Drukājot - precīzs brīdis; pirmajā renderēšanā kopīgais «tagad», lai servera un pārlūka teksts sakrīt (#418).
+    const t = logisticsPrintSheetTitle(new Date(printing ? Date.now() : now), printPlan.rows.length);
     const trip = mapFocus === "all" ? "Visi auto" : cargoBucketLabel(cargoPlan, mapFocus);
     const route = mapFocus === "all" ? null : cargoRoute(cargoPlan, mapFocus);
     const km = route?.enabled && route.distanceKm != null ? ` · ${formatCargoKm(route.distanceKm)}${route.durationMin != null ? `, ${formatCargoDuration(route.durationMin)}` : ""}` : "";

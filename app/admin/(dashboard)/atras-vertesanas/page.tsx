@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminLink } from "@/components/admin/AdminLink";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminListingPeekMobileFilters } from "@/components/admin/AdminListingPeekMobileFilters";
 import { AdminListingPeekSla } from "@/components/admin/AdminListingPeekSla";
@@ -184,7 +185,7 @@ export default async function AdminListingPeeksPage({
             const href = `/admin/atras-vertesanas/${encodeURIComponent(e.id)}`;
             return (
               <li key={e.id} className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 hover:bg-slate-50/70 max-md:min-h-[88px] max-md:items-start max-md:rounded-[22px] max-md:bg-[var(--am-s1)] max-md:px-4 max-md:py-3.5 max-md:shadow-[var(--am-card-shadow)] max-md:hover:bg-[var(--am-s1)] md:flex-nowrap">
-                <Link href={href} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 max-md:flex-col max-md:items-stretch md:flex-nowrap">
+                <AdminLink href={href} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 max-md:flex-col max-md:items-stretch md:flex-nowrap">
                   <span className="w-[11.5rem] shrink-0 max-md:absolute max-md:right-3 max-md:top-3 max-md:w-auto">
                     <AdminListingPeekSla createdAt={e.createdAt} complete={e.status === "completed"} rejected={e.status === "rejected"} />
                   </span>
@@ -212,7 +213,7 @@ export default async function AdminListingPeeksPage({
                     ) : null}
                     {(doc?.exports ?? []).length > 0 ? <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800">Eksportēts</span> : null}
                   </span>
-                </Link>
+                </AdminLink>
                 {pending ? (
                   <form action={setQuickEvalStatus} className="qe-list-reject max-md:hidden">
                     <input type="hidden" name="id" value={e.id} />

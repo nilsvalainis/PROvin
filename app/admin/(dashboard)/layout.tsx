@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminRenderSnapshotProvider } from "@/components/admin/AdminRenderSnapshot";
+import { readAdminRenderSnapshot } from "@/lib/admin-render-snapshot.server";
 import { IrissStaffAppShell } from "@/components/admin/IrissStaffAppShell";
 import { autoparksV2StaffEnabled } from "@/lib/iriss-autoparks-v2-flag";
 import { PostPaymentLegalBanner } from "@/components/admin/PostPaymentLegalBanner";
@@ -30,19 +32,25 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
     if (!path.startsWith("/admin/vin-scan") || !staffHasSection(actor.user, "vin")) {
       redirect(staffActorHomePath(actor));
     }
-    return <IrissStaffAppShell name={actor.user.name} sections={actor.user.sections} autoparksV2Visible={autoparksV2StaffEnabled()}>{children}</IrissStaffAppShell>;
+    return (
+      <AdminRenderSnapshotProvider snapshot={await readAdminRenderSnapshot()}>
+        <IrissStaffAppShell name={actor.user.name} sections={actor.user.sections} autoparksV2Visible={autoparksV2StaffEnabled()}>{children}</IrissStaffAppShell>
+      </AdminRenderSnapshotProvider>
+    );
   }
 
   const origin = await getRequestOrigin();
   const urgentLegal = await needsUrgentCompanyLegalOnAdmin();
 
   return (
-    <AdminShell
-      baseUrl={origin}
-      workspace="pro"
-      notice={urgentLegal ? <PostPaymentLegalBanner /> : undefined}
-    >
-      {children}
-    </AdminShell>
+    <AdminRenderSnapshotProvider snapshot={await readAdminRenderSnapshot()}>
+      <AdminShell
+        baseUrl={origin}
+        workspace="pro"
+        notice={urgentLegal ? <PostPaymentLegalBanner /> : undefined}
+      >
+        {children}
+      </AdminShell>
+    </AdminRenderSnapshotProvider>
   );
 }

@@ -43,14 +43,14 @@ export function AdminListingPeekCardShell({
   rejected?: boolean;
   children: ReactNode;
 }) {
-  const tick = useAdminAuditDeadlineTick();
-  void tick;
+  const now = useAdminAuditDeadlineTick();
   return (
     <li
       className={`rounded-2xl border bg-white p-3 shadow-sm sm:p-4 ${listingPeekSlaCardClass(
         createdAt,
         complete,
         rejected,
+        now,
       )}`}
     >
       {children}
@@ -67,12 +67,11 @@ export function AdminListingPeekSla({
   complete?: boolean;
   rejected?: boolean;
 }) {
-  const tick = useAdminAuditDeadlineTick();
-  void tick;
+  const now = useAdminAuditDeadlineTick();
   const submitted = formatListingPeekSubmittedAt(createdAt);
-  const sla = formatListingPeekDeadlineRemaining(createdAt);
+  const sla = formatListingPeekDeadlineRemaining(createdAt, now);
 
-  const hours = formatListingPeekDeadlineHours(createdAt);
+  const hours = formatListingPeekDeadlineHours(createdAt, now);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
