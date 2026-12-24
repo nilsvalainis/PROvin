@@ -272,7 +272,7 @@ export function PiedavajumiList({
                           {!action ? (
                             <span />
                           ) : action.href ? (
-                            <Link className={cx("admin-nav-link", r.act)} href={action.href}>
+                            <Link className={cx("admin-nav-link", r.act)} href={action.href} prefetch={false}>
                               {label}
                             </Link>
                           ) : (

@@ -75,7 +75,8 @@ export function PhotoRow({
         onMenu();
       }}
     >
-      <Link href={href} className={cx("admin-nav-link", r.open)}>
+      {/* Bez priekšielādes, kā pasūtījumu rindā: ar to produkcijas būvē pirmais klikšķis mēdza nenostrādāt. */}
+      <Link href={href} prefetch={false} className={cx("admin-nav-link", r.open)}>
         <span className={r.photo}>{photo}</span>
         <span className={r.text}>
           <span>
