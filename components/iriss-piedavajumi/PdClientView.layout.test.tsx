@@ -102,7 +102,7 @@ describe("Krāsas karte", () => {
   it("karte ir audita atskaites auto bilde, ne zīmējums; plastmasas zona - «nav mērāms»", () => {
     const paint = { zones: [...AUTO1.paint!.zones.filter((z) => z.id !== "rear"), { id: "rear" as const, readings: [], warning: false, notMeasurable: true }], unassigned: [] };
     const html = renderHtml(<PdPaintMap paint={paint} />);
-    expect(html).toContain('src="/brand/damage-car-top-east.jpg"');
+    expect(html).toContain('src="/brand/damage-car-top-east.webp"');
     expect(html).not.toContain("<svg");
     const text = renderText(<PdPaintMap paint={paint} />);
     expect(text).toContain("nav mērāms");

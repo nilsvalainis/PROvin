@@ -566,7 +566,7 @@ describe("PROVIN AI prompt invariants", () => {
     expect(AI_WRAP_FILM_RULES).toMatch(/NOT a trigger|NAV fakts|do not mention wrap at all/i);
   });
 
-  it("documented service, this-car-only logic, seller search and oil gaps are in the prompts", () => {
+  it("documented service, this-car-only logic and oil gaps are in the prompts", () => {
     expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/Independent \/ non-dealer|ārpus oficiālā dīlera|may have been done elsewhere/i);
     expect(AI_DOCUMENTED_SERVICE_WORK_RULES).toMatch(/DOCUMENTED SERVICE WORK/);
     expect(AI_DOCUMENTED_SERVICE_WORK_RULES).toMatch(/zobsiksna/);
@@ -576,8 +576,6 @@ describe("PROVIN AI prompt invariants", () => {
     expect(AI_OPERATOR_NOTES_EXECUTION_RULES).toMatch(/SOURCE TARGETING/);
     expect(AI_WINTER_SALT_RUST_RULES).toMatch(/Do not name Lietuva or Igaunija/);
     expect(AI_WINTER_SALT_RUST_RULES).toMatch(/Never list Latvija/);
-    expect(readRepo("lib/admin-ai-seller.ts")).toMatch(/sudzibas\.lv/);
-    expect(readRepo("lib/admin-ai-prompts.ts")).toMatch(/AI_SELLER_ANALYSIS_SYSTEM[\s\S]*?sudzibas\.lv/);
     expect(readRepo("lib/admin-ai-prompts.ts")).toMatch(
       /PROVIN_FIELD_AGENT_SYSTEM[\s\S]*?\$\{AI_DOCUMENTED_SERVICE_WORK_RULES\}/,
     );

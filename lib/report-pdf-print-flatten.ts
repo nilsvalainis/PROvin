@@ -84,7 +84,7 @@ const REPORT_PDF_CONTENT_WIDTH_MM = 186;
  * attēliem ierakstīja ekrāna platumā izmērītus px). Tāpēc: mēra A4 satura platumā, elementam izmērus NEKAD neraksta
  * (pikseļus izvēlas ar tādu pašu proporciju, un dabisko izmēru saglabā `srcset` blīvums), un beigās salīdzina visu attēlu un
  * dokumenta izmērus - ja kaut viens mainījies, visus attēlus atliek atpakaļ.
- * Ko nevar droši noteikt (pagriezts attēls, bildes fons, cits gradients), atstāj, kā ir. Atgriež nomainīto skaitu.
+ * Ko nevar droši noteikt (slīpi pagriezts attēls, bildes fons, cits gradients), atstāj, kā ir. Atgriež nomainīto skaitu.
  */
 export const REPORT_PDF_FLATTEN_IMAGES_SCRIPT = `(async function () {
   var PHOTO = ${REPORT_PDF_PHOTO_PPI} / 96, ART = ${REPORT_PDF_ART_PPI} / 96, cache = new Map(), n = 0;
@@ -141,16 +141,19 @@ export const REPORT_PDF_FLATTEN_IMAGES_SCRIPT = `(async function () {
     var im = cache.get(src);
     if (!im || !im.naturalWidth) continue;
     var nw = im.naturalWidth, nh = im.naturalHeight, fit = svg ? "contain" : getComputedStyle(el).objectFit;
-    var sx = r.width / nw, sy = r.height / nh;
+    /* Par 90 grādiem pagriezts SVG attēls (lakas karte): platums un augstums uz lapas ir samainīti. */
+    var ctm = svg && el.getScreenCTM(), turned = !!ctm && (Math.abs(ctm.b) > 0.001 || Math.abs(ctm.c) > 0.001);
+    var quarter = turned && Math.abs(ctm.a) < 0.001 && Math.abs(ctm.d) < 0.001;
+    var sx = (quarter ? r.height : r.width) / nw, sy = (quarter ? r.width : r.height) / nh;
     var scale = fit === "cover" ? Math.max(sx, sy) : fit === "contain" || fit === "scale-down" ? Math.min(sx, sy) : Math.max(sx, sy);
     var jpeg = /^jpe?g$/i.test(kind[1]);
     var k = Math.min(vec ? 8 : 1, scale * (jpeg ? PHOTO : ART)), w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k));
     var alpha = vec || !jpeg && hasAlpha(im, Math.min(nw, 200), Math.min(nh, 200)), bg = null;
     if (alpha) {
-      var ctm = svg && el.getScreenCTM();
-      if (ctm && (Math.abs(ctm.b) > 0.001 || Math.abs(ctm.c) > 0.001)) continue;
+      if (turned && !quarter) continue;
       bg = backdrop(el);
-      if (!bg) continue;
+      /* Pagrieztam der tikai vienkrāsains fons - gradienta virziens attēla koordinātēs būtu cits. */
+      if (!bg || (turned && !bg.color)) continue;
     } else if (k > 0.92) continue;
     /* Proporcijai jāpaliek (apaļots augstums daudzos foto sakrātos līdz citam lapas lūzumam): tuvumā meklē precīzāko platumu. */
     for (var e = 0, bestE = 1, w0 = w, more = Math.max(4, Math.min(48, w0 * 0.07)); e <= more && (vec || w0 + e < nw); e++) {

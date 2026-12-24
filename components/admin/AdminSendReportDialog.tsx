@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
 import type { ReportBasis } from "@/lib/report-send-freshness";
 import { adminErrorLv } from "@/lib/admin-error-lv";
@@ -177,9 +178,11 @@ export function AdminSendReportDialog({
     [open, checkPreSend, kind, effLang, prepared],
   );
 
+  const busy = phase === "preparing" || phase === "sending";
+  useIosDialogBack(open, onClose, busy);
+
   if (!open) return null;
 
-  const busy = phase === "preparing" || phase === "sending";
   // Izvēle mainīta pēc PDF sagatavošanas: PDF jāveido no jauna.
   const reset = () => {
     setPrepared(null);
