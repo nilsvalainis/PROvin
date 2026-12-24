@@ -793,18 +793,21 @@ export function AdminListingAnalysisPhotos({
       } ${compact ? "" : "shadow-sm"}`}
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <ImagePlus className="h-3.5 w-3.5" aria-hidden />}
-      Atvērt no datora…
+      {/* 24.12 (Nils): telefonā nav «datora» un vilkšanas - viena poga «Pievienot foto». */}
+      <span className="max-lg:hidden">Atvērt no datora…</span>
+      <span className="lg:hidden">Pievienot foto</span>
     </label>
   );
 
   const renderDropZone = (groupId: string, hint: string, inline = false) => (
+    <>
     <div
       onDragEnter={(e) => onDragEnterZone(e, groupId)}
       onDragOver={onDragOverZone}
       onDragLeave={onDragLeaveZone}
       onDrop={(e) => void onDropZone(e, groupId)}
       data-photo-dropzone={inline ? "inline" : "block"}
-      className={`rounded-md border border-dashed transition-colors ${
+      className={`rounded-md border border-dashed transition-colors max-lg:hidden ${
         inline ? "min-w-[10rem] flex-1 px-2 py-1 max-md:min-h-[44px] max-md:py-3" : "px-3 py-3"
       } ${
         dropActiveGroupId === groupId
@@ -820,8 +823,10 @@ export function AdminListingAnalysisPhotos({
           {!disabled ? renderOpenLabel(groupId, true) : null}
         </div>
       )}
-      {renderFileInput(groupId)}
     </div>
+    {/* Ievade ārpus vilkšanas zonas: telefonā zona paslēpta, poga «Pievienot foto» joprojām atver failus. */}
+    {renderFileInput(groupId)}
+    </>
   );
 
   /** Tukšs bloks (nav grupu): viss vienā rindā - virsraksts, vilkšanas josla, pogas (wrap tikai šaurā ekrānā). */

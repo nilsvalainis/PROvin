@@ -26,7 +26,7 @@ import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import { ADMIN_RAW_UNPROCESSED_MAX_LEN } from "@/lib/admin-raw-field-limits";
 import {
-  CSDD_MILEAGE_UNIFIED_TITLE,
+  CSDD_MILEAGE_UNIFIED_TITLE_UI,
   NEGADIJUMU_VESTURE_TITLE,
   emptyVinRegistryBlock,
   emptyVinRegistryIncidentRow,
@@ -513,7 +513,7 @@ export function AdminVinRegistrySourceBlock({
 
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
-          {CSDD_MILEAGE_UNIFIED_TITLE}
+          {CSDD_MILEAGE_UNIFIED_TITLE_UI}
         </p>
         <AdminMileageRangeBar rows={mileage} />
         <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90">

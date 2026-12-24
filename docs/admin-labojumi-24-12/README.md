@@ -1,0 +1,82 @@
+# Admina labojumi pēc Nila telefona apskates (24.12)
+
+Zars `fix/admins-kopa-labojumi`, bāze `feat/admins-kopa` (PR #1949). Visi dati attēlos ir izdomāti (e2e serveris, viltotie pakalpojumi).
+
+## 1. «PDF apstiprinājumi» izņemti
+
+Bloks (Negadījumi · nav, Nobraukuma info · nav, Nobraukuma līkne · korekta) izņemts no visām vietām, telefonā un datorā:
+CSDD, Dīlera dati (auto-records), AutoDNA, CarVertical. Komponents `AdminSourcePdfChecklist.tsx` dzēsts.
+
+Veciem pasūtījumiem saglabātās vērtības paliek datos un PDF tās drukā kā līdz šim (`mergePdfChecklistAndComments` nav mainīts).
+
+### Automātika: atrasta klusa atzīmēšana
+
+`lib/admin-prepare-draft.ts` («Sagatavot melnrakstu» / FLASH MAX ar piegādātāja PDF) apvienoja `suggestedPdfChecklist` ar bloka atzīmēm:
+
+| Ko PDF imports atrada | Ko automātika atzīmēja | Ko klients redzētu PDF «Komentāros» |
+| --- | --- | --- |
+| Nobraukuma rindas | `mileageHistory`, `mileageLine` | «Informācija par nobraukuma vēsturi - nav», «Nobraukuma līkne - korekta» |
+| Negadījumus | `incidents` | «Ieraksti par negadījumiem - nav» |
+
+Tas ir otrādi: atrasti negadījumi -> PDF raksta «negadījumu nav». Līdz šim admins to redzēja un varēja noņemt; bez bloka to vairs nevarētu.
+
+- **A (ieviests):** automātika jaunas atzīmes vairs neieliek; jau saglabātās (veci pasūtījumi) paliek. PDF izvades kods nav mainīts. Tests: `lib/admin-prepare-draft.test.ts`.
+- B: atzīmes ielikt, bet blokā rādīt vienu rindu «PDF apstiprinājumi: N · Noņemt». Nav ieteicams: atzīmju nozīme ir apgriezta.
+
+Arī CSDD Copilot (`lib/admin-copilot-csdd.ts`) vairs nepārņem atzīmes no ienākošajiem datiem (tikai esošās). Pārējie parsētāji
+(`auto-records-pdf-parse`, `vendor-pdf-local-parse`, AI izvilkums) ieteikumu joprojām aprēķina, bet to neviens vairs nelieto.
+
+## 2. Izņemtie paskaidrojumu un statistikas teksti
+
+| Teksts | Kur bija | Kāpēc izņemts | Kur tagad |
+| --- | --- | --- | --- |
+| «Dīlera dati: OneAuto vidēja (Toyota 5/9) · auto-records nav zināms · CheckThisReg nav zināms» | Dīlera datu josla (telefonā avota lapa, datorā bloks), telefona «Dīlera atskaite» | Prognoze, nemaina darbību; nākamais avots pēc «datu nav» jau ir izcelta CheckThisReg poga | Nekur (prognoze paliek Ātrās pārbaudes «Dīlera datu iespēja» un VIN SCAN) |
+| «Pieredze: Šim ražotājam apkopju ieraksti ir bieži, bet ne vienmēr.» | Dīlera datu josla (abi) | Paskaidrojums | Dīlera datu pārbaudes lapā (pirms pirkuma) paliek |
+| «Toyota: 10 VIN, ar datiem 6 (60%) ...» | Dīlera datu josla (abi), Dīlera datu pārbaude telefonā | Sīka statistika | Dīlera datu pārbaude datorā (lēmums, vai pirkt OneAuto). Statistikas lapā šīs bāzes nav |
+| «Nav nosūtīts» | Dīlera datu josla (abi), telefona «Dīlera atskaite» statusa kartīte, «Izsoļu arhīvs (PDF)» | Nekas nav noticis | Rāda tikai, ja IR nosūtīts («Nosūtīts klientam: ...») |
+| «Izsoļu ierakstu nav» zilā rāmī + pogas | «Izsoļu arhīvs (PDF)» | Nav ko sūtīt | Viena rinda «Izsoļu arhīvs (PDF) · izsoļu ierakstu nav» |
+| «Velc attēlus šeit» | Fotogrāfijas (PDF), telefonā | Telefonā nevelk | Datorā paliek |
+| Krāsainais pārklājuma žetons un brīdinājumi (zaļš / dzeltens / sarkans) | Dīlera dati, sūtīšanas logs | Bez krāsaina teksta | Tie paši teksti, neitrāli |
+
+Paliek: «Pārklājums: vidējs - Toyota», kļūdas un brīdinājumi (piem. «marka nav pieejama»), CheckThisReg uzdevums, ielases statuss, nosūtīšanas fakts.
+
+## 3. Redzamās kļūdas
+
+| Kļūda | Cēlonis | Labojums |
+| --- | --- | --- |
+| «Sūtīt klientam» melns uz melna (gaišajā), balts uz balta (tumšajā) - dīlera datos un «Izsoļu arhīvs (PDF)» | `legacy.css`: vispārīgajai pogu kārtulai specifiskums 0,4,1, galvenajai 0,4,0, abām `!important` -> teksts ņēma vispārīgo `--ios-tx` | Galvenās pogas kārtulai dubults `[data-ios-on]`. Attiecas uz visām apakšlapu galvenajām pogām (`bg-[#1d1d1f]`, `bg-slate-900`, akcenta, `amx-btn--primary`) visos stāvokļos; izslēgtā ir tā pati krāsa ar 45 % necaurredzamību. e2e pārbauda abos režīmos |
+| Dīlera pogas četrās nejaušās rindās | Visas pogas vienā `flex-wrap` | 1) «Sūtīt klientam» pilnā platumā; 2) «Ģenerēt PDF ▾», «Ielasīt vēlreiz», «···»; zem «···»: klienta valoda, klienta saite, CheckThisReg, auto-records.com, atmaksa |
+| Izsoļu arhīvs bez ierakstiem ar milzīgu pogu | Josla rādīta vienmēr | Viena rinda; pilnā josla, ja ir izsoles, PDF vai kaut kas jau nosūtīts |
+| Tabulas: nogrieztas kolonnas, «Bojājums» otrajā rindā, viens virsraksts lielajiem burtiem, tukša rinda kā dati | Datora tabulas galvene telefona režģī; konstante `NOBRAUKUMA VĒSTURE` | Rediģējamām tabulām galvene paslēpta (nosaukums ir laukā); vietturi blāvi; tukšas rindas (ne pēdējā) nerāda; pilnīgi tukšu tabulu nerāda - tikai «+ Rinda», kas to atver un liek kursoru rindā; virsraksti parastiem burtiem |
+| «Velc attēlus šeit» un «Atvērt no datora…» telefonā | Datora vilkšanas zona | Telefonā viena poga «Pievienot foto» |
+| Formatēšanas josla vienmēr redzama | - | Telefonā parādās, kad raksta redaktorā |
+| Peldošā apaļā poga labajā malā | Vercel rīkjosla (vercel.live), tikai testa (preview) vidē, nav PROVIN kods | **A (ieviests):** admina telefona skatos paslēpta ar CSS. B: Nils izslēdz Vercel projekta iestatījumos (Vercel Toolbar -> Preview: off) - tad nav nekur |
+| «Dropbox : 0/0» lūst divās rindās | - | Neplīst |
+
+## Bija -> tagad (darbības)
+
+Neviena darbība nav pazudusi, izņemot 1. un 2. punktā nosaukto.
+
+| Bija | Tagad |
+| --- | --- |
+| PDF apstiprinājumu ķekši (CSDD, Dīlera dati, AutoDNA, CarVertical) | Nav (1. punkts) |
+| Dīlera dati: «Sūtīt klientam» | Pirmā, pilnā platumā |
+| Dīlera dati: «Klienta valoda: LV» | «···» |
+| Dīlera dati: «Klienta saite» | «···» |
+| Dīlera dati: «Ģenerēt PDF ▾», «Ielasīt vēlreiz» | Otrajā rindā |
+| Dīlera dati: «CheckThisReg», «auto-records.com» | «···»; ja ielase «datu nav» un marka der CheckThisReg - otrajā rindā izceltas |
+| Dīlera dati: «Atgriezt maksājumu» / kredītu | «···» |
+| Telefona «Dīlera atskaite»: 2×2 režģis | «Sūtīt klientam» pilnā platumā; «Pārbaudīt PDF» + «Ielasīt vēlreiz»; atmaksa redzama, kad pieejama; «···»: klienta valoda (bija augšā), klienta saite, CheckThisReg, auto-records.com |
+| Izsoļu arhīvs bez ierakstiem: «Sūtīt klientam», «Ģenerēt…» (izslēgts), «Skatīt PDF» (izslēgts), «Rādīt izsoļu cenas» | Viena rinda. Kad parādās izsoles, PDF vai sūtījums - visas pogas atpakaļ |
+| Foto: «Atvērt no datora…» | Telefonā «Pievienot foto» (tā pati failu izvēle) |
+| Tabulas «+ Rinda» | Tāpat; tukšai tabulai tā ir vienīgā rinda |
+
+## Attēli (390 px, gaišs un tumšs)
+
+`pec-dileris-*` - dīlera datu avota lapa, `pec-dileris-vairak-*` - atvērts «···», `pec-izsoles-*` - Izsoļu portālu arhīvs ar tukšām tabulām,
+`pec-dilera-atskaite-*` - telefona «Dīlera atskaite».
+
+## Pārbaude
+
+`npx tsc --noEmit`, `npx vitest run` (25 302 zaļi), `eslint` mainītajiem failiem, `next build`, `npx playwright test` (40 zaļi,
+tostarp jaunais `e2e/telefons-labojumi.spec.ts`: kontrasts abos režīmos, «···», tukšā tabula un «+ Rinda»).

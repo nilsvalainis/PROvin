@@ -339,3 +339,11 @@ html:has(.iriss-staff-shell) body {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* 24.12 (Nils): peldošā apaļā poga labajā malā testa vidē ir Vercel rīkjosla (vercel.live, tikai preview).
+   Admina telefona skatos tā aizsedz saturu - paslēpta. Datorā paliek. Pilnīgi izslēgt: Vercel projekta iestatījumi. */
+@media (max-width: 1023.98px) {
+  body:has(.admin-ios-theme, [data-ios-page]) vercel-live-feedback {
+    display: none !important;
+  }
+}

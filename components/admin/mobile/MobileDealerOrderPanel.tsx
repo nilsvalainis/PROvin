@@ -45,7 +45,6 @@ import { dealerRefundSignalsSentNote } from "@/lib/admin-dealer-data-refund";
 import { MobileDealerSignalsRows, type MobileDealerSignalsBridge } from "@/components/admin/mobile/MobileDealerSignalsRows";
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
-import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
 import { AdminDealerRiskNotice, useDealerSendRisk } from "@/components/admin/AdminDealerRiskNotice";
 import { dealerSendDefaultWithRisk } from "@/lib/dealer-data-risk";
 import { checkThisRegHighlighted, checkThisRegMakeFromBlocks } from "@/lib/checkthisreg";
@@ -122,8 +121,10 @@ export type MobileDealerOrderPanelViewProps = {
   onShadowRecheck?: () => void;
   /** «Atsauksmes iespēja» (tikai ieteikums). */
   review?: DealerReviewScore | null;
-  /** Zem 2×2 pogām (piem. «Klienta saite», CheckThisReg, foto, izsoļu arhīvs). */
+  /** Zem pogām, vienmēr redzams (piem. izsoļu arhīvs, CheckThisReg uzdevums). */
   afterActions?: ReactNode;
+  /** Zem «···» (klienta valoda, klienta saite, ārējās saites). */
+  moreActions?: ReactNode;
   /** Zem datu kartītēm (piem. «Foto»). */
   afterData?: ReactNode;
   /** «Signāli» / «+ Extra» rindas (03.12 - iepriekš tikai doka PDF lapā). */
@@ -137,6 +138,7 @@ export type MobileDealerOrderPanelViewProps = {
  * Galvenās darbības (PDF, Sūtīt) vienmēr pieejamas arī apakšējā dokā, tāpēc režģis var būt pēc datiem.
  */
 export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
+  const [more, setMore] = useState(false);
   const shown = p.records.slice(0, SHOWN_RECORDS);
   const noRecords = p.records.length === 0;
   return (
@@ -146,9 +148,9 @@ export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
           <AmxStatusDot tone={ingestTone(p.ingest)}>{mobileDealerStatusText(p.ingest)}</AmxStatusDot>
           {p.statusSub ? <div className="amx-mut ml-[14px] mt-0.5 truncate text-[12px]">{p.statusSub}</div> : null}
         </div>
-        <AmxStatusDot tone={p.sentLabel === "Nosūtīts" ? "outline" : "neutral"}>{p.sentLabel}</AmxStatusDot>
+        {/* 24.12 (Nils): «Nav nosūtīts» nerāda; nosūtīšanas fakts - tikai, ja IR nosūtīts. */}
+        {p.sentLabel === "Nosūtīts" ? <AmxStatusDot tone="outline">{p.sentLabel}</AmxStatusDot> : null}
       </AmxCard>
-      <AdminClientLangChip className="mt-2" />
 
       <div data-mobile-dealer-step="dati">
         <AmxLabel>Dati</AmxLabel>
@@ -213,20 +215,50 @@ export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
 
       <div data-mobile-dealer-step="sutit">
         <AmxLabel>Darbības</AmxLabel>
-        <div className="amx-grid2">
+        {/* 24.12 (Nils): viena galvenā poga pilnā platumā, zem tās PDF un ielase; pārējais zem «···». */}
+        <AmxButton
+          variant="primary"
+          icon="send"
+          className="w-full"
+          disabled={p.sendDisabled || p.busy !== null}
+          onClick={p.onSend}
+        >
+          Sūtīt klientam
+        </AmxButton>
+        <div className="amx-grid2 mt-2.5">
           <AmxButton icon="doc" disabled={p.pdfDisabled || p.busy !== null} onClick={p.onPdf}>
             {p.busy === "pdf" ? "Gatavo PDF…" : "Pārbaudīt PDF"}
-          </AmxButton>
-          <AmxButton variant="primary" icon="send" disabled={p.sendDisabled || p.busy !== null} onClick={p.onSend}>
-            Sūtīt klientam
-          </AmxButton>
-          <AmxButton variant="danger" icon="undo" disabled={!p.refundEnabled || p.busy !== null} onClick={p.onRefund}>
-            {p.busy === "refund" ? "Atmaksā…" : p.refundLabel}
           </AmxButton>
           <AmxButton icon="re" disabled={!p.rerunEnabled || p.busy !== null} onClick={p.onRerun}>
             {p.busy === "run" ? "Ielasa…" : p.rerunLabel}
           </AmxButton>
         </div>
+        {/* Atmaksa redzama, kad tā ir pieejama (lēmums jāpieņem); citādi - zem «···». */}
+        {p.refundEnabled ? (
+          <AmxButton variant="danger" icon="undo" className="mt-2.5 w-full" disabled={p.busy !== null} onClick={p.onRefund}>
+            {p.busy === "refund" ? "Atmaksā…" : p.refundLabel}
+          </AmxButton>
+        ) : null}
+        <button
+          type="button"
+          className="amx-row mt-2.5 w-full rounded-[var(--amx-r)] text-left text-[15px]"
+          aria-expanded={more}
+          onClick={() => setMore((v) => !v)}
+          data-mobile-dealer-more
+        >
+          <span className="min-w-0 flex-1 font-semibold">···  Vairāk</span>
+          <AmxIcon name="chev" className={`h-5 w-5 shrink-0 text-[var(--amx-soft)] ${more ? "rotate-90" : ""}`} />
+        </button>
+        {more ? (
+          <div className="mt-2.5 flex flex-col gap-2.5" data-mobile-dealer-more-list>
+            {p.moreActions ?? null}
+            {p.refundEnabled ? null : (
+              <AmxButton variant="danger" icon="undo" disabled onClick={p.onRefund}>
+                {p.refundLabel}
+              </AmxButton>
+            )}
+          </div>
+        ) : null}
 
         {p.notice ? <p className="amx-mut mt-2 px-1 text-[13px] [overflow-wrap:anywhere]">{p.notice}</p> : null}
 
@@ -363,6 +395,7 @@ export function MobileDealerOrderPanel({
 
   const job = c.job;
   const ctrMake = checkThisRegMakeFromBlocks(sourceBlocks, c.vin || orderVin);
+  const ctrHl = checkThisRegHighlighted(job?.status, ctrMake);
   const refundLabel = c.refunded ? "Atmaksāts" : c.b2bRefund ? (walletRefund ? "Atmaksa uz atlikumu" : "Atgriezt kredītu") : "Atgriezt maksājumu";
 
   return (
@@ -413,25 +446,20 @@ export function MobileDealerOrderPanel({
         checks={
           <>
             <AdminDealerRiskNotice className="mt-2 px-1" risk={risk} coverage={coverage} />
-            <AdminDealerForecastRow
-              variant="glass"
-              className="mt-2 px-1"
-              blocks={sourceBlocks}
-              vin={c.vin || orderVin}
-              oneautoNoData={job?.status === "no_data"}
-            />
           </>
         }
         afterActions={
           <>
-            <AdminDealerExtLinks
-              variant="glass"
-              vin={c.vin || orderVin}
-              highlightMake={checkThisRegHighlighted(job?.status, ctrMake) ? ctrMake : null}
-            />
+            {ctrHl ? <AdminDealerExtLinks variant="glass" vin={c.vin || orderVin} highlightMake={ctrMake} /> : null}
             <AdminCheckThisRegChip sessionId={sessionId} />
-            <AdminClientReportLinkControl sessionId={sessionId} variant="glass" />
             <AdminAuctionArchivePanel sessionId={sessionId} refreshKey={archKey} onOpenSend={() => c.setDialog("archive")} />
+          </>
+        }
+        moreActions={
+          <>
+            <AdminClientLangChip />
+            <AdminClientReportLinkControl sessionId={sessionId} variant="glass" />
+            {ctrHl ? null : <AdminDealerExtLinks variant="glass" vin={c.vin || orderVin} highlightMake={null} />}
           </>
         }
       />

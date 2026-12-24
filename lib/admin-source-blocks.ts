@@ -818,6 +818,8 @@ export { CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL };
 
 /** Vienotās tabulas virsraksts (admin + PDF). */
 export const CSDD_MILEAGE_UNIFIED_TITLE = "NOBRAUKUMA VĒSTURE";
+/** Admina virsraksts (datorā lielie burti nāk no CSS, telefonā parasti burti - 24.12). AI kontekstā paliek augšējais. */
+export const CSDD_MILEAGE_UNIFIED_TITLE_UI = "Nobraukuma vēsture";
 
 /** AutoDNA / CarVertical — negadījumu apakšsekcija (saskaņots ar LTAB loģiku). */
 export const NEGADIJUMU_VESTURE_TITLE = "BOJĀJUMU VĒSTURE";

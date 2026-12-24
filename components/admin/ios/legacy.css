@@ -271,7 +271,10 @@
   letter-spacing: 0;
   text-decoration: none;
 }
-[data-ios-page] [data-ios-on] :is(button, a, label):is([class*="bg-[var(--color-provin-accent)]"], [class*="bg-slate-900"], [class*="bg-[#1d1d1f]"], [class*="bg-[#1c1c1e]"], .amx-btn--primary, .provin-tone-primary):not([data-ios-row], [class*="/"]) {
+/* 24.12: kopīgais «melns uz melna» cēlonis - vispārīgajai pogu kārtulai bija lielāks specifiskums (0,4,1 pret 0,4,0),
+   tāpēc tās `color: var(--ios-tx) !important` pārspēja galvenās pogas tekstu: gaišajā melns uz melna, tumšajā balts uz balta.
+   Dubultais [data-ios-on] paceļ galveno pogu virs vispārīgās (visos stāvokļos: parasta, nospiesta, izslēgta, ielādē). */
+[data-ios-page] [data-ios-on][data-ios-on] :is(button, a, label):is([class*="bg-[var(--color-provin-accent)]"], [class*="bg-slate-900"], [class*="bg-[#1d1d1f]"], [class*="bg-[#1c1c1e]"], .amx-btn--primary, .provin-tone-primary):not([data-ios-row], [class*="/"]) {
   background: var(--ios-pri) !important;
   color: var(--ios-prit) !important;
 }
@@ -700,4 +703,44 @@
 }
 [data-ios-page] [data-ios-on] .border-dashed :is(p, span) + :is(p, span) {
   color: var(--ios-tx2) !important;
+}
+
+/* ---------- 24.12 (Nils, telefona labojumi) ---------- */
+
+/* Rediģējamās tabulas kā rindas: galvene paslēpta (nosaukumi ir laukos), nekas nenogriežas un nepārlūst. */
+[data-ios-page] [data-ios-on] table:has(td :is(input:not([type="checkbox"], [type="radio"]), textarea)) > thead {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+[data-ios-page] [data-ios-on] table:has(td :is(input:not([type="checkbox"], [type="radio"]), textarea)) > tbody > tr:first-child {
+  border-top: 0 !important;
+}
+/* Tukša vietturu rinda neizskatās pēc datiem: blāvs teksts. Tukšas rindas (ne pēdējā) nerāda. */
+[data-ios-page] [data-ios-on] td :is(input, textarea)::placeholder {
+  color: var(--ios-chv) !important;
+  opacity: 1;
+}
+[data-ios-page] [data-ios-on] tbody > tr:not(:last-child):has(td :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea)):not(:has(td :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]):not(:placeholder-shown):not([value=""]), textarea:not(:placeholder-shown)))):not(:has(> td > :is(span, p, a, strong, b, time))) {
+  display: none !important;
+}
+/* Tabula bez neviena ieraksta: tikai «+ Rinda» (pēc pieskāriena tukšā rinda atveras rakstīšanai). */
+[data-ios-page] [data-ios-on] :has(> table):not(:has(> :not(table))):not([data-ios-table-open]):not(:has(td :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]):not(:placeholder-shown):not([value=""]), textarea:not(:placeholder-shown)))):has(td :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea)):not(:has(td > :is(span, p, a, strong, b, time))):not(:focus-within) {
+  display: none !important;
+}
+/* Tabulu virsraksti parastiem burtiem (viens bija ar lielajiem). */
+[data-ios-page] [data-ios-on] :is(h3, h4, h5, p, span, div, label)[class*="uppercase"]:not(.amx-lbl, [data-ios-keep]) {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* Teksta formatēšanas josla tikai rakstot (fokuss redaktorā). */
+[data-ios-page] [data-ios-on] .provin-rich:not(:focus-within) [data-rich-toolbar] {
+  display: none !important;
+}
+[data-ios-page] [data-ios-on] .provin-rich:not(:focus-within) .provin-rich-toolbar:not(:has(> :not([data-rich-toolbar]))) {
+  display: none !important;
 }
