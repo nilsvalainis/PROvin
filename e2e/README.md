@@ -1,6 +1,6 @@
 # E2E (Playwright): galvenie ceļi
 
-Maza, stabila kopa (17 testi), kas ķer to, ko vienību testi neredz. Viss ārējais ir viltots, nekādu īstu atslēgu.
+Maza, stabila kopa (22 testi), kas ķer to, ko vienību testi neredz. Viss ārējais ir viltots, nekādu īstu atslēgu.
 
 ## Palaišana
 
@@ -39,6 +39,7 @@ Pirms palaišanas aptur savu `next dev` / `next start` uz 4600 un 4510 portiem.
 | `telefons-admin.spec.ts` | pasūtījums, saraksts un Ātrā pārbaude 390 px: teksts nepazūd pēc «Atpakaļ», ritināšanas vieta, «atpakaļ» aizver tikai augšējo lapu |
 | `partner.spec.ts` | partnera pirkums pie dubultklikšķa noraksta atlikumu vienreiz |
 | `mobile-320.spec.ts` | 4 valodu sākumlapas 320 px bez horizontālas ritināšanas |
+| `pirmais-klikskis.spec.ts` | admina saraksts: rindas saite pēc hidratācijas ir tas pats DOM elements (390 px); termiņu teksti bez React #418 ar nobīdītu pulksteni |
 
 Selektori ir pēc lomas/teksta (`getByRole`, `getByPlaceholder`), nevis CSS klasēm.
 

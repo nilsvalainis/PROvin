@@ -18,11 +18,11 @@ export type OrderPhoneItem = { sub: string; title: string; sb?: string; val?: Re
 
 /** Termiņš: atlikušais laiks (vai atmaksas statuss) un līdz kuram brīdim. */
 export function OrderDeadlineRow({ createdUnix, windowMs, urgentDeadlineIso, inactiveLabel }: { createdUnix: number; windowMs: number; urgentDeadlineIso?: string; inactiveLabel?: string }) {
-  useAdminAuditDeadlineTick();
+  const now = useAdminAuditDeadlineTick();
   if (inactiveLabel) return <Row tt="Termiņš" val={inactiveLabel} />;
   const urgent = urgentDeadlineIso ? Date.parse(urgentDeadlineIso) : NaN;
   const [start, win] = Number.isFinite(urgent) ? [Math.floor(urgent / 1000), 0] : [createdUnix, windowMs];
-  const tag = formatAdminMobileDeadlineTag(start, { windowMs: win });
+  const tag = formatAdminMobileDeadlineTag(start, { windowMs: win, nowMs: now });
   return (
     <Row
       dot={tag.tone === "overdue" ? "err" : tag.tone === "urgent" ? "warn" : undefined}
