@@ -176,6 +176,7 @@ Datorā karte ar peldošajiem paneļiem ir palikusi, kā Nils apstiprināja 27.1
 
 Ekrāns ir 390 x 844 un 1280 x 900; īsākai lapai skaitlis ir ekrāna augstums. Salīdzinājumam: PRO saraksts 1075, PRO pasūtījums 2049 px.
 Pirmajā telefona ekrānā pilnībā redzami 8 pasūtījumi (bija 2), 7 sludinājumi pasūtījumā (bija 0), 5 kopējā lapā (bija 0), 7 piedāvājumi (bija 3), 6 auto Autoparkā (bija 4).
+Saraksta «N jauni» skaita tikai pasūtījumā redzamos auto. Agrāk skaitīja arī izslēgtos (Volvo 110/133/140 kW, `lib/iriss-listings-exclude-rules.ts`), atliktos un ārpus kritērijiem.
 Loģistikā pirmais auto sākas pirmā ekrāna apakšā (bija zem tā): augšā joprojām ir karte un divas kravas.
 Ar 150 auto vienā pasūtījumā (`IRISS_DAUDZ=1`) saraksts ielādējas pa daļām, ritinot; 89 der, 63 paslēpti vienā rindā.
 Telefonā nav pogu zem 44 px un nav sāniskas ritināšanas (320 un 390 px). Datorā ikonas «Saglabāt» un «Neder» rindā ir 36 x 44 px.
