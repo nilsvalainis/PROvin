@@ -50,6 +50,7 @@ export function PhotoRow({
   side,
   onMenu,
   menuOnDesktop = true,
+  titleOneLine = false,
 }: {
   id: string;
   href: string;
@@ -65,6 +66,8 @@ export function PhotoRow({
   side?: ReactNode;
   onMenu: () => void;
   menuOnDesktop?: boolean;
+  /** Telefonā nosaukums vienā rindiņā (citādi līdz divām). */
+  titleOneLine?: boolean;
 }) {
   return (
     <li
@@ -80,7 +83,7 @@ export function PhotoRow({
         <span className={r.photo}>{photo}</span>
         <span className={r.text}>
           <span>
-            <span className={r.title}>{title}</span>
+            <span className={cx(r.title, titleOneLine && r.titleOne)}>{title}</span>
             <span className={r.phone}>
               {lines.filter((x) => x.text).map((x) => (
                 <Line key={x.text} {...x} />

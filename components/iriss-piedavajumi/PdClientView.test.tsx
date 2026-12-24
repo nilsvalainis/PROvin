@@ -151,6 +151,21 @@ describe("Statusu čipi un saraksts", () => {
     expect(renderText(<PiedavajumiRowMenu {...props} copied canDelete />)).toContain("Saite nokopēta");
   });
 
+  it("bez auto: piesaistītajam pasūtījumam meklētais auto virsrakstā un numurs blakus; nepiesaistītam - numurs; bez foto - siluets", () => {
+    const base = { status: "requested" as const, photos: [], vehicle: { ...rec().vehicle, title: "", vin: "" } };
+    const orderId = "44444444-4444-4444-8444-444444444444";
+    const rows = [
+      irissPdToListRow(rec({ ...base, number: 16, client: { ...rec().client, orderId } })),
+      irissPdToListRow(rec({ ...base, number: 17, id: "22222222-2222-4222-8222-222222222222" })),
+    ];
+    const el = <PiedavajumiList rows={rows} nowMs={NOW} storeEnabled loadError="" wantedByOrder={{ [orderId]: "BMW X3" }} />;
+    const html = renderHtml(el);
+    expect(html).toContain('aria-label="Darbības: Meklē: BMW X3"');
+    expect(html).toContain('aria-label="Darbības: PD-0017"');
+    expect(renderText(el)).toContain("PD-0016");
+    expect(html.match(/viewBox="0 0 120 90"/g)).toHaveLength(2);
+  });
+
   it("tukšs saraksts", () => {
     expect(renderText(<PiedavajumiList rows={[]} nowMs={NOW} storeEnabled loadError="" />)).toContain("Vēl nav neviena piedāvājuma.");
   });

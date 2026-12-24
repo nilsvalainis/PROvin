@@ -125,6 +125,8 @@ Atverot sludinājumu, «Jauns» kļūst par «Skatīts», kā kopējā lapā.
 | VIN | Datorā kolonnā ar kopēšanu, telefonā zem «···» |
 | Avots, «Auto1 ✓» | Datorā zem nosaukuma, telefonā zem «···» |
 | Jautājums, Auto aizņemts | Statusa rindiņā, oranžs punkts |
+| Pieprasījums bez auto: tikai «PD-0016» | «Meklē: BMW X3» no piesaistītā pasūtījuma, numurs otrajā rindiņā; bez pasūtījuma paliek numurs |
+| Tukšs kvadrāts bez foto | Auto siluets, kā Autoparkā |
 | Avota filtrs | «Filtri» (poga melna, ja ieslēgts) |
 | Mani / Visi un «Veidoja» darbiniekam | Pārslēgs augšā, veidotājs rindā |
 | «i»: apstiprināts izveido pasūtījumu «Rezervēts» | Apstiprinātam «···» rāda «Pasūtījums - Rezervēts» |
@@ -134,7 +136,7 @@ Atverot sludinājumu, «Jauns» kļūst par «Skatīts», kā kopējā lapā.
 
 | Bija | Tagad |
 | --- | --- |
-| Kartītes 118-128 px | Rinda: foto, auto, statuss, gads un krāsa, iegāde, VIN |
+| Kartītes 118-128 px | Rinda trīs rindiņās: auto; statuss; iegāde, gads un krāsa. Pilns nosaukums un VIN zem «···» un auto lapā, VIN strādā meklēšanā |
 | Statusu flīzes (tikai datorā) | Čipi ar skaitu, arī telefonā |
 | Īpašnieks, Arhīvs, Tirdzniecībā, kārtošana | «Filtri un kārtošana» |
 | Flīze «Loģistika» | «Filtri un kārtošana» -> Loģistika |
@@ -171,11 +173,11 @@ Datorā karte ar peldošajiem paneļiem ir palikusi, kā Nils apstiprināja 27.1
 | Komunikācija | 1575 | 915 | 937 | 969 |
 | Dokumenti | 1133 | 844 | 1025 | 900 |
 | Kopējā sludinājumu lapa (11) | 7615 | 1503 | 973 (ar iekšēju ritinātāju) | 932 |
-| Piedāvājumu saraksts (15) | 2915 | 1501 | 1374 | 1058 |
-| Autoparks (26) | 3767 | 2745 | 2665 | 1674 |
+| Piedāvājumu saraksts (15) | 2915 | 1519 | 1374 | 1058 |
+| Autoparks (26) | 3767 | 2253 | 2665 | 1674 |
 
 Ekrāns ir 390 x 844 un 1280 x 900; īsākai lapai skaitlis ir ekrāna augstums. Salīdzinājumam: PRO saraksts 1075, PRO pasūtījums 2049 px.
-Pirmajā telefona ekrānā pilnībā redzami 8 pasūtījumi (bija 2), 7 sludinājumi pasūtījumā (bija 0), 5 kopējā lapā (bija 0), 7 piedāvājumi (bija 3), 6 auto Autoparkā (bija 4).
+Pirmajā telefona ekrānā pilnībā redzami 8 pasūtījumi (bija 2), 7 sludinājumi pasūtījumā (bija 0), 5 kopējā lapā (bija 0), 7 piedāvājumi (bija 3), 7 auto Autoparkā (bija 4).
 Saraksta «N jauni» skaita tikai pasūtījumā redzamos auto. Agrāk skaitīja arī izslēgtos (Volvo 110/133/140 kW, `lib/iriss-listings-exclude-rules.ts`), atliktos un ārpus kritērijiem.
 Loģistikā pirmais auto sākas pirmā ekrāna apakšā (bija zem tā): augšā joprojām ir karte un divas kravas.
 Ar 150 auto vienā pasūtījumā (`IRISS_DAUDZ=1`) saraksts ielādējas pa daļām, ritinot; 89 der, 63 paslēpti vienā rindā.

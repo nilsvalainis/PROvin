@@ -8,6 +8,7 @@ import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuB
 import { Btn, FilterChips, Gh, Grp, IconBtn, LargeTitle, Page, Row, SearchBox, Segments, Sheet, StateBox, cx, iosStyles as ios } from "@/components/admin/ios/ui";
 import l from "@/components/admin/iriss-order/list.module.css";
 import { CopyVin, CopyVinRow, Facts, Notice, PhotoRow, PhotoRows, Two, photoRowStyles as r } from "@/components/admin/iriss-ui/PhotoRow";
+import { CarPlaceholder } from "@/components/admin/iriss-autoparks-v2/ui";
 import { deleteIrissPdRequest, usePdCopyLink, usePdRebase } from "@/components/admin/iriss-piedavajumi/pd-actions";
 import {
   countIrissPdByStatus,
@@ -67,7 +68,14 @@ function dotOf(row: IrissPdListRow, status: IrissPdStatus) {
 }
 
 const untilOf = (row: IrissPdListRow) => (row.validUntil ? formatOfferValidUntilLv(row.validUntil) : "");
-const titleOf = (row: IrissPdListRow) => row.title || irissPdNumberLabel(row.number);
+/** Auto vēl nav izvēlēts: pasūtījumā meklētais auto; bez pasūtījuma - numurs. */
+const wantedOf = (row: IrissPdListRow, wanted: Record<string, string>) => (row.title ? "" : (wanted[row.clientOrderId] ?? ""));
+function titleOf(row: IrissPdListRow, wanted: Record<string, string>): string {
+  const w = wantedOf(row, wanted);
+  return row.title || (w ? `Meklē: ${w}` : irissPdNumberLabel(row.number));
+}
+/** «līdz 06.01.»: telefona rindā bez gada, lai datums nekad nav aprauts; pilns ir zem «···» un datorā. */
+const shortDate = (d: string) => d.replace(/^(\d{2}\.\d{2}\.)\d{4}\.?$/, "$1");
 
 type MenuProps = {
   row: IrissPdListRow;
@@ -132,12 +140,15 @@ export function PiedavajumiList({
   storeEnabled,
   loadError,
   viewer = { kind: "admin", id: "env-admin" },
+  wantedByOrder = {},
 }: {
   rows: IrissPdListRow[];
   nowMs: number;
   storeEnabled: boolean;
   loadError: string;
   viewer?: PdListViewer;
+  /** Pasūtījuma id -> meklētais auto (tikai rindām bez auto). */
+  wantedByOrder?: Record<string, string>;
 }) {
   const router = useRouter();
   // Dzēstais pazūd uzreiz, negaidot atsvaidzināšanu.
@@ -255,13 +266,15 @@ export function PiedavajumiList({
                         row.cover ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={`/api/admin/iriss-piedavajumi/${row.id}/foto/0?v=${encodeURIComponent(row.updatedAt)}`} alt="" loading="lazy" />
-                        ) : null
+                        ) : (
+                          <CarPlaceholder />
+                        )
                       }
-                      title={titleOf(row)}
-                      sub={[row.clientName, staff ? (scope === "all" ? row.createdByName || "Administrators" : "") : irissPdSourceChipLabel(row.source, row.hasAuto1)].filter(Boolean).join(" · ")}
+                      title={titleOf(row, wantedByOrder)}
+                      sub={[wantedOf(row, wantedByOrder) ? irissPdNumberLabel(row.number) : "", row.clientName, staff ? (scope === "all" ? row.createdByName || "Administrators" : "") : irissPdSourceChipLabel(row.source, row.hasAuto1)].filter(Boolean).join(" · ")}
                       lines={[
-                        { text: [price, row.clientName, staff && scope === "all" ? row.createdByName || "Administrators" : ""].filter(Boolean).join(" · ") },
-                        { text: [IRISS_PD_STATUS_LV[status], ...alerts, until && (status === "draft" || status === "sent") ? `līdz ${until}` : ""].filter(Boolean).join(" · "), dot },
+                        { text: [wantedOf(row, wantedByOrder) ? irissPdNumberLabel(row.number) : "", price, row.clientName, staff && scope === "all" ? row.createdByName || "Administrators" : ""].filter(Boolean).join(" · ") },
+                        { text: [IRISS_PD_STATUS_LV[status], ...alerts, until && (status === "draft" || status === "sent") ? `līdz ${shortDate(until)}` : ""].filter(Boolean).join(" · "), dot },
                       ]}
                       cells={[
                         <Two key="c" top={price} sub={until ? `līdz ${until}` : ""} />,
@@ -311,7 +324,7 @@ export function PiedavajumiList({
           ))}
         </Grp>
       </Sheet>
-      <Sheet open={Boolean(menuRow)} title={menuRow ? titleOf(menuRow) : ""} onClose={() => setMenuId("")}>
+      <Sheet open={Boolean(menuRow)} title={menuRow ? titleOf(menuRow, wantedByOrder) : ""} onClose={() => setMenuId("")}>
         {menuRow
           ? (() => {
               const status = irissPdRowEffectiveStatus(menuRow, nowMs);
@@ -346,7 +359,7 @@ export function PiedavajumiList({
         }
       >
         <Grp>
-          <Row tt={deleteRow ? titleOf(deleteRow) : ""} sb={deleteRow ? irissPdDeleteConfirm(irissPdNumberLabel(deleteRow.number)) : ""} />
+          <Row tt={deleteRow ? titleOf(deleteRow, wantedByOrder) : ""} sb={deleteRow ? irissPdDeleteConfirm(irissPdNumberLabel(deleteRow.number)) : ""} />
         </Grp>
       </Sheet>
       {err && err !== seenError ? <Notice error text={err} onClose={() => setSeenError(err)} /> : null}
