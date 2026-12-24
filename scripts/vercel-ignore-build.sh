@@ -31,12 +31,6 @@ only_docs_changed() {
 
 REF="${VERCEL_GIT_COMMIT_REF:-}"
 
-# Atsevišķais testa projekts ar izdomātiem datiem (mainīgais ir tikai tur). Īstajā projektā šis zars netiek būvēts.
-if [ "${TESTA_PROJEKTS:-}" = "1" ]; then
-  echo "testa projekts: build notiek"
-  exit 1
-fi
-
 # Bez git zara (piem. manuāls CLI deploy) - būvē, lai neko nebloķētu.
 if [ -z "$REF" ]; then
   echo "nav VERCEL_GIT_COMMIT_REF (ne-git deploy) - build notiek"
