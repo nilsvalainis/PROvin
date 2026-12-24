@@ -4,6 +4,7 @@ import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/vi
 import { isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
 import { runIrissListingsOrderLinkSync } from "@/lib/iriss-listings-sync";
 import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
+import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
 import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
 import { isAllowedListingSourceUrl } from "@/lib/iriss-listings-platform";
 import { isSafeIrissPasutijumsId, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
@@ -42,7 +43,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         id,
         orderOv,
         roomMatch ? new Set(roomMatch.extraListingIds) : undefined,
-        rec.brandModel ?? "",
+        irissOrderSearchBrandModel(rec.brandModel ?? "", rec.modelExtension),
       )
     : [];
 

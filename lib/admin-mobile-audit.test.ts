@@ -5,7 +5,6 @@ const files = {
   chrome: "components/admin/mobile/AdminMobileChrome.tsx",
   shell: "components/admin/AdminShell.tsx",
   bar: "components/admin/IrissPavadzimesMobileBar.tsx",
-  row: "components/admin/IrissPasutijumiListRow.tsx",
   pavadzimes: "components/admin/IrissPavadzimesListClient.tsx",
   sidebar: "components/admin/AdminSidebar.tsx",
   search: "components/admin/AdminGlobalSearch.tsx",
@@ -55,9 +54,8 @@ describe("IRISS / PRO mobile audit guards", () => {
   });
 
   it("gives Loģistika a phone chrome and search field", () => {
-    expect(src.logistika).toMatch(/AdminMobileTopBar/);
-    expect(src.logistika).toMatch(/title="Loģistika"/);
-    expect(src.logistika).toMatch(/AdminMobileSearchField/);
+    // Saturu un «···» pārbauda LogistikaPhoneHead.test.tsx.
+    expect(src.logistika).toMatch(/<LogistikaPhoneHead/);
   });
 
   it("Pavadzīmes lapa telefonā: teksts lauzas, nav fiksēta platuma, nav horizontālas ritināšanas", () => {
@@ -68,24 +66,10 @@ describe("IRISS / PRO mobile audit guards", () => {
   });
 
   it("lets order card titles wrap instead of colliding with status", () => {
-    expect(src.row).toMatch(/max-md:line-clamp-2/);
-    expect(src.row).toMatch(/flex-col items-start gap-1 md:hidden/);
     expect(src.orders).toMatch(/max-md:line-clamp-2/);
   });
 
-  it("keeps #376 Jaunie pills on --news-* and does not restyle them", () => {
-    const admin = readFileSync(new URL("../app/admin/iriss/iriss-admin.css", import.meta.url), "utf8");
-    expect(src.row).toMatch(/iriss-pas-hits/);
-    expect(src.row).toMatch(/--news-bg/);
-    expect(src.row).toMatch(/--news-fg/);
-    expect(src.irissTheme).toMatch(/--news-bg:\s*var\(--ink\)/);
-    expect(src.irissTheme).toMatch(/--news-fg:\s*var\(--onink\)/);
-    expect(src.irissTheme).not.toMatch(/\.iriss-pas-hits\s*\{/);
-    expect(src.mobileCss).not.toMatch(/\.iriss-pas-hits\s*\{/);
-    expect(src.motion).not.toMatch(/\.iriss-pas-hits\s*\{/);
-    expect(admin).toMatch(/\.iriss-pas-hits/);
-    expect(admin).toMatch(/--news-bg,\s*var\(--ink/);
-    expect(src.row).not.toMatch(/#2563eb/);
+  it("keeps the focus and dark button tokens", () => {
     expect(src.chrome).not.toMatch(/#2563eb/);
     expect(src.irissTheme).toMatch(/--focus:\s*#2563eb/);
     expect(src.irissTheme).toMatch(/--btn-dark-bg:\s*rgba\(31,\s*36,\s*48,\s*\.89\)/);

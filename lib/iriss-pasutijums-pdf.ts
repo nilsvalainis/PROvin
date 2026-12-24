@@ -83,11 +83,11 @@ function hexToRgb(hex: string): ReturnType<typeof rgb> {
 /** IRISS logo / HTML PDF akcents (#F26522). */
 const IRISS_ACCENT = hexToRgb(IRISS_BRAND_ORANGE_HEX);
 /** Virsraksti/pamatteksts - gandrīz melns. */
-const INK = rgb(17 / 255, 24 / 255, 39 / 255);
+const INK = rgb(0, 0, 0);
 /** Sekundārais teksts - joprojām ļoti tumšs. */
-const MUTED = rgb(31 / 255, 41 / 255, 55 / 255);
+const MUTED = rgb(0, 0, 0);
 const CARD_FILL_SLATE = rgb(248 / 255, 250 / 255, 252 / 255);
-const CARD_BORDER_SLATE = rgb(15 / 255, 23 / 255, 42 / 255);
+const CARD_BORDER_SLATE = rgb(0, 0, 0);
 const BAR_TRACK = rgb(226 / 255, 232 / 255, 240 / 255);
 /** Papildu atstarpe starp etiķetes beigām un vērtību vienas rindas layoutā (PDF vienības). */
 const COLON_VALUE_GAP = 3;
@@ -945,7 +945,7 @@ async function drawOfferPdfHero(ctx: Ctx, offer: IrissOfferRecord): Promise<void
   ctx.y = hctx.y;
 }
 
-const PRO_PAGE_MUTED = rgb(100 / 255, 116 / 255, 139 / 255);
+const PRO_PAGE_MUTED = rgb(89 / 255, 89 / 255, 89 / 255);
 const PRO_PAGE_LH = (size: number) => Math.round(size * 1.38);
 const PANEL_FILL = rgb(248 / 255, 250 / 255, 252 / 255);
 const PANEL_BORDER = rgb(226 / 255, 232 / 255, 240 / 255);
@@ -1217,7 +1217,7 @@ function drawPasutijumsSignatureStrip(ctx: Ctx, record: IrissPasutijumsRecord, y
       start: { x: col.x, y: lineY },
       end: { x: col.x + colW, y: lineY },
       thickness: 0.9,
-      color: rgb(0.45, 0.47, 0.5),
+      color: PRO_PAGE_MUTED,
     });
     page.drawText(col.name.trim() || " ", {
       x: col.x,

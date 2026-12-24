@@ -42,18 +42,19 @@ describe("admin system prompt sizes", () => {
  *   AI_CODE_KNOWN_ISSUES_FIRST_RULES (riski +~220 zīmes) - sadales piedziņa tikai no tabulas pēc dzinēja koda.
  * 17.12.2026 (6): kanonā «nobraukuma samazinājums pēc ievešanas» īstam kritumam (visi +~75).
  * 17.12.2026 (5): ODOMETRA ANOMĀLIJA - korekcija ar augstu ticamību pirmā, alternatīvas «nevar pilnībā izslēgt» (visi +~250).
+ * 23.12.2026: visi +~115 zīmes (~30 tokeni) - «SĪKS KRITUMS» līdz 1 000 km nav korekcija (Nils).
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 36_960, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 43_020,
-  technical_risks_v1: 97_050, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
-  inspection: 88_780, // 17.12: AI_RISK_NO_KM_RANGE_RULES
-  summary: 88_030, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
-  mileage: 87_360, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 88_620,
-  price: 34_100,
-  seller: 83_280,
-  oil_intervals: 40_520,
+  source_csdd: 37_080, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 43_140,
+  technical_risks_v1: 97_170, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
+  inspection: 88_900, // 17.12: AI_RISK_NO_KM_RANGE_RULES
+  summary: 88_150, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
+  mileage: 87_480, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 88_740,
+  price: 34_220,
+  seller: 83_400,
+  oil_intervals: 40_640,
 };
 
 describe("admin system prompt size ceilings", () => {

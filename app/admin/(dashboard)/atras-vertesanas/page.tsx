@@ -73,7 +73,25 @@ export default async function AdminListingPeeksPage({
   const sp = searchParams ? await searchParams : undefined;
   const tab: TabId = (TABS.find((t) => t.id === sp?.tab)?.id ?? "pending") as TabId;
   const q = (sp?.q ?? "").trim();
-  const entries = await listListingPeeks(200);
+  const entries = await listListingPeeks(200).catch((err) => {
+    console.error("[atras-vertesanas] list read failed", err instanceof Error ? err.message : err);
+    return null;
+  });
+  // Lasīšanas kļūda nav «0 pieteikumu».
+  if (!entries) {
+    return (
+      <div className="amx amx-pg amx-pg--atrie w-full max-w-none pb-[var(--admin-tabbar-h,5.5rem)] md:pb-0">
+        <AdminDashboardHeaderWithMenu mobileTitle="Ātrie vērtējumi">
+          <h1 className="mt-1 text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
+            Ātrie vērtējumi
+          </h1>
+        </AdminDashboardHeaderWithMenu>
+        <div role="alert" className="mx-4 mt-3 rounded-2xl border border-red-200/90 bg-red-50/95 px-4 py-3.5 text-sm text-red-950 shadow-sm md:mx-0">
+          Neizdevās nolasīt pieteikumus. Dati nav pazuduši - pārlādē lapu pēc brīža.
+        </div>
+      </div>
+    );
+  }
   const counts = Object.fromEntries(TABS.map((t) => [t.id, entries.filter((e) => inTab(e, t.id)).length])) as Record<TabId, number>;
   const rows = entries.filter((e) => inTab(e, tab) && matchesQuery(e, q));
   const shown = rows.slice(0, 80);

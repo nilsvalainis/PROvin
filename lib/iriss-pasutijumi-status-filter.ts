@@ -128,3 +128,29 @@ export function dispatchIrissListSearchOnFilter(next: boolean): void {
   }
   window.dispatchEvent(new CustomEvent(IRISS_LIST_SEARCH_ON_EVENT, { detail: next }));
 }
+
+/** Saraksta čips: viens skats vienlaikus (kā PRO). Vairāki posmi reizē - «···» -> «Rādīt posmus», tad čips ir «Izlase». */
+export type IrissListView = "active" | IrissOrderStage | "all" | "search-on" | "trash" | "custom";
+
+const sameFilter = (a: IrissListStatusFilterState, b: IrissListStatusFilterState) => IRISS_ORDER_STAGES.every((k) => a[k] === b[k]);
+
+export function irissListViewOf(filter: IrissListStatusFilterState, opts: { trashOn: boolean; searchOnOnly: boolean }): IrissListView {
+  if (opts.trashOn) return "trash";
+  if (opts.searchOnOnly) return "search-on";
+  if (sameFilter(filter, IRISS_LIST_STATUS_DEFAULT_FILTER)) return "active";
+  if (sameFilter(filter, IRISS_LIST_STATUS_FILTER_ALL)) return "all";
+  const on = IRISS_ORDER_STAGES.filter((k) => filter[k]);
+  return on.length === 1 ? on[0]! : "custom";
+}
+
+/** Izvēlētā čipa filtrs. Miskaste un «Meklē» posmu izvēli nemaina. */
+export function irissListViewFilter(view: IrissListView, prev: IrissListStatusFilterState): { filter: IrissListStatusFilterState; trashOn: boolean; searchOnOnly: boolean } {
+  if (view === "trash" || view === "search-on" || view === "custom") return { filter: prev, trashOn: view === "trash", searchOnOnly: view === "search-on" };
+  const filter =
+    view === "active"
+      ? { ...IRISS_LIST_STATUS_DEFAULT_FILTER }
+      : view === "all"
+        ? { ...IRISS_LIST_STATUS_FILTER_ALL }
+        : (Object.fromEntries(IRISS_ORDER_STAGES.map((k) => [k, k === view])) as IrissListStatusFilterState);
+  return { filter, trashOn: false, searchOnOnly: false };
+}

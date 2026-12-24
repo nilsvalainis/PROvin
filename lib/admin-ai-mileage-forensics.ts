@@ -3,10 +3,12 @@
  * Temps, avotu neatkarība un odometra krituma robežas tiek rēķinātas kodā,
  * lai modelim nebūtu jādala km ar dienām un jāizvēlas viena versija.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import {
   ODOMETER_REPLACEMENT_RE,
   UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM,
   collectUnifiedMileageRows,
+  findIsolatedEntryTyposInRows,
   parseOdometerKm,
   prepareUnifiedMileageDisplayRows,
   resolveCsddUndatedOdometer,
@@ -16,7 +18,15 @@ import {
   type UnifiedMileageSourcePayload,
 } from "@/lib/unified-mileage";
 
+import { isolatedEntryTypoSentenceLv } from "@/lib/odometer-isolated-entry-typo";
+
 const MS_DAY = 86_400_000;
+
+/** 23.12 (Nils A): rindas bez acīmredzamas ievades kļūdas starp viena avota rādījumiem - tempam un krituma robežām. */
+function withoutIsolatedTypos<T extends UnifiedMileageRow>(rows: T[]): T[] {
+  const ids = new Set(findIsolatedEntryTyposInRows(rows).map((e) => e.id));
+  return ids.size === 0 ? rows : rows.filter((r) => !ids.has(r.sourceOrder));
+}
 
 /** Īsāki intervāli nav „noturēts temps” (servisa vizītes vienā nedēļā). */
 export const MILEAGE_RATE_MIN_INTERVAL_DAYS = 14;
@@ -136,7 +146,7 @@ export function analyzeMileageRates(rows: UnifiedMileageRow[]): {
   notable: MileageRateInterval[];
   idleAfterIntense: MileageRateInterval[];
 } {
-  const merged = prepareUnifiedMileageDisplayRows(rows);
+  const merged = withoutIsolatedTypos(prepareUnifiedMileageDisplayRows(rows));
   const intervals = positiveIntervals(datedKm(merged));
   const notable = intervals.filter((x) => x.rateClass !== "normal");
   const idleAfterIntense: MileageRateInterval[] = [];
@@ -450,7 +460,7 @@ export function analyzeOdometerRollbackBounds(
   rows: UnifiedMileageRow[],
   opts: OdometerDropAnalysisOptions = {},
 ): OdometerRollbackBound[] {
-  const merged = prepareUnifiedMileageDisplayRows(rows);
+  const merged = withoutIsolatedTypos(prepareUnifiedMileageDisplayRows(rows));
   const points = datedKm(merged);
   const raw = datedKm(rows);
   const intervals = positiveIntervals(points);
@@ -501,13 +511,15 @@ export function buildOdometerRollbackBoundsBrief(
 ): string {
   const all = analyzeOdometerRollbackBounds(rows, opts);
   const bounds = all.filter(isRealOdometerDrop);
-  const suspected = all.filter((b) => !isRealOdometerDrop(b) && b.suspect);
+  const suspected = [
+    ...all.filter((b) => !isRealOdometerDrop(b) && b.suspect).map(suspectedEntryErrorLine),
+    ...findIsolatedEntryTyposInRows(prepareUnifiedMileageDisplayRows(rows)).map(
+      (e) => `- ${isolatedEntryTypoSentenceLv(e)} Tikai nobraukuma laukā, burtiski; NAV kritums, NAV manipulācija, citur nepiemin.`,
+    ),
+  ];
   if (bounds.length === 0) {
     if (suspected.length === 0) return "";
-    return [
-      "### Atsevišķs neatbilstošs rādījums (deterministisks - NAV odometra korekcija)",
-      ...suspected.map(suspectedEntryErrorLine),
-    ].join("\n");
+    return ["### Atsevišķs neatbilstošs rādījums (deterministisks - NAV odometra korekcija)", ...suspected].join("\n");
   }
   const lines = [
     "### Odometra krituma robežas (deterministisks - NEIZDOMĀ pretējo)",
@@ -526,14 +538,14 @@ export function buildOdometerRollbackBoundsBrief(
   }
   if (suspected.length > 0) {
     lines.push("- Atsevišķs neatbilstošs rādījums (NAV odometra korekcija):");
-    lines.push(...suspected.map(suspectedEntryErrorLine));
+    lines.push(...suspected);
   }
   return lines.join("\n");
 }
 
 export const OFFICIAL_DEALER_MILEAGE_LABEL = "OFICIĀLĀ DĪLERA DATI";
 /** Cita avota rādījums zem agrāka dīlera rādījuma par vismaz šo — pretruna ar dīleri. */
-export const DEALER_CONFLICT_MIN_KM = 1_000;
+export const DEALER_CONFLICT_MIN_KM = SMALL_ODOMETER_DROP_MAX_KM + 1;
 
 function isOfficialDealerLabel(label: string): boolean {
   return sourceKey(label) === sourceKey(OFFICIAL_DEALER_MILEAGE_LABEL);
@@ -553,7 +565,7 @@ export type DealerOdometerConflict = {
  * Atgriež citu avotu rādījumus, kas ir zemāki par AGRĀKU dīlera rādījumu.
  */
 export function analyzeDealerOdometerConflicts(rows: UnifiedMileageRow[]): DealerOdometerConflict[] {
-  const points = datedKm(rows);
+  const points = datedKm(withoutIsolatedTypos(rows));
   const out: DealerOdometerConflict[] = [];
   let maxDealer: { date: string; km: number; t: number } | null = null;
   for (const p of points) {

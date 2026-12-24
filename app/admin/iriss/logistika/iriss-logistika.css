@@ -2044,3 +2044,202 @@ html.iriss-log-printing .iriss-log-pin-tip {
   border-radius: 10px;
   padding: 10px 12px;
 }
+
+/*
+ * Telefons: tas pats rindu stils, kas pārējos IRISS sarakstos (components/admin/ios/tokens.css krāsas). Datora izkārtojums nemainās.
+ * Krāsas šeit nāk no Loģistikas mainīgajiem, tāpēc tumšajā režīmā pietiek tos nomainīt vienā vietā.
+ */
+@media (max-width: 767px) {
+  .admin-m:has(.iriss-log-screen) {
+    background: #f2f2f7 !important;
+  }
+  .iriss-log-phone-head {
+    padding: max(14px, env(safe-area-inset-top, 0px)) 16px 0;
+    color: var(--ios-tx);
+    font-family: var(--ios-f);
+  }
+  .iriss-log-phone-head h1 {
+    margin: 0;
+  }
+  /* Karte zema: zem tās uzreiz sākas auto. Nosaukumi, abpusēja druka un «Drukāt» ir zem «···» (pilnekrānā - paliek šeit). */
+  .iriss-log-desk .iriss-log-map-toolbar {
+    flex-wrap: nowrap;
+    padding: 6px 8px;
+  }
+  .iriss-log-desk .iriss-log-map-toolbar > p,
+  .iriss-log-desk .iriss-log-map-tools > :not(.iriss-log-fs-btn) {
+    display: none;
+  }
+  .iriss-log-desk .iriss-log-trip-seg {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .iriss-log-desk .iriss-log-trip-seg button {
+    flex: none;
+    min-height: 40px;
+  }
+  .iriss-log-desk .iriss-log-fs-btn {
+    border: 0;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+  .iriss-log-desk .iriss-log-map-hero {
+    aspect-ratio: auto;
+    min-height: 0;
+    height: 190px;
+  }
+  .iriss-log-screen .iriss-log-cargo-card {
+    --iriss-log-surface: #fff;
+    --iriss-log-surface-2: #f2f2f7;
+    --iriss-log-line: rgba(60, 60, 67, 0.2);
+    border-radius: 12px;
+    color: var(--iriss-ink);
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-head {
+    min-height: 44px;
+    padding: 4px 16px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-list {
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-row {
+    min-height: 60px;
+    gap: 6px;
+    border: 0;
+    border-top: 1px solid var(--iriss-log-line);
+    border-radius: 0;
+    padding: 6px 8px 6px 4px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-row.selected {
+    box-shadow: none;
+    background: var(--iriss-log-surface-2);
+  }
+  .iriss-log-cargo-card :is(.iriss-log-cargo-dot-btn, .iriss-log-stage-icon) {
+    width: 44px;
+    height: 44px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-dot-btn .iriss-log-cargo-dot {
+    width: 8px;
+    height: 8px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-move button {
+    min-width: 44px;
+    height: 44px;
+    box-shadow: none;
+    font-size: 17px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-move button.uz {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-pill {
+    min-height: 44px;
+    padding: 0 14px;
+    box-shadow: none;
+    background: var(--iriss-log-surface-2);
+    font-size: 15px;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-check {
+    width: 22px;
+    height: 22px;
+    margin-left: 12px;
+  }
+  /* Tukša krava: viena rinda, nevis kaste. */
+  .iriss-log-cargo-card .iriss-log-cargo-drop:not(.live) {
+    min-height: 44px;
+    justify-content: flex-start;
+    border: 0;
+    border-top: 1px solid var(--iriss-log-line);
+    border-radius: 0;
+    padding: 0 16px;
+    font-size: 15px;
+    color: var(--iriss-ink-2);
+  }
+  .iriss-log-screen .iriss-log-cargo-card .iriss-log-manual-add {
+    width: 100%;
+    margin: 0;
+    border-top: 1px solid var(--iriss-log-line);
+    border-radius: 0;
+    padding: 0 16px;
+    font-size: 15px;
+    color: var(--iriss-ink-2);
+  }
+  /* Tukšā kravā «+ Cits auto ar roku» ir tajā pašā rindā, pa labi. */
+  .iriss-log-screen .iriss-log-cargo-list:has(> .iriss-log-cargo-drop:not(.live)) + .iriss-log-manual-add {
+    position: relative;
+    width: auto;
+    margin: -44px 0 0 auto;
+    border: 0;
+  }
+  .iriss-log-cargo-card .iriss-log-cargo-menu {
+    background: var(--iriss-log-surface);
+  }
+  .iriss-log-cargo-card > div:first-child > p {
+    white-space: nowrap;
+  }
+  .iriss-log-cargo-card .iriss-log-manual-form {
+    margin: 0;
+    border-radius: 0;
+  }
+  .iriss-log-cargo-card .iriss-log-manual-input {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 767px) and (prefers-color-scheme: dark) {
+  .admin-m:has(.iriss-log-screen) {
+    background: #000 !important;
+  }
+  .iriss-log-screen .iriss-log-cargo-card {
+    --iriss-log-surface: #1c1c1e;
+    --iriss-log-surface-2: #2c2c2e;
+    --iriss-log-line: rgba(84, 84, 88, 0.65);
+    --iriss-log-cargo-none: #e5e5ea;
+    --krava-next2: #a0a0a7;
+    --iriss-log-check-empty: #48484a;
+    --iriss-surface: #1c1c1e;
+    --iriss-surface-2: #2c2c2e;
+    --iriss-line: rgba(84, 84, 88, 0.65);
+    --iriss-line-strong: #48484a;
+    --iriss-ink: #fff;
+    --iriss-ink-2: #a0a0a7;
+    --iriss-ink-3: #a0a0a7;
+    --s1: #1c1c1e;
+    --s2: #2c2c2e;
+    --ink: #fff;
+    --ink2: #a0a0a7;
+    --ink3: #a0a0a7;
+    --admin-field-bg: #2c2c2e;
+    --admin-field-ink: #fff;
+    --iriss-log-btn-secondary-bg: #2c2c2e;
+    --iriss-log-btn-secondary-border: #48484a;
+    --iriss-log-btn-secondary-fg: #fff;
+    --btn-dark-bg: #fff;
+    --btn-dark-fg: #000;
+    color-scheme: dark;
+  }
+  .iriss-log-screen .iriss-log-trip-seg button {
+    color: #fff;
+  }
+  .iriss-log-screen .iriss-log-trip-seg {
+    background: #2c2c2e;
+  }
+  .iriss-log-screen .iriss-log-trip-seg button.on {
+    background: #636366;
+    color: #fff;
+  }
+  .iriss-log-screen .iriss-log-trip-seg b {
+    color: #a0a0a7;
+  }
+  .iriss-log-screen .iriss-log-map-toolbar {
+    border-bottom-color: transparent;
+  }
+}
+@media (max-width: 359px) {
+  .iriss-log-cargo-card > div:first-child > p + p {
+    display: none;
+  }
+}

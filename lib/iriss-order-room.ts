@@ -21,6 +21,8 @@ import { listingVehicleOrderIds, parseIrissOrderBudget } from "@/lib/iriss-listi
 import { splitModelExtensions, titleHasAnyModelExtension } from "@/lib/iriss-model-extension";
 import { IRISS_LISTING_PLATFORM_LABEL } from "@/lib/iriss-listings-platform";
 import type { IrissListingPlatform, IrissListingPriceChange, IrissListingVehicleChange } from "@/lib/iriss-listings-types";
+import { irissListingFit, irissOrderFit, type IrissFitResult } from "@/lib/iriss-order-fit";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import { irissListingVin } from "@/lib/iriss-pasutijums-from-listing";
 import {
   displayIrissPasutijumsListStatusLabel,
@@ -86,6 +88,8 @@ export type IrissOrderRoomHit = {
   location: string;
   priceHistory: IrissListingPriceChange[];
   sourceLinks?: Array<{ platform: IrissListingPlatform; url: string }>;
+  /** Operators pats piesaistījis šim pasūtījumam: nekad neslēpj. */
+  manualLink?: boolean;
 };
 
 export type IrissOrderRoomHitSource = {
@@ -273,6 +277,7 @@ export function buildIrissOrderRoomHits(
       vatRate: typeof row.vatRate === "number" ? row.vatRate : null,
       bidCount: typeof row.bidCount === "number" ? row.bidCount : null,
       change: v.change ?? "unchanged",
+      ...(manual ? { manualLink: true } : {}),
       firstSeenAt: (v.firstSeenAt ?? "").trim(),
       lastSeenAt: typeof row.lastSeenAt === "string" ? row.lastSeenAt.trim() : "",
       location: (v.location ?? "").trim(),
@@ -396,8 +401,10 @@ export function irissOrderRoomCriteriaChecks(rec: IrissOrderRoomMatchCriteria, h
   return checks;
 }
 
-export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: IrissOrderRoomHit): IrissOrderRoomMatch {
-  const checks = irissOrderRoomCriteriaChecks(rec, hit);
+export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: IrissOrderRoomHit, nearIds: readonly string[] = []): IrissOrderRoomMatch {
+  // Pielaidē esošajam ir savs neitrāls teksts; sarkanu žetonu tam nerāda.
+  const near = new Set(nearIds);
+  const checks = irissOrderRoomCriteriaChecks(rec, hit).filter((c) => c.pass || !near.has(c.id));
   const equipmentBadges: IrissOrderRoomCheck[] = [];
   const trimHay = `${hit.title} ${hit.bodyType}`;
   if (rec.modelExtension.trim() && titleHasAnyModelExtension(trimHay, splitModelExtensions(rec.modelExtension))) {
@@ -415,6 +422,7 @@ export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: Iriss
   return { percent, badges };
 }
 
+/** Poga «Filtrs ieslēgts»: stingri pēc pasūtījuma teksta, bez pielaides (arī krāsa un komplektācija). */
 export function irissOrderRoomHitPassesCriteria(rec: IrissPasutijumsRecord, hit: IrissOrderRoomHit): boolean {
   const span = parseIrissYearSpan(rec.productionYears);
   const year = listingYear(hit);
@@ -436,6 +444,27 @@ export function irissOrderRoomHitPassesCriteria(rec: IrissPasutijumsRecord, hit:
     return false;
   }
   return true;
+}
+
+export type IrissOrderRoomFitSplit = { shown: IrissOrderRoomHit[]; hidden: IrissOrderRoomHit[]; fits: Map<string, IrissFitResult> };
+
+/**
+ * Precīzie vispirms, tad pielaidē, ārpus pielaides - `hidden`. `protectedHit`: ar roku statusots, saglabāts,
+ * piedāvāts vai atlikts auto nekad nav paslēpts.
+ */
+export function splitIrissOrderRoomHits(
+  rec: Parameters<typeof irissOrderFit>[0],
+  hits: readonly IrissOrderRoomHit[],
+  protectedHit: (hit: IrissOrderRoomHit) => boolean,
+): IrissOrderRoomFitSplit {
+  const fit = irissOrderFit(rec);
+  const marketTo = orderMarketplacePriceTo(fit.budgetTo);
+  const fits = new Map(hits.map((hit) => [hit.id, irissListingFit(fit, hit, marketTo)]));
+  const hidden = hits.filter((hit) => fits.get(hit.id)!.kind === "hidden" && !hit.manualLink && !protectedHit(hit));
+  const gone = new Set(hidden.map((hit) => hit.id));
+  const rank = (hit: IrissOrderRoomHit) => (fits.get(hit.id)!.kind === "exact" ? 0 : 1);
+  const shown = hits.filter((hit) => !gone.has(hit.id)).sort((a, b) => rank(a) - rank(b));
+  return { shown, hidden, fits };
 }
 
 export function irissOrderRoomCriteriaChips(rec: IrissPasutijumsRecord): IrissOrderRoomChip[] {

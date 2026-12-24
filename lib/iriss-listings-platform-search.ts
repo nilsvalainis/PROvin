@@ -5,6 +5,7 @@
 
 import {
   AUTOBID_BRAND_ID_TO_NAME,
+  resolveEcarstradeMake,
   resolveEcarstradeMakeById,
   resolveEcarstradeModelById,
 } from "@/lib/iriss-listings-ecarstrade-catalog";
@@ -18,9 +19,14 @@ import {
   ECARSTRADE_GEARBOX,
   ecarstradeSearchUrl,
   filterFromOrderFields,
+  listingUrlSeats,
   type EcarstradeSearchFilter,
   type OrderSearchFields,
 } from "@/lib/iriss-listings-ecarstrade-search";
+import { listingModelMatches } from "@/lib/iriss-model-match";
+import { widenEngine, widenMileageTo, widenPower, widenYears, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
+import { parseIrissOrderBoundRange } from "@/lib/iriss-listings-orders";
+import auto1MainTypes from "@/lib/iriss-auto1-main-types.json";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 
 export const AUTO1_SEARCH_PATH = "https://www.auto1.com/en/app/merchant/cars";
@@ -29,219 +35,277 @@ export const AUTOBID_SEARCH_PATH = "https://autobid.de/en/search-results";
 
 export type IrissAuctionSearchPlatform = "auto1" | "openline" | "autobid" | "ecarstrade";
 
+/**
+ * Parametru nosaukumi un vērtības ir no pašu platformu lapām (Auto1 vērtības no meklēšanas atbildes `aggregations`,
+ * Autobid pārbaudīts dzīvē 23.12.2026, Openlane no pārlūkā izveidotām saitēm). Nezināmu vērtību nesūtām:
+ * platforma svešu parametru klusi ignorē un atgriež visu katalogu.
+ */
 const AUTO1_FUEL: Record<string, string> = {
-  [ECARSTRADE_FUEL.diesel]: "DIESEL",
-  [ECARSTRADE_FUEL.petrol]: "PETROL",
-  [ECARSTRADE_FUEL.electric]: "ELECTRIC",
-  [ECARSTRADE_FUEL.hybridPetrol]: "HYBRID",
-  [ECARSTRADE_FUEL.hybridDiesel]: "HYBRID",
-  [ECARSTRADE_FUEL.lpg]: "LPG",
-  [ECARSTRADE_FUEL.gas]: "CNG",
+  [ECARSTRADE_FUEL.diesel]: "diesel",
+  [ECARSTRADE_FUEL.petrol]: "petrol",
+  [ECARSTRADE_FUEL.electric]: "electro",
+  [ECARSTRADE_FUEL.hybridPetrol]: "hybrid",
+  [ECARSTRADE_FUEL.hybridDiesel]: "hybrid",
+  [ECARSTRADE_FUEL.lpg]: "gas",
+  [ECARSTRADE_FUEL.gas]: "gas",
 };
 
 const OPENLANE_FUEL: Record<string, string> = {
-  [ECARSTRADE_FUEL.diesel]: "diesel",
-  [ECARSTRADE_FUEL.petrol]: "petrol",
-  [ECARSTRADE_FUEL.electric]: "electric",
-  [ECARSTRADE_FUEL.hybridPetrol]: "hybrid",
-  [ECARSTRADE_FUEL.hybridDiesel]: "hybrid",
-  [ECARSTRADE_FUEL.lpg]: "lpg",
-  [ECARSTRADE_FUEL.gas]: "cng",
+  [ECARSTRADE_FUEL.petrol]: "100001",
+  [ECARSTRADE_FUEL.diesel]: "100003",
+  [ECARSTRADE_FUEL.electric]: "100004",
+  [ECARSTRADE_FUEL.hybridPetrol]: "100013",
+  [ECARSTRADE_FUEL.hybridDiesel]: "100013",
 };
 
-const AUTOBID_FUEL: Record<string, string> = {
-  [ECARSTRADE_FUEL.petrol]: "2",
-  [ECARSTRADE_FUEL.diesel]: "3",
-  [ECARSTRADE_FUEL.hybridPetrol]: "6",
-  [ECARSTRADE_FUEL.hybridDiesel]: "6",
+const AUTOBID_FUEL: Record<string, readonly string[]> = {
+  [ECARSTRADE_FUEL.petrol]: ["2"],
+  [ECARSTRADE_FUEL.diesel]: ["3"],
+  [ECARSTRADE_FUEL.hybridPetrol]: ["6", "12", "14"],
+  [ECARSTRADE_FUEL.hybridDiesel]: ["6", "12", "14"],
 };
 
 const AUTO1_GEAR: Record<string, string> = {
-  [ECARSTRADE_GEARBOX.automatic]: "AUTOMATIC",
-  [ECARSTRADE_GEARBOX.manual]: "MANUAL",
-  [ECARSTRADE_GEARBOX.semi]: "SEMIAUTOMATIC",
+  [ECARSTRADE_GEARBOX.automatic]: "automatic",
+  [ECARSTRADE_GEARBOX.semi]: "automatic",
+  [ECARSTRADE_GEARBOX.manual]: "manual",
 };
 
 const OPENLANE_GEAR: Record<string, string> = {
-  [ECARSTRADE_GEARBOX.automatic]: "automatic",
-  [ECARSTRADE_GEARBOX.manual]: "manual",
-  [ECARSTRADE_GEARBOX.semi]: "semiautomatic",
+  [ECARSTRADE_GEARBOX.automatic]: "Automatic",
+  [ECARSTRADE_GEARBOX.semi]: "Automatic",
+  [ECARSTRADE_GEARBOX.manual]: "Manual",
 };
 
-const AUTO1_BODY: Record<string, string> = {
+/** Autobid `e70`: 1 manuālā, 3 un 4 automāts. */
+const AUTOBID_GEAR: Record<string, readonly string[]> = {
+  [ECARSTRADE_GEARBOX.automatic]: ["3", "4"],
+  [ECARSTRADE_GEARBOX.semi]: ["3", "4"],
+  [ECARSTRADE_GEARBOX.manual]: ["1"],
+};
+
+const AUTO1_BODY: Record<string, readonly string[]> = {
+  [ECARSTRADE_BODY.suv]: ["suv"],
+  [ECARSTRADE_BODY.estate]: ["combi"],
+  [ECARSTRADE_BODY.saloon]: ["limo"],
+  [ECARSTRADE_BODY.convertible]: ["cabrio", "roadster", "coupe/cabrio"],
+  [ECARSTRADE_BODY.coupe]: ["coupe"],
+  // Pasažieru Trafic / Vivaro Auto1 sauc par «combi».
+  [ECARSTRADE_BODY.van]: ["van", "bus", "commercial", "combi"],
+  [ECARSTRADE_BODY.small]: ["smallCar"],
+};
+
+const OPENLANE_BODY: Record<string, string> = {
   [ECARSTRADE_BODY.suv]: "SUV",
-  [ECARSTRADE_BODY.estate]: "ESTATE",
-  [ECARSTRADE_BODY.saloon]: "SEDAN",
-  [ECARSTRADE_BODY.convertible]: "CONVERTIBLE",
-  [ECARSTRADE_BODY.coupe]: "COUPE",
-  [ECARSTRADE_BODY.van]: "VAN",
-  [ECARSTRADE_BODY.small]: "SMALL",
+  [ECARSTRADE_BODY.estate]: "Break",
+  [ECARSTRADE_BODY.saloon]: "Berline",
+  [ECARSTRADE_BODY.van]: "MPV",
+  [ECARSTRADE_BODY.small]: "Hatchback",
 };
 
-const AUTO1_DRIVE: Record<string, string> = {
-  awd: "ALL_WHEEL",
-  fwd: "FRONT_WHEEL",
-  rwd: "REAR_WHEEL",
+const AUTOBID_BODY: Record<string, string> = {
+  [ECARSTRADE_BODY.estate]: "17",
+  [ECARSTRADE_BODY.saloon]: "6",
 };
 
-const AUTO1_COLOR: Record<string, string> = {
-  Black: "BLACK",
-  White: "WHITE",
-  Grey: "GREY",
-  Silver: "SILVER",
-  Blue: "BLUE",
-  Red: "RED",
-  Green: "GREEN",
-  Brown: "BROWN",
-  Beige: "BEIGE",
-  Yellow: "YELLOW",
-  Orange: "ORANGE",
-};
+const AUTO1_MAIN_TYPES = auto1MainTypes as Record<string, string[]>;
 
 function appendQuery(parts: string[], key: string, value: string): void {
   if (!value) return;
   parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
 }
 
-function makeNames(filter: EcarstradeSearchFilter): string[] {
-  if (filter.makeNames.length) return filter.makeNames.map((n) => n.trim()).filter(Boolean);
-  return filter.makeIds
-    .map((id) => resolveEcarstradeMakeById(id)?.name ?? "")
-    .filter(Boolean);
+function uniq(values: readonly string[]): string[] {
+  return [...new Set(values.filter(Boolean))];
 }
 
-function modelNames(filter: EcarstradeSearchFilter): string[] {
-  if (filter.modelName.trim()) {
-    return filter.modelName
-      .split(/[,;/|]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
+type MakeModels = { make: string; models: string[] };
+
+/** Marka ar SAVIEM kataloga modeļiem. Neatpazīts brīvais teksts saitē neiet (tur mēdz būt klienta dati). */
+function makeModels(filter: EcarstradeSearchFilter): MakeModels[] {
   const ids = filter.modelIds.length ? filter.modelIds : filter.modelId != null ? [filter.modelId] : [];
-  const names: string[] = [];
-  for (const makeId of filter.makeIds) {
-    for (const modelId of ids) {
-      const model = resolveEcarstradeModelById(makeId, modelId);
-      if (model?.name && !names.includes(model.name)) names.push(model.name);
-    }
-  }
-  return names;
+  return filter.makeIds.flatMap((makeId) => {
+    const make = resolveEcarstradeMakeById(makeId)?.name;
+    if (!make) return [];
+    return [{ make, models: uniq(ids.map((id) => resolveEcarstradeModelById(makeId, id)?.name ?? "")) }];
+  });
 }
 
-function autobidBrandIdForMake(name: string): string | null {
-  const folded = name.trim().toLowerCase().replace(/[_-]+/g, " ");
-  if (!folded) return null;
-  let best: string | null = null;
-  for (const [id, brand] of Object.entries(AUTOBID_BRAND_ID_TO_NAME)) {
-    const b = brand.toLowerCase();
-    if (b === folded || folded.startsWith(b) || b.startsWith(folded) || (folded.includes("mercedes") && b === "mercedes")) {
-      if (!best || Number.parseInt(id, 10) < Number.parseInt(best, 10)) best = id;
-    }
+/** SUV pie zināma modeļa ir liekvārdība, un izsoles to pašu modeli mēdz ielikt citā grupā. */
+function urlBodies(filter: EcarstradeSearchFilter): string[] {
+  const hasModel = filter.modelIds.length > 0 || filter.modelId != null;
+  return filter.bodies.filter((b) => !(hasModel && b === ECARSTRADE_BODY.suv));
+}
+
+/** Visas vērtības zināmas -> saraksts; kāda nezināma -> bez filtra (citādi pazustu derīgi auto). */
+function mapAll(values: readonly string[], map: Record<string, string | readonly string[]>): string[] {
+  const out: string[] = [];
+  for (const v of values) {
+    const hit = map[v];
+    if (!hit) return [];
+    out.push(...(typeof hit === "string" ? [hit] : hit));
   }
-  return best;
+  return uniq(out);
+}
+
+/** `no,līdz`, 0 = bez robežas (Openlane). */
+function openlaneRange(from: number | null, to: number | null): string {
+  return from == null && to == null ? "" : `${from ?? 0},${to ?? 0}`;
+}
+
+/** Izsoļu markas pilnais nosaukums (Auto1 un Openlane raksta «Mercedes-Benz»). */
+function auctionMakeName(make: string): string {
+  return make === "Mercedes" ? "Mercedes-Benz" : make;
+}
+
+/** BMW «540» -> «5 Series», MB «GLE 350» / «E-Class» -> «GLE» / «E», Lexus «NX series» -> «NX». */
+function openlaneModelName(make: string, model: string): string {
+  if (make === "BMW") {
+    const series = /^(\d)\d{2}(?!\d)/.exec(model);
+    if (series) return `${series[1]} Series`;
+  }
+  if (make === "Mercedes") return model.replace(/-Classe?$/, "").replace(/^([A-Z]{1,3}) \d{2,3}\b.*$/, "$1");
+  return model.replace(/ series$/, "");
+}
+
+/** Auto1 `manufacturers=Marka|MainType`. MainType («5er», «E-Klasse», «Golf VII») ņem no Auto1 kataloga. */
+function auto1Manufacturers(pairs: readonly MakeModels[]): string {
+  const out: string[] = [];
+  for (const { make, models } of pairs) {
+    const name = auctionMakeName(make);
+    const known = Object.keys(AUTO1_MAIN_TYPES).find((k) => k.toLowerCase() === name.toLowerCase());
+    const types = known ? AUTO1_MAIN_TYPES[known]! : [];
+    const hits = models.map((model) => types.filter((t) => auto1TypeMatches(make, t, model)));
+    // Kāds modelis Auto1 katalogā nav atrasts: tikai marka, modeli atlasa mūsu filtrs.
+    if (hits.length === 0 || hits.some((h) => h.length === 0)) out.push(known ?? name);
+    else out.push(...uniq(hits.flat()).map((t) => `${known}|${t}`));
+  }
+  return out.join(";");
+}
+
+function auto1TypeMatches(make: string, mainType: string, model: string): boolean {
+  if (make === "BMW") {
+    const series = /^(\d)\d{2}(?!\d)/.exec(model);
+    if (series) return mainType === `${series[1]}er`;
+  }
+  if (make === "Mercedes") {
+    const cls = /^([A-Z]{1,3}) \d{2,3}\b/.exec(model)?.[1];
+    if (cls) return new RegExp(`^${cls}-Klasse( |$)`).test(mainType);
+    if (model === "ML-Class") return mainType === "M-Klasse";
+  }
+  return listingModelMatches(mainType, model);
 }
 
 export function auto1SearchUrl(filter: EcarstradeSearchFilter): string | null {
-  const makes = makeNames(filter);
-  if (!makes.length) return null;
+  const pairs = makeModels(filter);
+  if (!pairs.length) return null;
   const parts: string[] = [];
   appendQuery(parts, "channel", "24h");
-  for (const make of makes) appendQuery(parts, "manufacturer", make.toUpperCase());
-  for (const model of modelNames(filter)) appendQuery(parts, "model", model);
-  if (filter.yearFrom != null) appendQuery(parts, "firstRegistrationFrom", `${filter.yearFrom}-01-01`);
-  if (filter.yearTo != null) appendQuery(parts, "firstRegistrationTo", `${filter.yearTo}-12-31`);
-  if (filter.mileageFrom != null) appendQuery(parts, "minMileage", String(filter.mileageFrom));
-  if (filter.mileageTo != null) appendQuery(parts, "maxMileage", String(filter.mileageTo));
-  if (filter.priceFrom != null) appendQuery(parts, "minPrice", String(filter.priceFrom));
-  if (filter.priceTo != null) appendQuery(parts, "maxPrice", String(filter.priceTo));
+  appendQuery(parts, "countries", "BE;DE;LU;NL");
+  appendQuery(parts, "manufacturers", auto1Manufacturers(pairs));
+  if (filter.yearFrom != null) appendQuery(parts, "regFrom", String(filter.yearFrom));
+  if (filter.yearTo != null) appendQuery(parts, "regTo", String(filter.yearTo));
+  if (filter.mileageFrom != null) appendQuery(parts, "mileageFrom", String(filter.mileageFrom));
+  if (filter.mileageTo != null) appendQuery(parts, "mileageTo", String(filter.mileageTo));
+  if (filter.priceFrom != null) appendQuery(parts, "priceMin", String(filter.priceFrom));
+  if (filter.priceTo != null) appendQuery(parts, "priceMax", String(filter.priceTo));
+  if (filter.powerFromKw != null || filter.powerToKw != null) appendQuery(parts, "powerUnit", "kw");
   if (filter.powerFromKw != null) appendQuery(parts, "powerFrom", String(filter.powerFromKw));
   if (filter.powerToKw != null) appendQuery(parts, "powerTo", String(filter.powerToKw));
-  for (const fuel of filter.fuels) {
-    const mapped = AUTO1_FUEL[fuel];
-    if (mapped) appendQuery(parts, "fuelTypes", mapped);
-  }
-  for (const gear of filter.gearboxes) {
-    const mapped = AUTO1_GEAR[gear];
-    if (mapped) appendQuery(parts, "gearboxes", mapped);
-  }
-  for (const body of filter.bodies) {
-    const mapped = AUTO1_BODY[body];
-    if (mapped) appendQuery(parts, "bodyTypes", mapped);
-  }
-  for (const drive of filter.drives) {
-    const mapped = AUTO1_DRIVE[drive];
-    if (mapped) appendQuery(parts, "driveTypes", mapped);
-  }
-  for (const color of filter.colors) {
-    const mapped = AUTO1_COLOR[color];
-    if (mapped) appendQuery(parts, "colors", mapped);
-  }
-  if (filter.engineFromCc != null) appendQuery(parts, "cubicCapacityFrom", String(filter.engineFromCc));
-  if (filter.engineToCc != null) appendQuery(parts, "cubicCapacityTo", String(filter.engineToCc));
-  if (filter.doorsFrom != null) appendQuery(parts, "doorCount", String(filter.doorsFrom));
-  for (const token of filter.includeTokens) appendQuery(parts, "equipment", token);
-  for (const token of filter.excludeTokens) appendQuery(parts, "excludedModels", token);
+  appendQuery(parts, "fuelTypes", mapAll(filter.fuels, AUTO1_FUEL).join(";"));
+  const gears = mapAll(filter.gearboxes, AUTO1_GEAR);
+  if (gears.length === 1) appendQuery(parts, "gearTypes", gears[0]!);
+  appendQuery(parts, "bodyTypes", mapAll(urlBodies(filter), AUTO1_BODY).join(";"));
+  if (filter.drives.length === 1 && filter.drives[0] === "awd") appendQuery(parts, "equipment", "allWheelDrive");
+  const seats = listingUrlSeats(filter);
+  if (seats) appendQuery(parts, "seats", Array.from({ length: Math.min(8, seats.to) - seats.from + 1 }, (_, i) => String(seats.from + i)).join(";"));
+  if (filter.vat.length === 1 && filter.vat[0] === "reclaimable") appendQuery(parts, "promotions", "taxDeduction");
   return `${AUTO1_SEARCH_PATH}?${parts.join("&")}`;
 }
 
 export function openlaneSearchUrl(filter: EcarstradeSearchFilter): string | null {
-  const makes = makeNames(filter);
-  if (!makes.length) return null;
+  const pairs = makeModels(filter);
+  if (!pairs.length) return null;
   const parts: string[] = [];
-  for (const make of makes) appendQuery(parts, "makes", make.toLowerCase());
-  for (const model of modelNames(filter)) appendQuery(parts, "models", model.toLowerCase());
-  if (filter.yearFrom != null) appendQuery(parts, "yearFrom", String(filter.yearFrom));
-  if (filter.yearTo != null) appendQuery(parts, "yearTo", String(filter.yearTo));
-  if (filter.mileageFrom != null) appendQuery(parts, "mileageFrom", String(filter.mileageFrom));
-  if (filter.mileageTo != null) appendQuery(parts, "mileageTo", String(filter.mileageTo));
-  if (filter.priceFrom != null) appendQuery(parts, "priceFrom", String(filter.priceFrom));
-  if (filter.priceTo != null) appendQuery(parts, "priceTo", String(filter.priceTo));
-  for (const fuel of filter.fuels) {
-    const mapped = OPENLANE_FUEL[fuel];
-    if (mapped) appendQuery(parts, "fuels", mapped);
-  }
-  for (const gear of filter.gearboxes) {
-    const mapped = OPENLANE_GEAR[gear];
-    if (mapped) appendQuery(parts, "transmissions", mapped);
-  }
+  const makesModels = pairs.flatMap(({ make, models }) => {
+    const names = uniq(models.map((m) => openlaneModelName(make, m)));
+    return names.length ? names.map((m) => `${auctionMakeName(make)},${m}`) : [auctionMakeName(make)];
+  });
+  appendQuery(parts, "makesModels", makesModels.join("|"));
+  appendQuery(parts, "bodyTypes", mapAll(urlBodies(filter), OPENLANE_BODY).join(","));
+  appendQuery(parts, "fuelTypes", mapAll(filter.fuels, OPENLANE_FUEL).join(","));
+  const gears = mapAll(filter.gearboxes, OPENLANE_GEAR);
+  if (gears.length === 1) appendQuery(parts, "transmissionTypes", gears[0]!);
+  appendQuery(parts, "mileages", openlaneRange(filter.mileageFrom, filter.mileageTo));
+  appendQuery(parts, "prices", openlaneRange(filter.priceFrom, filter.priceTo));
+  appendQuery(parts, "registrationYears", openlaneRange(filter.yearFrom, filter.yearTo));
+  appendQuery(parts, "engineSizes", openlaneRange(filter.engineFromCc, filter.engineToCc));
+  appendQuery(parts, "kWs", openlaneRange(filter.powerFromKw, filter.powerToKw));
   return `${OPENLANE_SEARCH_PATH}?${parts.join("&")}`;
 }
 
+function autobidBrandIdForMake(name: string): string | null {
+  const id = resolveEcarstradeMake(name)?.id;
+  if (id == null) return null;
+  const ids = Object.keys(AUTOBID_BRAND_ID_TO_NAME).filter((k) => resolveEcarstradeMake(AUTOBID_BRAND_ID_TO_NAME[k]!)?.id === id);
+  return ids.sort((a, b) => Number(a) - Number(b))[0] ?? null;
+}
+
+/** Autobid `name-model` ir virsraksta fragments: «E», «540», «GLE 350», «NX». */
+function autobidModelText(model: string): string {
+  return model.replace(/-Classe?$/, "").replace(/ series$/, "");
+}
+
 export function autobidSearchUrl(filter: EcarstradeSearchFilter): string | null {
-  const makes = makeNames(filter);
-  if (!makes.length) return null;
-  const brandId = autobidBrandIdForMake(makes[0] ?? "");
-  if (!brandId) return null;
+  const pairs = makeModels(filter);
+  const brandIds = pairs.map((p) => autobidBrandIdForMake(p.make));
+  if (!pairs.length || brandIds.some((id) => !id)) return null;
   const parts: string[] = [];
-  appendQuery(parts, "brandId-brand", brandId);
-  const models = modelNames(filter);
-  if (models[0]) appendQuery(parts, "name-model", models[0]);
-  if (filter.yearFrom != null) appendQuery(parts, "yearFrom-year", String(filter.yearFrom));
-  if (filter.yearTo != null) appendQuery(parts, "yearTo-year", String(filter.yearTo));
-  if (filter.mileageFrom != null) appendQuery(parts, "mileageFrom-mileage", String(filter.mileageFrom));
-  if (filter.mileageTo != null) appendQuery(parts, "mileageTo-mileage", String(filter.mileageTo));
+  for (const id of brandIds) appendQuery(parts, "brandId-brand", id!);
+  // Teksta lauks ir viens. Vairākiem modeļiem to atstāj tukšu, modeļus atlasa mūsu filtrs un vārti.
+  const models = pairs.flatMap((p) => p.models);
+  if (pairs.length === 1 && models.length === 1 && !/ Series$/.test(models[0]!)) appendQuery(parts, "name-model", autobidModelText(models[0]!));
+  if (filter.yearFrom != null) appendQuery(parts, "registrationFrom", String(filter.yearFrom));
+  if (filter.yearTo != null) appendQuery(parts, "registrationTo", String(filter.yearTo));
+  if (filter.mileageFrom != null) appendQuery(parts, "kilometresFrom-e68_1", String(filter.mileageFrom));
+  if (filter.mileageTo != null) appendQuery(parts, "kilometresTo-e68_2", String(filter.mileageTo));
+  // Autobid filtrē tikai STARTA cenu, tāpēc budžetu platformai nesūtām; šos divus lasa mūsu ielases filtrs.
   if (filter.priceFrom != null) appendQuery(parts, "priceFrom-price", String(filter.priceFrom));
   if (filter.priceTo != null) appendQuery(parts, "priceTo-price", String(filter.priceTo));
-  for (const fuel of filter.fuels) {
-    const mapped = AUTOBID_FUEL[fuel];
-    if (mapped) appendQuery(parts, "e17", mapped);
-  }
-  const bothGears = filter.gearboxes.includes(ECARSTRADE_GEARBOX.automatic) && filter.gearboxes.includes(ECARSTRADE_GEARBOX.manual);
-  if (bothGears) {
-    // Abas kārbas = jebkura.
-  } else if (filter.gearboxes.includes(ECARSTRADE_GEARBOX.automatic)) {
-    appendQuery(parts, "gearboxId-gearbox", "Automatic");
-  } else if (filter.gearboxes.includes(ECARSTRADE_GEARBOX.manual)) {
-    appendQuery(parts, "gearboxId-gearbox", "Manual");
-  }
+  if (filter.powerFromKw != null) appendQuery(parts, "powerOutputFrom", String(filter.powerFromKw));
+  if (filter.powerToKw != null) appendQuery(parts, "powerOutputTo", String(filter.powerToKw));
+  for (const id of mapAll(filter.fuels, AUTOBID_FUEL)) appendQuery(parts, "e17", id);
+  const gears = mapAll(filter.gearboxes, AUTOBID_GEAR);
+  if (!(gears.includes("1") && gears.length > 1)) for (const id of gears) appendQuery(parts, "e70", id);
+  for (const id of mapAll(urlBodies(filter), AUTOBID_BODY)) appendQuery(parts, "categoryId-category", id);
   return `${AUTOBID_SEARCH_PATH}?${parts.join("&")}`;
+}
+
+/** Pasūtījuma saite meklē ar pielaidi, citādi platforma pielaidē esošos auto nemaz neatdotu. Km «no» neliek. */
+function widenOrderFilter(filter: EcarstradeSearchFilter, totalBudget: string): EcarstradeSearchFilter {
+  const [yearFrom, yearTo] = widenYears(filter.yearFrom, filter.yearTo);
+  const [powerFromKw, powerToKw] = widenPower(filter.powerFromKw, filter.powerToKw);
+  const [engineFromCc, engineToCc] = widenEngine(filter.engineFromCc, filter.engineToCc);
+  return {
+    ...filter,
+    yearFrom,
+    yearTo,
+    powerFromKw,
+    powerToKw,
+    engineFromCc,
+    engineToCc,
+    mileageFrom: null,
+    mileageTo: widenMileageTo(filter.mileageTo),
+    priceFrom: null,
+    priceTo: withPriceTolerance(filter.priceTo, parseIrissOrderBoundRange(totalBudget)),
+  };
 }
 
 export function listingPlatformSearchUrl(
   platform: IrissAuctionSearchPlatform,
   fields: OrderSearchFields,
 ): string | null {
-  const filter = filterFromOrderFields(fields);
+  const filter = widenOrderFilter(filterFromOrderFields(fields), fields.totalBudget ?? "");
   if (platform === "auto1") return auto1SearchUrl(filter);
   if (platform === "openline") return openlaneSearchUrl(filter);
   if (platform === "autobid") return autobidSearchUrl(filter);

@@ -6,13 +6,16 @@ import {
   listingPlatformOf,
   modelExtensionsMatchTitle,
 } from "@/lib/iriss-criteria-listing-match";
-import { resolveEcarstradeMake, resolveMakesFromBrand } from "@/lib/iriss-listings-ecarstrade-catalog";
+import { ecarstradeModelsForMake, resolveEcarstradeMake, resolveMakesFromBrand } from "@/lib/iriss-listings-ecarstrade-catalog";
 import {
   fillMakeModelFromBrand,
   parseListingSearchUrl,
   type EcarstradeSearchFilter,
 } from "@/lib/iriss-listings-ecarstrade-search";
 import { listingComparisonPrice } from "@/lib/iriss-listings-cost";
+import { auto1SearchUrl, openlaneSearchUrl } from "@/lib/iriss-listings-platform-search";
+import { listingModelMatches } from "@/lib/iriss-model-match";
+import { isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 
 export type ListingSearchVehicle = {
@@ -130,17 +133,26 @@ function excludeMatches(hay: string, tokens: string[]): boolean {
   return !tokens.some((t) => includesToken(hay, t));
 }
 
+/** Vismaz viens saites modelis. Kataloga nosaukumiem tā pati loģika kā piesaistes vārtiem; brīvam tekstam («Gran Tourer») satura meklēšana. */
+function matchesAnyFilterModel(hay: string, filter: EcarstradeSearchFilter): boolean {
+  const names = filter.modelName.split(", ").map((s) => s.trim()).filter(Boolean);
+  if (names.length === 0) return true;
+  const catalog = new Set(filter.makeIds.flatMap((id) => ecarstradeModelsForMake(id).map((m) => m.name)));
+  return names.some((name) => (catalog.has(name) ? listingModelMatches(hay, name) : includesToken(hay, name)));
+}
+
 /** Sistēmas puses filtrs pret nolasīto auto (eCarsTrade API daļu parametru ignorē). */
 export function vehicleMatchesSearchFilter(v: ListingSearchVehicle, filter: EcarstradeSearchFilter): boolean {
   const hay = `${v.manufacturer ?? ""} ${v.title ?? ""}`;
   if (hay.trim() && filter.makeNames.length > 0 && !filter.makeNames.some((name) => makeMatchesHay(hay, name))) return false;
-  if (hay.trim() && filter.makeIds.length === 1 && filter.modelName && !includesToken(hay, filter.modelName)) return false;
+  if (hay.trim() && filter.makeIds.length === 1 && !matchesAnyFilterModel(hay, filter)) return false;
   if (filter.yearFrom != null || filter.yearTo != null) {
     const year = yearOf(v);
     if (year == null || !inRange(year, filter.yearFrom, filter.yearTo)) return false;
   }
   if (!inRange(v.mileageKm ?? null, filter.mileageFrom, filter.mileageTo)) return false;
-  if (!inRange(priceOf(v), filter.priceFrom, filter.priceTo)) return false;
+  // Cenas «no» neizmet: izsolē pašreizējais solījums sākas zemu (Nils 23.12.2026).
+  if (!inRange(priceOf(v), null, filter.priceTo)) return false;
   if (!inRange(powerOf(v), filter.powerFromKw, filter.powerToKw)) return false;
   if (!inRange(doorsOf(v), filter.doorsFrom, filter.doorsTo)) return false;
   const platform = listingPlatformOf(v.platform);
@@ -159,46 +171,56 @@ export function listingSourceHasMakeParams(sourceUrl: string): boolean {
   return parseListingSearchUrl(sourceUrl).makeIds.length > 0;
 }
 
-const AUTO1_MANUFACTURER: Record<string, string> = {
-  volvo: "VOLVO",
-  bmw: "BMW",
-  audi: "AUDI",
-  mercedes: "MERCEDES_BENZ",
-  volkswagen: "VOLKSWAGEN",
-  toyota: "TOYOTA",
-  lexus: "LEXUS",
-  porsche: "PORSCHE",
-  skoda: "SKODA",
-  kia: "KIA",
-  hyundai: "HYUNDAI",
-  ford: "FORD",
-  opel: "OPEL",
-  peugeot: "PEUGEOT",
-  renault: "RENAULT",
-  seat: "SEAT",
-  cupra: "CUPRA",
-  tesla: "TESLA",
-  mazda: "MAZDA",
-  honda: "HONDA",
-  nissan: "NISSAN",
-  mitsubishi: "MITSUBISHI",
-  jaguar: "JAGUAR",
-  jeep: "JEEP",
-  dacia: "DACIA",
-  fiat: "FIAT",
-  mini: "MINI",
-  landrover: "LAND_ROVER",
-  "land rover": "LAND_ROVER",
-  alfaromeo: "ALFA_ROMEO",
-  "alfa romeo": "ALFA_ROMEO",
-  polestar: "POLESTAR",
-  suzuki: "SUZUKI",
-  subaru: "SUBARU",
+/** Vecās «Izveidot» saites: parametri, ko platforma neievēro -> tās pašas robežas ar īstajiem nosaukumiem. */
+const LEGACY_AUTOBID_KEYS: Record<string, string> = {
+  "yearFrom-year": "registrationFrom",
+  "yearTo-year": "registrationTo",
+  "mileageFrom-mileage": "kilometresFrom-e68_1",
+  "mileageTo-mileage": "kilometresTo-e68_2",
+};
+const LEGACY_ECARSTRADE_KEYS: Record<string, string> = {
+  year_from: "regist",
+  year_to: "regist_to",
+  mileage_from: "kilom",
+  mileage_to: "kilom_to",
 };
 
-function auto1Manufacturer(name: string): string {
-  const key = name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return AUTO1_MANUFACTURER[key] ?? AUTO1_MANUFACTURER[key.replace(/\s+/g, "")] ?? name.toUpperCase().replace(/\s+/g, "_");
+function renameParams(url: URL, keys: Record<string, string>): boolean {
+  let changed = false;
+  for (const [from, to] of Object.entries(keys)) {
+    const value = url.searchParams.get(from);
+    if (value == null) continue;
+    if (!url.searchParams.has(to)) url.searchParams.set(to, value);
+    url.searchParams.delete(from);
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Nolasīšanas brīdī (pasūtījumā saglabātā saite paliek neskarta): vecais Auto1 `manufacturer=` un
+ * Openlane `makes=` platformās neko nefiltrē un atgriež visu katalogu.
+ */
+function repairLegacySearchUrl(platform: IrissListingPlatform | "mobile", url: URL, sourceUrl: string): string {
+  const p = url.searchParams;
+  if (platform === "auto1" && !p.has("manufacturers") && p.has("manufacturer")) {
+    return auto1SearchUrl(parseListingSearchUrl(sourceUrl)) ?? sourceUrl;
+  }
+  if (platform === "openline" && !p.has("makesModels") && p.has("makes")) {
+    return openlaneSearchUrl(parseListingSearchUrl(sourceUrl)) ?? sourceUrl;
+  }
+  if (platform === "autobid") {
+    let changed = renameParams(url, LEGACY_AUTOBID_KEYS);
+    const gear = p.get("gearboxId-gearbox");
+    if (gear) {
+      if (!p.has("e70")) for (const id of /^man/i.test(gear) ? ["1"] : ["3", "4"]) p.append("e70", id);
+      p.delete("gearboxId-gearbox");
+      changed = true;
+    }
+    return changed ? url.toString() : sourceUrl;
+  }
+  if (platform === "ecarstrade") return renameParams(url, LEGACY_ECARSTRADE_KEYS) ? url.toString() : sourceUrl;
+  return sourceUrl;
 }
 
 /**
@@ -216,7 +238,7 @@ export function enrichListingSearchUrl(
   } catch {
     return sourceUrl;
   }
-  if (listingSourceHasMakeParams(sourceUrl)) return sourceUrl;
+  if (listingSourceHasMakeParams(sourceUrl)) return repairLegacySearchUrl(platform, url, sourceUrl);
   const filter = fillMakeModelFromBrand(parseListingSearchUrl(sourceUrl), brandModel);
   if (filter.makeIds.length === 0) return sourceUrl;
   const names = filter.makeNames.map((n) => n.trim()).filter(Boolean);
@@ -225,19 +247,14 @@ export function enrichListingSearchUrl(
   }
   if (names.length === 0) return sourceUrl;
 
-  if (platform === "auto1") {
-    url.searchParams.set("manufacturer", auto1Manufacturer(names[0]!));
-    if (filter.modelName && names.length === 1) url.searchParams.set("model", filter.modelName);
-    if (filter.powerFromKw != null) url.searchParams.set("powerFrom", String(filter.powerFromKw));
-    if (filter.powerToKw != null) url.searchParams.set("powerTo", String(filter.powerToKw));
-    return url.toString();
-  }
-  if (platform === "openline") {
-    url.searchParams.delete("makes");
-    for (const name of names) url.searchParams.append("makes", name.toLowerCase());
-    if (filter.modelName && names.length === 1) url.searchParams.set("models", filter.modelName.toLowerCase());
-    if (filter.powerFromKw != null) url.searchParams.set("powerFrom", String(filter.powerFromKw));
-    if (filter.powerToKw != null) url.searchParams.set("powerTo", String(filter.powerToKw));
+  const generated = platform === "auto1" ? auto1SearchUrl(filter) : platform === "openline" ? openlaneSearchUrl(filter) : null;
+  if (generated) {
+    const fresh = new URL(generated).searchParams;
+    const keys = platform === "auto1" ? ["manufacturers", "powerFrom", "powerTo", "powerUnit"] : ["makesModels", "kWs"];
+    for (const key of keys) {
+      const value = fresh.get(key);
+      if (value) url.searchParams.set(key, value);
+    }
     return url.toString();
   }
   if (platform === "autobid") {
@@ -294,14 +311,41 @@ export function ingestFilterForListingSource(
   };
 }
 
+/**
+ * Klienta pasūtījuma saite: ielasē paliek tikai marka, modelis un izslēgumi. Pārējo pret pasūtījuma kritērijiem ar pielaidi
+ * vērtē rādīšanas brīdī (`irissListingFit`), lai ārpus pielaides esošais ir «paslēpts», nevis pazudis.
+ */
+export function ingestFilterForOrderSource(
+  platform: IrissListingPlatform | "mobile",
+  sourceUrl: string,
+  brandModel: string,
+): EcarstradeSearchFilter {
+  return {
+    ...ingestFilterForListingSource(platform, sourceUrl, brandModel),
+    yearFrom: null,
+    yearTo: null,
+    mileageFrom: null,
+    mileageTo: null,
+    priceFrom: null,
+    priceTo: null,
+    powerFromKw: null,
+    powerToKw: null,
+    fuels: [],
+    gearboxes: [],
+    bodies: [],
+    drives: [],
+    doorsFrom: null,
+    doorsTo: null,
+  };
+}
+
 export function applyListingEntryFilter<T extends ListingSearchVehicle>(
   vehicles: readonly T[],
-  src: { platform: IrissListingPlatform | "mobile"; sourceUrl: string; orderBrandModel: string },
+  src: { platform: IrissListingPlatform | "mobile"; sourceUrl: string; orderBrandModel: string; matchBrandModel?: string; orderId?: string },
 ): T[] {
-  return applySearchFilterToVehicles(
-    vehicles,
-    ingestFilterForListingSource(src.platform, src.sourceUrl, src.orderBrandModel),
-  );
+  const isOrder = src.orderId != null && !isIrissScanOrderId(src.orderId);
+  const build = isOrder ? ingestFilterForOrderSource : ingestFilterForListingSource;
+  return applySearchFilterToVehicles(vehicles, build(src.platform, src.sourceUrl, src.matchBrandModel ?? src.orderBrandModel));
 }
 
 /** Ir kāds reāls kritērijs. Tukšs URL nedrīkst pielīmēt visu inventāru. */

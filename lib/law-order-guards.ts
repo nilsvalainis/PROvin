@@ -118,7 +118,7 @@ export function ensureOilNotSkippedNote(text: string, keep = ""): string {
 
 export type OdometerLawFacts = Pick<
   CanonicalFacts,
-  "odometerCorrection" | "rollbacks" | "odometerLowReadings" | "mileageKms" | "mileageReadings" | "latestKm" | "listingMileage"
+  "odometerCorrection" | "rollbacks" | "odometerLowReadings" | "mileageKms" | "mileageReadings" | "latestKm" | "listingMileage" | "entryTypos" | "smallOdometerDrops"
 >;
 
 /** «korekcija», «attīts», «manipulācija», «faktiskais nobraukums». Datņu / datu korekcija (bez km) netraucē - vajag km skaitli. */
@@ -167,6 +167,38 @@ export function findOdometerCorrectionMismatches(text: string, facts: OdometerLa
     }
   }
   return out;
+}
+
+/** 23.12 (Nils A): kods redz izlaistu ciparu, bet teksts to sauc par korekciju / manipulāciju. */
+export function findEntryTypoCalledDrop(text: string, facts: Pick<OdometerLawFacts, "entryTypos">): string[] {
+  const typos = facts.entryTypos ?? [];
+  if (typos.length === 0) return [];
+  return lawSentencesOf(text).filter(
+    (s) =>
+      /korekcij|manipulāc|samazinājum|attīt/iu.test(s) &&
+      !/(?<!\p{L})(?:nav|nenorāda|neliecina)(?!\p{L})/iu.test(s) &&
+      extractKmLikeNumbers(s).some((n) => typos.some((e) => e.km === n)),
+  );
+}
+
+/** Kopsavilkumā: korekcija pierādīta, bet faktiskā nobraukuma skaitļa nav (pielaide 5 %). */
+export function summaryMissesActualKm(summary: string, facts: Pick<OdometerLawFacts, "odometerCorrection">): boolean {
+  const actual = facts.odometerCorrection?.estimatedActualKm;
+  if (!actual || !summary.trim()) return false;
+  return !extractKmLikeNumbers(summary).some((n) => Math.abs(n - actual) <= actual * APPROX_SHARE);
+}
+
+const ORPHAN_DROP_RE = /^(?:Tas|Tā)\s+(?:ir|var\s+būt)\s[^.!?]*(?:samazinājum|korekcij)/iu;
+
+/** «Tas ir nobraukuma samazinājums …» aiz teikuma, kurā nav neviena rādījuma - nav skaidrs, kas ir «tas». */
+export function findOrphanOdometerSentence(text: string): string | null {
+  for (const para of text.split(/\n\s*\n/)) {
+    const ss = lawSentencesOf(para);
+    for (let i = 0; i < ss.length; i++) {
+      if (ORPHAN_DROP_RE.test(ss[i]!) && !/\d\s*km|rādījum|nobraukum/iu.test(ss[i - 1] ?? "")) return ss[i]!;
+    }
+  }
+  return null;
 }
 
 export function odometerCorrectionHint(facts: Pick<OdometerLawFacts, "odometerCorrection" | "rollbacks">): string {

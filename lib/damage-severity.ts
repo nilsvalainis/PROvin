@@ -175,12 +175,14 @@ export function findDamageAmountMixups(text: string, facts: readonly DamageAmoun
   return out;
 }
 
-/** Rinda SITUĀCIJAS KARTEI, tikai ja ir abi veidi (tad tos var sajaukt). */
+/** Rinda SITUĀCIJAS KARTEI, ja summas veidu var sajaukt (abi veidi vai tikai remonta aplēse). */
 export function damageAmountKindsLine(facts: readonly DamageAmountFact[]): string {
   const list = (kind: DamageAmountKind) =>
     [...new Set(facts.filter((f) => f.kind === kind).map((f) => (f.lo === f.hi ? `${f.hi}` : `${f.lo}-${f.hi}`)))].slice(0, 3).join(", ");
   const insurance = list("insurance");
   const repair = list("repair");
+  // 23.12 (BMW 540i, Golf): arī viena pati remonta aplēse jāpasaka - AI to sauca par «zaudējumu atlīdzību».
+  if (repair && !insurance) return `Summu veids: remonta izmaksu aplēse ${repair} € - NEsauc par atlīdzību (apdrošināšanas atlīdzību datos nav)`;
   if (!insurance || !repair) return "";
   return `Summu veidi (nejauc un nesummē): apdrošināšanas atlīdzība ${insurance} €; remonta aplēse ${repair} €`;
 }

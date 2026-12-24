@@ -80,9 +80,9 @@ export type DzintarzemeTamePdfOpts = {
   now?: Date;
 };
 
-const C_INK = rgb(17 / 255, 24 / 255, 39 / 255);
-const C_MUTED = rgb(107 / 255, 114 / 255, 128 / 255);
-const C_TEXT2 = rgb(75 / 255, 85 / 255, 99 / 255);
+const C_INK = rgb(0, 0, 0);
+const C_MUTED = rgb(89 / 255, 89 / 255, 89 / 255);
+const C_TEXT2 = rgb(64 / 255, 64 / 255, 64 / 255);
 const C_LINE = rgb(229 / 255, 231 / 255, 235 / 255);
 const C_BAND = rgb(246 / 255, 246 / 255, 247 / 255);
 const C_TOTAL_FILL = rgb(249 / 255, 250 / 255, 251 / 255);

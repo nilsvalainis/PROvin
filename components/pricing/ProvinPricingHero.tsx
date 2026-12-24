@@ -18,11 +18,9 @@ import {
   validateTp5InlineFields,
   type Tp5InlineFieldErrors,
 } from "@/lib/test-pricing-5-inline-checkout";
-import {
-  MINI_CSDD_LOOKUP_TIMEOUT_MS,
-  parseMiniCsddVariantResponse,
-  type MiniCsddModalVariant,
-} from "@/lib/mini-csdd-eligibility";
+import type { MiniCsddModalVariant } from "@/lib/mini-csdd-eligibility";
+import { checkoutVinNotice } from "@/lib/checkout-vin-notice";
+import { useCheckoutCsdd } from "@/components/pricing/useCheckoutCsdd";
 import { normalizeVin } from "@/lib/order-field-validation";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
 import { useUrgentAvailability } from "@/hooks/useUrgentAvailability";
@@ -151,6 +149,11 @@ export function ProvinPricingHero({
   const [loading, setLoading] = useState(false);
   const [miniConfirm, setMiniConfirm] = useState<MiniCsddModalVariant | null>(null);
   const [emailConfirmPlan, setEmailConfirmPlan] = useState<TestPricingPlanId | null>(null);
+  /** VIN pirms apmaksas (Nils 23.12): CSDD apstiprina marku / modeli; brīdina tikai par acīmredzamu VIN kļūdu. */
+  const { csdd: vinCsdd, miniVariant: lookupMiniVariant } = useCheckoutCsdd(vin);
+  const [vinLeft, setVinLeft] = useState(false);
+  const vinNotice = useMemo(() => checkoutVinNotice({ vin, csdd: vinCsdd, left: vinLeft, locale }), [locale, vin, vinCsdd, vinLeft]);
+  const vinConfirm = vinNotice?.kind === "confirm" ? vinNotice.text : null;
   const heroCopy = getTp5HeroCopy(locale, activeId);
   const isDealer = activeId === "dealer";
   const v6 = getHomeV6HeroCopy(locale);
@@ -317,25 +320,6 @@ export function ProvinPricingHero({
     ],
   );
 
-  const lookupMiniConfirmVariant = useCallback(async (): Promise<MiniCsddModalVariant> => {
-    const ctrl = new AbortController();
-    const timer = window.setTimeout(() => ctrl.abort(), MINI_CSDD_LOOKUP_TIMEOUT_MS + 500);
-    try {
-      const res = await fetch("/api/checkout/mini-csdd", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vin: normalizeVin(vin) }),
-        signal: ctrl.signal,
-      });
-      const data: unknown = await res.json().catch(() => ({}));
-      return parseMiniCsddVariantResponse(data);
-    } catch {
-      return "normal";
-    } finally {
-      window.clearTimeout(timer);
-    }
-  }, [vin]);
-
   const requestServiceCheckout = useCallback(
     async (serviceId: Tp5MobileServiceId) => {
       setGlobalError(null);
@@ -361,11 +345,11 @@ export function ProvinPricingHero({
         return;
       }
       setLoading(true);
-      const variant = await lookupMiniConfirmVariant();
+      const variant = await lookupMiniVariant();
       setLoading(false);
       setMiniConfirm(variant);
     },
-    [dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniConfirmVariant, vin],
+    [dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniVariant, vin],
   );
 
   const submitCheckoutForActive = useCallback(() => {
@@ -462,7 +446,12 @@ export function ProvinPricingHero({
               errors={errors}
               globalError={globalError}
               loading={loading}
-              onVinChange={setVin}
+              onVinChange={(value) => {
+                setVinLeft(false);
+                setVin(value);
+              }}
+              onVinLeave={() => setVinLeft(true)}
+              vinNotice={vinNotice}
               onListingUrlChange={setListingUrl}
               onSubmit={submitCheckoutForActive}
               dealerNotice={dealerNotice}
@@ -484,6 +473,7 @@ export function ProvinPricingHero({
         open={miniConfirm !== null}
         variant={miniConfirm ?? "normal"}
         locale={locale}
+        vehicleLine={vinConfirm}
         onContinueMini={continueMiniCheckout}
         onSwitchAudits={switchToAuditsCheckout}
         onClose={closeMiniConfirm}
@@ -491,6 +481,7 @@ export function ProvinPricingHero({
       <Tp5CheckoutEmailModal
         open={emailConfirmPlan !== null}
         locale={locale}
+        vehicleLine={vinConfirm}
         onContinue={continueEmailCheckout}
         onClose={closeEmailConfirm}
       />

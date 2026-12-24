@@ -103,13 +103,19 @@ export function parseCzPoliceDetail(html: string): CzPoliceDetail {
 
 const NO_RESULTS_RE = /Nebyly nalezeny žádné výsledky/i;
 
+/** 17. un 18.12 lapa atbildēja 503: tas ir «avots neatbild», nekad «nav ierakstu». */
+function czPoliceHttpText(status: number): string {
+  if (status >= 500 || status === 429) return `avots neatbild (HTTP ${status}), nav pārbaudīts`;
+  return `piekļuve atteikta vai lapa nav atrasta (HTTP ${status}), nav pārbaudīts`;
+}
+
 /**
  * found: tabulā ir rinda ar tieši šo VIN. none: lapa skaidri saka «Nebyly nalezeny žádné výsledky».
  * Viss cits (HTTP kļūda, cita lapa, VIN tikai formā) ir unknown - nekad «nav meklēšanā» bez skaidras atbildes.
  */
 export function parseCzPoliceSearch(status: number, html: string, vin: string, detail?: CzPoliceDetail | null): VinScanParse {
   const openUrl = czPoliceSearchUrl(vin);
-  if (status !== 200) return { status: "unknown", summary: `CZ policija: HTTP ${status}`, openUrl };
+  if (status !== 200) return { status: "unknown", summary: `CZ policija: ${czPoliceHttpText(status)}`, openUrl };
   const hits = parseCzPoliceHits(html, vin);
   if (hits.length > 0) {
     const hit = hits[0]!;

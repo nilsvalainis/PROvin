@@ -71,6 +71,10 @@ describe("provin-aggregate-case-rules", () => {
     expect(packs.some((p) => p.id === "bmw_m57_e60_e61")).toBe(false);
     expect(packs.some((p) => p.id === "bmw_n57")).toBe(true);
     expect(packs.some((p) => p.id === "bmw_n47")).toBe(false);
+    // 23.12: demferis N57 pakā tāpat kā M57, piesardzīgi (bez km sliekšņa).
+    const n57 = packs.find((p) => p.id === "bmw_n57")!.body;
+    expect(n57).toMatch(/skriemelis \(demferis\)/);
+    expect(n57).toMatch(/iemesls apskatei, ne konstatēts bojājums/);
   });
 
   it("does not apply E60/E61 pack to a BMW 3-series even with M57 or PX type code", () => {

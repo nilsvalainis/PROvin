@@ -1,9 +1,7 @@
 import "server-only";
 
-import fs from "fs/promises";
-import path from "path";
-import { get, put } from "@vercel/blob";
-import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
+import { jsonDocShapeError } from "@/lib/json-doc-cas";
+import { orderDraftJsonTarget, readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import {
   UNPAID_REMINDER_STORE_TTL_MS,
   unpaidGroupKey,
@@ -32,10 +30,12 @@ function emptyDoc(): UnpaidReminderDoc {
   return { version: 1, updatedAt: new Date(0).toISOString(), records: [] };
 }
 
-function parseDoc(raw: unknown): UnpaidReminderDoc {
-  if (!raw || typeof raw !== "object") return emptyDoc();
+/** `null` = dokumenta vēl nav. Dokuments bez `records` masīva ir bojāts, nevis tukšs. */
+function parseDoc(raw: unknown | null): UnpaidReminderDoc {
+  if (raw === null) return emptyDoc();
   const o = raw as Record<string, unknown>;
-  const recordsIn = Array.isArray(o.records) ? o.records : [];
+  if (!Array.isArray(o.records)) throw jsonDocShapeError("unpaid_reminders");
+  const recordsIn = o.records;
   const records: UnpaidReminderRecord[] = [];
   for (const item of recordsIn) {
     if (!item || typeof item !== "object") continue;
@@ -81,50 +81,7 @@ function prune(doc: UnpaidReminderDoc, nowMs: number): UnpaidReminderDoc {
 }
 
 async function readDoc(): Promise<UnpaidReminderDoc> {
-  const blob = getOrderDraftBlobConfig();
-  const dir = getOrderDraftStorageDir();
-  try {
-    if (blob) {
-      const res = await get(`${blob.prefix}${REL}`, { access: "private", token: blob.token, useCache: false });
-      if (res?.statusCode === 200 && res.stream) {
-        return prune(parseDoc(JSON.parse(await new Response(res.stream).text())), Date.now());
-      }
-    } else if (dir && process.env.VERCEL !== "1") {
-      return prune(parseDoc(JSON.parse(await fs.readFile(path.join(dir, REL), "utf8"))), Date.now());
-    }
-  } catch {
-    /* nav datu */
-  }
-  return emptyDoc();
-}
-
-async function writeDoc(doc: UnpaidReminderDoc): Promise<void> {
-  const body = JSON.stringify({ ...doc, updatedAt: new Date().toISOString() });
-  const blob = getOrderDraftBlobConfig();
-  const dir = getOrderDraftStorageDir();
-  if (blob) {
-    await put(`${blob.prefix}${REL}`, body, {
-      access: "private",
-      token: blob.token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-    });
-    return;
-  }
-  if (dir && process.env.VERCEL !== "1") {
-    const fp = path.join(dir, REL);
-    await fs.mkdir(path.dirname(fp), { recursive: true });
-    await fs.writeFile(fp, body, "utf8");
-  }
-}
-
-const writeLock: { p: Promise<unknown> } = { p: Promise.resolve() };
-
-function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const next = writeLock.p.catch(() => undefined).then(fn);
-  writeLock.p = next;
-  return next;
+  return prune(parseDoc(await readOrderDraftJsonDoc(REL)), Date.now());
 }
 
 export async function listUnpaidReminderRecords(): Promise<UnpaidReminderRecord[]> {
@@ -158,8 +115,10 @@ export function findUnpaidReminderRecord(
 export async function upsertUnpaidReminderRecord(
   patch: UnpaidReminderRecord,
 ): Promise<UnpaidReminderRecord> {
-  return withLock(async () => {
-    const doc = prune(await readDoc(), Date.now());
+  // Bez krātuves (izslēgta) - kā līdz šim: atgriež ierakstu, neko neglabā.
+  if (!orderDraftJsonTarget(REL)) return patch;
+  return updateOrderDraftJsonDoc<UnpaidReminderRecord>(REL, (raw) => {
+    const doc = { ...prune(parseDoc(raw), Date.now()), updatedAt: new Date().toISOString() };
     const patchKey = unpaidGroupKey(patch);
     const idx = doc.records.findIndex((r) => {
       if (r.sessionId === patch.sessionId) return true;
@@ -175,12 +134,10 @@ export async function upsertUnpaidReminderRecord(
       if (patch.sessionId && patch.sessionId !== next.sessionId) aliases.add(patch.sessionId);
       next.aliasSessionIds = [...aliases];
       doc.records[idx] = next;
-      await writeDoc(doc);
-      return next;
+      return { result: next, next: doc };
     }
     doc.records.push(patch);
-    await writeDoc(doc);
-    return patch;
+    return { result: patch, next: doc };
   });
 }
 

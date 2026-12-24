@@ -85,80 +85,10 @@
   color: var(--ios-tx2);
 }
 
-/* Kartītes */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  margin-bottom: 14px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--ios-edge);
-}
-.tile {
-  display: flex !important;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 66px;
-  padding: 10px 14px 11px !important;
-  border-radius: 0 !important;
-  background: var(--ios-card) !important;
-}
-.tile:active,
-.tileOn {
-  background: linear-gradient(var(--ios-fill), var(--ios-fill)), var(--ios-card) !important;
-}
-.tile:focus-visible {
-  outline-offset: -3px !important;
-}
-.wide {
-  grid-column: 1 / -1;
-}
-.tl {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ios-tx2);
-}
-.tv,
-.ts {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.tv {
-  font-size: 17px;
-  line-height: 21px;
-  font-weight: 600;
-}
-.ts {
-  margin-top: 1px;
-  font-size: 14px;
-  line-height: 18px;
-  color: var(--ios-tx2);
-}
-.none {
-  font-weight: 400;
-  color: var(--ios-tx2);
-}
-.miss {
-  font-weight: 500;
-  color: var(--ios-tx);
-}
-.miss::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
-  border-radius: 8px;
-  background: var(--ios-red);
-  vertical-align: 1px;
-}
-.go {
-  margin-bottom: 22px;
+/* Kritēriju rinda bez nosaukuma: 16 px, lai «Dīzelis, automāts, minivens, 103-135 kW» ietilpst vienā rindiņā. */
+.bare {
+  font-size: 16px;
+  line-height: 22px;
 }
 
 /* Lauki */
@@ -269,35 +199,6 @@
   font-weight: 600;
 }
 
-/* Esošie skati (sludinājumi, piedāvājumi, komunikācija, dokumenti): saturs nemainās, tikai ietvars un pieskāriena izmēri. */
-.view {
-  min-height: 100dvh;
-  padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px));
-  background: var(--ios-bg);
-  color: var(--ios-tx);
-}
-.viewBody {
-  padding: 0 !important;
-}
-.viewHead {
-  padding: 0;
-  min-height: 0;
-  background: none;
-}
-@media (max-width: 1023px) {
-  .viewBody :is(button, a[class*="inline-flex"], summary):not([role="switch"]) {
-    min-width: 44px;
-    min-height: 44px !important;
-  }
-  .viewBody a[class*="iriss-ink-link"] {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .viewBody :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
-    font-size: 16px !important;
-  }
-}
 /* Saišu bloks sadaļā: tās pašas vadīklas, 44 px un 16 px. */
 .links {
   margin-bottom: 20px;
@@ -351,14 +252,12 @@
     font-size: 11px !important;
     letter-spacing: -0.2px;
   }
-  .tile {
-    padding-left: 12px !important;
-    padding-right: 10px !important;
-  }
 }
 @media (min-width: 1024px) {
-  .page,
-  .view {
+  .narrow {
+    max-width: 720px;
+  }
+  .page {
     padding: 20px 28px 40px;
   }
   .cols {
@@ -387,13 +286,6 @@
   .panel h2:focus {
     outline: none;
   }
-  .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .wide,
-  .tile:last-child {
-    grid-column: span 2;
-  }
   .quick {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -406,18 +298,6 @@
 }
 
 /* Telefonā html ir `scroll-behavior: smooth` (globals.css); atgriešanās iepriekšējā vietā notiek uzreiz, bez braukšanas. */
-:global(html):has(.page),
-:global(html):has(.view) {
+:global(html):has(.page) {
   scroll-behavior: auto;
-}
-
-/* Tumšais režīms esošajos skatos: gaišie laukumi ar tumšo tēmu palika gaiši, un teksts uz tiem nebija salasāms. */
-.viewBody[data-iriss-order-room="tumss"] :is(span, em, p, div, h2):is([class*="bg-white"], [class*="-50"][class*="bg-"], [class*="-100"][class*="bg-"], [class*="-200"][class*="bg-"], [class*="bg-[#"]):not(:global(.iriss-section-heading)) {
-  background: var(--ios-fill) !important;
-  color: var(--ios-tx) !important;
-}
-.viewBody[data-iriss-order-room="tumss"] :global(.iriss-section-heading) {
-  background: none !important;
-  padding: 0;
-  color: var(--ios-tx2) !important;
 }

@@ -39,16 +39,6 @@ const CHIP_ON: Record<StatusChipTone, string> = {
   trash: "border-neutral-300 bg-neutral-100 text-neutral-900",
 };
 
-/** P5: posmu krāsas (makets): Meklējam pelēks, Piedāvāts zils, Rezervēts dzintara, Ceļā zils ar malu, Pārdots zaļš. */
-export const IRISS_ORDER_STAGE_TONE = {
-  searching: "active",
-  offered: "searching",
-  reserved: "offered",
-  transit: "transit",
-  sold: "sold",
-  inactive: "trash",
-} as const satisfies Record<import("@/lib/iriss-pasutijumi-types").IrissOrderStage, StatusChipTone>;
-
 export function statusChipClass(on: boolean, tone: StatusChipTone): string {
   return `${CHIP_BASE} ${on ? CHIP_ON[tone] : CHIP_OFF}`;
 }

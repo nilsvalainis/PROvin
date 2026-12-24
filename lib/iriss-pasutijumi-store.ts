@@ -1,6 +1,8 @@
 import "server-only";
 
 import { del, get, list, put } from "@vercel/blob";
+import { parseJsonDocText } from "@/lib/b2b-json-doc-store";
+import { BlobReadFailedError } from "@/lib/blob-read";
 import fs from "fs/promises";
 import os from "node:os";
 import path from "path";
@@ -37,6 +39,7 @@ import {
   pickIrissPasutijumsAuditFields,
   restoreIrissRecord,
 } from "@/lib/iriss-pasutijumi-audit-fields";
+import { irissOrderFit, parseIrissOrderFit } from "@/lib/iriss-order-fit";
 import { irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
 import {
   irissWorkspaceRevision,
@@ -360,12 +363,10 @@ async function streamToUtf8(stream: ReadableStream<Uint8Array>): Promise<string>
 
 async function readJsonFromBlob(pathname: string, token: string): Promise<unknown | null> {
   const res = await get(pathname, { access: "private", token, useCache: false });
-  if (!res || res.statusCode !== 200 || !res.stream) return null;
-  try {
-    return JSON.parse(await streamToUtf8(res.stream)) as unknown;
-  } catch {
-    return null;
-  }
+  if (!res) return null;
+  if (res.statusCode !== 200 || !res.stream) throw new BlobReadFailedError(`blob_get_status_${res.statusCode}`);
+  // Bojāts vai nepilns JSON nav «ieraksta nav»: nākamais raksts citādi pārrakstītu klienta pasūtījumu bez kopijas.
+  return parseJsonDocText(await streamToUtf8(res.stream));
 }
 
 async function trimFsBackups(dir: string, id: string): Promise<void> {
@@ -613,7 +614,7 @@ function normalizeRecord(raw: unknown, id: string): IrissPasutijumsRecord | null
 }
 
 function rowFromRecord(rec: IrissPasutijumsRecord): IrissPasutijumsListRow {
-  return irissPasutijumsToListRow(rec);
+  return { ...irissPasutijumsToListRow(rec), fit: irissOrderFit(rec) };
 }
 
 function sortRowsByUpdatedDesc(rows: IrissPasutijumsListRow[]): IrissPasutijumsListRow[] {
@@ -686,6 +687,7 @@ function parseListRows(raw: unknown): IrissPasutijumsListRow[] | null {
       hasExpiredOffer: Boolean(o.hasExpiredOffer),
       // P5: trūkstošs lauks (vecs indekss) paliek undefined - `listIrissPasutijumi` indeksu pārbūvē.
       ...(typeof o.dealWorkflowStatus === "string" ? { dealWorkflowStatus: sanitizeDraftTextForStorage(o.dealWorkflowStatus, 32) } : {}),
+      ...(parseIrissOrderFit(o.fit) ? { fit: parseIrissOrderFit(o.fit) } : {}),
       ...(typeof o.advancePaidAt === "string" ? { advancePaidAt: sanitizeDraftTextForStorage(o.advancePaidAt, 16) } : {}),
     });
   }
@@ -804,7 +806,7 @@ export async function listIrissPasutijumi(opts?: { includeDeleted?: boolean }): 
 
   let rows = await readListRowsIndex(r);
   // P5: indekss pirms posmu laukiem (nav `dealWorkflowStatus`) - vienreiz pārbūvē no ierakstiem (ieraksti netiek rakstīti).
-  if (rows && rows.some((row) => row.dealWorkflowStatus === undefined)) rows = null;
+  if (rows && rows.some((row) => row.dealWorkflowStatus === undefined || row.fit === undefined)) rows = null;
   if (!rows) {
     rows = await rebuildListRowsFromRecords(r);
     try {

@@ -3,6 +3,7 @@
  * Tikai jau savākto datu interpretācija: negadījumi, nobraukums, īpašnieku skaits, serviss, sludinājums.
  */
 
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import { countPdfDamageEvidence } from "@/lib/damage-evidence";
 import { autoRecordsRowHasData } from "@/lib/auto-records-paste-parse";
 import type { AsvBlockState } from "@/lib/asv-report";
@@ -191,7 +192,7 @@ export function incidentsTone(totalLoss: boolean, amounts: readonly string[]): "
 }
 
 /** Kritums, no kura rāda «iepriekš …» (mazākas atšķirības - rādījumu precizitāte, nevis kritums). */
-const MILEAGE_EARLIER_HIGHER_MIN_KM = 1000;
+const MILEAGE_EARLIER_HIGHER_MIN_KM = SMALL_ODOMETER_DROP_MAX_KM + 1;
 
 function groupKmLv(n: number): string {
   return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}\u00a0km`;

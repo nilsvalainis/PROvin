@@ -49,7 +49,7 @@ type Props = {
 export function AdminShell({ children, notice, workspace = "pro" }: Props) {
   const pathname = usePathname() ?? "";
   /** iOS slāņa lapās telefona izkārtojums ir līdz 1023 px - tikai saturam; sānjosla un meklēšana paliek ar 767 px slieksni. */
-  const ios = workspace !== "iriss" && isAdminIosPath(pathname);
+  const ios = isAdminIosPath(pathname);
   const isProWorkspace = workspace === "pro";
   const isDetailScreen = isAdminDetailPath(pathname);
   const pullToRefresh = adminMobilePullToRefreshEnabled(pathname);

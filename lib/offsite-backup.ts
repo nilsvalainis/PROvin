@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
 import { createJsonDocStore } from "@/lib/b2b-json-doc-store";
+import { readJsonDoc } from "@/lib/json-doc-cas";
 import { DropboxApiError, getDropboxClient, type DropboxClient } from "@/lib/dropbox-client";
 import {
   encryptOffsiteBackup,
@@ -49,9 +50,13 @@ export type OffsiteBackupResult =
 /** Dienas kopijas `admin-daily-backups/<YYYY-MM-DD>.json`, jaunākā pirmā. */
 type DailySnapshot = { pathname: string; date: string; size: number };
 
-async function listSnapshots(token: string): Promise<DailySnapshot[]> {
+function dailyBackupPrefix(): string {
   const raw = process.env.ADMIN_DRAFT_DAILY_BACKUP_BLOB_PREFIX?.trim() || "admin-daily-backups/";
-  const prefix = raw.endsWith("/") ? raw : `${raw}/`;
+  return raw.endsWith("/") ? raw : `${raw}/`;
+}
+
+async function listSnapshots(token: string): Promise<DailySnapshot[]> {
+  const prefix = dailyBackupPrefix();
   const found: DailySnapshot[] = [];
   let cursor: string | undefined;
   do {
@@ -85,7 +90,16 @@ export function dailyBackupWarningLine(snapshots: readonly { date: string; size:
 export async function loadDailyBackupWarningLine(nowMs: number): Promise<string | null> {
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
   if (!token) return null;
-  return dailyBackupWarningLine(await listSnapshots(token), nowMs);
+  const snapshots = await listSnapshots(token);
+  const status = await readJsonDoc({ blob: { pathname: `${dailyBackupPrefix()}_status.json`, token }, file: null }).catch(() => null);
+  return dailyBackupWarningLine(snapshots, nowMs) ?? dailyBackupIncompleteLine(status, snapshots[0]?.date);
+}
+
+/** Kopija ir, bet daļu failu neizdevās nolasīt. */
+export function dailyBackupIncompleteLine(status: unknown, lastDate: string | undefined): string | null {
+  const st = status as { date?: unknown; failedFiles?: unknown } | null;
+  if (!lastDate || st?.date !== lastDate || typeof st.failedFiles !== "number" || st.failedFiles <= 0) return null;
+  return `Rezerves kopija: ${st.failedFiles} failus neizdevās nolasīt, tie šīs nakts kopijā nav.`;
 }
 
 /** Pasūtījumi ir kopijas jēga: bez tiem kopiju netaisa, lai rotācija neizdzēstu pilnās. */
