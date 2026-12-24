@@ -69,6 +69,8 @@ async function piedavajumi() {
   await page.getByRole("button", { name: "Dzēst", exact: true }).click();
   await page.locator(`[data-photo-row="${pid}"]`).waitFor({ state: "detached" });
   check("dzēsts", !(await json("/api/admin/iriss-piedavajumi", "rows")).some((x) => x.id === pid));
+  // Cilvēks nav ātrāks par vēstures ierakstu, robots ir (sk. parbaude.mjs).
+  await page.waitForTimeout(400);
   if (!phone) {
     await rows.first().getByRole("link", { name: "Aizpildīt" }).click();
     await page.waitForURL(/piedavajumi\/[0-9a-f-]{36}/);
