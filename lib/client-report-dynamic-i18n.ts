@@ -6,7 +6,7 @@
 import { applyClientReportStaticTranslations, type ClientReportLang } from "@/lib/client-report-i18n";
 import { htmlTextStillLatvian } from "@/lib/client-report-html-residue";
 import { countryIsoFromLvLocative, ISO2_TO_LV_NAME } from "@/lib/country-names-lv";
-import { translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
+import { translateClientReportLvTermExact, translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
 
 type Target = Exclude<ClientReportLang, "lv">;
 type Rule = { re: RegExp; to: Record<Target, (m: RegExpExecArray) => string> };
@@ -236,6 +236,10 @@ function decodeText(raw: string): string {
   return raw.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
+function escapeText(raw: string): string {
+  return raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 /**
  * 26.11 regresija: vārdnīcas aizstāšana datu teikumos deva jauktus teikumus («Doors nav atveramas», «Record atspoguļo»,
  * «Grey, metālika»). Ja teksta mezgls pēc tulkojuma mainījies, bet vēl ir latviski, tas tiek atjaunots oriģinālā -
@@ -260,6 +264,13 @@ export function revertMixedLanguageTextNodes(originalHtml: string, translatedHtm
 /** Pilns bez-AI tulkojums PDF HTML: statiskā vārdnīca + frāzes/termini; jaukti mezgli atjaunoti AI gājienam. */
 export function applyClientReportSweepTranslations(html: string, lang: ClientReportLang): string {
   if (lang === "lv") return html;
-  const swept = applyClientReportDynamicTranslations(applyClientReportStaticTranslations(html, lang), lang);
+  // Visa mezgla precīzie termini pirms statiskajiem vārdiem: citādi «Transportlīdzeklis» tiek aizstāts vienrindā un
+  // frāze («Transportlīdzeklis reklamēts pārdošanai») paliek puslīdz iztulkota, tātad tiek atjaunota latviski.
+  const exactFirst = html.replace(TEXT_NODE_OR_BLOCK, (all, block: string | undefined, _tag, text: string | undefined) => {
+    if (block) return block;
+    const hit = translateClientReportLvTermExact(decodeText(text ?? ""), lang);
+    return hit == null ? all : `>${escapeText(hit)}<`;
+  });
+  const swept = applyClientReportDynamicTranslations(applyClientReportStaticTranslations(exactFirst, lang), lang);
   return revertMixedLanguageTextNodes(html, swept);
 }

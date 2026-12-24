@@ -38,7 +38,7 @@ export const CLIENT_EMAIL_QUESTION_LINE_LEGACY: readonly string[] = [
 export const CLIENT_EMAIL_CONTRACT_NOTE: Record<ClientReportLang, string> = {
   lv: "Pasūtot Jūs piekritāt tūlītējai pakalpojuma izpildei un tam, ka 14 dienu atteikuma tiesības pēc izpildes nav piemērojamas.",
   en: "When ordering, you agreed to immediate performance of the service and that the 14-day right of withdrawal does not apply once it has been performed.",
-  ru: "При заказе Вы согласились на немедленное оказание услуги и с тем, что 14-дневное право отказа после её оказания не применяется.",
+  ru: "При заказе Вы согласились на немедленное оказание услуги и приняли к сведению, что 14-дневное право на отказ после её оказания не применяется.",
   de: "Mit Ihrer Bestellung haben Sie der sofortigen Ausführung der Leistung zugestimmt und bestätigt, dass das 14-tägige Widerrufsrecht nach der Ausführung nicht gilt.",
 };
 
