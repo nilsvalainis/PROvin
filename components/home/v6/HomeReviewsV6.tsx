@@ -17,6 +17,7 @@ function initials(name: string): string {
 }
 
 function ReviewCard({ author, text, readAll }: { author: string; text: string; readAll: string }) {
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
@@ -29,7 +30,8 @@ function ReviewCard({ author, text, readAll }: { author: string; text: string; r
       <i className={styles.stars} aria-label="5/5">
         ★★★★★
       </i>
-      <p ref={ref} className={`${styles.reviewText}${open ? ` ${styles.reviewOpen}` : ""}`}>
+      {/* Atsauksmes ir klientu citāti latviski: ekrāna lasītājam citās valodās jānorāda teksta valoda. */}
+      <p ref={ref} lang={locale === "lv" ? undefined : "lv"} className={`${styles.reviewText}${open ? ` ${styles.reviewOpen}` : ""}`}>
         „{text}”
       </p>
       {long && !open ? (

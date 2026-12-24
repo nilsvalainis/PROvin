@@ -88,7 +88,7 @@ function HeaderLangMenu({ locale, pathname, label }: { locale: string; pathname:
   }, [open]);
   return (
     <div ref={ref} className={`provin-hdr-lang${open ? " is-open" : ""}`}>
-      <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
+      <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`${label}: ${locale.toUpperCase()}`} onClick={() => setOpen((v) => !v)}>
         {locale.toUpperCase()}
         <i aria-hidden />
       </button>
