@@ -102,3 +102,47 @@ export async function seed(ctx, base) {
   if (!marked.ok()) console.log("Jaunie sludinājumi nav atzīmēti:", marked.status(), (await marked.text()).slice(0, 200));
   await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${ORDER.miskaste}`);
 }
+
+const POST = async (ctx, url, data) => {
+  const res = await ctx.request.post(url, { data });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok()) console.log("SEED", url.replace(/^https?:..[^/]+/, ""), res.status(), JSON.stringify(json).slice(0, 160));
+  return json;
+};
+/** 2. kārta: Loģistika, Autoparks, Piedāvājumi - izdomāti auto un VIN (ar Z sākumā, tādu nav). */
+const CARS = [
+  ["Audi", "A6 Avant 40 TDI quattro", "2019", "Melna", "IRISS"], ["BMW", "X3 xDrive20d", "2020", "Zila", "DZA"], ["Volkswagen", "Passat Variant 2.0 TDI", "2018", "Pelēka", "IRISS"], ["Volvo", "V60 D4", "2019", "Balta", "IRISS"],
+  ["Škoda", "Octavia Combi", "2020", "Sarkana", "DZA"], ["Toyota", "RAV4 Hybrid", "2021", "Sudraba", "IRISS"], ["Mercedes-Benz", "E 220 d T-Modell", "2018", "Melna", "DZA"], ["Peugeot", "5008 BlueHDi", "2019", "Zaļa", "IRISS"],
+  ["Ford", "Transit Custom 2.0 L2H1", "2020", "Balta", "IRISS"], ["Kia", "Sportage", "2021", "Pelēka", "DZA"], ["Opel", "Insignia Sports Tourer", "2017", "Zila", "IRISS"], ["Hyundai", "Tucson", "2020", "Melna", "IRISS"],
+];
+const vinOf = (n) => `ZZZPARAUGS0${String(100000 + n * 7).slice(-6)}`;
+const STAT = ["prep_waiting", "in_service", "for_sale", "reserved", "for_sale", "in_service"];
+export async function seedRest(ctx, base) {
+  const L = `${base}/api/admin/iriss-logistics/orders`;
+  const day = (n) => new Date(Date.UTC(2026, 11, 24 + n)).toISOString().slice(0, 10);
+  const PLACE = [["Paraugstrasse 1, Bremen", 53.08, 8.8], ["Musterweg 5, Leipzig", 51.34, 12.37], ["Voorbeeldlaan 9, Utrecht", 52.09, 5.12]];
+  for (let i = 0; i < 9; i += 1) {
+    const [make, model] = CARS[i];
+    const p = PLACE[i % 3];
+    await POST(ctx, L, { make, model, title: `${make} ${model}`, vin: vinOf(50 + i), auction: ["auto1", "autobid", "openlane"][i % 3], priceEur: 9800 + i * 1350, mileageKm: 90000 + i * 9000, pickupAddress: p[0], pickupLat: p[1], pickupLng: p[2], geocodeStatus: "manual", pickupDate: i % 4 ? day(i - 1) : "", freeParkingUntil: i % 2 ? day(i - 2) : "", pickupRef: `PAR-${i}`, stockNo: `ST${i}`, toAutoparks: i < 2, nextAction: i === 3 ? "Gaidām dokumentus" : "" });
+  }
+  const A = `${base}/api/admin/iriss-autoparks-v2`;
+  for (let i = 0; i < 24; i += 1) {
+    const [make, model, year, color, owner] = CARS[i % CARS.length];
+    const { id: carId } = await POST(ctx, `${A}/pamatdati`, { make, model, year, color, owner, vin: vinOf(i), status: "prep_waiting" });
+    if (!carId) continue;
+    if (i % STAT.length) await POST(ctx, `${A}/pamatdati/${carId}/statuss`, { status: STAT[i % STAT.length] });
+    await ctx.request.patch(`${A}/iegade/${carId}`, { data: { purchaseDate: day(-3 * i - 2), vatMode: i % 2 ? "margin" : "gross" } });
+  }
+  const P = `${base}/api/admin/iriss-piedavajumi`;
+  for (let i = 0; i < 14; i += 1) {
+    const [make, model, year] = CARS[i % CARS.length];
+    const o = LIST_ORDERS[i % LIST_ORDERS.length];
+    const { id: pd } = await POST(ctx, P, { kind: i % 7 === 6 ? "request" : "manual", client: { name: `${o.clientFirstName} ${o.clientLastName}`.trim(), phone: o.phone } });
+    if (!pd || i % 7 === 6) continue;
+    const r = await ctx.request.patch(`${P}/${pd}`, { data: { vehicle: { title: `${make} ${model}`, vin: vinOf(i), firstRegistration: year }, price: String(14500 + i * 950), validUntil: day(i + 3) } });
+    if (!r.ok()) console.log("SEED pd patch", r.status(), (await r.text()).slice(0, 160));
+    const todo = [[], ["send"], ["send", "decline"], ["send"], ["send", "approve"], ["send", "approve"]][i % 7];
+    for (const action of todo) await POST(ctx, `${P}/${pd}`, { action });
+  }
+}

@@ -54,9 +54,8 @@ describe("IRISS / PRO mobile audit guards", () => {
   });
 
   it("gives Loģistika a phone chrome and search field", () => {
-    expect(src.logistika).toMatch(/AdminMobileTopBar/);
-    expect(src.logistika).toMatch(/title="Loģistika"/);
-    expect(src.logistika).toMatch(/AdminMobileSearchField/);
+    // Saturu un «···» pārbauda LogistikaPhoneHead.test.tsx.
+    expect(src.logistika).toMatch(/<LogistikaPhoneHead/);
   });
 
   it("Pavadzīmes lapa telefonā: teksts lauzas, nav fiksēta platuma, nav horizontālas ritināšanas", () => {
