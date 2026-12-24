@@ -2,7 +2,8 @@ import "server-only";
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { del, get, list, put } from "@vercel/blob";
+import { del, list, put } from "@vercel/blob";
+import { readPrivateBlobText } from "@/lib/blob-read";
 import { B2bDemoIsolationError, assertSameTenant, rejectForeignTenantId } from "@/lib/b2b-demo-isolation";
 import {
   applyB2bDemoOrderPatch,
@@ -56,15 +57,11 @@ function blobToken(): string | null {
   return token || null;
 }
 
+/** Nav objekta = null; jebkura cita lasīšanas kļūda tiek mesta (nedrīkst kļūt par tukšu krātuvi). */
 async function readBlobText(pathname: string, token: string): Promise<string | null> {
   const safe = assertB2bDemoStoragePath(pathname);
-  try {
-    const res = await get(safe, { access: "private", token, useCache: false });
-    if (!res || res.statusCode !== 200 || !res.stream) return null;
-    return await new Response(res.stream).text();
-  } catch {
-    return null;
-  }
+  const snap = await readPrivateBlobText({ pathname: safe, token });
+  return snap.state === "ok" ? snap.text : null;
 }
 
 async function writeBlobText(pathname: string, token: string, body: string): Promise<void> {

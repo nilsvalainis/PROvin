@@ -27,6 +27,8 @@ export const DECODER_CSDD_DAILY_CAP = 200;
 /** CSDD līgums: 10 000 mēnesī. Dekoders apstājas, kad kopējais mēneša lietojums (dekoders + MINI + admin) sasniedz šo; 1000 paliek rezervē MINI pirkumiem un adminam. */
 export const CSDD_MONTH_CONTRACT = 10_000;
 export const CSDD_MONTH_DECODER_STOP = 9_000;
+/** Publiskie zvani pirms apmaksas (MINI logs, partnera poga) apstājas šeit; atlikums paliek adminam apmaksātiem pasūtījumiem. */
+export const CSDD_MONTH_CHECKOUT_STOP = 9_700;
 
 export type CsddUsage = { decoderToday: number; monthTotal: number };
 
