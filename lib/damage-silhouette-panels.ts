@@ -1,6 +1,7 @@
 import { hatchInShapeSvg } from "@/lib/report-pdf-print-palette";
 import type { DamageZoneId } from "@/lib/damage-zones";
-import { DAMAGE_VAN_TOP_DATA_URI, DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI } from "@/lib/van-top-svg";
+import { currentVehicleIsVan } from "@/lib/van-top-svg";
+import { vehicleTopGridSvg, vehicleTopImageSvg } from "@/lib/vehicle-top-drawing";
 
 /** Paneļi, ko var iekrāsot atsevišķi — tikai ja avots nosauc detaļu. */
 export type DamagePanelId =
@@ -261,30 +262,19 @@ function pinMarks(panels: Iterable<DamagePanelId>): string {
     .join("");
 }
 
-function gridSvg(): string {
-  return `<g fill="none" stroke="#94A3B8" stroke-width="0.5" stroke-dasharray="2.4 2.2" opacity="0.38">
-    <line x1="90" y1="10" x2="90" y2="260"/>
-    <line x1="20" y1="72" x2="160" y2="72"/>
-    <line x1="20" y1="150" x2="160" y2="150"/>
-    <line x1="20" y1="220" x2="160" y2="220"/>
-  </g>`;
-}
-
 export function buildPanelDamageSilhouetteSvg(
   marks: DamageSilhouetteMarks,
   uid: string,
   opts?: {
     labeled?: boolean;
     mark?: DamageMarkStyle;
-    carHref?: string;
     /** north = priekšpuse augšā. east = augšskats horizontāli, priekšpuse pa labi. */
     heading?: "north" | "east";
   },
 ): string {
   const style = opts?.mark ?? DAMAGE_MARK_STYLE;
-  const carHref = opts?.carHref ?? "/brand/damage-car-top.jpg";
   const heading = opts?.heading ?? "north";
-  const isVan = carHref === DAMAGE_VAN_TOP_DATA_URI || carHref === DAMAGE_VAN_TOP_TRANSPARENT_DATA_URI;
+  const isVan = currentVehicleIsVan();
   const panels = PANEL_ORDER.filter((id) => new Set(marks.panels).has(id));
   const zones = ZONE_ORDER.filter((id) => new Set(marks.zones as Iterable<string>).has(id));
   const wash = [
@@ -302,8 +292,8 @@ export function buildPanelDamageSilhouetteSvg(
       </g>`
     : "";
   // 18.12 (Nils, 5A): bez baltā fona - siluets stāv uz kartītes toņa.
-  const body = `<image href="${carHref}" xlink:href="${carHref}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
-  ${gridSvg()}
+  const body = `${vehicleTopImageSvg()}
+  ${vehicleTopGridSvg()}
   ${wash}
   ${pins}
   ${labels}`;

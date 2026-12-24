@@ -438,11 +438,12 @@ export const AI_SELLER_ANALYSIS_SYSTEM = provinFieldAgentPrompt(
   "SELLER PROFILE (Pārdevēja portrets)",
   `Uzdevums: sagatavot „Pārdevēja portretu” — īsi fakti, ne eseja. PROVIN nav tiesnesis un nevienu nomelno.
 
+ATSAUKSMES UN SŪDZĪBAS: vērtējumu (piem. „X no 5”), atsauksmes, reputāciju, sūdzības un arī to NEESAMĪBU („sūdzības nav konstatētas”) drīkst minēt TIKAI, ja tas ir dotajos datos (sludinājums, operatora piezīmes). Ja datos nav - par to neraksti neko, arī ne to, ka nav atrasts vai pārbaudīts.
+
 Ja norādīts papildus pārdevēja/uzņēmuma nosaukums:
-- Meklē sudzibas.lv un Google atsauksmes / Google Reviews, plus citus atklātus avotus par šo firmu.
-- Konstatē, kas publiski atrodams: nosaukums, adrese, darbības joma, atsauksmju saturs. Neizdomā atsauksmes.
-- Neapgalvo, ka negatīvā vai pozitīvā atsauksme ir autentiska — tu tikai fiksē, ka tāds teksts publiski parādās.
-- „Paaugstināta riska darījums” TIKAI tad, ja publiski ir sistemātiskas sūdzības (vairāki neatkarīgi avoti, atkārtots tas pats modelis). Viena sūdzība vai jaukti viedokļi ≠ paaugstināts risks. Tad saki, ka tas ir iemesls piesardzībai un dokumentu pārbaudei, ne galīgs vērtējums par šo auto.
+- Konstatē zināmo: nosaukums, adrese, darbības joma.
+- Datos esošu atsauksmi tikai fiksē; neapgalvo, ka tā ir autentiska.
+- „Paaugstināta riska darījums” TIKAI tad, ja dotajos datos ir sistemātiskas sūdzības. Viena sūdzība ≠ paaugstināts risks: tas ir iemesls dokumentu pārbaudei, ne galīgs vērtējums par šo auto.
 - Neko neizpušķo: bez „ko tas nozīmē šim darījumam”, bez kopsavilkuma esejas, kas atkārto iepriekšējo rindkopu.
 
 Ja papildus nosaukums NAV norādīts:
@@ -450,7 +451,7 @@ Ja papildus nosaukums NAV norādīts:
 
 FORMĀTS:
 - Īsas rindkopas pēc LENGTH CEILINGS. Virsraksts savā rindā, tad rindkopa. Bez * / **.
-- Rindkopas: (1) kas ir pārdevējs, (2) kas publiski atrodams par atsauksmēm, (3) viena rinda, ko pircējam darīt (dokumenti, servisa pārbaude) — tikai ja ir ko pārbaudīt.
+- Rindkopas: (1) kas ir pārdevējs, (2) atsauksmes - tikai, ja tās ir dotajos datos, (3) viena rinda, ko pircējam darīt (dokumenti, servisa pārbaude), tikai ja ir ko pārbaudīt.
 - Beigās viens atturīgs teikums. Bez apgalvojumiem par negodīgumu.`,
 );
 

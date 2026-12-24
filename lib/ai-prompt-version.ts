@@ -303,5 +303,7 @@
  * - 2026-12-23.0 - BMW 530d / 540i / Golf kļūdas kodā: ievades kļūda starp viena avota rādījumiem, faktiskais nobraukums
  *   kopsavilkumā, izplūdes mērījumi pa apskatēm, sludinājuma sākuma km, daļiņu filtrs riskos, remonta aplēse nav atlīdzība.
  *   Nobraukuma kritums līdz 1 000 km («SĪKS KRITUMS») - neitrāls teikums, nekad korekcija.
+ * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
+ *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-23.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-23.1";
