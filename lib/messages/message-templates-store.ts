@@ -3,8 +3,9 @@ import "server-only";
 import fs from "fs/promises";
 import path from "path";
 import { get, list, put } from "@vercel/blob";
+import { jsonDocShapeError, updateJsonDoc } from "@/lib/json-doc-cas";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
-import type { MessageTemplateOverride, MessageTemplatesDoc } from "@/lib/messages/types";
+import type { MessageTemplateCustom, MessageTemplateOverride, MessageTemplatesDoc } from "@/lib/messages/types";
 
 const REL = "message_templates/v1.json";
 const HISTORY_PREFIX = "message_templates/history";
@@ -23,7 +24,9 @@ function parseDoc(raw: unknown): MessageTemplatesDoc {
     o.overrides && typeof o.overrides === "object" && !Array.isArray(o.overrides)
       ? (o.overrides as Record<string, MessageTemplateOverride>)
       : {};
-  return { version: 1, overrides };
+  const custom =
+    o.custom && typeof o.custom === "object" && !Array.isArray(o.custom) ? (o.custom as Record<string, MessageTemplateCustom>) : null;
+  return { version: 1, overrides, ...(custom ? { custom } : {}) };
 }
 
 function storageEnabled(): { blob: ReturnType<typeof getOrderDraftBlobConfig>; dir: string | null } | null {
@@ -73,6 +76,32 @@ export async function readMessageTemplatesDoc(): Promise<MessageTemplatesDoc> {
 
 export function invalidateMessageTemplatesCache(): void {
   cache = { doc: null, at: 0 };
+}
+
+/**
+ * Lasīt-mainīt-rakstīt ar ETag: lasīšanas kļūda met kļūdu (nevis izskatās pēc tukša dokumenta, kas izdzēstu
+ * visus labojumus), un paralēls labojums nepazūd. `change` atgriež `null`, ja nekas nav jāraksta.
+ */
+export async function updateMessageTemplatesDoc(
+  change: (doc: MessageTemplatesDoc) => MessageTemplatesDoc | null,
+): Promise<MessageTemplatesDoc | null> {
+  const st = storageEnabled();
+  if (!st) throw new Error("store_disabled");
+  try {
+    return await updateJsonDoc(
+      {
+        blob: st.blob ? { pathname: `${st.blob.prefix}${REL}`, token: st.blob.token } : null,
+        file: !st.blob && st.dir ? path.join(st.dir, REL) : null,
+      },
+      (raw) => {
+        if (raw !== null && typeof (raw as MessageTemplatesDoc).overrides !== "object") throw jsonDocShapeError("message_templates");
+        const next = change(parseDoc(raw));
+        return next ? { result: next, next } : { result: null };
+      },
+    );
+  } finally {
+    invalidateMessageTemplatesCache();
+  }
 }
 
 export async function writeMessageTemplatesDoc(doc: MessageTemplatesDoc): Promise<void> {

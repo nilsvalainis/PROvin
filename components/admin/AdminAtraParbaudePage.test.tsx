@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({
 
 import { AdminAtraParbaudePage } from "@/components/admin/AdminAtraParbaudePage";
 import { AdminDealerCheckPage } from "@/components/admin/AdminDealerCheckPage";
+import { AtraPhoneSources } from "@/components/admin/AdminAtraParbaudePhone";
 import { renderHtml } from "@/lib/test-render";
 import { AdminAtraFactCards, AdminAtraPotential } from "@/components/admin/AdminAtraParbaudeFacts";
 import { atraStoryScore, buildAtraFacts } from "@/lib/atra-parbaude-facts";
@@ -109,5 +110,50 @@ describe("Ātrā pārbaude (dators)", () => {
     const wanted = renderHtml(<AdminAtraFactCards facts={{ ...facts, wanted: ["LT policija"] }} vin={VIN} />);
     expect(wanted).toContain('href="https://e.csdd.lv/"');
     expect(wanted).toContain("Meklēšanā: 1");
+  });
+});
+
+describe("Ātrā pārbaude (telefons, iOS slānis)", () => {
+  const DEALER = { initialVin: "", initialPlate: "", initialCsdd: null, initialCsddMessage: "", fromAutoparks: false, initialRecord: null, initialEntries: [] };
+
+  it("forma: viens lauks ar kameru, avotu un numuru rindas, viena galvenā poga; rezultāts paslēpts", () => {
+    const html = renderHtml(<AdminAtraParbaudePage initialVin={VIN} isAdmin thecarapiEnabled dealer={DEALER} ios={{ tabs: null }} />);
+    expect(html).toContain('aria-label="Ieslēgt kameru"');
+    expect(html).toMatch(/data-ios-row="avoti"/);
+    expect(html).toMatch(/data-ios-row="numuri"/);
+    expect(html).toMatch(/<div hidden="" data-atra-result="true">/);
+    expect(html).toContain("data-dealer-check-embedded");
+  });
+
+  it("saite ?vin= uzreiz atver rezultātu ar «Atpakaļ» uz formu", () => {
+    const html = renderHtml(<AdminAtraParbaudePage initialVin={VIN} autoScan isAdmin thecarapiEnabled dealer={DEALER} ios={{ tabs: null }} />);
+    expect(html).toMatch(/<div hidden="" data-atra-form="true">/);
+    expect(html).toContain('aria-label="Atpakaļ: Ātrā pārbaude"');
+    expect(html).toContain("Izveidot manuālu pasūtījumu");
+  });
+
+  it("darbinieks bez admina tiesībām neredz pasūtījuma pogu un dīlera sarakstu", () => {
+    const html = renderHtml(<AdminAtraParbaudePage initialVin={VIN} autoScan isAdmin={false} thecarapiEnabled={false} dealer={null} ios={{ tabs: null }} />);
+    expect(html).not.toContain("Izveidot manuālu pasūtījumu");
+    expect(html).not.toContain("data-dealer-check-embedded");
+  });
+});
+
+describe("Ātrās pārbaudes avotu izvēle telefonā", () => {
+  it("maksas avoti tikai adminam, ar summu; slēdžiem ir stāvoklis", () => {
+    const groups = [{ id: "r", label: "Reģistri", items: [{ id: "csdd", label: "CSDD" }] }] as never;
+    const base = { groups, free: ["csdd"], onFree: () => undefined, onAll: () => undefined };
+    const staff = renderHtml(<AtraPhoneSources {...base} paid={null} />);
+    expect(staff).not.toContain("Maksas avoti");
+    expect(staff).toMatch(/role="switch" aria-checked="true"/);
+    const admin = renderHtml(
+      <AtraPhoneSources
+        {...base}
+        paid={{ selected: ["oe_service_history"], onToggle: () => undefined, template: "dzintarzeme", onTemplate: () => undefined, cost: { cents: 300, approx: false, speckrCredits: 0, count: 1 }, ledgerBar: "", vin: VIN }}
+      />,
+    );
+    expect(admin).toContain("Maksas avoti, šī pārbaude maksās");
+    expect(admin).toContain("3,00 €");
+    expect(admin).toContain("CarVertical");
   });
 });

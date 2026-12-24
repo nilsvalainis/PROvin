@@ -1,121 +1,100 @@
 "use client";
 
+import { Gh, Grp, Row, SwitchRow, cx } from "@/components/admin/ios/ui";
+import { TextField } from "@/components/admin/iriss-order/fields";
+import o from "@/components/admin/iriss-order/order.module.css";
 import {
   IRISS_ORDER_PATH_STAGES,
-  IRISS_ORDER_STAGES,
   IRISS_ORDER_STAGE_LV,
   type IrissOrderStage,
   type IrissOrderStageSignals,
   type IrissPasutijumsRecord,
+  isIrissPasutijumsSearchOn,
 } from "@/lib/iriss-pasutijumi-types";
 import { irissOrderAdvanceReceived, irissOrderStage, irissOrderStageIsAuto, irissOrderStageSource } from "@/lib/iriss-order-stage";
+import { irissOrderRoomStamp, irissOrderRoomStatusLabel } from "@/lib/iriss-order-room";
 import { formatIrissAdvanceShortDate } from "@/lib/iriss-advance";
 
-/** P5: galvenes statusa pilule (dators un telefons) - viens posms, izvēlne ar 5 posmiem + «Neaktīvs». */
-export function IrissOrderStageSelect({
-  stage,
-  onChange,
-  className = "",
-}: {
-  stage: IrissOrderStage;
-  onChange: (stage: IrissOrderStage) => void;
-  className?: string;
-}) {
+type Props = { rec: IrissPasutijumsRecord; signals?: IrissOrderStageSignals | null; onChange: (stage: IrissOrderStage) => void };
+
+function stageState(rec: IrissPasutijumsRecord, signals?: IrissOrderStageSignals | null) {
+  const stage = irissOrderStage(rec, signals);
+  return { stage, idx: (IRISS_ORDER_PATH_STAGES as readonly string[]).indexOf(stage), auto: irissOrderStageIsAuto(rec, signals) };
+}
+
+/** Posma avots zem joslas: «AUTO, PD-0017 · 19.11», «Neaktīvs, iemesls». Ar roku liktam «Meklējam» - nekas. */
+export function irissStageNote(rec: IrissPasutijumsRecord, signals?: IrissOrderStageSignals | null): string {
+  const { stage, auto } = stageState(rec, signals);
+  if (stage === "inactive") return ["Neaktīvs", (rec.inactiveReason ?? "").trim()].filter(Boolean).join(", ");
+  if (stage === "searching" && !auto) return "";
+  return [auto ? "AUTO" : "", irissOrderStageSource(stage, rec, signals)].filter(Boolean).join(", ");
+}
+
+/** P5 posmu josla (makets 23.12): 5 posmi, pieskāriens = maiņa ar roku. «Neaktīvs» ir «···» un «Statuss un vēsture». */
+export function IrissOrderStageBar({ rec, signals, onChange }: Props) {
+  const { stage, idx } = stageState(rec, signals);
+  const note = irissStageNote(rec, signals);
   return (
-    <select
-      className={`iriss-status-pill h-8 rounded-full border border-[var(--hair)] bg-[var(--s1)] px-2.5 text-[12px] font-semibold text-[var(--ink)] outline-none ${className}`}
-      data-status={stage}
-      value={stage}
-      aria-label="Pasūtījuma statuss"
-      onChange={(e) => onChange(e.target.value as IrissOrderStage)}
-    >
-      {IRISS_ORDER_STAGES.map((s) => (
-        <option key={s} value={s}>
-          {IRISS_ORDER_STAGE_LV[s]}
-        </option>
-      ))}
-    </select>
+    <div data-iriss-stage-path={stage}>
+      <div className={o.stages} role="group" aria-label="Pasūtījuma posms">
+        {IRISS_ORDER_PATH_STAGES.map((s, i) => (
+          <button
+            key={s}
+            type="button"
+            aria-current={i === idx ? "step" : undefined}
+            className={cx(o.stage, i <= idx && o.stageDone, i === idx && o.stageCur)}
+            onClick={() => s !== stage && onChange(s)}
+          >
+            {IRISS_ORDER_STAGE_LV[s]}
+          </button>
+        ))}
+      </div>
+      {note ? <p className={o.stageNote}>{note}</p> : null}
+    </div>
   );
 }
 
-/**
- * P5: labā bloka «Statuss» ceļš. Klikšķis uz posma = maiņa ar roku. «AUTO» - posmu iestatīja sistēma (PD / Autoparks).
- * Pelēkais teksts pa labi - no kurienes posms. «Avanss» ir atzīme Rezervēts posmā (2A).
- */
-export function IrissOrderStagePath({
+/** Sadaļa «Statuss un vēsture»: posmi ar avotiem, Neaktīvs ar iemeslu, meklēšanas slēdzis, statusa vēsture. */
+export function IrissOrderStatusFields({
   rec,
   signals,
   onChange,
-}: {
-  rec: IrissPasutijumsRecord;
-  signals?: IrissOrderStageSignals | null;
-  onChange: (stage: IrissOrderStage) => void;
-}) {
-  const stage = irissOrderStage(rec, signals);
-  const auto = irissOrderStageIsAuto(rec, signals);
-  const curIdx = (IRISS_ORDER_PATH_STAGES as readonly string[]).indexOf(stage);
-  const advanceOk = irissOrderAdvanceReceived(rec);
-  const advanceDate = rec.advance?.paidAt ? formatIrissAdvanceShortDate(rec.advance.paidAt) : "";
+  onInactiveReason,
+  onSetSearch,
+}: Props & { onInactiveReason: (value: string) => void; onSetSearch: (on: boolean) => void }) {
+  const { stage, idx, auto } = stageState(rec, signals);
+  const history = [...(rec.statusHistory ?? [])].reverse();
+  const paid = rec.advance?.paidAt ? formatIrissAdvanceShortDate(rec.advance.paidAt) : "";
   return (
-    <div data-iriss-stage-path={stage}>
-      <ol className="m-0 list-none p-0" aria-label="Pasūtījuma ceļš">
-        {IRISS_ORDER_PATH_STAGES.map((s, i) => {
-          const state = stage === "inactive" ? "todo" : i < curIdx ? "done" : i === curIdx ? "cur" : "todo";
-          const src = state === "todo" ? "" : irissOrderStageSource(s, rec, signals);
-          return (
-            <li key={s}>
-              <button
-                type="button"
-                aria-current={state === "cur" ? "step" : undefined}
-                onClick={() => s !== stage && onChange(s)}
-                className="flex min-h-10 w-full items-center gap-2.5 rounded-[10px] px-1 text-left hover:bg-[var(--fill)]"
-              >
-                <span
-                  aria-hidden
-                  className={`grid h-5 w-5 flex-none place-items-center rounded-full border-2 text-[11px] text-white ${
-                    state === "done"
-                      ? "border-[var(--iriss-ok)] bg-[var(--iriss-ok)]"
-                      : state === "cur"
-                        ? "border-[var(--color-provin-accent)] bg-[var(--color-provin-accent)]"
-                        : "border-[var(--hair)]"
-                  }`}
-                >
-                  {state === "done" ? "✓" : ""}
-                </span>
-                <span className={`flex-1 text-[14px] ${state === "cur" ? "font-bold text-[var(--ink)]" : state === "todo" ? "text-[var(--ink3)]" : "text-[var(--ink)]"}`}>
-                  {IRISS_ORDER_STAGE_LV[s]}
-                </span>
-                {state === "cur" && auto ? (
-                  <span className="rounded-md border border-[var(--hair)] px-1.5 py-px text-[10px] font-bold tracking-[0.04em] text-[var(--ink3)]">AUTO</span>
-                ) : null}
-                {src ? <span className="text-[12px] text-[var(--ink3)]">{src}</span> : null}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {stage === "reserved" ? (
-        <div className="mt-2 flex min-h-9 items-center justify-between border-t border-[var(--iriss-line,var(--hair))] pt-1.5 text-[13px]">
-          <span className="text-[var(--iriss-ink-2,var(--ink2))]">Avanss</span>
-          {advanceOk ? (
-            <span className="font-semibold text-[var(--iriss-ok)]">Saņemts {advanceDate} ✓</span>
-          ) : (
-            <span className="text-[var(--ink3)]">Nav saņemts</span>
-          )}
-        </div>
-      ) : null}
-      <div className="mt-2.5 flex gap-2 border-t border-[var(--iriss-line,var(--hair))] pt-2.5">
-        <button
-          type="button"
-          aria-pressed={stage === "inactive"}
-          onClick={() => stage !== "inactive" && onChange("inactive")}
-          className={`inline-flex h-[34px] items-center justify-center rounded-full border border-[var(--hair)] px-3 text-[13px] font-semibold ${
-            stage === "inactive" ? "bg-[var(--ink)] text-[var(--s1)]" : "bg-[var(--s1)] text-[var(--ink3)]"
-          }`}
-        >
-          Neaktīvs
-        </button>
-      </div>
-    </div>
+    <>
+      <Grp>
+        {IRISS_ORDER_PATH_STAGES.map((s, i) => (
+          <Row
+            key={s}
+            tt={IRISS_ORDER_STAGE_LV[s]}
+            sb={[i === idx && auto ? "AUTO" : "", i <= idx ? irissOrderStageSource(s, rec, signals) : ""].filter(Boolean).join(", ")}
+            ck={i === idx}
+            onClick={() => s !== stage && onChange(s)}
+          />
+        ))}
+        <Row tt="Neaktīvs" ck={stage === "inactive"} onClick={() => stage !== "inactive" && onChange("inactive")} />
+        {rec.listStatus === "inactive" ? <TextField label="Neaktīvs iemesls" value={rec.inactiveReason ?? ""} onChange={onInactiveReason} /> : null}
+      </Grp>
+      <Grp>
+        {stage === "reserved" ? <Row tt="Avanss" val={irissOrderAdvanceReceived(rec) ? `Saņemts ${paid}`.trim() : "Nav saņemts"} /> : null}
+        <SwitchRow label="Meklēt jaunus sludinājumus" checked={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} />
+      </Grp>
+      <Gh>Vēsture</Gh>
+      <Grp>
+        {history.length === 0 ? <Row tt="Statusa maiņas vēl nav" /> : null}
+        {history.slice(0, 8).map((entry) => (
+          <Row
+            key={`${entry.at}-${entry.from}-${entry.to}`}
+            tt={`${entry.stage ? IRISS_ORDER_STAGE_LV[entry.stage] : irissOrderRoomStatusLabel(entry.to)}${entry.reason ? ` (${entry.reason})` : ""}`}
+            sb={[irissOrderRoomStamp(entry.at), entry.by && entry.by !== "operators" ? entry.by : "", entry.from ? `no ${irissOrderRoomStatusLabel(entry.from)}` : ""].filter(Boolean).join(", ")}
+          />
+        ))}
+      </Grp>
+    </>
   );
 }

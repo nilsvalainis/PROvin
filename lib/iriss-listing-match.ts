@@ -9,13 +9,16 @@ import { isIrissMarketplaceListingPlatform } from "@/lib/iriss-listings-types";
 import { marketplaceVehicleMatchesOrder } from "@/lib/marketplace/query-from-order";
 import { isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import {
-  ingestFilterForListingSource,
+  filterForListingSource,
+  ingestFilterForOrderSource,
   listingSearchFilterHasBounds,
   vehicleMatchesSearchFilter,
   type ListingSearchVehicle,
 } from "@/lib/iriss-listings-search-filter";
 import { buildIrissListingSources } from "@/lib/iriss-listings-sources";
 import { IRISS_LISTING_PLATFORM_LABEL } from "@/lib/iriss-listings-platform";
+import { irissListingFit, irissOrderFit, type IrissFitVehicle, type IrissOrderFit } from "@/lib/iriss-order-fit";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 import { isIrissPasutijumsSearchOn, type IrissPasutijumsListStatus, type IrissSearchOverride } from "@/lib/iriss-pasutijumi-types";
 import {
@@ -81,6 +84,7 @@ export type IrissListingMatchOrder = {
   powerKw?: string;
   preferredCountries?: string;
   criteria?: import("@/lib/iriss-criteria-types").IrissCriteriaV1 | null;
+  fit?: IrissOrderFit;
 };
 
 export type IrissListingMatchPatch = {
@@ -153,12 +157,14 @@ export function countUnseenListingMatches(
   entries: readonly IrissListingMatchEntry[],
   liveListingIds?: ReadonlySet<string> | null,
   activeOrderIds?: ReadonlySet<string> | null,
+  hiddenKeys?: ReadonlySet<string> | null,
 ): number {
   let n = 0;
   for (const e of entries) {
     if (e.status !== "jauns") continue;
     if (liveListingIds && !liveListingIds.has(e.listingId)) continue;
     if (activeOrderIds && !activeOrderIds.has(e.orderId)) continue;
+    if (hiddenKeys?.has(irissListingMatchKey(e.orderId, e.listingId))) continue;
     n += 1;
   }
   return n;
@@ -173,9 +179,36 @@ function activeMatchOrders(orders: readonly IrissListingMatchOrder[]): IrissList
   });
 }
 
+const fitCache = new WeakMap<object, IrissOrderFit>();
+
+/** Saraksta indeksā gatavs `fit`; citādi no teksta laukiem (vienreiz uz pasūtījuma objektu). */
+function fitOf(order: IrissListingMatchOrder): IrissOrderFit {
+  if (order.fit) return order.fit;
+  const hit = fitCache.get(order);
+  if (hit) return hit;
+  const fit = irissOrderFit({
+    brandModel: order.brandModel,
+    productionYears: order.productionYears,
+    maxMileage: order.maxMileage,
+    totalBudget: order.totalBudget,
+    engineType: order.engineType,
+    transmission: order.transmission,
+    powerKw: order.powerKw,
+    criteria: order.criteria,
+  });
+  fitCache.set(order, fit);
+  return fit;
+}
+
+/** Ārpus pielaides: nerāda kā jaunu atbilstību. */
+export function listingHiddenForOrder(vehicle: IrissFitVehicle, order: IrissListingMatchOrder): boolean {
+  const fit = fitOf(order);
+  return irissListingFit(fit, vehicle, orderMarketplacePriceTo(fit.budgetTo)).kind === "hidden";
+}
+
 /**
- * Sludinājums atbilst pasūtījumam, ja tas jau piesaistīts ingestā
- * vai iziet to pašu klientu filtra kritēriju (platforma + gads, cena, marka).
+ * Sludinājums atbilst pasūtījumam, ja marka un modelis sakrīt, tas ir kritēriju pielaidē
+ * un nāk no pasūtījuma izsoles vai jau ir piesaistīts ingestā.
  * Tukšs meklējums (bez robežām) nepieskaita visu inventāru.
  */
 export function discoverListingOrderMatches(
@@ -197,9 +230,10 @@ export function discoverListingOrderMatches(
       listingLinksOther: o.listingLinksOther,
       totalBudget: o.totalBudget,
       criteria: o.criteria ?? null,
+      fit: o.fit,
     })),
   );
-  const brandById = new Map(active.map((o) => [o.id, o.brandModel ?? ""]));
+  const brandById = new Map(active.map((o) => [o.id, o.fit?.brandModel || (o.brandModel ?? "")]));
   const byOrder = new Map<string, typeof sources>();
   for (const src of sources) {
     const list = byOrder.get(src.orderId) ?? [];
@@ -207,11 +241,14 @@ export function discoverListingOrderMatches(
     byOrder.set(src.orderId, list);
   }
   // Filtrs atkarīgs tikai no avota; URL parsēšana ~0,5 ms, tāpēc to nedrīkst atkārtot katram sludinājumam.
-  const boundedFilterBySource = new Map<(typeof sources)[number], ReturnType<typeof ingestFilterForListingSource> | null>();
+  const boundedFilterBySource = new Map<(typeof sources)[number], ReturnType<typeof ingestFilterForOrderSource> | null>();
   const boundedFilterFor = (src: (typeof sources)[number]) => {
     if (boundedFilterBySource.has(src)) return boundedFilterBySource.get(src)!;
-    const filter = ingestFilterForListingSource(src.platform, src.sourceUrl, src.orderBrandModel);
-    const bounded = listingSearchFilterHasBounds(filter) ? filter : null;
+    const filter = ingestFilterForOrderSource(src.platform, src.sourceUrl, src.matchBrandModel ?? src.orderBrandModel);
+    // Tukša saite (bez neviena kritērija) nepieskaita visu inventāru; paši kritēriji ir pasūtījumā (`listingHiddenForOrder`).
+    // Cenu saitei pieliekam paši, tāpēc tā viena pati nav meklējums.
+    const search = { ...filterForListingSource(src.sourceUrl, src.orderBrandModel), priceFrom: null, priceTo: null };
+    const bounded = listingSearchFilterHasBounds(search) ? filter : null;
     boundedFilterBySource.set(src, bounded);
     return bounded;
   };
@@ -225,6 +262,7 @@ export function discoverListingOrderMatches(
       const orderId = order.id;
       const orderSources = byOrder.get(orderId) ?? [];
       if (!listingMatchesOrderMakeModel(vehicle, brandById.get(orderId) ?? "")) continue;
+      if (listingHiddenForOrder(vehicle, order)) continue;
       const already = linked.has(orderId);
       const criteria = orderSources.some((src) => {
         if (src.platform !== vehicle.platform) return false;
@@ -249,6 +287,7 @@ export function mergeListingOrderMatches(
   nowIso: string,
   liveListingIds?: ReadonlySet<string> | null,
   activeOrderIds?: ReadonlySet<string> | null,
+  hiddenKeys?: ReadonlySet<string> | null,
 ): IrissListingMatchState {
   const prev = normalizeIrissListingMatchState(previous);
   if (!prev.seeded && found.length === 0) return prev;
@@ -285,7 +324,7 @@ export function mergeListingOrderMatches(
     version: 1,
     updatedAt: nowIso,
     seeded: true,
-    unseenCount: countUnseenListingMatches(entries, liveListingIds, activeOrderIds),
+    unseenCount: countUnseenListingMatches(entries, liveListingIds, activeOrderIds, hiddenKeys),
     entries,
   };
 }
@@ -382,7 +421,7 @@ export function listingHitStatusMap(entries: readonly IrissListingMatchEntry[], 
 export function listingMatchOrderIdsByListing(
   entries: readonly IrissListingMatchEntry[],
   vehicles?: readonly ListingMatchGateVehicle[],
-  orders?: readonly Pick<IrissListingMatchOrder, "id" | "brandModel">[],
+  orders?: readonly Pick<IrissListingMatchOrder, "id" | "brandModel" | "fit">[],
 ): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const e of entries) {
@@ -392,7 +431,7 @@ export function listingMatchOrderIdsByListing(
   }
   if (!vehicles || !orders) return out;
   const byVehicle = new Map(vehicles.map((v) => [v.id, v]));
-  const brandById = new Map(orders.map((o) => [o.id, o.brandModel ?? ""]));
+  const brandById = new Map(orders.map((o) => [o.id, o.fit?.brandModel || (o.brandModel ?? "")]));
   const knownIds = new Set(orders.map((o) => o.id));
   for (const [listingId, ids] of Object.entries(out)) {
     const vehicle = byVehicle.get(listingId);
@@ -416,7 +455,7 @@ function clientLabel(order: IrissListingMatchOrder): string {
 
 export function buildIrissListingMatchNotices(
   entries: readonly IrissListingMatchEntry[],
-  vehicles: readonly { id: string; title?: string; manufacturer?: string; platform?: string; change?: string }[],
+  vehicles: readonly (IrissFitVehicle & { id: string; title?: string; manufacturer?: string; platform?: string; change?: string })[],
   orders: readonly IrissListingMatchOrder[],
   limit = 20,
 ): IrissListingMatchNotice[] {
@@ -431,7 +470,8 @@ export function buildIrissListingMatchNotices(
     if (!live.has(e.listingId) || !active.has(e.orderId)) continue;
     const vehicle = byVehicle.get(e.listingId);
     const order = byOrder.get(e.orderId);
-    if (vehicle && order && !listingMatchesOrderMakeModel(vehicle, order.brandModel ?? "")) continue;
+    if (vehicle && order && !listingMatchesOrderMakeModel(vehicle, order.fit?.brandModel || (order.brandModel ?? ""))) continue;
+    if (vehicle && order && listingHiddenForOrder(vehicle, order)) continue;
     const platform = (vehicle?.platform ?? "") as IrissListingPlatform;
     notices.push({
       orderId: e.orderId,

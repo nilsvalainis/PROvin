@@ -1,21 +1,22 @@
 "use client";
 
-import { irissOfferListBadge, type IrissOfferLinkSummaryEntry } from "@/lib/iriss-offer-deadline-ui";
-import { ChevronDown, Search } from "lucide-react";
 import { Reorder } from "framer-motion";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuButton";
 import { AdminIrissOrdersExportButton } from "@/components/admin/AdminIrissOrdersExportButton";
+import { useAdminShellLayout } from "@/components/admin/AdminShellLayoutContext";
 import { IrissGoogleContactsBackfillButton } from "@/components/admin/IrissGoogleContactsBackfillButton";
-import { IrissOverflowItem, IrissOverflowLabel, IrissOverflowMenu } from "@/components/admin/IrissOverflowMenu";
+import { IrissLimitsSidebarCard, useIrissLimits } from "@/components/admin/IrissLimitsSidebarCard";
+import { IRISS_ORDER_SORT_EVENT, IRISS_ORDER_SORT_KEY, type IrissOrderSortMode } from "@/components/admin/IrissOrderSortSelect";
+import { IrissPasutijumiActionsSheet } from "@/components/admin/IrissPasutijumiActionsSheet";
 import { IrissPasutijumiListRow } from "@/components/admin/IrissPasutijumiListRow";
-import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
-import {
-  IRISS_ORDER_SORT_EVENT,
-  IRISS_ORDER_SORT_KEY,
-  type IrissOrderSortMode,
-} from "@/components/admin/IrissOrderSortSelect";
+import { Btn, Chips, Gh, Grp, IconBtn, LargeTitle, Page, Row, SearchBox, Segments, Sheet, StateBox, cx, iosStyles as ios } from "@/components/admin/ios/ui";
+import l from "@/components/admin/iriss-order/list.module.css";
+import { ADMIN_IOS_MQ } from "@/lib/admin-mobile-shell";
+import { switchAdminWorkspace } from "@/lib/admin-workspace-cookie";
+import { irissOfferListBadge, type IrissOfferLinkSummaryEntry } from "@/lib/iriss-offer-deadline-ui";
+import { AdminPhoneQueryContext, useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import {
   countIrissListSearchOn,
   countIrissListStatuses,
@@ -30,7 +31,6 @@ import { IRISS_ORDERS_LIST_PAGE, irissNextWindowLimit, irissWindowSlice } from "
 import {
   IRISS_ORDER_STAGES,
   IRISS_ORDER_STAGE_LV,
-  IRISS_ORDER_STAGE_SEARCH_LV,
   irissSearchOverrideFor,
   type IrissOrderStage,
   type IrissPasutijumiListOrder,
@@ -39,23 +39,22 @@ import {
 } from "@/lib/iriss-pasutijumi-types";
 import { applyIrissOrderStage } from "@/lib/iriss-order-stage";
 import {
-  IRISS_LIST_STATUS_FILTER_EVENT,
-  IrissPasutijumiStatusFilter,
-  readIrissListStatusFilter,
-  type IrissListStatusFilterState,
-} from "@/components/admin/IrissPasutijumiStatusFilter";
-import {
+  dispatchIrissListSearchOnFilter,
   dispatchIrissListStatusFilter,
+  dispatchIrissListTrashFilter,
   IRISS_LIST_SEARCH_ON_EVENT,
+  IRISS_LIST_STATUS_FILTER_EVENT,
   IRISS_LIST_TRASH_EVENT,
+  irissListViewFilter,
+  irissListViewOf,
   parseIrissListStatusFilter,
   readIrissListSearchOnFilter,
+  readIrissListStatusFilter,
   readIrissListTrashFilter,
+  type IrissListStatusFilterState,
+  type IrissListView,
 } from "@/lib/iriss-pasutijumi-status-filter";
 import { isIrissRecordDeleted, setIrissSearchOn } from "@/lib/iriss-pasutijumi-audit-fields";
-import { AdminMobileSheet } from "@/components/admin/AdminMobileSheet";
-import { AdminMobileRoundBtn, AdminMobileSearchField, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
-import { IrissLimitsMobileDot, IrissLimitsSidebarCard, useIrissLimits } from "@/components/admin/IrissLimitsSidebarCard";
 
 type SortMode = IrissOrderSortMode;
 
@@ -73,19 +72,6 @@ function isSortMode(s: string): s is SortMode {
 }
 
 const LIST_ORDER_PERSIST_DEBOUNCE_MS = 380;
-
-function useNarrowIrissSwipeViewport(): boolean {
-  return useSyncExternalStore(
-    (onStoreChange) => {
-      if (typeof window === "undefined") return () => undefined;
-      const mq = window.matchMedia("(max-width: 767.98px)");
-      mq.addEventListener("change", onStoreChange);
-      return () => mq.removeEventListener("change", onStoreChange);
-    },
-    () => (typeof window !== "undefined" ? window.matchMedia("(max-width: 767.98px)").matches : false),
-    () => false,
-  );
-}
 
 /** Kārtošanai budžeta augšējā robeža (`12000-15000` → 15000). */
 function budgetToNumber(v: string): number {
@@ -175,18 +161,32 @@ async function persistListOrder(order: IrissPasutijumiListOrder): Promise<boolea
   }
 }
 
-export function IrissPasutijumiListClient({
-  rows,
-  initialListOrder,
-  newHitsByOrder = {},
-  offerSummary = {},
-}: {
+type ListProps = {
   rows: IrissPasutijumsListRow[];
   initialListOrder: IrissPasutijumiListOrder | null;
   newHitsByOrder?: Record<string, number>;
   /** orderId -> jaunākā piedāvājuma saites stāvoklis (offer-links/summary.json). */
   offerSummary?: Record<string, IrissOfferLinkSummaryEntry>;
-}) {
+};
+
+/** Telefona izkārtojums līdz 1023 px, kā pārējās iOS slāņa lapās. */
+export function IrissPasutijumiListClient(props: ListProps) {
+  return (
+    <AdminPhoneQueryContext.Provider value={ADMIN_IOS_MQ}>
+      <IrissPasutijumiList {...props} />
+    </AdminPhoneQueryContext.Provider>
+  );
+}
+
+function IrissPasutijumiList({
+  rows,
+  initialListOrder,
+  newHitsByOrder = {},
+  offerSummary = {},
+}: ListProps) {
+  const router = useRouter();
+  const shell = useAdminShellLayout();
+  const phone = useAdminIsPhone();
   const [badgeNow, setBadgeNow] = useState(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setBadgeNow(Date.now()), 60_000);
@@ -195,14 +195,10 @@ export function IrissPasutijumiListClient({
   const [localRows, setLocalRows] = useState<IrissPasutijumsListRow[]>(rows);
   const [sortMode, setSortMode] = useState<SortMode>("created_desc");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortSheetOpen, setSortSheetOpen] = useState(false);
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const sortMenuRef = useRef<HTMLDivElement>(null);
-  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
-  const [limitsOpen, setLimitsOpen] = useState(false);
+  const [sheet, setSheet] = useState<"" | "more" | "stages" | "limits">("");
   const limits = useIrissLimits();
-  const [statusSheetId, setStatusSheetId] = useState<string | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const [listOrder, setListOrder] = useState<IrissPasutijumiListOrder>(() => {
     if (initialListOrder && (initialListOrder.pinnedOrder.length > 0 || initialListOrder.unpinnedOrder.length > 0)) {
       return {
@@ -215,13 +211,11 @@ export function IrissPasutijumiListClient({
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
-  const ectMsg: string | null = null;
   const [statusFilter, setStatusFilter] = useState<IrissListStatusFilterState>(() => readIrissListStatusFilter());
   const [trashOn, setTrashOn] = useState(() => readIrissListTrashFilter());
   const [searchOnOnly, setSearchOnOnly] = useState(() => readIrissListSearchOnFilter());
   const [listLimit, setListLimit] = useState(IRISS_ORDERS_LIST_PAGE);
   const listSentinelRef = useRef<HTMLDivElement>(null);
-  const narrowSwipeViewport = useNarrowIrissSwipeViewport();
   const swipeClosersRef = useRef<Map<string, () => void>>(new Map());
   const persistTimerRef = useRef<number | null>(null);
   const latestOrderRef = useRef<IrissPasutijumiListOrder | null>(null);
@@ -381,7 +375,7 @@ export function IrissPasutijumiListClient({
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable) return;
       }
       e.preventDefault();
-      searchRef.current?.focus();
+      searchBoxRef.current?.querySelector("input")?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -614,304 +608,205 @@ export function IrissPasutijumiListClient({
     });
   }, [schedulePersistListOrder]);
 
+  const badgeOf = (id: string) => irissOfferListBadge(offerSummary[id], badgeNow);
   const renderRow = (row: IrissPasutijumsListRow) => (
     <IrissPasutijumiListRow
       key={row.id}
       row={rowMap.get(row.id) ?? row}
       newHits={newHitsByOrder[row.id] ?? 0}
+      offerBadge={badgeOf(row.id)}
       onPin={onPin}
       onAskDelete={setDeleteTargetId}
-      onSetStatus={onSetStatus}
-      onSetSearch={onSetSearch}
       onRestore={onRestore}
-      onAskStatus={setStatusSheetId}
-      actionBusy={actionBusy}
+      onMenu={setMenuId}
       registerSwipeCloser={registerSwipeCloser}
       closeOtherSwipes={closeOtherSwipes}
-      narrowSwipeViewport={narrowSwipeViewport}
+      phone={phone}
       dragReorderEnabled={dragReorderEnabled}
-      offerBadge={irissOfferListBadge(offerSummary[row.id], badgeNow)}
     />
   );
+  const renderGroup = (list: IrissPasutijumsListRow[], onReorder: (ids: string[]) => void) =>
+    dragReorderEnabled ? (
+      <Reorder.Group axis="y" values={list.map((r) => r.id)} onReorder={onReorder} className={cx(ios.grp, ios.orders)}>
+        {list.map(renderRow)}
+      </Reorder.Group>
+    ) : (
+      <ul className={cx(ios.grp, ios.orders)}>{list.map(renderRow)}</ul>
+    );
 
-  useEffect(() => {
-    if (!sortMenuOpen) return;
-    const onDoc = (e: Event) => {
-      const t = e.target;
-      if (!(t instanceof Node) || !sortMenuRef.current?.contains(t)) setSortMenuOpen(false);
-    };
-    const timer = window.setTimeout(() => document.addEventListener("pointerdown", onDoc, true), 0);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("pointerdown", onDoc, true);
-    };
-  }, [sortMenuOpen]);
-
-  const sortButton = (
-    <div ref={sortMenuRef} className="relative hidden md:inline-flex">
-      <button
-        type="button"
-        onClick={() => setSortMenuOpen((v) => !v)}
-        className="iriss-pas-sort inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--s1)] px-3 text-[13px] font-semibold text-[var(--ink)] shadow-[var(--sh)]"
-        aria-label={`Kārtot: ${IRISS_LIST_SORT_LABEL[sortMode]}`}
-        aria-expanded={sortMenuOpen}
-        aria-haspopup="listbox"
-      >
-        {IRISS_LIST_SORT_LABEL[sortMode]}
-        <ChevronDown className="h-3.5 w-3.5 opacity-55" aria-hidden />
-      </button>
-      {sortMenuOpen ? (
-        <div
-          role="listbox"
-          className="iriss-ov-menu absolute right-0 top-[calc(100%+6px)] z-50 min-w-[14rem] overflow-hidden rounded-2xl bg-[var(--s1)] py-1 shadow-[var(--gsh)]"
-        >
-          {SORT_MODES.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              role="option"
-              aria-selected={sortMode === mode}
-              onClick={() => {
-                applySort(mode);
-                setSortMenuOpen(false);
-              }}
-              className="flex min-h-11 w-full items-center justify-between px-3.5 text-left text-[14px] font-medium text-[var(--ink)] hover:bg-[var(--fill)]"
-            >
-              {IRISS_LIST_SORT_LABEL[mode]}
-              {sortMode === mode ? <span className="text-[var(--acc)]">✓</span> : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-
-  const toolbarMenu = (
-    <IrissOverflowMenu label="Vairāk">
-      <IrissOverflowLabel>Saraksts</IrissOverflowLabel>
-      <IrissOverflowItem href="/admin/iriss/atskaite">Mēneša atskaite</IrissOverflowItem>
-      <IrissOverflowLabel>Eksports</IrissOverflowLabel>
-      <AdminIrissOrdersExportButton menu />
-      <IrissOverflowLabel>Klienti</IrissOverflowLabel>
-      <IrissGoogleContactsBackfillButton menu />
-    </IrissOverflowMenu>
-  );
-
-  const deleteConfirmBackdropClose = useModalBackdropClose(() => setDeleteTargetId(null), !actionBusy);
+  const view = irissListViewOf(statusFilter, { trashOn, searchOnOnly });
+  /** Filtrs glabājas pārlūkā; notikums atjauno arī citas atvērtās cilnes daļas. */
+  const pickView = (next: IrissListView) => {
+    const f = irissListViewFilter(next, statusFilter);
+    setStatusFilter(f.filter);
+    setTrashOn(f.trashOn);
+    setSearchOnOnly(f.searchOnOnly);
+    dispatchIrissListStatusFilter(f.filter);
+    dispatchIrissListTrashFilter(f.trashOn);
+    dispatchIrissListSearchOnFilter(f.searchOnOnly);
+  };
+  const toggleStage = (stage: IrissOrderStage) => {
+    const next = { ...statusFilter, [stage]: !statusFilter[stage] };
+    if (!IRISS_ORDER_STAGES.some((k) => next[k])) return;
+    if (trashOn) dispatchIrissListTrashFilter(false);
+    if (searchOnOnly) dispatchIrissListSearchOnFilter(false);
+    setTrashOn(false);
+    setSearchOnOnly(false);
+    setStatusFilter(next);
+    dispatchIrissListStatusFilter(next);
+  };
+  const activeCount = statusCounts.searching + statusCounts.offered + statusCounts.reserved + statusCounts.transit;
+  const chips: { id: IrissListView; label: string; count?: number }[] = [
+    ...(view === "custom" ? [{ id: "custom" as const, label: "Izlase", count: visibleRows.length }] : []),
+    { id: "active", label: "Darbā", count: activeCount },
+    ...IRISS_ORDER_STAGES.map((k) => ({ id: k, label: IRISS_ORDER_STAGE_LV[k], count: statusCounts[k] })),
+    { id: "search-on", label: "Meklē", count: searchOnCount },
+    { id: "all", label: "Visi", count: liveRows.length },
+    { id: "trash", label: "Miskaste", count: trashCount },
+  ];
+  const withHits = liveRows.filter((r) => (newHitsByOrder[r.id] ?? 0) > 0).length;
+  const menuRow = menuId ? (rowMap.get(menuId) ?? null) : null;
+  const deleteRow = deleteTargetId ? (rowMap.get(deleteTargetId) ?? null) : null;
+  const closeSheet = () => setSheet("");
+  const limitsWarn = Boolean(limits && !limits.stale && limits.worst !== "ok");
 
   return (
-    <div className="iriss-pasutijumi-view">
-      <div className="md:hidden">
-        <AdminMobileTopBar
-          title="Pasūtījumi"
-          trailing={
-            <>
-              <AdminMobileRoundBtn name="kartot" label={`Kārtot: ${IRISS_LIST_SORT_LABEL[sortMode]}`} onClick={() => setSortSheetOpen(true)} />
-              <AdminMobileRoundBtn name="vairak" label="Vairāk" onClick={() => setMoreSheetOpen(true)} />
-              <AdminMobileRoundBtn name="pievienot" primary label="Jauns pasūtījums" href="/admin/iriss/pasutijumi/new" />
-            </>
-          }
-        >
-          <AdminMobileSearchField
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Vārds, tālrunis, marka"
-            trailing={
-              limits && !limits.stale && limits.worst !== "ok" ? (
-                <button type="button" onClick={() => setLimitsOpen(true)} aria-label="Limiti">
-                  <IrissLimitsMobileDot data={limits} />
-                </button>
-              ) : null
+    <Page className={cx(ios.ordersPage, l.page)} bar={false}>
+      <div className={l.in}>
+        <div data-iriss-head="">
+          <LargeTitle
+            sub={`${activeCount} darbā${withHits ? ` · ${withHits} ar jauniem` : ""}`}
+            end={
+              <>
+                <AdminCollapsedMenuButton />
+                <IconBtn icon="more" label="Vairāk" onClick={() => setSheet("more")} />
+                <IconBtn icon="plus" label="Jauns pasūtījums" primary onClick={() => router.push("/admin/iriss/pasutijumi/new")} />
+              </>
             }
-          />
-          <div className="iriss-pas-seg">
-            <IrissPasutijumiStatusFilter layout="scroll" counts={statusCounts} trashCount={trashCount} searchOnCount={searchOnCount} />
-          </div>
-        </AdminMobileTopBar>
-      </div>
-
-      <div className="iriss-pas-toolbar mb-3 hidden md:block">
-        <div className="flex items-center gap-2">
-          <AdminCollapsedMenuButton className="mt-0.5" />
-          <h1 className="iriss-list-title shrink-0 text-[22px] font-bold tracking-tight text-[var(--ink)]">Pasūtījumi</h1>
-          <label className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink3)]" aria-hidden />
-            <input
-              ref={searchRef}
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Vārds, tālrunis, marka"
-              aria-label="Meklēt pasūtījumus"
-              className="am-search-desk h-10 w-full rounded-full border-0 bg-[var(--s1)] pl-9 pr-3 text-[14px] text-[var(--ink)] shadow-[var(--sh)] outline-none placeholder:text-[var(--ink3)]"
-            />
-          </label>
-          {sortButton}
-          {toolbarMenu}
-          <Link
-            href="/admin/iriss/pasutijumi/new"
-            className="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--iriss-graphite)] px-4 text-[13px] font-semibold text-[var(--iriss-on-graphite)]"
-            style={{ fontWeight: 600 }}
           >
-            + Jauns pasūtījums
-          </Link>
+            Pasūtījumi
+          </LargeTitle>
         </div>
-        <div className="iriss-pas-seg mt-2">
-          <IrissPasutijumiStatusFilter layout="wrap" counts={statusCounts} trashCount={trashCount} searchOnCount={searchOnCount} />
+        {/* Darbiniekiem (bez admina čaulas) otras zonas nav. */}
+        {shell ? (
+          <div className={ios.phoneOnly}>
+            <Segments
+              label="Darba vide"
+              items={[
+                { id: "pro", label: "PRO" },
+                { id: "iriss", label: "IRISS" },
+              ]}
+              value="iriss"
+              onChange={(id) => {
+                if (id === "pro") router.push(switchAdminWorkspace("pro"));
+              }}
+            />
+          </div>
+        ) : null}
+        <div className={l.tools}>
+          <div role="search" ref={searchBoxRef}>
+            <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Vārds, tālrunis, marka" />
+          </div>
+          <Chips label="Filtrs" value={view} onChange={pickView} items={chips} />
         </div>
-        {ectMsg ? <p className="mt-1 text-[12px] text-[var(--ink2)]">{ectMsg}</p> : null}
+        {limitsWarn ? (
+          <Grp>
+            <Row dot="warn" tt="Limiti" val={limits?.rows.find((r) => r.tone === limits.worst)?.percentLabel} chv onClick={() => setSheet("limits")} data="limiti" />
+          </Grp>
+        ) : null}
+
+        {visibleRows.length === 0 ? (
+          <StateBox
+            kind="empty"
+            title={searching ? "Nekas nav atrasts" : "Nav pasūtījumu"}
+            text={searching ? `Pēc «${searchQuery.trim()}» nav neviena pasūtījuma.` : "Ar šo filtru sarakstā nekā nav."}
+            action={searching ? { label: "Notīrīt meklēšanu", onClick: () => setSearchQuery("") } : undefined}
+          />
+        ) : null}
+        {shownPinnedRows.length > 0 ? (
+          <section>
+            <Gh end={pinnedRows.length}>Piespraustie</Gh>
+            {renderGroup(shownPinnedRows, onReorderPinned)}
+          </section>
+        ) : null}
+        {shownUnpinnedRows.length > 0 ? renderGroup(shownUnpinnedRows, onReorderUnpinned) : null}
+        {listWindow.hasMore ? <div ref={listSentinelRef} style={{ height: 1 }} aria-hidden /> : null}
       </div>
 
-      {ectMsg ? <p className="mb-2 px-4 text-[12px] text-[var(--ink2)] md:hidden">{ectMsg}</p> : null}
-
-      <AdminMobileSheet open={sortSheetOpen} title="Kārtot" onClose={() => setSortSheetOpen(false)}>
-        <div className="mb-3 overflow-hidden rounded-xl bg-[var(--s1)]">
+      <Sheet open={sheet === "more"} title="Darbības" onClose={closeSheet}>
+        <Gh>Kārtot</Gh>
+        <Grp>
           {SORT_MODES.map((mode) => (
-            <button
+            <Row
               key={mode}
-              type="button"
+              tt={IRISS_LIST_SORT_LABEL[mode]}
+              ck={sortMode === mode}
               onClick={() => {
                 applySort(mode);
-                setSortSheetOpen(false);
+                closeSheet();
               }}
-              className="flex min-h-12 w-full items-center justify-between border-b border-[var(--hair)] px-4 text-[17px] last:border-b-0"
-            >
-              {IRISS_LIST_SORT_LABEL[mode]}
-              {sortMode === mode ? <span className="text-[var(--acc)]">✓</span> : null}
-            </button>
+            />
           ))}
+        </Grp>
+        <Grp>
+          <Row tt="Rādīt posmus" val={`${IRISS_ORDER_STAGES.filter((k) => statusFilter[k]).length} no ${IRISS_ORDER_STAGES.length}`} chv onClick={() => setSheet("stages")} data="posmi" />
+          <Row tt="Mēneša atskaite" chv href="/admin/iriss/atskaite" />
+          {limits ? <Row tt="Limiti" chv onClick={() => setSheet("limits")} /> : null}
+        </Grp>
+        <div className={cx(ios.grp, ios.legacyRows)}>
+          <AdminIrissOrdersExportButton menu />
+          <IrissGoogleContactsBackfillButton menu />
         </div>
-      </AdminMobileSheet>
-
-      <AdminMobileSheet
-        open={moreSheetOpen}
-        title="Vairāk"
-        onClose={() => setMoreSheetOpen(false)}
-      >
-        <div className="overflow-hidden rounded-xl bg-[var(--s1)]">
-          <Link href="/admin/iriss/atskaite" className="flex min-h-12 items-center px-4 text-[17px] text-[var(--ink)]">
-            Mēneša atskaite
-          </Link>
-          <div className="border-t border-[var(--hair)] px-4 py-2">
-            <IrissGoogleContactsBackfillButton compact />
-          </div>
-        </div>
-      </AdminMobileSheet>
-
-      <AdminMobileSheet
-        open={Boolean(statusSheetId)}
-        title="Statuss"
-        onClose={() => setStatusSheetId(null)}
-      >
-        <div className="overflow-hidden rounded-xl bg-[var(--s1)]">
-          {IRISS_ORDER_STAGES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                if (statusSheetId) onSetStatus(statusSheetId, s);
-                setStatusSheetId(null);
-              }}
-              className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[var(--hair)] px-4 text-[17px] last:border-b-0"
-            >
-              <span>{IRISS_ORDER_STAGE_LV[s]}</span>
-              <span className="text-[13px] text-[var(--ink3)]">{IRISS_ORDER_STAGE_SEARCH_LV[s]}</span>
-            </button>
+      </Sheet>
+      <Sheet open={sheet === "stages"} title="Rādīt posmus" onClose={closeSheet}>
+        <Grp>
+          {IRISS_ORDER_STAGES.map((k) => (
+            <Row key={k} tt={IRISS_ORDER_STAGE_LV[k]} val={statusCounts[k]} ck={statusFilter[k]} onClick={() => toggleStage(k)} />
           ))}
-        </div>
-      </AdminMobileSheet>
-
-      <div className="hidden px-1 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink3)] md:grid md:grid-cols-[24px_minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_minmax(0,1.4fr)_9.5rem] md:gap-3 md:px-4">
-        <span />
-        <span>Auto</span>
-        <span>Klients</span>
-        <span>Budžets</span>
-        <span>Nākamā darbība</span>
-        <span className="text-right">Statuss</span>
-      </div>
-
-      <div className="flex flex-col gap-2 max-md:px-4">
-        {visibleRows.length === 0 ? (
-          <p className="rounded-[18px] border border-dashed border-[var(--hair)] bg-[var(--s1)] px-3 py-8 text-center text-[13px] text-[var(--ink2)]">
-            {searching ? "Nekas neatbilst meklējumam." : "Nav pasūtījumu šajā filtrā."}
-          </p>
-        ) : null}
-
-        {shownPinnedRows.length > 0 ? (
-          <>
-            <p className="flex items-center gap-1.5 px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink3)]">
-              Piespraustie
-            </p>
-            {dragReorderEnabled ? (
-              <Reorder.Group axis="y" values={shownPinnedRows.map((r) => r.id)} onReorder={onReorderPinned} className="flex flex-col gap-2">
-                {shownPinnedRows.map(renderRow)}
-              </Reorder.Group>
-            ) : (
-              <div className="flex flex-col gap-2">{shownPinnedRows.map(renderRow)}</div>
-            )}
-            {shownUnpinnedRows.length > 0 ? <div className="mx-1 h-px bg-[var(--hair)]" aria-hidden /> : null}
-          </>
-        ) : null}
-
-        {shownUnpinnedRows.length > 0 ? (
-          dragReorderEnabled ? (
-            <Reorder.Group axis="y" values={shownUnpinnedRows.map((r) => r.id)} onReorder={onReorderUnpinned} className="flex flex-col gap-2">
-              {shownUnpinnedRows.map(renderRow)}
-            </Reorder.Group>
-          ) : (
-            <div className="flex flex-col gap-2">{shownUnpinnedRows.map(renderRow)}</div>
-          )
-        ) : null}
-        {listWindow.hasMore ? <div ref={listSentinelRef} className="h-px w-full" aria-hidden /> : null}
-      </div>
-
+        </Grp>
+      </Sheet>
+      <Sheet open={sheet === "limits"} title="Limiti" onClose={closeSheet}>
+        <IrissLimitsSidebarCard data={limits} />
+      </Sheet>
+      {menuRow ? (
+        <IrissPasutijumiActionsSheet
+          key={menuRow.id}
+          row={menuRow}
+          newHits={newHitsByOrder[menuRow.id] ?? 0}
+          offerBadge={badgeOf(menuRow.id)}
+          phone={phone}
+          busy={actionBusy === menuRow.id}
+          onClose={() => setMenuId(null)}
+          onPin={onPin}
+          onAskDelete={setDeleteTargetId}
+          onRestore={(id) => void onRestore(id)}
+          onSetStatus={onSetStatus}
+          onSetSearch={onSetSearch}
+        />
+      ) : null}
+      <Sheet
+        open={Boolean(deleteRow)}
+        title="Dzēst pasūtījumu?"
+        left="Atcelt"
+        onClose={() => setDeleteTargetId(null)}
+        footer={
+          <Btn onClick={() => void onConfirmDelete()} disabled={Boolean(actionBusy)}>
+            {actionBusy ? "Dzēš…" : "Pārvietot uz miskasti"}
+          </Btn>
+        }
+      >
+        <Grp>
+          <Row tt={deleteRow?.brandModel} sb="To var atjaunot skatā Miskaste." />
+        </Grp>
+      </Sheet>
       {rowError ? (
-        <div role="alert" className="fixed inset-x-3 bottom-24 z-[70] mx-auto flex max-w-lg items-center gap-3 rounded-[14px] bg-[var(--iriss-bad-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--iriss-bad)] shadow-[0_8px_24px_rgba(0,0,0,.12)] md:bottom-6">
-          <span className="min-w-0 flex-1">{rowError}</span>
-          <button type="button" className="shrink-0 underline underline-offset-2" onClick={() => setRowError(null)}>
+        <div className={cx("ios-t", ios.undo)} role="alert">
+          <span>{rowError}</span>
+          <button type="button" onClick={() => setRowError(null)}>
             Aizvērt
           </button>
         </div>
       ) : null}
-      {deleteTargetId ? (
-        <div
-          className="fixed inset-0 z-[110] flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
-          {...deleteConfirmBackdropClose}
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-[var(--hair)] bg-[var(--s1)] p-4 shadow-[var(--gsh)] sm:p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-base font-semibold text-[var(--ink)]">
-              Pārvietot pasūtījumu uz Miskasti? To var atjaunot sadaļā Miskaste.
-            </h2>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteTargetId(null)}
-                disabled={Boolean(actionBusy)}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--hair)] bg-[var(--s1)] px-4 text-[13px] font-medium text-[var(--ink)] disabled:opacity-50"
-              >
-                Atcelt
-              </button>
-              <button
-                type="button"
-                onClick={() => void onConfirmDelete()}
-                disabled={Boolean(actionBusy)}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--bad)] px-4 text-[13px] font-semibold text-white disabled:opacity-50"
-              >
-                {actionBusy ? "Dzēš…" : "Dzēst"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-      <AdminMobileSheet open={limitsOpen} title="LIMITI" onClose={() => setLimitsOpen(false)} opaque>
-        <IrissLimitsSidebarCard data={limits} />
-      </AdminMobileSheet>
-    </div>
+    </Page>
   );
 }

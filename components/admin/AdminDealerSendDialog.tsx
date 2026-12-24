@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { dealerEmailSignalRows, type EmailSignalRow } from "@/lib/email/dealer-email-signals";
@@ -438,6 +439,7 @@ export function AdminDealerSendDialog({
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // 22.11 (Nils, iPhone): telefona doks (Kopēt VIN · VIN SCAN · PDF …) nedrīkst aizsegt «Sūtīt e-pastu».
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose, busy !== null);
 
   const toggle = useCallback(
     async (which: keyof DealerSendOptions, checked: boolean) => {

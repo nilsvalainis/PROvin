@@ -1,0 +1,51 @@
+/*
+ * Čaula iOS slāņa lapām. Zem 768 px - tikai fons (apakšējo izvēlni zīmē admin-mobile.css). 768-1023 px paliek parastā
+ * sānjosla ar visām sadaļām, bet lapas saturs ir telefona izkārtojumā. No 1024 px nekas nemainās.
+ */
+@media (max-width: 1023px) {
+  .admin-m[data-admin-ios] {
+    background: #f2f2f7;
+  }
+  .admin-m[data-admin-ios] main {
+    padding: 0;
+    margin: 0;
+  }
+}
+@media (max-width: 1023px) and (prefers-color-scheme: dark) {
+  .admin-m[data-admin-ios] {
+    background: #000;
+  }
+  .admin-m[data-admin-ios] .am-capsule {
+    background: #1c1c1e;
+    box-shadow: 0 0 0 0.5px rgba(84, 84, 88, 0.65);
+  }
+  .admin-m[data-admin-ios] .am-capsule .admin-nav-link {
+    color: #a0a0a7;
+  }
+  .admin-m[data-admin-ios] .am-capsule .admin-nav-link[aria-current="page"] {
+    color: #fff;
+    background: rgba(118, 118, 128, 0.24);
+  }
+}
+/* Pasūtījuma josla - satura, nevis visa loga vidū. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-m[data-admin-ios]:has(aside[class*="w-[232px]"]) [data-ios-bar] {
+    left: 232px;
+  }
+  .admin-m[data-admin-ios]:has(aside[class*="w-[64px]"]) [data-ios-bar] {
+    left: 64px;
+  }
+}
+/* IRISS saraksts datorā: viens fons bez rāmja ap lapu. PRO lapas datorā nemainās. */
+@media (min-width: 1024px) {
+  .admin-m[data-admin-ios][data-section="iriss"] main {
+    padding: 0;
+  }
+}
+
+/* Lapa, kas arī datorā ir iOS slānī (Ātrie): tumšajā režīmā fons visam saturam, ne tikai lapas kastei. */
+@media (min-width: 1024px) and (prefers-color-scheme: dark) {
+  .admin-m[data-admin-ios]:has([data-ios-wide]) {
+    background: #000;
+  }
+}

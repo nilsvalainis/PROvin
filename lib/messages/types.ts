@@ -1,4 +1,5 @@
-export type MessageChannel = "email" | "whatsapp" | "iriss" | "block";
+/** `peek` - ātro vērtējumu teikumi (atbildes daļas, ne patstāvīgas ziņas). */
+export type MessageChannel = "email" | "whatsapp" | "iriss" | "block" | "peek";
 
 export type MessageTemplateVar = {
   key: string;
@@ -38,9 +39,19 @@ export type MessageTemplateOverride = {
   updatedBy: string;
 };
 
+/** Operatora pielikts ātrā vērtējuma teikums (koda noklusējuma tam nav). */
+export type MessageTemplateCustom = {
+  topic: string;
+  label: string;
+  body: string;
+  updatedAt: string;
+  updatedBy: string;
+};
+
 export type MessageTemplatesDoc = {
   version: 1;
   overrides: Record<string, MessageTemplateOverride>;
+  custom?: Record<string, MessageTemplateCustom>;
 };
 
 export type RenderedMessage = {

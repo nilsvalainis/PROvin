@@ -1,0 +1,703 @@
+/*
+ * KARTĒJUMS: vecie admina mainīgie -> iOS tokeni. Esošie bloki (avotu lauki, redaktori, tabulas) iOS lapās ņem krāsas
+ * no tokens.css, nevis no --color-provin-*, --color-apple-*, --am-*, --amx-*, --admin-*, --pro-*. Citās lapās nekas nemainās.
+ */
+.ios-legacy,
+.ios-legacy.dark {
+  --color-provin-accent: var(--ios-tx);
+  --color-provin-accent-hover: var(--ios-tx);
+  --color-provin-accent-soft: var(--ios-fill);
+  --color-provin-accent-muted: var(--ios-tx2);
+  --color-provin-muted: var(--ios-tx2);
+  --color-provin-surface: var(--ios-card);
+  --color-provin-surface-2: var(--ios-card);
+  --color-apple-text: var(--ios-tx);
+  --color-canvas: var(--ios-bg);
+  --admin-ios-bg: var(--ios-bg);
+  --admin-ios-surface: var(--ios-card);
+  --admin-ios-surface-elevated: var(--ios-card);
+  --admin-ios-border: var(--ios-sep);
+  --admin-ios-border-strong: var(--ios-sep);
+  --admin-ios-blue: var(--ios-tx);
+  --admin-ios-force-ink: var(--ios-tx);
+  --admin-surface: var(--ios-card);
+  --admin-surface-elevated: var(--ios-card);
+  --admin-border-subtle: var(--ios-sep);
+  --admin-nav-bg: transparent;
+  --admin-field-text: var(--ios-tx);
+  --pro-text: var(--ios-tx);
+  --pro-muted: var(--ios-tx2);
+  --pro-faint: var(--ios-tx2);
+  --pro-card: var(--ios-card);
+  --pro-line: var(--ios-sep);
+  --am-bg: var(--ios-bg);
+  --am-s1: var(--ios-card);
+  --am-s2: var(--ios-card);
+  --am-ink: var(--ios-tx);
+  --am-ink2: var(--ios-tx2);
+  --am-ink3: var(--ios-tx2);
+  --am-fill: var(--ios-fill);
+  --am-fill2: var(--ios-fill);
+  --am-hair: var(--ios-sep);
+  --am-card-shadow: none;
+  --am-btn-primary-bg: var(--ios-pri);
+  --am-btn-primary-fg: var(--ios-prit);
+  --chip-active-bg: var(--ios-pri);
+  --chip-active-fg: var(--ios-prit);
+  --surface: var(--ios-card);
+  --label: var(--ios-tx);
+  --label-secondary: var(--ios-tx2);
+  --fill-secondary: var(--ios-fill);
+  --fill-tertiary: var(--ios-fill);
+  --separator: var(--ios-sep);
+  --amx-base: var(--ios-bg);
+  --amx-tx: var(--ios-tx);
+  --amx-mut: var(--ios-tx2);
+  --amx-soft: var(--ios-chv);
+  --amx-glass: var(--ios-card);
+  --amx-glass2: var(--ios-fill);
+  --amx-edge: transparent;
+  --amx-hair: var(--ios-sep);
+  --amx-sh: none;
+  --amx-acc: var(--ios-pri);
+  --amx-acctx: var(--ios-prit);
+  --amx-dot: var(--ios-tx);
+  --amx-r: 12px;
+}
+
+/* ---- Apakšlapas: redzama tikai atvērtā; paslēptās paliek DOM (teksts un ielādes turpinās). ---- */
+[data-ios-page] [data-ios-sub]:not([data-ios-on]) {
+  display: none !important;
+}
+[data-ios-page] [data-ios-wrap]:not(:has([data-ios-on])) {
+  display: none !important;
+}
+[data-ios-page] [data-ios-wrap] {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+/* Kopsavilkuma sadaļas virsraksti («APPROVED BY IRISS») - nosaukums jau ir lapas augšā. */
+[data-ios-page] [data-ios-wrap] > :not([data-ios-wrap], [data-ios-sub], :has([data-ios-on])) {
+  display: none !important;
+}
+
+/* ---- Esošie bloki apakšlapā: viens līmenis, viss platums, iOS lauku un pogu izmēri. ---- */
+[data-ios-page] [data-ios-on],
+[data-ios-legacy-sheet] {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ios-tx);
+}
+/* Kastes kastēs: bez apmales, fona, ēnas un sānu atkāpēm (paliek vertikālās atstarpes). */
+[data-ios-page] [data-ios-on] :is(div, section, fieldset, details, article, header, li, ul):not(.border-dashed, [data-ios-keep], [data-ios-keep] *, [role="textbox"], [role="textbox"] *, .provin-rich-toolbar *, [class*="aspect-"], [class*="absolute"], [data-ios-list], [data-ios-list] *) {
+  border-width: 0 !important;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none !important;
+  padding-left: 0;
+  padding-right: 0;
+  max-width: 100%;
+}
+[data-ios-page] [data-ios-on] :is([class*="overflow-hidden"], [class*="overflow-y-auto"], [class*="overflow-x-auto"]:has(table)):not(textarea, table, span, img, button, [class*="aspect-"], [class*="truncate"]) {
+  overflow: visible;
+}
+[data-ios-page] [data-ios-on] [class*="max-h-"]:not(img, textarea, .fixed *) {
+  max-height: none;
+}
+[data-ios-page] [data-ios-on] fieldset {
+  margin: 0;
+  min-width: 0;
+}
+/* Bloka galvene: nosaukums jau ir lapas augšā - paliek statuss un saite uz avotu. */
+[data-ios-block-head] {
+  min-height: 0;
+  padding: 0 !important;
+  border: 0 !important;
+}
+[data-ios-sub]:not([data-ios-sub="estonia"], [data-ios-sub="vesture"], [data-ios-sub="citi-avoti"]) > * [data-ios-block-head] .provin-source-title,
+[data-ios-sub]:not([data-ios-sub="estonia"], [data-ios-sub="vesture"], [data-ios-sub="citi-avoti"]) > [data-ios-block-head] h2,
+[data-ios-sub]:not([data-ios-sub="estonia"], [data-ios-sub="vesture"], [data-ios-sub="citi-avoti"]) > [data-ios-block] > [data-ios-block-head] h2 > :is(svg, span > span:first-child) {
+  display: none !important;
+}
+[data-ios-block-head] [data-source-head-tail] {
+  display: flex !important;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+[data-ios-page] [data-source-status] > .amx-st {
+  height: auto;
+  padding: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ios-tx2) !important;
+  font-size: 15px;
+  font-weight: 400;
+}
+[data-ios-page] [data-source-head-tail] a {
+  width: auto !important;
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ios-tx) !important;
+}
+[data-ios-page] [data-source-head-tail] a::before {
+  content: "Atvērt avotu";
+  font-size: 15px;
+}
+[data-ios-block-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+/* Teksts: nekas mazāks par 13 px, bez lielo burtu etiķetēm un krāsaina teksta. */
+[data-ios-page] [data-ios-on] :is([class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[12px]"], [class*="text-xs"]):not(input, textarea, select, button, [contenteditable]),
+[data-ios-legacy-sheet] :is([class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"], [class*="text-[12px]"]):not(input, textarea, select) {
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-ios-page] [data-ios-on] .uppercase,
+[data-ios-legacy-sheet] .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+[data-ios-page] [data-ios-on] :is([class*="text-slate-"], [class*="text-zinc-"], [class*="text-gray-"], [class*="text-neutral-"]):not(input, textarea, select, button) {
+  color: var(--ios-tx2);
+}
+[data-ios-page] [data-ios-on] :is([class*="text-blue-"], [class*="text-emerald-"], [class*="text-violet-"], [class*="text-rose-"], [class*="text-red-"], [class*="text-amber-"], [class*="text-teal-"], [class*="text-sky-"], [class*="text-[#"]):not(svg, .text-white) {
+  color: var(--ios-tx);
+}
+/* Apakšsadaļas virsraksts: ikona + nosaukums. */
+[data-ios-page] [data-ios-on] :is(p, span, h2, h3, h4, div).font-semibold.uppercase,
+[data-ios-page] [data-ios-on] :is(p, h2, h3, h4).font-medium.uppercase {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ios-tx);
+}
+[data-ios-page] [data-ios-on] svg.lucide {
+  color: var(--ios-tx2);
+}
+
+/* Lauki: 16 px (iPhone netuvina), 44 px, viss platums. */
+[data-ios-page] [data-ios-on] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea),
+[data-ios-legacy-sheet] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  font-size: 16px !important;
+  line-height: 22px !important;
+  min-height: 44px;
+  padding: 11px 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--ios-card) !important;
+  color: var(--ios-tx) !important;
+  box-shadow: none !important;
+}
+[data-ios-legacy-sheet] :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background: var(--ios-fill) !important;
+}
+[data-ios-page] [data-ios-on] [role="textbox"] {
+  font-size: 16px !important;
+  line-height: 24px !important;
+  min-height: 132px;
+  padding: 12px !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--ios-card) !important;
+  color: var(--ios-tx) !important;
+}
+[data-ios-page] [data-ios-editor] [role="textbox"] {
+  min-height: 40vh;
+}
+[data-ios-page] [data-ios-on] input:is([type="checkbox"], [type="radio"]):not(.provin-switch, .sr-only) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+  border: 0 !important;
+  border-radius: 50%;
+  background: center / 22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%238e8e93' stroke-width='1.5'%3E%3Ccircle cx='11' cy='11' r='9.2'/%3E%3C/svg%3E") !important;
+  box-shadow: none !important;
+}
+[data-ios-page] [data-ios-on] input:is([type="checkbox"], [type="radio"]):checked:not(.provin-switch, .sr-only) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11.5l4 4 8-9'/%3E%3C/svg%3E") !important;
+}
+[data-ios-page] [data-ios-on] label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px !important;
+  line-height: 20px;
+  color: var(--ios-tx);
+}
+[data-ios-page] [data-ios-on] label:has(> input:is([type="checkbox"], [type="radio"])) span {
+  font-size: 15px !important;
+}
+
+/* Pogas: 44 px, plakanas, viens tonis; galvenā melna. */
+[data-ios-page] [data-ios-on] :is(button, label:has(> input[type="file"]), a[class*="rounded"], .amx-pill, .amx-btn, a[class*="border"], label[class*="border"]):not([data-ios-row], [data-ios-keep], [data-ios-keep] *, [role="menuitemradio"], .provin-rich-toolbar *, [class*="aspect-"], [class*="absolute"], [data-source-head-tail] *) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  padding: 4px 14px;
+  border: 0 !important;
+  border-radius: 10px;
+  background: var(--ios-fill);
+  color: var(--ios-tx) !important;
+  box-shadow: none !important;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+[data-ios-page] [data-ios-on] :is(button, a, label):is([class*="bg-[var(--color-provin-accent)]"], [class*="bg-slate-900"], [class*="bg-[#1d1d1f]"], [class*="bg-[#1c1c1e]"], .amx-btn--primary, .provin-tone-primary):not([data-ios-row], [class*="/"]) {
+  background: var(--ios-pri) !important;
+  color: var(--ios-prit) !important;
+}
+[data-ios-page] [data-ios-on] :is(button, a):not([data-ios-row]) :is(span, svg) {
+  color: inherit !important;
+  font-size: inherit !important;
+}
+[data-ios-page] [data-ios-on] button:disabled {
+  opacity: 0.45;
+}
+
+/* Tabulas: viena rinda = viena tabulas rinda visā platumā (agrāk katra šūna savā rindā, 180 px rindai). */
+[data-ios-page] [data-ios-on] :has(> table) {
+  border-radius: 12px !important;
+  background: var(--ios-card) !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+[data-ios-page] [data-ios-on] table,
+[data-ios-page] [data-ios-on] table {
+  display: block;
+  width: 100%;
+  min-width: 0 !important;
+}
+[data-ios-page] [data-ios-on] thead,
+[data-ios-page] [data-ios-on] :is(thead, tbody) {
+  display: block;
+  width: 100%;
+}
+[data-ios-page] [data-ios-on] tr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-ios-page] [data-ios-on] tr + tr,
+[data-ios-page] [data-ios-on] thead + tbody > tr:first-child {
+  border-top: 0.5px solid var(--ios-sep);
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(2):last-child) {
+  grid-template-columns: 116px minmax(0, 1fr);
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(4):last-child) {
+  grid-template-columns: 106px minmax(0, 0.85fr) minmax(0, 1fr) 44px;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(5):last-child) {
+  grid-template-columns: 106px minmax(0, 0.85fr) minmax(0, 1fr) 40px 40px;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(6):last-child) {
+  grid-template-columns: 106px minmax(0, 0.85fr) minmax(0, 1fr) 40px 40px;
+}
+/* 4. šūna (izcelsme / notikums / darbi) garākās rindās - zem datuma, visā platumā. */
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(6):last-child) > :nth-child(4) {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+[data-ios-page] [data-ios-on] :is(td, th) {
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  font-size: 15px;
+}
+[data-ios-page] [data-ios-on] th {
+  min-height: 30px;
+  padding: 0 0 0 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ios-tx2);
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+[data-ios-page] [data-ios-on] th:nth-child(n + 2):nth-child(-n + 3) {
+  padding-left: 6px;
+}
+[data-ios-page] [data-ios-on] tr > :is(th, td):nth-child(n + 4):not(:has(input:not([type="checkbox"]), textarea, select)) {
+  justify-content: center;
+  padding-left: 0;
+}
+[data-ios-page] [data-ios-on] td :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 11px 2px 11px 12px !important;
+}
+[data-ios-page] [data-ios-on] td:nth-child(n + 2):nth-child(-n + 3) :is(input:not([type="checkbox"]), textarea) {
+  padding-left: 6px !important;
+}
+[data-ios-page] [data-ios-on] td button {
+  min-width: 40px;
+  padding: 0;
+  background: transparent !important;
+  color: var(--ios-tx2) !important;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* Redaktors: rīkjosla vienā rindā (ritinās sāniski), 44 px ikonas, teksts visā platumā. */
+[data-ios-page] [data-ios-on] .provin-rich-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+  margin: 0 0 6px;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar::-webkit-scrollbar {
+  display: none;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar > div {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ios-tx);
+  font-size: 17px;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar button[aria-pressed="true"] {
+  background: var(--ios-fill);
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar button svg {
+  width: 18px;
+  height: 18px;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar .provin-rich-tool-label {
+  display: none;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar select {
+  width: 124px;
+  max-width: none;
+  height: 44px;
+  margin-left: 6px;
+}
+[data-ios-page] [data-ios-on] .provin-rich-head > .ml-auto {
+  margin-left: 0;
+  width: 100%;
+  justify-content: flex-start;
+}
+[data-ios-page] [data-ios-on] .provin-rich-head > .ml-auto > span {
+  gap: 8px;
+}
+[data-ios-page] [data-ios-on] [role="textbox"] p {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Slēdzis (iOS). */
+[data-ios-page] [data-ios-on] .provin-switch,
+[data-ios-legacy-sheet] .provin-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 16px;
+  background: var(--ios-track) !important;
+  opacity: 1;
+  transition: background 0.2s;
+}
+[data-ios-page] [data-ios-on] .provin-switch::after,
+[data-ios-legacy-sheet] .provin-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+[data-ios-page] [data-ios-on] .provin-switch:checked,
+[data-ios-legacy-sheet] .provin-switch:checked {
+  background: var(--ios-green) !important;
+}
+[data-ios-page] [data-ios-on] .provin-switch:checked::after,
+[data-ios-legacy-sheet] .provin-switch:checked::after {
+  transform: translateX(20px);
+}
+
+/* Dzēst visu bloku - teksts, nevis tikpat smaga poga kā ielasīšana. */
+[data-ios-page] [data-ios-on] [data-ios-block-actions] button,
+[data-ios-page] [data-ios-on] button[aria-label="Nodzēst ievadītos laukus"] {
+  background: transparent;
+  color: var(--ios-tx2) !important;
+  font-weight: 400;
+  padding: 0;
+}
+/* Failu zonas: viena kartīte, bez svītrotas kastes kastē. */
+[data-ios-page] [data-ios-on] .border-dashed {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--ios-card) !important;
+  max-width: 100%;
+}
+[data-ios-page] [data-ios-on] .border-dashed .border-dashed {
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Tabulas ar PDF atzīmi pirmajā ailē (laikposma ieraksti): atzīme, datums, km, valsts, dzēst; notikums zem tiem. */
+[data-ios-page] [data-ios-on] table:has(td:first-child > input[type="checkbox"], td:first-child label > input[type="checkbox"]) tr:has(> :nth-child(6):last-child) {
+  grid-template-columns: 40px 106px minmax(0, 1fr) 88px 40px;
+}
+[data-ios-page] [data-ios-on] table:has(td:first-child > input[type="checkbox"], td:first-child label > input[type="checkbox"]) tr:has(> :nth-child(6):last-child) > :nth-child(4) {
+  grid-column: 2 / -1;
+}
+[data-ios-page] [data-ios-on] tr > th:first-child {
+  padding-left: 12px;
+}
+/* Šūna ar piezīmi zem lauka («Dati nav pieejami»). */
+[data-ios-page] [data-ios-on] td {
+  flex-wrap: wrap;
+}
+[data-ios-page] [data-ios-on] td :is(p, button:not([aria-label])) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0 6px 8px;
+  font-size: 13px;
+  line-height: 16px;
+  text-align: left;
+  white-space: normal;
+}
+[data-ios-page] [data-ios-on] td :is([class*="bg-red"], [class*="bg-rose"], [class*="bg-["]) {
+  background: transparent !important;
+}
+/* Režģa šūnas nekad neizspiež lapu. */
+[data-ios-page] [data-ios-on] .grid > * {
+  min-width: 0;
+}
+[data-ios-page] [data-ios-on] :is(label, span, p):not(.truncate, [class*="line-clamp"], td *) {
+  overflow-wrap: anywhere;
+}
+[data-ios-page] [data-ios-on] [class*="whitespace-nowrap"]:not(button, td, th, [class*="truncate"], [data-ios-row] *) {
+  white-space: normal;
+}
+/* Drošības joslas (nesaglabāts, cita ierīce, konflikts) - redzamas arī apakšlapās. */
+[data-ios-page] [data-safety-banner] {
+  border-radius: 12px;
+}
+/* Atkārtoti nosaukumi: apakšlapai jau ir lielais virsraksts. Saglabāšanas ziņa galvenē paliek. */
+[data-ios-sub]:not([data-ios-sub="vesture"], [data-ios-sub="estonia"], [data-ios-sub="citi-avoti"]) [data-ios-block-head] h2 {
+  font-size: 0 !important;
+  padding: 0 !important;
+  margin: 0;
+}
+[data-ios-sub]:not([data-ios-sub="vesture"], [data-ios-sub="estonia"], [data-ios-sub="citi-avoti"]) [data-ios-block-head] h2 svg {
+  display: none;
+}
+[data-ios-block-head] h2 [role="status"] {
+  font-size: 13px;
+}
+[data-ios-page] [data-ios-editor] .provin-rich-head :is(svg.lucide, [data-field-title]) {
+  display: none;
+}
+[data-ios-page] [data-ios-on] :is(.provin-tone-client, .provin-tone-neutral, .provin-tone-money, .provin-tone-danger) {
+  background: var(--ios-fill) !important;
+  color: var(--ios-tx) !important;
+}
+[data-ios-page] [data-ios-on] [data-ios-block-head] h2 {
+  padding: 0;
+}
+/* Trešajā ailē garš teksts (detaļas, veiktie darbi) - otrajā rindiņā visā platumā. */
+[data-ios-page] [data-ios-on] table:has(td:nth-child(3) textarea) tr:has(> :nth-child(5):last-child) > :nth-child(3) {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+[data-ios-page] [data-ios-on] table:has(td:nth-child(3) textarea) tr:has(> :nth-child(5):last-child) > :nth-child(2) {
+  grid-column: 2 / 4;
+}
+/* 7 ailes (izsoles): datums, vieta, km, dzēst, PDF; zem tām cena un statuss. */
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(7):last-child) {
+  grid-template-columns: 106px minmax(0, 0.85fr) minmax(0, 1fr) 40px 40px;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(7):last-child) > :is(:nth-child(4), :nth-child(5)) {
+  grid-row: 2;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(7):last-child) > :nth-child(5) {
+  grid-column: 2 / 4;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(7):last-child) > :nth-child(6) {
+  grid-row: 1;
+  grid-column: 4;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(7):last-child) > :nth-child(7) {
+  grid-row: 1;
+  grid-column: 5;
+}
+[data-ios-page] [data-ios-on] tr:has(> :nth-child(6)) > th:nth-child(4) {
+  justify-content: flex-start;
+  padding-left: 12px;
+}
+/* Galvene ar nosaukumu (vairāki bloki vienā apakšlapā): nosaukums saīsinās, saite paliek malā. */
+[data-ios-block-head] .provin-source-title:not(:only-child) {
+  min-width: 0;
+  flex: 1 1 0 !important;
+}
+:is([data-ios-sub="estonia"], [data-ios-sub="citi-avoti"]) [data-ios-block-head] [data-source-head-tail] {
+  flex: none;
+  gap: 12px;
+}
+:is([data-ios-sub="estonia"], [data-ios-sub="citi-avoti"]) [data-ios-block-head] [data-source-head-tail] a::before {
+  content: "";
+}
+/* Foto: četras rindā no malas līdz malai. */
+[data-ios-page] [data-ios-on] div[class*="w-[5.5rem]"] {
+  width: calc((100% - 24px) / 4);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0 !important;
+  border-radius: 8px;
+}
+
+/* Tumšā režīma un pelēkie bloku foni (klases ar .dark) - viens līmenis arī tur. */
+[data-ios-page] [data-ios-on] :is(div, section, fieldset, details, li):is([class*="bg-slate-"], [class*="bg-white"], [class*="bg-zinc-"], [class*="bg-gray-"], [class*="bg-[var(--admin"], [class*="bg-[var(--color-canvas"]):not(.border-dashed, [data-ios-keep] *, [data-ios-list] *, .provin-rich-toolbar, [class*="h-1"], [class*="h-2"], [class*="absolute"], [class*="aspect-"], :has(> table)) {
+  background: transparent !important;
+}
+/* Lauks ar savu minimālo platumu formas rindā - katrs savā rindā; izvēlne blakus laukam nesaspiež to. */
+[data-ios-page] [data-ios-on] label.flex-1[class*="min-w-["] {
+  flex-basis: 100%;
+}
+[data-ios-page] [data-ios-on] :is(span, div).flex > select[class*="shrink-0"] {
+  width: 112px;
+}
+/* Piezīmes krāsas: 44 px poga ar krāsas punktu, izvēlētajai fons. */
+[data-ios-page] [data-ios-on] button[data-note-color] {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-ios-page] [data-ios-on] button[data-note-color][aria-pressed="true"] {
+  background: var(--ios-fill) !important;
+}
+[data-ios-page] [data-ios-on] button[data-note-color]::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ios-red);
+}
+[data-ios-page] [data-ios-on] button[data-note-color="yellow"]::before {
+  background: var(--ios-orange);
+}
+[data-ios-page] [data-ios-on] button[data-note-color="green"]::before {
+  background: var(--ios-green);
+}
+/* 320-374 px: tabulas kolonnas šaurākas, divi lauki rindā - pa vienam. */
+@media (max-width: 374px) {
+  [data-ios-page] [data-ios-on] tr:has(> :nth-child(4):last-child) {
+    grid-template-columns: 98px 70px minmax(0, 1fr) 36px;
+  }
+  [data-ios-page] [data-ios-on] tr:has(> :nth-child(5):last-child),
+  [data-ios-page] [data-ios-on] tr:has(> :nth-child(6):last-child) {
+    grid-template-columns: 98px 66px minmax(0, 1fr) 32px 36px;
+  }
+  [data-ios-page] [data-ios-on] td :is(input:not([type="checkbox"]), textarea, select) {
+    font-size: 16px !important;
+    padding-left: 10px !important;
+    padding-right: 0 !important;
+    letter-spacing: -0.3px;
+  }
+  [data-ios-page] [data-ios-on] td button {
+    min-width: 32px;
+  }
+  [data-ios-page] [data-ios-on] .grid-cols-2:has(input, textarea) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+[data-ios-page] [data-ios-on] .provin-mileage-bar {
+  flex-wrap: wrap;
+}
+/* Krāsu palete atveras zem rīkjoslas; kamēr tā vaļā, rīkjosla neapgriež. */
+[data-ios-page] [data-ios-on] .provin-rich-toolbar:has(.absolute) {
+  position: relative;
+  flex-wrap: wrap;
+  overflow: visible !important;
+}
+[data-ios-page] [data-ios-on] .provin-rich-toolbar .absolute {
+  left: 0;
+  width: min(100%, calc(100vw - 32px)) !important;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ios-card);
+  padding: 8px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
+}
+/* FLASH MAX: sadaļas nosaukums savā rindā, platums un modelis zem tā. */
+[data-ios-page] [data-ios-on] [data-flash-job] {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+[data-ios-page] [data-ios-on] [data-flash-job] > label:first-child {
+  flex: 1 0 100%;
+}
+[data-ios-page] [data-ios-on] [data-flash-job] > select {
+  flex: 1 1 0;
+}
+/* Augšupielādes lauks: teksts nav krāsains arī tumšajā režīmā. */
+[data-ios-page] [data-ios-on] .border-dashed :is(p, span, svg) {
+  color: var(--ios-tx) !important;
+}
+[data-ios-page] [data-ios-on] .border-dashed :is(p, span) + :is(p, span) {
+  color: var(--ios-tx2) !important;
+}

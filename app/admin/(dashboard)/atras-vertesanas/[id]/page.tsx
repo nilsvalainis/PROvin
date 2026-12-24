@@ -1,131 +1,55 @@
-import { cache, Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
-import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
-import { AdminListingPeekCommentComposer } from "@/components/admin/AdminListingPeekCommentComposer";
-import { AdminListingPeekPhoneField } from "@/components/admin/AdminListingPeekPhoneField";
-import { AdminListingPeekPhotos } from "@/components/admin/AdminListingPeekPhotos";
-import { AdminListingPeekSla } from "@/components/admin/AdminListingPeekSla";
-import {
-  AdminCopyVinButton,
-  AdminQuickEvalExportMenu,
-  AdminQuickEvalRefreshAll,
-  AdminQuickEvalSourceGrid,
-  AdminQuickEvalVinBar,
-} from "@/components/admin/AdminQuickEvalDetail";
-import { AdminWhatsAppOpenButton } from "@/components/admin/AdminWhatsAppOpenButton";
-import { AdminClipboardButton } from "@/components/admin/AdminClipboardButton";
-import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
-import { ADMIN_RAIL_ASIDE, ADMIN_RAIL_BOX, ADMIN_RAIL_BTN } from "@/lib/admin-rail-styles";
-import { isSmtpConfigured } from "@/lib/email/send-transactional";
-import { parseListingPeekCustomerComment } from "@/lib/listing-peek-comment-presets";
-import { getListingPeekById, listListingPeeks, updateListingPeekStatus } from "@/lib/listing-peek-store";
-import { canonicalizeListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
-import { buildLetterFacts, buildSourceCards, csddCardFacts, fmtLv, type QuickEvalCardInput } from "@/lib/quick-eval-cards";
-import { listQuickEvalExportCandidates } from "@/lib/quick-eval-service";
-import { readQuickEval } from "@/lib/quick-eval-store";
-import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
-import { buildQuickEvalV4View, quickEvalMileageReadings } from "@/lib/quick-eval-v4";
-import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
-import { AdminQuickEvalAutoPanel } from "@/components/admin/AdminQuickEvalAutoPanel";
-import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
-import { dropBrandLevelSafetyGateFlags, quickEvalAutoView, quickEvalProductPriceLabel } from "@/lib/quick-eval-auto-core";
-import { readVinScanSnapshot } from "@/lib/vin-scan/store";
-import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
-import { AdminQuickEvalCheckcarSection } from "@/components/admin/AdminQuickEvalCheckcarSection";
-import { heardAboutDisplayLabel } from "@/lib/stripe-session";
-import { findVinHistory } from "@/lib/vin-history";
-import { saveQuickEvalContact, setQuickEvalStatus } from "../actions";
+import { AdminQuickEvalCheckcarSection, quickEvalHasCheckcarImport } from "@/components/admin/AdminQuickEvalCheckcarSection";
+import type { QuickEvalMoreData } from "@/components/admin/AdminQuickEvalMore";
+import { AdminQuickEvalPage, type QuickEvalOfferOption, type QuickEvalPageProps } from "@/components/admin/AdminQuickEvalPage";
+import type { VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { requireAdminPage } from "@/lib/admin-auth";
-import { AdminQuickEvalSummary, type QuickEvalOfferOption } from "@/components/admin/AdminQuickEvalSummary";
+import { adminOrderHref, paidProductLabel } from "@/lib/admin-customer-identity";
+import { listPaidCheckoutSessions } from "@/lib/admin-orders";
+import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
+import { countryLabelToIso2 } from "@/lib/country-names-lv";
+import { isSmtpConfigured } from "@/lib/email/send-transactional";
+import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
+import { getListingPeekById, listListingPeeks, updateListingPeekStatus, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
-import { quickEvalRelayRef } from "@/lib/quick-eval-auto-core";
+import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
+import { canonicalizeListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
+import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
+import { dropBrandLevelSafetyGateFlags, quickEvalRelayRef, type QuickEvalAutoStatus } from "@/lib/quick-eval-auto-core";
+import { csddCardFacts, type CardFact } from "@/lib/quick-eval-cards";
+import { listQuickEvalExportCandidates } from "@/lib/quick-eval-service";
+import { readQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
   buildAutoSignals,
+  buildQuickEvalIdentTiles,
   buildQuickEvalLtabView,
-  buildQuickEvalMileagePoints,
   detectMileageDrops,
-  draftCommentFromSignals,
   emptySignalsState,
-  mergeSignals,
-  type QuickEvalMileageReading,
+  listingSpecsNeedRefresh,
+  toDdMmYyyy,
+  type QuickEvalCountrySegment,
 } from "@/lib/quick-eval-summary";
 import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
-import { buildQuickEvalIdentTiles, listingSpecsNeedRefresh, toDdMmYyyy, type QuickEvalCountrySegment } from "@/lib/quick-eval-summary";
-import type { QuickEvalSpecTile } from "@/components/admin/AdminQuickEvalSummary";
-import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
+import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
+import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
+import { findVinHistory } from "@/lib/vin-history";
+import { readVinScanSnapshot } from "@/lib/vin-scan/store";
 import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
-import { countryLabelToIso2 } from "@/lib/country-names-lv";
 
 export const dynamic = "force-dynamic";
 
-const candidatesFor = cache((peekId: string) => listQuickEvalExportCandidates(peekId).catch(() => []));
+const AUTO_LABEL = { none: "Nav palaista", running: "Ielasa", ready: "Gatava", error: "Kļūda" } as const;
 
-async function ExportSection({
-  peekId,
-  exports,
-  dropUp = false,
-  rail = false,
-  convert = false,
-}: {
-  peekId: string;
-  exports: Array<{ sessionId: string; at: string; mode: string }>;
-  dropUp?: boolean;
-  rail?: boolean;
-  /** Kopsavilkuma logā: tā pati eksporta izvēlne kā «Pārvērst par pasūtījumu» (makets A). */
-  convert?: boolean;
-}) {
-  const candidates = await candidatesFor(peekId);
-  return (
-    <AdminQuickEvalExportMenu
-      peekId={peekId}
-      candidates={candidates}
-      exports={exports}
-      dropUp={dropUp}
-      {...(rail ? { triggerClassName: ADMIN_RAIL_BTN, triggerLabel: "Eksportēt" } : {})}
-      {...(convert
-        ? {
-            className: "block w-full",
-            triggerClassName:
-              "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#f0f0f3] px-4 text-[14px] font-semibold text-[var(--color-apple-text)] hover:bg-[#e5e5ea]",
-            triggerLabel: "+ Pārvērst par pasūtījumu",
-          }
-        : {})}
-    />
-  );
-}
-
-async function VinBarSection({ peekId, keys }: { peekId: string; keys: Array<string | null | undefined> }) {
-  const entries = await findVinHistory(keys, { peekId }).catch(() => []);
-  return <AdminQuickEvalVinBar peekId={peekId} entries={entries} />;
-}
-
-const STATUS_PILL: Record<string, { label: string; cls: string }> = {
-  new: { label: "Jauns", cls: "bg-sky-50 text-sky-800 ring-sky-200" },
-  in_progress: { label: "Procesā", cls: "bg-amber-50 text-amber-900 ring-amber-200" },
-  completed: { label: "Pabeigts", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  rejected: { label: "Noraidīts", cls: "bg-slate-100 text-slate-600 ring-slate-300" },
-};
-
-const hdrBtn =
-  "inline-flex items-center justify-center rounded-[9px] border border-slate-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--color-apple-text)] hover:bg-slate-50";
-
-export default async function QuickEvalDetailPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams?: Promise<{ contact?: string }>;
-}) {
+export default async function QuickEvalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage();
   const { id } = await params;
-  const sp = searchParams ? await searchParams : undefined;
   let peek = await getListingPeekById(decodeURIComponent(id));
   if (!peek) notFound();
-  // Atverot jaunu vērtējumu, tas automātiski kļūst „Procesā” (manuālās pogas vairs nav).
+  // Atverot jaunu vērtējumu, tas automātiski kļūst «procesā».
   if (peek.status === "new") {
     peek = (await updateListingPeekStatus(peek.id, "in_progress").catch(() => null)) ?? { ...peek, status: "in_progress" };
   }
@@ -133,463 +57,204 @@ export default async function QuickEvalDetailPage({
   if (await refreshQuickEvalSmartId(peek.id, { startIfActive: false }).catch(() => false)) {
     console.info("[quick-eval] smart-id results applied", { peekId: peek.id.slice(0, 8) });
   }
-  const [doc, all] = await Promise.all([readQuickEval(peek.id), listListingPeeks(200).catch(() => [])]);
-  const autoStatus = doc?.auto ?? null;
-  const autoView = quickEvalAutoView(autoStatus, Date.now());
-  const autoProducts = [...new Set((autoStatus?.recommendations ?? []).map((r) => r.product))].map(quickEvalProductPriceLabel);
-  // VIN vēsture un eksporta kandidāti skenē visus pasūtījumus → straumē ar Suspense, lapa nerāda tukšu ekrānu.
-  const vinKeys = [peek.vin, doc?.vin, doc?.sourceBlocks.csdd.registrationNumber, doc?.sourceBlocks.csdd.vin];
-
+  const now = Date.now();
   const listingUrl = canonicalizeListingUrl(peek.listingUrl);
-  const blocks = doc?.sourceBlocks;
-  const input: QuickEvalCardInput | null = blocks
-    ? {
-        blocks,
-        parts: (doc?.seed?.parts ?? {}) as Record<string, string | undefined>,
-        sourceAt: doc?.sourceAt ?? {},
-        seedAt: doc?.seed?.at ?? null,
-        peekVin: peek.vin ?? "",
-        listingUrl,
-        ltab: doc?.ltab ?? null,
-        ccVinCount: doc?.ccVin?.count ?? null,
-      }
-    : null;
-  const cards = input ? buildSourceCards(input) : [];
-  const facts = input ? buildLetterFacts(input) : {};
-  const csdd = blocks ? csddCardFacts(blocks.csdd, peek.vin ?? "") : [];
-  const csddTitle = csdd.find((f) => f.label === "Marka, modelis")?.value || "";
-  const plateVinRaw = csdd.find((f) => f.label === "Reģ. nr. · VIN")?.value.replace(/ \(VIN.*$/, "");
-  const plateVin = plateVinRaw;
-  const railPlate = (plateVinRaw ?? "").split(" · ")[0]?.trim() || "";
-  const csddYear = csdd.find((f) => f.label === "Izlaiduma gads")?.value;
-  const vin = doc?.vin || peek.vin || "";
+  const [doc, all, templates, ltabAuto] = await Promise.all([
+    readQuickEval(peek.id),
+    listListingPeeks(200).catch(() => []),
+    readMessageTemplatesDoc().catch(() => null),
+    readLtabAutoStatus(quickEvalRelayRef(peek.id)).catch(() => null),
+  ]);
+  const scanVin = normalizeVin(doc?.vin || peek.vin || "");
   // Kopīgais VIN SCAN kešs pēc VIN: userscript importi un «Ātrajā pārbaudē» palaistie avoti redzami arī šeit.
-  const scanVin = normalizeVin(vin);
   const sharedScan = isValidVin(scanVin) ? await readVinScanSnapshot(scanVin).catch(() => null) : null;
-  const vinScanView = mergeQuickEvalVinScan(doc?.vinScan ?? null, sharedScan);
-  // 27.11: kopsavilkums un kartītes no VISIEM avotiem (sludinājums, ārvalstu reģistri, priekšskati) vienā v4 skatā.
-  const v4View = buildQuickEvalV4View({
-    blocks: blocks ?? null,
-    parts: (doc?.seed?.parts ?? {}) as Record<string, string | undefined>,
-    sourceAt: doc?.sourceAt ?? {},
-    seedAt: doc?.seed?.at ?? null,
-    listingUrl,
-    vinScan: vinScanView,
-    ccVin: doc?.ccVin ?? null,
-    ccVinUrl: buildCheckcarVinReportUrl(normalizeVinForServiceUrls(vin)) ?? CHECKCAR_VIN_HOME_URL,
-  });
-  const title = csddTitle || v4View.title || "Auto";
-  const year = csddYear || v4View.year;
-
-  // ── Kopsavilkuma logs (04.12, variants A): problēmas, LTAB, nobraukuma grafiks, signāli, komentārs. ──
-  const readings: QuickEvalMileageReading[] = quickEvalMileageReadings(v4View.rows, blocks?.csdd.mileageHistory ?? []);
-  // ES Safety Gate markas līmeņa brīdinājums («modelis nav zināms») nav šī auto karogs - ne signāls, ne sarkanais/dzeltenais karogs.
-  const autoFlags = dropBrandLevelSafetyGateFlags(autoStatus?.flags ?? [], v4View.rows);
-  const autoStatusShown = autoStatus ? { ...autoStatus, flags: autoFlags } : autoStatus;
-  const mileagePoints = buildQuickEvalMileagePoints(readings);
-  const mileageDrops = detectMileageDrops(mileagePoints);
-  const ltabAuto = await readLtabAutoStatus(quickEvalRelayRef(peek.id)).catch(() => null);
-  const ltabView = buildQuickEvalLtabView({
+  const vinScan = mergeQuickEvalVinScan(doc?.vinScan ?? null, sharedScan);
+  const b = quickEvalBasics({ peek, doc, listingUrl, vinScan, now });
+  const blocks = doc?.sourceBlocks;
+  const summary = doc?.summary;
+  const autoStatus = doc?.auto ?? null;
+  // ES Safety Gate markas līmeņa brīdinājums nav šī auto karogs.
+  const flags = dropBrandLevelSafetyGateFlags(autoStatus?.flags ?? [], b.v4.rows);
+  const drops = detectMileageDrops(b.points);
+  const ltab = buildQuickEvalLtabView({
     mark: doc?.ltab?.mark ?? (ltabAuto?.state === "claims" ? "claims" : ltabAuto?.state === "no_claims" ? "clean" : null),
     rows: blocks?.ltab.rows ?? [],
     certificateClaims: ltabAuto?.certificate?.claims ?? blocks?.ltab.certificate?.claims ?? [],
   });
-  const summary = doc?.summary;
-  const vehicleFacts = doc ? quickEvalVehicleFacts(doc, listingUrl) : null;
-  const autoSignals = buildAutoSignals({
-    drops: mileageDrops,
-    ltab: ltabView,
-    flags: autoFlags,
-    problems: summary?.problems?.lines ?? [],
-  });
-  const signalsState = summary?.signals ?? emptySignalsState();
-  const offer = summary?.offer ?? "audits";
-  const sentNewer =
-    peek.status === "completed" && peek.comment && (!summary?.comment || Date.parse(summary.comment.at) < Date.parse(peek.commentSentAt ?? ""));
-  const summaryComment = sentNewer
-    ? { text: peek.comment!, at: peek.commentSentAt ?? null, source: "sent" as const }
-    : summary?.comment
-      ? { text: summary.comment.text, at: summary.comment.at, source: summary.comment.source }
-      : { text: draftCommentFromSignals(mergeSignals(autoSignals, signalsState), offer), at: null, source: "template" as const };
-  // Valstu periodi: avotu bloki (kā pasūtījuma laika joslā) + VIN SCAN rindu nobraukums ar valsti.
-  const countryEntries = [
-    ...(blocks ? collectWorkspaceCountryTimeline(blocks) : []),
-    ...v4View.rows
+
+  // Sludinājuma parametrus lapa negaida: rāda saglabātos, trūkstošos ielasa pēc atbildes nākamajai atvēršanai.
+  if (listingUrl && peek.status !== "completed" && listingSpecsNeedRefresh(summary?.listingSpecs, now)) {
+    const peekId = peek.id;
+    after(() => refreshQuickEvalListingSpecs(peekId, listingUrl).catch(() => undefined));
+  }
+
+  const queue = sortQuickEvalPeeks(all.filter((e) => e.status === "new" || e.status === "in_progress" || e.id === peek!.id));
+  const waiting = queue.filter((e) => e.id !== peek!.id);
+  const nav = await neighbours(queue, peek.id, now);
+  const vehicle = doc ? quickEvalVehicleFacts(doc, listingUrl) : null;
+  const sources = quickEvalSources(b.cards, b.v4.rows);
+  const csddFacts: CardFact[] = blocks ? csddCardFacts(blocks.csdd, peek.vin ?? "", now) : [];
+  const problems = summary?.problems ?? null;
+
+  const more: QuickEvalMoreData = {
+    peekId: peek.id,
+    vin: b.vin,
+    scanVin: isValidVin(scanVin) ? scanVin : "",
+    sources,
+    scanned: Boolean(vinScan),
+    ltabMark: doc?.ltab?.mark ?? null,
+    ccVin: doc?.ccVin ? { at: doc.ccVin.at, count: doc.ccVin.count } : null,
+    checkcar: blocks ? <AdminQuickEvalCheckcarSection peekId={peek.id} block={blocks.cc_vin} /> : null,
+    hasCheckcar: quickEvalHasCheckcarImport(blocks?.cc_vin),
+    ident: buildQuickEvalIdentTiles({
+      csddSource: vehicle?.fromCsddApi ? "CSDD API" : "CSDD",
+      engineValue: engineText(vehicle?.fp),
+      engineCode: vehicle?.engineCode ?? "",
+      engineCodeSource: vehicle?.engineCodeSource ?? "",
+      engineCodeGuess: problems?.engineCodeGuess,
+      csddYear: csddFacts.find((f) => f.label === "Izlaiduma gads")?.value ?? "",
+      listingSpecs: { ...(problems?.listingSpecs ?? {}), ...(summary?.listingSpecs?.specs ?? {}) },
+      listingUrl,
+      rowYears: b.v4.rows.flatMap((r) => (r.status === "found" && r.vehicle?.year ? [{ id: r.id, label: r.label, year: r.vehicle.year }] : [])),
+    }),
+    csddFacts,
+    engineCode: vehicle?.engineCode ?? "",
+    problems,
+    client: {
+      email: peek.email,
+      phone: peek.phone,
+      createdAt: peek.createdAt,
+      heardAbout: peek.heardAbout ? (heardAboutDisplayLabel(peek.heardAbout, "lv") ?? "") : "",
+    },
+    photos: peek.photos ?? [],
+    auto: autoStatus ? { steps: autoStatus.steps, error: autoStatus.error, cacheHit: autoStatus.cacheHit } : null,
+    autoLabel: AUTO_LABEL[b.autoView],
+    canRetryAuto: b.autoView === "error" || b.autoView === "none",
+    exports: (doc?.exports ?? []).map(({ sessionId, at, mode }) => ({ sessionId, at, mode })),
+    log: eventLog(peek, doc),
+    // Abi skenē visus pasūtījumus - lapa tos negaida.
+    candidates: listQuickEvalExportCandidates(peek.id).catch(() => []),
+    vinHistory: findVinHistory([peek.vin, doc?.vin, blocks?.csdd.registrationNumber, blocks?.csdd.vin], { peekId: peek.id }).catch(() => []),
+  };
+
+  const stored = summary?.comment;
+  const props: QuickEvalPageProps = {
+    now,
+    car: { title: b.title, year: b.year, vin: b.vin, plate: b.plate },
+    peek: {
+      id: peek.id,
+      email: peek.email,
+      phone: peek.phone,
+      listingUrl,
+      createdAt: peek.createdAt,
+      status: peek.status,
+      sent: peek.comment && peek.commentSentAt ? { text: peek.comment, at: peek.commentSentAt, via: peek.commentVia ?? "email" } : null,
+    },
+    state: b.state,
+    sourcesPending: b.cards.some((c) => c.tone === "pending"),
+    steps: { done: quickEvalStepsDone(autoStatus), total: QUICK_EVAL_STEPS.length },
+    failedSources: sources.empty.filter((x) => x.tone === "bad").length,
+    points: b.points,
+    drops,
+    ltab,
+    countries: countrySegments(doc, b.v4.rows),
+    autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0 }),
+    signalsState: summary?.signals ?? emptySignalsState(),
+    draft: draftOf(peek, stored),
+    offer: summary?.offer ?? "audits",
+    offers: offerOptions(autoStatus),
+    library: buildListingPeekLibrary(templates),
+    smtpOk: isSmtpConfigured(),
+    nav: { ...nav, nextWaitingId: waiting[0]?.id ?? null },
+    bought: await boughtOrder(doc),
+    more,
+    scan: { rows: b.v4.rows as unknown as VinScanV4Row[], csdd: b.v4.csdd, csddNotLv: b.v4.csddNotLv, title: b.title, year: b.year, at: vinScan?.at ?? "" },
+  };
+  return <AdminQuickEvalPage key={peek.id} {...props} />;
+}
+
+/** Melnraksts, ko turpināt. Jau nosūtītu tekstu lauks ņem tikai pēc «Sūtīt vēlreiz». */
+function draftOf(peek: ListingPeekEntry, stored: NonNullable<QuickEvalDoc["summary"]>["comment"]): QuickEvalPageProps["draft"] {
+  const sentAt = Date.parse(peek.commentSentAt ?? "");
+  if (stored && Number.isFinite(sentAt) && Date.parse(stored.at) <= sentAt) return null;
+  return stored && stored.source !== "template" ? { text: stored.text, source: stored.source } : null;
+}
+
+function engineText(fp: ReturnType<typeof quickEvalVehicleFacts>["fp"] | undefined): string {
+  const cm3 = Number.parseInt(fp?.engineDisplacementCm3 ?? "", 10);
+  return [
+    [Number.isFinite(cm3) && cm3 > 0 ? (cm3 / 1000).toFixed(1) : "", (fp?.fuelType ?? "").toLowerCase()].filter(Boolean).join(" "),
+    fp?.enginePowerKw ? `${fp.enginePowerKw} kW` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function offerOptions(auto: QuickEvalAutoStatus | null): QuickEvalOfferOption[] {
+  const reasons = (product: "audits" | "dealer") => (auto?.recommendations ?? []).filter((r) => r.product === product).map((r) => r.text);
+  return [
+    { id: "audits", title: "AUDITS", price: formatEurFromCents(AUDIT_PRICE_CENTS), reasons: reasons("audits") },
+    { id: "dealer", title: "Dīlera dati", price: formatEurFromCents(DEALER_CATALOG_CENTS), reasons: reasons("dealer") },
+    { id: "none", title: "Bez piedāvājuma", price: "", reasons: [] },
+  ];
+}
+
+/** Valstu periodi: avotu bloki (kā pasūtījuma laika joslā) + VIN SCAN rindu nobraukums ar valsti. */
+function countrySegments(doc: QuickEvalDoc | null, rows: ReturnType<typeof quickEvalBasics>["v4"]["rows"]): QuickEvalCountrySegment[] {
+  const entries = [
+    ...(doc ? collectWorkspaceCountryTimeline(doc.sourceBlocks) : []),
+    ...rows
       .filter((r) => r.status === "found")
       .flatMap((r) => (r.mileage ?? []).map((m) => ({ date: toDdMmYyyy(m.date), country: (m.country || r.country || "").trim() })))
       .filter((e) => e.date && e.country),
   ];
-  const countrySegments: QuickEvalCountrySegment[] = buildCountryTimelineSegments(buildCountryTimeline(countryEntries)).map((sg) => ({
+  return buildCountryTimelineSegments(buildCountryTimeline(entries)).map((sg) => ({
     country: sg.country,
     code: countryLabelToIso2(sg.country) ?? sg.country.slice(0, 3).toUpperCase(),
     startMs: sg.startMs,
     endMs: sg.endMs,
     yearLabel: sg.yearLabel,
   }));
-  // Identitātes josla (makets A): Dzinējs, Dzinēja kods, Kārba, Piedziņa, Gads + avota žetons.
-  const fpv = vehicleFacts?.fp;
-  const apiSrc = vehicleFacts?.fromCsddApi ? "CSDD API" : "CSDD";
-  const cm3 = Number.parseInt(fpv?.engineDisplacementCm3 ?? "", 10);
-  const engineValue = [
-    [Number.isFinite(cm3) && cm3 > 0 ? (cm3 / 1000).toFixed(1) : "", (fpv?.fuelType ?? "").toLowerCase()].filter(Boolean).join(" "),
-    fpv?.enginePowerKw ? `${fpv.enginePowerKw} kW` : "",
-  ]
-    .filter(Boolean)
-    .join(", ");
-  // Sludinājuma parametri: saglabātie (no ģenerēšanas) vai uz vietas nolasīti (bezmaksas, īss taimauts).
-  // Lapa negaida ielasi: saglabātie parametri uzreiz, trūkstošos ielasa pēc atbildes (after) un saglabā nākamajai atvēršanai.
-  const listingSpecs = { ...(summary?.problems?.listingSpecs ?? {}), ...(summary?.listingSpecs?.specs ?? {}) };
-  if (listingUrl && peek.status !== "completed" && listingSpecsNeedRefresh(summary?.listingSpecs, Date.now())) {
-    const peekIdForSpecs = peek.id;
-    after(() => refreshQuickEvalListingSpecs(peekIdForSpecs, listingUrl).catch(() => undefined));
-  }
-  const identSpecs: QuickEvalSpecTile[] = buildQuickEvalIdentTiles({
-    csddSource: apiSrc,
-    engineValue,
-    engineCode: vehicleFacts?.engineCode ?? "",
-    engineCodeSource: vehicleFacts?.engineCodeSource ?? "",
-    engineCodeGuess: summary?.problems?.engineCodeGuess,
-    csddYear: csddYear || "",
-    listingSpecs,
-    listingUrl,
-    rowYears: v4View.rows.flatMap((r) => (r.status === "found" && r.vehicle?.year ? [{ id: r.id, label: r.label, year: r.vehicle.year }] : [])),
-  });
+}
 
-  const offers: QuickEvalOfferOption[] = [
-    { id: "audits", title: "AUDITS", sub: "Pilna vēstures atskaite", price: formatEurFromCents(AUDIT_PRICE_CENTS) },
-    { id: "dealer", title: "Dīlera dati", sub: "Servisa un garantijas ieraksti", price: formatEurFromCents(DEALER_CATALOG_CENTS) },
-    { id: "none", title: "Bez piedāvājuma", sub: "Tikai komentārs", price: "-" },
-  ];
+async function neighbours(queue: ListingPeekEntry[], id: string, now: number) {
+  const i = queue.findIndex((e) => e.id === id);
+  const name = async (e: ListingPeekEntry | undefined) => {
+    if (!e) return null;
+    const doc = await readQuickEval(e.id).catch(() => null);
+    return { id: e.id, title: quickEvalBasics({ peek: e, doc, listingUrl: canonicalizeListingUrl(e.listingUrl), now }).title };
+  };
+  const [prev, next] = await Promise.all([name(i > 0 ? queue[i - 1] : undefined), name(i >= 0 ? queue[i + 1] : undefined)]);
+  return { prev, next };
+}
 
-  const queue = all.filter((e) => e.status === "new" || e.status === "in_progress" || e.id === peek!.id);
-  const idx = queue.findIndex((e) => e.id === peek!.id);
-  const prev = idx > 0 ? queue[idx - 1] : null;
-  const next = idx >= 0 && idx < queue.length - 1 ? queue[idx + 1] : null;
-  const smtpOk = isSmtpConfigured();
-  const isDone = peek.status === "completed";
-  const isRejected = peek.status === "rejected";
-  const parsed = peek.comment ? parseListingPeekCustomerComment(peek.comment) : null;
-  const back = `/admin/atras-vertesanas/${encodeURIComponent(peek.id)}`;
-  const pill = STATUS_PILL[peek.status] ?? STATUS_PILL.new!;
+/** Vērtējums jau pārnests uz apmaksātu pasūtījumu. */
+async function boughtOrder(doc: QuickEvalDoc | null): Promise<QuickEvalPageProps["bought"]> {
+  const ids = (doc?.exports ?? []).map((e) => e.sessionId);
+  if (!ids.length) return null;
+  const row = (await listPaidCheckoutSessions().catch(() => [])).find((r) => ids.includes(r.id));
+  if (!row) return null;
+  const product = paidProductLabel({ checkoutLine: row.checkoutLine, amountTotalCents: row.amountTotal });
+  return {
+    label: quickEvalBoughtLabel(product),
+    product,
+    at: new Date(row.created < 1_000_000_000_000 ? row.created * 1000 : row.created).toISOString(),
+    price: typeof row.amountTotal === "number" ? formatEurFromCents(row.amountTotal) : "",
+    href: adminOrderHref({ id: row.id, checkoutLine: row.checkoutLine }),
+  };
+}
 
-  return (
-    <div className="w-full max-w-none pb-24 max-md:px-4 max-md:pt-[max(4px,env(safe-area-inset-top))] md:pb-6 lg:pr-[4.75rem]">
-      <AdminDashboardHeaderWithMenu>
-        <p className="text-[11px] text-[var(--color-provin-muted)]">
-          <Link href="/admin/atras-vertesanas" className="text-[var(--color-provin-accent)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
-            ← Ātrie vērtējumi
-          </Link>
-          {queue.length > 1 && idx >= 0 ? (
-            <span className="ml-3">
-              {prev ? (
-                <Link href={`/admin/atras-vertesanas/${encodeURIComponent(prev.id)}`} className="hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
-                  ‹ iepriekšējais
-                </Link>
-              ) : null}
-              <span className="mx-1.5">
-                {idx + 1}/{queue.length}
-              </span>
-              {next ? (
-                <Link href={`/admin/atras-vertesanas/${encodeURIComponent(next.id)}`} className="hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
-                  nākamais ›
-                </Link>
-              ) : null}
-            </span>
-          ) : null}
-        </p>
-        <h1 className="mt-1 flex flex-wrap items-center gap-2 text-[1.3rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)]">
-          {title}
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${pill.cls}`}>{pill.label}</span>
-        </h1>
-      </AdminDashboardHeaderWithMenu>
-
-      {sp?.contact === "saved" ? (
-        <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900">Kontakti saglabāti.</p>
-      ) : sp?.contact ? (
-        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
-          Kontaktus neizdevās saglabāt{sp.contact === "invalid" ? " (adrese/tālrunis nav derīgs)" : ""}.
-        </p>
-      ) : null}
-
-      {/* Galvene: auto + klients + darbības */}
-      <section className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 text-[12.5px]">
-            <p className="font-mono text-[12.5px] text-[var(--color-apple-text)]">
-              {[plateVin || vin, year].filter(Boolean).join(" · ") || "VIN nav norādīts"}
-            </p>
-            <p className="mt-1 text-[var(--color-provin-muted)]">
-              <b className="text-[var(--color-apple-text)]">{peek.email}</b>
-              {peek.phone ? ` · ${peek.phone}` : ""}
-              {peek.heardAbout ? ` · uzzināja: ${heardAboutDisplayLabel(peek.heardAbout, "lv")}` : ""}
-            </p>
-            <a href={listingUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 block truncate text-[var(--color-provin-accent)] hover:underline">
-              {listingUrl} ↗
-            </a>
-            <div className="mt-1.5">
-              <AdminListingPeekSla createdAt={peek.createdAt} complete={isDone} rejected={isRejected} />
-            </div>
-          </div>
-          <div className="hidden flex-wrap items-center gap-1.5 md:flex lg:hidden">
-            {peek.phone ? (
-              <AdminWhatsAppOpenButton phone={peek.phone} variant="pill" templateId="wa.listing_peek" />
-            ) : null}
-            <AdminCopyVinButton vin={vin} />
-            <Suspense fallback={<span className={`${hdrBtn} opacity-60`}>Eksportēt…</span>}>
-              <ExportSection peekId={peek.id} exports={doc?.exports ?? []} />
-            </Suspense>
-            <form action={setQuickEvalStatus} className="flex gap-1.5">
-              <input type="hidden" name="id" value={peek.id} />
-              <input type="hidden" name="back" value={back} />
-              <button type="submit" name="status" value="rejected" disabled={isRejected} className={`${hdrBtn} text-rose-700 disabled:opacity-40`}>
-                Noraidīt
-              </button>
-              <button
-                type="submit"
-                name="status"
-                value="completed"
-                disabled={isDone}
-                className="inline-flex items-center rounded-[9px] bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
-              >
-                Pabeigts
-              </button>
-            </form>
-          </div>
-        </div>
-        <details className="mt-2 text-[12px]">
-          <summary className="cursor-pointer text-[11px] max-md:min-h-11 max-md:py-3 font-semibold text-[var(--color-provin-muted)]">✎ Labot kontaktus</summary>
-          <form action={saveQuickEvalContact} className="mt-2 grid gap-1.5 sm:max-w-xl sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <input type="hidden" name="id" value={peek.id} />
-            <input type="hidden" name="back" value={back} />
-            <label className="min-w-0">
-              <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--color-provin-muted)]">E-pasts</span>
-              <input
-                type="email"
-                name="email"
-                required
-                defaultValue={peek.email}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm outline-none focus:border-[var(--color-provin-accent)]"
-              />
-            </label>
-            <AdminListingPeekPhoneField defaultValue={peek.phone} />
-            <button type="submit" className={hdrBtn}>
-              Saglabāt
-            </button>
-          </form>
-        </details>
-      </section>
-
-      <AdminQuickEvalSummary
-        peekId={peek.id}
-        smtpOk={smtpOk}
-        listingUrl={listingUrl}
-        sentAt={peek.commentSentAt ?? null}
-        engineCode={vehicleFacts?.engineCode ?? ""}
-        engineCodeSource={vehicleFacts?.engineCodeSource ?? ""}
-        problems={summary?.problems ?? null}
-        points={mileagePoints}
-        drops={mileageDrops}
-        ltab={ltabView}
-        autoSignals={autoSignals}
-        signalsState={signalsState}
-        comment={summaryComment}
-        offer={offer}
-        offers={offers}
-        ident={{ title, vin, specs: identSpecs }}
-        countries={countrySegments}
-        convertSlot={
-          <Suspense fallback={null}>
-            <ExportSection peekId={peek.id} exports={doc?.exports ?? []} convert />
-          </Suspense>
-        }
-      />
-
-      <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatusShown} productLabels={autoProducts} />
-
-      <Suspense fallback={null}>
-        <VinBarSection peekId={peek.id} keys={vinKeys} />
-      </Suspense>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">
-          Avoti {doc?.seed?.at ? <span className="font-normal normal-case tracking-normal">· ielasīts {fmtLv(doc.seed.at)}</span> : null}
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {isValidVin(scanVin) ? (
-            <Link href={`/admin/vin-scan?vin=${encodeURIComponent(scanVin)}`} className={hdrBtn} title="Maksas avoti (JoJ, OneAuto, Speckr) un pārlūka avoti - rezultāts parādās arī šeit">
-              Ātrā pārbaude ↗
-            </Link>
-          ) : null}
-          <AdminQuickEvalRefreshAll peekId={peek.id} />
-        </div>
-      </div>
-      {isValidVin(scanVin) ? (
-        <div className="mt-2">
-          <AdminVinMemoryPanel vin={scanVin} />
-        </div>
-      ) : null}
-      {input ? (
-        <AdminQuickEvalSourceGrid
-          peekId={peek.id}
-          vin={vin}
-          cards={cards}
-          vinScan={vinScanView}
-          ccVin={doc?.ccVin ?? null}
-          v4={{ ...v4View, absorbed: [...v4View.absorbed] }}
-          hasListing={Boolean(listingUrl)}
-        />
-      ) : (
-        <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-[13px] text-[var(--color-provin-muted)]">
-          Bezmaksas avoti vēl nav ielasīti. Spied „Atjaunot visus avotus”.
-        </p>
-      )}
-      {doc ? <AdminQuickEvalCheckcarSection peekId={peek.id} block={doc.sourceBlocks.cc_vin} /> : null}
-
-    <section className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
-      <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--color-apple-text)]">
-        {isDone ? "Vēstule klientam · nosūtīta" : "Vēstule klientam"}
-        {peek.commentSentAt ? (
-          <span className="ml-2 font-normal normal-case tracking-normal text-[var(--color-provin-muted)]">{fmtLv(peek.commentSentAt)}</span>
-        ) : null}
-      </h3>
-      <AdminListingPeekCommentComposer
-        fieldId={`peek-${peek.id}`}
-        peekId={peek.id}
-        listingUrl={listingUrl}
-        smtpOk={smtpOk}
-        facts={facts}
-        {...(isDone && peek.comment
-          ? {
-              initialLines: parsed?.lines,
-              initialCloser: parsed?.closer,
-              initialLetter: peek.comment,
-              submitLabel: "Nosūtīt vēlreiz",
-            }
-          : {})}
-      />
-    </section>
-    <details id="qe-foto" className="group mt-3 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
-      <summary className="cursor-pointer select-none text-[12px] font-semibold text-[#3a3a3c]">Foto ({(peek.photos ?? []).length})</summary>
-      <div className="mt-2">
-      <AdminListingPeekPhotos peekId={peek.id} photos={peek.photos ?? []} />
-    </div>
-    </details>
-    <details id="qe-vesture" className="mt-3 rounded-2xl bg-white px-4 py-3 text-[12px] shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
-      <summary className="cursor-pointer select-none text-[12px] font-semibold text-[#3a3a3c]">Vēsture</summary>
-      <div className="mt-2">
-      <ul className="space-y-1 text-[var(--color-provin-muted)]">
-        <li>{fmtLv(peek.createdAt)} · pieprasījums saņemts</li>
-        {doc?.seed?.at ? <li>{fmtLv(doc.seed.at)} · bezmaksas avoti ielasīti</li> : null}
-        {(doc?.reusedFrom ?? []).map((r) => (
-          <li key={`${r.fromId}-${r.at}`}>
-            {fmtLv(r.at)} · pārnesti nopirktie dati ({r.keys.join(", ")})
-          </li>
-        ))}
-        {doc?.ltab ? <li>{fmtLv(doc.ltab.at)} · LTAB atzīme: {doc.ltab.mark === "clean" ? "nav zaudējumu" : "ir zaudējumi"}</li> : null}
-        {peek.commentSentAt ? <li>{fmtLv(peek.commentSentAt)} · vēstule nosūtīta</li> : null}
-        {(doc?.exports ?? []).map((x) => (
-          <li key={`${x.sessionId}-${x.at}`}>
-            {fmtLv(x.at)} · {x.mode === "auto" ? "automātiski importēts" : "eksportēts"} uz{" "}
-            <Link href={`/admin/orders/${x.sessionId}`} className="text-[var(--color-provin-accent)] hover:underline">
-              pasūtījumu
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-    </details>
-
-      {/* Labā mala 1:1 kā pasūtījuma darba zonā (AdminOrderStickyActionRail stils) + ātrā vērtējuma darbības. */}
-      <aside className={ADMIN_RAIL_ASIDE} aria-label="Ātrās darbības">
-        <div className={ADMIN_RAIL_BOX}>
-          <div className="flex flex-col items-center gap-0.5 px-0.5">
-            <span className="font-mono text-[8px] leading-none tracking-tight" title={vin || "VIN"}>
-              {vin ? vin.slice(-6) : "VIN"}
-            </span>
-            {vin ? <AdminVinCopyButton value={vin} /> : null}
-          </div>
-          <div className="flex flex-col items-center gap-0.5 px-0.5">
-            <span className="max-w-full truncate font-mono text-[8px] leading-none" title={railPlate || "Reģ. nr."}>
-              {railPlate || "Reģ."}
-            </span>
-            <AdminClipboardButton
-              value={railPlate}
-              titleReady="Kopēt reģistrācijas numuru"
-              titleCopied="Kopēts"
-              ariaReady="Kopēt reģistrācijas numuru starpliktuvē"
-              ariaCopied="Reģistrācijas numurs nokopēts"
-            />
-          </div>
-          <div className="flex justify-center">
-            <AdminWhatsAppOpenButton phone={peek.phone ?? ""} templateId="wa.listing_peek" />
-          </div>
-          {listingUrl ? (
-            <a href={listingUrl} target="_blank" rel="noopener noreferrer" className={ADMIN_RAIL_BTN} title={listingUrl}>
-              ss.lv
-            </a>
-          ) : (
-            <span className={`${ADMIN_RAIL_BTN} cursor-not-allowed opacity-40`} title="Nav sludinājuma saites">
-              ss.lv
-            </span>
-          )}
-          <div className="my-0.5 h-px bg-black/10" aria-hidden />
-          <Suspense fallback={<span className={`${ADMIN_RAIL_BTN} opacity-60`}>Eksportēt</span>}>
-            <ExportSection peekId={peek.id} exports={doc?.exports ?? []} rail />
-          </Suspense>
-          <form action={setQuickEvalStatus} className="flex flex-col gap-1">
-            <input type="hidden" name="id" value={peek.id} />
-            <input type="hidden" name="back" value={back} />
-            <button type="submit" name="status" value="rejected" disabled={isRejected} className={`${ADMIN_RAIL_BTN} text-rose-700`}>
-              Noraidīt
-            </button>
-            <button
-              type="submit"
-              name="status"
-              value="completed"
-              disabled={isDone}
-              className={`${ADMIN_RAIL_BTN} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}
-            >
-              Pabeigts
-            </button>
-          </form>
-          <div className="my-0.5 h-px bg-black/10" aria-hidden />
-          <a href="#qe-foto" className={ADMIN_RAIL_BTN}>
-            Foto {(peek.photos ?? []).length}
-          </a>
-          <a href="#qe-vesture" className={ADMIN_RAIL_BTN}>
-            Vēsture
-          </a>
-        </div>
-      </aside>
-
-      {/* Telefonā: lēmums īkšķa zonā. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-2 backdrop-blur md:hidden">
-        <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-2">
-          <form action={setQuickEvalStatus} className="contents">
-            <input type="hidden" name="id" value={peek.id} />
-            <input type="hidden" name="back" value={back} />
-            <button type="submit" name="status" value="rejected" disabled={isRejected} className="rounded-xl border border-rose-200 bg-rose-50 py-3 text-[13px] font-semibold text-rose-700 disabled:opacity-40">
-              Noraidīt
-            </button>
-            {peek.phone ? (
-              <span className="flex items-center justify-center rounded-xl border border-slate-200">
-                <AdminWhatsAppOpenButton phone={peek.phone} variant="pill" templateId="wa.listing_peek" />
-              </span>
-            ) : (
-              <span />
-            )}
-            <button type="submit" name="status" value="completed" disabled={isDone} className="rounded-xl bg-emerald-600 py-3 text-[13px] font-semibold text-white disabled:opacity-40">
-              Pabeigts
-            </button>
-          </form>
-        </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <AdminCopyVinButton vin={vin} />
-          <Suspense fallback={<span className={`${hdrBtn} opacity-60`}>Eksportēt…</span>}>
-            <ExportSection peekId={peek.id} exports={doc?.exports ?? []} dropUp />
-          </Suspense>
-        </div>
-      </div>
-    </div>
-  );
+function eventLog(peek: ListingPeekEntry, doc: QuickEvalDoc | null): QuickEvalMoreData["log"] {
+  return [
+    { at: peek.createdAt, text: "Pieteikums saņemts" },
+    ...(doc?.seed?.at ? [{ at: doc.seed.at, text: "Avoti ielasīti" }] : []),
+    ...(doc?.reusedFrom ?? []).map((r) => ({ at: r.at, text: `Pārnesti nopirktie dati (${r.keys.join(", ")})` })),
+    ...(doc?.ltab ? [{ at: doc.ltab.at, text: `LTAB atzīme: ${doc.ltab.mark === "clean" ? "nav zaudējumu" : "ir zaudējumi"}` }] : []),
+    ...(peek.commentSentAt ? [{ at: peek.commentSentAt, text: peek.commentVia === "whatsapp" ? "Atbilde nosūtīta WhatsApp" : "Atbilde nosūtīta e-pastā" }] : []),
+    ...(doc?.exports ?? []).map((x) => ({
+      at: x.at,
+      text: x.mode === "auto" ? "Automātiski pārnests uz pasūtījumu" : "Pārnests uz pasūtījumu",
+      href: `/admin/orders/${encodeURIComponent(x.sessionId)}`,
+    })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }

@@ -1,3 +1,4 @@
+import { LISTING_PEEK_SHORT_CTA, LISTING_PEEK_SHORT_TEXTS_ON } from "@/lib/listing-peek-short-texts";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { isValidHttpUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import {
@@ -7,6 +8,7 @@ import {
   type ReportReadyProductKind,
 } from "@/lib/email/report-ready-copy";
 import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
+import { capMorningLinks, type MorningCheckLine } from "@/lib/morning-check-line";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import {
@@ -333,12 +335,15 @@ ${ctaButton(opts.adminUrl, opts.ctaLabel || "Atvērt pasūtījumu")}
 /** Bezmaksas īss sludinājuma komentārs + CTA uz PROVIN AUDITS (e-pasta klientiem drošs HTML). */
 export type ListingPeekOffer = "audits" | "dealer" | "none";
 
+const shortCta = (url: string, c: { title: string; sub: string }) => ({ url, text: `${c.title.replace(/\.$/, "")}: ${url}`, ...c });
+
 /** Ātrā vērtējuma e-pasta beigu aicinājums pēc izvēlētā piedāvājuma (04.12, Nils A); «none» = nav rindas. */
 export function listingPeekOfferCta(offer: ListingPeekOffer, origin: string): { url: string; text: string; title: string; sub: string } | null {
   if (offer === "none") return null;
   const base = !origin || origin.includes("localhost") || origin.includes("127.0.0.1") ? "https://provin.lv" : origin.replace(/\/$/, "");
   if (offer === "dealer") {
     const url = `${base}/?plan=dealer#home-hero`;
+    if (LISTING_PEEK_SHORT_TEXTS_ON) return shortCta(url, LISTING_PEEK_SHORT_CTA.dealer);
     return {
       url,
       text: `Servisa un apkopju vēsturi pārbaudiet ar oficiālā dīlera datiem: ${url}`,
@@ -347,6 +352,7 @@ export function listingPeekOfferCta(offer: ListingPeekOffer, origin: string): { 
     };
   }
   const url = `${base}/?plan=audits#home-hero`;
+  if (LISTING_PEEK_SHORT_TEXTS_ON) return shortCta(url, LISTING_PEEK_SHORT_CTA.audits);
   return {
     url,
     text: `Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: ${url}`,
@@ -1340,6 +1346,16 @@ function morningSummaryEmailSection(title: string, lines: MorningSummaryEmailLin
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>`;
 }
 
+function morningCheckLineHtml(line: MorningCheckLine, origin: string): string {
+  const parts = line.parts.map((p) => {
+    if (!p.links?.length) return esc(p.text);
+    const { shown, more } = capMorningLinks(p.links);
+    const cars = shown.map((l) => `<a href="${esc(origin + l.href)}" style="color:${INK};text-decoration:underline;">${esc(l.label)}</a>`).join(", ");
+    return `${esc(p.text)}: ${cars}${more ? ` un vēl ${more}` : ""}`;
+  });
+  return `<strong>${esc(line.label)}:</strong> ${parts.join("; ")}`;
+}
+
 /** Admin rīta kopsavilkums: īss HTML, saite uz /admin/kopsavilkums. */
 export function morningSummaryEmailHtml(opts: {
   dateLabel: string;
@@ -1364,7 +1380,19 @@ export function morningSummaryEmailHtml(opts: {
   offsiteBackupLine?: string | null;
   /** Ātro vērtējumu krātuve nebija nolasāma. */
   peeksUnavailableLine?: string | null;
+  /** Iekšējās pārbaudes: saišu adrese, naudas saskaņošanas rinda, pirmdienas skaitļi. */
+  linkOrigin?: string;
+  moneyLine?: MorningCheckLine | null;
+  weekly?: { title: string; lines: readonly MorningCheckLine[] };
 }): string {
+  const checkLine = (line: MorningCheckLine) => morningCheckLineHtml(line, opts.linkOrigin ?? "");
+  const money = opts.moneyLine
+    ? `<p style="margin:16px 0 0;padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:14px;line-height:1.45;color:${INK};">${checkLine(opts.moneyLine)}</p>`
+    : "";
+  const weekly = opts.weekly?.lines.length
+    ? `<p style="margin:20px 0 4px;font-size:13px;font-weight:600;color:${INK};">${esc(opts.weekly.title)}</p>
+${opts.weekly.lines.map((l) => `<p style="margin:0;padding:7px 0;border-top:1px solid #e4e4e7;font-size:14px;line-height:1.45;color:${INK};">${checkLine(l)}</p>`).join("\n")}`
+    : "";
   const vinScan = (opts.vinScanLines ?? [])
     .map((line) => `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(line)}</p>`)
     .join("\n");
@@ -1399,6 +1427,8 @@ export function morningSummaryEmailHtml(opts: {
 </tr>
 </table>
 <p style="margin:12px 0 0;font-size:13px;color:${MUTED};">Atvērtie auditi: ${opts.openAudits} · ātrie vērtējumi: ${opts.openPeeks} · jauni pēdējās 24 h: ${opts.newPeeksLast24h}</p>
+${money}
+${weekly}
 ${morningSummaryEmailSection(`Nokavētie (${opts.overdueItems.length})`, opts.overdueItems)}
 ${morningSummaryEmailSection("Šodienas termiņi", opts.dueTodayAudits)}
 ${morningSummaryEmailSection("Jauni ātrie vērtējumi (24 h)", opts.newPeeks)}

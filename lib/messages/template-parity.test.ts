@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+// Šie testi fiksē garos (pašreizējos) klienta tekstus arī pēc saīsināto ieslēgšanas.
+vi.mock("@/lib/listing-peek-short-texts", async (orig) => ({ ...(await orig<typeof import("@/lib/listing-peek-short-texts")>()), LISTING_PEEK_SHORT_TEXTS_ON: false }));
 import {
   whatsappPrefillDealerNoDataRefunded,
   whatsappPrefillReportReady,

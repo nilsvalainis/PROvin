@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import "@/components/iriss-piedavajumi/piedavajumi.css";
 import { IrissPasutijumsEditor } from "@/components/admin/IrissPasutijumsEditor";
-import { PdOrderStrip } from "@/components/admin/iriss-piedavajumi/PdOrderStrip";
 import { listIrissPdRowsForOrder, readIrissPd, readIrissPdFirstView } from "@/lib/iriss-piedavajumi-store";
 import { irissPdCommunicationEvents, type IrissCommunicationEvent } from "@/lib/iriss-communication-timeline";
 import { irissPdRowsForViewer, irissPdViewerFromActor } from "@/lib/iriss-piedavajumi-staff";
@@ -10,10 +9,12 @@ import {
   readIrissListingsDismissed,
 } from "@/lib/iriss-listings-aggregate-store";
 import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/view";
-import { emptyIrissListingsDismissed, listingIsDismissed } from "@/lib/iriss-listings-dismiss";
+import { emptyIrissListingsDismissed, listingIsDismissed, type IrissDismissReason } from "@/lib/iriss-listings-dismiss";
 import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
 import { coerceIrissDuplicatesByListing, coerceIrissHitStatusMap } from "@/lib/iriss-order-room-match-props";
-import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
+import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
+import { irissHitStatusIsManual } from "@/lib/iriss-order-fit";
+import { buildIrissOrderRoomHits, irissOrderRoomOfferMatchesHit, splitIrissOrderRoomHits } from "@/lib/iriss-order-room";
 import { isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
 import { irissOfferDeadlinesByOfferId } from "@/lib/iriss-offer-client-link";
 import { readIrissOfferClientLinksForOrder } from "@/lib/iriss-offer-client-link-store";
@@ -32,7 +33,7 @@ type Props = { params: Promise<{ id: string }> };
 export default async function IrissPasutijumsDetailPage({
   params,
   searchParams,
-}: Props & { searchParams?: Promise<{ newOffer?: string; noClientPdf?: string; offer?: string; room?: string; from?: string }> }) {
+}: Props & { searchParams?: Promise<{ newOffer?: string; noClientPdf?: string; offer?: string; room?: string; from?: string; jauns?: string }> }) {
   const actor = await requireIrissSectionPage("pasutijumi");
   if (!isIrissPasutijumiStoreEnabled()) {
     redirect("/admin/iriss/pasutijumi");
@@ -82,19 +83,37 @@ export default async function IrissPasutijumsDetailPage({
     ? await prepareIrissListingMatchWorkspace(listable, []).catch(() => null)
     : null;
   const roomMatch = match ? orderRoomMatchProps(match.state, id, match.duplicatesByListing) : null;
-  const roomHits = buildIrissOrderRoomHits(listable, id, orderOv, roomMatch ? new Set(roomMatch.extraListingIds) : undefined, rec.brandModel ?? "");
+  const roomHits = buildIrissOrderRoomHits(listable, id, orderOv, roomMatch ? new Set(roomMatch.extraListingIds) : undefined, irissOrderSearchBrandModel(rec.brandModel ?? "", rec.modelExtension));
+  // Ārpus kritērijiem esošos redaktors ielādē fonā (`room-hits`), lai lapa paliek tikpat maza.
+  const hiddenHitIds = new Set(
+    splitIrissOrderRoomHits(
+      rec,
+      roomHits,
+      (hit) =>
+        irissHitStatusIsManual(roomMatch?.hitStatus[hit.id]) ||
+        listingIsDismissed(hit, dismissedView.entries) ||
+        rec.offers.some((offer) => irissOrderRoomOfferMatchesHit(offer, hit)),
+    ).hidden.map((hit) => hit.id),
+  );
   const dismissedHitIds = roomHits.filter((hit) => listingIsDismissed(hit, dismissedView.entries)).map((hit) => hit.id);
+  // Iemesli tikai šī pasūtījuma noraidījumiem (vecie ieraksti bez iemesla neparādās).
+  const dismissedReasons: Record<string, IrissDismissReason> = {};
+  for (const e of dismissedView.entries) {
+    if (e.id && e.reason && e.orderId === id && dismissedHitIds.includes(e.id)) dismissedReasons[e.id] = e.reason;
+  }
   return (
     <>
-      {pdRows.length ? <PdOrderStrip rows={pdRows} nowMs={Date.now()} /> : null}
       <IrissPasutijumsEditor
         initialRecord={stripIrissOfferImageDataUrls(rec)}
+        quickForm={sp.jauns === "1"}
         autoOpenNewOffer={autoOpenNewOffer}
         autoOpenOfferId={autoOpenOfferId}
         forceNoClientPdf={forceNoClientPdf}
         seedFrom={parseOfferSourceRef(sp.from) ? sp.from : ""}
-        roomHits={roomHits}
+        roomHits={roomHits.filter((hit) => !hiddenHitIds.has(hit.id))}
+        roomHitsPending={hiddenHitIds.size > 0}
         dismissedHitIds={dismissedHitIds}
+        dismissedReasons={dismissedReasons}
         listingsCache={storage.enabled ? "on" : "off"}
         initialOfferLinks={offerLinks}
         initialHitStatus={coerceIrissHitStatusMap(roomMatch?.hitStatus)}

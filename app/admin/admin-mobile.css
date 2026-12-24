@@ -176,14 +176,14 @@
    * :not(:where(...)) - 0 specifiskuma. Žetonam sava krāsa (agrāk mantoja pelēko cilnes tekstu); Tumšai pillei ar
    * `text-white` arī (22.12: «Ir» komentāru skatā un IRISS «Nav interneta» josla bija melns uz melna).
    */
-  .admin-ios-theme .admin-m :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd, a):not(:where(.am-badge, span[class~="text-white"])) {
+  .admin-ios-theme .admin-m :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd, a):not(:where(.am-badge, [data-ios-page] *, span[class~="text-white"])) {
     color: inherit;
   }
 
-  .admin-ios-theme .admin-m [class*="text-slate-"],
-  .admin-ios-theme .admin-m [class*="text-zinc-"],
-  .admin-ios-theme .admin-m [class*="text-neutral-"],
-  .admin-ios-theme .admin-m [class*="text-gray-"] {
+  .admin-ios-theme .admin-m [class*="text-slate-"]:not(:where([data-ios-page] *)),
+  .admin-ios-theme .admin-m [class*="text-zinc-"]:not(:where([data-ios-page] *)),
+  .admin-ios-theme .admin-m [class*="text-neutral-"]:not(:where([data-ios-page] *)),
+  .admin-ios-theme .admin-m [class*="text-gray-"]:not(:where([data-ios-page] *)) {
     color: inherit !important;
   }
 
@@ -216,7 +216,7 @@
     color: var(--am-ink3) !important;
   }
 
-  .admin-ios-theme .admin-m button,
+  .admin-ios-theme .admin-m button:not(:where([data-ios-page] *)),
   .admin-ios-theme .admin-m .provin-btn,
   .admin-ios-theme .admin-m .provin-btn-ghost {
     border-radius: 999px;
@@ -249,8 +249,9 @@
 
   .am-badge {
     position: absolute;
-    top: -4px;
-    left: calc(50% + 6px);
+    /* Ārpus ikonas augšējā labajā stūrī: aug tikai pa labi, tāpēc ikona ir salasāma arī ar 2-3 cipariem. */
+    top: -7px;
+    left: calc(100% - 2px);
     display: inline-flex;
     height: 16px;
     min-width: 16px;
@@ -260,7 +261,10 @@
     border-radius: 999px;
     background: var(--badge-bg);
     color: var(--badge-fg);
-    font: 600 11px/16px inherit;
+    /* `font: ... inherit` saīsinājums nav derīgs - pārlūks to ignorēja un skaitlis bija 16 px. */
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     box-shadow: 0 0 0 2px var(--tabbar-bg);
   }
@@ -294,10 +298,6 @@
   .admin-m .iriss-ov-trigger {
     min-height: 44px;
     min-width: 44px;
-  }
-
-  .admin-m .iriss-pas-status {
-    min-height: 36px;
   }
 
   .admin-sheet-panel,

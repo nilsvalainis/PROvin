@@ -1,15 +1,12 @@
 "use client";
 
-import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSaveButton";
-import { ArrowLeft, FileDown, Plus } from "lucide-react";
-import Link from "next/link";
+import { useSaveMessageState } from "@/components/admin/AdminSaveButton";
+import type { IrissDismissReason } from "@/lib/iriss-listings-dismiss";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
-import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminWorkspaceRevisionConflictBanner } from "@/components/admin/AdminWorkspaceRevisionConflictBanner";
-import { IrissListingPlatformChipsRow } from "@/components/admin/IrissListingPlatformsSection";
 import { IrissOfferForm } from "@/components/admin/IrissOfferForm";
 import {
   OFFER_SOURCE_LABEL_LV,
@@ -21,8 +18,9 @@ import { IrissOfferClientPicker, type IrissOfferClientChoice } from "@/component
 import { IrissOfferSourceSheet } from "@/components/admin/IrissOfferSourceSheet";
 import { irissPdNewHref } from "@/lib/iriss-pd-entry";
 import { irissHitAuctionUrl } from "@/lib/iriss-order-search-view";
-import { IrissOrderRoom, IrissOrderStepCards } from "@/components/admin/IrissOrderRoom";
-import { IRISS_ORDER_STEPS } from "@/lib/iriss-order-steps";
+import { IrissOrderRoom } from "@/components/admin/IrissOrderRoom";
+import { IrissOrderQuickForm } from "@/components/admin/iriss-order/QuickForm";
+import { Alert } from "@/components/admin/iriss-order/overview";
 import { IrissUnsavedChangesGuard } from "@/components/admin/IrissUnsavedChangesGuard";
 import type { IrissOfferClientLinkAdminView } from "@/lib/iriss-offer-client-link";
 import { IRISS_OFFER_LINK_NEEDS_DEADLINE, offerClientLinkDeadlineReady, pickReusableOfferClientLink } from "@/lib/iriss-offer-form-link";
@@ -65,7 +63,6 @@ import {
   applyIrissOrderRangeEdit,
   applyIrissOrderSpecTextEdit,
   isIrissOrderSpecTextKey,
-  syncIrissOrderRangesFromLegacy,
   type IrissOrderRangeField,
   type IrissOrderSpecTextKey,
 } from "@/lib/iriss-order-range-fields";
@@ -113,17 +110,9 @@ import {
   type IrissOrderStageSignals,
   type IrissPasutijumsRecord,
 } from "@/lib/iriss-pasutijumi-types";
-import {
-  LISTING_PLATFORM_CHIP_ANCHOR_BASE_CLASS,
-  buildListingPlatformChips,
-  LISTING_PLATFORM_CHIPS_SCROLL_ROW_CLASS,
-} from "@/lib/iriss-listing-links";
 import { fileToCompressedOfferAttachment } from "@/lib/iriss-offer-image-compress";
 import type { IrissOrderPhotoAlbumId } from "@/lib/iriss-order-photos";
 import {
-  deriveOfferValidUntil,
-  formatOfferValidUntilLv,
-  isIrissOfferExpired,
   offerValidUntilYmdFromAt,
 } from "@/lib/iriss-offer-valid-until";
 import { patchJsonWithUploadProgress, type JsonPatchResult } from "@/lib/iriss-json-patch-upload";
@@ -131,19 +120,6 @@ import {
   irissRecordNeedsOfferImageHydration,
   mergeIrissOfferImageDataUrls,
 } from "@/lib/iriss-pasutijums-offer-images";
-
-/** Mobilajā — kvadrātveida FAB (`rounded-xl`); no `sm:` — apaļas pogas ar tekstu. */
-const toolbarBtnBase =
-  "inline-flex shrink-0 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-50 " +
-  "h-12 w-12 shadow-md hover:opacity-95 " +
-  "sm:h-11 sm:min-h-[44px] sm:w-auto sm:rounded-full sm:gap-1.5 sm:px-4 sm:shadow-sm sm:hover:opacity-100 sm:active:scale-100";
-
-
-
-/** P1/P2/+ telefonā: pieskāriena mērķis vismaz 44x44 (bāzes čips ir logo platumā - "+" bija 11 px). */
-const offerPChipButtonClass = `${LISTING_PLATFORM_CHIP_ANCHOR_BASE_CLASS} min-h-11 min-w-11 cursor-pointer select-none rounded-full px-3`;
-
-
 
 function parseRecordFromPatchResponse(data: unknown): IrissPasutijumsRecord | null {
   if (typeof data !== "object" || data === null) return null;
@@ -316,6 +292,7 @@ async function buildAttachmentFingerprint(att: IrissOfferAttachment): Promise<st
 /** Noklusējumi ārpus komponentes: `= []` katrā renderī ir jauns masīvs, un efekts ar [roomHits] tad griežas bez gala. */
 const EMPTY_ROOM_HITS: IrissOrderRoomHit[] = [];
 const EMPTY_IDS: string[] = [];
+const EMPTY_REASONS: Record<string, IrissDismissReason> = {};
 const EMPTY_OFFER_LINKS: IrissOfferClientLinkAdminView[] = [];
 const EMPTY_HIT_STATUS: Record<string, IrissListingHitStatus> = {};
 const EMPTY_DUPLICATES: Record<string, IrissVinDuplicateLink[]> = {};
@@ -327,8 +304,11 @@ export function IrissPasutijumsEditor({
   forceNoClientPdf = false,
   seedFrom = "",
   unsavedDraft = false,
+  quickForm = false,
   roomHits = EMPTY_ROOM_HITS,
+  roomHitsPending = false,
   dismissedHitIds = EMPTY_IDS,
+  dismissedReasons = EMPTY_REASONS,
   listingsCache = "off",
   initialOfferLinks = EMPTY_OFFER_LINKS,
   initialHitStatus = EMPTY_HIT_STATUS,
@@ -347,9 +327,14 @@ export function IrissPasutijumsEditor({
   /** "autoparks:<id>" | "logistics:<id>": jaunais piedāvājums ar auto datiem un /STOCK bildēm. */
   seedFrom?: string;
   unsavedDraft?: boolean;
+  /** Tikko izveidots no /new: turpina ātro formu, līdz nospiež «Gatavs». */
+  quickForm?: boolean;
   /** Jau nolasītie Meklētāja auto šim pasūtījumam. Tukšs jaunam melnrakstam. */
   roomHits?: IrissOrderRoomHit[];
+  /** Ir auto ārpus kritērijiem, ko lapa nesūta: ielādē fonā pēc atvēršanas. */
+  roomHitsPending?: boolean;
   dismissedHitIds?: string[];
+  dismissedReasons?: Record<string, IrissDismissReason>;
   listingsCache?: "on" | "off";
   initialOfferLinks?: IrissOfferClientLinkAdminView[];
   initialHitStatus?: Record<string, IrissListingHitStatus>;
@@ -416,6 +401,10 @@ export function IrissPasutijumsEditor({
   const draftHandoffPending = useRef(false);
   // Pēc veiksmīgas izveides no /new: id, uz kuru JĀPĀRIET (pilna [id] lapa ar servera datiem).
   const [createdId, setCreatedId] = useState("");
+  /** Automātiski izveidots, bet forma vēl nav pabeigta: arī [id] lapā paliek ātrā forma (`?jauns=1`). */
+  const [quick, setQuick] = useState(quickForm);
+  const submittedRef = useRef(false);
+  const createdHref = useCallback((id: string) => `/admin/iriss/pasutijumi/${encodeURIComponent(id)}${submittedRef.current ? "" : "?jauns=1"}`, []);
   const imagesHydrating = useRef(irissRecordNeedsOfferImageHydration(initialRecord));
   const [imagesReady, setImagesReady] = useState(!imagesHydrating.current);
 
@@ -426,6 +415,7 @@ export function IrissPasutijumsEditor({
   const [conflictBusy, setConflictBusy] = useState(false);
   const [dirty, setDirty] = useState(Boolean(unsavedDraft));
   const [roomHitsLive, setRoomHitsLive] = useState<IrissOrderRoomHit[]>(roomHits);
+  const [roomHitsRest, setRoomHitsRest] = useState<"loading" | "error" | "done">(roomHitsPending ? "loading" : "done");
   const [readingListingUrl, setReadingListingUrl] = useState<string | null>(null);
   const [listingReadByUrl, setListingReadByUrl] = useState<Record<string, string>>({});
   const [googleContactsConfigured, setGoogleContactsConfigured] = useState(googleContactsConfiguredInitial);
@@ -599,9 +589,9 @@ export function IrissPasutijumsEditor({
           if (unsavedDraft) setCreatedId(record?.id || payload.id);
         }
         if (isCreate && record?.id && record.id !== payload.id) {
-          router.replace(`/admin/iriss/pasutijumi/${encodeURIComponent(record.id)}`);
+          router.replace(createdHref(record.id));
         } else if (isCreate && persistId === "" && payload.id) {
-          router.replace(`/admin/iriss/pasutijumi/${encodeURIComponent(payload.id)}`);
+          router.replace(createdHref(payload.id));
         }
         return finishOk(record, data);
       } catch (e) {
@@ -621,7 +611,7 @@ export function IrissPasutijumsEditor({
         }
       }
     },
-    [router, unsavedDraft],
+    [createdHref, router, unsavedDraft],
   );
 
   // Drošā saglabāšana (Nils 29.10): patiesais stāvoklis galvenē + automātiska atkārtošana, ja neizdodas.
@@ -664,23 +654,19 @@ export function IrissPasutijumsEditor({
     return save();
   }, [save]);
 
-  const saveCriteria = useCallback(
-    async (partial: Partial<IrissPasutijumsRecord>): Promise<SaveResult> => {
-      const now = Date.now();
-      let next = applyIrissFieldEdit(recRef.current, partial, now);
-      for (const key of ["engineType", "transmission", "bodyType", "driveType"] as const) {
-        if (typeof partial[key] === "string") {
-          next = applyIrissOrderSpecTextEdit(next, key, partial[key] as string, now);
-        }
-      }
-      next = syncIrissOrderRangesFromLegacy(next, now);
-      next = withAutoEcarstradeLinks(next);
-      setRec(next);
-      recRef.current = next;
-      return save({ payload: next });
-    },
-    [save],
-  );
+  /** «Izveidot pasūtījumu» / «Gatavs»: saglabā un atver pārskatu. */
+  const finishQuickForm = useCallback(async () => {
+    submittedRef.current = true;
+    const saved = await saveCurrentPage();
+    if (!saved.ok) {
+      submittedRef.current = false;
+      return;
+    }
+    if (unsavedDraft) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    window.scrollTo(0, 0);
+    setQuick(false);
+  }, [saveCurrentPage, unsavedDraft]);
 
   const reloadConflict = useCallback(() => {
     if (!revisionConflict) return;
@@ -772,9 +758,6 @@ export function IrissPasutijumsEditor({
     };
   }, [initialRecord.id, save]);
 
-  useEffect(() => {
-    setRoomHitsLive(roomHits);
-  }, [roomHits]);
 
   useEffect(() => {
     const snap = JSON.stringify(rec);
@@ -797,7 +780,13 @@ export function IrissPasutijumsEditor({
     const goOffline = () => setOffline(true);
     const goOnline = () => {
       setOffline(false);
-      if (JSON.stringify(recRef.current) !== lastSavedSnapshot.current) void saveRef.current({ silent: true });
+      if (JSON.stringify(recRef.current) === lastSavedSnapshot.current) return;
+      try {
+        writeIrissOrderBackup(window.localStorage, recRef.current, new Date());
+      } catch {
+        /* nav krātuves */
+      }
+      void saveRef.current({ silent: true });
     };
     window.addEventListener("offline", goOffline);
     window.addEventListener("online", goOnline);
@@ -848,6 +837,16 @@ export function IrissPasutijumsEditor({
     const t = window.setTimeout(() => writeIrissOrderBackup(storage, recRef.current, new Date()), 400);
     return () => window.clearTimeout(t);
   }, [rec, dirty]);
+
+  // Izejot no lapas uzreiz pēc rakstīšanas, neizietā autosaglabāšana tiek nosūtīta, nevis atmesta.
+  const discardOnLeave = useRef(false);
+  useEffect(
+    () => () => {
+      if (discardOnLeave.current || !persistedIdRef.current || draftHandoffPending.current) return;
+      if (JSON.stringify(recRef.current) !== lastSavedSnapshot.current) void saveRef.current({ silent: true });
+    },
+    [],
+  );
 
   const restoreBackup = useCallback(() => {
     if (!backupOffer) return;
@@ -905,7 +904,7 @@ export function IrissPasutijumsEditor({
     if (!unsavedDraft || !createdId) return;
     const target = `/admin/iriss/pasutijumi/${encodeURIComponent(createdId)}`;
     if (window.location.pathname.endsWith(target)) return;
-    router.replace(target);
+    router.replace(createdHref(createdId));
     const t = window.setTimeout(() => {
       if (window.location.pathname.endsWith(target)) return;
       try {
@@ -913,10 +912,10 @@ export function IrissPasutijumsEditor({
       } catch {
         /* nav krātuves */
       }
-      window.location.replace(target);
+      window.location.replace(createdHref(createdId));
     }, 1500);
     return () => window.clearTimeout(t);
-  }, [unsavedDraft, createdId, router]);
+  }, [unsavedDraft, createdId, createdHref, router]);
 
   useLayoutEffect(() => {
     if (unsavedDraft) return;
@@ -990,20 +989,33 @@ export function IrissPasutijumsEditor({
     [rec.id],
   );
 
-  const refreshRoomHits = useCallback(async () => {
+  const refreshRoomHits = useCallback(async (): Promise<boolean> => {
     const id = persistedIdRef.current || rec.id;
-    if (!id) return;
+    if (!id) return false;
     try {
       const res = await fetch(`/api/admin/iriss-pasutijumi/${encodeURIComponent(id)}/room-hits`, {
         credentials: "include",
         cache: "no-store",
       });
       const data = (await res.json().catch(() => ({}))) as { hits?: IrissOrderRoomHit[] };
-      if (Array.isArray(data.hits)) setRoomHitsLive(data.hits);
+      if (!Array.isArray(data.hits)) return false;
+      setRoomHitsLive(data.hits);
+      return true;
     } catch {
       /* ignore: cards stay as they were */
+      return false;
     }
   }, [rec.id]);
+
+  const loadHiddenRoomHits = useCallback(async () => {
+    setRoomHitsRest("loading");
+    setRoomHitsRest((await refreshRoomHits()) ? "done" : "error");
+  }, [refreshRoomHits]);
+  useEffect(() => {
+    setRoomHitsLive(roomHits);
+    if (roomHitsPending) void loadHiddenRoomHits();
+    else setRoomHitsRest("done");
+  }, [roomHits, roomHitsPending, loadHiddenRoomHits]);
 
   const ingestGeneratedDocument = useCallback((doc: IrissGeneratedDocument, workspaceRevision?: number) => {
     setRec((r) => {
@@ -1578,6 +1590,7 @@ export function IrissPasutijumsEditor({
         return;
       }
       setDeleteConfirmOpen(false);
+      discardOnLeave.current = true;
       router.push("/admin/iriss/pasutijumi");
       router.refresh();
     } catch {
@@ -1631,11 +1644,6 @@ export function IrissPasutijumsEditor({
       setOfferDeleteBusy(false);
     }
   }, [offerDraft.id, rec, save]);
-
-  const shellCard = useMemo(
-    () => "rounded-xl border border-[var(--iriss-line)] bg-white p-4 shadow-sm sm:p-5",
-    [],
-  );
 
   const phoneInspect = useMemo(() => inspectIrissPhone(rec.phone), [rec.phone]);
   const normalizedPhone = phoneInspect.hrefValue;
@@ -1964,296 +1972,101 @@ export function IrissPasutijumsEditor({
     rec.phone,
   ]);
 
+  const conflictBanner = revisionConflict ? (
+    <AdminWorkspaceRevisionConflictBanner
+      kind={IRISS_STALE_REVISION}
+      busy={conflictBusy || busy}
+      onReload={reloadConflict}
+      onSafeMerge={mergeConflict}
+      layout="room"
+    />
+  ) : backupOffer ? (
+    <Alert text={`Atrastas nesaglabātas izmaiņas (${formatIrissBackupTime(backupOffer.at)}), kas neaizgāja uz serveri.`} tone="warn">
+      <button type="button" onClick={restoreBackup}>
+        Atjaunot
+      </button>
+      <button type="button" onClick={dismissBackup}>
+        Atmest
+      </button>
+    </Alert>
+  ) : null;
+
   return (
-    <div
-      className={
-        unsavedDraft
-          ? "mx-auto w-full max-w-[1200px] bg-[#f4f5f7] px-3 pb-8 max-md:px-0 max-md:pb-28 sm:px-6 lg:px-10"
-          : "mx-auto w-full min-w-0 max-w-[1280px] overflow-x-hidden bg-[#f4f5f7] px-3 pb-4 max-md:px-0 max-md:pb-28 sm:px-4 lg:px-5"
-      }
-    >
-      <IrissUnsavedChangesGuard dirty={dirty} onSave={saveCurrentPage} />
-      {unsavedDraft ? (
-      <>
-      <AdminDashboardHeaderWithMenu
-        mobileTitle={rec.brandModel.trim() || "Jauns pasūtījums"}
-        mobileBackHref="/admin/iriss/pasutijumi"
-      >
-        <div className="flex flex-col gap-2">
-          <Link
-            href="/admin/iriss/pasutijumi"
-            title="Atpakaļ"
-            aria-label="Atpakaļ"
-            className="inline-flex min-h-11 items-center gap-0.5 self-start text-[17px] font-medium text-[var(--color-provin-accent)] md:min-h-10 md:gap-1.5 md:rounded-full md:border md:border-slate-200/90 md:bg-white md:px-3 md:py-1.5 md:text-[12px] md:font-semibold md:shadow-sm md:hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-5 w-5 shrink-0 md:h-4 md:w-4" strokeWidth={2.3} aria-hidden />
-            <span>Pasūtījumi</span>
-          </Link>
-          <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between md:gap-2">
-            <div className="hidden min-w-0 md:block">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">
-                IRISS · PASŪTĪJUMI
-              </p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <h1 className="text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
-                  Jauns pasūtījums
-                </h1>
-                {rec.offers.map((offer, idx) => (
-                  <button
-                    key={offer.id}
-                    type="button"
-                    onClick={() => openEditOffer(offer)}
-                    className={offerPChipButtonClass}
-                    style={
-                      isIrissOfferExpired(offer)
-                        ? { backgroundColor: "#E5E7EB", color: "#6B7280", border: "1px solid #D1D5DB" }
-                        : { backgroundColor: "#34C759", color: "black", border: "1px solid #2AB650" }
-                    }
-                    title={
-                      isIrissOfferExpired(offer)
-                        ? `${offer.title} · beidzies ${formatOfferValidUntilLv(deriveOfferValidUntil(offer))}`
-                        : offer.title
-                    }
-                  >
-                    {isIrissOfferExpired(offer) ? `P${idx + 1} beidzies` : `P${idx + 1}`}
+    <div className="w-full min-w-0">
+      <IrissUnsavedChangesGuard
+        dirty={dirty}
+        onSave={saveCurrentPage}
+        withSubpages
+        onLeave={() => {
+          discardOnLeave.current = true;
+        }}
+      />
+      {unsavedDraft || quick ? (
+        <IrissOrderQuickForm
+          created={!unsavedDraft}
+          form={{
+            rec,
+            onPatch: patch,
+            onPatchRange: patchRange,
+            onPatchRecord: patchRecord,
+            phoneWarning: phoneInspect.warning,
+            googleContactsConfigured,
+            googleContactBusy,
+            onRetryGoogleContact: () => void retryGoogleContact(),
+            onReadLink: persistedIdRef.current ? (url) => void readListingLink(url) : undefined,
+            readingUrl: readingListingUrl,
+            readCountByUrl: listingReadByUrl,
+          }}
+          saveState={pageSaveState}
+          onSubmit={() => void finishQuickForm()}
+          menu={[
+            { label: orderPdfBusy ? "PDF…" : "Līgums PDF", onClick: () => void openPdf(), disabled: orderPdfBusy },
+            { label: "Izveidot piedāvājumu", onClick: createOfferEntry },
+            ...rec.offers.map((offer) => ({ label: offer.title, onClick: () => openEditOffer(offer) })),
+          ]}
+          alerts={
+            <>
+              {autoSaveError ? (
+                <Alert text="Nav saglabāts" tone="err">
+                  <button type="button" onClick={() => void saveCurrentPage()}>
+                    Mēģināt vēlreiz
                   </button>
-                ))}
-              </div>
-            </div>
-            <div className={`md:hidden min-w-0 w-full ${LISTING_PLATFORM_CHIPS_SCROLL_ROW_CLASS}`}>
-              {rec.offers.map((offer, idx) => (
-                <button
-                  key={offer.id}
-                  type="button"
-                  onClick={() => openEditOffer(offer)}
-                  className={offerPChipButtonClass}
-                  style={
-                    isIrissOfferExpired(offer)
-                      ? { backgroundColor: "#E5E7EB", color: "#6B7280", border: "1px solid #D1D5DB" }
-                      : { backgroundColor: "#34C759", color: "black", border: "1px solid #2AB650" }
-                  }
-                  title={
-                    isIrissOfferExpired(offer)
-                      ? `${offer.title} · beidzies ${formatOfferValidUntilLv(deriveOfferValidUntil(offer))}`
-                      : offer.title
-                  }
-                >
-                  {isIrissOfferExpired(offer) ? `P${idx + 1} beidzies` : `P${idx + 1}`}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={createOfferEntry}
-                className={offerPChipButtonClass}
-                style={{ backgroundColor: "#e5e5ea", color: "#3a3a3c", border: "1px solid #d1d1d6" }}
-                title="Jauns piedāvājums"
-                aria-label="Jauns piedāvājums"
-              >
-                +
-              </button>
-            </div>
-            <div className="hidden shrink-0 flex-nowrap items-center justify-end gap-1 sm:flex-wrap sm:gap-2 md:flex">
-              <AdminSaveButton
-                onSave={saveCurrentPage}
-                state={pageSaveState}
-                label="Izveidot pasūtījumu"
-                shortcut
-              />
-              <button
-                type="button"
-                disabled={orderPdfBusy}
-                title="PDF"
-                aria-label="PDF"
-                onClick={() => void openPdf()}
-                className={`${toolbarBtnBase} border border-[var(--color-provin-accent)]/35 bg-[var(--color-provin-accent-soft)]/60 text-[var(--color-provin-accent)] hover:bg-[var(--color-provin-accent-soft)] sm:hover:bg-[var(--color-provin-accent-soft)]`}
-              >
-                <FileDown className="h-6 w-6 shrink-0 sm:h-4 sm:w-4" strokeWidth={2.25} aria-hidden />
-                <span className="hidden text-[13px] font-semibold sm:inline">PDF</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        {saveMsg && saveMsg !== "Saglabāts." ? (
-          <p className={`mt-2 text-[12px] font-medium ${saveFailed ? "text-[#c81e1e]" : "text-[var(--color-provin-muted)]"}`} role="status">
-            {saveMsg}
-          </p>
-        ) : null}
-        {orderPdfRetryOpen ? (
-          <div
-            className="mt-2 rounded-lg border border-amber-200 bg-amber-50/90 px-3 py-2 text-[12px] leading-snug text-amber-950"
-            role="status"
-          >
-            <p className="font-semibold">Saglabāšana ir veiksmīga; PDF ģenerēšana vai lejupielāde neizdevās.</p>
-            <button
-              type="button"
-              onClick={() => void retryOrderPdfOnly()}
-              className="mt-1.5 inline-flex min-h-9 items-center rounded-full border border-amber-300/90 bg-white px-3 text-[12px] font-semibold text-[var(--color-provin-accent)] shadow-sm transition hover:bg-amber-50"
-            >
-              Lejupielādēt PDF vēlreiz (bez atkārtotas saglabāšanas)
-            </button>
-            <button
-              type="button"
-              onClick={() => setOrderPdfRetryOpen(false)}
-              className="ml-2 text-[11px] font-medium text-slate-600 underline"
-            >
-              Aizvērt
-            </button>
-          </div>
-        ) : null}
-      </AdminDashboardHeaderWithMenu>
-
-      <div className={`md:hidden min-w-0 w-full ${LISTING_PLATFORM_CHIPS_SCROLL_ROW_CLASS}`}>
-        {rec.offers.map((offer, idx) => (
-          <button
-            key={offer.id}
-            type="button"
-            onClick={() => openEditOffer(offer)}
-            className={offerPChipButtonClass}
-            style={
-              isIrissOfferExpired(offer)
-                ? { backgroundColor: "#E5E7EB", color: "#6B7280", border: "1px solid #D1D5DB" }
-                : { backgroundColor: "#34C759", color: "black", border: "1px solid #2AB650" }
-            }
-            title={
-              isIrissOfferExpired(offer)
-                ? `${offer.title} · beidzies ${formatOfferValidUntilLv(deriveOfferValidUntil(offer))}`
-                : offer.title
-            }
-          >
-            {isIrissOfferExpired(offer) ? `P${idx + 1} beidzies` : `P${idx + 1}`}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={createOfferEntry}
-          className={offerPChipButtonClass}
-          style={{ backgroundColor: "#e5e5ea", color: "#3a3a3c", border: "1px solid #d1d1d6" }}
-          title="Jauns piedāvājums"
-          aria-label="Jauns piedāvājums"
-        >
-          +
-        </button>
-      </div>
-
-      {revisionConflict ? (
-        <div className="mt-3">
-          <AdminWorkspaceRevisionConflictBanner
-            kind={IRISS_STALE_REVISION}
-            busy={conflictBusy || busy}
-            onReload={reloadConflict}
-            onSafeMerge={mergeConflict}
-            layout="room"
-          />
-        </div>
-      ) : null}
-
-      {isIrissRecordDeleted(rec) ? (
-        <div className="mt-3 rounded-lg border border-amber-400/70 bg-amber-50 px-3 py-2.5 text-amber-950" role="status">
-          <p className="text-[12px] font-semibold">Šis pasūtījums ir miskastē.</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void restoreDeleted()}
-            className="mt-2 inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-amber-400/80 bg-white px-3 text-[12px] font-semibold text-amber-950 disabled:opacity-50"
-          >
-            Atjaunot
-          </button>
-        </div>
-      ) : null}
-
-      <div className="mt-3 space-y-4 sm:mt-4 sm:space-y-5">
-        {/* Bez saitēm rinda neko nerāda - bez tukšas kartītes (FABLE 25.10). */}
-        {buildListingPlatformChips(rec).length > 0 ? (
-          <section className={shellCard}>
-            <IrissListingPlatformChipsRow rec={rec} />
-          </section>
-        ) : null}
-
-        {/* Nils 31.10 (makets «Jauns pasūtījums v2»): tie paši 6 soļi kā atvērtā pasūtījumā; tāme, avanss un dokumenti - pēc izveides. */}
-        <nav aria-label="Soļi" className="flex flex-wrap gap-1.5 max-md:px-3">
-          {IRISS_ORDER_STEPS.map((step, i) => (
-            <a
-              key={step.id}
-              href={i === IRISS_ORDER_STEPS.length - 1 ? "#iriss-room-client" : `#iriss-step-${step.id}`}
-              className="inline-flex min-h-[32px] items-center rounded-full bg-white px-3 text-[12.5px] font-semibold text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-line-strong)]"
-            >
-              {i + 1} {step.title}
-            </a>
-          ))}
-        </nav>
-        <div className="space-y-3">
-          <IrissOrderStepCards
-            draft
-            rec={rec}
-            onPatch={patch}
-            onPatchRange={patchRange}
-            onPatchRecord={patchRecord}
-            onInactiveReason={(value) => setRec((r) => withAutoEcarstradeLinks(setIrissInactiveReason(r, value)))}
-            onReadLink={(url) => void readListingLink(url)}
-            readingUrl={readingListingUrl}
-            readCountByUrl={listingReadByUrl}
-            phoneWarning={phoneInspect.warning}
-            googleContactsConfigured={googleContactsConfigured}
-            googleContactBusy={googleContactBusy}
-            onRetryGoogleContact={() => void retryGoogleContact()}
-          />
-        </div>
-
-        <section className={`${shellCard} border-red-100/80 bg-red-50/20`}>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-            <button
-              type="button"
-              onClick={createOfferEntry}
-              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[var(--color-provin-accent)] shadow-sm transition hover:bg-slate-50 sm:w-auto"
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-              Izveidot piedāvājumu
-            </button>
-            <AdminSaveButton
-              onSave={saveCurrentPage}
-              state={pageSaveState}
-              label="Izveidot pasūtījumu"
-              className="min-h-[44px] w-full sm:w-auto"
-            />
-            {/* Jaunam, vēl nesaglabātam pasūtījumam nav ko dzēst (IRISS audits 27.10). Pēc pirmās
-                saglabāšanas lapa pāriet uz /pasutijumi/{id}, kur «Dzēst pasūtījumu» ir. */}
-          </div>
-        </section>
-      </div>
-
-      <div className="iriss-action-dock md:hidden">
-        <button
-          type="button"
-          disabled={orderPdfBusy}
-          onClick={() => void openPdf()}
-          className="flex h-[50px] flex-1 items-center justify-center rounded-full bg-white text-[15px] font-semibold text-[var(--color-provin-accent)] shadow-[inset_0_0_0_1px_#d1d1d6]"
-        >
-          {orderPdfBusy ? "PDF…" : "Līgums"}
-        </button>
-        <button
-          type="button"
-          onClick={createOfferEntry}
-          className="flex h-[50px] flex-1 items-center justify-center rounded-full bg-[var(--iriss-graphite)] text-[15px] font-semibold text-white"
-        >
-          Piedāvājums
-        </button>
-        <AdminSaveButton
-          onSave={saveCurrentPage}
-          state={pageSaveState}
-          label="Izveidot"
-          className="!h-[50px] flex-1 text-[15px]"
+                </Alert>
+              ) : null}
+              {saveMsg && saveMsg !== "Saglabāts." ? <Alert text={saveMsg} tone={saveFailed ? "err" : undefined} /> : null}
+              {orderPdfRetryOpen ? (
+                <Alert text="Pasūtījums saglabāts, bet PDF neizdevās." tone="err">
+                  <button type="button" onClick={() => void retryOrderPdfOnly()}>
+                    Lejupielādēt PDF vēlreiz
+                  </button>
+                  <button type="button" onClick={() => setOrderPdfRetryOpen(false)}>
+                    Aizvērt
+                  </button>
+                </Alert>
+              ) : null}
+              {conflictBanner}
+              {isIrissRecordDeleted(rec) ? (
+                <Alert text="Šis pasūtījums ir miskastē." tone="warn">
+                  <button type="button" disabled={busy} onClick={() => void restoreDeleted()}>
+                    Atjaunot
+                  </button>
+                </Alert>
+              ) : null}
+            </>
+          }
         />
-      </div>
-      </>
       ) : (
         <IrissOrderRoom
           rec={rec}
           hits={roomHitsLive}
+          hiddenHitsState={roomHitsRest}
+          onRetryHiddenHits={() => void loadHiddenRoomHits()}
           onMarketplaceLoaded={() => void refreshRoomHits()}
           onReadLink={(url) => void readListingLink(url)}
           readingUrl={readingListingUrl}
           readCountByUrl={listingReadByUrl}
           dismissedHitIds={dismissedHitIds}
+          dismissedReasons={dismissedReasons}
           listingsCache={listingsCache}
           initialHitStatus={coerceIrissHitStatusMap(initialHitStatus)}
           duplicatesByListing={coerceIrissDuplicatesByListing(duplicatesByListing)}
@@ -2267,40 +2080,7 @@ export function IrissPasutijumsEditor({
           canCall={Boolean(normalizedPhone)}
           canEmail={Boolean(rec.email.trim())}
           saveState={{ dirty, saving: busy || autoSaving > 0, error: autoSaveError, offline }}
-          conflict={
-            revisionConflict ? (
-              <AdminWorkspaceRevisionConflictBanner
-                kind={IRISS_STALE_REVISION}
-                busy={conflictBusy || busy}
-                onReload={reloadConflict}
-                onSafeMerge={mergeConflict}
-                layout="room"
-              />
-            ) : backupOffer ? (
-              <div
-                role="status"
-                className="flex flex-wrap items-center gap-2 rounded-[14px] bg-[var(--iriss-surface)] px-3 py-2.5 text-[13px] text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-warn)]"
-              >
-                <span className="min-w-0 flex-1">
-                  Atrastas nesaglabātas izmaiņas ({formatIrissBackupTime(backupOffer.at)}), kas neaizgāja uz serveri.
-                </span>
-                <button
-                  type="button"
-                  onClick={restoreBackup}
-                  className="inline-flex h-9 items-center rounded-full bg-[var(--iriss-graphite)] px-4 text-[13px] font-semibold text-[var(--iriss-on-graphite)]"
-                >
-                  Atjaunot
-                </button>
-                <button
-                  type="button"
-                  onClick={dismissBackup}
-                  className="inline-flex h-9 items-center rounded-[12px] bg-[var(--iriss-surface)] px-3 text-[13px] font-semibold text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-line-strong)]"
-                >
-                  Atmest
-                </button>
-              </div>
-            ) : null
-          }
+          conflict={conflictBanner}
           deleted={isIrissRecordDeleted(rec)}
           onPatch={patch}
           onPatchRange={patchRange}
@@ -2310,7 +2090,6 @@ export function IrissPasutijumsEditor({
           onSetSearch={setSearch}
           stageSignals={stageSignals}
           onSave={saveCurrentPage}
-          onSaveCriteria={saveCriteria}
           onPdf={() => void openPdf()}
           onRetryPdf={() => void retryOrderPdfOnly()}
           onDismissPdfRetry={() => setOrderPdfRetryOpen(false)}
