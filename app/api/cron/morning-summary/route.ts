@@ -16,6 +16,7 @@ import {
   morningSummaryAdminUrl,
 } from "@/lib/admin-morning-summary-email";
 import { loadMorningSummary } from "@/lib/admin-morning-summary-load";
+import { loadMorningChecks } from "@/lib/morning-checks-load";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendMorningSummaryEmail } from "@/lib/email/send-transactional";
 
@@ -56,8 +57,9 @@ export async function GET(req: Request) {
   }
 
   try {
-    const { summary } = loaded ?? (await loadMorningSummary(nowMs));
-    const mail = buildMorningSummaryEmail(summary, {
+    const { summary, raw } = loaded ?? (await loadMorningSummary(nowMs));
+    const checks = await loadMorningChecks(raw, nowMs);
+    const mail = buildMorningSummaryEmail({ ...summary, ...checks }, {
       pageUrl: morningSummaryAdminUrl(getSiteOrigin()),
       nowMs,
     });

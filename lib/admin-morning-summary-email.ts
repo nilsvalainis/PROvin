@@ -2,12 +2,14 @@ import { formatLvCalendarDay, rigaClockHour } from "@/lib/admin-riga-calendar";
 import { MORNING_PEEKS_UNAVAILABLE_LINE, morningOverdueItems, type MorningQueueItem, type MorningSummary } from "@/lib/admin-morning-summary";
 import { formatAdminCostPercent, formatAdminCostUsd, shortCostLabel, type CostAlert } from "@/lib/admin-costs";
 import { morningSummaryEmailHtml } from "@/lib/email/html-templates";
+import { morningCheckLineText } from "@/lib/morning-check-line";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 
 /** Vercel Cron ir UTC: 05:00 = 08:00 EEST, 06:00 = 08:00 EET. Handleris sūta tikai Rīgas 08:00. */
 export const MORNING_SUMMARY_CRON_UTC_SCHEDULE = "0 5,6 * * *";
 export const MORNING_SUMMARY_RIGA_HOUR = 8;
 export const MORNING_SUMMARY_EMAIL_LIST_CAP = 8;
+export const WEEKLY_NUMBERS_TITLE = "Pagājusī nedēļa";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -65,6 +67,11 @@ export function buildMorningSummaryEmailSubject(summary: MorningSummary, nowMs: 
   return `PROVIN: rīta kopsavilkums, ${dateLabel}`;
 }
 
+/** Adrese pasūtījumu saitēm (tā pati, kas kopsavilkuma lapai). */
+function linkOrigin(pageUrl: string): string {
+  return new URL(pageUrl).origin;
+}
+
 export function buildMorningSummaryEmailText(
   summary: MorningSummary,
   opts: { pageUrl: string; nowMs: number },
@@ -92,6 +99,12 @@ export function buildMorningSummaryEmailText(
       lines.push(`un vēl ${items.length - MORNING_SUMMARY_EMAIL_LIST_CAP}`);
     }
   };
+
+  const origin = linkOrigin(opts.pageUrl);
+  if (summary.moneyLine) lines.push("", morningCheckLineText(summary.moneyLine, origin));
+  if (summary.weeklyLines?.length) {
+    lines.push("", WEEKLY_NUMBERS_TITLE, ...summary.weeklyLines.map((l) => morningCheckLineText(l, origin)));
+  }
 
   // Nokavētos rāda visus, katru rītu, kamēr nav pabeigti - bez saraksta griestiem.
   const overdue = morningOverdueItems(summary);
@@ -166,6 +179,9 @@ export function buildMorningSummaryEmail(
     dealerShadowLine: summary.dealerShadowLine ?? null,
     vinScanLines: summary.vinScanLines ?? [],
     offsiteBackupLine: summary.offsiteBackupLine ?? null,
+    linkOrigin: linkOrigin(opts.pageUrl),
+    moneyLine: summary.moneyLine ?? null,
+    weekly: { title: WEEKLY_NUMBERS_TITLE, lines: summary.weeklyLines ?? [] },
     peeksUnavailableLine: summary.peeksUnavailable ? MORNING_PEEKS_UNAVAILABLE_LINE : null,
   });
   return {

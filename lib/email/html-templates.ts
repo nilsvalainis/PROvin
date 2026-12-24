@@ -7,6 +7,7 @@ import {
   type ReportReadyProductKind,
 } from "@/lib/email/report-ready-copy";
 import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
+import { capMorningLinks, type MorningCheckLine } from "@/lib/morning-check-line";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import {
@@ -1340,6 +1341,16 @@ function morningSummaryEmailSection(title: string, lines: MorningSummaryEmailLin
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>`;
 }
 
+function morningCheckLineHtml(line: MorningCheckLine, origin: string): string {
+  const parts = line.parts.map((p) => {
+    if (!p.links?.length) return esc(p.text);
+    const { shown, more } = capMorningLinks(p.links);
+    const cars = shown.map((l) => `<a href="${esc(origin + l.href)}" style="color:${INK};text-decoration:underline;">${esc(l.label)}</a>`).join(", ");
+    return `${esc(p.text)}: ${cars}${more ? ` un vēl ${more}` : ""}`;
+  });
+  return `<strong>${esc(line.label)}:</strong> ${parts.join("; ")}`;
+}
+
 /** Admin rīta kopsavilkums: īss HTML, saite uz /admin/kopsavilkums. */
 export function morningSummaryEmailHtml(opts: {
   dateLabel: string;
@@ -1364,7 +1375,19 @@ export function morningSummaryEmailHtml(opts: {
   offsiteBackupLine?: string | null;
   /** Ātro vērtējumu krātuve nebija nolasāma. */
   peeksUnavailableLine?: string | null;
+  /** Iekšējās pārbaudes: saišu adrese, naudas saskaņošanas rinda, pirmdienas skaitļi. */
+  linkOrigin?: string;
+  moneyLine?: MorningCheckLine | null;
+  weekly?: { title: string; lines: readonly MorningCheckLine[] };
 }): string {
+  const checkLine = (line: MorningCheckLine) => morningCheckLineHtml(line, opts.linkOrigin ?? "");
+  const money = opts.moneyLine
+    ? `<p style="margin:16px 0 0;padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:14px;line-height:1.45;color:${INK};">${checkLine(opts.moneyLine)}</p>`
+    : "";
+  const weekly = opts.weekly?.lines.length
+    ? `<p style="margin:20px 0 4px;font-size:13px;font-weight:600;color:${INK};">${esc(opts.weekly.title)}</p>
+${opts.weekly.lines.map((l) => `<p style="margin:0;padding:7px 0;border-top:1px solid #e4e4e7;font-size:14px;line-height:1.45;color:${INK};">${checkLine(l)}</p>`).join("\n")}`
+    : "";
   const vinScan = (opts.vinScanLines ?? [])
     .map((line) => `<p style="margin:20px 0 0;font-size:14px;color:${INK};">${esc(line)}</p>`)
     .join("\n");
@@ -1399,6 +1422,8 @@ export function morningSummaryEmailHtml(opts: {
 </tr>
 </table>
 <p style="margin:12px 0 0;font-size:13px;color:${MUTED};">Atvērtie auditi: ${opts.openAudits} · ātrie vērtējumi: ${opts.openPeeks} · jauni pēdējās 24 h: ${opts.newPeeksLast24h}</p>
+${money}
+${weekly}
 ${morningSummaryEmailSection(`Nokavētie (${opts.overdueItems.length})`, opts.overdueItems)}
 ${morningSummaryEmailSection("Šodienas termiņi", opts.dueTodayAudits)}
 ${morningSummaryEmailSection("Jauni ātrie vērtējumi (24 h)", opts.newPeeks)}
