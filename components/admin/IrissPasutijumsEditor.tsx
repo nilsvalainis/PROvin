@@ -62,7 +62,6 @@ import {
   applyIrissOrderRangeEdit,
   applyIrissOrderSpecTextEdit,
   isIrissOrderSpecTextKey,
-  syncIrissOrderRangesFromLegacy,
   type IrissOrderRangeField,
   type IrissOrderSpecTextKey,
 } from "@/lib/iriss-order-range-fields";
@@ -660,24 +659,6 @@ export function IrissPasutijumsEditor({
     window.scrollTo(0, 0);
     setQuick(false);
   }, [saveCurrentPage, unsavedDraft]);
-
-  const saveCriteria = useCallback(
-    async (partial: Partial<IrissPasutijumsRecord>): Promise<SaveResult> => {
-      const now = Date.now();
-      let next = applyIrissFieldEdit(recRef.current, partial, now);
-      for (const key of ["engineType", "transmission", "bodyType", "driveType"] as const) {
-        if (typeof partial[key] === "string") {
-          next = applyIrissOrderSpecTextEdit(next, key, partial[key] as string, now);
-        }
-      }
-      next = syncIrissOrderRangesFromLegacy(next, now);
-      next = withAutoEcarstradeLinks(next);
-      setRec(next);
-      recRef.current = next;
-      return save({ payload: next });
-    },
-    [save],
-  );
 
   const reloadConflict = useCallback(() => {
     if (!revisionConflict) return;
@@ -2088,7 +2069,6 @@ export function IrissPasutijumsEditor({
           onSetSearch={setSearch}
           stageSignals={stageSignals}
           onSave={saveCurrentPage}
-          onSaveCriteria={saveCriteria}
           onPdf={() => void openPdf()}
           onRetryPdf={() => void retryOrderPdfOnly()}
           onDismissPdfRetry={() => setOrderPdfRetryOpen(false)}

@@ -1,37 +1,29 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { IrissListDrawer } from "@/components/admin/IrissListDrawer";
 import { formatIrissEurWhole } from "@/lib/iriss-price-format";
 import { IrissListingOrderPreview } from "@/components/admin/IrissListingOrderPreview";
 import { IrissListingVehicleCard } from "@/components/admin/IrissListingVehicleCard";
-import { IrissNewMatchNotice } from "@/components/admin/IrissNewMatchNotice";
 import { IrissListingVirtualList } from "@/components/admin/IrissListingVirtualList";
-import { IrissSludinajumiActivePills } from "@/components/admin/iriss-sludinajumi/IrissSludinajumiActivePills";
 import { IrissSludinajumiCostsPanel } from "@/components/admin/iriss-sludinajumi/IrissSludinajumiCostsPanel";
-import { IrissSludinajumiFiltersForm } from "@/components/admin/iriss-sludinajumi/IrissSludinajumiFiltersForm";
-import { IrissSludinajumiMoreMenu } from "@/components/admin/iriss-sludinajumi/IrissSludinajumiMoreMenu";
-import { IrissSludinajumiScrimPanel } from "@/components/admin/iriss-sludinajumi/IrissSludinajumiOverlay";
 import { IrissSludinajumiSourceStatusBody } from "@/components/admin/iriss-sludinajumi/IrissSludinajumiSourceStatusPanel";
 import "@/components/admin/iriss-sludinajumi/iriss-slud.css";
-import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
 import { type ListingVinOcrPatch } from "@/hooks/useListingVinOcr";
 import { useMobilePlatform } from "@/hooks/useMobilePlatform";
-import { ArrowUpDown, Car, LayoutGrid, List, MoreHorizontal, Search, SlidersHorizontal } from "lucide-react";
-import {
-  AdminMobileChips,
-  AdminMobileRoundBtn,
-  AdminMobileSearchField,
-  AdminMobileSegments,
-  AdminMobileSheet,
-  AdminMobileTopBar,
-} from "@/components/admin/mobile/AdminMobileChrome";
+import { Btn, Dot, Field, FilterChips, Gh, Grp, IconBtn, LargeTitle, LegacyBody, Page, Row, SearchBox, Segments, Sheet, StateBox, SwitchRow, cx, iosStyles as ios } from "@/components/admin/ios/ui";
+import { ListingRow, ListingRows } from "@/components/admin/iriss-order/ListingRow";
+import l from "@/components/admin/iriss-order/list.module.css";
+import r from "@/components/admin/iriss-order/listing.module.css";
+import { ADMIN_IOS_MQ } from "@/lib/admin-mobile-shell";
+import { irissListingRowView } from "@/lib/iriss-listing-row";
+import { AdminPhoneQueryContext, useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { isRealListingPriceChange } from "@/lib/iriss-listings-auto1-cents";
 import { listingBidPrice, listingExtrasI, listingMaxBid, type ListingCostParts } from "@/lib/iriss-listings-cost";
 import { setListingSearchCosts } from "@/lib/iriss-listings-search-costs";
 import { listingExcludedForMissingPrice, listingIsOverBudgetHidden, parseOverBudgetThreshold } from "@/lib/iriss-listings-over-budget";
-import { listingHasHardTechDamage } from "@/lib/iriss-listings-damage";
+import { classifyListingDamage, listingHasHardTechDamage } from "@/lib/iriss-listings-damage";
 import {
   applyListingListQuery,
   countActiveListingFilters,
@@ -39,8 +31,6 @@ import {
   LISTING_SORTS,
   LISTING_SOURCE_CHIPS,
   listingFilterPills,
-  type ListingFilterPillId,
-  type ListingSort,
   parseListingSort,
   parseListingSources,
   parseListingView,
@@ -74,12 +64,7 @@ import { nextIrissListingsAutomaticReadLabel } from "@/lib/iriss-listings-schedu
 import { createIrissPdFromListing, irissPdClientFromOrderBrief, irissPdHref, irissPdRowsForListing } from "@/lib/iriss-pd-from-listing-client";
 import type { IrissPdListRow } from "@/lib/iriss-piedavajumi-types";
 import { diffIrissListingMarks, mergeIrissListingMarks, parseIrissListingMarks, type IrissListingMarkPatch } from "@/lib/iriss-listing-marks";
-import {
-  dismissedHiddenIds,
-  uniqueListingIds,
-  type IrissListingDismissedEntry,
-  type IrissListingDismissPatch,
-} from "@/lib/iriss-listings-dismiss";
+import { dismissedHiddenIds, uniqueListingIds, type IrissListingDismissedEntry, type IrissListingDismissPatch } from "@/lib/iriss-listings-dismiss";
 import {
   defaultIrissListPrefs,
   irissListBrowserStorage,
@@ -89,18 +74,8 @@ import {
   type IrissListPrefs,
   type IrissListTab,
 } from "@/lib/iriss-listings-operator-prefs";
-import {
-  computeListingVatHealth,
-  listingTaxCostArgs,
-  listingTaxResolved,
-  type ListingTax,
-} from "@/lib/iriss-listings-vat";
-import {
-  type IrissListingPlatform,
-  type IrissListingVehicle,
-  type IrissListingsLatestView,
-  type IrissPlatformHealthReport,
-} from "@/lib/iriss-listings-types";
+import { computeListingVatHealth, listingTaxCostArgs, listingTaxResolved, type ListingTax } from "@/lib/iriss-listings-vat";
+import { type IrissListingPlatform, type IrissListingVehicle, type IrissListingsLatestView, type IrissPlatformHealthReport } from "@/lib/iriss-listings-types";
 
 const PLATFORM_LABEL_LONG: Record<IrissListingPlatform, string> = {
   autobid: "Autobid",
@@ -256,7 +231,45 @@ function dismissPatchesFromIds(
   });
 }
 
-export function IrissSludinajumiListClient({
+/** Telefona izkārtojums līdz 1023 px, kā pārējās iOS slāņa lapās. */
+export function IrissSludinajumiListClient(props: Props) {
+  return (
+    <AdminPhoneQueryContext.Provider value={ADMIN_IOS_MQ}>
+      <IrissSludinajumiList {...props} />
+    </AdminPhoneQueryContext.Provider>
+  );
+}
+
+function SelectRow({ label, value, options, onChange }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
+  return (
+    <label className={ios.field}>
+      <span className={ios.main}>
+        <span className={ios.sb}>{label}</span>
+        <select className={ios.fieldIn} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </span>
+      <span className={ios.chv} aria-hidden />
+    </label>
+  );
+}
+
+/** Skaitli piemēro, izejot no lauka - filtrs ir adresē, un katrs burts to nepārraksta. */
+function BoundField({ label, value, onCommit }: { label: string; value: string; onCommit: (value: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    const next = draft.replace(/[^\d]/g, "");
+    if (next !== value) onCommit(next);
+  };
+  return <Field label={label} inputMode="numeric" value={draft} onChange={setDraft} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} />;
+}
+
+function IrissSludinajumiList({
   latest,
   goneCounts,
   orders: clientOrders,
@@ -299,44 +312,16 @@ export function IrissSludinajumiListClient({
   const [prefsReady, setPrefsReady] = useState(false);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [previewOrders, setPreviewOrders] = useState<IrissListingOrderBrief[] | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [sortOpen, setSortOpen] = useState(false);
-  const [sourceStatusOpen, setSourceStatusOpen] = useState(false);
-  const [costsOpen, setCostsOpen] = useState(false);
-  const [mobileSortOpen, setMobileSortOpen] = useState(false);
-  const [matchesOpen, setMatchesOpen] = useState(false);
-  const phone = useAdminMobileViewport();
-  const filterRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const sortRef = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState<"" | "filter" | "more" | "sources" | "costs" | "matches">("");
+  const [hiddenUndo, setHiddenUndo] = useState<string | null>(null);
+  const phone = useAdminIsPhone();
   const gridColumns = useListingGridColumns();
 
   useEffect(() => {
-    if (!filterOpen && !menuOpen && !sortOpen) return;
-    const onDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      // Telefona paneļi (Filtri, Vairāk, Kārtot) ir portālā ārpus pogas: pieskāriens tajos nedrīkst tos aizvērt,
-      // citādi panelis aizveras jau pie pieskāriena un klikšķis nokrīt uz kartītes zem tā (Nils 30.10).
-      if (t instanceof Element && t.closest("[data-admin-list-sheet], .admin-sheet-root, [role=dialog]")) return;
-      if (filterOpen && filterRef.current && !filterRef.current.contains(t)) setFilterOpen(false);
-      if (menuOpen && menuRef.current && !menuRef.current.contains(t)) setMenuOpen(false);
-      if (sortOpen && sortRef.current && !sortRef.current.contains(t)) setSortOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setFilterOpen(false);
-        setMenuOpen(false);
-        setSortOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [filterOpen, menuOpen, sortOpen]);
+    if (!hiddenUndo) return;
+    const t = window.setTimeout(() => setHiddenUndo(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [hiddenUndo]);
   const mobile = useMobilePlatform();
   const restoredQueryRef = useRef(false);
   const tab = prefs.tab;
@@ -648,16 +633,8 @@ export function IrissSludinajumiListClient({
     writeListQuery({ sources: next.length === LISTING_SOURCE_CHIPS.length ? [] : next });
   }
 
-  function clearFilterPill(id: ListingFilterPillId) {
-    if (id === "src") writeListQuery({ sources: [] });
-    if (id === "price") writeListQuery({ min: null, max: null });
-    if (id === "tech") setPrefs((p) => ({ ...p, hideTech: false }));
-    if (id === "budget") setPrefs((p) => ({ ...p, hideOverBudget: false }));
-    if (id === "hidden") setPrefs((p) => ({ ...p, listScope: "all" }));
-  }
-
   function clearAllFilters() {
-    writeListQuery({ sources: [], min: null, max: null });
+    writeListQuery({ sources: [], min: null, max: null, ord: null });
     setPrefs((p) => ({ ...p, hideTech: false, hideOverBudget: false, listScope: "all" }));
   }
 
@@ -787,7 +764,6 @@ export function IrissSludinajumiListClient({
     () => irissListingPlatformIngestStats(latest?.sources ?? [], vehicles),
     [latest?.sources, vehicles],
   );
-  const sortLabel = LISTING_SORTS.find((x) => x.id === sort)?.label ?? "Jaunākie";
 
   async function syncNow() {
     if (syncBusy) return;
@@ -967,41 +943,11 @@ export function IrissSludinajumiListClient({
     router.push(notice.href);
   }
 
-  const STROKE = 1.6;
   const extrasLabel = fmtEur(I);
   const selectedOrderValue = serializeListingOrderFilter(orderFilter);
   const selectedOrderLabel =
     clientOptions.find((o) => o.value === selectedOrderValue)?.label ??
     (dataset === "scan" ? "Viss monitorings" : "Visi klienti");
-
-  function filtersForm(extra?: ReactNode) {
-    return (
-      <IrissSludinajumiFiltersForm
-        sources={sources}
-        onToggleSource={toggleSource}
-        minKey={searchParams.get("min") ?? ""}
-        maxKey={searchParams.get("max") ?? ""}
-        minDefault={searchParams.get("min") ?? ""}
-        maxDefault={searchParams.get("max") ?? ""}
-        onMin={(v) => writeListQuery({ min: v })}
-        onMax={(v) => writeListQuery({ max: v })}
-        hideTech={hideTech}
-        onHideTech={(v) => setPrefs((p) => ({ ...p, hideTech: v }))}
-        techCount={techCount}
-        hideOverBudget={hideOverBudget}
-        onHideOverBudget={(v) => setPrefs((p) => ({ ...p, hideOverBudget: v }))}
-        overBudgetThreshold={overBudgetThreshold}
-        onThreshold={(v) => setPrefs((p) => ({ ...p, overBudgetThreshold: parseOverBudgetThreshold(v, p.overBudgetThreshold) }))}
-        overBudgetCount={overBudgetCount}
-        onlyHidden={listScope === "hidden"}
-        onOnlyHidden={(v) => setPrefs((p) => ({ ...p, listScope: v ? "hidden" : "all" }))}
-        hiddenCount={hiddenCount}
-        resultCount={sorted.length}
-        onApply={() => setFilterOpen(false)}
-        extra={extra}
-      />
-    );
-  }
 
   function sourceStatusBody() {
     return (
@@ -1033,468 +979,268 @@ export function IrissSludinajumiListClient({
     if (next) openDrawer(next.id);
   };
 
+  /** Rindas piezīme: klients un tas, kas maina lēmumu. Pārējais ir auto logā. */
+  const noteOf = (v: IrissListingVehicle, linked: readonly IrissListingOrderBrief[]) =>
+    [
+      v.change === "gone" ? "Pazudis" : "",
+      (duplicatesByListing[v.id] ?? []).length ? "Dublikāts" : "",
+      classifyListingDamage(v.damageRaw).cats.map((c) => c.name).slice(0, 2).join(", "),
+      linked.length > 1 ? `${linked[0]!.clientName} +${linked.length - 1}` : (linked[0]?.clientName ?? ""),
+    ].filter(Boolean).join(" · ");
+  const flip = (list: "fav" | "hidden", id: string) => {
+    const cur = prefsRef.current;
+    applyPrefs({ ...cur, [list]: cur[list].includes(id) ? cur[list].filter((x) => x !== id) : [...cur[list], id] });
+  };
+  const hideRow = (id: string) => {
+    flip("hidden", id);
+    setHiddenUndo(id);
+  };
+  const createRadar = async (vehicle: IrissListingVehicle) => {
+    const seed = irissScanSeedFromListing(vehicle, crypto.randomUUID(), new Date().toISOString());
+    const res = await fetch("/api/admin/iriss-scan", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ record: seed }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { id?: unknown };
+    if (!res.ok || typeof data.id !== "string") return;
+    router.push(`/admin/iriss/scan/${encodeURIComponent(data.id)}`);
+    router.refresh();
+  };
+  const closeSheet = () => setSheet("");
+  const readLabel = [`Atjaunots ${refreshedAt || "nav"}`, nextReadLabel ? `nākamā ${nextReadLabel}` : ""].filter(Boolean).join(" · ");
+  const filterCount = activeFilterCount + (selectedOrderValue ? 1 : 0);
+  const goneLoading = tab === "gone" && goneVehicles === null;
+
   return (
-    <div className="iriss-slud mt-1 space-y-2 touch-manipulation sm:mt-1.5 sm:space-y-2">
-      <div className="md:hidden">
-        <AdminMobileTopBar
-          title="Sludinājumi"
-          trailing={
+    <Page className={cx(ios.ordersPage, l.page)} bar={false}>
+      <div className={l.in}>
+        <LargeTitle
+          sub={
+            <button type="button" className={r.read} onClick={() => setSheet("sources")}>
+              {problemSources.length > 0 ? <Dot tone="warn" /> : null}
+              {readLabel}
+            </button>
+          }
+          end={
             <>
-              <AdminMobileRoundBtn
-                name="atzime"
-                label={`Jaunas atbilstības ${notices.length}`}
-                badge={notices.length}
-                onClick={() => {
-                  if (notices.length === 0) return;
-                  setMatchesOpen(true);
-                  setMenuOpen(false);
-                  setFilterOpen(false);
-                  setMobileSortOpen(false);
-                  setSourceStatusOpen(false);
-                  setCostsOpen(false);
-                }}
-              />
-              <AdminMobileRoundBtn
-                name="filtri"
-                label="Filtri"
-                badge={activeFilterCount}
-                onClick={() => { setFilterOpen(true); setMenuOpen(false); setMobileSortOpen(false); }}
-              />
-              <AdminMobileRoundBtn
-                name="vairak"
-                label="Vairāk"
-                onClick={() => { setMenuOpen(true); setFilterOpen(false); setMobileSortOpen(false); }}
-              />
+              <IconBtn icon="filter" label={filterCount ? `Filtri: ${filterCount}` : "Filtri"} primary={filterCount > 0} onClick={() => setSheet("filter")} />
+              <IconBtn icon="more" label="Vairāk" onClick={() => setSheet("more")} />
             </>
           }
         >
-          <AdminMobileSegments
+          Sludinājumi
+        </LargeTitle>
+        <div className={r.sets}>
+          <Segments
+            label="Datu kopums"
             value={dataset}
-            onChange={(id) => setDataset(id as typeof dataset)}
+            onChange={setDataset}
             items={[
               { id: "orders", label: `Pasūtījumi ${clientOrders.length}` },
               { id: "scan", label: `Monitorings ${scanOrders.length}` },
             ]}
           />
-          <div className="mt-2">
-            <AdminMobileSearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Meklēt auto, VIN, klientu"
-            />
+        </div>
+        <div className={l.tools}>
+          <div role="search">
+            <SearchBox value={query} onChange={setQuery} placeholder="Meklēt auto, VIN, klientu" />
           </div>
-          <div className="mt-2">
-            <AdminMobileChips
-              value={tab}
-              onChange={(id) => setPrefs((p) => ({ ...p, tab: id as Tab }))}
-              items={tabs.map((t) => ({ id: t.id, label: t.id === "price" ? "Cenas" : t.label, count: t.count }))}
-            />
-          </div>
-          <button
-            type="button"
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-[12px] text-[var(--am-ink2)]"
-            title={nextReadLabel ? `Nākamā nolasīšana ${nextReadLabel}` : "Nākamā nolasīšana"}
-            onClick={() => { setSourceStatusOpen(true); setMenuOpen(false); }}
-          >
-            {problemSources.length > 0 ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--slud-warn,var(--iriss-warn))]" aria-hidden /> : null}
-            <span>Atjaunots {refreshedAt || (latest?.summary.finishedAt ? "\u00a0" : "nav")}</span>
-            {nextReadLabel ? <span>· nākamā {nextReadLabel}</span> : null}
-          </button>
-        </AdminMobileTopBar>
-      </div>
+          <FilterChips
+            label="Skats"
+            items={[
+              ...tabs.map((t) => ({ id: t.id, label: t.id === "price" ? "Cenas" : t.label, count: mounted ? t.count : undefined, on: tab === t.id, onClick: () => setPrefs((p) => ({ ...p, tab: t.id })) })),
+              ...(notices.length ? [{ id: "matches", label: "Atbilstības", count: notices.length, on: false, onClick: () => setSheet("matches") }] : []),
+            ]}
+          />
+        </div>
+        {selectedOrderValue ? (
+          <Grp>
+            <Row tt={selectedOrderLabel} val="Rādīt visus" clamp={1} onClick={() => writeListQuery({ ord: null })} data="klienta-filtrs" />
+          </Grp>
+        ) : null}
+        {offerMsg || syncMsg ? (
+          <Grp>
+            <div role={offerMsg ? "alert" : "status"}>
+              <Row dot={offerMsg ? "err" : undefined} tt={offerMsg || syncMsg} />
+            </div>
+          </Grp>
+        ) : null}
 
-      <header
-        data-iriss-listings-toolbar=""
-        className="relative z-20 hidden bg-transparent pb-1 pt-0.5 md:static md:z-auto md:block md:bg-transparent md:backdrop-blur-none"
-      >
-        {/* Makets «Sludinājumi - dators» (Nils 29.10 apstiprināja): bez stikla bloka; 1. rinda - virsraksts un rīki, 2. - avots, klients un cilnes. */}
-        <div className="slud-head">
-          <div className="flex flex-nowrap items-center gap-2">
-            <h1 className="shrink-0 text-[22px] font-bold leading-none tracking-[-0.02em]">Sludinājumi</h1>
-            <button
-              type="button"
-              title={nextReadLabel ? `Nākamā nolasīšana ${nextReadLabel}` : "Nākamā nolasīšana"}
-              onClick={() => { setSourceStatusOpen(true); setMenuOpen(false); setFilterOpen(false); }}
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[12.5px] text-[var(--slud-ink2)] hover:bg-[var(--slud-fill)]"
-            >
-              {problemSources.length > 0 ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--slud-warn)]" aria-hidden /> : null}
-              <span>Atjaunots {refreshedAt || (latest?.summary.finishedAt ? "\u00a0" : "nav")}</span>
-              {nextReadLabel ? <span>· nākamā {nextReadLabel}</span> : null}
-            </button>
-            <div className="ml-auto flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2">
-              <label className="slud-field relative inline-flex h-[38px] min-w-[8rem] max-w-[340px] flex-1 items-center gap-2 rounded-[12px] px-3 text-[13.5px] text-[var(--slud-ink2)]">
-                <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={STROKE} aria-hidden />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Meklēt auto, VIN, klientu"
-                  className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--slud-ink)] outline-none placeholder:text-[var(--slud-ink3)]"
+        {visible.length === 0 ? (
+          <StateBox
+            kind={goneLoading ? (goneState === "error" ? "error" : "loading") : "empty"}
+            title={goneLoading ? (goneState === "error" ? "Pazudušos auto neizdevās ielādēt" : "Ielādē pazudušos auto") : vehicles.length === 0 ? "Nav nolasītu auto" : "Šajā filtrā nav auto"}
+            text={goneLoading ? undefined : vehicles.length === 0 ? "Nolasi tagad vai sagaidi ikdienas nolasīšanu." : undefined}
+            action={
+              goneLoading
+                ? goneState === "error"
+                  ? { label: "Mēģināt vēlreiz", onClick: () => setGoneState("idle") }
+                  : undefined
+                : vehicles.length === 0
+                  ? { label: syncBusy ? "Nolasa..." : "Nolasīt tagad", onClick: () => void syncNow() }
+                  : filterCount > 0
+                    ? { label: "Notīrīt filtrus", onClick: clearAllFilters }
+                    : undefined
+            }
+          />
+        ) : null}
+
+        {view === "grid" && !phone ? (
+          <div className="iriss-slud">
+            <IrissListingVirtualList
+              items={sorted}
+              getKey={(v) => v.id}
+              layout="grid"
+              columns={gridColumns}
+              renderItem={(v) => (
+                <IrissListingVehicleCard
+                  v={v}
+                  nowMs={nowMs}
+                  prefs={prefs}
+                  onPrefs={applyPrefs}
+                  linked={displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset)}
+                  budget={budgetOf(v, prefs, orderById, matchOrderIds)}
+                  matchNew={listingIsMatchNew(v.id, displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset))}
+                  duplicates={duplicatesByListing[v.id] ?? []}
+                  layout="grid"
+                  onOpen={() => openDrawer(v.id)}
+                  onPreviewOrder={(o) => setPreviewOrders([o])}
+                  onPreviewLinked={(orders) => setPreviewOrders([...orders])}
+                  mobile={mobile}
+                  imageHidden={Boolean(hiddenImages[v.id])}
+                  onImageError={() => setHiddenImages((prev) => ({ ...prev, [v.id]: true }))}
+                  onVinPatch={(id, patch) => setVinPatch((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))}
+                  onCreateRadar={createRadar}
+                  onCreateOffer={(vehicle) => createOfferFor(vehicle)}
                 />
-              </label>
-              <div ref={filterRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label="Filtri"
-                  aria-expanded={filterOpen}
-                  onClick={() => { setFilterOpen((v) => !v); setMenuOpen(false); setSortOpen(false); }}
-                  className="slud-btn2 inline-flex h-9 items-center gap-1.5 rounded-[12px] px-3 text-[13px] font-semibold"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={STROKE} aria-hidden />
-                  Filtri
-                  {activeFilterCount > 0 ? (
-                    <span className="slud-badge inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-semibold tabular-nums">{activeFilterCount}</span>
-                  ) : null}
-                </button>
-                {filterOpen ? (
-                  <div className="absolute right-0 top-10 z-40 hidden w-[min(92vw,22.5rem)] rounded-[22px] bg-[var(--slud-s1)] p-4 shadow-[var(--slud-shadow)] md:block">
-                    <div className="mb-3 flex items-center justify-between">
-                      <p className="text-[16px] font-semibold">Filtri</p>
-                      <button type="button" onClick={clearAllFilters} className="text-[13px] font-medium text-[var(--slud-ink2)] hover:underline">
-                        Notīrīt
-                      </button>
-                    </div>
-                    {filtersForm()}
-                  </div>
-                ) : null}
-              </div>
-              <div ref={sortRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label="Kārtot"
-                  aria-expanded={sortOpen}
-                  onClick={() => { setSortOpen((v) => !v); setFilterOpen(false); setMenuOpen(false); }}
-                  className="slud-btn2 inline-flex h-9 items-center gap-1.5 rounded-[12px] px-3 text-[13px] font-semibold"
-                >
-                  <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={STROKE} aria-hidden />
-                  {sortLabel}
-                </button>
-                {sortOpen ? (
-                  <div className="absolute right-0 top-10 z-40 hidden w-56 overflow-hidden rounded-2xl bg-[var(--slud-s1)] py-1 shadow-[var(--slud-shadow)] md:block">
-                    {LISTING_SORTS.map((x) => (
-                      <button
-                        key={x.id}
-                        type="button"
-                        onClick={() => {
-                          writeListQuery({ sort: x.id });
-                          setSortOpen(false);
-                        }}
-                        className="flex min-h-10 w-full items-center justify-between px-3 text-left text-[14px] hover:bg-[var(--slud-fill)]"
-                      >
-                        {x.label}
-                        {sort === x.id ? <span className="text-[var(--slud-ink3)]">✓</span> : null}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              <div role="group" aria-label="Skats" className="slud-btn2 inline-flex h-9 items-center rounded-[12px] p-[3px]">
-                <button
-                  type="button"
-                  aria-label="Saraksts"
-                  aria-pressed={view === "list"}
-                  onClick={() => writeListQuery({ view: "list" })}
-                  className={`grid h-7 w-8 place-items-center rounded-[9px] ${view === "list" ? "bg-[var(--slud-primary)] text-[var(--slud-primary-fg)]" : ""}`}
-                >
-                  <List className="h-3.5 w-3.5" strokeWidth={STROKE} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Režģis"
-                  aria-pressed={view === "grid"}
-                  onClick={() => writeListQuery({ view: "grid" })}
-                  className={`grid h-7 w-8 place-items-center rounded-[9px] ${view === "grid" ? "bg-[var(--slud-primary)] text-[var(--slud-primary-fg)]" : ""}`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" strokeWidth={STROKE} />
-                </button>
-              </div>
-              <div ref={menuRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label="Vairāk"
-                  aria-expanded={menuOpen}
-                  onClick={() => { setMenuOpen((v) => !v); setFilterOpen(false); setSortOpen(false); }}
-                  className="slud-btn2 grid h-9 w-9 place-items-center rounded-[12px]"
-                >
-                  <MoreHorizontal className="h-4 w-4" strokeWidth={STROKE} />
-                </button>
-                {menuOpen ? (
-                  <div className="absolute right-0 top-10 z-40 hidden w-[22rem] rounded-[22px] bg-[var(--slud-s1)] p-3.5 shadow-[var(--slud-shadow)] md:block">
-                    <IrissSludinajumiMoreMenu
-                      syncBusy={syncBusy}
-                      syncMsg={syncMsg}
-                      problemCount={problemSources.length}
-                      extrasLabel={extrasLabel}
-                      onSync={() => void syncNow()}
-                      onSourceStatus={() => { setSourceStatusOpen(true); setMenuOpen(false); }}
-                      onCosts={() => { setCostsOpen(true); setMenuOpen(false); }}
-                    onReset={() => { setMenuOpen(false); void resetListings(); }}
-                    />
-                  </div>
-                ) : null}
-              </div>
-              <IrissNewMatchNotice notices={notices} onOpen={(notice) => void openMatchNotice(notice)} />
-            </div>
+              )}
+            />
           </div>
-
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
-            <div role="tablist" aria-label="Datu kopums" className="inline-flex gap-1.5 text-[12.5px]">
-              {([
-                ["orders", "Klientu pasūtījumi", clientOrders.length],
-                ["scan", "Mūsu monitorings", scanOrders.length],
-              ] as const).map(([id, label, n]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={dataset === id}
-                  onClick={() => setDataset(id)}
-                  data-on={dataset === id ? "true" : "false"}
-                  className="slud-chip slud-pill inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-semibold"
-                >
-                  {label}
-                  <span className="tabular-nums opacity-70">{n}</span>
-                </button>
-              ))}
-            </div>
-            <label className="slud-pill inline-flex h-8 max-w-[min(100%,14rem)] min-w-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold">
-              <Car className="h-3.5 w-3.5 shrink-0 text-[var(--slud-ink2)]" strokeWidth={STROKE} aria-hidden />
-              <select
-                aria-label={dataset === "scan" ? "Monitorētais ieraksts" : "Klients un pasūtījums"}
-                value={selectedOrderValue}
-                onChange={(e) => writeListQuery({ ord: e.target.value || null })}
-                className="min-w-0 flex-1 truncate bg-transparent font-medium outline-none"
-                title={selectedOrderLabel}
-              >
-                <option value="">{dataset === "scan" ? "Viss monitorings" : "Visi klienti"}</option>
-                {clientOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.indent ? "\u00a0\u00a0\u00a0- " : ""}
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="mx-0.5 h-5 w-px bg-[var(--iriss-line-strong)]" aria-hidden />
-            <div className="flex min-w-0 flex-wrap gap-1.5">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setPrefs((p) => ({ ...p, tab: t.id }))}
-                  data-on={tab === t.id ? "true" : "false"}
-                  className="slud-chip slud-pill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold"
-                >
-                  {t.label}
-                  <span className="tabular-nums opacity-70">{t.id === "new" || t.id === "price" ? (mounted ? t.count : "\u00a0") : t.count}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <IrissSludinajumiActivePills pills={filterPills} onClear={clearFilterPill} onClearAll={clearAllFilters} />
-        </div>
-        {syncMsg && !syncBusy ? <p className="mt-1 text-center text-[11px] text-[var(--slud-ink3)]">{syncMsg}</p> : null}
-      </header>
-
-      {offerMsg ? (
-        <p role="alert" className="mx-4 rounded-[14px] bg-[var(--iriss-bad-soft)] px-3 py-2 text-[13px] font-semibold text-[var(--iriss-bad)] md:mx-0">
-          {offerMsg}
-        </p>
-      ) : null}
-
-      <AdminMobileSheet open={phone && filterOpen} title="Filtri" onClose={() => setFilterOpen(false)}>
-        <div className="iriss-slud">{filtersForm(
-          <>
-            <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.045em] text-[var(--am-ink3)]">Klients</p>
-              <select
-                aria-label={dataset === "scan" ? "Monitorētais ieraksts" : "Klients un pasūtījums"}
-                value={selectedOrderValue}
-                onChange={(e) => writeListQuery({ ord: e.target.value || null })}
-                className="mt-2 h-11 w-full rounded-xl bg-[var(--am-fill)] px-3 text-[15px] outline-none"
-              >
-                <option value="">{dataset === "scan" ? "Viss monitorings" : "Visi klienti"}</option>
-                {clientOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.045em] text-[var(--am-ink3)]">Kārtot</p>
-              <select
-                aria-label="Kārtot pēc"
-                value={sort}
-                onChange={(e) => {
-                  const next = parseListingSort(e.target.value);
-                  if (next) writeListQuery({ sort: next });
-                }}
-                className="mt-2 h-11 w-full rounded-xl bg-[var(--am-fill)] px-3 text-[15px] outline-none"
-              >
-                {LISTING_SORTS.map((x) => (
-                  <option key={x.id} value={x.id}>{x.label}</option>
-                ))}
-              </select>
-            </div>
-          </>,
-        )}</div>
-      </AdminMobileSheet>
-
-      <AdminMobileSheet open={phone && menuOpen} title="Vairāk" onClose={() => setMenuOpen(false)}>
-        <div className="iriss-slud">
-        <IrissSludinajumiMoreMenu
-          syncBusy={syncBusy}
-          syncMsg={syncMsg}
-          problemCount={problemSources.length}
-          extrasLabel={extrasLabel}
-          includeSort
-          sortLabel={sortLabel}
-          onSort={() => { setMenuOpen(false); setMobileSortOpen(true); }}
-          onSync={() => void syncNow()}
-          onSourceStatus={() => { setSourceStatusOpen(true); setMenuOpen(false); }}
-          onCosts={() => { setCostsOpen(true); setMenuOpen(false); }}
-                    onReset={() => { setMenuOpen(false); void resetListings(); }}
-        />
-        </div>
-      </AdminMobileSheet>
-
-      <AdminMobileSheet open={phone && mobileSortOpen} title="Kārtot" onClose={() => setMobileSortOpen(false)}>
-        <div className="overflow-hidden rounded-2xl bg-[var(--am-s1)]">
-          {LISTING_SORTS.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              onClick={() => {
-                writeListQuery({ sort: x.id });
-                setMobileSortOpen(false);
-              }}
-              className="flex min-h-12 w-full items-center justify-between border-b border-[var(--am-hair)] px-4 text-[17px] last:border-b-0"
-            >
-              {x.label}
-              {sort === x.id ? <span className="text-[var(--am-ink2)]">✓</span> : null}
-            </button>
-          ))}
-        </div>
-      </AdminMobileSheet>
-
-      <AdminMobileSheet open={phone && sourceStatusOpen} title="Avotu statuss" onClose={() => setSourceStatusOpen(false)}>
-        <div className="iriss-slud">{sourceStatusBody()}</div>
-      </AdminMobileSheet>
-      <AdminMobileSheet open={phone && costsOpen} title="Izmaksu pieņēmumi" onClose={() => setCostsOpen(false)}>
-        <div className="iriss-slud">
-          <IrissSludinajumiCostsPanel costs={prefs.costs} onChange={setGlobalCost} />
-        </div>
-      </AdminMobileSheet>
-      <AdminMobileSheet open={phone && matchesOpen} title="Jaunas atbilstības" onClose={() => setMatchesOpen(false)}>
-        <ul className="divide-y divide-[var(--am-hair)]">
-          {notices.map((notice) => (
-            <li key={`${notice.orderId}|${notice.listingId}`}>
-              <a
-                href={notice.href}
-                className="flex min-h-12 items-center justify-between gap-3 py-2 text-[15px]"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setMatchesOpen(false);
-                  void openMatchNotice(notice);
-                }}
-              >
-                <span className="min-w-0 truncate">{notice.clientName} · {notice.title}</span>
-                <span className="shrink-0 text-[12px] text-[var(--am-ink2)]">{LISTING_PLATFORM_LABEL[notice.platform as IrissListingPlatform] ?? notice.platform}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </AdminMobileSheet>
-
-      <IrissSludinajumiScrimPanel
-        open={!phone && sourceStatusOpen}
-        onClose={() => setSourceStatusOpen(false)}
-        title="Avotu statuss"
-        widthClass="w-[min(100vw,560px)]"
-        side="right"
-      >
-        {sourceStatusBody()}
-      </IrissSludinajumiScrimPanel>
-      <IrissSludinajumiScrimPanel
-        open={!phone && costsOpen}
-        onClose={() => setCostsOpen(false)}
-        title="Izmaksu pieņēmumi"
-        widthClass="w-[min(92vw,26rem)]"
-        side="center"
-      >
-        <IrissSludinajumiCostsPanel costs={prefs.costs} onChange={setGlobalCost} />
-      </IrissSludinajumiScrimPanel>
-
-      {visible.length === 0 ? (
-        <section className="mx-4 rounded-2xl border border-dashed border-[var(--separator)] bg-[var(--surface)] px-6 py-10 text-center shadow-none max-md:mx-4">
-          <p className="text-sm font-medium text-[var(--label)]">
-            {tab === "gone" && goneVehicles === null
-              ? goneState === "error"
-                ? "Pazudušos auto neizdevās ielādēt"
-                : "Ielādē pazudušos auto…"
-              : vehicles.length === 0
-                ? "Nav nolasītu auto"
-                : "Šajā filtrā nav auto"}
-          </p>
-          {tab === "gone" && goneState === "error" ? (
-            <button
-              type="button"
-              className="mt-3 rounded-lg border border-[var(--separator)] px-3 py-1.5 text-[13px] font-medium text-[var(--label)]"
-              onClick={() => setGoneState("idle")}
-            >
-              Mēģināt vēlreiz
-            </button>
-          ) : null}
-          <p className={`mt-1.5 text-[12px] text-[var(--color-provin-muted)]${tab === "gone" && goneVehicles === null ? " hidden" : ""}`}>
-            {vehicles.length === 0
-              ? "Spied „Nolasīt tagad”, lai ievāktu datus uzreiz, vai sagaidi ikdienas nolasīšanu. Lasa tikai aktīvo pasūtījumu izsoļu saites."
-              : "Izvēlies citu cilni, avotu vai notīri meklēšanu un cenas diapazonu."}
-          </p>
-        </section>
-      ) : null}
-
-      <IrissListingVirtualList
-        items={sorted}
-        getKey={(v) => v.id}
-        layout={view}
-        columns={gridColumns}
-        renderItem={(v) => (
-          <IrissListingVehicleCard
-            v={v}
-            nowMs={nowMs}
-            prefs={prefs}
-            onPrefs={applyPrefs}
-            linked={displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset)}
-            budget={budgetOf(v, prefs, orderById, matchOrderIds)}
-            matchNew={listingIsMatchNew(v.id, displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset))}
-            duplicates={duplicatesByListing[v.id] ?? []}
-            layout={view}
-            onOpen={() => openDrawer(v.id)}
-            onPreviewOrder={(o) => setPreviewOrders([o])}
-            onPreviewLinked={(orders) => setPreviewOrders([...orders])}
-            mobile={mobile}
-            imageHidden={Boolean(hiddenImages[v.id])}
-            onImageError={() => setHiddenImages((prev) => ({ ...prev, [v.id]: true }))}
-            onVinPatch={(id, patch) => setVinPatch((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))}
-            onCreateRadar={async (vehicle) => {
-              const seed = irissScanSeedFromListing(vehicle, crypto.randomUUID(), new Date().toISOString());
-              const res = await fetch("/api/admin/iriss-scan", {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json", Accept: "application/json" },
-                body: JSON.stringify({ record: seed }),
-              });
-              const data = (await res.json().catch(() => ({}))) as { id?: unknown };
-              if (!res.ok || typeof data.id !== "string") return;
-              router.push(`/admin/iriss/scan/${encodeURIComponent(data.id)}`);
-              router.refresh();
+        ) : (
+          <ListingRows
+            items={sorted}
+            getKey={(v) => v.id}
+            render={(v) => {
+              const linked = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset);
+              return (
+                <ListingRow
+                  key={v.id}
+                  id={v.id}
+                  platform={v.platform}
+                  image={v.thumbUrl || v.imageUrl}
+                  view={irissListingRowView(v, nowMs)}
+                  note={noteOf(v, linked)}
+                  unread={listingIsMatchNew(v.id, linked)}
+                  fav={prefs.fav.includes(v.id)}
+                  hidden={prefs.hidden.includes(v.id)}
+                  onOpen={() => openDrawer(v.id)}
+                  onFav={() => flip("fav", v.id)}
+                  onHide={() => hideRow(v.id)}
+                />
+              );
             }}
-            onCreateOffer={(vehicle) => createOfferFor(vehicle)}
           />
         )}
-      />
+      </div>
+
+      <Sheet open={sheet === "filter"} title="Filtri" onClose={closeSheet} footer={<Btn onClick={closeSheet}>Rādīt {sorted.length} auto</Btn>}>
+        {filterPills.length ? <p className={ios.sheetNote}>{filterPills.map((x) => x.label).join(", ")}</p> : null}
+        <Grp>
+          <SelectRow
+            label={dataset === "scan" ? "Monitorētais ieraksts" : "Klients un pasūtījums"}
+            value={selectedOrderValue}
+            onChange={(v) => writeListQuery({ ord: v || null })}
+            options={[{ value: "", label: dataset === "scan" ? "Viss monitorings" : "Visi klienti" }, ...clientOptions.map((o) => ({ value: o.value, label: `${o.indent ? "\u00a0\u00a0- " : ""}${o.label}` }))]}
+          />
+          <SelectRow label="Kārtot" value={sort} onChange={(v) => writeListQuery({ sort: parseListingSort(v) ?? LISTING_DEFAULT_SORT })} options={LISTING_SORTS.map((x) => ({ value: x.id, label: x.label }))} />
+        </Grp>
+        <Gh>Avoti</Gh>
+        <Grp>
+          {LISTING_SOURCE_CHIPS.map((x) => (
+            <Row key={x.id} tt={PLATFORM_LABEL_LONG[x.id]} ck={sources.length === 0 || sources.includes(x.id)} onClick={() => toggleSource(x.id)} />
+          ))}
+        </Grp>
+        <Gh>Cena</Gh>
+        <Grp>
+          <BoundField label="No, €" value={searchParams.get("min") ?? ""} onCommit={(v) => writeListQuery({ min: v })} />
+          <BoundField label="Līdz, €" value={searchParams.get("max") ?? ""} onCommit={(v) => writeListQuery({ max: v })} />
+          <SwitchRow label="Slēpt virs budžeta" sub={`${overBudgetCount} auto`} checked={hideOverBudget} onChange={(v) => setPrefs((p) => ({ ...p, hideOverBudget: v }))} />
+          {hideOverBudget ? <BoundField label="Pieļaut virs budžeta, €" value={String(overBudgetThreshold)} onCommit={(v) => setPrefs((p) => ({ ...p, overBudgetThreshold: parseOverBudgetThreshold(v || "0", p.overBudgetThreshold) }))} /> : null}
+        </Grp>
+        <Grp>
+          <SwitchRow label="Slēpt ar motora vai kārbas bojājumiem" sub={`${techCount} auto`} checked={hideTech} onChange={(v) => setPrefs((p) => ({ ...p, hideTech: v }))} />
+          <SwitchRow label="Rādīt tikai paslēptos" sub={`${hiddenCount} auto`} checked={listScope === "hidden"} onChange={(v) => setPrefs((p) => ({ ...p, listScope: v ? "hidden" : "all" }))} />
+        </Grp>
+        {filterCount > 0 ? (
+          <Grp>
+            <Row act tt="Notīrīt filtrus" onClick={clearAllFilters} />
+          </Grp>
+        ) : null}
+      </Sheet>
+
+      <Sheet open={sheet === "more"} title="Darbības" onClose={closeSheet}>
+        <Grp>
+          <Row act tt={syncBusy ? "Nolasa..." : "Nolasīt tagad"} sb={syncMsg ?? "Bezmaksas avoti"} disabled={syncBusy} onClick={() => void syncNow()} />
+          <Row tt="Avotu statuss" val={problemSources.length ? `${problemSources.length} kļūdas` : undefined} dot={problemSources.length ? "warn" : undefined} chv onClick={() => setSheet("sources")} />
+          <Row tt="Izmaksu pieņēmumi" val={`${extrasLabel} / auto`} chv onClick={() => setSheet("costs")} />
+        </Grp>
+        {phone ? null : (
+          <Grp>
+            <Row tt="Rindas" ck={view === "list"} onClick={() => writeListQuery({ view: "list" })} />
+            <Row tt="Kartītes ar lieliem foto" ck={view === "grid"} onClick={() => writeListQuery({ view: "grid" })} />
+          </Grp>
+        )}
+        <Grp>
+          <Row
+            tt="Notīrīt ielasītos sludinājumus"
+            sb="Pasūtījumi un saites paliek"
+            onClick={() => {
+              closeSheet();
+              void resetListings();
+            }}
+          />
+        </Grp>
+      </Sheet>
+      <Sheet open={sheet === "sources"} title="Avotu statuss" onClose={closeSheet}>
+        <LegacyBody className="iriss-slud">{sourceStatusBody()}</LegacyBody>
+      </Sheet>
+      <Sheet open={sheet === "costs"} title="Izmaksu pieņēmumi" onClose={closeSheet}>
+        <LegacyBody className="iriss-slud">
+          <IrissSludinajumiCostsPanel costs={prefs.costs} onChange={setGlobalCost} />
+        </LegacyBody>
+      </Sheet>
+      <Sheet open={sheet === "matches"} title="Jaunas atbilstības" onClose={closeSheet}>
+        <Grp>
+          {notices.map((notice) => (
+            <Row
+              key={`${notice.orderId}|${notice.listingId}`}
+              tt={notice.title}
+              sb={[notice.clientName, LISTING_PLATFORM_LABEL[notice.platform as IrissListingPlatform] ?? notice.platform].join(" · ")}
+              chv
+              onClick={() => {
+                closeSheet();
+                void openMatchNotice(notice);
+              }}
+            />
+          ))}
+        </Grp>
+      </Sheet>
+      {hiddenUndo ? (
+        <div className={cx("ios-t", ios.undo)} role="status">
+          <span>{prefs.hidden.includes(hiddenUndo) ? "Paslēpts" : "Atkal redzams"}</span>
+          <button
+            type="button"
+            onClick={() => {
+              flip("hidden", hiddenUndo);
+              setHiddenUndo(null);
+            }}
+          >
+            Atsaukt
+          </button>
+        </div>
+      ) : null}
 
       {drawerVehicle ? (
         <>
@@ -1514,6 +1260,8 @@ export function IrissSludinajumiListClient({
             onPrev={drawerIndex > 0 ? () => drawerStepRef.current(-1) : undefined}
             onNext={drawerIndex >= 0 && drawerIndex < sorted.length - 1 ? () => drawerStepRef.current(1) : undefined}
             onCreateOffer={createOfferFor}
+            onCreateRadar={createRadar}
+            duplicates={duplicatesByListing[drawerVehicle.id] ?? []}
             offers={irissPdRowsForListing(pdRows ?? [], drawerVehicle)}
             nowMs={nowMs}
           />
@@ -1522,6 +1270,6 @@ export function IrissSludinajumiListClient({
       {previewOrders && previewOrders.length > 0 ? (
         <IrissListingOrderPreview orders={previewOrders} onClose={() => setPreviewOrders(null)} />
       ) : null}
-    </div>
+    </Page>
   );
 }

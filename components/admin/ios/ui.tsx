@@ -93,6 +93,8 @@ const ICONS = {
   ),
   scan: <path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M7 12h10" />,
   doc: <path d="M6.5 3.5h7l4 4v13h-11zM13.5 3.5v4h4M9 12.5h6M9 16h6" />,
+  filter: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />,
+  check: <path d="M4.5 12.5l5 5L19.5 7" />,
   send: <path d="M20.5 3.5L3.5 10.5l6.5 3 3 6.5zM10 13.5l4-4" />,
 } as const;
 
@@ -250,6 +252,20 @@ export function Chips<T extends string>({ items, value, onChange, label }: { ite
     <div className={s.chips} role="group" aria-label={label}>
       {items.map((it) => (
         <button key={it.id} type="button" aria-pressed={it.id === value} className={cx(s.chip, it.id === value && s.chipOn)} onClick={() => onChange(it.id)}>
+          {it.label}
+          {it.count != null ? <span className={s.chipN}>{it.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Čipu rinda, kurā var būt ieslēgti vairāki neatkarīgi filtri. */
+export function FilterChips({ items, label }: { items: readonly { id: string; label: string; count?: number; on: boolean; onClick: () => void }[]; label: string }) {
+  return (
+    <div className={s.chips} role="group" aria-label={label}>
+      {items.map((it) => (
+        <button key={it.id} type="button" aria-pressed={it.on} className={cx(s.chip, it.on && s.chipOn)} onClick={it.onClick}>
           {it.label}
           {it.count != null ? <span className={s.chipN}>{it.count}</span> : null}
         </button>
