@@ -53,6 +53,47 @@ Paliek: «Pārklājums: vidējs - Toyota», kļūdas un brīdinājumi (piem. «m
 | Peldošā apaļā poga labajā malā | Vercel rīkjosla (vercel.live), tikai testa (preview) vidē, nav PROVIN kods | **A (ieviests):** admina telefona skatos paslēpta ar CSS. B: Nils izslēdz Vercel projekta iestatījumos (Vercel Toolbar -> Preview: off) - tad nav nekur |
 | «Dropbox : 0/0» lūst divās rindās | - | Neplīst |
 
+
+## 4. Visu telefona skatu pārskats
+
+Skripts: izdomāti dati (`scripts/admin-ios/seed.mjs`), 80 skati × 320, 390, 430 px × gaišs, tumšs. Katram mērīts: horizontāla pārplūde,
+pogas zem 44 px, teksts ar zemu kontrastu pret fonu (< 2,2), nogriezti virsraksti. Rezultāts - `skati.md` (maršruts, stāvoklis, mērījumi)
+un `skati-390-*.webp` (kontaktlapas).
+
+### Izņemtie teksti (4. punkts)
+
+| Teksts | Kur | Kāpēc |
+| --- | --- | --- |
+| «Volkswagen 2020+ · 7 no 9» u.c. zem «Dīlera datu iespēja» | Ātrā pārbaude (rezultāts) | Sīka statistika; līmenis un «Ieteicamais nākamais avots» paliek |
+| «Ievadi VIN vai numurzīmi un atzīmē OneAuto avotus...» | Dīlera datu pārbaude (PRO un IRISS), telefonā | Paskaidrojums; datorā paliek |
+| «Velc PDF šeit vai klikšķini · Copilot aizpilda...» (visi avoti) | PDF augšupielāde avota lapās, telefonā | Telefonā nevelk; datorā paliek |
+| «Secību maini velkot; numurs uz bildes = vieta PDF...» | Foto grupas, telefonā | Paskaidrojums |
+| «Sludinājuma ekrānuzņēmums vai auto fotogrāfija. PDF failā uzreiz zem baneriem.» | Sludinājums un tirgus, telefonā | Paskaidrojums |
+| «reCAPTCHA v3: CapSolver...», «reCAPTCHA v2 ar sticky proxy...», tjekbil/carinfo tehniskās piezīmes | Igaunija, Dānija, Zviedrija u.c., telefonā | Tehnisks paskaidrojums |
+| «Visas reģistra darbības pa datumiem... Nonāk PDF vēstures kopsavilkumā.» | Reģistru avoti, telefonā | Paskaidrojums |
+| «Pilnā PROVIN atskaite», «Tikai oficiālā dīlera dati», «Tikai ASV vēsture», «Virsraksts Business Datu atskaite» | «Ģenerēt PDF» lapa | Nosaukums jau pasaka |
+| «Ūdenszīme un kājenes piezīme klienta PDF», «Tumšāks teksts papīra drukai», «Oriģinālie API dati bez tulkojuma» | «Ģenerēt PDF» lapa | Paskaidrojums |
+| «LV · EN · RU · DE», «Bez cenām · sūtīšana - ...», «Servera versijas un šī pārlūka kopijas» | «Vairāk» | Paskaidrojums (stāvokļa teksti «Vispirms pievieno PDF pielikumos», «Maksas - prasa apstiprinājumu» paliek) |
+| «Atskaites PDF, versija un «Izpildīts»», «E-pasts ar pielikumu failiem», «Dīlera atskaite ar ziņu klientam» | «Sūtīt» | Paskaidrojums |
+| «Ar šo filtru sarakstā nekā nav.» | PRO un IRISS pasūtījumu saraksts | Virsraksts «Nav pasūtījumu» pietiek |
+| «Nolasi tagad vai sagaidi ikdienas nolasīšanu.» | IRISS sludinājumi | Poga «Nolasīt tagad» ir zem tā |
+| «Spied uz "Izveidot jaunu rēķinu", lai sāktu ar nākamo numuru.» | Rēķini | Poga ir virs tā |
+| «Izveido pirmo ierakstu ar uzņēmuma rekvizītiem un paroli.» | Partneri | Paskaidrojums |
+| «Izvēlies, no kā veidot - vēlāk visus laukus var labot»; «(... - var piesaistīt arī vēlāk)» | IRISS jauns piedāvājums | Paskaidrojums |
+| «Vēl nav aizpildīti - lieto nosaukumu un saites» / «Filtrē tāpat kā pasūtījumā» | IRISS radars | Paskaidrojums |
+| «pa kreisi X · pa labi ★» | IRISS radara atradumi | Paskaidrojums |
+
+Statistikas lapa, Mēneša atskaite, Izmaksas: skaitļi paliek (tā ir to vieta).
+
+### Salabots (4. punkts)
+
+| Kas | Kur | Labojums |
+| --- | --- | --- |
+| Lielie burti sarakstā («DĪLERA DATI», «DĀNIJA», «CITI AVOTI») un virsrakstos («BOJĀJUMU VĒSTURE», «REĢISTRA HRONOLOĢIJA») | Avotu komentāri, avotu lapas | Parasti burti (`lib/admin-sentence-case.ts`), saīsinājumi paliek; datorā izskats nemainās (CSS) |
+| «Kom plekt ācija» saspiests | Dīlera dati | Virsraksta poga vairs nesaņem telefona pogas stilu |
+| Radara avotu tabula nogriezta labajā malā (pogas «Ģenerēt» ārpus ekrāna) | IRISS radars | Telefonā šaurākas ailes, bez minimālā platuma |
+| Pogas zem 44 px (segmenti, čipi, «Labot», «Atvērt», «Ielādēt», mēneša bultas) | IRISS, Izmaksas, Iestatījumi, Tekstu šabloni, Dīlera datu pārbaude | Telefonā visām pogām min. 44 px |
+
 ## Bija -> tagad (darbības)
 
 Neviena darbība nav pazudusi, izņemot 1. un 2. punktā nosaukto.
@@ -70,6 +111,8 @@ Neviena darbība nav pazudusi, izņemot 1. un 2. punktā nosaukto.
 | Izsoļu arhīvs bez ierakstiem: «Sūtīt klientam», «Ģenerēt…» (izslēgts), «Skatīt PDF» (izslēgts), «Rādīt izsoļu cenas» | Viena rinda. Kad parādās izsoles, PDF vai sūtījums - visas pogas atpakaļ |
 | Foto: «Atvērt no datora…» | Telefonā «Pievienot foto» (tā pati failu izvēle) |
 | Tabulas «+ Rinda» | Tāpat; tukšai tabulai tā ir vienīgā rinda |
+| «Sūtīt», «PDF», «Vairāk» izvēlņu rindas | Tās pašas rindas, bez paskaidrojuma apakšteksta |
+| Dīlera datu pārbaude: «Ielādēt» | Tāpat (paskaidrojums zem tās telefonā nav) |
 
 ## Attēli (390 px, gaišs un tumšs)
 

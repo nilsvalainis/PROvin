@@ -719,7 +719,7 @@ function IrissPasutijumiList({
           <StateBox
             kind="empty"
             title={searching ? "Nekas nav atrasts" : "Nav pasūtījumu"}
-            text={searching ? `Pēc «${searchQuery.trim()}» nav neviena pasūtījuma.` : "Ar šo filtru sarakstā nekā nav."}
+            text={searching ? `Pēc «${searchQuery.trim()}» nav neviena pasūtījuma.` : undefined}
             action={searching ? { label: "Notīrīt meklēšanu", onClick: () => setSearchQuery("") } : undefined}
           />
         ) : null}

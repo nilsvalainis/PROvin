@@ -303,6 +303,7 @@ export function AdminOutvinDealerReportFields({
           aria-controls="admin-dealer-equipment-table"
           onClick={toggleOpen}
           data-testid="equipment-toggle"
+          data-ios-keep
         >
           <span className="flex w-full items-center gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Komplektācija</span>

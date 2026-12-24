@@ -347,3 +347,13 @@ html:has(.iriss-staff-shell) body {
     display: none !important;
   }
 }
+
+/* 24.12 (Nils): telefonā neviena poga zem 44 px (IRISS, izmaksas, iestatījumi, segmenti, čipi). Ikonu pogas - arī platumā. */
+@media (max-width: 1023.98px) {
+  .admin-m main :is(button, [role="button"], a[class*="rounded"], label:has(> input[type="file"])):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [role="tab"] *, [class*="absolute"]) {
+    min-height: 44px;
+  }
+  .admin-m main :is(button, [role="button"]):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [class*="absolute"]):has(> svg:only-child) {
+    min-width: 44px;
+  }
+}

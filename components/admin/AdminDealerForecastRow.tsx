@@ -104,7 +104,8 @@ export function AdminDealerForecastRow({
             <Row
               key={r.source}
               tt={r.label}
-              sb={next === r.source ? "Ieteicamais nākamais avots" : r.scope !== "prior" && statsLabel ? `${[statsLabel, r.scope === "year" ? yearLabel : ""].filter(Boolean).join(" ")} · ${r.hits} no ${r.n}` : undefined}
+              // 24.12 (Nils): bez sīkās statistikas («Volkswagen 2020+ · 7 no 9») - līmenis labajā pusē, ieteikums paliek.
+              sb={next === r.source ? "Ieteicamais nākamais avots" : undefined}
               val={oneautoNoData && r.source === "oneauto" ? "Datu nav" : r.level.charAt(0).toUpperCase() + r.level.slice(1)}
               data={`prognoze-${r.source}`}
             />

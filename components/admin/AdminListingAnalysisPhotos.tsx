@@ -912,7 +912,7 @@ export function AdminListingAnalysisPhotos({
 
 
       {photoCount > 1 ? (
-        <p className="text-[10px] text-[var(--color-provin-muted)]">
+        <p className="text-[10px] text-[var(--color-provin-muted)] max-lg:hidden">
           Secību maini velkot; numurs uz bildes = vieta PDF. Var pārvilkt arī uz citu grupu. Ar tastatūru: Tab līdz bildei,
           atstarpe, bultas, atstarpe.
         </p>

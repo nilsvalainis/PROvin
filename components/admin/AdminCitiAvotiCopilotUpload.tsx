@@ -182,7 +182,7 @@ export function AdminCitiAvotiCopilotUpload({
         <span className="text-[11px] font-medium text-[var(--color-apple-text)]">
           Copilot · {sectionLabel}
         </span>
-        <span className="text-[9px] leading-snug text-[var(--color-provin-muted)]">
+        <span className="text-[9px] leading-snug text-[var(--color-provin-muted)] max-lg:hidden">
           Velc PDF šeit vai klikšķini. Aizpilda šī avota tabulas un RAW.
         </span>
       </div>

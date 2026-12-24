@@ -186,7 +186,7 @@ export function OrderPhoneOverview({
 }
 
 /** «Sūtīt»: viena poga, abas darbības ar skaidriem nosaukumiem. */
-export function OrderSendSheet({ open, onClose, actions }: { open: boolean; onClose: () => void; actions: readonly { id: string; label: string; sub: string; onClick: () => void; disabled?: boolean }[] }) {
+export function OrderSendSheet({ open, onClose, actions }: { open: boolean; onClose: () => void; actions: readonly { id: string; label: string; sub?: string; onClick: () => void; disabled?: boolean }[] }) {
   return (
     <Sheet open={open} title="Sūtīt" onClose={onClose}>
       <Grp>

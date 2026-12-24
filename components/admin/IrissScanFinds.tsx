@@ -49,7 +49,6 @@ export function IrissScanFinds({
           ))}
         </div>
       </div>
-      <p className="mb-2 text-[11px] text-[var(--ink3)] md:hidden">pa kreisi X · pa labi ★</p>
       {visible.length === 0 ? (
         <p className="rounded-2xl bg-[var(--s1)] px-4 py-6 text-center text-[13px] text-[var(--ink3)] shadow-[var(--sh)]">
           Nav atradumu šajā sarakstā

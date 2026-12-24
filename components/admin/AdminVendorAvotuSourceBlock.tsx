@@ -1,5 +1,7 @@
 "use client";
 
+import { adminSentenceCase } from "@/lib/admin-sentence-case";
+
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { Fragment } from "react";
 import { LossAmountFieldChrome } from "@/components/admin/LossAmountFieldChrome";
@@ -545,7 +547,7 @@ export function AdminVendorAvotuSourceBlock({
         <div className="mt-4 border-t border-slate-200 pt-3">
           <p className="mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
-            {NEGADIJUMU_VESTURE_TITLE}
+            {adminSentenceCase(NEGADIJUMU_VESTURE_TITLE)}
           </p>
           {!readOnly || incidentsHaveData ? (
           <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90 bg-gradient-to-b from-slate-50/50 to-white shadow-[0_1px_8px_rgba(15,23,42,0.04)]">

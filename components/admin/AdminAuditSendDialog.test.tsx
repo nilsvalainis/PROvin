@@ -176,7 +176,7 @@ describe("pieslēgšana pasūtījumā", () => {
   const w = src("components/admin/OrderDetailWorkspace.tsx");
   it("«Sūtīt atskaiti» (dators), telefona «Sūtīt» atver jauno formu AUDITS/BUSINESS pasūtījumiem", () => {
     expect(w).toContain("onClick={() => openSendReport()}");
-    expect(w).toContain('{ id: "send-report", label: "Sūtīt atskaiti", sub: "Atskaites PDF, versija un «Izpildīts»", onClick: openSendReport }');
+    expect(w).toContain('{ id: "send-report", label: "Sūtīt atskaiti", onClick: openSendReport }');
     expect(w).toMatch(/auditSendFormEligible =\s*sendReportDefaultKind !== "dealer" &&\s*!isMiniHighlightAdminOrder/);
     expect(w).toMatch(/if \(auditSendFormEligible\) setAuditSendOpen\(true\);\s*else setSendReportOpen\(true\);/);
   });
