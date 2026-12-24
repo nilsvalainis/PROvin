@@ -13,7 +13,7 @@ import "@/components/admin/iriss-sludinajumi/iriss-slud.css";
 import { type ListingVinOcrPatch } from "@/hooks/useListingVinOcr";
 import { useMobilePlatform } from "@/hooks/useMobilePlatform";
 import { Btn, Dot, Field, FilterChips, Gh, Grp, IconBtn, LargeTitle, LegacyBody, Page, Row, SearchBox, Segments, Sheet, StateBox, SwitchRow, cx, iosStyles as ios } from "@/components/admin/ios/ui";
-import { ListingRow, ListingRows } from "@/components/admin/iriss-order/ListingRow";
+import { ListingRow, ListingRows, OutsideRow } from "@/components/admin/iriss-order/ListingRow";
 import l from "@/components/admin/iriss-order/list.module.css";
 import r from "@/components/admin/iriss-order/listing.module.css";
 import { ADMIN_IOS_MQ } from "@/lib/admin-mobile-shell";
@@ -55,6 +55,8 @@ import {
 import { irissListingMatchKey, type IrissListingHitStatus, type IrissListingMatchNotice } from "@/lib/iriss-listing-match-client";
 import { mergeListingOrderOvMigration } from "@/lib/iriss-listing-order-ov";
 import type { IrissVinDuplicateLink } from "@/lib/iriss-vin-duplicates";
+import { irissHitStatusIsManual, irissListingFit, irissVehicleFitView, type IrissVehicleFitView } from "@/lib/iriss-order-fit";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import { irissScanSeedFromListing } from "@/lib/iriss-scan-from-listing";
 import { isIrissPasutijumsWorkingStatus } from "@/lib/iriss-pasutijumi-types";
 import { type IrissListingDataset, vehicleInListingDataset } from "@/lib/iriss-scan-listings";
@@ -187,6 +189,8 @@ type Props = {
   latest: IrissListingsLatestView | null;
   /** Pazudušo skaits; paši auto nāk no `/api/admin/iriss-listings/gone` tikai cilnē „Pazuduši”. */
   goneCounts?: IrissListingGoneCounts;
+  /** Ir auto ārpus kritērijiem: lapa tos nesūta, ielādē fonā pēc atvēršanas. */
+  outsidePending?: boolean;
   orders: IrissListingOrderBrief[];
   /** SCAN ieraksti kā „pasūtījumi” ar `scan:` id. */
   scanOrders?: IrissListingOrderBrief[];
@@ -272,6 +276,7 @@ function BoundField({ label, value, onCommit }: { label: string; value: string; 
 function IrissSludinajumiList({
   latest,
   goneCounts,
+  outsidePending = false,
   orders: clientOrders,
   scanOrders = [],
   dismissed = [],
@@ -295,6 +300,9 @@ function IrissSludinajumiList({
   const searchParams = useSearchParams();
   const [goneVehicles, setGoneVehicles] = useState<IrissListingVehicle[] | null>(null);
   const [goneState, setGoneState] = useState<"idle" | "loading" | "error">("idle");
+  const [outsideVehicles, setOutsideVehicles] = useState<IrissListingVehicle[] | null>(null);
+  const [outsideFailed, setOutsideFailed] = useState(false);
+  const outsideWaiting = outsidePending && outsideVehicles === null;
   const [hiddenImages, setHiddenImages] = useState<Record<string, true>>({});
   const [vinPatch, setVinPatch] = useState<Record<string, ListingVinOcrPatch>>({});
   const [syncBusy, setSyncBusy] = useState(false);
@@ -314,6 +322,7 @@ function IrissSludinajumiList({
   const [previewOrders, setPreviewOrders] = useState<IrissListingOrderBrief[] | null>(null);
   const [sheet, setSheet] = useState<"" | "filter" | "more" | "sources" | "costs" | "matches">("");
   const [hiddenUndo, setHiddenUndo] = useState<string | null>(null);
+  const [showOutside, setShowOutside] = useState(false);
   const phone = useAdminIsPhone();
   const gridColumns = useListingGridColumns();
 
@@ -505,7 +514,7 @@ function IrissSludinajumiList({
     const added = next.hidden.filter((id) => !prevHidden.includes(id));
     const removed = prevHidden.filter((id) => !next.hidden.includes(id));
     if (added.length === 0 && removed.length === 0) return;
-    const vehicles = latest?.vehicles ?? [];
+    const vehicles = allVehicles;
     void persistListingDismissItems([
       ...dismissPatchesFromIds(added, true, vehicles),
       ...dismissPatchesFromIds(removed, false, vehicles),
@@ -644,9 +653,32 @@ function IrissSludinajumiList({
     setGoneState("idle");
   }, [latest?.generatedAt]);
 
+  useEffect(() => {
+    setOutsideVehicles(null);
+    setOutsideFailed(false);
+  }, [latest]);
+  useEffect(() => {
+    if (!outsideWaiting || outsideFailed) return;
+    let stop = false;
+    void fetch("/api/admin/iriss-listings/gone?part=outside", { credentials: "include", cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { vehicles?: IrissListingVehicle[] };
+        if (!stop) setOutsideVehicles(Array.isArray(body.vehicles) ? body.vehicles : []);
+      })
+      .catch(() => {
+        if (!stop) setOutsideFailed(true);
+      });
+    return () => {
+      stop = true;
+    };
+  }, [outsideWaiting, outsideFailed, latest]);
+
   const needGone =
     tab === "gone" ||
-    (drawerId != null && !(latest?.vehicles ?? []).some((v) => v.id === drawerId));
+    (drawerId != null &&
+      (!outsideWaiting || outsideFailed) &&
+      ![...(latest?.vehicles ?? []), ...(outsideVehicles ?? [])].some((v) => v.id === drawerId));
   useEffect(() => {
     if (!needGone || goneVehicles !== null || goneState !== "idle") return;
     setGoneState("loading");
@@ -660,18 +692,42 @@ function IrissSludinajumiList({
       .catch(() => setGoneState("error"));
   }, [needGone, goneVehicles, goneState]);
 
-  const allVehicles = useMemo(
-    () =>
-      [...(latest?.vehicles ?? []), ...(goneVehicles ?? [])].map((v) =>
-        vinPatch[v.id] ? { ...v, ...vinPatch[v.id] } : v,
-      ),
-    [latest?.vehicles, goneVehicles, vinPatch],
-  );
+  const allVehicles = useMemo(() => {
+    const shown = latest?.vehicles ?? [];
+    const have = new Set(shown.map((v) => v.id));
+    return [...shown, ...(outsideVehicles ?? []).filter((v) => !have.has(v.id)), ...(goneVehicles ?? [])].map((v) =>
+      vinPatch[v.id] ? { ...v, ...vinPatch[v.id] } : v,
+    );
+  }, [latest?.vehicles, outsideVehicles, goneVehicles, vinPatch]);
   /** Divi datu kopumi: klientu pasūtījumu auto vai SCAN saraksta auto. Kartītes tās pašas. */
-  const vehicles = useMemo(
+  const datasetVehicles = useMemo(
     () => allVehicles.filter((v) => vehicleInListingDataset(effectiveListingOrderIds(v, prefs, matchOrderIds), dataset)),
     [allVehicles, dataset, prefs, matchOrderIds],
   );
+  /** Nils 23.12: ārpus kritēriju pielaides auto nerāda (vienā rindā var atvērt). Ar roku statusotus nekad neslēpj. */
+  const fitViews = useMemo(() => {
+    const out = new Map<string, IrissVehicleFitView>();
+    if (dataset !== "orders") return out;
+    for (const v of datasetVehicles) {
+      const manual = prefs.fav.includes(v.id) || prefs.hidden.includes(v.id) || (prefs.orderOv[v.id]?.length ?? 0) > 0;
+      const orders = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset);
+      out.set(
+        v.id,
+        irissVehicleFitView(v, orders, orderMarketplacePriceTo, (id) => manual || irissHitStatusIsManual(matchStatus[irissListingMatchKey(id, v.id)])),
+      );
+    }
+    return out;
+  }, [dataset, datasetVehicles, matchOrderIds, matchStatus, orderById, prefs]);
+  const vehicles = useMemo(
+    () => (showOutside ? datasetVehicles : datasetVehicles.filter((v) => !fitViews.get(v.id)?.hidden)),
+    [datasetVehicles, fitViews, showOutside],
+  );
+  /** Pasūtījumi kartītē: bez tiem, kam šis auto ir ārpus pielaides (ja vien nav atvērti paslēptie). */
+  const cardOrdersOf = (v: IrissListingVehicle): IrissListingOrderBrief[] => {
+    const linked = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset);
+    const outside = fitViews.get(v.id)?.hiddenOrderIds ?? [];
+    return outside.length === 0 || outside.length === linked.length ? linked : linked.filter((o) => !outside.includes(o.id));
+  };
 
   const counts = useMemo(() => {
     let fresh = 0;
@@ -685,14 +741,15 @@ function IrissSludinajumiList({
     return {
       fresh,
       price,
-      gone: goneVehicles === null ? (goneCounts?.[dataset] ?? 0) : gone,
+      // Tas pats skaits, ko dod serveris: arī ārpus kritērijiem.
+      gone: goneVehicles === null ? (goneCounts?.[dataset] ?? 0) : datasetVehicles.filter((v) => v.change === "gone").length,
       all: vehicles.length - gone,
     };
-  }, [vehicles, nowMs, goneVehicles, goneCounts, dataset]);
+  }, [vehicles, nowMs, goneVehicles, goneCounts, dataset, datasetVehicles]);
 
-  const visible = useMemo(() => {
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return vehicles.filter((v) => {
+    return datasetVehicles.filter((v) => {
       if (tab === "gone") {
         if (v.change !== "gone") return false;
       } else {
@@ -730,13 +787,28 @@ function IrissSludinajumiList({
       const hay = `${v.title} ${v.manufacturer} ${v.year} ${v.location} ${v.vin ?? ""} ${v.stockNumber ?? ""} ${v.orderBrandModels.join(" ")} ${linked.map((o) => `${o.clientName} ${o.brandModel} ${o.preferredColors} ${o.brief}`).join(" ")} ${PLATFORM_LABEL_LONG[v.platform]}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [vehicles, tab, query, nowMs, sources, priceMin, priceMax, listScope, prefs, hideTech, hideOverBudget, overBudgetThreshold, orderById, orderFilter, matchOrderIds]);
+  }, [datasetVehicles, tab, query, nowMs, sources, priceMin, priceMax, listScope, prefs, hideTech, hideOverBudget, overBudgetThreshold, orderById, orderFilter, matchOrderIds]);
+  /** Atvērtā cilne un filtri: kas ir kritēriju pielaidē un cik ārpus tās (viena klienta filtrā - tieši šim klientam). */
+  const { visible, outsideCount } = useMemo(() => {
+    const isOutside = (v: IrissListingVehicle) => {
+      const fit = fitViews.get(v.id);
+      if (!fit || fit.hidden || fit.hiddenOrderIds.length === 0 || orderFilter.kind === "all") return fit?.hidden ?? false;
+      const mine = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset).filter((o) => vehicleMatchesOrderFilter([o], orderFilter));
+      return mine.length > 0 && mine.every((o) => fit.hiddenOrderIds.includes(o.id));
+    };
+    const inside = matching.filter((v) => !isOutside(v));
+    return { visible: showOutside ? matching : inside, outsideCount: matching.length - inside.length };
+  }, [dataset, fitViews, matching, matchOrderIds, orderById, orderFilter, prefs, showOutside]);
 
   const sorted = useMemo(() => {
     const withRoom = visible.map((v) => ({ ...v, _room: roomOf(v, prefs, budgetOf(v, prefs, orderById, matchOrderIds)) }));
     // Favorīts nepārvieto auto saraksta augšā (lai lapa nelec); favorīti ir cilnē „★ Favorīti”.
-    return sortListingVehicles(withRoom, sort, nowMs ?? Number.POSITIVE_INFINITY);
-  }, [visible, sort, nowMs, prefs, orderById, matchOrderIds]);
+    const list = sortListingVehicles(withRoom, sort, nowMs ?? Number.POSITIVE_INFINITY);
+    if (sort !== LISTING_DEFAULT_SORT || dataset !== "orders") return list;
+    // Noklusējuma kārtībā precīzie vispirms, tad pielaidē esošie. Paša izvēlētu kārtošanu nemaina.
+    const rank = (id: string) => (fitViews.get(id)?.exact === false ? 1 : 0);
+    return [...list].sort((a, b) => rank(a.id) - rank(b.id));
+  }, [visible, sort, nowMs, prefs, orderById, matchOrderIds, dataset, fitViews]);
 
   const vatHealth = useMemo(() => latest?.vatHealth ?? computeListingVatHealth(vehicles), [latest?.vatHealth, vehicles]);
   const drawerVehicle = useMemo(() => allVehicles.find((v) => v.id === drawerId) ?? null, [allVehicles, drawerId]);
@@ -979,9 +1051,15 @@ function IrissSludinajumiList({
     if (next) openDrawer(next.id);
   };
 
+  /** Pielaides teksts («km +12 000»), ja neviens rindas pasūtījums neatbilst precīzi. */
+  const toleranceOf = (v: IrissListingVehicle, linked: readonly IrissListingOrderBrief[]): string[] => {
+    const fits = linked.flatMap((o) => (o.fit ? [irissListingFit(o.fit, v, orderMarketplacePriceTo(o.fit.budgetTo))] : []));
+    return fits.length < linked.length || fits.some((f) => f.kind === "exact") ? [] : (fits[0]?.notes ?? []);
+  };
   /** Rindas piezīme: klients un tas, kas maina lēmumu. Pārējais ir auto logā. */
   const noteOf = (v: IrissListingVehicle, linked: readonly IrissListingOrderBrief[]) =>
     [
+      ...toleranceOf(v, linked),
       v.change === "gone" ? "Pazudis" : "",
       (duplicatesByListing[v.id] ?? []).length ? "Dublikāts" : "",
       classifyListingDamage(v.damageRaw).cats.map((c) => c.name).slice(0, 2).join(", "),
@@ -1011,6 +1089,7 @@ function IrissSludinajumiList({
   const closeSheet = () => setSheet("");
   const readLabel = [`Atjaunots ${refreshedAt || "nav"}`, nextReadLabel ? `nākamā ${nextReadLabel}` : ""].filter(Boolean).join(" · ");
   const filterCount = activeFilterCount + (selectedOrderValue ? 1 : 0);
+  const noCars = datasetVehicles.length === 0 && !outsideWaiting;
   const goneLoading = tab === "gone" && goneVehicles === null;
 
   return (
@@ -1071,14 +1150,14 @@ function IrissSludinajumiList({
         {visible.length === 0 ? (
           <StateBox
             kind={goneLoading ? (goneState === "error" ? "error" : "loading") : "empty"}
-            title={goneLoading ? (goneState === "error" ? "Pazudušos auto neizdevās ielādēt" : "Ielādē pazudušos auto") : vehicles.length === 0 ? "Nav nolasītu auto" : "Šajā filtrā nav auto"}
-            text={goneLoading ? undefined : vehicles.length === 0 ? "Nolasi tagad vai sagaidi ikdienas nolasīšanu." : undefined}
+            title={goneLoading ? (goneState === "error" ? "Pazudušos auto neizdevās ielādēt" : "Ielādē pazudušos auto") : noCars ? "Nav nolasītu auto" : outsideCount > 0 || outsideWaiting ? "Kritēriju robežās pašlaik nav neviena auto" : "Šajā filtrā nav auto"}
+            text={goneLoading ? undefined : noCars ? "Nolasi tagad vai sagaidi ikdienas nolasīšanu." : undefined}
             action={
               goneLoading
                 ? goneState === "error"
                   ? { label: "Mēģināt vēlreiz", onClick: () => setGoneState("idle") }
                   : undefined
-                : vehicles.length === 0
+                : noCars
                   ? { label: syncBusy ? "Nolasa..." : "Nolasīt tagad", onClick: () => void syncNow() }
                   : filterCount > 0
                     ? { label: "Notīrīt filtrus", onClick: clearAllFilters }
@@ -1100,7 +1179,7 @@ function IrissSludinajumiList({
                   nowMs={nowMs}
                   prefs={prefs}
                   onPrefs={applyPrefs}
-                  linked={displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset)}
+                  linked={cardOrdersOf(v)}
                   budget={budgetOf(v, prefs, orderById, matchOrderIds)}
                   matchNew={listingIsMatchNew(v.id, displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset))}
                   duplicates={duplicatesByListing[v.id] ?? []}
@@ -1123,7 +1202,7 @@ function IrissSludinajumiList({
             items={sorted}
             getKey={(v) => v.id}
             render={(v) => {
-              const linked = displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset);
+              const linked = cardOrdersOf(v);
               return (
                 <ListingRow
                   key={v.id}
@@ -1132,7 +1211,7 @@ function IrissSludinajumiList({
                   image={v.thumbUrl || v.imageUrl}
                   view={irissListingRowView(v, nowMs)}
                   note={noteOf(v, linked)}
-                  unread={listingIsMatchNew(v.id, linked)}
+                  unread={listingIsMatchNew(v.id, displayLinkedOf(v, prefs, orderById, matchOrderIds, dataset))}
                   fav={prefs.fav.includes(v.id)}
                   hidden={prefs.hidden.includes(v.id)}
                   onOpen={() => openDrawer(v.id)}
@@ -1143,6 +1222,9 @@ function IrissSludinajumiList({
             }}
           />
         )}
+        {outsideCount > 0 || (outsideWaiting && dataset === "orders") ? (
+          <OutsideRow count={outsideCount} state={!outsideWaiting ? "done" : outsideFailed ? "error" : "loading"} open={showOutside} onToggle={() => setShowOutside((v) => !v)} onRetry={() => setOutsideFailed(false)} />
+        ) : null}
       </div>
 
       <Sheet open={sheet === "filter"} title="Filtri" onClose={closeSheet} footer={<Btn onClick={closeSheet}>Rādīt {sorted.length} auto</Btn>}>
@@ -1249,7 +1331,7 @@ function IrissSludinajumiList({
             v={drawerVehicle}
             prefs={prefs}
             orders={orders}
-            linked={displayLinkedOf(drawerVehicle, prefs, orderById, matchOrderIds, dataset)}
+            linked={cardOrdersOf(drawerVehicle)}
             budget={budgetOf(drawerVehicle, prefs, orderById, matchOrderIds)}
             onClose={closeDrawer}
             onPrefs={applyPrefs}

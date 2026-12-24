@@ -10,6 +10,7 @@ import { PhotoStrip } from "@/components/admin/iriss-order/ListingRow";
 import r from "@/components/admin/iriss-order/listing.module.css";
 import { listingHistoryRecordId } from "@/lib/admin-change-history";
 import { IRISS_LISTING_HIT_STATUSES, IRISS_LISTING_HIT_STATUS_LV, isIrissListingHitStatus, type IrissListingHitStatus } from "@/lib/iriss-listing-match-client";
+import type { IrissFitResult } from "@/lib/iriss-order-fit";
 import { irissPriceHistoryRows } from "@/lib/iriss-listing-price-chips";
 import { listingBudgetFitPill, listingCountdown, listingDaysInAuctionLabel, listingSpecCells, listingSubtitleParts } from "@/lib/iriss-listings-card";
 import type { IrissListPrefs } from "@/lib/iriss-listings-operator-prefs";
@@ -24,6 +25,8 @@ import { formatIrissEurWhole } from "@/lib/iriss-price-format";
 export type HitDetailsProps = {
   rec: IrissPasutijumsRecord;
   hit: IrissOrderRoomHit;
+  /** Pielaides vērtējums: «km +12 000». */
+  fit?: IrissFitResult;
   budget: number | null;
   prefs: IrissListPrefs;
   nowMs: number;
@@ -40,20 +43,23 @@ export type HitDetailsProps = {
   onHidden: (hidden: boolean) => void;
 };
 
-function Match({ rec, hit, isNew }: { rec: IrissPasutijumsRecord; hit: IrissOrderRoomHit; isNew: boolean }) {
+function Match({ rec, hit, fit, isNew }: { rec: IrissPasutijumsRecord; hit: IrissOrderRoomHit; fit?: IrissFitResult; isNew: boolean }) {
   let match: ReturnType<typeof irissOrderRoomMatch>;
   try {
-    match = irissOrderRoomMatch(rec, hit);
+    match = irissOrderRoomMatch(rec, hit, fit?.nearIds);
   } catch {
     return <IrissOrderMatchFallback />;
   }
   const pass = match.badges.filter((b) => b.pass).map((b) => b.label);
   const fail = match.badges.filter((b) => !b.pass).map((b) => b.label);
-  const val = [isNew ? "Jauns" : "", match.percent != null ? `${match.percent} %` : ""].filter(Boolean).join(", ");
-  if (!pass.length && !fail.length && !val) return null;
+  // Pielaidē esošajam «100 %» maldinātu: novirze ir savā rindā.
+  const near = fit?.notes ?? [];
+  const val = [isNew ? "Jauns" : "", match.percent != null && !near.length ? `${match.percent} %` : ""].filter(Boolean).join(", ");
+  if (!pass.length && !fail.length && !near.length && !val) return null;
   return (
     <Grp>
       <Row tt="Atbilst kritērijiem" sb={pass.join(", ") || undefined} val={val || undefined} dot={fail.length ? undefined : pass.length ? "ok" : undefined} />
+      {near.length ? <Row tt="Pielaidē" sb={near.join(" · ")} /> : null}
       {fail.length ? <Row dot="err" tt="Neatbilst" sb={fail.join(", ")} /> : null}
     </Grp>
   );
@@ -99,7 +105,7 @@ export function HitDetails(p: HitDetailsProps) {
         ))}
       </Grp>
       <IrissOrderMatchBoundary>
-        <Match rec={p.rec} hit={hit} isNew={isNew} />
+        <Match rec={p.rec} hit={hit} fit={p.fit} isNew={isNew} />
       </IrissOrderMatchBoundary>
       <Gh>Statuss</Gh>
       <Grp>

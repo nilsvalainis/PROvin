@@ -2,8 +2,9 @@
 
 import { AreaField } from "@/components/admin/iriss-order/fields";
 import { HitDetails, HitFooter } from "@/components/admin/iriss-order/HitDetails";
-import { ListingRow, ListingRows } from "@/components/admin/iriss-order/ListingRow";
+import { ListingRow, ListingRows, OutsideRow } from "@/components/admin/iriss-order/ListingRow";
 import { irissListingRowView } from "@/lib/iriss-listing-row";
+import { irissHitStatusIsManual } from "@/lib/iriss-order-fit";
 import type { IrissOrderPhotoAlbum } from "@/lib/iriss-order-photos";
 import {
   AdvanceFields,
@@ -86,6 +87,7 @@ import {
   irissOrderRoomDocumentCount,
   irissOrderRoomHitBucket,
   irissOrderRoomHitPassesCriteria,
+  splitIrissOrderRoomHits,
   irissOrderRoomListingLinkCount,
   irissOrderRoomOfferMatchesHit,
   irissOrderRoomOfferStatus,
@@ -187,6 +189,9 @@ type IrissOrderRoomProps = {
   readCountByUrl?: Record<string, string>;
   dismissedHitIds: string[];
   listingsCache: "on" | "off";
+  /** Ārpus kritērijiem esošie auto atnāk fonā pēc lapas atvēršanas. */
+  hiddenHitsState?: "loading" | "error" | "done";
+  onRetryHiddenHits?: () => void;
   busy: boolean;
   orderPdfBusy: boolean;
   saveMsg: string | null;
@@ -271,6 +276,8 @@ function IrissOrderRoomInner({
   readCountByUrl,
   dismissedHitIds,
   listingsCache,
+  hiddenHitsState = "done",
+  onRetryHiddenHits,
   busy,
   orderPdfBusy,
   saveMsg,
@@ -377,7 +384,9 @@ function IrissOrderRoomInner({
   const [commFilter, setCommFilter] = useState<IrissCommFilter>("all");
   const [commTypeFilter, setCommTypeFilter] = useState<IrissCommTypeFilter>("all");
   const [priceFilter, setPriceFilter] = useState<IrissPriceChipFilter>("all");
+  /** Stingrais filtrs: ieslēdz tikai cilvēks filtru logā. */
   const [criteriaOn, setCriteriaOn] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
   const [viewSheet, setViewSheet] = useState<"" | "filter" | "load" | "templates" | "mark">("");
   const [hitId, setHitId] = useState<string | null>(null);
   const [offerId, setOfferId] = useState<string | null>(null);
@@ -504,19 +513,26 @@ function IrissOrderRoomInner({
     () => irissOrderRoomVisibleHits(safeHits, dismissed, offeredIds),
     [dismissed, offeredIds, safeHits],
   );
-  const filteredHits = useMemo(
+  // Nils 23.12: ārpus kritēriju pielaides auto paslēpti vienā rindā, pielaidē esošie aiz precīzajiem.
+  const fitSplit = useMemo(
     () =>
-      criteriaOn
-        ? visibleHits.filter((hit) => {
-            try {
-              return irissOrderRoomHitPassesCriteria(rec, hit);
-            } catch {
-              return false;
-            }
-          })
-        : visibleHits,
-    [criteriaOn, rec, visibleHits],
+      splitIrissOrderRoomHits(
+        rec,
+        visibleHits,
+        (hit) => dismissed.has(hit.id) || favIds.has(hit.id) || offeredIds.has(hit.id) || irissHitStatusIsManual(irissHitStatusOf(hitStatus, hit.id)),
+      ),
+    [dismissed, favIds, hitStatus, offeredIds, rec, visibleHits],
   );
+  const filteredHits = useMemo(() => {
+    if (!criteriaOn) return showHidden ? [...fitSplit.shown, ...fitSplit.hidden] : fitSplit.shown;
+    return [...fitSplit.shown, ...fitSplit.hidden].filter((hit) => {
+      try {
+        return irissOrderRoomHitPassesCriteria(rec, hit);
+      } catch {
+        return false;
+      }
+    });
+  }, [criteriaOn, fitSplit, rec, showHidden]);
 
   function bucketOf(hit: IrissOrderRoomHit): IrissOrderRoomHitBucket {
     return irissOrderRoomHitBucket({
@@ -546,8 +562,9 @@ function IrissOrderRoomInner({
   const linkCount = irissOrderRoomListingLinkCount(rec);
   const platforms = irissOrderRoomPlatformLabels(visibleHits);
   const budget = parseIrissOrderBudget(rec.totalBudget);
-  // Poga «Skatīt N sludinājumus»: tas, ko tiešām var apskatīt - bez noraidītajiem.
-  const listingCount = filteredHits.length - bucketCounts.reject;
+  // Pārskata rindas skaits nemainās no stingrā filtra vai atvērtiem paslēptajiem; noraidītos neskaita.
+  const countedHits = fitSplit.shown.filter((hit) => bucketOf(hit) !== "reject");
+  const listingCount = countedHits.length;
   const commTimeline = timelineFromPasutijums(rec, offerLinks, pdCommEvents);
   const commCount = commTimeline.length || irissOrderRoomCommunicationCount((rec.statusHistory ?? []).length, Boolean(rec.notes.trim()));
   const generatedDocs = sortGeneratedDocumentsNewestFirst(rec.generatedDocuments ?? []);
@@ -561,7 +578,7 @@ function IrissOrderRoomInner({
   const missing = new Set(allTiles.flatMap((t) => t.missing));
   const activeLine = phone ? null : deskSection.line;
   // «Jauns» - kā sludinājuma rindā: atzīmēts jauns vai vēl neatzīmēts un tikko atrasts.
-  const newCount = filteredHits.filter((hit) => !dismissed.has(hit.id) && (statusOf(hit.id) === "jauns" || (irissHitStatusIsUnset(hitStatus, hit.id) && hit.change === "new"))).length;
+  const newCount = countedHits.filter((hit) => (statusOf(hit.id) === "jauns" || (irissHitStatusIsUnset(hitStatus, hit.id) && hit.change === "new"))).length;
   const tameHasCar = irissTameInputFromDraft(rec.dzintarzemeTameDraft, rec.brandModel).autoPrice > 0;
   const financingPercent = irissEffectiveClientFinancingPercent(rec);
   const replies = replyHistoryRows(rec.offers, offerLinks);
@@ -867,6 +884,7 @@ function IrissOrderRoomInner({
     closeViewSheet();
     openSection(id, field, line);
   };
+  const outsideOnly = bucket === "new" && (hiddenHitsState !== "done" || (fitSplit.hidden.length > 0 && !showHidden));
   const isNewHit = (h: IrissOrderRoomHit) => statusOf(h.id) === "jauns" || (irissHitStatusIsUnset(hitStatus, h.id) && h.change === "new");
   /** Atverot auto, «Jauns» kļūst par «Skatīts» - tāpat kā kopējā sludinājumu lapā. */
   const openHit = (h: IrissOrderRoomHit) => {
@@ -890,14 +908,13 @@ function IrissOrderRoomInner({
         items={[
           ...IRISS_SEARCH_BUCKETS.map((x) => ({ id: x.id, label: x.label, count: bucketCounts[x.id], on: bucket === x.id, onClick: () => setBucket(x.id) })),
           ...(["down", "up"] as const).map((x) => ({ id: `cena-${x}`, label: irissPriceChipFilterLabel(x), on: priceFilter === x, onClick: () => setPriceFilter(priceFilter === x ? "all" : x) })),
-          { id: "kriteriji", label: "Pēc kritērijiem", on: criteriaOn, onClick: () => setCriteriaOn((v) => !v) },
         ]}
       />
       <Grp>
         <Row tt={irissOrderCriteriaLines(allTiles).filter((x) => x.id === "auto" || x.id === "tech").map((x) => x.text).join(", ")} clamp={1} chv onClick={() => setViewSheet("filter")} data="kriteriji" />
       </Grp>
       {shownHits.length === 0 ? (
-        <StateBox kind="empty" title={listingsCache === "off" ? "Kešā nav ko rādīt." : "Šajā statusā nav sludinājumu."} action={{ label: "Tirgus ielāde", onClick: () => setViewSheet("load") }} />
+        <StateBox kind="empty" title={listingsCache === "off" ? "Kešā nav ko rādīt." : criteriaOn ? "Neviens auto neatbilst stingrajam filtram." : outsideOnly ? "Kritēriju robežās pašlaik nav neviena auto." : "Šajā statusā nav sludinājumu."} action={{ label: "Tirgus ielāde", onClick: () => setViewSheet("load") }} />
       ) : null}
       <ListingRows
         items={shownHits}
@@ -909,7 +926,7 @@ function IrissOrderRoomInner({
             platform={h.platform}
             image={h.thumbUrl || h.imageUrl}
             view={irissListingRowView(h, nowMs)}
-            note={duplicates[h.id]?.length ? "Dublikāts" : ""}
+            note={[...(fitSplit.fits.get(h.id)?.notes ?? []), duplicates[h.id]?.length ? "Dublikāts" : ""].filter(Boolean).join(" · ")}
             unread={isNewHit(h)}
             fav={favIds.has(h.id)}
             hidden={dismissed.has(h.id)}
@@ -919,11 +936,14 @@ function IrissOrderRoomInner({
           />
         )}
       />
+      {!criteriaOn && bucket === "new" && (fitSplit.hidden.length > 0 || hiddenHitsState !== "done") ? (
+        <OutsideRow count={fitSplit.hidden.length} state={hiddenHitsState} open={showHidden} onToggle={() => setShowHidden((v) => !v)} onRetry={onRetryHiddenHits} />
+      ) : null}
       <Sheet open={viewSheet === "filter"} title="Filtri un ielāde" onClose={closeViewSheet}>
         <Gh>Kritēriji</Gh>
         <Grp>
           <Lines lines={[...irissOrderCriteriaLines(allTiles), ...irissOrderMoneyLines(allTiles, tameHasCar).filter((x) => x.id === "budget")]} active={null} onOpen={editSection} />
-          <SwitchRow label="Rādīt tikai atbilstošos" checked={criteriaOn} onChange={setCriteriaOn} />
+          <SwitchRow label="Stingri pēc kritērijiem" sub="Bez pielaides" checked={criteriaOn} onChange={setCriteriaOn} />
         </Grp>
         <Gh>Cena</Gh>
         <Grp>
@@ -963,6 +983,7 @@ function IrissOrderRoomInner({
             key={hit.id}
             rec={rec}
             hit={hit}
+            fit={fitSplit.fits.get(hit.id)}
             budget={budget}
             prefs={prefs}
             nowMs={nowMs}

@@ -5,8 +5,9 @@
 import { EyeOff, RotateCcw, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IrissLazyImage } from "@/components/admin/IrissLazyImage";
-import { cx, iosStyles as s } from "@/components/admin/ios/ui";
+import { Grp, Row, cx, iosStyles as s } from "@/components/admin/ios/ui";
 import { listingDisplayImageUrl } from "@/lib/iriss-listing-image";
+import { irissHiddenByFitLabel } from "@/lib/iriss-order-fit";
 import { irissNextWindowLimit } from "@/lib/iriss-list-window";
 import type { IrissListingRowView } from "@/lib/iriss-listing-row";
 import r from "./listing.module.css";
@@ -128,6 +129,17 @@ export function ListingRows<T>({ items, getKey, render }: { items: readonly T[];
       <ul className={cx(s.grp, s.orders)}>{items.slice(0, limit).map(render)}</ul>
       {more ? <div ref={end} style={{ height: 1 }} aria-hidden /> : null}
     </>
+  );
+}
+
+/** Saraksta beigās: auto ārpus kritēriju pielaides (atnāk fonā). Pieskāriens tos parāda vai paslēpj. */
+export function OutsideRow({ count, state, open, onToggle, onRetry }: { count: number; state: "loading" | "error" | "done"; open: boolean; onToggle: () => void; onRetry?: () => void }) {
+  return (
+    <Grp>
+      {count > 0 ? <Row tt={irissHiddenByFitLabel(count)} val={open ? "Paslēpt" : "Rādīt"} onClick={onToggle} data="arpus-kriterijiem" /> : null}
+      {count === 0 && state === "loading" ? <Row tt="Ielādē auto ārpus kritērijiem" data="arpus-kriterijiem" /> : null}
+      {state === "error" ? <Row dot="err" tt="Ārpus kritērijiem esošos auto neizdevās ielādēt" val="Vēlreiz" onClick={onRetry} data="arpus-kriterijiem-kluda" /> : null}
+    </Grp>
   );
 }
 

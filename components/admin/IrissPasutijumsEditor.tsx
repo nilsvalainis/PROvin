@@ -304,6 +304,7 @@ export function IrissPasutijumsEditor({
   unsavedDraft = false,
   quickForm = false,
   roomHits = EMPTY_ROOM_HITS,
+  roomHitsPending = false,
   dismissedHitIds = EMPTY_IDS,
   listingsCache = "off",
   initialOfferLinks = EMPTY_OFFER_LINKS,
@@ -327,6 +328,8 @@ export function IrissPasutijumsEditor({
   quickForm?: boolean;
   /** Jau nolasītie Meklētāja auto šim pasūtījumam. Tukšs jaunam melnrakstam. */
   roomHits?: IrissOrderRoomHit[];
+  /** Ir auto ārpus kritērijiem, ko lapa nesūta: ielādē fonā pēc atvēršanas. */
+  roomHitsPending?: boolean;
   dismissedHitIds?: string[];
   listingsCache?: "on" | "off";
   initialOfferLinks?: IrissOfferClientLinkAdminView[];
@@ -408,6 +411,7 @@ export function IrissPasutijumsEditor({
   const [conflictBusy, setConflictBusy] = useState(false);
   const [dirty, setDirty] = useState(Boolean(unsavedDraft));
   const [roomHitsLive, setRoomHitsLive] = useState<IrissOrderRoomHit[]>(roomHits);
+  const [roomHitsRest, setRoomHitsRest] = useState<"loading" | "error" | "done">(roomHitsPending ? "loading" : "done");
   const [readingListingUrl, setReadingListingUrl] = useState<string | null>(null);
   const [listingReadByUrl, setListingReadByUrl] = useState<Record<string, string>>({});
   const [googleContactsConfigured, setGoogleContactsConfigured] = useState(googleContactsConfiguredInitial);
@@ -750,9 +754,6 @@ export function IrissPasutijumsEditor({
     };
   }, [initialRecord.id, save]);
 
-  useEffect(() => {
-    setRoomHitsLive(roomHits);
-  }, [roomHits]);
 
   useEffect(() => {
     const snap = JSON.stringify(rec);
@@ -984,20 +985,33 @@ export function IrissPasutijumsEditor({
     [rec.id],
   );
 
-  const refreshRoomHits = useCallback(async () => {
+  const refreshRoomHits = useCallback(async (): Promise<boolean> => {
     const id = persistedIdRef.current || rec.id;
-    if (!id) return;
+    if (!id) return false;
     try {
       const res = await fetch(`/api/admin/iriss-pasutijumi/${encodeURIComponent(id)}/room-hits`, {
         credentials: "include",
         cache: "no-store",
       });
       const data = (await res.json().catch(() => ({}))) as { hits?: IrissOrderRoomHit[] };
-      if (Array.isArray(data.hits)) setRoomHitsLive(data.hits);
+      if (!Array.isArray(data.hits)) return false;
+      setRoomHitsLive(data.hits);
+      return true;
     } catch {
       /* ignore: cards stay as they were */
+      return false;
     }
   }, [rec.id]);
+
+  const loadHiddenRoomHits = useCallback(async () => {
+    setRoomHitsRest("loading");
+    setRoomHitsRest((await refreshRoomHits()) ? "done" : "error");
+  }, [refreshRoomHits]);
+  useEffect(() => {
+    setRoomHitsLive(roomHits);
+    if (roomHitsPending) void loadHiddenRoomHits();
+    else setRoomHitsRest("done");
+  }, [roomHits, roomHitsPending, loadHiddenRoomHits]);
 
   const ingestGeneratedDocument = useCallback((doc: IrissGeneratedDocument, workspaceRevision?: number) => {
     setRec((r) => {
@@ -2041,6 +2055,8 @@ export function IrissPasutijumsEditor({
         <IrissOrderRoom
           rec={rec}
           hits={roomHitsLive}
+          hiddenHitsState={roomHitsRest}
+          onRetryHiddenHits={() => void loadHiddenRoomHits()}
           onMarketplaceLoaded={() => void refreshRoomHits()}
           onReadLink={(url) => void readListingLink(url)}
           readingUrl={readingListingUrl}

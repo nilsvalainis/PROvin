@@ -79,9 +79,14 @@ const LOTS = [
   lot(47, 10, "Audi", "Audi A6 Avant 45 TDI quattro", 2020, 112000, 25500), lot(48, 11, "BMW", "BMW X3 xDrive20d", 2019, 88000, 22400), lot(49, 11, "BMW", "BMW X3 xDrive30d M Sport", 2018, 131000, 23900),
   lot(50, 13, "Volvo", "Volvo V60 D4 Momentum", 2019, 110000, 17900), lot(51, 13, "Volvo", "Volvo V60 B4 Inscription", 2020, 76000, 22600), lot(52, 13, "Volvo", "Volvo V60 D3", 2019, 141000, 16200),
   lot(53, 16, "Mercedes-Benz", "Mercedes-Benz E 220 d Avantgarde", 2020, 104000, 27800), lot(54, 17, "Peugeot", "Peugeot 5008 1.5 BlueHDi Allure", 2019, 92000, 15400), lot(55, 19, "Kia", "Kia Sportage 1.6 CRDi", 2020, 83000, 17300),
+  // Pielaidē (km +8 000, gads 2017) un ārpus tās (vecs, liels nobraukums, benzīns).
+  lot(56, 10, "Audi", "Audi A6 Avant 40 TDI Business", 2019, 158000, 19400), lot(57, 10, "Audi", "Audi A6 Avant 2.0 TDI ultra", 2017, 121000, 17100),
+  lot(58, 10, "Audi", "Audi A6 Avant 3.0 TDI", 2014, 212000, 11200), lot(59, 10, "Audi", "Audi A6 Avant 45 TFSI", 2020, 64000, 25900, { fuel: "Benzīns" }), lot(60, 10, "Audi", "Audi A6 Avant 50 TDI", 2020, 241000, 18800),
 ];
+/** IRISS_DAUDZ=1: vēl 140 auto vienam pasūtījumam (ritināšana un ātrums garā sarakstā). */
+const MANY = process.env.IRISS_DAUDZ ? Array.from({ length: 140 }, (_, i) => lot(200 + i, 10, "Audi", `Audi A6 Avant 40 TDI Nr. ${i + 1}`, 2016 + (i % 7), 70000 + i * 1100, 16000 + i * 70)) : [];
 export const LISTINGS = {
-  version: 2, generatedAt: AT, sources: [], vehicles: [...Array.from({ length: 25 }, (_, i) => car(i + 1)), ...LOTS],
+  version: 2, generatedAt: AT, sources: [], vehicles: [...Array.from({ length: 25 }, (_, i) => car(i + 1)), ...LOTS, ...MANY],
   summary: { runId: "paraugs", startedAt: AT, finishedAt: AT, vehicleCount: 25, newCount: 3, changedCount: 0, goneCount: 0, okSources: 1, failedSources: 0, skippedSources: 0 },
 };
 
