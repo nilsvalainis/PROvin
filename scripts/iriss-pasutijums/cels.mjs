@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { drawPhotos } from "./foto.mjs";
-import { id, seed, seedRest } from "./seed.mjs";
+import { id, seed } from "./seed.mjs";
 import { RICH_ID, seed as seedPro } from "../admin-ios/seed.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -18,7 +18,6 @@ if (!fs.existsSync(stateFile)) {
   const login = await c.request.post(`${base}/api/admin/login`, { data: { username: "e2e-admin", password: "e2e-fake-password-1" } });
   if (!login.ok()) throw new Error("login " + login.status());
   await seed(c, base);
-  await seedRest(c, base);
   if (fake !== "-") await seedPro(c, base, fake);
   await c.storageState({ path: stateFile });
 }

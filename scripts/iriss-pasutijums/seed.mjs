@@ -77,8 +77,9 @@ const LOTS = [
   lot(41, 10, "Audi", "Audi A6 Avant 40 TDI quattro", 2020, 98000, 24300), lot(42, 10, "Audi", "Audi A6 Avant 45 TDI S line", 2021, 121000, 27900), lot(43, 10, "Audi", "Audi A6 Avant 35 TDI", 2019, 134000, 19800),
   lot(44, 10, "Audi", "Audi A6 Avant 50 TDI quattro tiptronic", 2020, 143000, 26100), lot(45, 10, "Audi", "Audi A6 Avant 40 TDI Sport", 2018, 149000, 18700), lot(46, 10, "Audi", "Audi A6 Avant 40 TDI Design", 2019, 88000, 23400),
   lot(47, 10, "Audi", "Audi A6 Avant 45 TDI quattro", 2020, 112000, 25500), lot(48, 11, "BMW", "BMW X3 xDrive20d", 2019, 88000, 22400), lot(49, 11, "BMW", "BMW X3 xDrive30d M Sport", 2018, 131000, 23900),
-  lot(50, 13, "Volvo", "Volvo V60 D4 Momentum", 2019, 110000, 17900), lot(51, 13, "Volvo", "Volvo V60 B4 Inscription", 2020, 76000, 22600), lot(52, 13, "Volvo", "Volvo V60 D3", 2019, 141000, 16200),
+  lot(50, 13, "Volvo", "Volvo V60 D4 Momentum", 2019, 110000, 17900, { powerKw: "145" }), lot(51, 13, "Volvo", "Volvo V60 B4 Inscription", 2020, 76000, 22600, { powerKw: "145" }), lot(52, 13, "Volvo", "Volvo V60 D3", 2019, 141000, 16200),
   lot(53, 16, "Mercedes-Benz", "Mercedes-Benz E 220 d Avantgarde", 2020, 104000, 27800), lot(54, 17, "Peugeot", "Peugeot 5008 1.5 BlueHDi Allure", 2019, 92000, 15400), lot(55, 19, "Kia", "Kia Sportage 1.6 CRDi", 2020, 83000, 17300),
+  // Volvo ar 140 kW (52) IRISS nerāda nekur - izslēgšanas noteikums (lib/iriss-listings-exclude-rules.ts).
   // Pielaidē (km +8 000, gads 2017) un ārpus tās (vecs, liels nobraukums, benzīns).
   lot(56, 10, "Audi", "Audi A6 Avant 40 TDI Business", 2019, 158000, 19400), lot(57, 10, "Audi", "Audi A6 Avant 2.0 TDI ultra", 2017, 121000, 17100),
   lot(58, 10, "Audi", "Audi A6 Avant 3.0 TDI", 2014, 212000, 11200), lot(59, 10, "Audi", "Audi A6 Avant 45 TFSI", 2020, 64000, 25900, { fuel: "Benzīns" }), lot(60, 10, "Audi", "Audi A6 Avant 50 TDI", 2020, 241000, 18800),
@@ -101,6 +102,7 @@ export async function seed(ctx, base) {
   const marked = await ctx.request.patch(`${base}/api/admin/iriss-listings/match-status`, { data: { items: LOTS.filter((v) => v.id !== "parauga-auto-52").map((v) => ({ orderId: v.orderIds[0], listingId: v.id, status: "jauns" })) } });
   if (!marked.ok()) console.log("Jaunie sludinājumi nav atzīmēti:", marked.status(), (await marked.text()).slice(0, 200));
   await ctx.request.delete(`${base}/api/admin/iriss-pasutijumi/${ORDER.miskaste}`);
+  await seedRest(ctx, base);
 }
 
 const POST = async (ctx, url, data) => {
@@ -117,7 +119,7 @@ const CARS = [
 ];
 const vinOf = (n) => `ZZZPARAUGS0${String(100000 + n * 7).slice(-6)}`;
 const STAT = ["prep_waiting", "in_service", "for_sale", "reserved", "for_sale", "in_service"];
-export async function seedRest(ctx, base) {
+async function seedRest(ctx, base) {
   const L = `${base}/api/admin/iriss-logistics/orders`;
   const day = (n) => new Date(Date.UTC(2026, 11, 24 + n)).toISOString().slice(0, 10);
   const PLACE = [["Paraugstrasse 1, Bremen", 53.08, 8.8], ["Musterweg 5, Leipzig", 51.34, 12.37], ["Voorbeeldlaan 9, Utrecht", 52.09, 5.12]];
