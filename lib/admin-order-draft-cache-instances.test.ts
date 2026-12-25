@@ -142,7 +142,8 @@ describe("melnraksta kešs starp instancēm", () => {
 
     const after = await B.readOrderDraftUncached(SID);
     expect(after?.workspace?.iriss).toContain("Nila jaunais kopsavilkums");
-    expect(after?.workspace?.sourceBlocks.autodna.comments).toBe("Fona ielase");
+    const afterBlocks = after?.workspace?.sourceBlocks as { autodna?: { comments?: string } } | undefined;
+    expect(afterBlocks?.autodna?.comments).toBe("Fona ielase");
   });
 
   it("lasa-maina-raksta orderEdits (kā numurzīmes atrisināšana) nepārraksta jaunāku piezīmi", async () => {
