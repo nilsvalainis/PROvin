@@ -744,3 +744,13 @@
 [data-ios-page] [data-ios-on] .provin-rich:not(:focus-within) .provin-rich-toolbar:not(:has(> :not([data-rich-toolbar]))) {
   display: none !important;
 }
+
+/* 25.12: tukšs teksta redaktors (klienta komentārs, avotu komentāri) ar redzamu rāmi uzreiz, ne tikai pēc rakstīšanas. */
+[data-ios-page] [data-ios-on] .provin-rich-card > [contenteditable],
+[data-ios-page] [data-ios-on] .provin-rich-card [role="textbox"][contenteditable] {
+  min-height: 88px;
+  border: 0.5px solid var(--ios-sep) !important;
+  border-radius: 10px !important;
+  background: var(--ios-card) !important;
+  padding: 10px 12px !important;
+}

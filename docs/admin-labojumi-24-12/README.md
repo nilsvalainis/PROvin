@@ -136,3 +136,26 @@ tostarp jaunais `e2e/telefons-labojumi.spec.ts`: kontrasts abos režīmos, «·�
   pārbauda esošie e2e testi.
 - Teksta saites teikumos (piem. «ss.lv», «Atvērt jaunā cilnē →») ir zemākas par 44 px - tās nav pogas, atstātas.
 - Ātro vērtējumu īsie šabloni un šablonu teksti nav aiztikti (pēc Nila lūguma).
+
+## 25.12: labojumi pēc nakts izstaigāšanas testa vidē
+
+Ziņa no galvenās sesijas (11 punkti). Izdarīts tas, kas ir Nila 24.12 uzdevuma robežās (mana kļūda vai redzama izkārtojuma kļūda); pārējais - zemāk ar ieteikumu.
+
+| # | Kas | Izdarīts | Ekrāni (`p25-*`) |
+| --- | --- | --- | --- |
+| 1 | IRISS slēdži kļuva par 44 × 44 apli (mans 24.12 «poga ≥ 44 px» noteikums) | Slēdži (`role="switch"`, `aria-checked`, klase ar `switch`) izslēgti no noteikuma | `1-logistika-*`, `1-piedavajums-*` |
+| 2 | Autoparks tumšajā režīmā: augšā gaišs bloks, apakšā tumšs | Autoparks ir gaišs dizains - visa lapa paliek gaiša. B: pilns tumšais Autoparks (dizaina darbs, nav darīts) | `2-autoparks-*` |
+| 3 | Mēneša atskaite telefonā bez sānu malām | 16 px malas | `3-atskaite-*` |
+| 6 | Tukšs «Klienta komentārs» / «Avotu komentāri» lauks bez rāmja | Rāmis un fons redzams uzreiz | `6-klienta-komentars-*`, `6-avotu-komentars-*` |
+| 7 | Parauga pasūtījums tumšajā: balts uz krēmkrāsas | Neitrāls rāmis, īss teksts («Nav īsts Stripe maksājums.») | `7-demo-*` |
+| 8 | Ātrais vērtējums: iemesls «E-pasta sūtīšana nav iestatīta» loga apakšā | Iemesls tagad pie pogas «Sūtīt e-pastu» | nav ekrāna: e2e vidē e-pasts ir iestatīts |
+
+Nav darīts (jauni funkcionāli darbi, nav Nila 24.12 uzdevumā - vajag Nila «jā»):
+
+- 4. Dzēšana: rinda un skaitītājs paliek līdz pārlādei. Nav pārbaudīts.
+- 5. Nepatiesā «nesaglabātas izmaiņas» josla un 2 POST pēc IRISS pasūtījuma izveides. Nav pārbaudīts, vai rodas dubults ieraksts.
+- 9. Lauku pārbaude (tālrunis, gadi no > līdz, cena, VIN, gads). Ieteikums A: īss teksts pie lauka, saglabāt neļauj; B: tikai brīdinājums.
+- 10. Agregātu lapas angliskie un tehniskie teksti. Ieteikums: aizvietot ar latviskiem (teksta darbs, Cursor grok-4.6).
+- 11. Aktīvo skaits datorā un telefonā: cēlonis atrasts - datora grupa «Aktīvie» skaita arī **parauga** pasūtījumus, telefons tos neskaita (6 paraugi = 18 pret 12).
+  Ieteikums A: datorā paraugus neskaitīt (kā telefonā, sānjoslā un rīta kopsavilkumā - Nila 7. audita lēmums); B: telefonā skaitīt.
+- Galvenās sesijas «NELABO» saraksts («+» uzreiz izveido pasūtījumu, dīlera atskaite bez datiem ar «Dati gatavi», lauku augstums, «atvērts citā pārlūkā» baneris) - lēmums Nilam.

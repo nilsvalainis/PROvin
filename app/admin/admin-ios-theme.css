@@ -348,12 +348,13 @@ html:has(.iriss-staff-shell) body {
   }
 }
 
-/* 24.12 (Nils): telefonā neviena poga zem 44 px (IRISS, izmaksas, iestatījumi, segmenti, čipi). Ikonu pogas - arī platumā. */
+/* 24.12 (Nils): telefonā neviena poga zem 44 px (IRISS, izmaksas, iestatījumi, segmenti, čipi). Ikonu pogas - arī platumā.
+   Slēdži (role="switch") ne: tiem ir savs izmērs, citādi kļūst par 44x44 apli ar bumbiņu stūrī (25.12). */
 @media (max-width: 1023.98px) {
-  .admin-m main :is(button, [role="button"], a[class*="rounded"], label:has(> input[type="file"])):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [role="tab"] *, [class*="absolute"]) {
+  .admin-m main :is(button, [role="button"], a[class*="rounded"], label:has(> input[type="file"])):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [role="tab"] *, [class*="absolute"], [role="switch"], [aria-checked], [class*="switch"]) {
     min-height: 44px;
   }
-  .admin-m main :is(button, [role="button"]):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [class*="absolute"]) {
+  .admin-m main :is(button, [role="button"]):not([aria-hidden="true"], [data-ios-keep], [data-ios-keep] *, [data-ios-row], .sr-only, [class*="absolute"], [role="switch"], [aria-checked], [class*="switch"]) {
     min-width: 44px;
   }
 }
