@@ -23,7 +23,6 @@ vi.mock("@/lib/stripe", () => ({
   }),
 }));
 vi.mock("@/lib/invoice-storage", () => ({ persistPaidOrderInvoice: h.invoice }));
-vi.mock("@/lib/invoice-counter", () => ({ triggerInvoiceSequenceRepairInBackground: () => undefined }));
 vi.mock("@/lib/notify", () => ({ notifyAdminEmail: h.notify, notifyAdminTelegram: async () => undefined }));
 vi.mock("@/lib/admin-push", () => ({ sendAdminPush: h.push }));
 vi.mock("@/lib/order-dropbox", () => ({ ensureOrderDropboxFolderSafe: h.dropbox }));

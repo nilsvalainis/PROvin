@@ -125,7 +125,7 @@ export type InvoicePdfPayload = {
 /** Kešots PDF vai ģenerē uz vietas — bez pilnas Stripe/Blob „labošanas” bloķēšanas. */
 export async function getOrBuildInvoicePdfForSession(
   sessionId: string,
-  opts?: { refresh?: boolean },
+  opts?: { refresh?: boolean; /** Izsauc apmaksas apstrāde (webhook). */ fromPayment?: boolean },
 ): Promise<InvoicePdfPayload | null> {
   const order = await getCheckoutSessionDetail(sessionId);
   if (!order || order.paymentStatus !== "paid" || order.amountTotal == null) return null;
@@ -135,7 +135,7 @@ export async function getOrBuildInvoicePdfForSession(
   const topup = isB2bWalletTopupFulfillment(order.fulfillment);
   const invoiceNumber = topup
     ? await getOrCreateB2bTopupInvoiceNumber(sessionId, order.created)
-    : await getOrCreateInvoiceNumber(sessionId, order.created);
+    : await getOrCreateInvoiceNumber(sessionId, order.created, { fromPayment: opts?.fromPayment });
   const draft = topup ? null : await readOrderDraft(sessionId);
   const hasBuyerOverride = parseInvoiceBuyerOverride(draft?.orderEdits?.invoiceBuyer) != null;
   // Pircēja pārrakstam kešs netiek lietots (vienmēr svaigs PDF); numurs paliek tas pats.
@@ -166,10 +166,10 @@ export async function getOrBuildInvoicePdfForSession(
 export async function persistPaidOrderInvoice(sessionId: string): Promise<{ invoiceNumber: string } | null> {
   try {
     const cachedNumber = (await readInvoicePdfCached(sessionId))
-      ? (await getOrBuildInvoicePdfForSession(sessionId))?.invoiceNumber
+      ? (await getOrBuildInvoicePdfForSession(sessionId, { fromPayment: true }))?.invoiceNumber
       : null;
     if (cachedNumber) return { invoiceNumber: cachedNumber };
-    const built = await getOrBuildInvoicePdfForSession(sessionId);
+    const built = await getOrBuildInvoicePdfForSession(sessionId, { fromPayment: true });
     if (!built) return null;
 
     const meta = await upsertOrderDraftInvoiceFields(sessionId, {

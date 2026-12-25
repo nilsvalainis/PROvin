@@ -14,7 +14,6 @@ import { attachB2bWalletTopupInvoice, applyB2bWalletTopup, formatB2bWalletEuro }
 import { readB2bWallet, updateB2bWallet } from "@/lib/b2b-wallet-store";
 import { notifyAdminEmail, notifyAdminTelegram } from "@/lib/notify";
 import { persistPaidOrderInvoice } from "@/lib/invoice-storage";
-import { triggerInvoiceSequenceRepairInBackground } from "@/lib/invoice-counter";
 import {
   completeStripeEvent,
   releaseStripeEvent,
@@ -280,7 +279,6 @@ async function fulfillPaidCheckoutSession(
     if (isWalletTopup) {
       await sendCustomerConfirmation();
       console.info("PROVIN order:", orderLogSummary(payload));
-      triggerInvoiceSequenceRepairInBackground();
       await completeStripeEvent(fulfillDedupeKey(thinSession.id));
       return "done";
     }
@@ -292,7 +290,6 @@ async function fulfillPaidCheckoutSession(
 
     await sendCustomerConfirmation();
     console.info("PROVIN order:", orderLogSummary(payload));
-    triggerInvoiceSequenceRepairInBackground();
     await completeStripeEvent(fulfillDedupeKey(thinSession.id));
     return "done";
   } catch (e) {

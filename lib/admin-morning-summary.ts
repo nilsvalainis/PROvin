@@ -108,6 +108,8 @@ export type MorningSummary = {
   /** Tikai e-pastā: pirmdienas skaitļi (6 rindas) un naudas saskaņošana (viena rinda, ja kaut kas atrasts). */
   weeklyLines?: MorningCheckLine[];
   moneyLine?: MorningCheckLine | null;
+  /** Tikai e-pastā: jauns dublikāts, izlaists numurs vai apmaksāts bez rēķina numura. */
+  invoiceLine?: MorningCheckLine | null;
 };
 
 function peekHost(url: string | undefined): string {

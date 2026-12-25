@@ -1378,12 +1378,13 @@ export function morningSummaryEmailHtml(opts: {
   /** Iekšējās pārbaudes: saišu adrese, naudas saskaņošanas rinda, pirmdienas skaitļi. */
   linkOrigin?: string;
   moneyLine?: MorningCheckLine | null;
+  invoiceLine?: MorningCheckLine | null;
   weekly?: { title: string; lines: readonly MorningCheckLine[] };
 }): string {
   const checkLine = (line: MorningCheckLine) => morningCheckLineHtml(line, opts.linkOrigin ?? "");
-  const money = opts.moneyLine
-    ? `<p style="margin:16px 0 0;padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:14px;line-height:1.45;color:${INK};">${checkLine(opts.moneyLine)}</p>`
-    : "";
+  const money = [opts.moneyLine, opts.invoiceLine]
+    .flatMap((line) => line ? [`<p style="margin:16px 0 0;padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:14px;line-height:1.45;color:${INK};">${checkLine(line)}</p>`] : [])
+    .join("\n");
   const weekly = opts.weekly?.lines.length
     ? `<p style="margin:20px 0 4px;font-size:13px;font-weight:600;color:${INK};">${esc(opts.weekly.title)}</p>
 ${opts.weekly.lines.map((l) => `<p style="margin:0;padding:7px 0;border-top:1px solid #e4e4e7;font-size:14px;line-height:1.45;color:${INK};">${checkLine(l)}</p>`).join("\n")}`
