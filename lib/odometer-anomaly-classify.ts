@@ -461,7 +461,24 @@ export function resolveLatestConfirmedMileage(
   const ownLabel = display?.sourceLabels.find((l) => l.trim().toLowerCase() === own);
   const label =
     ownLabel ?? display?.sourceLabels.find((l) => !isListingMileageSource({ sourceLabel: l })) ?? raw.sourceLabel;
+  // 25.12: tas pats rādījums (datums + km) vairākos avotos - nosaukumā valsts reģistrs (CSDD), tad dīleris, tad pārējie.
+  // Rādījuma izvēle nemainās, tikai avota nosaukums.
+  const sameReading = rows.filter(
+    (r) =>
+      r.date.trim() === raw.date.trim() &&
+      parseChartOdometerKm(r.odometer) === km &&
+      !isListingMileageSource(r),
+  );
+  const preferred =
+    sameReading.find((r) => isRegistryOdometerLabel(r.sourceLabel)) ??
+    (isRegistryOdometerLabel(label) ? null : sameReading.find((r) => DEALER_ROW_RE.test(r.sourceLabel)));
+  if (preferred && !isRegistryOdometerLabel(label)) return { row: raw, sourceLabel: preferred.sourceLabel };
   return { row: raw, sourceLabel: label };
+}
+
+/** Valsts reģistra rādījums (CSDD) - avota nosaukumā priekšroka pār komerciālajiem avotiem. */
+function isRegistryOdometerLabel(label: string): boolean {
+  return label.trim().toUpperCase() === "CSDD";
 }
 
 /** Pēdējais grafika / verificētais punkts (ne sludinājums, ne izslēgtais izlēcējs). */

@@ -2287,10 +2287,15 @@ function buildCsddAvotuSubsection(
   photoDataUrls?: Map<string, string>,
   lang: ClientReportLang = "lv",
   ownerReadings?: OwnerMileageReading[],
+  mileageRows?: readonly UnifiedMileageRow[],
 ): string {
   if (!vis.csdd) return "";
   const form = p.csddForm;
-  const bloki = buildCsddBlokiPdfParts(form, vis, lang);
+  // 25.12: CSDD kritums pēc tās pašas klasifikācijas kā nobraukuma tabula (ievades kļūda nav kritums).
+  const bloki = buildCsddBlokiPdfParts(form, vis, lang, Date.now(), {
+    rows: mileageRows ?? [],
+    overrides: p.odometerAnomalyOverrides ?? null,
+  });
   const hasStruct = Boolean(
     form &&
       (csddFormHasRegistryContent(form) ||
@@ -3311,6 +3316,7 @@ function buildAvotuDatiSectionHtml(
     sourceBlockPhotoDataUrls,
     lang,
     ownerMileageReadingsFromUnifiedRows(collectOwnerMileageRows(p)),
+    sparkCtx.rows,
   );
   const ltab = buildLtabAvotuSubsection(p.manualLtabBlock, vis, spark("ltab"), sourceBlockPhotoDataUrls);
   const citiAvoti = buildCitiAvotiAvotuSubsection(p, vis, spark("cits"), sourceBlockPhotoDataUrls);
