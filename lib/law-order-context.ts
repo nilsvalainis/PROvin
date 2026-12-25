@@ -29,6 +29,8 @@ export type LawOrderContext = {
   evidence: string;
   /** Kuri «Kopsavilkuma» lauki un sludinājuma sadaļa šajā PDF drukājas. */
   printed: { risks: boolean; inspection: boolean; summary: boolean; listing: boolean };
+  /** 25.12: foto analīzes lauks ir tukšs - neviens bildes nav aprakstījis. */
+  photoTextEmpty?: boolean;
   /** Drukātie sludinājuma teksti (pārdevēja portrets, foto analīze, tirgus komentārs). */
   listingText: string;
   market: MarketFacts;
@@ -76,6 +78,7 @@ export function buildLawOrderContext(input: LawOrderContextInput): LawOrderConte
       summary: vis?.irissSummary ?? true,
       listing: vis?.sludinajums ?? true,
     },
+    photoTextEmpty: !adminRichHtmlToPlainText(la.photoAnalysis ?? "").trim(),
     listingText: [la.sellerPortrait, la.photoAnalysis, blocks.tirgus.comments]
       .map((t) => adminRichHtmlToPlainText(t ?? "").trim())
       .filter(Boolean)

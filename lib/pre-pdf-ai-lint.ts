@@ -23,6 +23,7 @@ import {
 } from "@/lib/law-text-guards";
 import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import type { LawOrderContext } from "@/lib/law-order-context";
+import { findUnseenPhotoClaims } from "@/lib/listing-photo-review";
 import { findSmokeDateMismatches, missesParticulateRisk } from "@/lib/csdd-inspection-emissions";
 import { findSmallDropCalledCorrection, sentenceIsAboutSmallDrop } from "@/lib/odometer-small-drop";
 import { findListingStartKmMismatches } from "@/lib/listing-history-facts";
@@ -182,6 +183,10 @@ export function checkOrderLawLint(
   for (const f of fields ?? []) {
     const text = (f.text ?? "").trim();
     if (!text || f.label === ADMIN_SOURCES_COMPARISON_LABEL) continue;
+    if (order.photoTextEmpty) {
+      const claim = findUnseenPhotoClaims(text)[0];
+      if (claim) push(f.label, "law_unseen_photos", "teikums apgalvo, kas redzams fotogrāfijās, bet foto analīzes lauks ir tukšs - pārbaudi bildēs vai izņem (Nils 25.12).", claim);
+    }
     if (order.oilOemUnknown && SYNTHESIS_LABELS.has(f.label)) {
       const hit = findOemOilIntervalClaims(text)[0];
       if (hit) {

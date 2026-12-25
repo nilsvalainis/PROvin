@@ -398,14 +398,14 @@ export function expandFlashMaxRunJobs(
   return out;
 }
 
-export type FlashMaxSkipReason = "no_source_data" | "no_mileage_data" | "no_oil_data" | "no_listing_data";
+export type FlashMaxSkipReason = "no_source_data" | "no_mileage_data" | "no_oil_data" | "no_listing_data" | "photos_not_seen";
 
 /**
  * Sludinājuma sadaļas (17.11): bez ievades serveris atbild ar kļūdu (missing_seller_input / missing_listing_paste),
  * tāpēc tukšās izlaiž jau šeit - "izlaists", nevis "kļūda".
  * - Pārdevējs: vajag pārdevēja vārdu vai iekopētu sludinājuma tekstu.
  * - Sludinājuma konteksts: vajag iekopētu sludinājuma tekstu.
- * - Foto: neizlaiž nekad - serveris bez foto raksta no sludinājuma saites un pārējiem datiem (kā līdz šim).
+ * - Foto (Nils 25.12): izlaiž vienmēr - bildes modelim netiek padotas, tāpēc par tām tas neko neraksta.
  */
 function listingFlashMaxSkip(job: FlashMaxListingJob, sourceBlocks: WorkspaceSourceBlocks): FlashMaxSkipReason | null {
   const listing = sourceBlocks.listing_analysis;
@@ -414,6 +414,7 @@ function listingFlashMaxSkip(job: FlashMaxListingJob, sourceBlocks: WorkspaceSou
     return paste || (listing?.extraSellerName ?? "").trim() ? null : "no_listing_data";
   }
   if (job.id === "listing_sales") return paste ? null : "no_listing_data";
+  if (job.id === "photo") return "photos_not_seen";
   return null;
 }
 
@@ -494,6 +495,7 @@ export function formatFlashMaxSkipLabel(reason: FlashMaxSkipReason): string {
   if (reason === "no_mileage_data") return "nav nobraukuma datu";
   if (reason === "no_oil_data") return "nav eļļas intervāla datu";
   if (reason === "no_listing_data") return "nav sludinājuma datu";
+  if (reason === "photos_not_seen") return "AI bildes neredz - apskati pats";
   return "nav avota datu";
 }
 

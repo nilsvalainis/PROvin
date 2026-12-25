@@ -527,13 +527,17 @@ function listingSummaryFrom(blocks: WorkspaceSourceBlocks, listingUrl: string, e
   return lines.join("\n");
 }
 
+/**
+ * Foto teksts šeit nonāk tikai cilvēka apstiprināts (AI ceļos to pirms tam izņem `withoutUnreviewedPhotoText`).
+ * Bez tā - skaidra norāde, ka par bildēs redzamo rakstīt nedrīkst (Nils 25.12).
+ */
 function photoSummaryFrom(blocks: WorkspaceSourceBlocks): string {
   const listing = blocks.listing_analysis;
   const photoCount = (listing.photoGroups ?? []).reduce((n, g) => n + (g.photos?.length ?? 0), 0);
   const comment = adminRichHtmlToPlainText(listing.photoAnalysis).trim();
   const lines = [
     photoCount > 0 ? `Foto skaits: ${photoCount}` : "",
-    comment ? `Foto komentārs: ${clip(comment, 280)}` : "",
+    comment ? `Foto komentārs: ${clip(comment, 280)}` : "Bildes nav apskatītas - neraksti, kas tajās redzams vai nav redzams",
   ].filter(Boolean);
   return lines.join("\n");
 }

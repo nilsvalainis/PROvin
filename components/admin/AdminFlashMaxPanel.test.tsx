@@ -44,9 +44,9 @@ describe("FLASH MAX izvēles panelis (dators un telefons)", () => {
 
   it("ģenerēšanai aiziet tikai sadaļas ar datiem, piezīmes apgrieztas", () => {
     const empty = createDefaultSourceBlocks();
-    expect(flashMaxRunnableCount(draft(), empty)).toBe(5);
+    expect(flashMaxRunnableCount(draft(), empty)).toBe(4);
     const sel = flashMaxDraftToSelection(draft("  jauns fakts  "), empty);
-    expect([...sel.selectedIds].sort()).toEqual(["incidents", "inspection", "photo", "summary", "technical_risks"]);
+    expect([...sel.selectedIds].sort()).toEqual(["incidents", "inspection", "summary", "technical_risks"]);
     expect(sel.operatorNotes).toBe("jauns fakts");
   });
 

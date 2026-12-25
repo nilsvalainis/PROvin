@@ -11,6 +11,7 @@ import {
   generateSourceCommentWithAi,
   isAiSourceCommentBlockKey,
 } from "@/lib/admin-ai-source-comment";
+import { withoutUnreviewedPhotoText } from "@/lib/listing-photo-review";
 import { mergeSourceBlocksFromBody } from "@/lib/admin-ai-api-body";
 import { parseAiModelTier } from "@/lib/ai-admin-model-tier";
 import { parseCommentBreadth } from "@/lib/ai-comment-breadth";
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const sourceBlocks = mergeSourceBlocksFromBody(b);
+  const sourceBlocks = withoutUnreviewedPhotoText(mergeSourceBlocksFromBody(b), false);
   const citiAvotiSectionIndex =
     typeof b.citiAvotiSectionIndex === "number" && Number.isInteger(b.citiAvotiSectionIndex) ?
       Math.max(0, b.citiAvotiSectionIndex)
