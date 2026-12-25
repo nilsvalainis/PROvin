@@ -16,7 +16,7 @@ const D = "(\\S+)";
 type Shown = Record<string, string>;
 const SHOWN_POSSIBLE: Record<OdometerTextLang, Shown> = {
   en: { "sludinājumā norādīto": "stated in the listing", rādīto: "shown on the odometer" },
-  ru: { "sludinājumā norādīto": "указан в объявлении", rādīto: "показывает одометр" },
+  ru: { "sludinājumā norādīto": "указано в объявлении", rādīto: "показывает одометр" },
   de: { "sludinājumā norādīto": "im Inserat angegeben", rādīto: "am Tacho angezeigt" },
 };
 const S = "(sludinājumā norādīto|rādīto)";
