@@ -675,10 +675,19 @@ function tileNote(t: PdfSummaryTile): string {
   return [t.noteLead, t.note].filter((x) => x?.trim()).join(" · ");
 }
 
+/** ODOMETRS kartītes krāsa: tile.cardTone (operatora izvēle / kritums > 100 000 km / skaidrs), citādi kā agrāk. */
+function mileageCardTone(mil: PdfSummaryTile, rollbackClear?: boolean): PdfTopCardTone {
+  if (mil.cardTone === "alert") return "alert";
+  if (mil.cardTone === "warn") return "warn";
+  if (mil.tone === "ok") return "plain";
+  return mil.tone === "alert" && rollbackClear !== false ? "alert" : "warn";
+}
+
 function toneOf(t: PdfSummaryTile, emptyIsNone: boolean): PdfTopCardTone {
   // 18.12 (Nils): «uzmanību» (oranžs) un nopietns (bordo) vairs netiek apvienoti.
-  if (t.tone === "alert") return "alert";
-  if (t.tone === "warn") return "warn";
+  const tone = t.cardTone ?? t.tone;
+  if (tone === "alert") return "alert";
+  if (tone === "warn") return "warn";
   if (emptyIsNone && t.tone === "neutral") return "none";
   return "plain";
 }
@@ -722,19 +731,20 @@ export function buildPdfTopKeyCards(args: {
       out.push({ id: "mileage", label: label(mil, "mileage"), value: pdfTopText("noData", lang), note: "", tone: "none" });
     } else {
       const readings = mil.readings != null && mil.readings > 0 ? pdfTopReadingsLabel(mil.readings, lang) : "";
+      const autoTone = mil.autoTone ?? mil.tone;
       const value =
-        mil.tone === "alert" ? pdfTopText("mileageRollback", lang) : mil.tone === "warn" ? pdfTopText("mileageListingBelow", lang) : pdfTopText("mileageOk", lang);
+        autoTone === "alert" ? pdfTopText("mileageRollback", lang) : autoTone === "warn" ? pdfTopText("mileageListingBelow", lang) : pdfTopText("mileageOk", lang);
       // 18.12 (Nils): īsi - kritumam «Kritums -48 000 km» (bez «246 000 km (DE, 04.2023) → …»).
-      const dropKm = mil.tone === "alert" ? /^-\s*[\d\s\u00a0]+/.exec(mil.noteSegments?.[0] ?? mil.note ?? "")?.[0]?.trim() : undefined;
+      const dropKm = autoTone === "alert" ? /^-\s*[\d\s\u00a0]+/.exec(mil.noteSegments?.[0] ?? mil.note ?? "")?.[0]?.trim() : undefined;
       const note =
-        mil.tone === "alert" && dropKm
+        autoTone === "alert" && dropKm
           ? `${pdfTopText("odoDrop", lang)} ${dropKm} km`
           : pdfTopShortNote(
-              mil.tone === "warn"
+              autoTone === "warn"
                 ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
-                : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · "),
+                : [autoTone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · "),
             );
-      out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mil.tone === "ok" ? "plain" : mil.tone === "alert" && args.mileageRollbackClear !== false ? "alert" : "warn" });
+      out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mileageCardTone(mil, args.mileageRollbackClear) });
     }
   }
 

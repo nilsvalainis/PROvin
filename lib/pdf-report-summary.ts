@@ -32,6 +32,7 @@ import {
   PROVIN_BANNER_DEFAULT_LABEL,
   PROVIN_INFO_BANNER_KINDS,
   provinBannerOverrideFor,
+  type ProvinBannerKind,
   resolveProvinBanners,
   summaryTileBannerKind,
 } from "@/lib/provin-alert-banners";
@@ -98,7 +99,17 @@ export type PdfSummaryTile = {
   latestDate?: string;
   /** Serviss: cik ierakstu no oficiālā dīlera datiem (>0 - kartītē «Serviss» markas logo). */
   dealerRecords?: number;
+  /**
+   * 25.12 (Nils): krāsa, kādu kartīte drukāsies atskaitē (un rādīsies adminā): operatora izvēle vienmēr uzvar;
+   * nobraukuma kritums > 100 000 km vienmēr «alert». Nav norādīts - kā `tone`.
+   */
+  cardTone?: PdfSummaryTileTone;
+  /** Tonis pirms operatora krāsas izvēles (teksti paliek pēc aprēķina). */
+  autoTone?: PdfSummaryTileTone;
 };
+
+/** Nobraukuma kritums, virs kura kartīte vienmēr sarkana (Nils 25.12). */
+export const PDF_ODOMETER_ALWAYS_RED_DROP_KM = 100000;
 
 export type PdfSummaryInput = {
   csddForm?: CsddFormFields | null;
@@ -333,6 +344,7 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
       note: segments.join(" · "),
       noteSegments: segments,
       tone: "alert",
+      cardTone: mileageRollbackCardTone(input),
       readings: chartCount,
     };
   }
@@ -344,6 +356,7 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
     noteSegments,
     noteLead,
     tone: rollback ? "alert" : listingBelow.length > 0 ? "warn" : "ok",
+    cardTone: rollback ? mileageRollbackCardTone(input) : undefined,
     readings: chartCount,
   };
 }
@@ -403,6 +416,12 @@ export function resolvePdfOdometerRollback(input: PdfSummaryInput): { dropKm: nu
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(big.toDate.trim());
   const date = iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : big.toDate.trim();
   return { dropKm: big.dropKm, date, clear };
+}
+
+/** Kartītes ODOMETRS krāsa pie krituma: skaidrs vai > 100 000 km - sarkana, citādi oranža (18.12 + 25.12). */
+function mileageRollbackCardTone(input: PdfSummaryInput): PdfSummaryTileTone {
+  const r = resolvePdfOdometerRollback(input);
+  return r && (r.clear || r.dropKm > PDF_ODOMETER_ALWAYS_RED_DROP_KM) ? "alert" : "warn";
 }
 
 /**
@@ -595,6 +614,30 @@ function tileToneToSeverity(tone: PdfSummaryTileTone): ProvinManualBannerSeverit
   return "grey";
 }
 
+const LEGACY_KIND_BY_TILE: Record<string, ProvinBannerKind | undefined> = {
+  incidents: "incidents",
+  mileage: "odometer",
+};
+
+/**
+ * Operatora krāsas izvēle kartītei (25.12, Nils): vispirms kartītes paša saraksts (`summary:*`), tad vecais
+ * brīdinājums (`incidents` / `odometer`). Tikai sarkans/dzeltens; pelēks vai nav labojuma - `null`.
+ */
+export function pdfTileColorChoice(
+  manuals: ProvinManualBanner[] | null | undefined,
+  tileId: string,
+): "alert" | "warn" | null {
+  const sev = (k: ProvinBannerKind | undefined) => (k ? provinBannerOverrideFor(manuals, k)?.severity : undefined);
+  const own = sev(summaryTileBannerKind(tileId as "incidents" | "mileage" | "owners" | "service" | "listing"));
+  const pick = own === "red" || own === "yellow" ? own : sev(LEGACY_KIND_BY_TILE[tileId]);
+  return pick === "red" ? "alert" : pick === "yellow" ? "warn" : null;
+}
+
+function applyTileColorChoice(tile: PdfSummaryTile, manuals: ProvinManualBanner[] | null | undefined): PdfSummaryTile {
+  const choice = pdfTileColorChoice(manuals, tile.id);
+  return choice ? { ...tile, autoTone: tile.autoTone ?? tile.tone, tone: choice, cardTone: choice } : tile;
+}
+
 function applySummaryTileOverride(tile: PdfSummaryTile, override: ProvinManualBanner | null): PdfSummaryTile {
   if (!override) return tile;
   const title = (override.title ?? "").trim();
@@ -633,7 +676,7 @@ export function buildPdfReportSummaryTiles(
   return computed.flatMap((tile) => {
     const kind = summaryTileBannerKind(tile.id as "incidents" | "mileage" | "owners" | "service" | "listing");
     if (!isProvinBannerIncludedInPdf(kind, include)) return [];
-    const applied = applySummaryTileOverride(tile, provinBannerOverrideFor(manuals, kind));
+    const applied = applyTileColorChoice(applySummaryTileOverride(tile, provinBannerOverrideFor(manuals, kind)), manuals);
     if (!opts?.keepEmpty && applied.id !== "incidents" && isPdfEmptyPlaceholder(applied.value)) return [];
     return [applied];
   });
@@ -646,13 +689,14 @@ export function summaryTilesAsResolvedBanners(
   return tiles.map((tile) => {
     const kind = summaryTileBannerKind(tile.id as "incidents" | "mileage" | "owners" | "service" | "listing");
     const override = provinBannerOverrideFor(manualBanners, kind);
-    const computedSeverity = tileToneToSeverity(tile.tone);
+    const computedSeverity = tileToneToSeverity(tile.cardTone ?? tile.tone);
+    const choice = pdfTileColorChoice(manualBanners, tile.id);
     const card = { label: tile.label, value: tile.value, note: tile.note };
     const applied = applySummaryTileOverride(tile, override);
     return {
       kind,
       text: applied.note || applied.value,
-      severity: override?.severity ?? computedSeverity,
+      severity: choice ? tileToneToSeverity(choice) : override?.severity ?? computedSeverity,
       card: { label: applied.label, value: applied.value, note: applied.note },
       defaults: { text: tile.note || tile.value, severity: computedSeverity, card },
       override,
