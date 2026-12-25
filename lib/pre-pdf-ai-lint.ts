@@ -47,6 +47,7 @@ import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill } from "@/lib/service-standstill";
 import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
+import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
@@ -115,6 +116,10 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
       push("law_purchase_verdict", "pirkuma verdikts - PROVIN dod ieteikumus, lēmumu pieņem klients (Nils 25.11).", verdictSentence.slice(0, 160));
     }
     push("law_source_count", "avotu skaits - klienta tekstā neraksta (Nils 25.11).", first(findSourceCountClaims(text)));
+    // 25.12 (Nils): vārdnīcas vārdi arī ar roku labotos laukos - tikai brīdinājums, teksts nemainās.
+    for (const h of findClientWordingHits(text).slice(0, 2)) {
+      push(`law_wording_${h.id}`, `vārds «${h.match}» (${h.kind}) - labāk: ${h.good} (Nils 25.12).`, firstMatchQuote(text, new RegExp(h.match.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u")));
+    }
     if (!OIL_FIELD_LABELS.has(f.label)) {
       push(
         "law_oil_skipped",

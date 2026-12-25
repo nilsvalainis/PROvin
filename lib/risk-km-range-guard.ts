@@ -75,6 +75,8 @@ function hitsInSentence(s: string, allowed: ReadonlySet<number>): RiskKmRangeHit
     // Faktiskais nobraukums / dīlera ieraksts (avotu datos) vai neapaļš skaitlis - fakts, ne tipiskā josla.
     if (allowed.has(v) || v % 5000 !== 0) continue;
     const before = s.slice(0, start);
+    // 25.12 (BMW 530d): «faktisko nobraukumu virs 340 000 km» ir šī auto nobraukums, ne kaites josla.
+    if (/faktisk\p{L}*\s+nobraukum\p{L}*\s*$/iu.test(before)) continue;
     hits.push({ sentence: s, phrase: m[0], rewritable: !PREDICATE_BEFORE_RE.test(before) });
   }
   return hits;
