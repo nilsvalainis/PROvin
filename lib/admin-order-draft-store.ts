@@ -17,6 +17,7 @@ import { getStripeCheckoutSessionMeta } from "@/lib/admin-stripe-cache";
 import {
   invalidateOrderDraftCache,
   readOrderDraftCached,
+  readOrderDraftShared,
 } from "@/lib/admin-order-draft-cache";
 import {
   dashboardDraftEntryFromOrderEdits,
@@ -590,7 +591,20 @@ export async function readOrderDraftUncached(sessionId: string): Promise<OrderDr
   return pickNewerOrderDraft(fromFs, fromBlob);
 }
 
+/**
+ * Svaigs melnraksts (noklusējums): viena pasūtījuma skats, «lasa-maina-raksta», PDF, sūtīšana.
+ * 25.12: bez TTL keša - citas Vercel instances ieraksts uzreiz redzams. Vienlaicīgie lasījumi
+ * tajā pašā instancē dala vienu krātuves pieprasījumu.
+ */
 export async function readOrderDraft(sessionId: string): Promise<OrderDraftState | null> {
+  return readOrderDraftShared(sessionId, () => readOrderDraftUncached(sessionId));
+}
+
+/**
+ * Tikai sarakstiem/kopsavilkumiem/statistikai (daudzu pasūtījumu pārlase): līdz 60 s vecs melnraksts pieļaujams.
+ * Neizmantot ceļos, kas pēc tam raksta, ģenerē PDF vai sūta klientam.
+ */
+export async function readOrderDraftForList(sessionId: string): Promise<OrderDraftState | null> {
   return readOrderDraftCached(sessionId, () => readOrderDraftUncached(sessionId));
 }
 
