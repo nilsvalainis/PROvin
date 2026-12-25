@@ -6,6 +6,7 @@
 
 import { B2B_CLIENT_BRAND } from "@/lib/b2b-pdf-brand";
 import { getCompanyLegal } from "@/lib/company";
+import { invoiceYearRiga } from "@/lib/invoice-number-format";
 import { invoiceBuyerLines, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
 import { formatMoneyEur } from "@/lib/format-money";
 import type { InvoiceOrderPayload } from "@/lib/generate-invoice-html";
@@ -26,7 +27,7 @@ export function parseIrsInvoiceSequence(invoiceNumber: string, year: number): nu
 }
 
 export function fallbackB2bTopupInvoiceNumber(sessionId: string, created: number): string {
-  const year = new Date(created * 1000).getFullYear();
+  const year = invoiceYearRiga(created);
   let h = 2166136261;
   for (let i = 0; i < sessionId.length; i++) {
     h ^= sessionId.charCodeAt(i);
