@@ -63,7 +63,8 @@ export async function loadAdminBadgeCounts(): Promise<AdminBadgeCounts> {
   const openOldestAt = oldestOpenListingPeekAt(peekDoc.entries);
   const unseenCount = countUnseenB2bPartners(partners);
 
-  const orders = filterAdminOrdersForDashboard(orderLoad.rows, false);
+  // Paraugi žetonos un kavējumos neskaitās (Nila lēmums 23.12.2026).
+  const orders = filterAdminOrdersForDashboard(orderLoad.rows, false).filter((o) => !o.isDemo);
   const ids = orders.map((o) => o.id);
   const { complete: done, reopened, upsell } = await getOrderFlags(ids, flagsIndexP);
   const activeRows = orders.map((o) => {

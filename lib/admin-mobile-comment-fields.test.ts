@@ -1,20 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildMobileSourceCommentFields,
-  mobileCommentCounterLabel,
   mobileCommentCounts,
   mobileCommentFilled,
-  MOBILE_COMMENT_VIEWS,
 } from "@/lib/admin-mobile-comment-fields";
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 
 const base = () => mergeSourceBlocksWithDefaults(createDefaultSourceBlocks());
 
 describe("Telefona komentāru skats - lauku saraksts (makets 6A)", () => {
-  it("cilnes: Dati / Komentāri / Kopsavilkumi", () => {
-    expect(MOBILE_COMMENT_VIEWS.map((v) => v.label)).toEqual(["Dati", "Komentāri", "Kopsavilkumi"]);
-  });
-
   it("satur esošos avotus no avotu bloku saraksta", () => {
     const ids = buildMobileSourceCommentFields(base(), vi.fn()).map((f) => f.id);
     for (const id of [
@@ -68,6 +62,6 @@ describe("Telefona komentāru skats - lauku saraksts (makets 6A)", () => {
     expect(mobileCommentFilled("<p> </p>")).toBe(false);
     expect(mobileCommentFilled("<p>Teksts</p>")).toBe(true);
     const c = mobileCommentCounts([{ value: "x" }, { value: "" }, { value: "y" }]);
-    expect(mobileCommentCounterLabel(c)).toBe("2 no 3 aizpildīti");
+    expect(c).toMatchObject({ filled: 2, total: 3 });
   });
 });

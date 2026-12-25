@@ -1078,7 +1078,7 @@ function JobView({
 function Spinner() {
   return (
     <svg className={s.spin} width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
-      <circle cx="11" cy="11" r="8.5" stroke="var(--track)" strokeWidth="2.5" />
+      <circle cx="11" cy="11" r="8.5" stroke="var(--ios-track)" strokeWidth="2.5" />
       <path d="M11 2.5a8.5 8.5 0 0 1 8.5 8.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );

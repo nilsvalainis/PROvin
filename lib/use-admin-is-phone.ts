@@ -1,21 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { ADMIN_MOBILE_MQ } from "@/lib/admin-mobile-shell";
 
-function subscribe(onChange: () => void): () => void {
-  const mq = window.matchMedia(ADMIN_MOBILE_MQ);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-}
+/** Čaula iOS slāņa lapām nosaka plašāku slieksni (1023 px); pārējās lapās paliek 767 px. */
+export const AdminPhoneQueryContext = createContext<string>(ADMIN_MOBILE_MQ);
 
-function getSnapshot(): boolean {
-  return window.matchMedia(ADMIN_MOBILE_MQ).matches;
-}
-
-function getServerSnapshot(): boolean {
-  return false;
-}
+const getServerSnapshot = () => false;
 
 /**
  * Telefona izkārtojums (matchMedia). Pārlūkā vērtība ir zināma jau pirmajā renderēšanā: agrāk (useState(false) +
@@ -23,5 +14,14 @@ function getServerSnapshot(): boolean {
  * lapa nolēca (23.11). Serverī / hidratācijā - `false`, tad React pārrenderē ar īsto vērtību.
  */
 export function useAdminIsPhone(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const query = useContext(AdminPhoneQueryContext);
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, getServerSnapshot);
 }

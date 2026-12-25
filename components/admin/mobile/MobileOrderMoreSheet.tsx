@@ -6,8 +6,7 @@
  * Jaunu darbību (piem. «Klienta saite») pievieno kā vēl vienu `items` ierakstu attiecīgajā grupā.
  */
 
-import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
-import { AmxIcon } from "@/components/admin/mobile/AdminMobileGlass";
+import { Gh, Grp, Row, Sheet } from "@/components/admin/ios/ui";
 
 export type MobileOrderMoreItem = {
   id: string;
@@ -25,48 +24,32 @@ export type MobileOrderMoreGroup = { id: string; label: string; items: MobileOrd
 
 export function MobileOrderMoreList({ groups, onPicked }: { groups: MobileOrderMoreGroup[]; onPicked?: () => void }) {
   return (
-    <div className="amx amx-more" data-mobile-order-more>
+    <div data-mobile-order-more>
       {groups.map((g) => {
         const items = g.items.filter((it) => !it.hidden);
         if (!items.length) return null;
         return (
-          <div key={g.id} className="contents">
-            <div className="amx-lbl">{g.label}</div>
-            <div className="amx-card">
-              {items.map((it) => {
-                const inner = (
-                  <>
-                    <span className="min-w-0 flex-1">
-                      {it.label}
-                      {it.sub ? <span className="amx-more-sub">{it.sub}</span> : null}
-                    </span>
-                    <AmxIcon name="chev" className="h-4 w-4 shrink-0 text-[var(--amx-soft)]" />
-                  </>
-                );
-                if (it.href && !it.disabled) {
-                  return (
-                    <a key={it.id} href={it.href} target="_blank" rel="noopener noreferrer" data-more-item={it.id} onClick={onPicked}>
-                      {inner}
-                    </a>
-                  );
-                }
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    data-more-item={it.id}
-                    disabled={it.disabled || (!it.onClick && !it.href)}
-                    onClick={() => {
-                      onPicked?.();
-                      it.onClick?.();
-                    }}
-                  >
-                    {inner}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <section key={g.id}>
+            <Gh>{g.label}</Gh>
+            <Grp>
+              {items.map((it) => (
+                <Row
+                  key={it.id}
+                  tt={it.label}
+                  sb={it.sub}
+                  data={it.id}
+                  href={it.href}
+                  newTab={Boolean(it.href)}
+                  disabled={it.disabled || (!it.onClick && !it.href)}
+                  // Saite: lapa paliek (atveras jauna cilne); darbība: lapa aizveras un darbība sākas.
+                  onClick={() => {
+                    onPicked?.();
+                    it.onClick?.();
+                  }}
+                />
+              ))}
+            </Grp>
+          </section>
         );
       })}
     </div>
@@ -83,8 +66,8 @@ export function MobileOrderMoreSheet({
   groups: MobileOrderMoreGroup[];
 }) {
   return (
-    <AdminMobileSheet open={open} title="Vairāk" onClose={onClose}>
+    <Sheet open={open} title="Vairāk" onClose={onClose}>
       <MobileOrderMoreList groups={groups} onPicked={onClose} />
-    </AdminMobileSheet>
+    </Sheet>
   );
 }
