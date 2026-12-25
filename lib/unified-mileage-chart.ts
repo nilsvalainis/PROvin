@@ -201,6 +201,19 @@ function rowSourceLabels(r: UnifiedMileageRow): string[] {
   return [r.sourceLabel];
 }
 
+/**
+ * 25.12: avota rādījumu skaits kā tabulā - arī rādījums, kas grafikā nav (ievades kļūda tabulā ir redzama ar atzīmi).
+ * Citādi CSDD sadaļā «7 rādījumi», bet tabulā un virsrakstā 8.
+ */
+function sourceTableReadingCount(rows: UnifiedMileageRow[], sourceKey: MileagePdfSourceKey): number {
+  return rows.filter(
+    (r) =>
+      rowSourceLabels(r).map(mileageSourceLabelToPdfKey).includes(sourceKey) &&
+      parseChartOdometerKm(r.odometer) != null &&
+      r.sortableTime !== Number.NEGATIVE_INFINITY,
+  ).length;
+}
+
 function chartSeriesFromRows(rows: UnifiedMileageRow[], chartExclude: Set<number>): ChartSeriesPoint[] {
   return sortMileageChronological(rows)
     .map((r) => {
@@ -251,7 +264,7 @@ function mileageReadingCountLabel(n: number): string {
   return `${n} ${one ? "rādījums" : "rādījumi"}`;
 }
 
-function mileageSeriesSpanHtml(points: ChartSeriesPoint[]): string {
+function mileageSeriesSpanHtml(points: ChartSeriesPoint[], readingCount = points.length): string {
   if (points.length < 2) return "";
   const first = points[0]!;
   const last = points[points.length - 1]!;
@@ -259,7 +272,7 @@ function mileageSeriesSpanHtml(points: ChartSeriesPoint[]): string {
     firstKm: formatServiceWorkOdometer(String(first.km)),
     lastKm: formatServiceWorkOdometer(String(last.km)),
     firstMeta: first.dateDisplay,
-    lastMeta: [last.dateDisplay, mileageReadingCountLabel(points.length)].filter(Boolean).join(" · "),
+    lastMeta: [last.dateDisplay, mileageReadingCountLabel(readingCount)].filter(Boolean).join(" · "),
   });
 }
 
@@ -530,7 +543,7 @@ export function buildSourceMileageSparkHtml(
   ${dots}
   ${yearLabels}
 </svg>
-${mileageSeriesSpanHtml(mine)}
+${mileageSeriesSpanHtml(mine, sourceTableReadingCount(rows, sourceKey))}
 </div>`;
 }
 
