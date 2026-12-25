@@ -32,7 +32,7 @@ export function isReviewedPhotoText(htmlOrPlain: string | null | undefined, orig
   if (hasListingPhotoNoDefectsMark(plain)) return true;
   const hash = fieldTextFingerprint(plain);
   // Arī «AI papildināja operatora tekstu»: kamēr cilvēks to nav labojis, AI pievienotais nav atšķirams.
-  if (origin.stamp) return origin.stamp.hash !== hash;
+  if (origin.stamp) return origin.stamp.reviewed === true || origin.stamp.hash !== hash;
   if ((origin.aiTexts ?? []).some((t) => fieldTextFingerprint(t) === hash)) return false;
   return (origin.orderCreatedMs ?? 0) >= FIELD_STAMPS_SINCE_MS;
 }
