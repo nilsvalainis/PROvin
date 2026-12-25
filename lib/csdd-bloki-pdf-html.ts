@@ -36,6 +36,15 @@ import {
 } from "@/lib/csdd-bloki";
 import type { PdfSummaryTile } from "@/lib/pdf-report-summary";
 import type { CsddPdfBlokiFlags } from "@/lib/pdf-visibility";
+import type { OdometerAnomalyOverride } from "@/lib/odometer-anomaly-classify";
+import { buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
+import {
+  UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM,
+  collectUnifiedMileageRows,
+  prepareUnifiedMileageDisplayRows,
+  type UnifiedMileageDisplayRow,
+  type UnifiedMileageRow,
+} from "@/lib/unified-mileage";
 
 function esc(s: string): string {
   return s
@@ -250,13 +259,54 @@ function csddMileagePoints(form: CsddFormFields): MileagePoint[] {
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** Pirmais CSDD rādījuma kritums (vēlāks rādījums mazāks par agrāko maksimumu, > 500 km). */
-export function csddOdometerDrop(form: CsddFormFields): { from: MileagePoint; to: MileagePoint } | null {
+/**
+ * PDF nobraukuma tabulas rindas (visi avoti) + operatora lēmumi - lai CSDD brīdinājums lietotu TO PAŠU klasifikāciju
+ * kā «Nobraukuma vēsture» (25.12: 17 168 km bija tabulā «ievades kļūda», bet CSDD joslā «Nobraukums samazinājies»).
+ */
+export type CsddMileageContext = {
+  rows: readonly UnifiedMileageRow[];
+  overrides?: OdometerAnomalyOverride[] | null;
+};
+
+function rowHasCsddLabel(r: UnifiedMileageRow): boolean {
+  const labels = (r as UnifiedMileageDisplayRow).sourceLabels?.length ? (r as UnifiedMileageDisplayRow).sourceLabels : [r.sourceLabel];
+  return labels.some((l) => l.trim().toUpperCase() === "CSDD");
+}
+
+/**
+ * CSDD rādījumu kritums - tikai tas, ko nobraukuma tabula klasificē kā kritumu (`rollback`, operatora neatcelts).
+ * Ievades kļūda (izolēts izlēcējs, trūkst cipars) un sīkas starpības (≤ 1 000 km) nav kritums. Abiem punktiem jābūt
+ * CSDD rādījumiem (josla saka «CSDD rādījumi»); citu avotu kritumu rāda nobraukuma sadaļa.
+ */
+export function csddOdometerDrop(
+  form: CsddFormFields,
+  mileage?: CsddMileageContext | null,
+): { from: MileagePoint; to: MileagePoint } | null {
   const pts = csddMileagePoints(form);
-  let max: MileagePoint | null = null;
-  for (const p of pts) {
-    if (max && p.km < max.km - 500) return { from: max, to: p };
-    if (!max || p.km > max.km) max = p;
+  if (pts.length < 2) return null;
+  // Bez konteksta (vai CSDD rādījumi nobraukuma tabulā izslēgti) - tie paši CSDD rādījumi caur to pašu ceļu.
+  const ctxRows = mileage?.rows ?? [];
+  const rows: UnifiedMileageRow[] = ctxRows.some(rowHasCsddLabel)
+    ? [...ctxRows]
+    : prepareUnifiedMileageDisplayRows(collectUnifiedMileageRows({ csddForm: form }));
+  const model = buildPdfMileageHistoryModel(rows, mileage?.overrides ?? null);
+  const byOrder = new Map(rows.map((r) => [r.sourceOrder, r]));
+  const at = (date: string, km: number) => pts.find((p) => p.date === dmy(date) && p.km === km) ?? null;
+  const entryErrors = new Set(
+    rows.filter((r) => model.entryErrorOrders.has(r.sourceOrder)).map((r) => `${dmy(r.date)}|${Number.parseInt(r.odometer.replace(/\D/g, ""), 10)}`),
+  );
+  for (const d of model.drops) {
+    const row = byOrder.get(d.sourceOrder);
+    if (!row || !rowHasCsddLabel(row)) continue;
+    const to = at(d.toDate, d.toKm);
+    if (!to) continue;
+    // Kritums mērīts no cita avota rādījuma - salīdzina ar augstāko agrāko CSDD rādījumu (ja tāds ir).
+    const from =
+      at(d.fromDate, d.fromKm) ??
+      pts
+        .filter((p) => p.key < to.key && p.km - to.km >= UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM && !entryErrors.has(`${p.date}|${p.km}`))
+        .reduce<MileagePoint | null>((best, p) => (!best || p.km > best.km ? p : best), null);
+    if (from) return { from, to };
   }
   return null;
 }
@@ -267,9 +317,10 @@ export function buildCsddSignalRows(
   b: CsddBloki | null,
   flags: CsddPdfBlokiFlags,
   lang: ClientReportLang,
+  mileage?: CsddMileageContext | null,
 ): CsddSignalRow[] {
   const rows: CsddSignalRow[] = [];
-  const drop = flags.csddPdfWarnings || flags.csddPdfRestrictions ? csddOdometerDrop(form) : null;
+  const drop = flags.csddPdfWarnings || flags.csddPdfRestrictions ? csddOdometerDrop(form, mileage) : null;
   if (drop) {
     rows.push({
       tone: "alert",
@@ -423,6 +474,7 @@ export function buildCsddOverviewPdfHtml(
   b: CsddBloki | null,
   flags: CsddPdfBlokiFlags,
   lang: ClientReportLang,
+  mileage?: CsddMileageContext | null,
 ): string {
   // 04.12 (Nils): kartītes galvenā vērtība nelūzt 2 rindās - «Atļauja beigusies 29.08.2026» -> «Atļauja beigusies»
   // un datums sekundārajā rindā (tāpat kā citām kartītēm).
@@ -438,7 +490,7 @@ export function buildCsddOverviewPdfHtml(
         )
         .join("")}</div>`
     : "";
-  const sig = signalRowsHtml(buildCsddSignalRows(form, b, flags, lang), lang);
+  const sig = signalRowsHtml(buildCsddSignalRows(form, b, flags, lang, mileage), lang);
   if (!kpiHtml && !sig) return "";
   return `<div class="pdf-csddx-overview" data-csdd-overview="">${kpiHtml}${sig}</div>`;
 }
@@ -459,11 +511,12 @@ export function buildCsddBlokiPdfParts(
   flags: CsddPdfBlokiFlags,
   lang: ClientReportLang,
   nowMs: number = Date.now(),
+  mileage?: CsddMileageContext | null,
 ): CsddBlokiPdfParts {
   if (!csdd) return { overview: "", kpiFieldKeys: new Set(), afterTable: "", beforeInspections: "" };
   const b = buildCsddBloki(csdd, lang, nowMs);
   return {
-    overview: buildCsddOverviewPdfHtml(csdd, b, flags, lang),
+    overview: buildCsddOverviewPdfHtml(csdd, b, flags, lang, mileage),
     kpiFieldKeys: csddKpiShownFieldKeys(buildCsddKpis(csdd, b, lang, flags), lang),
     afterTable: b && flags.csddPdfMeasurements ? buildCsddMeasurementsPdfHtml(b.measurements, b.infoDate, lang) : "",
     beforeInspections: b && flags.csddPdfTaAnalysis ? buildCsddTaAnalysisPdfHtml(b.ta, b.infoDate, lang) : "",
