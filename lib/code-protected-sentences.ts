@@ -35,6 +35,13 @@ const PATTERNS: readonly RegExp[] = [
   /^Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt/u,
   /^Ieteicams pieprasīt servisa dokumentus par periodu/u,
   /^Ieteicams pieprasīt servisa un apskašu dokumentus par periodu/u,
+  // 25.12 (Nila vienkāršotais teksts); vecās formas paliek agrāk ģenerētajiem laukiem.
+  /^\S+ fiksēti [\d ]+ km, bet \S+ tikai [\d ]+ km - par [\d ]+ km mazāk\.$/u,
+  /^Tā ir odometra manipulācija: turpmākie rādījumi pieaug no zemākā līmeņa/u,
+  /^Iespējama odometra korekcija(?: vai datu neatbilstība starp valstu reģistriem)?(?:,|: turpmākie) /u,
+  /^Faktiskais nobraukums ir lielāks par (?:sludinājumā norādīto|rādīto)\.$/u,
+  /^Lai rādījums būtu īsts, no \d{2}\.\d{4} līdz /u,
+  /^Diagnostikā ieteicams salīdzināt nobraukumu vairākos vadības blokos\.$/u,
   /^No \d{2}\.\d{4} līdz \d{2}\.\d{4} nobraukums pieaudzis (?:tikai )?par [\d ]+ km/u,
   /^Iespējamie skaidrojumi: /u,
   // 23.12 (BMW 530d): faktiskais nobraukums, ievades kļūda ar aprēķinu, daļiņu filtrs.

@@ -209,81 +209,105 @@ export function missingDigitCandidate(r: OdometerLowReading): number | null {
   return [...cands].sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0]!;
 }
 
-/** «no 08.2023 līdz 08.2025 rādījums pieaudzis par 46 922 km (~23 000 km gadā)» - null, ja nav nākamā rādījuma. */
-function growthAfterLv(r: OdometerLowReading): string | null {
-  if (r.t == null || r.nextT == null || r.nextKm == null || !(r.nextT > r.t)) return null;
-  const y = r.nextKm - r.km;
-  const z = roundRate(y / ((r.nextT - r.t) / YEAR_MS));
-  return `no ${monthYear(r.t)} līdz ${monthYear(r.nextT)} rādījums pieaudzis par ${fmtKm(y)} km (~${fmtKm(z)} km gadā)`;
+/** Pierādāms kritums - tas pats slieksnis, kas `ODOMETER_CORRECTION_MIN_PROVABLE_KM` (testā salīdzināts). */
+export const LOW_READING_PROVEN_DROP_KM = 20_000;
+/** Neliels kritums starp valstu reģistriem - `CROSS_COUNTRY_CAUTIOUS_DROP_MAX_KM` (testā salīdzināts). */
+export const LOW_READING_CROSS_COUNTRY_CAUTIOUS_KM = 10_000;
+/** Gada temps no īsāka posma ir maldinošs (tas pats slieksnis, kas provizoriskajai korekcijai: 6 mēn.). */
+const YEARLY_RATE_MIN_YEARS = 0.5;
+/** Jūdzes, kas ierakstītas kā km - kritums ar šādu attiecību nav manipulācijas pierādījums. */
+const MILES_TO_KM = 1.609344;
+
+/** Gada temps vai `null`, ja posms īsāks par 6 mēn. (tad to neraksta). */
+function yearlyRate(km: number, fromT: number, toT: number): number | null {
+  const years = (toT - fromT) / YEAR_MS;
+  // Pusgads kalendārā var būt 181 diena.
+  return years >= YEARLY_RATE_MIN_YEARS - 0.01 && km > 0 ? roundRate(km / years) : null;
 }
 
-/** Izolēts zems rādījums (Vivaro): korekcija ar augstu ticamību (Nils 17.12). */
-function shownLv(r: OdometerLowReading): string {
-  return r.listingStated ? "par sludinājumā norādīto" : "par rādīto";
+/**
+ * «Tā ir odometra manipulācija» tikai pierādāmam kritumam: > 20 000 km, turpmākie rādījumi iet no zemākā līmeņa,
+ * nav jūdžu / km sajaukuma un viens izlaists cipars to neizskaidro. Pārējais - «iespējama odometra korekcija».
+ */
+function isProvenDrop(r: OdometerLowReading, missingDigit: number | null): boolean {
+  if (r.kind !== "real_drop" || r.nextKm == null || missingDigit != null) return false;
+  if (r.prevKm - r.km <= LOW_READING_PROVEN_DROP_KM) return false;
+  return Math.abs(r.prevKm / r.km - MILES_TO_KM) / MILES_TO_KM > 0.02;
 }
 
-/** Izolēts zems rādījums (Vivaro) - Nila etalons 17.12: «Tā var būt odometra korekcija pirms …». */
-function isolatedLowCorrectionSentenceLv(r: OdometerLowReading): string {
+/** Skaidrojuma teikumi; pirmais vienmēr ir korekcijas / manipulācijas versija (Nils 17.12). */
+function explanationSentencesLv(r: OdometerLowReading, missingDigit: number | null): string[] {
   const when = r.t != null ? monthYear(r.t) : r.date;
-  const g = growthAfterLv(r);
-  return g
-    ? `Tā var būt odometra korekcija pirms ${when} - ${g}, un faktiskais nobraukums var būt ievērojami lielāks ${shownLv(r)}.`
-    : `Tā var būt odometra korekcija pirms ${when} - faktiskais nobraukums var būt ievērojami lielāks ${shownLv(r)}.`;
-}
-
-function locativeLv(country: string): string {
-  const c = country.trim();
-  if (/[^\s]a$/u.test(c)) return `${c.slice(0, -1)}ā`;
-  if (/[^\s]e$/u.test(c)) return `${c.slice(0, -1)}ē`;
-  return c;
-}
-
-/**
- * Īsts samazinājums (BMW - rādījumi pēc tam turpinās no zemākā līmeņa): Nila 18.11 likums - «nobraukuma
- * samazinājums pēc ievešanas» (tas pats formulējums kā secinājumā), ne «odometra korekcija pirms …».
- */
-function realDropSentenceLv(r: OdometerLowReading): string {
+  const shown = r.listingStated ? "par sludinājumā norādīto" : "par rādīto";
+  if (r.kind === "isolated_low") {
+    return [`Tā var būt odometra korekcija pirms ${when}, un faktiskais nobraukums var būt lielāks ${shown}.`];
+  }
   const cross = Boolean(r.country && r.prevCountry && r.country !== r.prevCountry);
-  const what = `Tas ir nobraukuma samazinājums${cross ? ` pēc ievešanas ${locativeLv(r.country!)}` : ""}`;
-  const g = growthAfterLv(r);
-  return g
-    ? `${what} - turpmākie rādījumi turpinās no zemākā līmeņa (${g}), un faktiskais nobraukums var būt ievērojami lielāks ${shownLv(r)}.`
-    : `${what} - faktiskais nobraukums var būt ievērojami lielāks ${shownLv(r)}.`;
+  if (isProvenDrop(r, missingDigit)) {
+    const before = cross && r.country === "Latvija" ? "reģistrācijas Latvijā" : when;
+    return [
+      `Tā ir odometra manipulācija: turpmākie rādījumi pieaug no zemākā līmeņa, tātad nobraukums samazināts pirms ${before}.`,
+      `Faktiskais nobraukums ir lielāks ${shown}.`,
+    ];
+  }
+  const what =
+    cross && r.prevKm - r.km < LOW_READING_CROSS_COUNTRY_CAUTIOUS_KM
+      ? "Iespējama odometra korekcija vai datu neatbilstība starp valstu reģistriem"
+      : "Iespējama odometra korekcija";
+  return [
+    r.nextKm != null
+      ? `${what}: turpmākie rādījumi pieaug no zemākā līmeņa, tāpēc faktiskais nobraukums var būt lielāks ${shown}.`
+      : `${what}, tāpēc faktiskais nobraukums var būt lielāks ${shown}.`,
+  ];
 }
 
-/** Kurš cipars un kur ievietots (90 409 -> 190 409: priekšā «1»). */
-function insertedDigit(km: number, k: number): { digit: string; front: boolean } | null {
-  const a = String(Math.round(km));
-  const b = String(Math.round(k));
-  if (b.length !== a.length + 1) return null;
-  for (let pos = 0; pos < b.length; pos++) {
-    if (b.slice(0, pos) + b.slice(pos + 1) === a) return { digit: b[pos]!, front: pos === 0 };
-  }
-  return null;
+/** «Lai rādījums būtu īsts …» - tikai izolētam rādījumam; bez nākamā rādījuma teikuma nav. */
+function ifRealSentenceLv(r: OdometerLowReading): string | null {
+  if (r.kind !== "isolated_low" || r.t == null || r.nextT == null || r.nextKm == null || !(r.nextT > r.t)) return null;
+  const km = r.nextKm - r.km;
+  const need = km >= 10_000 ? Math.round(km / 1000) * 1000 : km;
+  const rate = yearlyRate(km, r.t, r.nextT);
+  return `Lai rādījums būtu īsts, no ${monthYear(r.t)} līdz ${monthYear(r.nextT)} būtu jānobrauc ap ${fmtKm(need)} km${rate != null ? ` - ap ${fmtKm(rate)} km gadā` : ""}.`;
 }
+
+/** Ievades kļūda - tikai alternatīva un tikai, ja viens izlaists cipars iederas secībā un temps ir aprēķināms. */
+function missingDigitSentenceLv(r: OdometerLowReading, k: number | null): string | null {
+  if (k == null || r.t == null || r.prevT == null || r.nextT == null || r.nextKm == null) return null;
+  const avg = yearlyRate(r.nextKm - r.prevKm, r.prevT, r.nextT);
+  if (avg == null) return null;
+  const before = (k - r.prevKm) / Math.max(1, r.t - r.prevT);
+  const after = (r.nextKm - k) / Math.max(1, r.nextT - r.t);
+  // «Vienmērīga» tikai, ja abi posmi tiešām ir līdzīgi; citādi godīgi - vidējais.
+  const even = Math.max(before, after) <= Math.min(before, after) * 1.5;
+  return `Ja, ievadot rādījumu, izlaists viens cipars (piemēram, ${fmtKm(k)} km), ${
+    even ? `secība ir vienmērīga - ap ${fmtKm(avg)} km gadā` : `rādījums iekļaujas secībā - vidēji ap ${fmtKm(avg)} km gadā`
+  }.`;
+}
+
+export const ODOMETER_DIAGNOSTICS_ADVICE_LV = "Diagnostikā ieteicams salīdzināt nobraukumu vairākos vadības blokos.";
 
 /**
- * Kanonisks klienta teksts (kopsavilkums, nobraukuma lauks) - Nila etalons 17.12 (Opel Vivaro):
- * fakts; «Tā var būt odometra korekcija pirms …» ar intensitāti (izolētam) vai «Tas ir nobraukuma samazinājums pēc
- * ievešanas …» (īstam kritumam, 18.11 likums); alternatīva tikai ar pamatu - iztrūkstošs cipars («Vienlaikus ir citas
- * ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, datu ievades kļūda: …»); bez mēraparāta rindas bez pamata;
- * servisa dokumenti par periodu + diagnostika. Nekad «visticamāk ievades kļūda».
+ * Kanonisks klienta teksts (nobraukuma lauks, kopsavilkums) - vienkāršots pēc Nila 25.12.2026 gala teksta (BMW 530d);
+ * aizstāj garo 17.12 formu («Vienlaikus ir citas ticamas alternatīvas …»). Secība: fakts, korekcijas versija pirmā,
+ * aprēķins, ievades kļūda tikai kā alternatīva, viens ieteikums. Nekad «visticamāk ievades kļūda».
+ * Tulkojumi: lib/odometer-low-reading-i18n.ts - mainot teikumu, jāmaina arī tur (tests to pārbauda).
  */
-export function odometerLowReadingSentenceLv(r: OdometerLowReading): string {
-  const head = `${r.date} rādījums (${fmtKm(r.km)} km) ir par ${fmtKm(r.prevKm - r.km)} km zemāks nekā ${r.prevDate} ierakstā (${fmtKm(r.prevKm)} km).`;
-  const corr = r.kind === "real_drop" ? realDropSentenceLv(r) : isolatedLowCorrectionSentenceLv(r);
-  let alt = "";
+export function odometerLowReadingSentenceLv(r: OdometerLowReading, opts: { advice?: boolean } = {}): string {
   const k = missingDigitCandidate(r);
-  if (k != null && r.t != null && r.prevT != null && r.nextT != null && r.nextKm != null) {
-    const a = roundRate((k - r.prevKm) / ((r.t - r.prevT) / YEAR_MS));
-    const b = roundRate((r.nextKm - k) / ((r.nextT - r.t) / YEAR_MS));
-    const [lo, hi] = a <= b ? [a, b] : [b, a];
-    const ins = insertedDigit(r.km, k);
-    const how = ins ? (ins.front ? `priekšā aizmirsts «${ins.digit}»` : `izlaists cipars «${ins.digit}»`) : "izlaists viens cipars";
-    alt = ` Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, datu ievades kļūda: ja, ievadot rādījumu sistēmā, ${how} (${fmtKm(k)} km), secība ar pārējiem gadiem būtu vienmērīga - ${lo === hi ? fmtKm(lo) : `${fmtKm(lo)}-${fmtKm(hi)}`} km gadā.`;
-  }
-  const period = `${r.prevT != null ? monthYear(r.prevT) : r.prevDate}-${r.nextT != null ? monthYear(r.nextT) : r.t != null ? monthYear(r.t) : r.date}`;
-  return `${head} ${corr}${alt} Ieteicams pieprasīt servisa dokumentus par periodu ${period} un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.`;
+  return [
+    `${r.prevDate} fiksēti ${fmtKm(r.prevKm)} km, bet ${r.date} tikai ${fmtKm(r.km)} km - par ${fmtKm(r.prevKm - r.km)} km mazāk.`,
+    ...explanationSentencesLv(r, k),
+    ifRealSentenceLv(r),
+    missingDigitSentenceLv(r, k),
+    opts.advice === false ? null : ODOMETER_DIAGNOSTICS_ADVICE_LV,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** Vairāki rādījumi: diagnostikas ieteikums tikai pēc pēdējā (Nils 25.12: ieteikumu laukā vienreiz). */
+export function odometerLowReadingTextsLv(lows: readonly OdometerLowReading[]): string[] {
+  return lows.map((l, i) => odometerLowReadingSentenceLv(l, { advice: i === lows.length - 1 }));
 }
 
 /** Apgalvojumi «nav anomāliju», kas ir aizliegti, ja anomālija IR. */
@@ -292,7 +316,11 @@ export const NO_ANOMALY_CLAIM_RE =
 
 /** Turpinājuma teikums par to pašu anomāliju (bez datuma/km). */
 const ANOMALY_FOLLOWUP_RE =
-  /^(?:(?:šis|šāds|tas|tā|šī|šāda)\s|(?:iespējam\p{L}*|varbūt|visticamāk)\b)|kritum|korekcij|ievades\s+kļūd|ieraksta\s+kļūd|mēraparāt|odometr|nobraukuma\s+(?:samazin|neatbilst|anomālij)/iu;
+  /^(?:(?:šis|šāds|tas|tā|šī|šāda)\s|(?:iespējam\p{L}*|varbūt|visticamāk|vienlaikus)(?!\p{L})|lai\s+(?:šis\s+)?rādījums|ja,?\s+ievadot)|kritum|korekcij|ievades\s+kļūd|ieraksta\s+kļūd|mēraparāt|odometr|nobraukuma\s+(?:samazin|neatbilst|anomālij)/iu;
+
+/** Vecais ieteikums (līdz 25.12) un modeļa variants par vadības blokiem - kanonā ieteikums jau ir vienreiz. */
+const DUPLICATE_ADVICE_RE =
+  /^(?:Ieteicams|Vēlams)\s+pieprasīt\s+servisa\s+(?:un\s+apskašu\s+)?dokumentus\s+(?:par\s+period|no\s+period)|(?:salīdzināt|pārbaudīt)\s+nobraukum\p{L}*[^.]*vadības\s+blok/iu;
 
 function digitsOnly(s: string): string {
   return s.replace(/(\d)[\s\u00a0\u202f.,'](?=\d{3}\b)/g, "$1");
@@ -381,7 +409,7 @@ export function enforceOdometerLowReadingText(
   opts: { insertParagraph?: number } = {},
 ): string {
   if (!text?.trim() || lows.length === 0) return text;
-  const canon = lows.map(odometerLowReadingSentenceLv);
+  const canon = odometerLowReadingTextsLv(lows);
   const canonSentences = new Set(canon.flatMap(sentencesOf));
   const at0 = opts.insertParagraph ?? 0;
   const mentionsLow = (s: string) => lows.some((l) => sentenceMentionsLowReading(s, l));
@@ -395,7 +423,8 @@ export function enforceOdometerLowReadingText(
   const seenCanon = new Set<string>();
   // Valstu tabulas nākamais solis («Ieteicams pieprasīt HU apskašu protokolus …») nav dublikāts.
   const nextSteps = new Set(ALL_NEXT_STEP_ENTRIES.map((e) => e.sentenceLv.trim()));
-  const nearCanon = (x: string) => !nextSteps.has(x.trim()) && [...canonSentences].some((c) => sentencesAreSimilar(x, c));
+  const nearCanon = (x: string) =>
+    !nextSteps.has(x.trim()) && (DUPLICATE_ADVICE_RE.test(x) || [...canonSentences].some((c) => sentencesAreSimilar(x, c)));
   const cleaned = paras.map((p, idx) => {
     // 17.12 (6. kārta): kopsavilkumā 1. rindkopa ir koda secinājums («Datos ir punkts, kas jāpārbauda: 20.03.2020 …»,
     // «Datos fiksēts nobraukuma samazinājums … (230 000 -> 215 078 km)») - tas piemin to pašu rādījumu, bet nav

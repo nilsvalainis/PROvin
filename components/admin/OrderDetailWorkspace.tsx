@@ -452,7 +452,7 @@ import {
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-presets";
 import { workspaceWizardProgressPct } from "@/lib/admin-workspace-progress";
-import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
+import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml, plainTextToMinimalRichHtml } from "@/lib/admin-rich-comment-html";
 import {
   ADMIN_INCIDENTS_SUMMARY_LABEL,
   ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
@@ -3479,7 +3479,7 @@ export function OrderDetailWorkspace({
         setFlashReviewStale((prev) => new Set(prev).add(finding.id));
         return;
       }
-      writeFlashMaxJobHtml(job, aiExpertSourceCommentToRichHtml(next));
+      writeFlashMaxJobHtml(job, job.id === "photo" ? plainTextToMinimalRichHtml(next) : aiExpertSourceCommentToRichHtml(next));
       setFlashReviewHandled((prev) => ({ ...prev, [finding.id]: "accepted" }));
     },
     [flashMaxJobPlain, writeFlashMaxJobHtml],
@@ -3784,7 +3784,8 @@ export function OrderDetailWorkspace({
             applied = applyGeneratedAdminAiText(
               generated,
               (text) => {
-                const html = aiExpertSourceCommentToRichHtml(text);
+                // Foto lauks ir 1-2 teikumi bez virsraksta (25.12).
+                const html = job.id === "photo" ? plainTextToMinimalRichHtml(text) : aiExpertSourceCommentToRichHtml(text);
                 if (job.kind === "source") {
                   const nextBlock = stampDealerCommentBlock(
                     job.blockKey,

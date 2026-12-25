@@ -50,10 +50,11 @@ import type { DraftBlockWriteResult } from "@/lib/admin-order-draft-block-write-
 import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-presets";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
-import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
+import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml, plainTextToMinimalRichHtml } from "@/lib/admin-rich-comment-html";
 import {
   classifyFieldOrigin,
   findLostManualFacts,
+  isManualFactsKeptError,
   isProtectedFieldOrigin,
   manualFactsKeptMessage,
   withManualAugmentNotes,
@@ -406,7 +407,13 @@ export const aiFieldHandler: BgJobHandler = {
       tirgus = { listedForSale: (r.listedForSale ?? "").trim(), listingCreated: (r.listingCreated ?? "").trim(), priceDrop: (r.priceDrop ?? "").trim() };
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
-      text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+      try {
+        text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+      } catch (e) {
+        // 25.12: Nila foto teksts paliek neskarts - FLASH MAX to rāda kā «izlaists», ķēde neapstājas.
+        if (e instanceof Error && isManualFactsKeptError(e.message)) throw new BgJobPermanentError(e.message);
+        throw e;
+      }
     } else if (field === "listing_sales") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
       try {
@@ -479,7 +486,8 @@ export const aiFieldHandler: BgJobHandler = {
       if (lost.length) throw new BgJobPermanentError(manualFactsKeptMessage(lost));
     }
 
-    const html = aiExpertSourceCommentToRichHtml(text);
+    // 25.12: foto lauks ir 1-2 teikumi bez virsraksta - pirmo teikumu treknrakstā nepārvērš (arī operatora).
+    const html = field === "listing_photo" ? plainTextToMinimalRichHtml(text) : aiExpertSourceCommentToRichHtml(text);
     /** Lauka teksts tieši pēc ieraksta (tas pats lasījums, ar ko salīdzina `existing`) - AI nospiedumam. */
     let writtenPlain: string | null = null;
     let changedMeanwhile = false;

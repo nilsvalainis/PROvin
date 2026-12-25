@@ -233,6 +233,25 @@ export function manualFactsKeptMessage(lost: readonly ManualKeyFact[]): string {
   return `${MANUAL_FACTS_KEPT_PREFIX}: AI versija izmeta ${formatLostManualFacts(lost)}. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`;
 }
 
+/** Teikumi salīdzināšanai: bez atstarpju, defises un beigu punkta atšķirībām. */
+function manualSentences(text: string): string[] {
+  return (text ?? "")
+    .split(/\n+/)
+    .flatMap((l) => l.split(/(?<=[.!?])\s+(?=[\p{Lu}„"«(\d])/u))
+    .map((s) => normalizeFieldPlain(s).replace(/[.!?:]+$/u, ""))
+    .filter(Boolean);
+}
+
+/** Operatora teikumi, kuru ģenerētajā tekstā vairs nav burtiski (25.12: foto analīzē Nila tekstu neīsina). */
+export function findLostManualSentences(manualPlain: string, generatedPlain: string): string[] {
+  const have = normalizeFieldPlain(generatedPlain);
+  return manualSentences(manualPlain).filter((s) => !have.includes(s));
+}
+
+export function manualTextKeptMessage(): string {
+  return `${MANUAL_FACTS_KEPT_PREFIX}: AI versija īsināja vai mainīja ar roku rakstīto tekstu. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`;
+}
+
 /**
  * 17.12 (6. kārta): kopsavilkums papildināšanas režīmā pārbauda manuālos faktus PIRMS garuma saīsināšanas
  * (cietie griesti 1 200 drīkst izmest operatora teikumu - tas nav AI «izlabojums»).
