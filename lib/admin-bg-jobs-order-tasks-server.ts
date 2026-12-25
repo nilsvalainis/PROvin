@@ -47,6 +47,7 @@ import {
 } from "@/lib/admin-order-draft-block-write";
 import { mergeSourceBlockFields } from "@/lib/admin-workspace-safety";
 import type { DraftBlockWriteResult } from "@/lib/admin-order-draft-block-write-core";
+import { hasListingPhotoNoDefectsMark } from "@/lib/admin-listing-photo-comment-presets";
 import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-presets";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -65,6 +66,7 @@ import { applyCsddTechDataToBlock, csddVinMatchesOrder } from "@/lib/csdd-tech-d
 import { runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
 import { dropUnseenPhotoClaims, withoutUnreviewedPhotoText } from "@/lib/listing-photo-review";
 import { readPhotoTextReviewed } from "@/lib/listing-photo-review-server";
+import { isPhotoApproveCommand, parsePhotoVisionCommand } from "@/lib/listing-photo-vision";
 import { applyClientWordingReplacements, findClientWordingHits, findRepeatedClientPhrases } from "@/lib/provin-client-wording";
 
 type WriteFail = { ok: false; error: string; attempts: number };
@@ -364,6 +366,8 @@ export const aiFieldHandler: BgJobHandler = {
     let lintWarning: string | undefined;
     let operatorFlags: string[] | undefined;
     let marketWarnings: string[] = [];
+    let photoApproved = false;
+    let photoVisionDetail = "";
     let tirgus: { listedForSale: string; listingCreated: string; priceDrop: string } | undefined;
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
@@ -410,6 +414,25 @@ export const aiFieldHandler: BgJobHandler = {
       text = (r.comments ?? "").trim();
       marketWarnings = r.warnings ?? [];
       tirgus = { listedForSale: (r.listedForSale ?? "").trim(), listingCreated: (r.listingCreated ?? "").trim(), priceDrop: (r.priceDrop ?? "").trim() };
+    } else if (field === "listing_photo" && isPhotoApproveCommand(input.operatorNotes)) {
+      // 25.12 izmēģinājums: operators AI foto tekstu pieņem bez labojumiem - bez AI izsaukuma.
+      if (!existing) throw new BgJobPermanentError("Foto lauks ir tukšs - nav ko apstiprināt.");
+      text = existing;
+      photoApproved = true;
+    } else if (field === "listing_photo" && parsePhotoVisionCommand(input.operatorNotes) != null) {
+      // 25.12 izmēģinājums ar īstām bildēm: tikai šim pasūtījumam un tikai ar komandu. Cilvēka tekstu neaiztiek.
+      if (isProtectedFieldOrigin(origin) || hasListingPhotoNoDefectsMark(existing)) {
+        throw new BgJobPermanentError("Foto laukā jau ir ar roku rakstīts teksts - tas paliek. Lai izmēģinātu AI, vispirms iztukšo lauku.");
+      }
+      const { runListingPhotoVision } = await import("@/lib/listing-photo-vision-server");
+      try {
+        const r = await runListingPhotoVision(job.sessionId, draftBlocks, parsePhotoVisionCommand(input.operatorNotes)!);
+        text = r.text;
+        photoVisionDetail = r.detail;
+      } catch (e) {
+        // Maksas izsaukumu automātiski neatkārto.
+        throw new BgJobPermanentError(e instanceof Error ? e.message : "Foto analīze neizdevās.");
+      }
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
       try {
@@ -482,7 +505,7 @@ export const aiFieldHandler: BgJobHandler = {
     }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
     // 25.12 (Nils): viena vārdnīca visiem laukiem - arī koda ieliktajiem teikumiem; operatora bāzes vārdi paliek.
-    text = applyClientWordingReplacements(text, { keep: augmentManual ? existing : "" });
+    text = applyClientWordingReplacements(text, { keep: augmentManual || photoApproved ? existing : "" });
     const humanPhotoText = [input.operatorNotes ?? "", augmentManual ? existing : ""].join("\n");
     if (!photoReviewed && field !== "listing_photo") {
       text = dropUnseenPhotoClaims(text, { humanText: humanPhotoText, listingText: sourceBlocks.listing_analysis.listingPasteRaw });
@@ -587,7 +610,7 @@ export const aiFieldHandler: BgJobHandler = {
     }
 
     if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
-      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual });
+      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved ? { reviewed: true } : {}) });
     }
     const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
     // 17.12 critic (✨): deterministiskie sargi uzrakstītajam tekstam - tikai piezīmes, teksts nemainās.
@@ -622,7 +645,7 @@ export const aiFieldHandler: BgJobHandler = {
     const criticDetail = criticNotes.length ? `Pārbaudītājs: ${criticNotes.length} piezīme(s) - ${criticNotes[0]}` : undefined;
     return asResult({
       title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),
-      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : criticDetail,
+      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : photoVisionDetail || (photoApproved ? "Foto teksts apstiprināts - to drīkst izmantot arī citi lauki." : criticDetail),
       ...(criticNotes.length ? { criticNotes } : {}),
       errorCode: changedMeanwhile ? "field_changed" : null,
       ...draftFields(w),

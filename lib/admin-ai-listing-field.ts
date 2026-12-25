@@ -21,7 +21,7 @@ export function isAiListingCommentField(v: string): v is AiListingCommentField {
 
 /** Rāda ✨ poga; FLASH MAX foto soli izlaiž jau pirms darba (`shouldSkipFlashMaxJob`). */
 export const LISTING_PHOTO_NOT_SEEN_ERROR =
-  "Foto analīzi AI neraksta: bildes tam netiek padotas. Apskati bildes un uzraksti pats vai spied «Nav vizuālo defektu».";
+  "Foto analīzi AI pats neraksta. Apskati bildes un uzraksti pats vai spied «Nav vizuālo defektu». Izmēģinājums ar īstām bildēm: ✨ piezīmēs ieraksti «skati bildes».";
 
 export async function generateListingFieldCommentWithAi(
   input: AiOrderContextInput & { field: AiListingCommentField },

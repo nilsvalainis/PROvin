@@ -25,6 +25,8 @@ export type FieldOriginStamp = {
    * paliek aizsargāts arī nākamajā FLASH MAX, līdz operators izvēlas «pārrakstīt pilnībā».
    */
   manualBase?: true;
+  /** 25.12: operators AI tekstu pieņēma bez labojumiem - skaitās kā cilvēka teksts. */
+  reviewed?: true;
 };
 
 export type FieldOriginStamps = Record<string, FieldOriginStamp>;
@@ -52,9 +54,15 @@ export function fieldTextFingerprint(text: string | null | undefined): string {
 export function makeFieldOriginStamp(
   text: string,
   at = new Date().toISOString(),
-  opts: { manualBase?: boolean } = {},
+  opts: { manualBase?: boolean; reviewed?: boolean } = {},
 ): FieldOriginStamp {
-  return { source: "ai", hash: fieldTextFingerprint(text), at, ...(opts.manualBase ? { manualBase: true as const } : {}) };
+  return {
+    source: "ai",
+    hash: fieldTextFingerprint(text),
+    at,
+    ...(opts.manualBase ? { manualBase: true as const } : {}),
+    ...(opts.reviewed ? { reviewed: true as const } : {}),
+  };
 }
 
 export function parseFieldOriginStamps(raw: unknown): FieldOriginStamps {
@@ -69,6 +77,7 @@ export function parseFieldOriginStamps(raw: unknown): FieldOriginStamps {
       hash: o.hash.slice(0, 40),
       at: typeof o.at === "string" ? o.at.slice(0, 40) : "",
       ...(o.manualBase === true ? { manualBase: true as const } : {}),
+      ...(o.reviewed === true ? { reviewed: true as const } : {}),
     };
   }
   return out;
@@ -77,7 +86,7 @@ export function parseFieldOriginStamps(raw: unknown): FieldOriginStamps {
 export function classifyFieldOrigin(currentPlain: string | null | undefined, stamp: FieldOriginStamp | null | undefined): FieldOriginKind {
   if (!normalizeFieldPlain(currentPlain)) return "empty";
   if (!stamp) return "unknown";
-  if (stamp.manualBase) return "manual";
+  if (stamp.manualBase || stamp.reviewed) return "manual";
   return stamp.hash === fieldTextFingerprint(currentPlain) ? "ai" : "manual";
 }
 

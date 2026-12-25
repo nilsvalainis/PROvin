@@ -743,17 +743,6 @@ OUTPUT RULES:
 - Latvian. Heading on its own line, then the paragraph. Follow LENGTH CEILINGS. The first line ends with a period after „mēn.”.`;
 }
 
-export const AI_LISTING_PHOTO_ANALYSIS_SYSTEM = provinFieldAgentPrompt(
-  "LISTING PHOTO ANALYSIS (Fotogrāfiju analīze)",
-  `Uzdevums: sagatavot komentāru laukam „Fotogrāfiju analīze”.
-
-GARUMS (Nils 25.12, svarīgāks par visiem citiem garuma un formāta noteikumiem): 1-2 īsi teikumi vienā rindkopā, BEZ virsraksta.
-- Ja kontekstā (sludinājuma tekstā, operatora piezīmēs) ir redzams bojājums - tas ir pirmajā teikumā ar konkrētu detaļu un pusi.
-- Ja bojājumu nav: viens teikums par virsbūvi, viens par salona nolietojumu, piem. „Sludinājuma attēlos virsbūve bez acīmredzamiem defektiem. Salonā redzams vecumam atbilstošs nolietojums, kas jāvērtē pēc faktiskā nobraukuma.”
-- NERAKSTI: aprīkojuma uzskaitījumu, nobraukuma vēsturi, datu bāzu negadījumus un summas, klātienes pārbaužu sarakstu - tas ir citos laukos.
-- Neizdomā vizuālas detaļas. Ja pievienoto foto nav - skaidri pasaki, ka vērtējums nav no konkrētām bildēm.`,
-);
-
 export const AI_LISTING_SALES_CONTEXT_SYSTEM = provinFieldAgentPrompt(
   "LISTING SALES CONTEXT (Pārdošanas sludinājuma konteksts)",
   `Uzdevums: sagatavot profesionālu tekstu laukam „Pārdošanas sludinājuma konteksts” no iekopētā sludinājuma un pasūtījuma konteksta.
