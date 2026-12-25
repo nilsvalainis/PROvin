@@ -302,7 +302,7 @@ describe("5) pārējās ar roku labotās kļūdas", () => {
   it("daļiņu pārsniegums CSDD -> sadaļa «Daļiņu filtrs» pirms fiksētajām beigu sadaļām", () => {
     const out = ensureParticulateRiskSection(RISKS, CSDD);
     expect(out.split("\n\n")[1]).toBe(
-      "Daļiņu filtrs\n18.08.2025 apskatē izplūdes cieto daļiņu koncentrācija pārsniedza mēriekārtas robežu (5 000 000 cm⁻³), bet 18.08.2026 bija 264 300 cm⁻³. Tik liela atšķirība parasti nozīmē, ka starp apskatēm izplūdes sistēmā veikti darbi, tāpēc jānoskaidro, kas tieši darīts. Šajā nobraukuma posmā filtra resurss var būt tuvu beigām.",
+      "Daļiņu filtrs\n18.08.2025 apskatē izplūdes cieto daļiņu koncentrācija pārsniedza mēriekārtas robežu (5 000 000 cm⁻³), bet 18.08.2026 bija 264 300 cm⁻³. Tik liela atšķirība parasti nozīmē, ka starp apskatēm izplūdes sistēmā veikti darbi, tāpēc jānoskaidro, kas tieši darīts. Šajā nobraukuma posmā filtrs var būt ievērojami nolietots.",
     );
     expect(ensureParticulateRiskSection(out, CSDD)).toBe(out);
     expect(findRiskSectionViolations(out).filter((v) => v.id === "record_absence")).toEqual([]);

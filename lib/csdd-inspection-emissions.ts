@@ -200,7 +200,7 @@ export function particulateRiskTextLv(f: ParticulateRiskFact): string {
     drop
       ? "Tik liela atšķirība parasti nozīmē, ka starp apskatēm izplūdes sistēmā veikti darbi, tāpēc jānoskaidro, kas tieši darīts."
       : "Šāds rādītājs norāda uz daļiņu filtra nolietojumu."
-  } Šajā nobraukuma posmā filtra resurss var būt tuvu beigām.`;
+  } Šajā nobraukuma posmā filtrs var būt ievērojami nolietots.`;
 }
 
 const PARTICULATE_TOPIC_RE = /daļiņu\s+filtr|(?<!\p{L})DPF(?!\p{L})|ciet\p{L}*\s+daļiņ/iu;
