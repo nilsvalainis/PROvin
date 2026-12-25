@@ -2,7 +2,7 @@ import "server-only";
 
 import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { getAuditResultColor } from "@/lib/admin-audit-result-color-store";
-import { readOrderDraft } from "@/lib/admin-order-draft-store";
+import { readOrderDraftForList } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { analyzeCommentDataDensity } from "@/lib/ai-comment-length-budget";
 import { readDealerDataJob } from "@/lib/dealer-data-job-store";
@@ -39,7 +39,7 @@ export type ReviewQueueScore = ReviewLikelihood & {
 /** Labas atsauksmes iespējamība vienam pasūtījumam (lasa melnrakstu, dīlera darbu, krāsu, atzīmes). */
 export async function computeReviewQueueScore(sessionId: string, product: ReviewQueueProduct): Promise<ReviewQueueScore> {
   const [draft, job, color, marks] = await Promise.all([
-    readOrderDraft(sessionId).catch(() => null),
+    readOrderDraftForList(sessionId).catch(() => null),
     readDealerDataJob(sessionId).catch(() => null),
     getAuditResultColor(sessionId).catch(() => null),
     readOrderClientMarks(sessionId),

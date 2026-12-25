@@ -9,7 +9,7 @@ import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
   isSafeOrderDraftSessionId,
-  readOrderDraft,
+  readOrderDraftForList,
 } from "@/lib/admin-order-draft-store";
 import { type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import {
@@ -206,7 +206,7 @@ async function buildHistoricalReportIndex(): Promise<HistoricalReportIndexEntry[
 
   const sortedIds = await listNewestOrderDraftSessionIds(MAX_DRAFTS_TO_INDEX);
 
-  const drafts = await mapLimit(sortedIds, 8, (sessionId) => readOrderDraft(sessionId).catch(() => null));
+  const drafts = await mapLimit(sortedIds, 8, (sessionId) => readOrderDraftForList(sessionId).catch(() => null));
   const entries: HistoricalReportIndexEntry[] = [];
   for (let i = 0; i < sortedIds.length; i++) {
     const draft = drafts[i];

@@ -41,7 +41,7 @@ import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
   isSafeOrderDraftSessionId,
-  readOrderDraft,
+  readOrderDraftForList,
 } from "@/lib/admin-order-draft-store";
 import { list } from "@vercel/blob";
 import { isTrainingV2Enabled } from "@/lib/feature-flags-v2";
@@ -180,7 +180,7 @@ export async function backfillAuditAggregateLearnings(opts?: {
   const trainingV2 = isTrainingV2Enabled();
   for (const sessionId of ids) {
     try {
-      const draft = await readOrderDraft(sessionId);
+      const draft = await readOrderDraftForList(sessionId);
       if (!draft) {
         skipped += 1;
         continue;

@@ -9,7 +9,7 @@ import "server-only";
 
 import { listAllDashboardDraftIndexEntries } from "@/lib/admin-dashboard-draft-index";
 import { readCcVinPhotoJpeg, writeCcVinPhotoJpeg } from "@/lib/admin-cc-vin-photo-store";
-import { patchOrderDraft, readOrderDraft } from "@/lib/admin-order-draft-store";
+import { patchOrderDraft, readOrderDraft, readOrderDraftForList } from "@/lib/admin-order-draft-store";
 import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
 import {
   orderDraftWorkspaceToPersistBody,
@@ -86,7 +86,7 @@ function usableOrderRow(row: OrderRow | undefined): row is OrderRow {
 }
 
 async function orderVinsFromDraft(row: { id: string; vin: string | null }, indexVin: string | null): Promise<string[]> {
-  const draft = await readOrderDraft(row.id).catch(() => null);
+  const draft = await readOrderDraftForList(row.id).catch(() => null);
   return orderKnownVins({ stripeVin: row.vin, indexVin, draft });
 }
 

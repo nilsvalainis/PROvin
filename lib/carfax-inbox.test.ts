@@ -45,6 +45,7 @@ vi.mock("@/lib/admin-order-draft-store", () => ({
   getOrderDraftBlobConfig: () => null,
   isSafeOrderDraftSessionId: (id: string) => /^[A-Za-z0-9_-]+$/.test(id),
   readOrderDraft: async (id: string) => drafts.get(id) ?? null,
+  readOrderDraftForList: async (id: string) => drafts.get(id) ?? null,
   patchOrderDraft: async (id: string, patch: { workspace: unknown }, opts: { expectedWorkspaceRevision?: number }) => {
     const prev = drafts.get(id);
     if (prev && opts.expectedWorkspaceRevision != null && opts.expectedWorkspaceRevision !== prev.workspaceRevision) {

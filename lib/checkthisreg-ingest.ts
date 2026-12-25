@@ -12,6 +12,7 @@ import {
   isSafeOrderDraftSessionId,
   patchOrderDraft,
   readOrderDraft,
+  readOrderDraftForList,
 } from "@/lib/admin-order-draft-store";
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type CsddFormFields } from "@/lib/admin-source-blocks";
 import { parseB2bWalletOrderMarks } from "@/lib/b2b-wallet";
@@ -195,7 +196,7 @@ async function orderCandidates(vin: string, nowMs: number): Promise<CtrOrderCand
   const toRead = live.filter((r) => normalizeVin(r.vin ?? "") === vin || nowMs - r.created * 1000 <= recentMs).slice(0, 150);
   const out = await Promise.all(
     toRead.map(async (r) => {
-      const draft = await readOrderDraft(r.id).catch(() => null);
+      const draft = await readOrderDraftForList(r.id).catch(() => null);
       const blocks = mergeSourceBlocksWithDefaults(draft?.workspace?.sourceBlocks ?? {});
       const vins = [r.vin, draft?.orderEdits?.vin, blocks.csdd.vin, blocks.csdd.registry?.data?.vin];
       const sameVin = vins.some((v) => normalizeVin(String(v ?? "")) === vin);
