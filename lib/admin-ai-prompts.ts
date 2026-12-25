@@ -57,6 +57,7 @@ import {
   AI_SOURCE_OFF_TOPIC_RULES,
   AI_STYLE_CANON_SHARED,
 } from "@/lib/provin-style-canon";
+import { buildClientWordingPromptRules } from "@/lib/provin-client-wording";
 
 export { PROVIN_AI_PROMPT_VERSION };
 
@@ -252,6 +253,8 @@ export const PROVIN_EXPERT_CORE_SYSTEM = `
 You are the Master Automotive Forensic AI for PROVIN. Your job is to analyze vehicle history data (CSDD, AutoDNA, CarVertical, LTAB) and write competent, restrained expert commentary that matches finished PROVIN audit PDF reports.
 
 ${AI_STYLE_CANON_SHARED}
+
+${buildClientWordingPromptRules()}
 
 ${AI_SOURCE_OFF_TOPIC_RULES}
 

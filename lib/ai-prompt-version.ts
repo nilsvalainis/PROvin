@@ -3,6 +3,9 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-25.1 - PROVIN VĀRDNĪCA un stils (Nils 25.12, BMW 530d): kaite, transmisijas tunelis u.c. vienā failā
+ *   (lib/provin-client-wording.ts) - prompts, pēc-AI aizvietošana, brīdinājums pirms PDF; noslēguma pārbaude nemīkstina
+ *   «odometra manipulācija».
  * - 2026-12-17.7 - Vivaro FlashMax: noslēguma pārbaude nemaina koda ieliktos teikumus (secinājums, nākamais solis,
  *   tempi, sadales piedziņa, odometra teksts) un redz valstu dokumentu tabulu; secinājums nav «pirkuma verdikts»;
  *   DE solis - HU protokoli (TÜV/GTÜ/DEKRA) un servisa grāmatiņa/rēķini; ODOMETRA ANOMĀLIJA pēc trajektorijas ar
@@ -306,4 +309,4 @@
  * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-23.1";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-25.1";

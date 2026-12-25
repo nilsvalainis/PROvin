@@ -63,6 +63,7 @@ import { applySourceBlockGeneratedComment, isAiSourceCommentBlockKey, sourceBloc
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
 import { applyCsddTechDataToBlock, csddVinMatchesOrder } from "@/lib/csdd-tech-data-apply";
 import { runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
+import { applyClientWordingReplacements, findClientWordingHits, findRepeatedClientPhrases } from "@/lib/provin-client-wording";
 
 type WriteFail = { ok: false; error: string; attempts: number };
 
@@ -469,6 +470,8 @@ export const aiFieldHandler: BgJobHandler = {
       }
     }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
+    // 25.12 (Nils): viena vārdnīca visiem laukiem - arī koda ieliktajiem teikumiem; operatora bāzes vārdi paliek.
+    text = applyClientWordingReplacements(text, { keep: augmentManual ? existing : "" });
     // Kopsavilkums manuālos faktus pārbauda pats pirms garuma saīsināšanas (17.12, 6. kārta).
     if (augmentManual && field !== "summary") {
       const lost = findLostManualFacts(existing, text);
@@ -594,7 +597,11 @@ export const aiFieldHandler: BgJobHandler = {
     } catch {
       criticNotes = [];
     }
-    criticNotes = [...marketWarnings, ...criticNotes].slice(0, 8);
+    const wordingNotes = [
+      ...findClientWordingHits(text).map((h) => `Vārds «${h.match}» (${h.kind}) - labāk: ${h.good}.`),
+      ...findRepeatedClientPhrases(text).map((h) => `«${h.label}» laukā ${h.count} reizes - pietiek ar vienu.`),
+    ];
+    criticNotes = [...marketWarnings, ...wordingNotes, ...criticNotes].slice(0, 8);
     const criticDetail = criticNotes.length ? `Pārbaudītājs: ${criticNotes.length} piezīme(s) - ${criticNotes[0]}` : undefined;
     return asResult({
       title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),

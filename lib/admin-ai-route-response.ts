@@ -3,11 +3,13 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { isAiIncompleteCommentError } from "@/lib/admin-ai-incomplete";
 import { withAiUsageMeter } from "@/lib/ai-usage-meter";
+import { applyClientWordingReplacements } from "@/lib/provin-client-wording";
 
 export async function nextJsonWithAiUsage(fn: () => Promise<string>): Promise<NextResponse> {
   return withAiUsageOnJsonResponse(async () => {
     try {
-      const text = (await fn()).trim();
+      // 25.12: klienta vārdnīca arī tiešajiem ✨ maršrutiem (tikai AI izvade).
+      const text = applyClientWordingReplacements((await fn()).trim());
       if (!text) {
         return NextResponse.json({ error: "ai_empty_content" }, { status: 502 });
       }
@@ -17,7 +19,7 @@ export async function nextJsonWithAiUsage(fn: () => Promise<string>): Promise<Ne
         return NextResponse.json(
           {
             error: "ai_incomplete_comment",
-            text: e.partialText,
+            text: applyClientWordingReplacements(e.partialText),
             incomplete: true,
           },
           { status: 422 },
