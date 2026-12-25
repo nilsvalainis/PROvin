@@ -575,13 +575,13 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
     en: "Hatched bars - approximate split, because there are several years between readings.",
     ru: "Штрихованные столбцы - приблизительное распределение, так как между показаниями несколько лет.",
   },
-  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts - tāpat kā esošajā atskaitē.": {
-    en: "1 record with an artificial drop is not shown on the chart - same as in the existing report.",
-    ru: "1 запись с искусственным падением на графике не показана - как и в существующем отчёте.",
+  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts.": {
+    en: "1 record with an artificial drop is not shown on the chart.",
+    ru: "1 запись с искусственным падением на графике не показана.",
   },
-  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti - tāpat kā esošajā atskaitē.": {
-    en: "{n} records with an artificial drop are not shown on the chart - same as in the existing report.",
-    ru: "{n} записей с искусственным падением на графике не показаны - как и в существующем отчёте.",
+  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti.": {
+    en: "{n} records with an artificial drop are not shown on the chart.",
+    ru: "{n} записей с искусственным падением на графике не показаны.",
   },
 };
 
@@ -1009,10 +1009,10 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "{y} ir nepilns gads (dati no {d0} līdz {d1}).": "{y} ist ein unvollständiges Jahr (Daten vom {d0} bis {d1}).",
   "Svītrotie stabiņi - aptuvens sadalījums, jo starp rādījumiem ir vairāki gadi.":
     "Schraffierte Balken - ungefähre Aufteilung, da zwischen den Ablesungen mehrere Jahre liegen.",
-  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts - tāpat kā esošajā atskaitē.":
-    "1 Eintrag mit künstlichem Rückgang wird im Diagramm nicht gezeigt - wie im bestehenden Bericht.",
-  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti - tāpat kā esošajā atskaitē.":
-    "{n} Einträge mit künstlichem Rückgang werden im Diagramm nicht gezeigt - wie im bestehenden Bericht.",
+  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts.":
+    "1 Eintrag mit künstlichem Rückgang wird im Diagramm nicht gezeigt.",
+  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti.":
+    "{n} Einträge mit künstlichem Rückgang werden im Diagramm nicht gezeigt.",
 };
 
 export function clientReportStaticKeys(): string[] {
