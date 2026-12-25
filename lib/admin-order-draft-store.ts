@@ -558,7 +558,11 @@ async function readOrderDraftFromBlobStore(
   blob: OrderDraftBlobConfig,
 ): Promise<OrderDraftState | null> {
   const parsed = await readOrderDraftJsonFromBlob(sessionId, blob);
-  return parsed ? normalizeLoadedDraft(parsed, sessionId) : null;
+  if (!parsed) return null;
+  const draft = normalizeLoadedDraft(parsed, sessionId);
+  /** Fails IR, bet nav derīgs šim pasūtījumam: tā ir kļūda, ne «melnraksta nav» (citādi nākamais raksts to pārrakstītu). */
+  if (!draft) throw new BlobReadFailedError("draft_not_normalizable");
+  return draft;
 }
 
 /** Izvēlas jaunāko starp diviem draft avotiem pēc `updatedAt`. */
@@ -730,6 +734,14 @@ async function restoreOrderDraftRevisionUnlocked(
   const updatedAt = new Date().toISOString();
   const workspaceChecksum =
     normalized.workspace != null ? stableWorkspaceChecksum(normalized.workspace) : null;
+  /**
+   * 25.12: atiestatīts melnraksts (`orderEdits` pilnīgi tukšs, bet revīzijā aizpildīts) - trūkstošos komentārus,
+   * rēķina numuru u.c. ņem no revīzijas. Citādi pašreizējais dokuments uzvar kā līdz šim.
+   */
+  const wasReset =
+    current != null &&
+    Object.keys(current.orderEdits).length === 0 &&
+    Object.keys(normalized.orderEdits).length > 0;
   const nextDoc = {
     sessionId,
     updatedAt,
@@ -737,9 +749,10 @@ async function restoreOrderDraftRevisionUnlocked(
     workspaceRevision,
     workspaceChecksum,
     /** VIN, numurs, klienta kontakti - no pašreizējā dokumenta; atjauno tikai darba zonu. */
-    orderEdits: current?.orderEdits ?? normalized.orderEdits,
+    orderEdits: wasReset ? normalized.orderEdits : (current?.orderEdits ?? normalized.orderEdits),
     workspace: normalized.workspace,
     /** Rēķins / statusi / VIN SCAN - no pašreizējā (jaunākā) dokumenta, nevis vecās revīzijas. */
+    ...(wasReset ? extraDraftPersistFields(normalized) : {}),
     ...extraDraftPersistFields(current ?? normalized),
   };
   try {
@@ -878,6 +891,22 @@ async function patchOrderDraftUnlocked(
 
   const prev = await readOrderDraftUncached(sessionId);
   const prevRev = prev?.workspaceRevision ?? 0;
+
+  /**
+   * 25.12: klients zina saglabātu revīziju (piem. 78), bet serveris nolasīja «nav» vai tukšu - agrāk šis raksts
+   * izveidoja jaunu melnrakstu ar revīziju 1 un pazaudēja `orderEdits`, rēķina numuru un VIN SCAN.
+   * `write_failed` = 503: teksts paliek pārlūkā, un klients mēģina vēlreiz ar svaigu lasījumu.
+   */
+  if (patch.workspace !== undefined && (options.expectedWorkspaceRevision ?? 0) > 0 && prevRev === 0) {
+    console.error("[workspace:overwrite_blocked]", {
+      sessionId,
+      reason: "server_draft_missing",
+      expectedRevision: options.expectedWorkspaceRevision,
+      currentRevision: prevRev,
+      saveGeneration: options.saveGeneration,
+    });
+    return { ok: false, error: "write_failed:server_draft_missing", currentRevision: prevRev };
+  }
 
   if (
     patch.workspace !== undefined &&
