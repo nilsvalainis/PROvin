@@ -396,10 +396,10 @@ export function AdminOrderMobileDock({
         <Grp>
           {(
             [
-              ["pdf", "Ģenerēt PDF", "Pilnā PROVIN atskaite", { lv: onGeneratePdf, en: onGeneratePdfEn, ru: onGeneratePdfRu, de: onGeneratePdfDe }],
-              ["business", "Ģenerēt BUSINESS PDF", "Virsraksts Business Datu atskaite", { lv: onGenerateBusinessPdf, en: onGenerateBusinessPdfEn, ru: onGenerateBusinessPdfRu, de: onGenerateBusinessPdfDe }],
-              ["dealer", "Ģenerēt dīlera PDF", "Tikai oficiālā dīlera dati", { lv: onGenerateDealerPdf, en: onGenerateDealerPdfEn, ru: onGenerateDealerPdfRu, de: onGenerateDealerPdfDe }],
-              ["asv", "Ģenerēt ASV PDF", "Tikai ASV vēsture", { lv: onGenerateAsvPdf, en: onGenerateAsvPdfEn, ru: onGenerateAsvPdfRu, de: onGenerateAsvPdfDe }],
+              ["pdf", "Ģenerēt PDF", undefined, { lv: onGeneratePdf, en: onGeneratePdfEn, ru: onGeneratePdfRu, de: onGeneratePdfDe }],
+              ["business", "Ģenerēt BUSINESS PDF", undefined, { lv: onGenerateBusinessPdf, en: onGenerateBusinessPdfEn, ru: onGenerateBusinessPdfRu, de: onGenerateBusinessPdfDe }],
+              ["dealer", "Ģenerēt dīlera PDF", undefined, { lv: onGenerateDealerPdf, en: onGenerateDealerPdfEn, ru: onGenerateDealerPdfRu, de: onGenerateDealerPdfDe }],
+              ["asv", "Ģenerēt ASV PDF", undefined, { lv: onGenerateAsvPdf, en: onGenerateAsvPdfEn, ru: onGenerateAsvPdfRu, de: onGenerateAsvPdfDe }],
             ] as const
           ).map(([key, title, sub, run]) => {
             const lang = pdfLangLock ?? pdfLang;
@@ -409,7 +409,7 @@ export function AdminOrderMobileDock({
         </Grp>
         {onIzvilkumsChange ? (
           <Grp>
-            <SwitchRow label="Izvilkums" sub="Ūdenszīme un kājenes piezīme klienta PDF" checked={izvilkums === true} onChange={onIzvilkumsChange} />
+            <SwitchRow label="Izvilkums" checked={izvilkums === true} onChange={onIzvilkumsChange} />
           </Grp>
         ) : null}
         {(onDealerExtraChange && getDealerExtraItems) || (onDealerSignalsChange && detectDealerSignals) ? (
@@ -463,8 +463,8 @@ export function AdminOrderMobileDock({
         <Gh>Citi</Gh>
         <Grp>
           {onPreview ? <Row tt="Priekšskats" chv onClick={() => runPdf(onPreview)} data="pdf-preview" /> : null}
-          <Row tt="Drukājamā versija" sb="Tumšāks teksts papīra drukai" val={pdfProgressKey === "ink" ? `${pdfProgressPct ?? 0}%` : undefined} chv onClick={() => runPdf(onGeneratePrintInkPdf)} />
-          <Row tt="OEM dīlera PDF" sb="Oriģinālie API dati bez tulkojuma" chv onClick={() => runPdf(onGenerateOemPdf)} />
+          <Row tt="Drukājamā versija" val={pdfProgressKey === "ink" ? `${pdfProgressPct ?? 0}%` : undefined} chv onClick={() => runPdf(onGeneratePrintInkPdf)} />
+          <Row tt="OEM dīlera PDF" chv onClick={() => runPdf(onGenerateOemPdf)} />
         </Grp>
       </Sheet>
 

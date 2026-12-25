@@ -1151,7 +1151,7 @@ function IrissSludinajumiList({
           <StateBox
             kind={goneLoading ? (goneState === "error" ? "error" : "loading") : "empty"}
             title={goneLoading ? (goneState === "error" ? "Pazudušos auto neizdevās ielādēt" : "Ielādē pazudušos auto") : noCars ? "Nav nolasītu auto" : outsideCount > 0 || outsideWaiting ? "Kritēriju robežās pašlaik nav neviena auto" : "Šajā filtrā nav auto"}
-            text={goneLoading ? undefined : noCars ? "Nolasi tagad vai sagaidi ikdienas nolasīšanu." : undefined}
+            text={undefined}
             action={
               goneLoading
                 ? goneState === "error"

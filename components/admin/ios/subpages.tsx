@@ -82,6 +82,38 @@ export function IosSubpagesProvider({ enabled, children }: { enabled: boolean; c
     return () => document.removeEventListener(ADMIN_OPEN_BLOCK_EVENT, onOpen);
   }, [enabled, open]);
 
+  // 24.12: tukša tabula telefonā rāda tikai «+ Rinda» (legacy.css); pieskāriens atver tabulu un liek kursoru jaunajā rindā.
+  useEffect(() => {
+    if (!enabled) return;
+    const onClick = (e: MouseEvent) => {
+      const btn = (e.target as Element | null)?.closest?.("button");
+      if (!btn || !/^\+\s*Rinda$/.test((btn.textContent ?? "").trim())) return;
+      const sub = btn.closest("[data-ios-on]");
+      if (!sub) return;
+      // Tabula, pie kuras poga pieder: virsrakstā - nākamā (blakus elements), zem tabulas - iepriekšējā.
+      const tableIn = (el: Element | null, last: boolean): HTMLTableElement | null => {
+        if (!el) return null;
+        if (el instanceof HTMLTableElement) return el;
+        const all = el.querySelectorAll("table");
+        return (last ? all[all.length - 1] : all[0]) ?? null;
+      };
+      let table: HTMLTableElement | null = null;
+      for (let el: Element | null = btn, i = 0; el && el !== sub && !table && i < 5; el = el.parentElement, i++) {
+        table = tableIn(el.nextElementSibling, false) ?? tableIn(el.previousElementSibling, true);
+      }
+      const wrap = table?.parentElement;
+      if (!wrap) return;
+      wrap.setAttribute("data-ios-table-open", "");
+      window.setTimeout(() => {
+        const rows = table?.querySelectorAll("tbody > tr");
+        const last = rows?.[rows.length - 1];
+        last?.querySelector<HTMLElement>('input:not([type="checkbox"]):not([type="radio"]), textarea')?.focus();
+      }, 80);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [enabled]);
+
   const active = enabled ? (stack[stack.length - 1] ?? null) : null;
   const parent = enabled ? (stack[stack.length - 2] ?? null) : null;
   const value = useMemo(() => ({ enabled, active, parent, open, back: pop }), [enabled, active, parent, open, pop]);

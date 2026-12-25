@@ -86,7 +86,7 @@ export type PrepareDraftPdfInput = {
   target?: SourcePdfIngestTarget | null;
 };
 
-function applyVendorImport(
+export function applyVendorImport(
   existing: VendorAvotuBlockState,
   result: HistoryVendorPdfParseResult,
   sourceLabel: string,
@@ -106,10 +106,10 @@ function applyVendorImport(
     result.incidents.length > 0
       ? mergeLtabIncidentRows(existing.incidents ?? [], result.incidents)
       : existing.incidents;
-  const checklist = normalizeSourcePdfChecklist({
-    ...existing.pdfChecklist,
-    ...result.suggestedPdfChecklist,
-  });
+  // 24.12 (Nils): «PDF apstiprinājumi» adminā vairs nav. Automātika jaunus ķekšus neieliek (tos nevarētu
+  // ne redzēt, ne noņemt, un `suggestChecklist` atzīmēja «negadījumu nav», kad negadījumi ATRASTI).
+  // Jau saglabātie (veci pasūtījumi) paliek kā bija.
+  const checklist = normalizeSourcePdfChecklist(existing.pdfChecklist);
   return {
     ...existing,
     ...(raw ? { mileagePasteRaw: raw.slice(0, ADMIN_MILEAGE_PASTE_RAW_MAX_LEN) } : {}),

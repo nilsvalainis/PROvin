@@ -1,5 +1,7 @@
 "use client";
 
+import { adminSentenceCase } from "@/lib/admin-sentence-case";
+
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { useState } from "react";
@@ -26,7 +28,7 @@ import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import { ADMIN_RAW_UNPROCESSED_MAX_LEN } from "@/lib/admin-raw-field-limits";
 import {
-  CSDD_MILEAGE_UNIFIED_TITLE,
+  CSDD_MILEAGE_UNIFIED_TITLE_UI,
   NEGADIJUMU_VESTURE_TITLE,
   emptyVinRegistryBlock,
   emptyVinRegistryIncidentRow,
@@ -464,28 +466,28 @@ export function AdminVinRegistrySourceBlock({
             ) : null}
             <span className="font-mono text-[10px] text-slate-500">{vin.trim() || "- nav VIN -"}</span>
             {blockKey === "tjekbil" ? (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-slate-400 max-lg:hidden">
                 tjekbil.dk (DMR + Færdselsstyrelsen apskates). Nummerplade.net - ja API atslēga ir iestatīta serverī.
               </span>
             ) : null}
             {blockKey === "mnt_ee" ? (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-slate-400 max-lg:hidden">
                 reCAPTCHA v3: CapSolver ProxyLess, M1, tad Anti-Captcha / 2Captcha / CapMonster minScore 0.9 (ja
                 atslēga). HTTP no Vercel; īsts Cloudflare Challenge caur FIXIE_URL.
               </span>
             ) : null}
             {blockKey === "lkf_ee" ? (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-slate-400 max-lg:hidden">
                 reCAPTCHA v2 ar sticky proxy (CAPSOLVER_PROXY vai FIXIE_URL). Citādi lokāls pārlūks.
               </span>
             ) : null}
             {blockKey === "carinfo" ? (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-slate-400 max-lg:hidden">
                 HTTP super-search. Cloudflare Challenge: CapSolver + CAPSOLVER_PROXY vai FIXIE_URL. RAW ielīmēšana paliek.
               </span>
             ) : null}
             {block.fetchedAt ? (
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-slate-400 max-lg:hidden">
                 Pēdējā ielāde: {new Date(block.fetchedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })}
                 {!status && block.fetchMessage?.trim() ? ` · ${block.fetchMessage.trim()}` : ""}
               </span>
@@ -513,7 +515,7 @@ export function AdminVinRegistrySourceBlock({
 
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
-          {CSDD_MILEAGE_UNIFIED_TITLE}
+          {CSDD_MILEAGE_UNIFIED_TITLE_UI}
         </p>
         <AdminMileageRangeBar rows={mileage} />
         <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90">
@@ -627,9 +629,9 @@ export function AdminVinRegistrySourceBlock({
         <div className="mt-4 border-t border-slate-200 pt-3">
           <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.registryTimeline} />
-            {VIN_REGISTRY_TIMELINE_TITLE}
+            {adminSentenceCase(VIN_REGISTRY_TIMELINE_TITLE)}
           </p>
-          <p className="mb-1.5 text-[10px] text-slate-500">
+          <p className="mb-1.5 text-[10px] text-slate-500 max-lg:hidden">
             Visas reģistra darbības pa datumiem - īpašnieki, apskates, līzings, apdrošināšana. Nonāk PDF vēstures kopsavilkumā.
           </p>
           <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90">
@@ -737,7 +739,7 @@ export function AdminVinRegistrySourceBlock({
         <div className="mt-4 border-t border-slate-200 pt-3">
           <p className="mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
-            {NEGADIJUMU_VESTURE_TITLE}
+            {adminSentenceCase(NEGADIJUMU_VESTURE_TITLE)}
           </p>
           <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90">
             <table className="w-full min-w-[320px] border-collapse text-[11px]">

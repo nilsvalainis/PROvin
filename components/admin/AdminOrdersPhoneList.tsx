@@ -338,7 +338,7 @@ export function AdminOrdersPhoneList(p: OrdersPhoneListProps) {
         <StateBox
           kind="empty"
           title={p.query ? "Nekas nav atrasts" : "Nav pasūtījumu"}
-          text={p.query ? `Pēc «${p.query}» nav neviena pasūtījuma.` : "Ar šo filtru sarakstā nekā nav."}
+          text={p.query ? `Pēc «${p.query}» nav neviena pasūtījuma.` : undefined}
           action={p.query ? { label: "Notīrīt meklēšanu", onClick: () => setQ("") } : undefined}
         />
       ) : null}

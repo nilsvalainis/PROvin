@@ -1,5 +1,7 @@
 "use client";
 
+import { adminSentenceCase } from "@/lib/admin-sentence-case";
+
 import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
 import { adminErrorLv } from "@/lib/admin-error-lv";
@@ -7513,12 +7515,11 @@ export function OrderDetailWorkspace({
               },
             ]
           : []),
-        { id: "pdf", label: "Ģenerēt PDF", sub: "LV · EN · RU · DE", onClick: () => setMobilePdfRequest((n) => n + 1) },
+        { id: "pdf", label: "Ģenerēt PDF", onClick: () => setMobilePdfRequest((n) => n + 1) },
         { id: "print-ink", label: "Drukājamā versija", onClick: () => void openPrintReport({ printInk: true }) },
         {
           id: "auction-archive-pdf",
           label: "Izsoļu arhīva PDF",
-          sub: "Bez cenām · sūtīšana - «Izsoļu portālu arhīvs» blokā",
           onClick: () => void openAuctionArchivePdf(false),
           disabled: archivePdfBusy,
         },
@@ -7532,7 +7533,6 @@ export function OrderDetailWorkspace({
         {
           id: "restore-backup",
           label: "Atjaunot no rezerves",
-          sub: "Servera versijas un šī pārlūka kopijas",
           onClick: () => {
             setMobileMore(false);
             setRestoreMenuOpenKey((n) => n + 1);
@@ -7597,7 +7597,7 @@ export function OrderDetailWorkspace({
       ? []
       : buildMobileSourceCommentFields(blocksDisplaySafe, updateSourceBlock).map((f: MobileCommentField) => ({
           id: f.id,
-          title: f.title,
+          title: adminSentenceCase(f.title),
           filled: mobileCommentFilled(f.value),
           pdf:
             f.pdf == null
@@ -8125,9 +8125,9 @@ export function OrderDetailWorkspace({
             open={phoneSendOpen}
             onClose={() => setPhoneSendOpen(false)}
             actions={[
-              ...(isDealerOrderForMobilePanel ? [{ id: "dealer", label: "Sūtīt dīlera datus klientam", sub: "Dīlera atskaite ar ziņu klientam", onClick: mobileSendDealer }] : []),
-              { id: "send-report", label: "Sūtīt atskaiti", sub: "Atskaites PDF, versija un «Izpildīts»", onClick: openSendReport },
-              { id: "notify", label: "Nosūtīt klientam pielikumus", sub: "E-pasts ar pielikumu failiem", onClick: openNotifyClientDialog, disabled: notifyPhase === "loading" },
+              ...(isDealerOrderForMobilePanel ? [{ id: "dealer", label: "Sūtīt dīlera datus klientam", onClick: mobileSendDealer }] : []),
+              { id: "send-report", label: "Sūtīt atskaiti", onClick: openSendReport },
+              { id: "notify", label: "Nosūtīt klientam pielikumus", onClick: openNotifyClientDialog, disabled: notifyPhase === "loading" },
             ]}
           />
         </>

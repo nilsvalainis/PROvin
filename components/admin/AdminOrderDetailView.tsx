@@ -1001,21 +1001,11 @@ function AdminOrderDetailBody({
       ) : null}
 
       {order.isDemo ? (
-        <IosSub sub={IOS_OVERVIEW} data-ios-last="" className="mb-3 rounded-xl border border-amber-200/90 bg-gradient-to-br from-amber-50/95 to-white px-3 py-2.5 text-sm text-amber-950 shadow-sm ring-1 ring-amber-100/80">
-          <p className="text-xs font-bold uppercase tracking-wide text-amber-800/90">Parauga pasūtījums</p>
-          <p className="mt-2 leading-relaxed text-amber-950/90">
-            {order.paymentStatus === "unpaid" ? (
-              <>
-                Šis paraugs imitē klientu, kas vēl <strong className="font-semibold">nav pabeidzis maksājumu</strong>{" "}
-                Stripe Checkout - nav īsts neapmaksāts sesijas ieraksts, bet tā pati informācija (VIN, kontakti,
-                komentāri, pielikumu saraksts), ko redzēsi pēc turpmākās integrācijas.
-              </>
-            ) : (
-              <>
-                Šī ir parauga datu kopa - nav īsts Stripe maksājums. Tā parāda, kā izskatīsies tavi
-                komentāri un pielikumu saraksts pēc turpmākās integrācijas.
-              </>
-            )}
+        // 25.12: neitrāls (tumšajā režīmā bija balts teksts uz krēmkrāsas), bez gara paskaidrojuma.
+        <IosSub sub={IOS_OVERVIEW} data-ios-last="" className="mb-3 rounded-xl border border-[var(--admin-border-subtle)] px-3 py-2.5 text-sm" data-demo-order>
+          <p className="font-semibold">Parauga pasūtījums</p>
+          <p className="mt-1 text-[var(--color-provin-muted)]">
+            {order.paymentStatus === "unpaid" ? "Klients nav pabeidzis maksājumu. Nav īsts Stripe maksājums." : "Nav īsts Stripe maksājums."}
           </p>
         </IosSub>
       ) : null}

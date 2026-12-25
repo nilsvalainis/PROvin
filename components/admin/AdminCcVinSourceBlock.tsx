@@ -41,7 +41,7 @@ import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import {
-  CSDD_MILEAGE_UNIFIED_TITLE,
+  CSDD_MILEAGE_UNIFIED_TITLE_UI,
   PROVIN_MILEAGE_TABLE_DOM_KIND,
   PROVIN_MILEAGE_TABLE_FIELD,
   type WorkspaceSourceBlocks,
@@ -464,7 +464,7 @@ export function AdminCcVinSourceBlock({
 
           <p className={subhead}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
-            {CSDD_MILEAGE_UNIFIED_TITLE}
+            {CSDD_MILEAGE_UNIFIED_TITLE_UI}
           </p>
           <AdminMileageRangeBar rows={mileageRows} />
           <div

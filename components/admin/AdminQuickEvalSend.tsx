@@ -89,6 +89,8 @@ export function QuickEvalSend({
               {err}
             </p>
           ) : null}
+          {/* 25.12: iemesls, kāpēc «Sūtīt e-pastu» neaktīva, - pie pogas, nevis loga apakšā. */}
+          {noMail && !err ? <p className={q.err}>E-pasta sūtīšana nav iestatīta.</p> : null}
           {via === "whatsapp" && digits && (!opened || !preview) ? (
             <Btn
               disabled={!preview}
@@ -131,7 +133,6 @@ export function QuickEvalSend({
       ) : (
         <StateBox kind="loading" title="Gatavo tekstu" />
       )}
-      {noMail ? <p className={q.err}>E-pasta sūtīšana nav iestatīta.</p> : null}
     </Sheet>
   );
 }

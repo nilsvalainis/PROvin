@@ -49,31 +49,32 @@ function props(p: Partial<MobileDealerOrderPanelViewProps> = {}): MobileDealerOr
 }
 
 describe("Dīlera pasūtījums telefonā - B1 «Darbību režģis»", () => {
-  it("statusa kartīte: ielasīts · N ieraksti · laiks · OneAuto + Nav nosūtīts", () => {
+  it("statusa kartīte: ielasīts · N ieraksti · laiks · OneAuto; «Nav nosūtīts» nerāda, «Nosūtīts» rāda", () => {
     const t = renderText(<MobileDealerOrderPanelView {...props()} />);
     expect(t).toContain("Ielasīts · 14 ieraksti");
     expect(t).toContain("šodien 09:12 · OneAuto");
-    expect(t).toContain("Nav nosūtīts");
+    expect(t).not.toContain("Nav nosūtīts");
+    expect(renderText(<MobileDealerOrderPanelView {...props({ sentLabel: "Nosūtīts" })} />)).toContain("Nosūtīts");
     expect(renderHtml(<MobileDealerOrderPanelView {...props()} />)).toContain('class="amx-st amx-st--ok"');
   });
 
-  it("2×2 pogas secībā: Pārbaudīt PDF, Sūtīt klientam (zila), Atmaksa (sarkans teksts), Ielasīt vēlreiz", () => {
+  it("viena galvenā poga «Sūtīt klientam», zem tās Pārbaudīt PDF un Ielasīt vēlreiz, pārējais zem «···»", () => {
     const html = renderHtml(<MobileDealerOrderPanelView {...props()} />);
-    const grid = html.slice(html.indexOf("amx-grid2"));
-    const variants = [...grid.matchAll(/data-amx-variant="(\w+)"/g)].slice(0, 4).map((m) => m[1]);
-    expect(variants).toEqual(["secondary", "primary", "danger", "secondary"]);
+    const step = html.slice(html.indexOf('data-mobile-dealer-step="sutit"'));
+    const variants = [...step.matchAll(/data-amx-variant="(\w+)"/g)].slice(0, 3).map((m) => m[1]);
+    expect(variants).toEqual(["primary", "secondary", "secondary"]);
     const t = renderText(<MobileDealerOrderPanelView {...props()} />);
-    expect(t.indexOf("Pārbaudīt PDF")).toBeLessThan(t.indexOf("Sūtīt klientam"));
-    expect(t.indexOf("Sūtīt klientam")).toBeLessThan(t.indexOf("Atmaksa"));
-    expect(t.indexOf("Atmaksa")).toBeLessThan(t.indexOf("Ielasīt vēlreiz"));
-    expect(grid).toMatch(/amx-btn amx-btn--primary/);
-    expect(grid).toMatch(/amx-btn amx-btn--danger/);
+    expect(t.indexOf("Sūtīt klientam")).toBeLessThan(t.indexOf("Pārbaudīt PDF"));
+    expect(t.indexOf("Pārbaudīt PDF")).toBeLessThan(t.indexOf("Ielasīt vēlreiz"));
+    expect(t).toContain("Vairāk");
+    expect(step).toMatch(/aria-expanded="false"[^>]*data-mobile-dealer-more/);
   });
 
-  it("Atmaksa nepieejama, ja esošais noteikums neļauj; pieejama, ja ļauj", () => {
-    const off = renderHtml(<MobileDealerOrderPanelView {...props({ refundEnabled: false })} />);
-    expect(off).toMatch(/data-amx-variant="danger" disabled=""/);
+  it("Atmaksa: pieejama - redzama pogu rindā; nepieejama - tikai zem «···»", () => {
+    const off = renderText(<MobileDealerOrderPanelView {...props({ refundEnabled: false })} />);
+    expect(off).not.toContain("Atmaksa");
     const on = renderHtml(<MobileDealerOrderPanelView {...props({ refundEnabled: true })} />);
+    expect(on).toMatch(/data-amx-variant="danger"/);
     expect(on).not.toMatch(/data-amx-variant="danger" disabled=""/);
   });
 

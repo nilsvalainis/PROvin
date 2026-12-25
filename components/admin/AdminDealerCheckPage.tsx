@@ -714,7 +714,7 @@ export function AdminDealerCheckPage({
 
         <h2 className="mb-3 mt-[18px] flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.5px] text-[#3a3a3c]">
           OneAuto avoti
-          <span className="rounded-full bg-[#eef4ff] px-2 py-0.5 text-[10.5px] font-bold normal-case tracking-normal text-[#2563EB]" data-amx-hint>
+          <span className="rounded-full bg-[#f2f2f7] px-2 py-0.5 text-[10.5px] font-medium normal-case tracking-normal text-[#6e6e73]" data-amx-hint>
             noklusējumā visi izslēgti
           </span>
         </h2>
@@ -820,10 +820,9 @@ export function AdminDealerCheckPage({
       ) : null}
 
       {!dealerCheckHasResult(record) ? (
-        embedded ? null : ios ? (
-          <div className={iosStyles.fnBelow}>{dealerCheckEmptyStateText()}</div>
-        ) : (
-        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#d1d1d6] bg-white px-6 py-10 text-center text-[13.5px] leading-6 text-[#8e8e93]">
+        // 24.12 (Nils): paskaidrojums telefonā nav vajadzīgs - poga «Ielādēt» ir redzama.
+        embedded || ios ? null : (
+        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#d1d1d6] bg-white px-6 py-10 text-center text-[13.5px] leading-6 text-[#8e8e93] max-lg:hidden">
           {dealerCheckEmptyStateText()}
         </div>
         )

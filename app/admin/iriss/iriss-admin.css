@@ -626,6 +626,11 @@
   .iriss-atskaite-view .am-topbar {
     padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
   }
+  /* 25.12: flīzes vairs nepieskaras ekrāna malai (16 px kā pārējās telefona lapās). */
+  .iriss-atskaite-view {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }
 
 /* 04 Iestatījumi. Tokeni no 00-tema. Nav sticky galvenes. Lipīga tikai netīrā saglabāšanas josla. */

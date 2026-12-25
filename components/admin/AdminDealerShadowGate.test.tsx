@@ -136,6 +136,6 @@ describe("saraksta indikators un telefona B1", () => {
       />,
     );
     expect(text).toContain("Sistēma aizturētu · 2 iemesli");
-    for (const b of ["Pārbaudīt PDF", "Sūtīt klientam", "Atmaksa", "Ielasīt vēlreiz"]) expect(text).toContain(b);
+    for (const b of ["Pārbaudīt PDF", "Sūtīt klientam", "Vairāk", "Ielasīt vēlreiz"]) expect(text).toContain(b);
   });
 });
