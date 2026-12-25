@@ -165,9 +165,9 @@ const TERMS: Record<string, Tr> = {
   "Variants (COC)": t("Variant (COC)", "Вариант (COC)", "Variante (COC)"),
   "Versija (COC)": t("Version (COC)", "Версия (COC)", "Version (COC)"),
   "Emisiju standarts": t("Emission standard", "Экологический стандарт", "Abgasnorm"),
-  "Pilna masa (kg)": t("Gross weight (kg)", "Полная масса (кг)", "Zulässiges Gesamtgewicht (kg)"),
-  "Pašmasa (kg)": t("Curb weight (kg)", "Снаряжённая масса (кг)", "Leergewicht (kg)"),
-  "Ekspluatācijas nodoklis (EUR)": t("Vehicle operation tax (EUR)", "Налог на эксплуатацию (EUR)", "Kfz-Betriebssteuer (EUR)"),
+  "Pilna masa (kg)": t("Gross vehicle weight (kg)", "Полная масса (кг)", "Zulässiges Gesamtgewicht (kg)"),
+  "Pašmasa (kg)": t("Kerb weight (kg)", "Снаряжённая масса (кг)", "Leergewicht (kg)"),
+  "Ekspluatācijas nodoklis (EUR)": t("Annual vehicle tax (EUR)", "Транспортный налог (EUR)", "Kfz-Steuer (EUR)"),
   "Atgāzu cietās daļiņas": t("Exhaust particulate matter", "Твёрдые частицы в выхлопе", "Partikel im Abgas"),
   "Iepriekšējās reģistrācijas valsts": t("Country of previous registration", "Страна предыдущей регистрации", "Land der vorherigen Zulassung"),
   "Īpašnieku skaits Latvijā": t("Number of owners in Latvia", "Число владельцев в Латвии", "Halteranzahl in Lettland"),
@@ -495,7 +495,7 @@ const RULES: Rule[] = [
   },
   {
     re: /^(\d+) (?:nobraukuma kritums|nobraukuma kritumi)$/,
-    to: (m, l) => (l === "en" ? `${m[1]} mileage drop${m[1] === "1" ? "" : "s"}` : l === "de" ? `${m[1]} Laufleistungsrückgang` : `Падение пробега: ${m[1]}`),
+    to: (m, l) => (l === "en" ? `${m[1]} mileage drop${m[1] === "1" ? "" : "s"}` : l === "de" ? `${m[1]} ${m[1] === "1" ? "Laufleistungsrückgang" : "Laufleistungsrückgänge"}` : `Падение пробега: ${m[1]}`),
   },
   {
     re: /^(\d+) (?:diena|dienas|dienu)$/,
@@ -521,7 +521,7 @@ const RULES: Rule[] = [
     re: /^Pēdējais rādījums (\d[\d\s\u00a0]*km)(?: \(([^()·]+)\))?$/u,
     to: (m, l) => {
       const src = m[2] ? ` (${m[2]})` : "";
-      return `${l === "en" ? "Latest reading" : l === "de" ? "Letzter Messwert" : "Последний показатель"} ${m[1]}${src}`;
+      return `${l === "en" ? "Latest reading" : l === "de" ? "Letzter Messwert" : "Последнее показание"} ${m[1]}${src}`;
     },
   },
   {
@@ -659,6 +659,20 @@ function translatePiece(piece: string, lang: Target, depth = 0): string {
     return lead + core.split(d).map((p) => translatePiece(p, lang, i)).join(d) + trail;
   }
   return piece;
+}
+
+/** Visi precīzo terminu atslēgas teksti (testam: katram jābūt iztulkotam visās valodās arī pēc statiskā gājiena). */
+export function clientReportLvTermKeys(): string[] {
+  return Object.keys(TERMS);
+}
+
+/** Visa teksta mezgla precīzs termins (bez dalīšanas pa gabaliem); citādi `null`. */
+export function translateClientReportLvTermExact(text: string, lang: ClientReportLang): string | null {
+  if (lang === "lv") return null;
+  const core = text.trim();
+  if (!core) return null;
+  const hit = lookup(core, lang);
+  return hit == null ? null : text.replace(core, hit);
 }
 
 /** Teksta mezglam (starp `>` un `<`). LV - bez izmaiņām. */

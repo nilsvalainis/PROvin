@@ -39,12 +39,12 @@ function sideSentences(): Record<string, Tr> {
     );
     out[`${s.lvGen} tuvās gaismas luktura gaismas kūļa noliekums attiecībā pret horizontālu ceļa virsmu par augstu.`] = t(
       `${cap(s.en)} dipped-beam headlamp aim too high relative to the horizontal road surface.`,
-      `Наклон светового пучка ${s.ruGen} фары ближнего света относительно горизонтальной поверхности дороги слишком высокий.`,
+      `Наклон светового пучка ${s.ruGen === "правого" ? "правой" : "левой"} фары ближнего света относительно горизонтальной поверхности дороги слишком высокий.`,
       `Neigung des Lichtbündels des ${s.deN} Abblendscheinwerfers zur horizontalen Fahrbahn zu hoch.`,
     );
     out[`${s.lvGen} tuvās gaismas luktura gaismas kūļa noliekums attiecībā pret horizontālu ceļa virsmu par zemu.`] = t(
       `${cap(s.en)} dipped-beam headlamp aim too low relative to the horizontal road surface.`,
-      `Наклон светового пучка ${s.ruGen} фары ближнего света относительно горизонтальной поверхности дороги слишком низкий.`,
+      `Наклон светового пучка ${s.ruGen === "правого" ? "правой" : "левой"} фары ближнего света относительно горизонтальной поверхности дороги слишком низкий.`,
       `Neigung des Lichtbündels des ${s.deN} Abblendscheinwerfers zur horizontalen Fahrbahn zu niedrig.`,
     );
     // 26.11: no repo e-CSDD fiktūrām (`lib/__fixtures__/ecsdd-paid/*`, testi) - abas puses kā CSDD katalogā.

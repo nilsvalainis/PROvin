@@ -23,7 +23,6 @@ const RULE_EXCEPTIONS: { key: string; rule: ClientTextRule; why: string }[] = [
   { key: "legal.Legal.partnerTermsSections[7].body", rule: "expert", why: "Partneru noteikumi, maina tikai Nils." },
   { key: "hero.Hero.productSubheadRich", rule: "expert", why: "Publicēts produkta apraksts («sludinājuma ekspertīze»); pārrakstīšanu lemj Nils." },
   { key: "pricing.Pricing.grid[1].body", rule: "expert", why: "Publicēts produkta apraksts («Foto un apraksta ekspertīze»); pārrakstīšanu lemj Nils." },
-  { key: "meta.Meta.ogDescription", rule: "expert", why: "Publicēts kopīgošanas apraksts (EN/DE/RU); pārrakstīšanu lemj Nils." },
 ];
 
 /** Šabloniem - tas pats, kas `RULE_EXCEPTIONS`. */

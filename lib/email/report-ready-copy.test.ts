@@ -183,6 +183,6 @@ describe("report-ready product emails", () => {
     expect(textRuMini).toContain("Ваш отчёт PROVIN MINI готов");
 
     const textDeAudits = buildReportReadyPlainText({ kind: "audits", vin: "ABC", attachmentLines: [], lang: "de" });
-    expect(textDeAudits).toContain("Zusammenfassenden PDF-Bericht");
+    expect(textDeAudits).toContain("Zusammenfassung als PDF-Bericht");
   });
 });

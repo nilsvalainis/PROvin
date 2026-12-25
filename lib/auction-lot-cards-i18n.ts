@@ -30,7 +30,7 @@ const CARD_TEXT: Record<string, Tr> = {
   "Cenas (avota dati)": t("Prices (source data)", "Цены (данные источника)", "Preise (Quelldaten)"),
   "Stāvoklis un dokumenti": t("Condition and documents", "Состояние и документы", "Zustand und Dokumente"),
   "Bojājumi un defekti": t("Damage and defects", "Повреждения и дефекты", "Schäden und Mängel"),
-  "Krāsas biezuma mērījumi": t("Paint thickness readings", "Замеры толщины ЛКП", "Lackschichtdicke-Messungen"),
+  "Krāsas biezuma mērījumi": t("Paint thickness readings", "Замеры толщины ЛКП", "Lackschichtdickenmessungen"),
   "Riepas un diski": t("Tyres and wheels", "Шины и диски", "Reifen und Felgen"),
   Bremzes: t("Brakes", "Тормоза", "Bremsen"),
   "Izsoles apraksts": t("Auction description", "Описание аукциона", "Auktionsbeschreibung"),
@@ -93,7 +93,7 @@ const KV_LABEL: Record<string, Tr> = {
   "Servisa vēsture izsolē": t("Service history at auction", "История обслуживания на аукционе", "Servicehistorie in der Auktion"),
   "Pēdējais serviss": t("Last service", "Последнее ТО", "Letzter Service"),
   "Tehniskās apskates termiņš": t("Inspection due", "Срок техосмотра", "HU fällig"),
-  "Nobraukuma garantija": t("Mileage guarantee", "Гарантия пробега", "Kilometerstand-Garantie"),
+  "Nobraukuma garantija": t("Mileage guarantee", "Гарантия пробега", "Kilometerstandsgarantie"),
   "Tehniski bojājumi": t("Technical damage", "Технические повреждения", "Technische Schäden"),
   "Nav braucams": t("Not driveable", "Не на ходу", "Nicht fahrbereit"),
   "Ievests no citas valsts": t("Imported from another country", "Ввезено из другой страны", "Aus einem anderen Land eingeführt"),
@@ -190,7 +190,7 @@ const VALUE_PART: Record<string, Tr> = {
   metālika: t("metallic", "металлик", "Metallic"),
   pērļu: t("pearl", "перламутр", "Perleffekt"),
   universālis: t("estate", "универсал", "Kombi"),
-  sedans: t("saloon", "седан", "Limousine"),
+  sedans: t("sedan", "седан", "Limousine"),
   hečbeks: t("hatchback", "хэтчбек", "Schrägheck"),
   kupeja: t("coupe", "купе", "Coupé"),
   kabriolets: t("convertible", "кабриолет", "Cabrio"),
@@ -214,12 +214,12 @@ const VALUE_PART: Record<string, Tr> = {
   "nomas auto": t("rental car", "прокатный автомобиль", "Mietwagen"),
   "privātpersonas auto": t("private car", "автомобиль частного лица", "Privatfahrzeug"),
   "dīlera auto": t("dealer car", "автомобиль дилера", "Händlerfahrzeug"),
-  "maiņas auto (trade-in)": t("trade-in car", "автомобиль в зачёт (trade-in)", "Inzahlungnahme (Trade-in)"),
+  "maiņas auto (trade-in)": t("trade-in car", "автомобиль в зачёт (trade-in)", "Fahrzeug aus Inzahlungnahme (Trade-in)"),
   "ārējo bojājumu atskaite": t("external damage report", "отчёт о внешних повреждениях", "Bericht über Außenschäden"),
   "pamata tehniskās pārbaudes atskaite": t("basic technical inspection report", "отчёт о базовой технической проверке", "Bericht der technischen Basisprüfung"),
   "tehniskās pārbaudes atskaite": t("technical inspection report", "отчёт о технической проверке", "Technischer Prüfbericht"),
   "stāvokļa atskaite": t("condition report", "отчёт о состоянии", "Zustandsbericht"),
-  "servisa izraksts": t("service record", "выписка обслуживания", "Servicenachweis"),
+  "servisa izraksts": t("service record", "выписка из сервисной истории", "Servicenachweis"),
 };
 
 /** Etiķetes, kuru vērtības ir mūsu vārdnīcas saraksti (citās rindās brīvo tekstu pa daļām netulko). */
@@ -335,7 +335,7 @@ export function auctionCardCount(n: number, word: CountWord, lang: ClientReportL
       if (lang === "de") return `${n} ${n === 1 ? "Foto" : "Fotos"}`;
       return `${n} ${lvOne ? "bilde" : "bildes"}`;
     case "bojājums":
-      if (lang === "en") return `${n} ${n === 1 ? "damage" : "damages"}`;
+      if (lang === "en") return `${n} ${n === 1 ? "damage entry" : "damage entries"}`;
       if (lang === "ru") return `${n} ${ruPlural(n, "повреждение", "повреждения", "повреждений")}`;
       if (lang === "de") return `${n} ${n === 1 ? "Schaden" : "Schäden"}`;
       return `${n} ${lvOne ? "bojājums" : "bojājumi"}`;
@@ -561,13 +561,13 @@ const FINDING_RULES: FindingRule[] = [
   },
   {
     re: /^Izsolēs norādīts 1 bojājums\.$/,
-    to: (_m, l) => (l === "en" ? "Auctions list 1 damage." : l === "ru" ? "На аукционах указано 1 повреждение." : "In den Auktionen ist 1 Schaden angegeben."),
+    to: (_m, l) => (l === "en" ? "Auctions list 1 damage entry." : l === "ru" ? "На аукционах указано 1 повреждение." : "In den Auktionen ist 1 Schaden angegeben."),
   },
   {
     re: /^Izsolēs norādīti (\d+) bojājumi\.$/,
     to: (m, l) =>
       l === "en"
-        ? `Auctions list ${m[1]} damages.`
+        ? `Auctions list ${m[1]} damage entries.`
         : l === "ru"
           ? `На аукционах указано ${auctionCardCount(Number(m[1]), "bojājums", "ru")}.`
           : `In den Auktionen sind ${m[1]} Schäden angegeben.`,

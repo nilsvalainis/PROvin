@@ -586,3 +586,47 @@ describe("01.12 A1: garš periods bez dīlera ierakstiem līdz šodienai (N52 B3
     expect(oilExceededIntervalsForBlock(n52Block(), { nowMs: NOW }).some((iv) => iv.noRecordsSince)).toBe(true);
   });
 });
+
+describe("25.12: eļļas piebilde vienreiz, atsevišķā rindkopā", () => {
+  const count = (t: string, re: RegExp) => (t.match(re) ?? []).length;
+  const IV = [{ fromDate: "10.01.2018", toDate: "10.06.2020", genericDates: [] }];
+  const NOT_SKIPPED_RE = /nenozīmē, ka eļļas maiņa nav veikta|neapliecina, ka eļļas maiņa nav veikta/giu;
+
+  it("(a) divas piebildes vienā tekstā (AI + kanoniskā citā rindkopā) -> gala tekstā viena", () => {
+    const text = [
+      "Intervāls 35 000 km pārsniedz ražotāja intervālu.",
+      "Dati neapliecina, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā.",
+      "Pēdējā maiņa 10.06.2020.",
+      OIL_NOT_SKIPPED_NOTE.lv,
+    ].join("\n\n");
+    const out = ensureOilIntervalNotes(text, IV, "lv");
+    expect(count(out, NOT_SKIPPED_RE)).toBe(1);
+    expect(out).toContain(`\n\n${OIL_NOT_SKIPPED_NOTE.lv}\n\n`);
+  });
+
+  it("(b) AI pārfrāzējums («tas nenozīmē, ka eļļa nav mainīta») + kanoniskā -> viena", () => {
+    const text = [
+      "Intervāls 35 000 km pārsniedz ražotāja intervālu.",
+      "Tas nenozīmē, ka eļļa nav mainīta, jo apkope varēja notikt citur.",
+      OIL_NOT_SKIPPED_NOTE.lv,
+    ].join("\n\n");
+    const out = ensureOilIntervalNotes(text, IV, "lv");
+    expect(out).not.toContain("eļļa nav mainīta");
+    expect(count(out, /nenozīmē, ka/giu)).toBe(1);
+    expect(out).toContain(OIL_NOT_SKIPPED_NOTE.lv);
+  });
+
+  it("(c) pārsniegts intervāls, nav nevienas piebildes -> kanoniskā tiek pievienota", () => {
+    const text = "Intervāls 35 000 km pārsniedz ražotāja intervālu.\n\nPēdējā maiņa 10.06.2020.";
+    const out = ensureOilIntervalNotes(text, IV, "lv");
+    expect(out).toBe(
+      `Intervāls 35 000 km pārsniedz ražotāja intervālu.\n\n${OIL_NOT_SKIPPED_NOTE.lv}\n\nPēdējā maiņa 10.06.2020.`,
+    );
+  });
+
+  it("«Pēc pēdējā ieraksta» piebilde netiek pievienota, ja AI jau uzrakstīja līdzvērtīgu", () => {
+    const text = "Dati neapliecina, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā.";
+    const iv = [{ fromDate: "27.02.2024", toDate: "", genericDates: [], noRecordsSince: true }];
+    expect(ensureOilIntervalNotes(text, iv, "lv")).toBe(text);
+  });
+});

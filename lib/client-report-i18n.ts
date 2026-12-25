@@ -575,13 +575,13 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
     en: "Hatched bars - approximate split, because there are several years between readings.",
     ru: "Штрихованные столбцы - приблизительное распределение, так как между показаниями несколько лет.",
   },
-  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts - tāpat kā esošajā atskaitē.": {
-    en: "1 record with an artificial drop is not shown on the chart - same as in the existing report.",
-    ru: "1 запись с искусственным падением на графике не показана - как и в существующем отчёте.",
+  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts.": {
+    en: "1 record with an artificial drop is not shown on the chart.",
+    ru: "1 запись с искусственным падением на графике не показана.",
   },
-  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti - tāpat kā esošajā atskaitē.": {
-    en: "{n} records with an artificial drop are not shown on the chart - same as in the existing report.",
-    ru: "{n} записей с искусственным падением на графике не показаны - как и в существующем отчёте.",
+  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti.": {
+    en: "{n} records with an artificial drop are not shown on the chart.",
+    ru: "{n} записей с искусственным падением на графике не показаны.",
   },
 };
 
@@ -646,7 +646,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Starpība - pret iepriekšējo ticamo rādījumu.": "Differenz - gegenüber der vorherigen zuverlässigen Ablesung.",
   "Pārsvītrots - acīmredzama ievades kļūda, grafikā netiek ņemta vērā.": "Durchgestrichen - offensichtlicher Eingabefehler, im Diagramm nicht berücksichtigt.",
   "Bojājuma summa": "Schadensbetrag",
-  "TRANSPORTLĪDZEKĻA AUDITS": "FAHRZEUGHISTORIE-AUDIT",
+  "TRANSPORTLĪDZEKĻA AUDITS": "FAHRZEUGHISTORIEN-AUDIT",
   "Business Datu atskaite": "Business Datenbericht",
   "Datu atskaite": "Datenbericht",
   "APPROVED BY IRISS": "APPROVED BY IRISS",
@@ -658,18 +658,18 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Ieteikumi klātienes apskatei": "Empfehlungen für die Besichtigung vor Ort",
   Ieteikumi: "Empfehlungen",
   Kopsavilkums: "Zusammenfassung",
-  "NOBRAUKUMA VĒSTURE": "KILOMETERSTAND-HISTORIE",
-  "NOBRAUKUMA VĒSTURES KOMENTĀRS": "KOMMENTAR ZUR KILOMETERSTAND-HISTORIE",
+  "NOBRAUKUMA VĒSTURE": "KILOMETERSTANDSHISTORIE",
+  "NOBRAUKUMA VĒSTURES KOMENTĀRS": "KOMMENTAR ZUR KILOMETERSTANDSHISTORIE",
   "BOJĀJUMU VĒSTURES KOPSAVILKUMS": "ZUSAMMENFASSUNG DER SCHADENSHISTORIE",
-  Negadījums: "Schaden",
+  Negadījums: "Unfall",
   "Bojājumu ieraksts": "Schadeneintrag",
   "1 bojājumu ieraksts": "1 Schadeneintrag",
-  "1 negadījums": "1 Schaden",
+  "1 negadījums": "1 Unfall",
   Zonas: "Zonen",
   Detaļas: "Teile",
   Grupas: "Gruppen",
-  "Negadījumi:": "Schäden:",
-  "Negadījumu skaits:": "Anzahl der Schäden:",
+  "Negadījumi:": "Unfälle:",
+  "Negadījumu skaits:": "Anzahl der Unfälle:",
   "Zaudējumu dati": "Schadendaten",
   "SLUDINĀJUMA ANALĪZE": "INSERATSANALYSE",
   "Sludinājuma analīze": "Inseratsanalyse",
@@ -709,7 +709,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Pirmā reģistrācija:": "Erstzulassung:",
   "Pirmā reģistrācija Latvijā:": "Erstzulassung in Lettland:",
   "Nākamās apskates datums:": "Nächster HU-Termin:",
-  "Iepriekšējās apskates datums:": "Vorheriger Prüftermin:",
+  "Iepriekšējās apskates datums:": "Vorheriger HU-Termin:",
   "Motora tilpums (cm³):": "Hubraum (cm³):",
   "Motora maksimālā jauda (kW):": "Max. Motorleistung (kW):",
   "Degvielas veids:": "Kraftstoff:",
@@ -772,14 +772,14 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Reģistrācija Polijā": "Zulassung in Polen",
   "Reģistrācija Čehijā": "Zulassung in Tschechien",
   "Reģistrācija ASV": "Zulassung in den USA",
-  "Reģistrācija Apvienotajā Karalistē": "Zulassung in dem Vereinigten Königreich",
+  "Reģistrācija Apvienotajā Karalistē": "Zulassung im Vereinigten Königreich",
   "Reģistrācija Ungārijā": "Zulassung in Ungarn",
   Nobraukums: "Kilometerstand",
   "DĪLERA DATI": "HÄNDLERDATEN",
   "IZSOĻU PORTĀLU ARHĪVS": "AUKTIONSARCHIV",
   "Pirmā reģistrācija": "Erstzulassung",
   "Ieraksts reģistrā": "Registereintrag",
-  "Tehniskā apskate": "Technische Prüfung",
+  "Tehniskā apskate": "Hauptuntersuchung",
   "Īpašnieka maiņa": "Halterwechsel",
   "Servisa apmeklējums": "Werkstattbesuch",
   Sludinājums: "Inserat",
@@ -979,7 +979,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Spēcīgākais: "Stärkere Quelle",
   "atrasts ieraksts": "Eintrag gefunden",
   "Dīlera kopsavilkums": "Händlerübersicht",
-  "Nobraukuma līkne": "Kilometerstandkurve",
+  "Nobraukuma līkne": "Kilometerstandskurve",
   "precīzs ieraksts": "präziser Eintrag",
   "1 precīzs ieraksts": "1 präziser Eintrag",
   "{n} precīzi ieraksti": "{n} präzise Einträge",
@@ -1009,10 +1009,10 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "{y} ir nepilns gads (dati no {d0} līdz {d1}).": "{y} ist ein unvollständiges Jahr (Daten vom {d0} bis {d1}).",
   "Svītrotie stabiņi - aptuvens sadalījums, jo starp rādījumiem ir vairāki gadi.":
     "Schraffierte Balken - ungefähre Aufteilung, da zwischen den Ablesungen mehrere Jahre liegen.",
-  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts - tāpat kā esošajā atskaitē.":
-    "1 Eintrag mit künstlichem Rückgang wird im Diagramm nicht gezeigt - wie im bestehenden Bericht.",
-  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti - tāpat kā esošajā atskaitē.":
-    "{n} Einträge mit künstlichem Rückgang werden im Diagramm nicht gezeigt - wie im bestehenden Bericht.",
+  "1 ieraksts ar mākslīgu kritumu grafikā nav rādīts.":
+    "1 Eintrag mit künstlichem Rückgang wird im Diagramm nicht gezeigt.",
+  "{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti.":
+    "{n} Einträge mit künstlichem Rückgang werden im Diagramm nicht gezeigt.",
 };
 
 export function clientReportStaticKeys(): string[] {
