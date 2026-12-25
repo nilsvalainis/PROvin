@@ -102,6 +102,7 @@ export function buildMorningSummaryEmailText(
 
   const origin = linkOrigin(opts.pageUrl);
   if (summary.moneyLine) lines.push("", morningCheckLineText(summary.moneyLine, origin));
+  if (summary.invoiceLine) lines.push("", morningCheckLineText(summary.invoiceLine, origin));
   if (summary.weeklyLines?.length) {
     lines.push("", WEEKLY_NUMBERS_TITLE, ...summary.weeklyLines.map((l) => morningCheckLineText(l, origin)));
   }
@@ -181,6 +182,7 @@ export function buildMorningSummaryEmail(
     offsiteBackupLine: summary.offsiteBackupLine ?? null,
     linkOrigin: linkOrigin(opts.pageUrl),
     moneyLine: summary.moneyLine ?? null,
+    invoiceLine: summary.invoiceLine ?? null,
     weekly: { title: WEEKLY_NUMBERS_TITLE, lines: summary.weeklyLines ?? [] },
     peeksUnavailableLine: summary.peeksUnavailable ? MORNING_PEEKS_UNAVAILABLE_LINE : null,
   });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatPrvInvoiceNumber,
+  invoiceYearRiga,
   parsePrvInvoiceSequence,
 } from "@/lib/invoice-number-format";
 
@@ -18,5 +19,13 @@ describe("parsePrvInvoiceSequence", () => {
 
   it("rejects wrong year", () => {
     expect(parsePrvInvoiceSequence("PRV-2025-0007", 2026)).toBeNull();
+  });
+});
+
+describe("rēķina gads (Rīgas laiks)", () => {
+  it("pusnakts Rīgā, nevis UTC", () => {
+    expect(invoiceYearRiga(Date.parse("2026-12-31T21:59:59Z") / 1000)).toBe(2026);
+    expect(invoiceYearRiga(Date.parse("2026-12-31T22:00:00Z") / 1000)).toBe(2027);
+    expect(invoiceYearRiga(Date.parse("2027-01-01T00:00:00Z") / 1000)).toBe(2027);
   });
 });

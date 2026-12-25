@@ -2,10 +2,9 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import { orderDraftJsonTarget, readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
-import { repairPaidOrderInvoiceNumbers } from "@/lib/invoice-sequence-repair";
 
-const COUNTER_FILENAME = "invoice-year-sequence.json";
-const REPAIR_FLAG_FILENAME = "invoice-sequence-repaired-v1.json";
+/** PRV skaitītājs. 25.12: numuru piešķir reģistrs (`invoice-number-registry`), šis fails tam ir zemākā robeža. */
+export const PRV_INVOICE_COUNTER_FILENAME = "invoice-year-sequence.json";
 const META_DIRNAME = "_meta";
 
 type CounterData = Record<string, number>;
@@ -21,49 +20,28 @@ function parseCounter(raw: unknown | null): CounterData {
   return out;
 }
 
-let repairOncePromise: Promise<CounterData> | null = null;
-
-/** Vienreiz salabo vēsturiskos dublikātus un sinhronizē skaitītāju (Stripe apmaksātie pēc datuma). */
-async function ensureInvoiceSequenceRepairedOnce(): Promise<CounterData> {
-  if (!repairOncePromise) {
-    repairOncePromise = (async () => {
-      if (!orderDraftJsonTarget(metaRel(COUNTER_FILENAME))) return {};
-      if (await readOrderDraftJsonDoc(metaRel(REPAIR_FLAG_FILENAME))) {
-        return parseCounter(await readOrderDraftJsonDoc(metaRel(COUNTER_FILENAME)));
-      }
-
-      const counter = await repairPaidOrderInvoiceNumbers();
-      await updateOrderDraftJsonDoc(metaRel(COUNTER_FILENAME), () => ({ result: undefined, next: counter }));
-      await updateOrderDraftJsonDoc(metaRel(REPAIR_FLAG_FILENAME), () => ({
-        result: undefined,
-        next: { repairedAt: new Date().toISOString() },
-      }));
-      console.info("[invoice-counter] repaired invoice sequence", counter);
-      return counter;
-    })().catch((e) => {
-      repairOncePromise = null;
-      throw e;
-    });
-  }
-  return repairOncePromise;
+/** Pēdējais PRV numurs gadā; `null` = skaitītāja faila nav vispār. Lasīšanas kļūda tiek mesta. */
+export async function readPrvInvoiceCounter(year: number): Promise<number | null> {
+  if (!orderDraftJsonTarget(metaRel(PRV_INVOICE_COUNTER_FILENAME))) throw new Error("invoice_counter_no_storage");
+  const raw = await readOrderDraftJsonDoc(metaRel(PRV_INVOICE_COUNTER_FILENAME));
+  return raw === null ? null : (parseCounter(raw)[String(year)] ?? 0);
 }
 
-/** Admin / webhook fons — nebloķē klienta rēķina lejupielādi. */
-export function triggerInvoiceSequenceRepairInBackground(): void {
-  void ensureInvoiceSequenceRepairedOnce().catch((e) => {
-    console.error("[invoice-counter] background repair failed", e);
+/** Paceļ PRV skaitītāju līdz `seq`; nekad nesamazina. */
+export async function raisePrvInvoiceCounter(year: number, seq: number): Promise<void> {
+  await updateOrderDraftJsonDoc<void>(metaRel(PRV_INVOICE_COUNTER_FILENAME), (raw) => {
+    const data = parseCounter(raw);
+    if ((data[String(year)] ?? 0) >= seq) return { result: undefined };
+    return { result: undefined, next: { ...data, [String(year)]: seq, _write: randomUUID() } };
   });
 }
 
 /**
- * Atomiski palielina gada secības skaitītāju un atgriež nākamo numuru (1…).
- * Produkcijā skaitītājs glabājas Vercel Blob (`_meta/invoice-year-sequence.json`), nevis /tmp.
+ * Atomiski palielina gada secības skaitītāju un atgriež nākamo numuru (1…). Tikai IRS sērijai (maka papildināšana);
+ * PRV numurus piešķir vienīgi `claimPrvInvoiceNumber`.
  * CAS raksts: divi vienlaicīgi rēķini nesaņem vienu numuru.
  */
-export async function nextInvoiceSequenceForYear(
-  year: number,
-  filename = COUNTER_FILENAME,
-): Promise<number> {
+export async function nextInvoiceSequenceForYear(year: number, filename: string): Promise<number> {
   if (!orderDraftJsonTarget(metaRel(filename))) throw new Error("invoice_counter_no_storage");
   return updateOrderDraftJsonDoc<number>(metaRel(filename), (raw) => {
     const data = parseCounter(raw);

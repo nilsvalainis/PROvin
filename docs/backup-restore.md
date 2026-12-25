@@ -10,6 +10,7 @@ Kur dzīvo pasūtījumu dati, kas tiek dublēts, kas tiktu zaudēts un kā atjau
 | Admin darba vieta, statusi, piezīmes, avotu bloki | Blob `ADMIN_ORDER_DRAFT_BLOB_PREFIX` (`admin-order-drafts/<sessionId>.json`) | Blob |
 | Manuālie pasūtījumi | `admin-order-drafts/manual_order_*.json` + `manual_orders_index.json` | Blob |
 | Rēķinu numuru skaitītājs | `admin-order-drafts/_meta/invoice-year-sequence.json` | Blob (kritiski - numerācijas secība) |
+| Rēķinu numuru reģistrs (numurs -> pasūtījums) | `admin-order-drafts/_meta/invoice-number-registry.json` | Blob (kritiski - piešķirtu numuru neatkārto; atjauno kopā ar skaitītāju) |
 | Rēķinu PDF | `admin-order-drafts/invoices/<sessionId>.pdf` | Blob (var ģenerēt no jauna no Stripe + rēķina numura melnrakstā) |
 | Upsell, klientu saites, audit karogi, dealer-data darbi | `admin-order-drafts/{order_upsell,client_links,audit_complete,dealer-data-jobs}/` | Blob |
 | Foto un avotu PDF | `admin-order-drafts/...` (binārie) | Blob |

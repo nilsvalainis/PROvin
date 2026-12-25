@@ -1275,6 +1275,10 @@ async function upsertOrderDraftInvoiceFieldsUnlocked(
   if (!dir && !blob) return { ok: false, error: "store_disabled" };
 
   const prev = await readOrderDraftUncached(sessionId);
+  /** 25.12: piešķirtu rēķina numuru nekas nepārraksta (klientam jau ir PDF ar to). */
+  if (fields.invoiceNumber && prev?.invoiceNumber && prev.invoiceNumber !== fields.invoiceNumber) {
+    return { ok: false, error: "invoice_number_locked" };
+  }
   const updatedAt = new Date().toISOString();
   const doc = {
     sessionId,
