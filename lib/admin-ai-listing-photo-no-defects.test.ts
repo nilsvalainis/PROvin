@@ -10,7 +10,7 @@ vi.mock("@/lib/admin-ai-order-context", () => ({
   buildAiCommentGenerationContext: async () => "KONTEKSTS",
 }));
 
-import { generateListingFieldCommentWithAi } from "@/lib/admin-ai-listing-field";
+import { LISTING_PHOTO_NOT_SEEN_ERROR, generateListingFieldCommentWithAi } from "@/lib/admin-ai-listing-field";
 import {
   LISTING_PHOTO_NO_DEFECTS_LEGACY_TEXT,
   LISTING_PHOTO_NO_DEFECTS_TEXT,
@@ -41,10 +41,18 @@ describe("✨ foto lauks ar operatora atzīmi „Nav vizuālo defektu”", () =>
     expect(generate).not.toHaveBeenCalled();
   });
 
-  it("bez atzīmes modeli izsauc kā līdz šim", async () => {
-    generate.mockResolvedValue("Fotogrāfijās redzams skrāpējums aizmugurējā bamperī.");
-    const out = await generateListingFieldCommentWithAi(input("") as never);
-    expect(generate).toHaveBeenCalledTimes(1);
-    expect(out).toMatch(/skrāpējums/);
+  it("25.12: bez bildēm modeli neizsauc nekad - ne tukšam laukam, ne ar roku rakstītam, ne pogas tekstam ar piebildi", async () => {
+    const extra = `${LISTING_PHOTO_NO_DEFECTS_TEXT} Labais spogulis ir ieplaisājis.`;
+    for (const t of ["", "Labais spārns ir citā tonī.", extra]) {
+      await expect(generateListingFieldCommentWithAi(input(t) as never)).rejects.toThrow(LISTING_PHOTO_NOT_SEEN_ERROR);
+    }
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("pārdošanas konteksts strādā kā līdz šim", async () => {
+    generate.mockResolvedValue("Cena ir atbilstoša.");
+    const i = input("");
+    i.sourceBlocks.listing_analysis.listingPasteRaw = "Pārdod auto";
+    expect(await generateListingFieldCommentWithAi({ ...i, field: "listingSalesContext" } as never)).toContain("Cena ir atbilstoša");
   });
 });

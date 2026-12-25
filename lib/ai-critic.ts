@@ -60,6 +60,7 @@ import {
 } from "@/lib/law-order-guards";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { OIL_NOT_SKIPPED_NOTE, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { UNSEEN_PHOTO_CLAIM_REASON, findUnseenPhotoClaims, isSafeToDropPhotoClaim } from "@/lib/listing-photo-review";
 import { USD_TO_EUR_RATE } from "@/lib/currency-eur-convert";
 import {
   FLASH_MAX_REVIEW_MAX_FINDINGS,
@@ -85,6 +86,8 @@ export type CriticContext = {
   odometer?: OdometerLawFacts | null;
   /** 22.12 (3. daļa): SITUĀCIJAS KARTES formulas - jauns auto, stāvēšana, bojājumu smagums, summu veidi. */
   situation?: Pick<SituationMap, "practicallyNew" | "standstills" | "damageSeverity" | "damageAmounts"> | null;
+  /** 25.12: foto lauka tekstu cilvēks nav apstiprinājis - apgalvojumi par bildēs redzamo ir nepamatoti. */
+  unseenPhotos?: { humanText?: string | null } | null;
 };
 
 /** Lauki, kuros eļļas intervāla piebilde ir likumīga (eļļas un dīlera servisa lauki). */
@@ -98,6 +101,8 @@ function isClosing(s: string): boolean {
 }
 /** Praktiski jauna auto likums - apskate un kopsavilkums (risku sadaļā mehānika ir tēma pēc būtības). */
 const NEW_CAR_FIELD_IDS = new Set(["inspection", "summary"]);
+/** Pašā foto laukā apgalvojumi par bildēm ir tēma (FLASH MAX id un ✨ id). */
+const PHOTO_FIELD_IDS = new Set(["photo", "listing_photo"]);
 const RISK_FIELD_IDS = new Set(["technical_risks"]);
 /** 17.12 (Nils): lauki, kuros kaišu skaidrojumos nav tipiskā nobraukuma diapazonu. */
 const KM_RANGE_FIELD_IDS = new Set(["technical_risks", "inspection"]);
@@ -203,6 +208,12 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         find: h.sentence,
         replace: suggestKmRangeSentence(h, hits.filter((x) => x.sentence === h.sentence)),
       });
+    }
+  }
+
+  if (ctx.unseenPhotos && !PHOTO_FIELD_IDS.has(field.id)) {
+    for (const s of findUnseenPhotoClaims(text, ctx.unseenPhotos)) {
+      add({ fieldId: field.id, kind: "nepamatots", reason: UNSEEN_PHOTO_CLAIM_REASON, find: s, replace: isSafeToDropPhotoClaim(s) ? "" : s });
     }
   }
 

@@ -3,6 +3,8 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-25.3 - foto analīzi AI neraksta (bildes neredz); faktu lapā foto teksts tikai cilvēka apstiprināts, citādi
+ *   «bildes nav apskatītas»; apgalvojumi par bildēs redzamo citos laukos - brīdinājums (lib/listing-photo-review.ts).
  * - 2026-12-25.2 - odometra anomālijas teksts pēc Nila 25.12 versijas (manipulācija / korekcija pirmā, aprēķins, ievades
  *   kļūda tikai alternatīva); AI foto analīze 1-2 teikumi, ar roku rakstītu foto tekstu neīsina.
  * - 2026-12-25.1 - PROVIN VĀRDNĪCA un stils (Nils 25.12, BMW 530d): kaite, transmisijas tunelis u.c. vienā failā
@@ -311,4 +313,4 @@
  * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-25.2";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-25.3";

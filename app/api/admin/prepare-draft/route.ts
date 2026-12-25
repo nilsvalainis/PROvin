@@ -145,6 +145,8 @@ export async function POST(req: Request) {
       modelTier: form.get("modelTier"),
     },
     sourceBlocks,
+    // Šos blokus atgriež pasūtījumā, tāpēc foto teksts paliek; AI kontekstam to izņem `runPrepareDraftPipeline`.
+    { photoTextReviewed: true },
   );
 
   console.info(`${LOG_PREFIX} start`, {

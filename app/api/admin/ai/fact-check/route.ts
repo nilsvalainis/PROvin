@@ -9,6 +9,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
 import { nextJsonBodyWithAiUsage } from "@/lib/admin-ai-route-response";
 import { mergeSourceBlocksFromBody, parseAiOrderContextFromBody } from "@/lib/admin-ai-api-body";
+import { readPhotoTextReviewed } from "@/lib/listing-photo-review-server";
 import { buildAiOrderContextText } from "@/lib/admin-ai-order-context";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { collectFilledFactCheckFields } from "@/lib/admin-fact-check-client";
@@ -51,7 +52,8 @@ export async function POST(req: Request) {
   if (!text.trim()) return NextResponse.json({ flags: [], appliedFactIds: [] });
 
   const sourceBlocks = mergeSourceBlocksFromBody(b);
-  const context = parseAiOrderContextFromBody(b, sourceBlocks);
+  const photoTextReviewed = await readPhotoTextReviewed(str(b.sessionId).trim(), sourceBlocks.listing_analysis.photoAnalysis);
+  const context = parseAiOrderContextFromBody(b, sourceBlocks, { photoTextReviewed });
   // Tikai šī pasūtījuma dati (bez stila korpusa / citu auto vēstures), lai „avots” ir šis auto.
   const facts = buildCanonicalFacts(context);
   // 04.12 (Nils): faktu pārbaude redz TO PAŠU kanonisko lapu (ar eļļas faktu lapu: maiņas, intervāli,

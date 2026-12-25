@@ -199,13 +199,13 @@ describe("17.11: tukšās sadaļas izķeksētas", () => {
     const empty = createDefaultSourceBlocks();
     expect(shouldSkipFlashMaxJob(job("seller"), empty)).toBe("no_listing_data");
     expect(shouldSkipFlashMaxJob(job("listing_sales"), empty)).toBe("no_listing_data");
-    // Foto serveris ģenerē arī bez foto (no saites un pārējiem datiem) - neizlaižam.
-    expect(shouldSkipFlashMaxJob(job("photo"), empty)).toBeNull();
+    // 25.12: bildes modelim netiek padotas - foto solis izlaists vienmēr, arī ar aizpildītu sludinājumu.
+    expect(shouldSkipFlashMaxJob(job("photo"), empty)).toBe("photos_not_seen");
     const withPaste = createDefaultSourceBlocks();
     withPaste.listing_analysis.listingPasteRaw = "BMW 320d, 2012, 335 000 km";
     expect(shouldSkipFlashMaxJob(job("seller"), withPaste)).toBeNull();
     expect(shouldSkipFlashMaxJob(job("listing_sales"), withPaste)).toBeNull();
-    expect(shouldSkipFlashMaxJob(job("photo"), withPaste)).toBeNull();
+    expect(shouldSkipFlashMaxJob(job("photo"), withPaste)).toBe("photos_not_seen");
     const sellerOnly = createDefaultSourceBlocks();
     sellerOnly.listing_analysis.extraSellerName = "SIA Auto";
     expect(shouldSkipFlashMaxJob(job("seller"), sellerOnly)).toBeNull();
@@ -226,7 +226,7 @@ describe("17.11: tukšās sadaļas izķeksētas", () => {
     expect(unavailable.mileage).toBe("no_mileage_data");
     expect(unavailable.seller).toBe("no_listing_data");
     const picked = flashMaxSelectionWithData(defaultFlashMaxSelection(), unavailable);
-    expect([...picked.selectedIds].sort()).toEqual(["incidents", "inspection", "photo", "summary", "technical_risks"]);
+    expect([...picked.selectedIds].sort()).toEqual(["incidents", "inspection", "summary", "technical_risks"]);
   });
 
   it("ja visam ir dati, izvēle nemainās (tas pats objekts)", () => {
