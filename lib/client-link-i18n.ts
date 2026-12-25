@@ -115,7 +115,7 @@ const EN: ClientLinkCopy = {
     "Terms of Service",
     " and ",
     "Privacy Policy",
-    ", authorize PROVIN to obtain vehicle data on my behalf, agree to immediate performance of the digital service, and acknowledge that I lose the right of withdrawal once performance starts.",
+    ", authorise PROVIN to obtain vehicle data on my behalf, agree to immediate performance of the digital service, and acknowledge that I lose the right of withdrawal once performance starts.",
   ],
   submit: "Submit and pay",
   submitting: "Preparing…",

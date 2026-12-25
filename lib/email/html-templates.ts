@@ -134,7 +134,7 @@ const MORE_ATTACHMENTS: Record<ClientReportLang, (n: number) => string> = {
   lv: (n) => `Vēl ${n} ${n % 10 === 1 && n % 100 !== 11 ? "pielikums" : "pielikumi"}`,
   en: (n) => `${n} more ${n === 1 ? "attachment" : "attachments"}`,
   ru: (n) => `Ещё вложений: ${n}`,
-  de: (n) => `${n} weitere ${n === 1 ? "Anlage" : "Anlagen"}`,
+  de: (n) => `${n} weitere ${n === 1 ? "Anhang" : "Anhänge"}`,
 };
 
 function attachmentCards(
@@ -457,7 +457,7 @@ const REPORT_READY_HTML_MAIN_LINE: Record<ReportReadyProductKind, Record<ClientR
     lv: "Jūsu PROVIN MINI atskaite{vin} ir gatava. Tā pievienota šī e-pasta pielikumā.",
     en: "Your PROVIN MINI report{vin} is ready. It is attached to this email.",
     ru: "Ваш отчёт PROVIN MINI{vin} готов. Он приложен к этому письму.",
-    de: "Ihr PROVIN MINI Bericht{vin} ist fertig. Er ist diesem E-Mail beigefügt.",
+    de: "Ihr PROVIN MINI Bericht{vin} ist fertig. Er ist dieser E-Mail beigefügt.",
   },
   audits: {
     lv: "Jūsu PROVIN AUDITS atskaite{vin} ir gatava.",
@@ -471,7 +471,7 @@ const REPORT_READY_HTML_AUDITS_BULLETS: Record<ClientReportLang, readonly [strin
   lv: ["Kopsavilkuma PDF atskaiti", "Papildu materiālus un pielikumus"],
   en: ["Summary PDF report", "Additional materials and attachments"],
   ru: ["Сводный PDF-отчёт", "Дополнительные материалы и приложения"],
-  de: ["Zusammenfassenden PDF-Bericht", "Zusätzliche Materialien und Anhänge"],
+  de: ["Zusammenfassung als PDF-Bericht", "Zusätzliche Materialien und Anhänge"],
 };
 
 const CONSULT_TITLE: Record<ClientReportLang, string> = {
@@ -882,7 +882,7 @@ const OFFER_BENEFITS: Record<ClientReportLang, { accidents: OfferBenefit; auctio
     service: { icon: "doc-k", title: "Dealer service history", sub: "Official service centres, if available" },
   },
   ru: {
-    accidents: { icon: "shield-k", title: "Происшествия и пробег", sub: "Из нескольких европейских баз данных" },
+    accidents: { icon: "shield-k", title: "ДТП и пробег", sub: "Из нескольких европейских баз данных" },
     auctions: { icon: "gavel-k", title: "Архивы аукционов", sub: "Фото, повреждения, цены" },
     analysis: { icon: "search-k", title: "Анализ объявления и рисков", sub: "Факты и рекомендации для осмотра на месте" },
     service: { icon: "doc-k", title: "Сервисная история дилера", sub: "Официальные сервисы, если доступна" },
