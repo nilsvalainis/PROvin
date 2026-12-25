@@ -450,6 +450,31 @@ export function collectEngineOilChangeRows(
     }
     out.push(row);
   }
+  return mergeNearDuplicateOilRows(out);
+}
+
+/** 25.12: divi eļļas ieraksti ne vairāk kā 7 dienu un 500 km attālumā ir VIENA maiņa (rēķins/atkārtots ieraksts). */
+const OIL_DUPLICATE_MAX_DAYS = 7;
+const OIL_DUPLICATE_MAX_KM = 500;
+
+function mergeNearDuplicateOilRows(sorted: AutoRecordsServiceWorkRow[]): AutoRecordsServiceWorkRow[] {
+  const out: AutoRecordsServiceWorkRow[] = [];
+  for (const row of sorted) {
+    const prev = out[out.length - 1];
+    const ms = parseRowMs(row.date);
+    const prevMs = prev ? parseRowMs(prev.date) : 0;
+    if (prev && ms && prevMs && Math.abs(ms - prevMs) <= OIL_DUPLICATE_MAX_DAYS * 86_400_000) {
+      const km = parseKm(row.odometer);
+      const prevKm = parseKm(prev.odometer);
+      const close = km == null || prevKm == null || Math.abs(km - prevKm) <= OIL_DUPLICATE_MAX_KM;
+      if (close) {
+        // Agrākais datums paliek (prev), nobraukums - lielākais zināmais.
+        if (km != null && (prevKm == null || km > prevKm)) out[out.length - 1] = { ...prev, odometer: row.odometer };
+        continue;
+      }
+    }
+    out.push(row);
+  }
   return out;
 }
 

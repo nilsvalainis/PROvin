@@ -429,7 +429,7 @@ describe("dealer cover explanation text (Nils 26.11)", () => {
   it("keeps the artificial-drop note next to the new text", () => {
     const html = buildDealerCoverMileageChartHtml({ precise: parseTsv(NILS_TSV), excludedCount: 2 });
     expect(noteText(html)).toBe(
-      "2018 un 2019 ir nepilni gadi (dati no 03.07.2018 līdz 01.11.2019), nobraukums sadalīts proporcionāli dienām. 2 ieraksti ar mākslīgu kritumu grafikā nav rādīti - tāpat kā esošajā atskaitē.",
+      "2018 un 2019 ir nepilni gadi (dati no 03.07.2018 līdz 01.11.2019), nobraukums sadalīts proporcionāli dienām. 2 ieraksti ar mākslīgu kritumu grafikā nav rādīti.",
     );
   });
 

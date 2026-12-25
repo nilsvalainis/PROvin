@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildOilChangeIntervalPdfHtml,
   buildOilChangeIntervalSeries,
+  collectEngineOilChangeRows,
   classifyOilIntervalKind,
   isEngineOilChangeWork,
   PDF_OIL_OVER_HEX,
@@ -383,5 +384,42 @@ describe("apkopes datu piezīme - tulkojumi", () => {
         expect(out, `${lang} ${makeModel}`).not.toMatch(/[āēīūčšžņļķģ]/i);
       }
     }
+  });
+});
+
+describe("25.12: dublēti eļļas ieraksti = viena maiņa", () => {
+  const base = [
+    row("10.03.2012", "20000", "Motoreļļa 5W-30"),
+    row("12.03.2012", "20150", "Motoreļļa 5W-30"), // dublikāts (2 dienas, 150 km)
+    row("15.04.2014", "45000", "Motoreļļa 5W-30"),
+    row("20.05.2015", "70000", "Motoreļļa 5W-30"),
+    row("21.05.2015", "70040", "Motoreļļa 5W-30"), // dublikāts (1 diena, 40 km)
+    row("01.06.2016", "95000", "Motoreļļa 5W-30"),
+    row("01.07.2017", "120000", "Motoreļļa 5W-30"),
+    row("01.08.2018", "145000", "Motoreļļa 5W-30"),
+    row("01.09.2019", "170000", "Motoreļļa 5W-30"),
+  ];
+
+  it("9 ieraksti ar 2 dublētiem pāriem -> 7 maiņas, nav sīko intervālu", () => {
+    const series = buildOilChangeIntervalSeries(base);
+    expect(series.changeCount).toBe(7);
+    const steps = series.points.map((p) => p.intervalKm).filter((x): x is number => x != null);
+    expect(steps).toHaveLength(6);
+    expect(Math.min(...steps)).toBeGreaterThan(20_000);
+    // Paliek agrākais datums un lielākais nobraukums.
+    expect(series.points[0]).toMatchObject({ date: "10.03.2012", odometer: "20150" });
+  });
+
+  it("ieraksti ar 8 dienu vai 600 km starpību netiek apvienoti", () => {
+    const eight = collectEngineOilChangeRows([
+      row("01.03.2015", "50000", "Motoreļļa 5W-30"),
+      row("09.03.2015", "50100", "Motoreļļa 5W-30"),
+    ]);
+    expect(eight).toHaveLength(2);
+    const far = collectEngineOilChangeRows([
+      row("01.03.2015", "50000", "Motoreļļa 5W-30"),
+      row("03.03.2015", "50600", "Motoreļļa 5W-30"),
+    ]);
+    expect(far).toHaveLength(2);
   });
 });

@@ -316,8 +316,8 @@ function excludedNote(count: number, lang: ClientReportLang): string {
   if (count <= 0) return "";
   const head =
     count === 1
-      ? t("1 ieraksts ar mākslīgu kritumu grafikā nav rādīts - tāpat kā esošajā atskaitē.", lang)
-      : t("{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti - tāpat kā esošajā atskaitē.", lang).replace(
+      ? t("1 ieraksts ar mākslīgu kritumu grafikā nav rādīts.", lang)
+      : t("{n} ieraksti ar mākslīgu kritumu grafikā nav rādīti.", lang).replace(
           "{n}",
           String(count),
         );

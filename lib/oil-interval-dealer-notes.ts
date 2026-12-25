@@ -375,7 +375,7 @@ export function findExceededOilIntervals(
 
 /** Jau ir 1. piebilde (jebkurā no 4 valodām, arī AI vai operatora formulējumā). */
 const NOT_SKIPPED_PRESENT_RE = [
-  /(?:nenozīmē|nenozime|nepierāda|ne(?:\s+ir)?\s+pierādījums|nav\s+pierādījums)[^.!?]{0,140}?(?:eļļ|apkop)[^.!?]{0,80}?(?:nav\s|netika|netiek|izlaist|nav$)/iu,
+  /(?:nenozīmē|nenozime|nepierāda|neapliecina|neliecina|ne(?:\s+ir)?\s+pierādījums|nav\s+pierādījums)[^.!?]{0,140}?(?:eļļ|apkop)[^.!?]{0,80}?(?:nav\s|netika|netiek|izlaist|nav$)/iu,
   /(?:does\s+not\s+mean|doesn['’]t\s+mean|is\s+not\s+proof|does\s+not\s+prove|no\s+proof)[^.!?]{0,140}?(?:oil|service)[^.!?]{0,80}?(?:not|skipped|missed|wasn)/iu,
   /(?:не\s+означает|не\s+доказывает|не\s+является\s+доказательством)[^.!?]{0,140}?(?:масл|обслуж|замен)/iu,
   /(?:bedeutet\s+nicht|beweist\s+nicht|kein\s+Beweis)[^.!?]{0,140}?(?:Öl|Wartung|Service|Inspektion)/iu,
@@ -410,7 +410,7 @@ function canonicalNotSkippedNotes(): string[] {
  * Atrod AI līdzvērtīgo teikumu (bez neatkarīgā servisa prasības), lai to aizvietotu, nevis dublētu.
  */
 const LOOSE_NOT_SKIPPED_RE = [
-  /nenozīmē,?\s+ka\s+[^.!?]{0,60}?eļļas\s+maiņ\p{L}*\s+(?:nav|netika)\s+veikt/iu,
+  /(?:nenozīmē|neapliecina|neliecina),?\s+ka\s+[^.!?]{0,60}?eļļ(?:as\s+maiņ\p{L}*|a)\s+(?:nav|netika)\s+(?:veikt|main)/iu,
   /(?:does\s+not|doesn['’]t)\s+mean\s+(?:that\s+)?[^.!?]{0,60}?oil\s+change[^.!?]{0,30}?not\s+(?:done|performed)/iu,
   /не\s+означает,?\s+что\s+[^.!?]{0,60}?замен\p{L}*\s+масла\s+не\s+проводил/iu,
   /bedeutet\s+nicht,?\s+dass\s+[^.!?]{0,60}?Ölwechsel[^.!?]{0,30}?nicht\s+durchgeführt/iu,
@@ -577,6 +577,34 @@ export function stripInsertedOilNotes(text: string): string {
     .replace(/(?:\s|&nbsp;|<br\s*\/?>)+$/gi, "");
 }
 
+/**
+ * 25.12: AI pārfrāzēts 1. piebildes teikums, kas sākas teikuma sākumā («Dati neapliecina, ka eļļas maiņa nav
+ * veikta - …», «Tas nenozīmē, ka eļļa nav mainīta», «Ieraksta trūkums nepierāda, ka …»).
+ */
+const PARAPHRASED_NOT_SKIPPED_START_RE =
+  /(?:(?:Šie\s+|Visi\s+)?[Dd]ati|[Ii]eraksta?\s+trūkums|[Ii]erakstu\s+trūkums|[Tt]as|[Tt]ā)\s+(?:nenozīmē|neapliecina|nepierāda|neliecina),?\s+ka\s+[^.!?]{0,80}?(?:eļļ|apkop)/gu;
+
+/**
+ * Izņem visus AI pārfrāzētos 1. piebildes teikumus (tikai ja tie sākas teikuma sākumā), lai kanonisko
+ * piebildi ieliktu VIENREIZ atsevišķā rindkopā. Izsauc tikai tad, ja piebilde tāpat tiks pievienota.
+ */
+export function stripParaphrasedNotSkippedNotes(text: string): string {
+  let out = text;
+  for (let guard = 0; guard < 50; guard++) {
+    const re = new RegExp(PARAPHRASED_NOT_SKIPPED_START_RE.source, "gu");
+    let found = false;
+    for (const m of out.matchAll(re)) {
+      const at = m.index ?? 0;
+      if (sentenceStartBefore(out, at) !== at) continue;
+      out = out.slice(0, at) + out.slice(sentenceEndAfter(out, at + m[0].length));
+      found = true;
+      break;
+    }
+    if (!found) break;
+  }
+  return out;
+}
+
 /** Vai EXCEED_RE atradums ir apgalvojums (ne «nepārsniedz», «nav pārsniegts», «does not exceed»). */
 function exceedHitIsAffirmative(text: string, at: number, len: number): boolean {
   if (at > 0 && /\p{L}/u.test(text[at - 1]!)) return false; // «ne|pārsniedz», «über…» vārda vidū
@@ -667,6 +695,7 @@ export function ensureOilIntervalNotes(
   const sinceLast = intervals.find((iv) => iv.noRecordsSince && iv.fromDate);
   const exceeded = intervals.filter((iv) => !iv.noRecordsSince);
   // „Tas nenozīmē…” attiecas uz pārsniegumu - bez pārsnieguma (tikai garš periods bez ierakstiem) to neliek.
+  if (exceeded.length > 0) src = stripParaphrasedNotSkippedNotes(src);
   if (exceeded.length > 0 && !oilNotSkippedNotePresent(src)) {
     const loose = findLooseNotSkippedSentence(src);
     // AI jau uzrakstīja līdzvērtīgu (nepilnu) teikumu - izņem to un pievieno kanonisko VIENREIZ parastajā vietā.
@@ -675,7 +704,13 @@ export function ensureOilIntervalNotes(
   }
   // 17.12 (5. kārta, Vivaro): «Pēc pēdējā dīlera ieraksta … var būt veiktas neatkarīgā servisā» semantiski dublē
   // «Tas nenozīmē …» - ja pārsniegums ir (un tātad «Tas nenozīmē …»), otro piebildi neliek.
-  if (sinceLast && exceeded.length === 0 && !oilNoRecordsSinceNotePresent(src)) {
+  if (
+    sinceLast &&
+    exceeded.length === 0 &&
+    !oilNoRecordsSinceNotePresent(src) &&
+    !oilNotSkippedNotePresent(src) &&
+    !findLooseNotSkippedSentence(src)
+  ) {
     sentences.push(oilNoRecordsSinceNote(lang, sinceLast.fromDate));
   }
   const withGeneric = intervals.filter((iv) => iv.genericDates.length > 0);
