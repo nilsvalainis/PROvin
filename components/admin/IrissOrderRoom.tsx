@@ -20,6 +20,7 @@ import { IrissGoogleContactStatusRow } from "@/components/admin/IrissGoogleConta
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { IrissLazyImage } from "@/components/admin/IrissLazyImage";
+import { irissHiddenByFitLabel, irissHitStatusIsManual, type IrissFitResult } from "@/lib/iriss-order-fit";
 import { IrissOrderRoomHitCard } from "@/components/admin/IrissOrderRoomHitCard";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminMobileRoundBtn, AdminMobileSaveStatus, AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
@@ -102,6 +103,7 @@ import {
   irissOrderRoomExcludeTokens,
   irissOrderRoomHitBucket,
   irissOrderRoomHitPassesCriteria,
+  splitIrissOrderRoomHits,
   irissOrderRoomListingLinkCount,
   irissOrderRoomMatch,
   irissOrderRoomNextSteps,
@@ -900,6 +902,8 @@ export function IrissOrderRoom({
   readCountByUrl,
   dismissedHitIds,
   listingsCache,
+  hiddenHitsState = "done",
+  onRetryHiddenHits,
   busy,
   orderPdfBusy,
   saveMsg,
@@ -957,6 +961,9 @@ export function IrissOrderRoom({
   readCountByUrl?: Record<string, string>;
   dismissedHitIds: string[];
   listingsCache: "on" | "off";
+  /** Ārpus kritērijiem esošie auto atnāk fonā pēc lapas atvēršanas. */
+  hiddenHitsState?: "loading" | "error" | "done";
+  onRetryHiddenHits?: () => void;
   busy: boolean;
   orderPdfBusy: boolean;
   saveMsg: string | null;
@@ -1026,7 +1033,9 @@ export function IrissOrderRoom({
   const [priceFilterOpen, setPriceFilterOpen] = useState(false);
   const [criteriaOpen, setCriteriaOpen] = useState(false);
   const criteriaBackdropClose = useModalBackdropClose(() => setCriteriaOpen(false));
+  /** Stingrais filtrs: ieslēdz tikai cilvēks, kritēriju saglabāšana to neaiztiek. */
   const [criteriaOn, setCriteriaOn] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
   const [criteriaDraft, setCriteriaDraft] = useState<CriteriaDraft>(() => criteriaFrom(rec));
   const [excludeDraft, setExcludeDraft] = useState("");
   const [criteriaBusy, setCriteriaBusy] = useState(false);
@@ -1149,19 +1158,26 @@ export function IrissOrderRoom({
     () => irissOrderRoomVisibleHits(safeHits, dismissed, offeredIds),
     [dismissed, offeredIds, safeHits],
   );
-  const filteredHits = useMemo(
+  // Nils 23.12: ārpus kritēriju pielaides auto paslēpti vienā rindā, pielaidē esošie aiz precīzajiem.
+  const fitSplit = useMemo(
     () =>
-      criteriaOn
-        ? visibleHits.filter((hit) => {
-            try {
-              return irissOrderRoomHitPassesCriteria(rec, hit);
-            } catch {
-              return false;
-            }
-          })
-        : visibleHits,
-    [criteriaOn, rec, visibleHits],
+      splitIrissOrderRoomHits(
+        rec,
+        visibleHits,
+        (hit) => dismissed.has(hit.id) || favIds.has(hit.id) || offeredIds.has(hit.id) || irissHitStatusIsManual(irissHitStatusOf(hitStatus, hit.id)),
+      ),
+    [dismissed, favIds, hitStatus, offeredIds, rec, visibleHits],
   );
+  const filteredHits = useMemo(() => {
+    if (!criteriaOn) return showHidden ? [...fitSplit.shown, ...fitSplit.hidden] : fitSplit.shown;
+    return [...fitSplit.shown, ...fitSplit.hidden].filter((hit) => {
+      try {
+        return irissOrderRoomHitPassesCriteria(rec, hit);
+      } catch {
+        return false;
+      }
+    });
+  }, [criteriaOn, fitSplit, rec, showHidden]);
 
   function bucketOf(hit: IrissOrderRoomHit): IrissOrderRoomHitBucket {
     return irissOrderRoomHitBucket({
@@ -1196,7 +1212,7 @@ export function IrissOrderRoom({
   const linkCount = irissOrderRoomListingLinkCount(rec);
   const platforms = irissOrderRoomPlatformLabels(visibleHits);
   const budget = parseIrissOrderBudget(rec.totalBudget);
-  const newHits = visibleHits.filter((hit) => bucketOf(hit) === "new").length;
+  const newHits = fitSplit.shown.filter((hit) => bucketOf(hit) === "new").length;
   const steps = irissOrderRoomNextSteps({
     newHits,
     offerCount: rec.offers.length,
@@ -1232,7 +1248,6 @@ export function IrissOrderRoom({
     const result = await onSaveCriteria(criteriaDraft);
     setCriteriaBusy(false);
     if (result.ok) {
-      setCriteriaOn(true);
       setCriteriaOpen(false);
     }
   }
@@ -1764,11 +1779,17 @@ export function IrissOrderRoom({
               <Pencil className="h-3.5 w-3.5" aria-hidden />
               Visi kritēriji
             </button>
-            {criteriaOn ? (
-              <button type="button" className="inline-flex h-[26px] items-center whitespace-nowrap rounded-full bg-[var(--chip-active-bg)] px-3 text-[12px] font-semibold text-[var(--chip-active-fg)]" onClick={() => setCriteriaOn(false)}>
-                Filtrs ieslēgts
-              </button>
-            ) : null}
+            <button
+              type="button"
+              aria-pressed={criteriaOn}
+              title="Rāda tikai auto, kas stingri atbilst kritērijiem, bez pielaides"
+              className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-3 text-[12px] font-semibold ${
+                criteriaOn ? "bg-[var(--chip-active-bg)] text-[var(--chip-active-fg)]" : "bg-[var(--fill)] text-[var(--ink2)]"
+              }`}
+              onClick={() => setCriteriaOn((v) => !v)}
+            >
+              {criteriaOn ? "Filtrs ieslēgts" : "Filtrs izslēgts"}
+            </button>
             <Link href={searchHref} className="iriss-ink-link text-[13px] font-semibold text-[var(--ink)]">
               Atvērt meklētājā
             </Link>
@@ -1832,9 +1853,33 @@ export function IrissOrderRoom({
               Cenas filtrs
             </button>
           </div>
+          {bucket === "new" && hiddenHitsState !== "done" && fitSplit.hidden.length === 0 ? (
+            <div className="flex min-h-11 flex-wrap items-center gap-x-1 text-[13px] text-[var(--ink2)]">
+              <span>{hiddenHitsState === "error" ? "Ārpus kritērijiem esošos auto neizdevās ielādēt" : "Ielādē auto ārpus kritērijiem…"}</span>
+              {hiddenHitsState === "error" ? (
+                <button type="button" onClick={onRetryHiddenHits} className="min-h-11 !border-0 px-1 font-semibold text-[var(--ink)] underline underline-offset-2">
+                  Mēģināt vēlreiz
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {!criteriaOn && bucket === "new" && fitSplit.hidden.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-1 text-[13px] text-[var(--ink2)]">
+              <span>{irissHiddenByFitLabel(fitSplit.hidden.length)}</span>
+              <button type="button" aria-expanded={showHidden} onClick={() => setShowHidden((v) => !v)} className="min-h-11 !border-0 px-1 font-semibold text-[var(--ink)] underline underline-offset-2">
+                {showHidden ? "Paslēpt" : "Rādīt"}
+              </button>
+            </div>
+          ) : null}
           {shownHits.length === 0 ? (
             <p className="rounded-[22px] bg-[var(--s1)] px-4 py-6 text-[14px] text-[var(--ink2)] shadow-[var(--sh)]">
-              {listingsCache === "off" ? "Kešā nav ko rādīt." : "Šajā statusā nav sludinājumu."}
+              {listingsCache === "off"
+                ? "Kešā nav ko rādīt."
+                : criteriaOn
+                  ? "Neviens auto neatbilst stingrajam filtram."
+                  : bucket === "new" && (hiddenHitsState !== "done" || (fitSplit.hidden.length > 0 && !showHidden))
+                    ? "Kritēriju robežās pašlaik nav neviena auto."
+                    : "Šajā statusā nav sludinājumu."}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -1857,6 +1902,7 @@ export function IrissOrderRoom({
                         <IrissOrderHitMatchChrome
                           hit={hit}
                           rec={rec}
+                          fit={fitSplit.fits.get(hit.id)}
                           hitStatus={hitStatus}
                           duplicateLinks={duplicates[hit.id] ?? []}
                           onStatus={(status) => void setListingStatus(hit, status)}
@@ -2537,6 +2583,7 @@ function stringList(value: unknown): string[] {
 function IrissOrderHitMatchChrome({
   hit,
   rec,
+  fit,
   hitStatus,
   duplicateLinks,
   onStatus,
@@ -2544,6 +2591,7 @@ function IrissOrderHitMatchChrome({
 }: {
   hit: IrissOrderRoomHit;
   rec: IrissPasutijumsRecord;
+  fit?: IrissFitResult;
   hitStatus: Record<string, IrissListingHitStatus>;
   duplicateLinks: IrissVinDuplicateLink[];
   onStatus: (status: IrissListingHitStatus) => void;
@@ -2551,7 +2599,7 @@ function IrissOrderHitMatchChrome({
 }) {
   let match: ReturnType<typeof irissOrderRoomMatch> | null = null;
   try {
-    match = irissOrderRoomMatch(rec, hit);
+    match = irissOrderRoomMatch(rec, hit, fit?.nearIds);
   } catch {
     return <IrissOrderMatchFallback />;
   }
@@ -2569,7 +2617,9 @@ function IrissOrderHitMatchChrome({
             {badge.label}
           </span>
         ))}
-        {match.percent != null ? (
+        {fit && fit.notes.length > 0 ? <span className="text-[12px] text-[var(--ink2)]">{fit.notes.join(" · ")}</span> : null}
+        {/* Pielaidē esošajam «atbilst 100%» maldinātu: novirze jau ir blakus. */}
+        {match.percent != null && !fit?.notes.length ? (
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">atbilst {match.percent}%</span>
         ) : null}
       </div>

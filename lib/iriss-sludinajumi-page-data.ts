@@ -3,10 +3,19 @@ import {
   readIrissListingsDismissed,
 } from "@/lib/iriss-listings-aggregate-store";
 import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/view";
-import { emptyIrissListingsDismissed } from "@/lib/iriss-listings-dismiss";
+import { dismissedHiddenIds, emptyIrissListingsDismissed, type IrissListingDismissedEntry } from "@/lib/iriss-listings-dismiss";
 import { prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
 import { gateListingVehiclesForView, isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
-import { irissListingOrderBrief, listingVehicleOrderIds } from "@/lib/iriss-listings-orders";
+import {
+  irissListingOrderBrief,
+  listingClientMatchRows,
+  listingLinkedOrders,
+  listingOrdersById,
+  listingVehicleOrderIds,
+  type IrissListingOrderBrief,
+} from "@/lib/iriss-listings-orders";
+import { irissHitStatusIsManual, irissVehicleFitView } from "@/lib/iriss-order-fit";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import { listIrissPasutijumi, readIrissListingOrderOv } from "@/lib/iriss-pasutijumi-store";
 import { irissScanOrderBrief, vehicleInListingDataset, type IrissListingDataset } from "@/lib/iriss-scan-listings";
 import { listIrissScan } from "@/lib/iriss-scan-store";
@@ -38,6 +47,38 @@ export function splitGoneListingVehicles<T extends Pick<IrissListingVehicle, "id
   return { active, gone, goneCounts };
 }
 
+/**
+ * Ārpus kritēriju pielaides esošos auto lapa nesūta: tos ielādē fonā pēc atvēršanas (`/api/admin/iriss-listings/gone?part=outside`).
+ * Lapā uzreiz paliek monitoringa auto un viss, ko cilvēks pats statusojis, piesaistījis vai paslēpis.
+ */
+export function splitOutsideListingVehicles<T extends IrissListingVehicle>(
+  vehicles: readonly T[],
+  orders: readonly IrissListingOrderBrief[],
+  opts: {
+    orderOv: Record<string, string[]>;
+    matchOrderIds: Record<string, string[]>;
+    matchEntries: readonly { listingId: string; status: string }[];
+    dismissed: readonly IrissListingDismissedEntry[];
+  },
+): { shown: T[]; outside: T[] } {
+  const byId = listingOrdersById(orders);
+  const keep = new Set([
+    ...opts.matchEntries.filter((e) => irissHitStatusIsManual(e.status)).map((e) => e.listingId),
+    ...Object.keys(opts.orderOv).filter((id) => (opts.orderOv[id]?.length ?? 0) > 0),
+    ...dismissedHiddenIds(opts.dismissed, vehicles),
+  ]);
+  const shown: T[] = [];
+  const outside: T[] = [];
+  for (const v of vehicles) {
+    const ids = [...listingVehicleOrderIds(v.id, v.orderIds, opts.orderOv), ...(opts.matchOrderIds[v.id] ?? [])];
+    const linked = listingClientMatchRows(listingLinkedOrders(ids, byId), "orders");
+    const hidden =
+      !keep.has(v.id) && !vehicleInListingDataset(ids, "scan") && irissVehicleFitView(v, linked, orderMarketplacePriceTo, () => false).hidden;
+    (hidden ? outside : shown).push(v);
+  }
+  return { shown, outside };
+}
+
 /** Sludinājumu lapas un `/api/admin/iriss-listings/gone` kopīgā ielāde (tie paši filtri un pasūtījumu piesaiste). */
 export async function loadIrissSludinajumiPageData() {
   const storage = getIrissListingsStorageState();
@@ -62,12 +103,13 @@ export async function loadIrissSludinajumiPageData() {
           totalBudget: o.budgetRaw,
           engineType: o.engineType,
           transmission: o.transmission,
+          fit: o.fit,
         })),
       ).catch(() => null)
     : null;
   const matchOrderIds = match?.orderIdsByListing ?? {};
   const view = latest
-    ? { ...latest, vehicles: gateListingVehiclesForView(listable, orders, { orderOv: initialOrderOv, matchOrderIds }) }
+    ? { ...latest, vehicles: gateListingVehiclesForView(listable, orders.map((o) => ({ id: o.id, brandModel: o.fit?.brandModel || o.brandModel })), { orderOv: initialOrderOv, matchOrderIds }) }
     : null;
   return {
     storage,
