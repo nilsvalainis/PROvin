@@ -1,7 +1,7 @@
 import "server-only";
 
 import { listAllDashboardDraftIndexEntries } from "@/lib/admin-dashboard-draft-index";
-import { readOrderDraft, getOrderDraftBlobConfig } from "@/lib/admin-order-draft-store";
+import { readOrderDraftForList, getOrderDraftBlobConfig } from "@/lib/admin-order-draft-store";
 import {
   hydrateWorkspaceFromStorage,
   toPdfLtabManualBlock,
@@ -57,7 +57,7 @@ async function extractPdfText(bytes: Uint8Array): Promise<string> {
   return typeof result.text === "string" ? result.text : "";
 }
 
-function scanFromDraftWorkspace(draft: NonNullable<Awaited<ReturnType<typeof readOrderDraft>>>): {
+function scanFromDraftWorkspace(draft: NonNullable<Awaited<ReturnType<typeof readOrderDraftForList>>>): {
   scan: ClientReportIncidentScan;
   notes: string[];
 } {
@@ -156,7 +156,7 @@ export async function listAffectedClientReports(opts?: {
 
     if (row.scanSource === "index-only" && scanDraft) {
       try {
-        const draft = await readOrderDraft(entry.sessionId);
+        const draft = await readOrderDraftForList(entry.sessionId);
         if (draft) {
           if (!row.vin) row.vin = draft.orderEdits.vin?.trim() || row.vin;
           if (!row.clientEmail) row.clientEmail = draft.orderEdits.customerEmail?.trim() || row.clientEmail;

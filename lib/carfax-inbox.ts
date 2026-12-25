@@ -6,7 +6,7 @@ import { del } from "@vercel/blob";
 
 import { sendAdminPush } from "@/lib/admin-push";
 import { listAdminOrders } from "@/lib/admin-orders";
-import { getOrderDraftBlobConfig, patchOrderDraft, readOrderDraft } from "@/lib/admin-order-draft-store";
+import { getOrderDraftBlobConfig, patchOrderDraft, readOrderDraft, readOrderDraftForList } from "@/lib/admin-order-draft-store";
 import {
   createDefaultSourceBlocks,
   mergeSourceBlocksWithDefaults,
@@ -171,7 +171,7 @@ async function orderCandidates(vin: string, nowMs: number): Promise<CarfaxOrderC
     .slice(0, 150);
   return Promise.all(
     toRead.map(async (r) => {
-      const draft = await readOrderDraft(r.id).catch(() => null);
+      const draft = await readOrderDraftForList(r.id).catch(() => null);
       const blocks = mergeSourceBlocksWithDefaults(draft?.workspace?.sourceBlocks ?? {});
       return {
         id: r.id,
