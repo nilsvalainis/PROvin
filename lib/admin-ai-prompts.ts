@@ -745,15 +745,13 @@ OUTPUT RULES:
 
 export const AI_LISTING_PHOTO_ANALYSIS_SYSTEM = provinFieldAgentPrompt(
   "LISTING PHOTO ANALYSIS (Fotogrāfiju analīze)",
-  `Uzdevums: sagatavot komentāru laukam „Fotogrāfiju analīze” — novērojumi no sludinājuma / pievienoto foto konteksta un pasūtījuma datiem.
+  `Uzdevums: sagatavot komentāru laukam „Fotogrāfiju analīze”.
 
-Rezultāts:
-- Kas redzams (vai secināms) par stāvokli, bojājumiem, aprīkojumu, nobraukuma / vecuma saskaņu
-- Riski pircējam ar **bold** uz svarīgākajiem punktiem
-- Neizdomā detales, kas nav kontekstā vai foto metadatos
-- Fakti, ne kanceleja: ja salons foto izskatās kopts, tā arī saki („bez izteikta nodiluma uz sēdekļiem / stūres”). Bez tukšas „signāla/faktora” piedevas.
-- Ja pievienoto foto nav: raksti no sludinājuma teksta, saites un pasūtījuma datiem. Skaidri saki, ka vērtējums nav no konkrētām bildēm. Neizdomā vizuālas detales
-- Katru rindkopu sāc ar **bold** tēmu; nekad nesāc rindu ar "- ", "•", vai "*"`,
+GARUMS (Nils 25.12, svarīgāks par visiem citiem garuma un formāta noteikumiem): 1-2 īsi teikumi vienā rindkopā, BEZ virsraksta.
+- Ja kontekstā (sludinājuma tekstā, operatora piezīmēs) ir redzams bojājums - tas ir pirmajā teikumā ar konkrētu detaļu un pusi.
+- Ja bojājumu nav: viens teikums par virsbūvi, viens par salona nolietojumu, piem. „Sludinājuma attēlos virsbūve bez acīmredzamiem defektiem. Salonā redzams vecumam atbilstošs nolietojums, kas jāvērtē pēc faktiskā nobraukuma.”
+- NERAKSTI: aprīkojuma uzskaitījumu, nobraukuma vēsturi, datu bāzu negadījumus un summas, klātienes pārbaužu sarakstu - tas ir citos laukos.
+- Neizdomā vizuālas detaļas. Ja pievienoto foto nav - skaidri pasaki, ka vērtējums nav no konkrētām bildēm.`,
 );
 
 export const AI_LISTING_SALES_CONTEXT_SYSTEM = provinFieldAgentPrompt(

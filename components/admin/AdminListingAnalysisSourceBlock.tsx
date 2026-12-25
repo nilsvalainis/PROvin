@@ -190,7 +190,7 @@ export function AdminListingAnalysisSourceBlock({
           applyGeneratedAdminAiText(
             bg,
             (text) => {
-              if (!bg.written) onChange({ ...v, photoAnalysis: aiExpertSourceCommentToRichHtml(text) });
+              if (!bg.written) onChange({ ...v, photoAnalysis: plainTextToMinimalRichHtml(text) });
             },
             (error) => setListingFieldErr({ field, msg: error }),
           );
@@ -219,7 +219,7 @@ export function AdminListingAnalysisSourceBlock({
         if (
           !applyGeneratedAdminAiText(
             generated,
-            (text) => onChange({ ...v, photoAnalysis: aiExpertSourceCommentToRichHtml(text) }),
+            (text) => onChange({ ...v, photoAnalysis: plainTextToMinimalRichHtml(text) }),
             (error) => setListingFieldErr({ field, msg: error }),
           )
         ) {

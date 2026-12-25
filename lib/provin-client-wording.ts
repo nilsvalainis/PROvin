@@ -151,7 +151,8 @@ export const CLIENT_WORDING: readonly ClientWordingEntry[] = [
     bad: "Virspusēji izvērtējot",
     good: "Izvērtējot",
     kind: "liekvārdība",
-    pattern: /(?<!\p{L})[Vv]irspusēji\s+izvērtējot(?!\p{L})/u,
+    // Nila pogas «Nav vizuālo defektu» teksts (22.10) paliek burtiski - citādi atzīmi vairs neatpazīst.
+    pattern: /(?<!\p{L})[Vv]irspusēji\s+izvērtējot(?!\p{L})(?!\s+sludinājuma\s+fotogrāfijas,\s+būtiski)/u,
     replace: (m) => keepCase(m, "izvērtējot"),
   },
   {

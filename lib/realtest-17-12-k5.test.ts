@@ -52,7 +52,7 @@ describe("1) odometra anomālija: «nākamais» nav tā paša rādījuma dublik�
     const s = odometerLowReadingSentenceLv(lows[0]!);
     expect(s).not.toMatch(/\b0 km/);
     expect(s).not.toMatch(/~0 km gadā|\(~500 km gadā\)/);
-    expect(s).toMatch(/pieaudzis par 46 922 km/);
+    expect(s).toContain("būtu jānobrauc ap 47 000 km - ap 23 000 km gadā");
   });
 
   it("datumam priekšroka dienas precizitātes avotam («08.2023» un «22.08.2023» ar to pašu km)", () => {
@@ -342,10 +342,9 @@ describe("Nila labojums 17.12: Vivaro zems rādījums = korekcija (augsta ticam�
       { date: "10.04.2024", km: 254_062, source: "CSDD ārvalstu" },
     ]);
     const t = odometerLowReadingSentenceLv(lows[0]!);
-    const body = t.slice(t.indexOf("(148 053 km).") + 14);
+    const body = t.slice(t.indexOf("km mazāk.") + 10);
     expect(body.startsWith("Tā var būt odometra korekcija pirms 03.2020")).toBe(true);
-    expect(t.indexOf("datu ievades kļūda")).toBeGreaterThan(t.indexOf("odometra korekcija"));
-    expect(t).toContain("nevar pilnībā izslēgt");
+    expect(t.indexOf("Ja, ievadot rādījumu, izlaists viens cipars")).toBeGreaterThan(t.indexOf("odometra korekcija"));
     expect(t).not.toMatch(/visticamāk/);
     for (const s of ["Tā var būt odometra korekcija pirms 03.2020 - no", "Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, x."]) {
       expect(isCodeProtectedSentence(s)).toBe(true);

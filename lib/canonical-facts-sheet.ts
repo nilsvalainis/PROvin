@@ -25,7 +25,7 @@ import {
   type RegistryCountryPeriod,
 } from "@/lib/registry-country-periods";
 import { mileageRowDisplayCountry } from "@/lib/mileage-row-country";
-import { classifyLowOdometerReadings, odometerLowReadingSentenceLv, type OdometerLowReading } from "@/lib/odometer-isolated-low";
+import { classifyLowOdometerReadings, odometerLowReadingTextsLv, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
 import { buildEngineOilFactsLines, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
 import {
@@ -1199,10 +1199,8 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
     if (facts.odometerCorrection) lines.push(...formatOdometerCorrectionFactLines(facts.odometerCorrection));
   }
 
-  for (const l of facts.odometerLowReadings ?? []) {
-    lines.push(
-      `- ODOMETRA ANOMĀLIJA (kanonisks teksts, burtiski): ${odometerLowReadingSentenceLv(l)}`,
-    );
+  for (const t of odometerLowReadingTextsLv(facts.odometerLowReadings ?? [])) {
+    lines.push(`- ODOMETRA ANOMĀLIJA (kanonisks teksts, burtiski): ${t}`);
   }
   for (const e of facts.entryTypos ?? []) lines.push(entryTypoFactLine(e));
   if ((facts.smallOdometerDrops ?? []).length > 0) {

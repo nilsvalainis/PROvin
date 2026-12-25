@@ -10,8 +10,10 @@ import { hasAnyAdminAiProviderKey } from "@/lib/admin-ai-dispatch";
 import {
   generateListingFieldCommentWithAi,
   isAiListingCommentField,
+  withListingPhotoManualBase,
 } from "@/lib/admin-ai-listing-field";
 import { mergeSourceBlocksFromBody } from "@/lib/admin-ai-api-body";
+import { isManualFactsKeptError } from "@/lib/ai-field-origin";
 import { parseAiModelTier } from "@/lib/ai-admin-model-tier";
 
 export const maxDuration = 300;
@@ -74,7 +76,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    return await nextJsonWithAiUsage(() => generateListingFieldCommentWithAi({
+    return await nextJsonWithAiUsage(async () => generateListingFieldCommentWithAi(await withListingPhotoManualBase({
       sessionId,
       field: fieldRaw,
       vin: str(b.vin).trim() || null,
@@ -91,12 +93,14 @@ export async function POST(req: Request) {
       operatorNotes: str(b.operatorNotes),
       existingDraftPlain: str(b.existingDraftPlain).trim() || undefined,
       modelTier: parseAiModelTier(b.modelTier),
-    }));
+    })));
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
     if (msg === "missing_listing_paste" || msg === "missing_photo_context") {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    // Ar roku rakstīts foto teksts paliek - nav kļūda, UI rāda paziņojumu.
+    if (isManualFactsKeptError(msg)) return NextResponse.json({ error: msg }, { status: 409 });
     console.error("[ai/listing-field-comment]", fieldRaw, msg);
     return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
   }

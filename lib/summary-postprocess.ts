@@ -343,7 +343,8 @@ export function dedupeRepeatedQuantities(text: string): string {
 
 const ODOMETER_DROP_WORD_RE = /zemāk|mazāk|samazin|kritum|korekcij|manipul|attīt/iu;
 const ACTUAL_KM_RE = /faktisk\p{L}*\s+nobraukum|reāl\p{L}*\s+nobraukum|nobraukum\p{L}*\s+faktisk/iu;
-const ODOMETER_ORPHAN_RE = /^(?:Tas|Tā|Šis|Šāds|Šī|Vienlaikus)\s[^.!?]*(?:samazinājum|korekcij|kritum|ievades\s+kļūd)/iu;
+const ODOMETER_ORPHAN_RE =
+  /^(?:Tas|Tā|Šis|Šāds|Šī|Vienlaikus|Iespējama)\s[^.!?]*(?:samazinājum|korekcij|manipulācij|kritum|ievades\s+kļūd)|^Lai\s+(?:šis\s+)?rādījums\s+būtu\s+īsts|^Ja,\s+ievadot\s+rādījumu|^Diagnostikā\s+ieteicams\s+salīdzināt\s+nobraukumu/iu;
 const ODOMETER_DOCS_RE = /^Ieteicams\s+pieprasīt\s+(?:servisa|apkop)[^.!?]*(?:periodu|vadības\s+blok)/iu;
 
 /**
@@ -363,7 +364,7 @@ export function enforceActualKmSummary(
       ? p
       : splitSummarySentences(p)
           // Kanona teikums sākas ar datumu - parastais dalītājs to atstāj kopā ar iepriekšējo (īpašnieku) teikumu.
-          .flatMap((s) => s.split(/(?<=[.!?])\s+(?=\d{2}\.\d{2}\.\d{4}\s+rādījum)/u))
+          .flatMap((s) => s.split(/(?<=[.!?])\s+(?=\d{2}\.\d{2}\.\d{4}\s+(?:rādījum|fiksēt))/u))
           .filter(
             (s) =>
               s !== canon &&
