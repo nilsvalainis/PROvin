@@ -62,7 +62,7 @@ export async function recordAiFieldWrite(
   sessionId: string,
   scope: string,
   writtenPlain: string,
-  opts: { manualBase?: boolean } = {},
+  opts: { manualBase?: boolean; reviewed?: boolean } = {},
 ): Promise<void> {
   if (!isSafeOrderDraftSessionId(sessionId) || !scope) return;
   try {

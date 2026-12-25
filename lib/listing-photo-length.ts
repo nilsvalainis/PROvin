@@ -14,7 +14,7 @@ export const LISTING_PHOTO_MAX_SENTENCES = 2;
 
 /** Redzama bojājuma vārdi (saknes). «Defekts» un «nolietojums» ir vispārīgi - tie nav konkrēts atradums. */
 const DEFECT_RE =
-  /(?<!\p{L})(skrāp|nobrāz|iespied|iedauz|buk[tš]|deform|rūs|koroz|plais|ieplais|iepl[īē]s|saplēs|plīs|nolob|lobā|izbal|iztrūk|trūkst|salauz|salūz|nolauz|nolūz|caurum|pārkrās|krāsas\s+toņ|toņa\s+atšķir|nesakrīt\p{L}*\s+(?:krās|spraug)|krus|noplūd|mitrum|pelēj|traip|izdegu|bojāt|bojājum|sadauz|šķib|vaļīg|brīdinājuma\s+lamp|kontrollamp)\p{L}*/giu;
+  /(?<!\p{L})((?:no|ie|sa|ap)?skrāp|skramb|švīk|nobrāz|iespied|iespies|iedauz|iedobum|ielie[kc]|ielīk|bedrīt|sasis|atlup|atvirz|apdeg|buk[tš]|deform|rūs|koroz|plais|ieplais|iepl[īē]s|saplēs|plīs|nolob|lobā|izbal|iztrūk|trūkst|salauz|salūz|nolauz|nolūz|caurum|pārkrās|krāsas\s+toņ|toņa\s+atšķir|nesakrīt\p{L}*\s+(?:krās|spraug)|krus|noplūd|mitrum|pelēj|traip|izdegu|bojāt|bojājum|sadauz|šķib|vaļīg|brīdinājuma\s+lamp|kontrollamp)\p{L}*/giu;
 /** Detaļa un puse, bez kuras atradums klientam nav noderīgs. */
 const PLACE_RE =
   /(?<!\p{L})(bamper|spārn|durv|sliek|jumt|pārseg|bagāžniek|lukturi?|vējstikl|stikl|spogu|disk|rie[pt]|sēdek|stūr|panel|statn|arku|arka|kreis|lab(?:ās|ā|ajā|ajai|ie)(?!\p{L})|priekš|aizmugur|vadītāj)\p{L}*/giu;

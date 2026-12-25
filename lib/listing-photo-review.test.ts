@@ -39,6 +39,7 @@ describe("foto teksts ir fakts tikai, ja to apstiprinājis cilvēks", () => {
     const stamp = makeFieldOriginStamp(AI_TEXT);
     expect(isReviewedPhotoText(AI_TEXT, { stamp })).toBe(false);
     expect(isReviewedPhotoText(`<p>${AI_TEXT}</p>`, { stamp: makeFieldOriginStamp(AI_TEXT, "", { manualBase: true }) })).toBe(false);
+    expect(isReviewedPhotoText(AI_TEXT, { stamp: makeFieldOriginStamp(AI_TEXT, "", { reviewed: true }) })).toBe(true);
     expect(isReviewedPhotoText("Labais spārns ir citā tonī.", { stamp })).toBe(true);
     expect(isReviewedPhotoText(LISTING_PHOTO_NO_DEFECTS_TEXT, { stamp: makeFieldOriginStamp(LISTING_PHOTO_NO_DEFECTS_TEXT) })).toBe(true);
     expect(isReviewedPhotoText("", { orderCreatedMs: NEW })).toBe(false);

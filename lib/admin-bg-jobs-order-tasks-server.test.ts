@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgJob } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
+import { makeFieldOriginStamp } from "@/lib/ai-field-origin";
 import { emptyOrderDraftWorkspace } from "@/lib/admin-order-draft-block-write-core";
 import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -40,6 +41,7 @@ const m = vi.hoisted(() => ({
   genSource: vi.fn(),
   readStamps: vi.fn(),
   recordStamp: vi.fn(),
+  vision: vi.fn(),
 }));
 
 vi.mock("@/lib/ai-field-origin-store", () => ({ readFieldOriginStamps: m.readStamps, recordAiFieldWrite: m.recordStamp }));
@@ -75,6 +77,7 @@ vi.mock("@/lib/admin-ai-incidents-summary", () => ({ generateIncidentsSummaryWit
 vi.mock("@/lib/admin-ai-sources-comparison", () => ({ generateSourcesComparisonWithAi: m.genComparison }));
 vi.mock("@/lib/admin-ai-tirgus-market", () => ({ generateTirgusMarketWithAi: m.genTirgus }));
 vi.mock("@/lib/admin-ai-listing-field", () => ({ generateListingFieldCommentWithAi: m.genListing }));
+vi.mock("@/lib/listing-photo-vision-server", () => ({ runListingPhotoVision: m.vision }));
 vi.mock("@/lib/admin-ai-seller", () => ({ generateSellerAnalysisWithAi: m.genSeller }));
 vi.mock("@/lib/admin-ai-source-comment", () => ({ generateSourceCommentWithAi: m.genSource }));
 
@@ -413,6 +416,28 @@ describe("ai_field", () => {
     const la = mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis;
     expect(la.photoAnalysis).toContain("bez bojājumiem");
     expect(la.sellerPortrait).toContain("dīleris");
+  });
+
+  it("25.12 foto izmēģinājums: tikai ar komandu, cilvēka tekstu neaiztiek, «apstiprinu» bez AI", async () => {
+    const photo = (extra: Record<string, unknown>) => aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_photo", ...extra }));
+    const setPhoto = (t: string) => {
+      const b = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+      draft = { ...draft, sourceBlocks: { ...b, listing_analysis: { ...b.listing_analysis, photoAnalysis: t } } };
+    };
+    m.vision.mockResolvedValue({ text: "Uz kreisā sliekšņa redzama rūsa.", notes: [], detail: "NEAPSTIPRINĀTS. Pārbaudi: 3. bilde" });
+    const r = await photo({ operatorNotes: "skati bildes 10" });
+    expect(m.vision).toHaveBeenCalledWith(SID, expect.anything(), 10);
+    expect(r).toMatchObject({ draftUpdated: true, detail: expect.stringContaining("NEAPSTIPRINĀTS") });
+    expect(m.recordStamp).toHaveBeenLastCalledWith(SID, "listing_photo", "Uz kreisā sliekšņa redzama rūsa.", { manualBase: false });
+
+    m.readStamps.mockResolvedValue({ listing_photo: makeFieldOriginStamp("Uz kreisā sliekšņa redzama rūsa.") });
+    await photo({ operatorNotes: "apstiprinu", existingDraftPlain: "Uz kreisā sliekšņa redzama rūsa." });
+    expect(m.recordStamp).toHaveBeenLastCalledWith(SID, "listing_photo", "Uz kreisā sliekšņa redzama rūsa.", { manualBase: false, reviewed: true });
+
+    setPhoto("Nila teksts par bildēm.");
+    await expect(photo({ operatorNotes: "skati bildes", existingDraftPlain: "Nila teksts par bildēm." })).rejects.toThrow("ar roku rakstīts teksts");
+    expect(m.vision).toHaveBeenCalledTimes(1);
+    expect(m.genListing).not.toHaveBeenCalled();
   });
 
   it("avota komentārs (dīlera servisa vēsture) -> tikai šis lauks; cits avots paliek", async () => {

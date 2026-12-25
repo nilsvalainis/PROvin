@@ -28,7 +28,8 @@ Katrs ģenerējums = **system** + **user**. User vienmēr iet caur `appendAiOper
 | Pārdevēja portrets | `AI_SELLER_ANALYSIS_SYSTEM` | `lib/admin-ai-seller.ts` | Gemini / web | 2–3 rindkopas (max 1400) |
 | Cenas vērtējums | `AI_PRICE_ANALYSIS_SYSTEM` | `lib/admin-ai-price.ts` | Gemini | 2–3 rindkopas |
 | Tirgus JSON | `AI_TIRGUS_MARKET_SYSTEM` | `lib/admin-ai-tirgus-market.ts` | Gemini | JSON |
-| Foto analīze / sludinājuma konteksts | `AI_LISTING_PHOTO_ANALYSIS_SYSTEM` / `AI_LISTING_SALES_CONTEXT_SYSTEM` | `lib/admin-ai-listing-field.ts` | Gemini | 2–4 rindkopas |
+| Sludinājuma konteksts | `AI_LISTING_SALES_CONTEXT_SYSTEM` | `lib/admin-ai-listing-field.ts` | Gemini | 2–4 rindkopas |
+| Foto analīze (izmēģinājums, tikai ar «skati bildes») | `PHOTO_VISION_SYSTEM` | `lib/listing-photo-vision-server.ts` | Gemini Flash | 1-2 teikumi |
 | Ātrais sludinājuma e-pasts | `AI_LISTING_PEEK_COMMENT_SYSTEM` | `lib/admin-ai-listing-peek.ts` | Gemini Flash | e-pasta JSON |
 
 Bāzes, kas ietilpst gandrīz visos system promptos:
