@@ -393,7 +393,7 @@ function correctionCovers(c: OdometerCorrection, l: OdometerLowReading): boolean
 const MECHANICAL_RE =
   /(?<!\p{L})(?:dzinēj|motor|ķēd|siksn|turb|kārb|gultņ|ieliktņ|filtr|sprausl|iesmidzinātāj|piekar|mehatronik|EGR|DPF)\p{L}*/iu;
 const RISK_CONCLUSION_RE =
-  /jāpārbaud|pārbaud|jānoskaidro|jāvērtē|ieteicam|risk|(?<!\p{L})var(?!\p{L})|svarīg|nolietoj|nodil|izstiep|noplūd|bojā|kaite|remont|nomaiņ|uzmanīb|resurs|tuvu\s+beig/iu;
+  /jāpārbaud|pārbaud|jānoskaidro|jāvērtē|ieteicam|risk|(?<!\p{L})var(?!\p{L})|svarīg|nolietoj|nodil|izstiep|noplūd|bojā|kaite|problēm|remont|nomaiņ|uzmanīb|resurs|tuvu\s+beig/iu;
 export const RISK_CONCLUSION_SENTENCE = "Šajā nobraukuma posmā šī mezgla stāvoklis jāpārbauda pirmām kārtām.";
 
 /** Pēdējā rindkopa nosauc mezglu, bet nepasaka, kāpēc tas svarīgi («sadales ķēde atrodas motora aizmugurē»). */

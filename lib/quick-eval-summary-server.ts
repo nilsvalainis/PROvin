@@ -153,7 +153,7 @@ function knowledgeAggregates(fp: VehicleReportFingerprint): string[] {
 
 const PROBLEMS_SYSTEM = `Tu esi PROVIN auto tehniķis. Uzdevums: īss saraksts «Modeļa galvenās problēmas» adminam (nevis klientam).
 - Atbildi TIKAI ar JSON: {"engineCodeGuess": "", "lines": [{"node": "engine|gearbox|electronics|suspension|body|other", "text": "..."}]}.
-- 3-6 rindas, katrai mezglam max viena; katra rinda VIENS īss teikums latviski (līdz 120 zīmēm), konkrēta tipiskā kaite šim modelim / dzinējam / kārbai.
+- 3-6 rindas, katrai mezglam max viena; katra rinda VIENS īss teikums latviski (līdz 120 zīmēm), konkrēta tipiskā problēma šim modelim / dzinējam / kārbai.
 - Lieto zināšanu bāzi zemāk kā prioritāti; ja tā mezglu neaptver, papildini no savām zināšanām tikai par ŠO paaudzi, degvielu, jaudu un tilpumu.
 - Ja dzinēja kods nav zināms: raksti tikai to, kas attiecas uz visām šī modeļa versijām ar šo degvielu un jaudu; engineCodeGuess - visticamākais kods vai tukšs, ja nav pārliecības.
 - Nekādu EUR summu, avotu nosaukumu, nobraukuma skaitļu no konkrētā auto, pasūtījuma datu. Bez vārda «eksperts». Tikai īsā defise «-».`;
@@ -285,7 +285,7 @@ export async function generateQuickEvalClientComment(
         ...(on.length ? on.map((x) => `- ${x.title}${x.text ? ` (${x.text})` : ""}`) : ["- nav būtisku signālu"]),
         "",
         input.problems.length
-          ? `Modeļa tehniskie mezgli ar zināmām kaitēm: ${[...new Set(input.problems.map((p) => QUICK_EVAL_PROBLEM_NODE_LABEL[p.node].toLowerCase()))].join(", ")}`
+          ? `Modeļa tehniskie mezgli ar zināmām problēmām: ${[...new Set(input.problems.map((p) => QUICK_EVAL_PROBLEM_NODE_LABEL[p.node].toLowerCase()))].join(", ")}`
           : "",
         "",
         "Esošās PROVIN sagataves:",

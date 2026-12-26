@@ -130,7 +130,7 @@ export function findMissingYearFragment(text: string): string | null {
 
 /** Vārdi, kas paši par sevi neko neidentificē. */
 const GENERIC_WORDS = new Set([
-  "mezgl", "sistē", "korpu", "defek", "nodil", "bojāj", "kaite", "kaiti", "riska", "risks", "dzinē", "motor",
+  "mezgl", "sistē", "korpu", "defek", "nodil", "bojāj", "kaite", "kaiti", "probl", "riska", "risks", "dzinē", "motor",
   "eļļas", "šķidr", "noplū", "tipis", "pāragr", "priek", "aizmu", "detaļ", "elemen", "darbī",
 ]);
 

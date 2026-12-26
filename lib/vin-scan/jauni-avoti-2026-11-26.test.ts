@@ -139,7 +139,7 @@ describe("CZ policija (Pátrání po vozidlech)", () => {
   });
 });
 
-describe("NHTSA sūdzības (Tipiskās kaites / sūdzības)", () => {
+describe("NHTSA sūdzības (Tipiskās problēmas / sūdzības)", () => {
   const acura = { make: "ACURA", model: "RDX", year: "2012" };
 
   it("katalogā: ražotāja grupa, automātisks, bezmaksas", () => {
@@ -156,8 +156,8 @@ describe("NHTSA sūdzības (Tipiskās kaites / sūdzības)", () => {
   it("fiktūra (2012 Acura RDX, 15 sūdzības): kopskaits, biežākās komponentes, bez citu auto VIN un tekstiem", () => {
     const parsed = parseNhtsaComplaints(200, fx("nhtsa-complaints", "2012-acura-rdx.json"), acura);
     expect(parsed.status).toBe("found");
-    expect(parsed.summary).toMatch(/^Tipiskās kaites \/ sūdzības: 15 · Drošības spilveni 6, /);
-    expect(parsed.summary).toBe("Tipiskās kaites / sūdzības: 15 · Drošības spilveni 6, Cits / nezināms 2, Elektrosistēma 2, Stūres iekārta 2");
+    expect(parsed.summary).toMatch(/^Tipiskās problēmas \/ sūdzības: 15 · Drošības spilveni 6, /);
+    expect(parsed.summary).toBe("Tipiskās problēmas / sūdzības: 15 · Drošības spilveni 6, Cits / nezināms 2, Elektrosistēma 2, Stūres iekārta 2");
     expect(parsed.detail).toContain("Modelis: 2012 ACURA RDX (NHTSA, ASV)");
     expect(parsed.detail).not.toMatch(/5J8TB|Odometer Fraud/);
     expect(parsed.openUrl).toBe("https://www.nhtsa.gov/vehicle/2012/ACURA/RDX");
