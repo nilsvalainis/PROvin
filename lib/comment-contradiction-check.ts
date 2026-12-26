@@ -430,6 +430,15 @@ function isForeignOwnerShareMention(
   return sentences.some((s) => re.test(s) && /ārvalst|ārzem|pirms\s+(?:ievešan|import)|ārpus\s+latvij/i.test(s));
 }
 
+/** 26.12: «Dānijā 2 īpašnieki», ja lapā «Latvijā: 1 | Dānijā: 2» - valsts skaits, ne kopskaits. */
+function isCountryOwnerShareMention(sentences: string[], n: number, noteLine: string): boolean {
+  const places = [...noteLine.matchAll(/(\p{L}+):\s*(\d+)/gu)].filter((m) => Number(m[2]) === n).map((m) => m[1]!.toLowerCase());
+  if (places.length === 0) return false;
+  const re = new RegExp(`(?<!\\d)${n}\\s+īpašniek`, "i");
+  const hits = sentences.filter((s) => re.test(s));
+  return hits.length > 0 && hits.every((s) => places.some((p) => s.toLowerCase().includes(p)));
+}
+
 function firstMatchingSentence(sentences: string[], re: RegExp): string {
   return sentences.find((s) => re.test(s)) ?? sentences[0] ?? "";
 }
@@ -761,6 +770,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       if (n !== facts.owners.totalCount && (facts.owners.latviaOwners == null || n !== facts.owners.latviaOwners)) {
         // FABLE v3: „7 īpašnieki ārvalstu posmā” = kopā 11 - LV 4 - patiess, ne kļūda.
         if (isForeignOwnerShareMention(sentences, n, facts.owners.totalCount, facts.owners.latviaOwners)) continue;
+        if (isCountryOwnerShareMention(sentences, n, facts.owners.noteLine)) continue;
         push({
           id: "owner_count",
           kind: "owner_count",

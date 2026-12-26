@@ -35,6 +35,7 @@ import { countVendorOwnershipChangeEvents } from "@/lib/owner-count-synthesis";
 import type { ProvinBannerPdfInclude, ProvinManualBanner } from "@/lib/provin-alert-banners";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 import { checkInternalNoteLeaks, type ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
+import { checkPdfSectionContradictions } from "@/lib/pre-pdf-section-check";
 import { checkAiCommentLint, type AiLintContext } from "@/lib/pre-pdf-ai-lint";
 import { buildVehicleLifecycleEvents, type LifecycleEvent } from "@/lib/vehicle-lifecycle-timeline";
 
@@ -55,6 +56,8 @@ export type PrePdfContradictionInput = {
   timing?: AiLintContext["timing"];
   /** 22.12: pasūtījuma aprēķini likumu pārbaudei (`buildLawOrderContext`). */
   order?: AiLintContext["order"];
+  /** `false` - drukā tikai vienu sadaļu (dīlera / ASV PDF) bez 1. lapas kartītēm: kartīšu un tekstu nesalīdzina. */
+  sections?: boolean;
 };
 
 function flag(
@@ -112,7 +115,7 @@ function mileageRowsFromInput(input: PdfSummaryInput) {
 }
 
 /**
- * C1-C4, C8 (arī komentāru brīdinājums), C9, C10 un rollback pret galveni. Operatoram rāda pirms PDF.
+ * C1-C4, C8 (arī komentāru brīdinājums), C9, C10, kartītes pret tekstiem (R8) un rollback pret galveni. Operatoram rāda pirms PDF.
  */
 export function checkPrePdfContradictions(input: PrePdfContradictionInput): FactCheckFlag[] {
   const tiles =
@@ -259,6 +262,20 @@ export function checkPrePdfContradictions(input: PrePdfContradictionInput): Fact
         ownersTile.value,
       ),
     );
+  }
+
+  // 26.12 (R8): 1. lapas kartītes pret teksta laukiem un avotu komentāriem.
+  if (input.sections !== false) {
+    const fields = (input.clientTextFields ?? []).map((f) => ({ field: f.field ?? "", label: f.label, text: f.text }));
+    // Kā 1. lapā: tukšā kartīte («Nav datu») arī ir redzama; paslēptās - nē.
+    const cards =
+      input.tiles ??
+      buildPdfReportSummaryTiles(input.summaryInput, {
+        manualBanners: input.manualBanners ?? null,
+        pdfBannerInclude: input.pdfBannerInclude ?? null,
+        keepEmpty: true,
+      });
+    flags.push(...checkPdfSectionContradictions({ summaryInput: input.summaryInput, tiles: cards, events, fields }));
   }
 
   flags.push(...checkInternalNoteLeaks(input.clientTextFields));
