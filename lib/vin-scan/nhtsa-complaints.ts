@@ -1,6 +1,6 @@
 /**
  * NHTSA īpašnieku sūdzības (api.nhtsa.gov/complaints/complaintsByVehicle, oficiāls bezmaksas API bez atslēgas).
- * Vaicājums ir pēc markas/modeļa/gada, nevis pēc VIN: tās ir šī modeļa «tipiskās kaites / sūdzības» ASV tirgū.
+ * Vaicājums ir pēc markas/modeļa/gada, nevis pēc VIN: tās ir šī modeļa «tipiskās problēmas / sūdzības» ASV tirgū.
  * Tīrs parsētājs bez tīkla. Sūdzību teksti un citu auto VIN daļas rezultātā netiek pārnesti.
  */
 import type { VinScanParse } from "@/lib/vin-scan/types";
@@ -157,7 +157,7 @@ export function parseNhtsaComplaints(
   ].filter(Boolean);
   const years = rows.map((r) => yearOf(r.date)).filter(Boolean).sort();
   const span = years.length ? (years[0] === years[years.length - 1] ? years[0] : `${years[0]}-${years[years.length - 1]}`) : "";
-  const prefix = opts.usMarket ? "Tipiskās kaites / sūdzības" : "Tipiskās kaites / sūdzības (ASV tirgus modelis, var neattiekties)";
+  const prefix = opts.usMarket ? "Tipiskās problēmas / sūdzības" : "Tipiskās problēmas / sūdzības (ASV tirgus modelis, var neattiekties)";
   const summary = [`${prefix}: ${rows.length}`, top.join(", "), severe.join(", ")].filter(Boolean).join(" · ");
   const detail = [
     label ? `Modelis: ${label} (NHTSA, ASV)` : "",

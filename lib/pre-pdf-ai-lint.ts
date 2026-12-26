@@ -144,7 +144,7 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
     if (KM_RANGE_LABELS.has(f.label)) {
       push(
         "law_km_range",
-        "km diapazons kaites skaidrojumā - «šajā nobraukuma posmā var parādīties …» (Nils 17.12).",
+        "km diapazons problēmas skaidrojumā - «šajā nobraukuma posmā var parādīties …» (Nils 17.12).",
         first(findKmRangeSentences(text)),
       );
     }
