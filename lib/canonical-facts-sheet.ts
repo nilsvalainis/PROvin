@@ -151,6 +151,7 @@ import {
   ownerMileageReadingsFromUnifiedRows,
 } from "@/lib/owner-mileage-periods";
 import { resolveListingMileageChartRow } from "@/lib/listing-odometer";
+import { ORDER_COMMENTS_END, ORDER_COMMENTS_HEADER } from "@/lib/vehicle-wrap-facts";
 import { extractCampaignCodes } from "@/lib/unit-facts/check";
 import {
   buildMileageRateSegments,
@@ -1499,7 +1500,7 @@ export function buildAllCommentsContext(input: CanonicalFactsInput): string {
     parts.push(`### ${label}\n${plain}`);
   }
   if (parts.length === 0) return "";
-  return `### Šī pasūtījuma komentāri (vienu reizi — neatkārto, nerunā pretī KANONISKAJIEM FAKTIEM)\n${parts.join("\n\n")}`;
+  return `${ORDER_COMMENTS_HEADER} (vienu reizi — neatkārto, nerunā pretī KANONISKAJIEM FAKTIEM)\n${parts.join("\n\n")}\n${ORDER_COMMENTS_END}`;
 }
 
 export function hasRollbackOrMileageWarning(facts: CanonicalFacts): boolean {
