@@ -11,7 +11,26 @@
  * Avoti bieži EN/DE/RU/LV, ar saplēstiem umlautiem un TJ/Symptom/Diagnose/Aktion
  * veidni (Volvo RAW). Izeja jebkurā atskaites valodā.
  */
-import { foldOilWorkText, isEngineOilChangeWork } from "@/lib/oil-change-intervals";
+import {
+  DEALER_FIX_ACTION,
+  DEALER_REPLACE_ACTION,
+  dealerWorkSentences,
+  foldDealerWorkText,
+  hasDealerPartNumber,
+  hasDealerRepairAction,
+  isBodyPaintPiece,
+  isDealerWorkNotDone,
+  isGlassChipOnly,
+  mentionsBodyOrPaint,
+  mentionsOnlyGlass,
+  sentenceNamesBodyRepair,
+  sentenceNamesGeneralBodyRepair,
+  sentenceNamesRepairOf,
+  stripUnitAncillaries,
+} from "@/lib/dealer-work-parts";
+import { isEngineOilChangeWork } from "@/lib/oil-change-intervals";
+
+export { foldDealerWorkText, normalizeBrokenDealerUmlauts } from "@/lib/dealer-work-parts";
 
 export type DealerMajorAssemblyId =
   | "accident_repair"
@@ -103,15 +122,19 @@ export const MAJOR_ASSEMBLY_SPECS: readonly DealerMajorAssemblySpec[] = [
  * Folded NFKD (bez diakritikas, mazie burti, ß -> ss).
  */
 const ACCIDENT_EVENT_RE =
-  /unfall\p{L}*|accident\p{L}*|collision\p{L}*|\bcrash\p{L}*|kollision\p{L}*|(?:pec|после)\s+(?:avarij|авари)\p{L}*|avarij\p{L}*\s+(?:remont|bojajum|sek|gadijum)|negadijum\p{L}*|sadursm\p{L}*|дтп|авари(?:я|и|ю|ей)(?!\p{L})|столкновен\p{L}*|versicherungs(?:schaden|fall|reparatur)|haftpflichtschaden|kaskoschaden|insurance\s+(?:repair|claim|job|damage|case)|apdrosinasan\p{L}*\s+(?:remont|gadijum|atlidzib|lieta)|страхов\p{L}*\s+(?:случа|ремонт)|havarie|schadensfall/u;
+  /unfall(?!verhut)\p{L}*|accident\p{L}*|collision\p{L}*|\bcrash\p{L}*|kollision\p{L}*|(?:pec|после)\s+(?:avarij|авари)\p{L}*|avarij\p{L}*\s+(?:remont|bojajum|sek|gadijum)|negadijum\p{L}*|sadursm\p{L}*|дтп|авари(?:я|и|ю|ей)(?!\p{L})|столкновен\p{L}*|versicherungs(?:schaden|fall|reparatur)|haftpflichtschaden|kaskoschaden|insurance\s+(?:repair|claim|job|damage|case)|apdrosinasan\p{L}*\s+(?:remont|gadijum|atlidzib|lieta)|страхов\p{L}*\s+(?:случа|ремонт)|havarie|schadensfall|(?<!\p{L})(?:schadeherstel|aanrijding|ongeval)\p{L}*|krock(?!kudd)\p{L}*|(?:kollisions|krock|bil)?skad(?:e|a|or)?reparation\p{L}*|skadeudbedring|p[aå]kørsel\p{L}*|p[aå]korsel\p{L}*|wypad(?:ek|k)\p{L}*|powypadkow\p{L}*|kolizj\p{L}*|st[lł]uczk\p{L}*|(?<!\p{L})sinistre|apres\s+choc/u;
+
+/** Apdrošināšanas gadījums: bez avārijas vārda un tikai ar stiklu tas ir stikla darbs, ne negadījums. */
+const INSURANCE_EVENT_RE =
+  /versicherungs(?:schaden|fall|reparatur)|kaskoschaden|insurance\s+(?:repair|claim|job|damage|case)|apdrosinasan\p{L}*\s+(?:remont|gadijum|atlidzib|lieta)|страхов\p{L}*\s+(?:случа|ремонт)|(?<!\p{L})sinistre/gu;
+
+/** Bojājuma novēršana: negadījuma / virsbūves remonts tikai tad, ja teikumā nosaukta virsbūves detaļa vai krāsošana. */
+const DAMAGE_REPAIR_RE =
+  /(?:after|due\s+to|following)\s+(?:damage|impact)|damage\s+repair|repair\s+of\s+(?:the\s+)?damage|pec\s+bojajum|bojajum\p{L}*\s+(?:novers|remont)|lackschaden|nach\s+schaden|schadensbehebung|schaden\s+(?:behoben|instandgesetzt|repariert)|после\s+(?:повреждени|удар)|устранени\p{L}*\s+повреждени/u;
 
 /** Drošības sistēmas / sensori / vadības bloki ar „collision/Unfall/Karosserie” vārdu - nav bojājums. */
 const ACCIDENT_SYSTEM_NOT_DAMAGE_RE =
-  /(?:collision|crash|unfall|accident|kollision)\p{L}*[\s-]*(?:warn|avoid|mitigat|sensor|detect|alert|assist|preven|data|meld|schutz|camera|radar|kalibr|calibr)|pre[\s-]?(?:collision|crash)|notbrems|notruf|e[\s-]?call|karosser\p{L}*[\s-]*(?:steuer|elektr|modul|computer|control)|body\s+(?:control|module|computer|electronic)|bcm\b/u;
-
-/** Virsbūves remonts / krāsošana pēc bojājuma (bez negadījuma vārda). */
-const BODY_DAMAGE_REPAIR_RE =
-  /karosser\p{L}*|carrosserie\p{L}*|body\s*(?:shop|work|repair)|bodywork|panel\s+beat\p{L}*|virsbuv\p{L}*\s+remont|remont\p{L}*\s+virsbuv|kuzov\p{L}*\s+remont|remont\p{L}*\s+kuzov|кузовн\p{L}*\s+ремонт|ремонт\p{L}*\s+кузов|кузовн\p{L}*\s+работ|(?:paint|respray)\p{L}*.{0,40}(?:after|due\s+to|following)\s+(?:damage|impact)|damage\s+repair|repair\s+of\s+(?:the\s+)?damage|(?:par)?kraso\p{L}*.{0,40}pec\s+bojajum|bojajum\p{L}*\s+(?:novers|remont)|lackschaden|lackierung\s+nach\s+schaden|schadensbehebung|schaden\s+(?:behoben|instandgesetzt|repariert)|покраск\p{L}*.{0,40}после\s+(?:повреждени|удар)|устранени\p{L}*\s+повреждени/u;
+  /(?:collision|crash|unfall|accident|kollision)\p{L}*[\s-]*(?:warn|avoid|mitigat|sensor|detect|kudd|daten|alert|assist|preven|data|meld|schutz|camera|radar|kalibr|calibr)|pre[\s-]?(?:collision|crash)|notbrems|notruf|e[\s-]?call|karosser\p{L}*[\s-]*(?:steuer|elektr|modul|computer|control)|body\s+(?:control|module|computer|electronic)|bcm\b/u;
 
 /**
  * 17.12 (5. kārta, Opel Vivaro 2014): priekšdaļas nesošā struktūra (šķērssija / Querträger / Schlossträger /
@@ -126,63 +149,59 @@ const COOLING_PARTS_RE: readonly RegExp[] = [
   /kondensator\p{L}*|condenser|klimakondensator/u,
 ];
 
+/** Kārbas vai aizmugures šķērssija nav priekšdaļas bojājums; skrūve vai bukse nav pati šķērssija. */
+const NOT_FRONT_STRUCTURE_RE =
+  /getriebe|gearbox|transmission|karb\p{L}*|hinter\p{L}*|(?<!\p{L})(?:rear|heck)(?!\p{L})|aizmugur\p{L}*|задн\p{L}*/u;
+const STRUCTURE_SMALL_PART_RE =
+  /schraube|buchse|dichtung|(?<!\p{L})(?:bush|bolt|screw|bracket|seal|cover)\p{L}*|buks\p{L}*|skruv\p{L}*|blive\p{L}*|vacin\p{L}*/u;
+
 export function isFrontStructureRepairClause(folded: string): boolean {
-  FRONT_STRUCTURE_RE.lastIndex = 0;
-  if (FRONT_STRUCTURE_RE.test(folded)) return true;
+  if (isDealerWorkNotDone(folded) || !(hasDealerRepairAction(folded) || hasDealerPartNumber(folded))) return false;
+  if (FRONT_STRUCTURE_RE.test(folded) && !NOT_FRONT_STRUCTURE_RE.test(folded) && !STRUCTURE_SMALL_PART_RE.test(folded)) {
+    return true;
+  }
   const parts = COOLING_PARTS_RE.filter((re) => re.test(folded)).length;
   return parts >= 2 && /(?<!\p{L})(?:vorne?|front|prieksa|priekse\p{L}*|bumper|bamper\p{L}*|stossfanger|scheinwerfer|headl\p{L}*|lukturi?\p{L}*)(?!\p{L})/u.test(folded);
 }
 
 /** „Bez negadījumiem” / „unfallfrei” - nav remonts. */
 const ACCIDENT_NEGATION_RE =
-  /unfallfrei|kein\p{L}*\s+unfall|ohne\s+unfall|accident[\s-]?free|no\s+(?:accident|collision|damage)|not\s+involved\s+in|bez\s+(?:avarij|negadijum|bojajum)|nav\s+(?:bijis\s+)?(?:avarij|negadijum)|без\s+(?:дтп|авари|повреждени)|не\s+(?:было|участвовал)/u;
+  /unfallfrei|schadefri|schadevrij|sans\s+accident|ingen\s+(?:skad|olyck|kollision)|bezwypadkow|kein\p{L}*\s+unfall|ohne\s+unfall|accident[\s-]?free|no\s+(?:accident|collision|damage)|not\s+involved\s+in|bez\s+(?:avarij|negadijum|bojajum)|nav\s+(?:bijis\s+)?(?:avarij|negadijum)|без\s+(?:дтп|авари|повреждени)|не\s+(?:было|участвовал)/u;
 
 /** Tikai pārbaude / nolasījums (piem. BMW „Accident check”). */
 const BODY_CHECK_RE =
-  /\bcheck\p{L}*|prufung|gepruft|kontrolle|durchsicht|inspection|inspektion|parbaud\p{L}*|проверк\p{L}*|осмотр|diagnos\p{L}*|диагност\p{L}*|vermessung|gutachten|appraisal|estimate|kostenvoranschlag|tames\p{L}*|смет/u;
+  /\bcheck\p{L}*|prufung|gepruft|kontrolle|durchsicht|inspection|inspektion|parbaud\p{L}*|проверк\p{L}*|осмотр|diagnos\p{L}*|диагност\p{L}*|vermessung|gutachten|appraisal|estimate|kostenvoranschlag|tames\p{L}*|смет|apskat\p{L}*|aufnahme/u;
 
-/** Mazgāšana / pulēšana / rūsas garantijas pārbaude - nav bojājuma remonts. */
-const BODY_ROUTINE_RE =
-  /garantie\p{L}*|warranty|garantij\p{L}*|wasch\p{L}*|wash\p{L}*|mazgas\p{L}*|мойк\p{L}*|polier\p{L}*|polish\p{L}*|pulej\p{L}*|aufbereit\p{L}*|detailing|valet|konservier\p{L}*|hohlraum|rust|rost\p{L}*|corros\p{L}*|korozij\p{L}*|коррози\p{L}*/u;
-
-const BODY_REPAIR_ACTION_RE =
-  /instandsetz\p{L}*|instandgesetz\p{L}*|reparatur|repar\p{L}*|repair\p{L}*|lackier\p{L}*|lackiert|kraso\p{L}*|parkras\p{L}*|krasoj\p{L}*|покраск\p{L}*|ремонт\p{L}*|remont\p{L}*|respray|paint\p{L}*|richt\p{L}*|ausbeul\p{L}*|beseitig\p{L}*|behob\p{L}*|novers\p{L}*|устранени\p{L}*/u;
-
-const ASSEMBLY_RE: Record<AssemblyPatternId, RegExp> = {
-  accident_repair: ACCIDENT_EVENT_RE,
-  engine:
-    /\bengine\b|\bdzinej|двигател|motorwechsel|motorersatz|motortausch|\bmoteur\b|\bmotore\b|\bmotor\b/u,
+const ASSEMBLY_RE: Record<Exclude<AssemblyPatternId, "accident_repair" | "engine" | "body_glass">, RegExp> = {
   timing_chain:
-    /timing\s+chain|steuerkette|sadales\s+ked|kedes\s+(komplekt|spriegot|main)|distributieketting|kamkedja|kamk(?:ae|æ)de|tandk(?:ae|æ)de|chaine\s+de\s+distribution|catena\s+di\s+distribuzione|cadena\s+de\s+distribucion|цеп\p{L}*\s+(?:грм|газораспред)/u,
+    /timing\s+chain|steuerkette|[lł]ancuch\p{L}*\s+rozrzadu|sadales\s+mehanisma\s+ked|sadales\s+ked|kedes\s+(komplekt|spriegot|main)|distributieketting|kamkedja|kamk(?:ae|æ)de|tandk(?:ae|æ)de|chaine\s+de\s+distribution|catena\s+di\s+distribuzione|cadena\s+de\s+distribucion|цеп\p{L}*\s+(?:грм|газораспред)/u,
   timing_belt:
-    /zobsiksn|sadales\s+siksn|timing\s+belt|zahnriemen|distributieriem|kamrem|tandrem|courroie\s+de\s+distribution|cinghia\s+di\s+distribuzione|correa\s+de\s+distribucion|ремень\s+грм/u,
+    /zobsiksn|pas(?:ek|ka)\s+rozrzadu|ремн\p{L}*\s+грм|sadales\s+siksn|timing\s+belt|zahnriemen|distributieriem|kamrem|tandrem|courroie\s+de\s+distribution|cinghia\s+di\s+distribuzione|correa\s+de\s+distribucion|ремень\s+грм/u,
   crankshaft_seal:
     /kurbelwell(?:en)?(?:simmerring|dicht)|crankshaft\s+seal|klokvarpstas\s+bliv|сальник\s+колен|joint\s+(?:spi|de\s+)?vilebrequin|paraolio\s+albero/u,
   gearbox:
-    /atrumkar|parnesumkarb|transmisi|\bkarbas?\b|gearbox|\btransmission\b|getriebe(?!ol)|versnellingsbak|vaxellad|boite(?:\s+de)?\s+vitesses|\bcambio\b|caja(?:\s+de)?\s+cambios|коробк\p{L}*(?:\s+передач)?|акпп|мкпп|\bdsg\b|\bdct\b|\bcvt\b|tiptronic|doppelkupplung|divsajug|mechatron|gidroblok|гидроблок|valve\s+body|torque\s+converter|hidrotransform|гидротрансформатор|getriebewechsel|getriebeersatz|getriebetausch/u,
-  clutch: /\bclutch(?:\s+kit)?\b|\bsajug|kupplungssatz|\bkupplung\b|\bkobling\b|\bkoppeling\b/u,
+    /atrumkar|parnesumkarb|transmisi|\bkarbas?\b|gearbox|gearkasse|skrzyni\p{L}*\s+bieg|\btransmission\b|getriebe(?!ol)|versnellingsbak|vaxellad|boite(?:\s+de)?\s+vitesses|\bcambio\b|caja(?:\s+de)?\s+cambios|короб\p{L}*(?:\s+передач)?|акпп|мкпп|\bdsg\b|\bdct\b|\bcvt\b|tiptronic|doppelkupplung|divsajug|mechatron|gidroblok|гидроблок|valve\s+body|torque\s+converter|hidrotransform|гидротрансформатор|getriebewechsel|getriebeersatz|getriebetausch/u,
+  clutch: /\bclutch(?:\s+kit)?\b|\bsajug|kupplungssatz|\bkupplung\b|\bkobling|\bkoppeling|\bkoppling|kopplings(?:sats|byte)|\bembrayage\b|\bfrizione\b|\bembrague\b|sprzeg[lł]\p{L}*|сцеплени\p{L}*/u,
   transfer_case:
-    /transfer(?:\s+case|\s+box)?|verteilergetriebe|razdat|раздаточн|sadales\s+karb|boite\s+de\s+transfert|caja\s+de\s+transferencia|tussenbak|fordelningslad/u,
+    /(?<!\p{L})transfer[\s-]*(?:case|box|gear\p{L}*|unit)|verteilergetriebe|razdat|раздаточн|sadales\s+karb|boite\s+de\s+transfert|caja\s+de\s+transferencia|tussenbak|fordelningslad/u,
   // Tilta vārds vien („Hinterachsbuchse”, „aizmugurējā tilta bukse”) NAV diferenciālis.
   differential:
     /differential|differenzial|diferencial|дифференциал|achsgetriebe(?!ol)|differentiel|differenziale|differentieel/u,
   propshaft:
     /kardan|prop[\s-]?shaft|kardanwelle|\bcardan\b|gelenkwelle|transmisij\p{L}*\s+uz\s+(?:aizmugurej|prieksej)\p{L}*\s+asi/u,
   dual_mass_flywheel:
-    /divmasu|spararat|dual[\s-]?mass|twin\s+mass|flywheel|zweimassen|schwungrad|маховик|vliegwiel|svanghjul|svinghjul|volant\s+bimasse|volano\s+bimassa/u,
-  turbo: /\bturbo(?:charger|lader|compresseur)?\b|турбокомпрессор|turbokompresor/u,
+    /divmasu|spararat|dual[\s-]?mass|twin\s+mass|flywheel|zweimassen|schwungrad|маховик|vliegwiel|svanghjul|svinghjul|volant\s+bimasse|volano\s+bimassa|ko[lł]\p{L}*\s+dwumas\p{L}*/u,
+  turbo: /\bturbo(?:charger|laders?|compresseur|aggregat)?\b|turbobyte|турбокомпрессор|турбин\p{L}*|turbokompresor|turbocompres\p{L}*|turbosprezark\p{L}*|(?<!\p{L})turbin(?:a|as|u)(?!\p{L})/u,
   egr: /\begr\b|\begr[-\s]?(?:ventil|klep|kuhler|koeler|koler)|\bagr\b|\bagr[-\s]?(?:ventil|kuhler|modul|rohr)|abgasruckfuhr\p{L}*|abgaskuhler|exhaust[-\s]?gas\s+recirc\p{L}*|exhaust[-\s]?gas\s+(?:radiator|cooler)|\bexhaust\s+cooler\b|izpludes\s+gazu\s+(?:recirk\p{L}*|dzesetaj\p{L}*)|uitlaatgasrecirculatie|udstodnings?gas\s*recirk\p{L}*/u,
-  dpf: /\bdpf\b|\bfap\b|(?:russ)?partikelfilter|russfilter|particulate\s+filter|diesel\s+particulate|sodreju\s+filtr\p{L}*|kvepu\s+filtr\p{L}*|(?:cieto\s+)?dalinu\s+filtr\p{L}*|roetfilter|partikkelfilter/u,
+  dpf: /\bdpf\b|\bfap\b|(?:russ)?partikelfilter|russfilter|particulate\s+filter|diesel\s+particulate|sodreju\s+filtr\p{L}*|kvepu\s+filtr\p{L}*|(?:cieto\s+)?dalinu\s+filtr\p{L}*|roetfilter|partikkelfilter|filtre\s+a\s+particules|filtr\p{L}*\s+czastek|сажев\p{L}*\s+фильтр\p{L}*/u,
   adblue:
     /nox[-\s]?(?:sensor|sonde|devej\p{L}*)|(?:adblue|ad\s*blue|\bscr\b|harnstoff\p{L}*|\burea\b|reduktionsmittel\p{L}*)/u,
   water_pump:
-    /wasserpumpe|kuhlmittelpumpe|water\s*pump|coolant\s+pump|udens\s*sukn\p{L}*|dzesesanas\s+(?:skidruma\s+)?sukn\p{L}*|waterpomp|koelvloeistofpomp|vandpumpe|k(?:o|ø)lev(?:ae|æ)skepumpe|vattenpump/u,
+    /wasserpumpe|kuhlmittelpumpe|water\s*pump|coolant\s+pump|udens\s*sukn\p{L}*|dzesesanas\s+(?:skidruma\s+)?sukn\p{L}*|waterpomp|ko?e?lvloeistofpomp|pompe\s+a\s+eau|pompa\s+(?:acqua|wody)|bomba\s+de\s+agua|(?:водян\p{L}*\s+)(?:насос|помп)\p{L}*|(?<!\p{L})помп(?:а|ы|у)(?!\p{L})|vandpumpe|k(?:o|ø)lev(?:ae|æ)skepumpe|vattenpump/u,
   air_suspension:
-    /pneumatic\s+spring|air\s+spring|air\s+suspension\s+(?:strut|spring|bellows?|bag)|luftfeder\p{L}*|luftbalg|luchtveer|luchtbalg|luftfjed\p{L}*|luftb(?:ae|æ|a)lg|pneimobalon\p{L}*|pneimatisk\p{L}*\s+(?:atsper\p{L}*|balon\p{L}*|amortizator\p{L}*|spilven\p{L}*)|gaisa\s+(?:balon|spilven)\p{L}*/u,
+    /pneumatic\s+spring|air\s+spring|air\s+suspension\s+(?:strut|spring|bellows?|bag)|luftfeder\p{L}*|luftbalg|luchtveer|luchtbalg|luftfjed\p{L}*|luftb(?:ae|æ|a)lg|pneimobalon\p{L}*|pneimatisk\p{L}*\s+(?:atsper\p{L}*|balon\p{L}*|amortizator\p{L}*|spilven\p{L}*)|gaisa\s+(?:balon|spilven)\p{L}*|пневмо(?:баллон|подушк|стоик)\p{L}*/u,
   ac_compressor:
-    /klima\p{L}*kompressor|kompressor\s+klima\p{L}*|klimaverdichter|kaltemittelverdichter|\bac[-\s]?compressor|air[-\s]?con(?:ditioning|ditioner)?\s+compressor|refrigera\p{L}*\s+compressor|kondicionier\p{L}*\s+kompresor\p{L}*|kompresor\p{L}*\s+kondicionier\p{L}*|aircocompressor|airco[-\s]compressor|aircondition\p{L}*[-\s]?kompressor|\bac[-\s]?kompressor/u,
-  body_glass:
-    /vejstikl|stikla\s+main|loga\s+stikl|bamper|sparn|durvju|kraso|parkras|body\s+repair|windscreen|windshield|window\s+glass|side\s+window|door\s+(?:window|glass)|bumper|fender|lackier|karosser|(?:windschutz|seiten|heck|front|tur|fenster)scheibe(?!n(?:klar|wasch|wisch))|(?<!\p{L})scheibe(?!n(?:klar|wasch|wisch))|pare[- ]brise|parabrezza|parabrisas|кузов|бампер|крыл|(?:лобов|боков)\p{L}*\s+стекл|\bhood\b|\bbonnet\b|motorhaube|\bkapote\b|(?:dzineja|motora)\s+parsegs|\bcapot(?:\s+moteur)?\b|\bcofano\b|капот|engine\s+hood/u,
+    /klima\p{L}*kompressor|kompressor\s+klima\p{L}*|klimaverdichter|kaltemittelverdichter|\bac[-\s]?compressor|air[-\s]?con(?:ditioning|ditioner)?\s+compressor|refrigera\p{L}*\s+compressor|kondicionier\p{L}*\s+kompresor\p{L}*|kompresor\p{L}*\s+kondicionier\p{L}*|aircocompressor|airco[-\s]compressor|aircondition\p{L}*[-\s]?kompressor|\bac[-\s]?kompressor|compresseur\s+(?:de\s+)?clim\p{L}*|компрессор\p{L}*\s+(?:кондиционер|климат)\p{L}*/u,
 };
 
 /** Ātrumkārbas eļļa (ATF, Getriebeöl, DSG/S tronic/ZF). Diferenciāļa / sadales kārbas eļļu pirms tam izņem. */
@@ -217,40 +236,8 @@ const DUAL_CLUTCH_RE = /dual[\s-]+clutch|doppelkupplung|divsajug/u;
 const PROPSHAFT_NOT_GEARBOX_RE =
   /transmisij\p{L}*\s+uz\s+(?:aizmugurej|prieksej)\p{L}*\s+asi|kardan|prop[\s-]?shaft|kardanwelle|gelenkwelle/u;
 
-const SHAFT_SEAL_RE = /dicht|seal|simmerring|sealing\s+ring/u;
-
-const INTERIOR_TRIM_RE =
-  /door\s+trim|trim\s+panel|interior\s+trim|durvju\s+apdar|apdares\s+panel|sitzkissen|upholstery|roktur\p{L}*|\bhandle\b|turgriff\p{L}*|innengriff\p{L}*|turoffner\p{L}*/u;
-
-/**
- * Durvju / virsbūves elektrika un mehānisms (vadu kūlis, slēdzene, stikla pacēlājs, blīvējums, sensors)
- * nav virsbūves panelis vai stikls (Nils 23.11: „durvju vadu kūļa maiņa” rādīja „Virsbūve / stikls”).
- */
-const BODY_ELECTRICAL_NOT_PANEL_RE =
-  /vadu\s+kul\p{L}*|vadojum\p{L}*|kabelbaum\p{L}*|kabelsatz|leitungssatz|wiring|harness|\bkabel\p{L}*|\bcable\p{L}*|sledzen\p{L}*|turschloss|schloss|\block\p{L}*|fensterheber\p{L}*|window\s+regulator|(?:stikla|logu)\s+pacelaj\p{L}*|blivej\p{L}*|dichtung\p{L}*|\bseal\p{L}*|sensor\p{L}*|devej\p{L}*|schalter|\bswitch\p{L}*|sledz\p{L}*|stellmotor|aktuator\p{L}*|actuator\p{L}*|lautsprecher|speaker|skalrun\p{L}*/u;
-
-const WASHER_FLUID_RE =
-  /scheibenklar|scheibenwasch|washer\s+fluid|windscreen\s+washer|windshield\s+washer|stiklu\s+mazg/u;
-
-/**
- * 01.12 (A2, Nils): stiklu mazgāšanas / pretaizsalšanas šķidrumi, koncentrāti, tīrīšanas un dezinfekcijas
- * līdzekļi ir apkopes palīgmateriāli, ne virsbūves / stikla darbs („Scheibenreiniger Konzentrat”,
- * „Vējstikla mazgāšanas līdzeklis”, „Desinfektionsmittel”).
- */
-const AUX_CHEMICAL_RE =
-  /scheibenreinig\p{L}*|scheibenfrost\p{L}*|scheibenenteis\p{L}*|\benteiser\p{L}*|frostschutz\p{L}*|reinigungsmittel|glasreinig\p{L}*|screen\s*wash|\bwasher\b|de[\s-]?icer|(?:vej)?stikl\p{L}*\s+(?:mazgasan|tirisan)\p{L}*|(?:mazgasan|tirisan|dezinfekc)\p{L}*\s+(?:skidr|lidzekl|koncentrat|antifriz)\p{L}*|antifriz\p{L}*|koncentrat\p{L}*|konzentrat\p{L}*|concentrate|dezinfekc\p{L}*|desinfekt\p{L}*|disinfect\p{L}*|stikla\s+tiritaj\p{L}*/u;
-
-/** Akmens skaida / čipa pārbaude vai remonts nav stikla nomaiņa. */
-const GLASS_CHIP_CHECK_RE =
-  /steinschlag|stone\s+chip|chip\s+(?:repair|check|inspect)|glass\s+chip|stikla\s+(?:skabarg|skaid)|akmens\s+triecien|скол/u;
-
-const WIPER_NOT_GLASS_RE =
-  /scheibenwisch|wiper\s+blade|windscreen\s+wiper|windshield\s+wiper|logu\s+tiritaj|unterlegscheibe/u;
-
 const GLASS_UNIT_REPLACE_RE =
   /(?:windscreen|windshield|vejstikl|windschutzscheibe|seitenscheibe|heckscheibe|frontscheibe|window\s+glass|side\s+window|door\s+(?:window|glass)|loga\s+stikl|(?:лобов|боков)\p{L}*\s+стекл|stikla)\p{L}*.{0,24}(?:replac|erneuer|ersetzt|getauscht|nomain|maina|wechsel|remplac|sostituit|sustitu|reemplaz|замена)|(?:replac|erneuer|замена|nomain|remplac|sostituit|sustitu|reemplaz)\p{L}*.{0,24}(?:windscreen|windshield|vejstikl|windschutzscheibe|seitenscheibe|window\s+glass|side\s+window|loga\s+stikl|стекл)/u;
-
-const CHARGE_AIR_MINOR_RE = /charge\s+air|ladeluft|intercooler/u;
 
 const TURBO_OIL_PRODUCT_RE =
   /twinpower|\bturbo\b(?:\s+\w+){0,4}\s+\d{1,2}w\d{2,3}|\d{1,2}w\d{2,3}(?:\s+\w+){0,4}\s+\bturbo\b|\bturbo\b(?:\s+\w+){0,6}\s+\bll[- ]?\d|\bll[- ]?\d(?:\s+\w+){0,6}\s+\bturbo\b/u;
@@ -258,13 +245,11 @@ const TURBO_OIL_PRODUCT_RE =
 const REMAN_EXCHANGE_RE =
   /\breman(?:ufactured)?\b|\baustauschteil\b|\brp\s+reman\b|\baustausch(?:getriebe|motor|turbo)?\b/u;
 
-const DEALER_PART_NO_RE = /\(\s*\d{6,12}\s*\)/u;
-
 const REPAIR_KIT_RE = /repair\s+kit/u;
 
 /** Eļļa / filtrs / šķidrums / sveces / pārbaude / skalošana / papildināšana. */
 const CONSUMABLE_RE =
-  /(?:motor|engine|getriebe|transmission|gearbox|karbas?|atrumkarb|parnesum|transfer(?:\s+case)?|differential|achs|razdat|раздаточн|reduktor|редуктор|boite|cambio)?(?:\s|-)?(?:oil|ol\b|\bellas?\b|huile|olio|aceite|\bolja\b|olie\b|масло|масла|маслу)|oil(?:\s+and\s+filter)?(?:\s+(?:change|service|replacement|filter))?|\bfilter\b|filtr\p{L}*|olwechsel|oilwechsel|filterwechsel|\bvidange\b|atf\b|dexron|mercon|fluid|skidrum|жидкост|coolant|kuhlmittel|antifreeze|dzesesan|антифриз|охлажд|brake\s+fluid|bremsfluss|bremzu\s+skidrum|тормозн\p{L}*\s+жидкост|spark\s*plugs?|zundkerz|aizdedzes\s+svec|свеч|inspection|inspektion|apskate|осмотр|fahrzeugcheck|wartung|\bcheck\b|prufung|parbaud|проверк|top[- ]?up|nachfull|papildin|долив|flush|spulung|skalos|промыв|диагност|diagnos|lube(?:\s+service)?|long[\s-]?life|pollen|cabin\s+filter|luftfilter|innenraumfilter|microfilter|gaisa\s+filtr|degvielas\s+filtr|fuel\s+filter|salona\s+gaisa/u;
+  /(?:motor|engine|getriebe|transmission|gearbox|karbas?|atrumkarb|parnesum|transfer(?:\s+case)?|differential|achs|razdat|раздаточн|reduktor|редуктор|boite|cambio)?(?:\s|-)?(?:oil|ol\b|\bell(?:as?|u|am|ai)\b|huile|olio|aceite|olja\b|olie\b|масло|масла|маслу)|oil(?:\s+and\s+filter)?(?:\s+(?:change|service|replacement|filter))?|\bfilter\b|filtr\p{L}*|olwechsel|oilwechsel|filterwechsel|\bvidange\b|atf\b|dexron|mercon|fluid|skidrum|жидкост|coolant|kuhlmittel|antifreeze|dzesesan|антифриз|охлажд|brake\s+fluid|bremsfluss|bremzu\s+skidrum|тормозн\p{L}*\s+жидкост|spark\s*plugs?|zundkerz|aizdedzes\s+svec|свеч|inspection|inspektion|apskate|осмотр|fahrzeugcheck|wartung|\bcheck\b|prufung|parbaud|проверк|top[- ]?up|nachfull|papildin|долив|flush|spulung|skalos|промыв|диагност|diagnos|lube(?:\s+service)?|long[\s-]?life|pollen|cabin\s+filter|luftfilter|innenraumfilter|microfilter|gaisa\s+filtr|degvielas\s+filtr|fuel\s+filter|salona\s+gaisa/u;
 
 const CONSUMABLE_COMPOUND_RE =
   /getriebeol\p{L}*|motorol\p{L}*|achs(?:getriebe)?ol\p{L}*|haldexol\p{L}*|hinterachs\p{L}*\s+ol\p{L}*|ol[- ]und[- ]filter|масла?\s+и\s+фильтра?/u;
@@ -286,41 +271,11 @@ const COURTESY_CAR_RE = /ersatzwagen|courtesy\s+car|replacement\s+vehicle|mainas
 const COMFORT_INTERIOR_RE =
   /sun\s*roof|schiebedach|panoramadach|dachkaset|wind\s+deflector|upholstery|sitzkissen|sitzbezug|sitzkissenbezug|interior\s+trim/u;
 
-const MINOR_PART_RE =
-  /schlauch|hose|bleed|dicht(?:ung|ring)?|sealing\s+ring|simmerring|kurbelwell|crankshaft|drive\s+shaft|antriebswelle|fuel\s+line|kraftstoffleitung|connector|cooling\s+system|kuhlsystem|ladeluft|charge\s+air|zahnriemen|timing\s+belt|drain\s+hose|klima|climate\s+unit|ohne\s+befund|park\s+acc|oil\s+line|olleitung/u;
-
-const ENGINE_NOT_THE_UNIT_RE =
-  /motorleistung|motorol|olleckage|\bmotoren\b|schlauch|hose|dicht|seal|simmerring|kurbelwell|crankshaft|zahnriemen|timing\s+belt|cooling|kuhlsystem|ladeluft|charge\s+air|fuel\s+line|connector|sun\s*roof|dachkaset|schiebedach|upholstery|sitz|software|upgrade|downloading|ersatzwagen|courtesy|\bhood\b|\bbonnet\b|motorhaube|\bkapote\b|(?:dzineja|motora)\s+parsegs|engine\s+mounts?|motorlager|motortrager|(?:dzineja|motora)\s+spilven|valve\s+cover|ventildeckel|engine\s+cover/u;
-
-/** Kapote / dzinēja pārsegs / Motorhaube - virsbūves panelis, ne dzinēja agregāts. Folded NFKD. */
-const HOOD_PANEL_RE =
-  /\bhood\b|\bbonnet\b|motorhaube|\bkapote\b|(?:dzineja|motora)\s+parsegs|\bcapot(?:\s+moteur)?\b|\bcofano\b|капот|engine\s+hood/u;
-
-const HOOD_GAS_SPRING_RE =
-  /gas\s+(?:pressure\s+)?springs?|gazes\s+atsper|gasfeder|motorhauben[- ]?gas/u;
-
-const ENGINE_MOUNT_RE =
-  /engine\s+mounts?|motorlager|motortrager|motoraufhang|engine\s+support|(?:dzineja|motora)\s+spilven|engine\s+bracket|подушк\p{L}*.{0,16}двигател|двигател\p{L}*.{0,16}подушк/u;
-
-const ENGINE_COVER_NOT_UNIT_RE =
-  /valve\s+cover|ventildeckel|varstu\s+parsegs|engine\s+cover|motorabdeckung|dekorativ\p{L}*\s+parsegs/u;
-
-const ENGINE_UNIT_REPLACE_RE =
-  /(?:\bengine\b|dzinej\p{L}*|двигател\p{L}*|\bmoteur\b|\bmotore\b|\bmotor\b)(?:\s+and\s+turbo(?:charger|lader)?|\s+und\s+turbolader)?\s+(?:replac|erneuer|getauscht|ersetzt|nomain|maina|wechsel|remplac|sostituit|sustitu|reemplaz)|(?:replac\p{L}*|erneuer\p{L}*|замена|nomain|remplac\p{L}*|sostituit\p{L}*|sustitu\p{L}*|reemplaz\p{L}*)\s+(?:the\s+|du\s+|de\s+(?:l[ae]\s+)?|del\s+|della\s+|el\s+)?(?:engine|dzinej|двигател|moteur|motore|\bmotor\b)|motorwechsel|motorersatz|motortausch|(?:^|[^\p{L}])motor\s+(?:erneuert|getauscht|ersetzt|ausgewechselt)|замена\s+двигател|капитальн\p{L}*\s+ремонт\s+двигател/u;
-
 const CHECK_NO_FAULT_RE = /ohne\s+befund|no\s+fault|bez\s+defekta|nav\s+konstatet/u;
 
 /** Sajūga cilindrs / pedālis / šķidrums nav sajūga (komplekta) maiņa. */
 const CLUTCH_ANCILLARY_RE =
   /geberzylinder|nehmerzylinder|kupplungs(?:geber|nehmer|pedal|schalter|leitung|flussigkeit)|clutch\s+(?:master\s+|slave\s+)?cylinder|clutch\s+(?:fluid|pedal|switch|line|hose)|sajuga\s+(?:galven\p{L}*\s+|darba\s+)?cilindr\p{L}*|sajuga\s+(?:pedal\p{L}*|skidrum\p{L}*|sledz\p{L}*|devej\p{L}*|trose\p{L}*)/u;
-
-/** Krāsošanas / gruntēšanas pozīcijas: virsbūves darbs arī bez darbības vārda (grunts pildviela, gruntēts panelis). */
-const PAINT_WORK_RE =
-  /lackier\p{L}*|lackiert|grundier\p{L}*|\bprimer\b|\bprimed\b|\bprimend\b|\bpaint(?:ed|ing|work)?\b|\brespray\p{L}*|grunt(?:s|ets|eta|eti|esan\p{L}*|et)\b|grunts[-\s]?pildviel\p{L}*|krasosan\p{L}*|parkraso\p{L}*|kraso(?:ts|ta|ti|t)\b|spuitwerk|gespoten|lakering|lakeret/u;
-
-/** Krāsas kopšana, aizsardzība, korekcijas zīmulis, krāsas kods - nav krāsošana. */
-const PAINT_NOT_WORK_RE =
-  /lackpflege|lackschutz|lackversiegel\p{L}*|lackstift|paint\s+(?:protection|sealant|care|inspection|check|code|stick|pen)|touch[-\s]?up|krasas\s+(?:kod\p{L}*|biezum\p{L}*|aizsardzib\p{L}*|zimul\p{L}*)|paintwork\s+(?:check|inspection)/u;
 
 /** AdBlue / SCR sistēmas detaļa (šķidruma uzpilde vien nav remonts). */
 const ADBLUE_COMPONENT_RE =
@@ -341,18 +296,6 @@ const DPF_ADDITIVE_RE = /eolys|additiv\p{L}*|piedev\p{L}*|\badditive\b|additivta
 const GEARBOX_OIL_NOT_CHANGE_RE =
   /nachfull\p{L}*|nachgefullt|verlust\p{L}*|diagnos\p{L}*|top[-\s]?up|papildin\p{L}*|долив\p{L}*|olstand|\bstand\b|\blevel\b|limen\p{L}*|pruf\p{L}*|\bcheck\p{L}*|parbaud\p{L}*|leck\p{L}*|\bleak\p{L}*|undicht\p{L}*|noplud\p{L}*|suc\p{L}*|kuhler|cooler|dzesetaj\p{L}*|wanne|\bpan\b|vacel\p{L}*|leitung|\bline\b|schlauch|\bhose\b|dicht\p{L}*|\bseal\p{L}*|bliv\p{L}*/u;
 
-const MINOR_SKIP_EXCEPT: ReadonlySet<DealerMajorAssemblyId> = new Set([
-  "timing_chain",
-  "timing_belt",
-  "crankshaft_seal",
-  "egr",
-  "dpf",
-  "adblue",
-  "water_pump",
-  "air_suspension",
-  "ac_compressor",
-]);
-
 function uniqueNonEmpty(parts: readonly string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -365,23 +308,6 @@ function uniqueNonEmpty(parts: readonly string[]): string[] {
   return out;
 }
 
-/** PDF/RAW bieži ieliek `?` vietā `ö/ü/ä`. `?l` = öl. */
-export function normalizeBrokenDealerUmlauts(raw: string): string {
-  return (raw ?? "").replace(/\?l/gi, "ol").replace(/(\p{L})\?(\p{L})/gu, "$1o$2");
-}
-
-function stripDealerTemplateNoise(text: string): string {
-  return text
-    .replace(/\btj\s*:/gi, " ")
-    .replace(/\bsymptom\s*:/gi, " ")
-    .replace(/\bdiagnose\s*:/gi, " ")
-    .replace(/\baktion\s*:/gi, " ");
-}
-
-export function foldDealerWorkText(raw: string): string {
-  return foldOilWorkText(stripDealerTemplateNoise(normalizeBrokenDealerUmlauts(raw)));
-}
-
 function splitClauses(folded: string): string[] {
   const protectedAbbrev = folded.replace(/\bacc\./g, "acc");
   return uniqueNonEmpty(protectedAbbrev.split(/[\n;/|]+|(?<=\w)[:.]\s+/));
@@ -390,11 +316,6 @@ function splitClauses(folded: string): string[] {
 function isRemanOrExchange(folded: string): boolean {
   REMAN_EXCHANGE_RE.lastIndex = 0;
   return REMAN_EXCHANGE_RE.test(folded);
-}
-
-function hasDealerPartNumber(folded: string): boolean {
-  DEALER_PART_NO_RE.lastIndex = 0;
-  return DEALER_PART_NO_RE.test(folded);
 }
 
 function isTurboOilProduct(folded: string): boolean {
@@ -412,178 +333,99 @@ function isAdBlueReducer(folded: string): boolean {
   return ADBLUE_RE.test(folded) && REDUKTORS_RE.test(folded);
 }
 
-function isInteriorTrim(folded: string): boolean {
-  INTERIOR_TRIM_RE.lastIndex = 0;
-  return INTERIOR_TRIM_RE.test(folded);
-}
+/** Programmatūra, maiņas auto un salona komforts teikuma daļā - ne mezgla vai virsbūves darbs. */
+const skipPiece = (raw: string): boolean => isSoftwareClause(raw) || isCourtesyCarClause(raw) || isComfortInteriorClause(raw);
 
-function isWasherFluid(folded: string): boolean {
-  WASHER_FLUID_RE.lastIndex = 0;
-  if (WASHER_FLUID_RE.test(folded)) return true;
-  if (!AUX_CHEMICAL_RE.test(folded)) return false;
-  // Ja tajā pašā klauzulā ir pati stikla nomaiņa vai krāsošana - tas paliek virsbūves darbs.
-  if (isPaintWork(folded)) return false;
-  GLASS_UNIT_REPLACE_RE.lastIndex = 0;
-  return !GLASS_UNIT_REPLACE_RE.test(folded);
-}
+/** Kosmētisks remonts ir virsbūves darbs, bet ne negadījums. */
+const COSMETIC_RE = /kosmet|cosmetic|(?:smart|spot)[\s-]*repair/u;
 
-/** Dzinēja dekoratīvais / apakšējais vāks (Motorabdeckung) nav virsbūves panelis. */
-const ENGINE_COVER_NOT_BODY_RE =
-  /motorabdeckung|motorraumabdeckung|unterfahrschutz|engine\s+(?:cover|undertray|under\s*tray)|(?:dzineja|motora)\s+(?:dekorativ\p{L}*\s+)?(?:parseg\p{L}*|vak\p{L}*)\s+(?:papildu\s+)?(?:nonems\p{L}*|demontaz\p{L}*)|dekorativ\p{L}*\s+(?:parseg|vak)\p{L}*|apaksej\p{L}*\s+aizsarg\p{L}*/u;
-
-function isBodyElectricalNotPanel(folded: string): boolean {
-  ENGINE_COVER_NOT_BODY_RE.lastIndex = 0;
-  if (ENGINE_COVER_NOT_BODY_RE.test(folded)) return true;
-  BODY_ELECTRICAL_NOT_PANEL_RE.lastIndex = 0;
-  if (!BODY_ELECTRICAL_NOT_PANEL_RE.test(folded)) return false;
-  // Krāsošana vai pašas stikla vienības nomaiņa tajā pašā klauzulā paliek virsbūves darbs.
-  if (isPaintWork(folded)) return false;
-  GLASS_UNIT_REPLACE_RE.lastIndex = 0;
-  return !GLASS_UNIT_REPLACE_RE.test(folded);
-}
-
-function isWiperNotGlass(folded: string): boolean {
-  WIPER_NOT_GLASS_RE.lastIndex = 0;
-  return WIPER_NOT_GLASS_RE.test(folded);
-}
-
-/** Čipa/skaidas pārbaude vai remonts, ja nav pašas stikla vienības nomaiņas. */
-function isGlassChipCheckNotReplacement(folded: string): boolean {
-  GLASS_CHIP_CHECK_RE.lastIndex = 0;
-  if (!GLASS_CHIP_CHECK_RE.test(folded)) return false;
-  GLASS_UNIT_REPLACE_RE.lastIndex = 0;
-  return !GLASS_UNIT_REPLACE_RE.test(folded);
-}
-
-function isChargeAirMinor(folded: string): boolean {
-  CHARGE_AIR_MINOR_RE.lastIndex = 0;
-  return CHARGE_AIR_MINOR_RE.test(folded);
-}
-
-function isHoodPanelWork(folded: string): boolean {
-  HOOD_PANEL_RE.lastIndex = 0;
-  return HOOD_PANEL_RE.test(folded);
-}
-
-function isHoodGasSpringWork(folded: string): boolean {
-  if (!isHoodPanelWork(folded)) return false;
-  HOOD_GAS_SPRING_RE.lastIndex = 0;
-  return HOOD_GAS_SPRING_RE.test(folded);
-}
-
-/** Eļļa, spilveni, kapote, vārstu pārsegs - nav dzinēja / bloka nomaiņa. */
-function isEngineAncillaryNotUnit(folded: string): boolean {
-  ENGINE_MOUNT_RE.lastIndex = 0;
-  if (ENGINE_MOUNT_RE.test(folded)) return true;
-  ENGINE_COVER_NOT_UNIT_RE.lastIndex = 0;
-  if (ENGINE_COVER_NOT_UNIT_RE.test(folded)) return true;
-  return isHoodPanelWork(folded);
+/** Apdrošināšanas gadījums, kurā nosaukts tikai stikls («Versicherungsschaden Frontscheibe»). */
+function isInsuranceGlassOnly(folded: string): boolean {
+  const rest = folded.replace(INSURANCE_EVENT_RE, " ");
+  return rest !== folded && !ACCIDENT_EVENT_RE.test(rest) && mentionsOnlyGlass(folded);
 }
 
 /**
- * Negadījuma / virsbūves bojājuma remonts vienā klauzulā.
- * Garantijas atsaukumi, pārbaudes, mazgāšana un „bez negadījumiem” neskaitās.
+ * Negadījuma / virsbūves remonts vienā teikumā: negadījuma vārds, priekšdaļas nesošā struktūra, vispārīgs
+ * «virsbūves remonts» vai virsbūves darbs pēc bojājuma. Viena paneļa maiņa vai krāsošana bez šādas norādes
+ * ir «Virsbūve / stikls», ne negadījums. Atsaukumi, pārbaudes, mazgāšana, «bez negadījumiem» neskaitās.
  */
 function isAccidentRepairClause(folded: string): boolean {
   if (isCampaignClause(folded) || isSoftwareClause(folded) || isCourtesyCarClause(folded)) return false;
-  ACCIDENT_NEGATION_RE.lastIndex = 0;
-  if (ACCIDENT_NEGATION_RE.test(folded)) return false;
-  ACCIDENT_SYSTEM_NOT_DAMAGE_RE.lastIndex = 0;
-  if (ACCIDENT_SYSTEM_NOT_DAMAGE_RE.test(folded)) return false;
-  ACCIDENT_EVENT_RE.lastIndex = 0;
-  const event = ACCIDENT_EVENT_RE.test(folded) || isFrontStructureRepairClause(folded);
-  BODY_DAMAGE_REPAIR_RE.lastIndex = 0;
-  const bodyRepair = BODY_DAMAGE_REPAIR_RE.test(folded);
-  if (!event && !bodyRepair) return false;
-  BODY_REPAIR_ACTION_RE.lastIndex = 0;
-  const hasAction = BODY_REPAIR_ACTION_RE.test(folded) || hasUnitRepairVerb(folded);
-  BODY_CHECK_RE.lastIndex = 0;
-  if (BODY_CHECK_RE.test(folded) && !hasAction) return false;
-  if (!event) {
-    BODY_ROUTINE_RE.lastIndex = 0;
-    if (BODY_ROUTINE_RE.test(folded)) return false;
+  if (ACCIDENT_NEGATION_RE.test(folded) || ACCIDENT_SYSTEM_NOT_DAMAGE_RE.test(folded)) return false;
+  if (isFrontStructureRepairClause(folded)) return true;
+  if (ACCIDENT_EVENT_RE.test(folded)) {
+    if (isInsuranceGlassOnly(folded)) return false;
+    return !(BODY_CHECK_RE.test(folded) || isDealerWorkNotDone(folded)) || (hasDealerRepairAction(folded) && !isDealerWorkNotDone(folded));
   }
-  return true;
+  if (sentenceNamesGeneralBodyRepair(folded, skipPiece)) return !COSMETIC_RE.test(folded);
+  if (!DAMAGE_REPAIR_RE.test(folded) || isDealerWorkNotDone(folded)) return false;
+  return hasDealerRepairAction(folded) && mentionsBodyOrPaint(folded) && !mentionsOnlyGlass(folded);
+}
+
+/** «Virsbūve / stikls»: paneļa vai stikla nomaiņa, remonts, krāsošana. Akmens skaidas remonts neskaitās. */
+function isBodyGlassClause(folded: string): boolean {
+  if (isCampaignClause(folded) || isGlassChipOnly(folded)) return false;
+  if (isAccidentRepairClause(folded) && !GLASS_UNIT_REPLACE_RE.test(folded)) return false;
+  if (isInsuranceGlassOnly(folded)) return !isDealerWorkNotDone(folded) && !BODY_CHECK_RE.test(folded);
+  return sentenceNamesBodyRepair(folded, skipPiece);
 }
 
 export function isAccidentRepairWork(works: string): boolean {
   const folded = foldDealerWorkText(works);
   if (!folded) return false;
-  return splitClauses(folded).some(isAccidentRepairClause);
+  return dealerWorkSentences(folded).some(isAccidentRepairClause);
 }
 
 export function dealerMajorWorkCategory(id: string): DealerMajorWorkCategory {
   return id === "accident_repair" ? "accident" : "mechanical";
 }
 
+/** Stūres, sadales, tilta un logu mehānisma «Getriebe» nav ātrumkārba; drošinātāju «kārba» arī nav. */
+const NOT_GEARBOX_NAME_RE =
+  /(?:lenk|verteiler|achs|winkel|wischer|scheibenwischer|fensterheber|schnecken|stell|vorgelege|nebenantriebs)getriebe\p{L}*|(?:steering|transfer|angle)\s+(?:gearbox|gear|box)|fordelerge\p{L}*|раздаточн\p{L}*(?:\s+короб\p{L}*)?|рулев\p{L}*\s+короб\p{L}*|(?:sadales|razdales|drosinataj\p{L}*|savienojum\p{L}*|vadibas|stures)\s+karb\p{L}*|caja\s+de\s+(?:transferencia|direccion)|\bcambio\b(?=\s+(?:de(?!\s+marchas)|del|dell|di|gomme|pneumatici)(?!\p{L}))/gu;
+
+/** Sakabes āķis, Haldex / viskomufta un kompresora mufta nav transmisijas sajūgs. */
+const NOT_CLUTCH_NAME_RE =
+  /(?:haldex|visko?|viscous|anhanger|abnehmbar\p{L}*|magnet|lamellen|lufter|fan|ventilator\p{L}*)[\s-]*(?:kupplung|clutch|koppeling|koppling|kobling|sajug)\p{L}*/u;
+
 function mentionsAssembly(folded: string, assembly: DealerMajorAssemblyId): boolean {
   if (isDealerMajorServiceId(assembly)) return false;
-  if (assembly === "accident_repair") return isAccidentRepairClause(folded);
-  if (assembly === "turbo" && isTurboOilProduct(folded)) return false;
-  if (assembly === "body_glass" && isAccidentRepairClause(folded)) {
-    // Negadījuma remonts ir sava kategorija; Virsbūve / stikls paliek tikai stikla vienības nomaiņai.
-    GLASS_UNIT_REPLACE_RE.lastIndex = 0;
-    if (!GLASS_UNIT_REPLACE_RE.test(folded)) return false;
+  switch (assembly) {
+    case "accident_repair":
+      return isAccidentRepairClause(folded);
+    case "body_glass":
+      return isBodyGlassClause(folded);
+    case "engine":
+      return ENGINE_NAME_RE.test(folded);
+    case "turbo":
+      return !isTurboOilProduct(folded) && ASSEMBLY_RE.turbo.test(folded);
+    case "gearbox":
+      return !PROPSHAFT_NOT_GEARBOX_RE.test(folded) && ASSEMBLY_RE.gearbox.test(folded.replace(NOT_GEARBOX_NAME_RE, " "));
+    case "clutch":
+      if (CLUTCH_ANCILLARY_RE.test(folded) || NOT_CLUTCH_NAME_RE.test(folded)) return false;
+      if (AC_COMPRESSOR_ANCILLARY_RE.test(folded) && ASSEMBLY_RE.ac_compressor.test(folded)) return false;
+      return ASSEMBLY_RE.clutch.test(folded.replace(DUAL_CLUTCH_RE, " "));
+    case "adblue":
+      if (!ASSEMBLY_RE.adblue.test(folded)) return false;
+      if (/nox[-\s]?(?:sensor|sonde|devej)/u.test(folded)) return true;
+      return ADBLUE_COMPONENT_RE.test(folded) && !ADBLUE_REFILL_RE.test(folded);
+    case "ac_compressor":
+      return ASSEMBLY_RE.ac_compressor.test(folded) && !AC_COMPRESSOR_ANCILLARY_RE.test(folded);
+    case "differential":
+      if (isAdBlueReducer(folded)) return false;
+      if (ASSEMBLY_RE.differential.test(folded)) return true;
+      return REDUKTORS_RE.test(folded) && AXLE_DIFF_CONTEXT_RE.test(folded);
+    default:
+      return ASSEMBLY_RE[assembly].test(folded);
   }
-  if (
-    assembly === "body_glass" &&
-    (isWasherFluid(folded) ||
-      isInteriorTrim(folded) ||
-      isWiperNotGlass(folded) ||
-      isGlassChipCheckNotReplacement(folded) ||
-      isHoodGasSpringWork(folded) ||
-      isBodyElectricalNotPanel(folded))
-  ) {
-    return false;
-  }
-  if (assembly === "engine" && isEngineAncillaryNotUnit(folded)) {
-    ENGINE_UNIT_REPLACE_RE.lastIndex = 0;
-    if (!ENGINE_UNIT_REPLACE_RE.test(folded)) return false;
-  }
-  if (assembly === "gearbox" && PROPSHAFT_NOT_GEARBOX_RE.test(folded)) return false;
-  if (assembly === "clutch") {
-    if (CLUTCH_ANCILLARY_RE.test(folded)) return false;
-    if (AC_COMPRESSOR_ANCILLARY_RE.test(folded) && ASSEMBLY_RE.ac_compressor.test(folded)) return false;
-    const withoutDual = folded.replace(DUAL_CLUTCH_RE, " ");
-    ASSEMBLY_RE.clutch.lastIndex = 0;
-    return ASSEMBLY_RE.clutch.test(withoutDual);
-  }
-  if (assembly === "adblue") {
-    if (!ASSEMBLY_RE.adblue.test(folded)) return false;
-    if (/nox[-\s]?(?:sensor|sonde|devej)/u.test(folded)) return true;
-    return ADBLUE_COMPONENT_RE.test(folded) && !ADBLUE_REFILL_RE.test(folded);
-  }
-  if (assembly === "ac_compressor") {
-    return ASSEMBLY_RE.ac_compressor.test(folded) && !AC_COMPRESSOR_ANCILLARY_RE.test(folded);
-  }
-  if (assembly === "body_glass" && isPaintWork(folded)) return true;
-  if (assembly === "differential") {
-    if (isAdBlueReducer(folded)) return false;
-    ASSEMBLY_RE.differential.lastIndex = 0;
-    if (ASSEMBLY_RE.differential.test(folded)) return true;
-    REDUKTORS_RE.lastIndex = 0;
-    AXLE_DIFF_CONTEXT_RE.lastIndex = 0;
-    return REDUKTORS_RE.test(folded) && AXLE_DIFF_CONTEXT_RE.test(folded);
-  }
-  if (assembly === "propshaft") {
-    ASSEMBLY_RE.propshaft.lastIndex = 0;
-    if (!ASSEMBLY_RE.propshaft.test(folded)) return false;
-    SHAFT_SEAL_RE.lastIndex = 0;
-    return !SHAFT_SEAL_RE.test(folded);
-  }
-  ASSEMBLY_RE[assembly].lastIndex = 0;
-  return ASSEMBLY_RE[assembly].test(folded);
-}
-
-function isPaintWork(folded: string): boolean {
-  return PAINT_WORK_RE.test(folded) && !PAINT_NOT_WORK_RE.test(folded);
 }
 
 /** Krāsošanas / gruntēšanas pazīme virsbūvei (ne salona apdarei, ne krāsas kopšanai) - kādā darbu rindā. */
 export function isDealerPaintWork(works: string): boolean {
   for (const line of (works ?? "").split(/\r?\n+/)) {
     const folded = foldDealerWorkText(line);
-    if (folded && isPaintWork(folded) && !isInteriorTrim(folded)) return true;
+    if (folded && isBodyPaintPiece(folded)) return true;
   }
   return false;
 }
@@ -625,38 +467,44 @@ function isComfortInteriorClause(folded: string): boolean {
   return COMFORT_INTERIOR_RE.test(folded);
 }
 
-function isMinorPartClause(folded: string): boolean {
-  MINOR_PART_RE.lastIndex = 0;
-  return MINOR_PART_RE.test(folded);
-}
+/* ---------- Dzinējs: tikai pats agregāts ---------- */
 
-function isMajorPartListLine(folded: string, assembly: DealerMajorAssemblyId): boolean {
-  if (!hasDealerPartNumber(folded)) return false;
-  if (assembly === "turbo" && (isTurboOilProduct(folded) || isChargeAirMinor(folded))) return false;
-  if (hasConsumableSignal(folded) && !isRemanOrExchange(folded)) return false;
-  return mentionsAssembly(folded, assembly);
-}
+/** Vārds «dzinējs» bieži ir cita darba daļa (dzinēja eļļa, spilvens, pārsegs), tāpēc darbībai jābūt tieši blakus. */
+const ENGINE_WORD = String.raw`(?:(?<!\p{L})(?:rp\s+)?(?:reman\p{L}*[\s-]+|austausch-?)?(?:engine|motor(?:en|n|s)?|moteur|motore|silnik\p{L}*|(?:short|long)\s+block)(?!\p{L})|(?<!\p{L})dzinej(?:s|a|u|am|i)(?!\p{L})|(?<!\p{L})двигател(?:ь|я|ю|ем)(?!\p{L}))`;
+const ENGINE_QUALIFIER = String.raw`(?:rp|reman\p{L}*|exchange|austausch\p{L}*|complete|komplett\p{L}*|kompl|pilns|new|neu\p{L}*|jaun\p{L}*|unit|assembly|assy|agregat\p{L}*|block|bloc|bloks|short|long|used|gebraucht\p{L}*|lietot\p{L}*|benzin\p{L}*|dizel\p{L}*|diesel\p{L}*|petrol|\d[\p{L}\d.]*|[a-z]\d{2}[a-z\d]*)`;
+/** Bez salikteņiem: «Kühlmittelwechsel Motor» maina šķidrumu, ne dzinēju. */
+const ENGINE_ACTION = `(?:${`${DEALER_REPLACE_ACTION}|${DEALER_FIX_ACTION}`.replace(/(^|\|)\\p\{L\}\*/gu, "$1(?:aus|ausge|ge|ab)?")}|kapitalais\\s+remonts|generaluberhol\\p{L}*)`;
+const ENGINE_AND_MORE = String.raw`(?:\s+(?:and|und|un|et|och|og|en|и|&|\+)\s+\p{L}+)?`;
+const NOT_CONSUMABLE_NEXT = String.raw`(?!\p{L})(?!\s+(?:of\s+)?(?:oil|ol|olie|olja|filter\p{L}*|coolant|fluid|ell\p{L}*|filtr\p{L}*|масл\p{L}*))`;
+const ENGINE_NAME_RE = new RegExp(ENGINE_WORD, "u");
+const ENGINE_ALONE_RE = new RegExp(String.raw`^(?:${ENGINE_QUALIFIER}\s+)*${ENGINE_WORD}(?:\s+${ENGINE_QUALIFIER})*$`, "u");
+const ENGINE_UNIT_ACTION_RE = new RegExp(
+  String.raw`${ENGINE_WORD}(?:\s+${ENGINE_QUALIFIER})*${ENGINE_AND_MORE}\s+(?:is\s+|was\s+|ir\s+|wurde\s+|a\s+ete\s+)?${ENGINE_ACTION}${NOT_CONSUMABLE_NEXT}` +
+    String.raw`|(?<!\p{L})${ENGINE_ACTION}(?!\p{L})\s+(?:(?:the|of|du|de|del|della|el|le|av|af|van|des|vom)\s+){0,2}(?:${ENGINE_QUALIFIER}\s+)*${ENGINE_WORD}(?:\s+${ENGINE_QUALIFIER})*${ENGINE_AND_MORE}(?=\s*(?:$|[.()+&]))` +
+    String.raw`|motorwechsel|motorersatz|motortausch|motorbyte|motorreparatur|motorinstandsetzung|motoruberholung|motorschaden\s+(?:behoben|repariert|instandgesetzt)|(?:austausch|tausch|reman-?)motor(?!\p{L})`,
+  "u",
+);
+/** Elektromotors (logu, tīrītāju, sēdekļa, ventilatora) nav auto dzinējs. */
+const ELECTRIC_MOTOR_RE =
+  /fensterheber|wisch\p{L}*|wiper|window|(?<!\p{L})(?:seat|sitz|sedek\p{L}*|siege)|blower|geblase|lufter|ventilat\p{L}*|(?<!\p{L})fan(?!\p{L})|spiegel|mirror|spogul\p{L}*|heizung|heater|sildit\p{L}*|schiebedach|sunroof|heckklappe|tailgate|(?<!\p{L})(?:door|tur)(?!\p{L})|tiritaj\p{L}*|pacelaj\p{L}*|leve[\s-]vitre|essuie|tergicristal\p{L}*|electric|elektr\p{L}*|electrique|start\p{L}*|(?<!\p{L})(?:abs|epb|egr)(?!\p{L})|bremz\p{L}*|klapp\p{L}*/u;
 
-function isUnitReplacementSignal(folded: string, assembly: DealerMajorAssemblyId): boolean {
-  if (isOverhaul(folded)) return true;
-  if (isRemanOrExchange(folded)) return true;
-  if (isMajorPartListLine(folded, assembly)) return true;
-  return false;
-}
-
-function isEngineUnitReplacement(folded: string): boolean {
-  if (isTurboOilProduct(folded) && !ENGINE_UNIT_REPLACE_RE.test(folded)) return false;
-  ENGINE_UNIT_REPLACE_RE.lastIndex = 0;
-  if (ENGINE_UNIT_REPLACE_RE.test(folded)) return true;
-  if (isEngineAncillaryNotUnit(folded)) return false;
-  if (!mentionsAssembly(folded, "engine")) return false;
-  if (isRemanOrExchange(folded) || isMajorPartListLine(folded, "engine")) {
-    ENGINE_NOT_THE_UNIT_RE.lastIndex = 0;
-    return !ENGINE_NOT_THE_UNIT_RE.test(folded);
+function engineUnitReplaced(sentence: string): boolean {
+  if (!ENGINE_NAME_RE.test(sentence) && !/motor/u.test(sentence)) return false;
+  if (ELECTRIC_MOTOR_RE.test(sentence) && !/dzinej|двигател|engine/u.test(sentence)) return false;
+  if (hasDealerPartNumber(sentence) && ENGINE_ALONE_RE.test(sentence.replace(/\([^)]*\)/gu, " ").replace(/[\s.,]+/gu, " ").trim())) {
+    return true;
   }
-  if (!isOverhaul(folded)) return false;
-  ENGINE_NOT_THE_UNIT_RE.lastIndex = 0;
-  return !ENGINE_NOT_THE_UNIT_RE.test(folded);
+  const strip = (raw: string) => stripUnitAncillaries(raw.replace(/\([^)]*\)/gu, " "));
+  for (const raw of sentence.split(/[,;]+/u)) {
+    if (skipPiece(raw) || isDealerWorkNotDone(raw)) continue;
+    if (ENGINE_UNIT_ACTION_RE.test(strip(raw))) return true;
+  }
+  return sentenceNamesRepairOf(sentence, {
+    hasPart: (p) => ENGINE_ALONE_RE.test(p),
+    strip,
+    skip: skipPiece,
+    accept: (p) => !hasConsumableSignal(p),
+  });
 }
 
 /**
@@ -802,7 +650,7 @@ function isRepairVerbToken(token: string): boolean {
 }
 
 /** Pēcpozīcijas divdabis („getauscht”, „replaced”, „заменена”) - attiecas uz iepriekšējo mezglu. */
-const PARTICIPLE_TOKEN_RE = /(?:ed|(?<!men)t|ен[аоы]?|ён)$/u;
+const PARTICIPLE_TOKEN_RE = /(?:ed|(?<!men)t|(?<!^зам)ен[аоы]?|ён)$/u;
 
 function phraseTokens(folded: string): string[] {
   return folded
@@ -854,42 +702,65 @@ function hasExplicitUnitReplacePhrase(
   return false;
 }
 
-function clauseIsUnitRepairOf(foldedClause: string, assembly: DealerMajorAssemblyId): boolean {
-  if (isCampaignClause(foldedClause)) return false;
-  if (isSoftwareClause(foldedClause)) return false;
-  if (isCourtesyCarClause(foldedClause)) return false;
-  if (isComfortInteriorClause(foldedClause)) return false;
-  if (assembly === "accident_repair") return isAccidentRepairClause(foldedClause);
-  if (assembly === "turbo" && isChargeAirMinor(foldedClause)) return false;
-  if (assembly === "engine") return isEngineUnitReplacement(foldedClause);
-  // Krāsošanas / gruntēšanas materiāls vai gruntēts panelis: virsbūves darbs arī bez darbības vārda.
-  if (assembly === "body_glass" && isPaintWork(foldedClause) && !isInteriorTrim(foldedClause)) {
-    return !isAccidentRepairClause(foldedClause);
-  }
-  // Filtra / dzesēšanas vārds šiem mezgliem ir paša mezgla nosaukumā, tāpēc „palīgmateriāla” filtrs neder.
-  if (assembly === "dpf" || assembly === "water_pump") {
-    if (!mentionsAssembly(foldedClause, assembly)) return false;
-    if (assembly === "dpf" && DPF_ADDITIVE_RE.test(foldedClause)) return false;
-    if (isOverhaul(foldedClause) || isRemanOrExchange(foldedClause) || hasDealerPartNumber(foldedClause)) {
-      return true;
-    }
-    if (assembly === "dpf" && DPF_CLEAN_RE.test(foldedClause)) return true;
-    return hasUnitRepairVerb(foldedClause);
-  }
-  if (isMinorPartClause(foldedClause) && !MINOR_SKIP_EXCEPT.has(assembly)) {
-    if (!isRemanOrExchange(foldedClause) && !isMajorPartListLine(foldedClause, assembly)) {
-      return false;
-    }
-  }
-  if (!mentionsAssembly(foldedClause, assembly)) return false;
-  if (isUnitReplacementSignal(foldedClause, assembly)) return true;
-  if (!hasUnitRepairVerb(foldedClause)) return false;
-  if (hasConsumableSignal(foldedClause)) return hasExplicitUnitReplacePhrase(foldedClause, assembly);
-  return true;
+/** Pilna mezgla nosaukumā ir filtra / dzesēšanas vārds - tas nav palīgmateriāls. */
+const NAMED_LIKE_CONSUMABLE: ReadonlySet<DealerMajorAssemblyId> = new Set(["dpf", "water_pump"]);
+/** Mezgli, kuru nosaukums pats ir palīgdetaļas vārds (blīvslēgs, NOx sensors). */
+const KEEPS_ANCILLARY_WORDS: ReadonlySet<DealerMajorAssemblyId> = new Set(["crankshaft_seal", "adblue"]);
+
+function stripForAssembly(assembly: DealerMajorAssemblyId): (raw: string) => string {
+  if (KEEPS_ANCILLARY_WORDS.has(assembly)) return (raw) => raw;
+  if (assembly === "egr") return (raw) => stripUnitAncillaries(raw.replace(/(?<!\p{L})(egr|agr)[\s-]?modul\p{L}*/gu, "$1 ventil"));
+  if (assembly === "air_suspension") return (raw) => stripUnitAncillaries(raw.replace(/(gaisa|pneimatisk\p{L}*)\s+spilven\p{L}*/gu, "pneimobalons").replace(/pneimatisk\p{L}*\s+amortizator\p{L}*/gu, "pneimobalons"));
+  if (assembly === "turbo") return (raw) => stripUnitAncillaries(raw.replace(/ladeluft\p{L}*|charge\s+air\s+cooler|intercooler/gu, " "));
+  return stripUnitAncillaries;
 }
+
+/** Vai teikums fiksē šī mezgla nomaiņu / remontu: mezgls + darbība vienā daļā, REMAN vienība vai detaļas numurs. */
+function clauseIsUnitRepairOf(sentence: string, assembly: DealerMajorAssemblyId): boolean {
+  if (assembly === "accident_repair") return isAccidentRepairClause(sentence);
+  if (assembly === "body_glass") return isBodyGlassClause(sentence);
+  if (isCampaignClause(sentence)) return false;
+  if (assembly === "engine") return engineUnitReplaced(sentence);
+  if (!mentionsAssembly(sentence, assembly)) return false;
+  if (assembly === "dpf" && DPF_ADDITIVE_RE.test(sentence)) return false;
+  const strip = stripForAssembly(assembly);
+  const named = NAMED_LIKE_CONSUMABLE.has(assembly);
+  const hasPart = (piece: string) => mentionsAssembly(piece, assembly);
+
+  if (hasDealerPartNumber(sentence)) {
+    // «Blīve, turbokompresors (…)» - galvenais vārds ir pirmais.
+    const [head = "", ...tail] = sentence.split(/,\s*/u);
+    const ancillaryHead = tail.length > 0 && !/\p{L}/u.test(strip(head));
+    const consumable = !named && hasConsumableSignal(sentence) && !isRemanOrExchange(sentence);
+    if (!ancillaryHead && !consumable && !skipPiece(sentence) && hasPart(strip(sentence))) return true;
+  }
+  const pieces = sentence.split(/[,;]+/u).filter((p) => !skipPiece(p) && !isDealerWorkNotDone(p));
+  if (pieces.some((p) => isRemanOrExchange(p) && hasPart(strip(p)))) return true;
+  if (assembly === "dpf" && pieces.some((p) => DPF_CLEAN_RE.test(p) && hasPart(strip(p)))) return true;
+  return sentenceNamesRepairOf(sentence, {
+    hasPart,
+    strip,
+    skip: skipPiece,
+    accept: (piece) => named || !hasConsumableSignal(piece) || hasExplicitUnitReplacePhrase(piece, assembly),
+  });
+}
+
+/** Viena atskaite to pašu vizīti klasificē daudzkārt (vizītes veids, kopsavilkums, laika josla, AI konteksts). */
+const repairWorkCache = new Map<string, boolean>();
+const REPAIR_WORK_CACHE_MAX = 5000;
 
 /** Vai teksts fiksē šī mezgla nomaiņu / kapitālo remontu, ne eļļas-filtra apkopi. */
 export function isMajorAssemblyRepairWork(works: string, assembly: DealerMajorAssemblyId): boolean {
+  const key = `${assembly}|${works ?? ""}`;
+  const cached = repairWorkCache.get(key);
+  if (cached !== undefined) return cached;
+  const result = computeMajorAssemblyRepairWork(works, assembly);
+  if (repairWorkCache.size >= REPAIR_WORK_CACHE_MAX) repairWorkCache.clear();
+  repairWorkCache.set(key, result);
+  return result;
+}
+
+function computeMajorAssemblyRepairWork(works: string, assembly: DealerMajorAssemblyId): boolean {
   if (isDealerMajorServiceId(assembly)) {
     // Eļļas uzpilde pēc paša mezgla nomaiņas ir daļa no nomaiņas, ne atsevišķs darbs.
     return hasOilServiceOf(works, assembly) && !isMajorAssemblyRepairWork(works, OIL_SERVICE_UNIT[assembly]);
@@ -899,7 +770,7 @@ export function isMajorAssemblyRepairWork(works: string, assembly: DealerMajorAs
   for (const line of (works ?? "").split(/\r?\n+/)) {
     const folded = foldDealerWorkText(line);
     if (!folded) continue;
-    for (const clause of splitClauses(folded)) {
+    for (const clause of dealerWorkSentences(folded)) {
       if (clauseIsUnitRepairOf(clause, assembly)) return true;
     }
   }
@@ -958,7 +829,7 @@ export function dealerAssemblyReplacedDetail(works: string, assembly: string): s
   const id = assembly as DealerMajorAssemblyId;
   const folded = foldDealerWorkText(works);
   if (!folded) return "";
-  for (const clause of splitClauses(folded)) {
+  for (const clause of dealerWorkSentences(folded)) {
     if (!clauseIsUnitRepairOf(clause, id)) continue;
     if (isOverhaul(clause)) continue;
     if (hasExplicitUnitReplacePhrase(clause, id, isReplaceVerbToken)) return detail;
@@ -988,7 +859,7 @@ export function dealerAccidentZoneDetail(works: string): string {
   let rear = false;
   let left = false;
   let right = false;
-  for (const clause of splitClauses(folded)) {
+  for (const clause of dealerWorkSentences(folded)) {
     if (!isAccidentRepairClause(clause)) continue;
     front ||= FRONT_F.test(clause) || isFrontStructureRepairClause(clause);
     rear ||= REAR_F.test(clause);
