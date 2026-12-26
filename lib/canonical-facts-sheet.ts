@@ -77,6 +77,7 @@ import {
   oneautoBlockToPlainText,
   REGISTRY_STYLE_BLOCK_KEYS,
   SOURCE_BLOCK_LABELS,
+  adminSourceBlockLabel,
   tirgusFormToPlainText,
   toPdfLtabManualBlock,
   toPdfManualVendorBlocks,
@@ -107,6 +108,7 @@ import {
   ADMIN_TECHNICAL_RISKS_LABEL,
 } from "@/lib/admin-workspace-field-labels";
 import { countryLabelToIso2, normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { dealerServiceRecordCount } from "@/lib/pdf-report-summary";
 import { formatVendorOwnerEventFactLines } from "@/lib/owner-claims-check";
 import {
   formatCatalogDrivetrainHintLine,
@@ -117,8 +119,10 @@ import {
 } from "@/lib/registry-drivetrain";
 import {
   formatOwnerCountAiContext,
+  formatOwnerCountTileFacts,
   ownerCountTotal,
   synthesizeOwnerCountsFromBlocks,
+  synthesizeOwnerCountsFromPdfInput,
   type OwnerCountSynthesis,
 } from "@/lib/owner-count-synthesis";
 import {
@@ -262,6 +266,8 @@ export type CanonicalOwnerFacts = {
   changeCount: number;
   latviaOwners: number | null;
   latviaChanges: number | null;
+  /** 26.12: 1. lapas kartītes teksts, ja kopskaits tur ir cits nekā lapā (piem. skaitīts no maiņu ierakstiem). */
+  cardLine?: string;
 };
 
 export type CanonicalFirstReg = {
@@ -373,6 +379,8 @@ export type CanonicalFacts = {
   dealerRowsLv: string;
   /** j26: komponentu skaiti no VISĀM dīlera rindām (kods, ne modelis). */
   dealerComponentCounts: DealerComponentCount[];
+  /** 26.12: dīlera servisa ieraksti 1. lapas kartītē «Serviss» - lai tekstā nav cita skaita. */
+  dealerServiceRecords?: number;
   /**
    * 04.12: eļļas faktu lapa (`buildEngineOilFactsLines`) - tā pati, ko saņem eļļas komentāra autors:
    * maiņas, intervāli km/mēn., ražotāja intervāls ar avotu, pārsniegumi. Tukša - BEV vai nav dīlera datu.
@@ -827,6 +835,12 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     ccVinBlock: blocks.cc_vin,
     asvBlock: blocks.asv,
   };
+  // 26.12 (R8): kartīte skaitu ņem no PDF rindām; ja kopskaits atšķiras no lapas, AI to zina un neraksta trešo.
+  const cardOwners = synthesizeOwnerCountsFromPdfInput({ ...incidentPdfInput, csddForm: csdd, citiAvoti: blocks.citi_avoti });
+  if (cardOwners.totalCount > 0 && cardOwners.totalCount !== owners.totalCount) {
+    const t = formatOwnerCountTileFacts(cardOwners.chosen);
+    owners.cardLine = [t.value, t.note].filter(Boolean).join(", ");
+  }
   const incidents = collectUnifiedIncidentRows(incidentPdfInput);
   const reportIncidentCount = computeReportIncidentCount(incidentPdfInput).count;
 
@@ -1018,6 +1032,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     ta,
     dealerRowsLv,
     dealerComponentCounts,
+    dealerServiceRecords: dealerServiceRecordCount(blocks.auto_records),
     oilFactsLines: bevVehicle ? [] : (buildEngineOilFactsLines(blocks) ?? []),
     equipmentFactLines,
     dataCountriesLv,
@@ -1315,6 +1330,16 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
           placeOnly.includes("Lietuva") ? ". Lietuva ir svarīgs signāls (tranzīta valsts) - to NENOKLUSĒ" : ""
         }`
       : "";
+  // 26.12 (R8): skaitļi, ko klients redz 1. lapas kartītēs - ārpus budžeta, lai tekstā nerodas cits skaits.
+  const cardFacts = [
+    facts.owners.cardLine
+      ? `Īpašnieki 1. lapas kartītē: ${facts.owners.cardLine} - citu kopskaitu raksti tikai ar avotu, kas to tieši nosauc`
+      : "",
+    facts.dealerServiceRecords ? `Dīlera servisa ieraksti 1. lapas kartītē: ${facts.dealerServiceRecords} - lielāku skaitu neraksti` : "",
+  ]
+    .filter(Boolean)
+    .map((l) => `\n${l}`)
+    .join("");
   // 04.12 (A8): aprīkojums ārpus budžeta - noslēguma pārbaude to nedrīkst saukt par nepamatotu.
   const equipLines = facts.equipmentFactLines ?? [];
   const equipment = equipLines.length > 0 ? `\n${[EQUIPMENT_FACTS_SHEET_TITLE, ...equipLines].join("\n")}` : "";
@@ -1326,7 +1351,7 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   // 23.12: izplūdes mērījumi pa apskatēm un sludinājuma sākums / beigas - ārpus budžeta (īsi).
   const block = (rows: readonly string[] | undefined) => (rows?.length ? `\n${rows.join("\n")}` : "");
   const clippedBody = clipSheet(body);
-  const closed = `${clippedBody}${appendClippedCriticalLines(body, clippedBody)}${block(facts.listingHistoryLines)}${block(facts.csddEmissionLines)}${rates}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
+  const closed = `${clippedBody}${appendClippedCriticalLines(body, clippedBody)}${block(facts.listingHistoryLines)}${block(facts.csddEmissionLines)}${rates}${cardFacts}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
   return closed;
 }
 
@@ -1389,7 +1414,7 @@ function collectRegistryStatusLines(blocks: WorkspaceSourceBlocks): string[] {
   const seen = new Set<string>();
   for (const key of REGISTRY_STYLE_BLOCK_KEYS) {
     const b = blocks[key];
-    const label = SOURCE_BLOCK_LABELS[key];
+    const label = adminSourceBlockLabel(key, blocks);
     for (const raw of [b.statusRecords ?? "", b.autoNotes ?? ""].join("\n").split("\n")) {
       const line = raw.trim();
       if (!line || !REGISTRY_STATUS_RE.test(line)) continue;

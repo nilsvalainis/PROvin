@@ -35,7 +35,7 @@ import {
   repairVinRegistryBlock,
   sortVinRegistryMileage,
   sortVinRegistryTimeline,
-  SOURCE_BLOCK_LABELS,
+  adminSourceBlockLabel,
   VIN_REGISTRY_TIMELINE_TITLE,
   type WorkspaceSourceBlocks,
   type VinRegistryBlockKey,
@@ -192,7 +192,7 @@ export function AdminVinRegistrySourceBlock({
   const incidents = block.incidents.length > 0 ? block.incidents : [emptyIncidentRow()];
   const timeline = block.timeline.length > 0 ? block.timeline : [emptyVinRegistryTimelineRow()];
   const rowPdfOn = usePdfRowOnFn();
-  const label = SOURCE_BLOCK_LABELS[blockKey];
+  const label = adminSourceBlockLabel(blockKey, blockKey === "carinfo" ? { carinfo: block } : null);
 
   const setMileageRow = (index: number, patch: Partial<VinRegistryMileageRow>) => {
     const rows = mileage.map((r, i) => (i === index ? { ...r, ...patch } : r));
@@ -1005,11 +1005,11 @@ Neviena periodiskā apskate nav izgāzta.`
       sessionId={sessionId}
       blockId={`vin-registry-${blockKey}`}
       header={
-        <AdminSourceBlockHeader blockKey={blockKey} trafficFillLevel={trafficFillLevel} className="shrink-0 mb-0" />
+        <AdminSourceBlockHeader blockKey={blockKey} trafficFillLevel={trafficFillLevel} carinfo={blockKey === "carinfo" ? block : undefined} className="shrink-0 mb-0" />
       }
       headerActions={
         <AdminSourceBlockHeaderTools
-          sourceLabel={SOURCE_BLOCK_LABELS[blockKey]}
+          sourceLabel={label}
           readOnly={readOnly}
           disabled={disabled}
           onClear={() => onChange(emptyVinRegistryBlock())}

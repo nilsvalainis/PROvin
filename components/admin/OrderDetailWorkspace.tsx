@@ -5312,6 +5312,8 @@ export function OrderDetailWorkspace({
       vin: payload.vin,
       storedTimingDrive: cur.technicalRiskMap?.timing_drive,
     }),
+    // 26.12: dīlera / ASV PDF 1. lapas kartīšu nav - kartīšu un tekstu salīdzinājums tikai auditam.
+    sections: !opts.dealerOnly && !opts.asvOnly,
     // 22.12: likumi, kam vajag pasūtījuma aprēķinus. Dīlera / ASV PDF drukā tikai savu sadaļu - tur tos nepārbauda.
     order:
       opts.dealerOnly || opts.asvOnly

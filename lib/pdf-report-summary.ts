@@ -580,12 +580,18 @@ function citiAvotiServiceRows(input: PdfSummaryInput) {
   });
 }
 
+/**
+ * Dīlera servisa ierakstu skaits kartītē «Serviss» (un faktu lapā). Darbu saraksts un nobraukuma rindas apraksta tās
+ * pašas vizītes - nesaskaitīt abus (Business audits 23.11: 17 + 15 = «32 ieraksti», bet dīlera sadaļā «Vizītes 15»).
+ */
+export function dealerServiceRecordCount(ar: AutoRecordsBlockState | null | undefined): number {
+  const works = (ar?.serviceWorks ?? []).filter(autoRecordsServiceWorkRowIsPrintable).length;
+  return works > 0 ? works : (ar?.serviceHistory ?? []).filter(autoRecordsRowHasData).length;
+}
+
 function buildServiceTile(input: PdfSummaryInput): PdfSummaryTile {
   const ar = input.autoRecordsBlock;
-  // Dīlera vizītes: darbu saraksts un nobraukuma rindas apraksta tās pašas vizītes - nesaskaitīt abus
-  // (Business audits 23.11: 17 + 15 = «32 ieraksti», bet dīlera sadaļā «Vizītes 15»).
-  const dealerWorks = (ar?.serviceWorks ?? []).filter(autoRecordsServiceWorkRowIsPrintable).length;
-  const dealer = dealerWorks > 0 ? dealerWorks : (ar?.serviceHistory ?? []).filter(autoRecordsRowHasData).length;
+  const dealer = dealerServiceRecordCount(ar);
   const citiRows = citiAvotiServiceRows(input);
   const others = citiRows.length;
   const total = dealer + others;
