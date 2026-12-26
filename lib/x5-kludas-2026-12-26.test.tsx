@@ -111,6 +111,11 @@ describe("2. garākais pārtraukums - pēc laika", () => {
     const facts = buildDealerCodeFactsForPrompt(mergeSourceBlocksWithDefaults({ auto_records: b }));
     expect(facts).toContain("Garākais periods bez servisa vizītēm: 12 mēn. / 13 000 km");
   });
+
+  it("27.12: abi noapaļojas uz 12 mēn. - uzvar faktiski garākais, ne tas, kur vairāk km", () => {
+    const near = [row("10.03.2020", "20000"), row("20.02.2021", "36000"), row("05.09.2021", "41000"), row("02.09.2022", "52000")];
+    expect(buildDealerVisitSummary(near)?.longestGap).toEqual({ months: 12, km: 11_000 });
+  });
 });
 
 describe("3. iekšējas norādes klienta PDF", () => {
