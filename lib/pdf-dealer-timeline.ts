@@ -204,20 +204,22 @@ export function dealerVisitGapResolver(
     visitGapBetween(older, newer, { ignoreKm: outliers.has(older) || outliers.has(newer) });
 }
 
+/** Garākais pārtraukums - pēc laika; km izšķir tikai pie vienāda mēnešu skaita. Rādītie km ir tā paša posma. */
 function longestGapWithEnds(
   rows: readonly AutoRecordsServiceWorkRow[],
 ): { gap: DealerVisitGap; from: AutoRecordsServiceWorkRow; to: AutoRecordsServiceWorkRow } | null {
   const chrono = chronoRows(rows);
   const gapBetween = dealerVisitGapResolver(chrono);
   let best: { gap: DealerVisitGap; from: AutoRecordsServiceWorkRow; to: AutoRecordsServiceWorkRow } | null = null;
-  let bestScore = 0;
   for (let i = 1; i < chrono.length; i++) {
     const gap = gapBetween(chrono[i - 1]!, chrono[i]!);
     if (!gap) continue;
-    const score = (gap.months ?? 0) * 1000 + (gap.km ?? 0);
-    if (score > bestScore) {
+    const months = gap.months ?? 0;
+    const km = gap.km ?? 0;
+    if (months === 0 && km === 0) continue;
+    const bestMonths = best?.gap.months ?? 0;
+    if (!best || months > bestMonths || (months === bestMonths && km > (best.gap.km ?? 0))) {
       best = { gap, from: chrono[i - 1]!, to: chrono[i]! };
-      bestScore = score;
     }
   }
   return best;

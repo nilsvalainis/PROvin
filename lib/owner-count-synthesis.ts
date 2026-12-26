@@ -5,6 +5,7 @@
 import { carinfoBlockMarketCountry } from "@/lib/vin-sources/carinfo-market";
 import {
   SOURCE_BLOCK_LABELS,
+  adminSourceBlockLabel,
   type CitiAvotiBlockState,
   type ClientManualVendorBlockPdf,
   type CsddFormFields,
@@ -543,7 +544,7 @@ export function synthesizeOwnerCountsFromBlocks(blocks: WorkspaceSourceBlocks): 
       candidates,
       c.country,
       extractExplicitOwnerCount(b.ownersSummary),
-      SOURCE_BLOCK_LABELS[r.key],
+      r.key === "carinfo" ? adminSourceBlockLabel("carinfo", blocks) : SOURCE_BLOCK_LABELS[r.key],
       c.priority,
     );
   }

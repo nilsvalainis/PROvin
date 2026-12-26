@@ -14,7 +14,7 @@ import {
 } from "@/lib/admin-ai-dealer-facts";
 import { redactContactDataForAi } from "@/lib/ai-contact-redact";
 import { wrapUntrustedData } from "@/lib/ai-untrusted-data";
-import { SOURCE_BLOCK_KEYS, SOURCE_BLOCK_LABELS, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { adminSourceBlockLabel, SOURCE_BLOCK_KEYS, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { stripUnauthorizedEuroAmounts } from "@/lib/source-summary-comment-format";
 
 export const TECH_RISK_SOURCE_FACTS_PER_BLOCK = 1_500;
@@ -76,7 +76,7 @@ export function buildTechRiskSourceFactsBrief(input: {
         ? autoRecordsFactsLine({ comments: raw, facts })
         : sanitizeDealerLanguageForSourceFacts(raw, facts);
     if (!body.trim()) continue;
-    const line = `${SOURCE_BLOCK_LABELS[key]}: ${clip(body, TECH_RISK_SOURCE_FACTS_PER_BLOCK)}`;
+    const line = `${adminSourceBlockLabel(key, input.sourceBlocks)}: ${clip(body, TECH_RISK_SOURCE_FACTS_PER_BLOCK)}`;
     if (total + line.length > TECH_RISK_SOURCE_FACTS_TOTAL) break;
     lines.push(line);
     total += line.length + 1;

@@ -77,6 +77,7 @@ import {
   oneautoBlockToPlainText,
   REGISTRY_STYLE_BLOCK_KEYS,
   SOURCE_BLOCK_LABELS,
+  adminSourceBlockLabel,
   tirgusFormToPlainText,
   toPdfLtabManualBlock,
   toPdfManualVendorBlocks,
@@ -1389,7 +1390,7 @@ function collectRegistryStatusLines(blocks: WorkspaceSourceBlocks): string[] {
   const seen = new Set<string>();
   for (const key of REGISTRY_STYLE_BLOCK_KEYS) {
     const b = blocks[key];
-    const label = SOURCE_BLOCK_LABELS[key];
+    const label = adminSourceBlockLabel(key, blocks);
     for (const raw of [b.statusRecords ?? "", b.autoNotes ?? ""].join("\n").split("\n")) {
       const line = raw.trim();
       if (!line || !REGISTRY_STATUS_RE.test(line)) continue;

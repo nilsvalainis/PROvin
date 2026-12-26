@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import type { SourceBlockKey } from "@/lib/admin-source-blocks";
-import { SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS, SOURCE_BLOCK_EXTERNAL_URL, SOURCE_BLOCK_LABELS, SOURCE_BLOCK_PHONE_LABELS } from "@/lib/admin-source-blocks";
+import { adminSourceBlockLabel, adminSourceBlockPhoneLabel, SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS, SOURCE_BLOCK_EXTERNAL_URL, type VinRegistryBlockState } from "@/lib/admin-source-blocks";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
@@ -72,13 +72,16 @@ type Props = {
   blockKey: SourceBlockKey;
   className?: string;
   trafficFillLevel?: TrafficFillLevel;
+  /** car.info bloks: nosaukums pēc datu valsts, ne vienmēr «ZVIEDRIJAS REĢISTRI». */
+  carinfo?: VinRegistryBlockState;
   /** Testiem: piespiedu telefona skats. */
   phone?: boolean;
 };
 
-export function AdminSourceBlockHeader({ blockKey, className = "mb-2", trafficFillLevel, phone: phoneProp }: Props) {
+export function AdminSourceBlockHeader({ blockKey, className = "mb-2", trafficFillLevel, carinfo, phone: phoneProp }: Props) {
   const ingestChip = useContext(AutoIngestChipCtx)[blockKey];
-  const label = SOURCE_BLOCK_LABELS[blockKey];
+  const labelBlocks = carinfo ? { carinfo } : null;
+  const label = adminSourceBlockLabel(blockKey, labelBlocks);
   const vin = useAdminVinHandoff()?.vin ?? "";
   const vinAware =
     blockKey === "autodna" ||
@@ -114,7 +117,7 @@ export function AdminSourceBlockHeader({ blockKey, className = "mb-2", trafficFi
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <span className={`provin-source-title inline-flex min-w-0 flex-1 items-center gap-2 font-medium uppercase tracking-wide ${SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS} text-slate-600`}>
         <AdminProvinLucide icon={Icon} />
-        <span className="min-w-0 truncate whitespace-nowrap">{SOURCE_BLOCK_PHONE_LABELS[blockKey] ?? label}</span>
+        <span className="min-w-0 truncate whitespace-nowrap">{adminSourceBlockPhoneLabel(blockKey, labelBlocks)}</span>
       </span>
       {/* Statuss + ↗ kopā: ja garš nosaukums («Nīderlande») neietilpst, abi pāriet nākamajā rindā (order-sources-glass.css). */}
       <span className="inline-flex shrink-0 items-center gap-2" data-source-head-tail>

@@ -64,6 +64,7 @@ export type PreparedReportCheck = {
 /** Satura kļūdas, ko redz klients; izkārtojuma likumi paliek CI testam. */
 const LINT_RULES_LV: Partial<Record<PdfLintRule, string>> = {
   placeholder: "Tukša vai sistēmas vērtība",
+  "internal-note": "Iekšēja piezīme klienta PDF",
   "source-leak": "Starpnieka avota nosaukums",
   "unknown-country": "Nezināma valsts",
   "english-text": "Neiztulkots angļu teksts",

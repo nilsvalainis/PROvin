@@ -9,11 +9,13 @@
  * - garās defises un mīnusa zīme (– — −) - Nila likums: tikai īsā «-»;
  * - grafiki ar mazāk nekā 2 punktiem, tukši bloki / bloki tikai ar virsrakstu;
  * - krāsaini burti un kreisās vertikālās joslas inline stilos;
+ * - iekšējas norādes operatoram («skat. RAW», «sk. admin», TODO);
  * - dublikāti (tā pati rinda divreiz vienā tabulā / etiķešu blokā).
  *
- * Bez ārējām atkarībām: atskaites HTML ģenerē mūsu kods, tāpēc pietiek ar vienkāršu koku.
+ * Tikai teksta šabloni no blakus moduļiem: atskaites HTML ģenerē mūsu kods, tāpēc pietiek ar vienkāršu koku.
  * CSS mērogu (atstarpes, virsrakstu stili) pārbauda `lintClientReportPdfCss`.
  */
+import { CLIENT_INTERNAL_NOTE_RE } from "@/lib/vin-registry-client-text";
 
 export type PdfLintRule =
   | "lowercase-start"
@@ -28,6 +30,7 @@ export type PdfLintRule =
   | "card-value-long"
   | "unknown-country"
   | "source-leak"
+  | "internal-note"
   | "english-text"
   | "nodata-chip";
 
@@ -46,6 +49,7 @@ export const PDF_LINT_RULES: PdfLintRule[] = [
   "card-value-long",
   "unknown-country",
   "source-leak",
+  "internal-note",
   "english-text",
   "nodata-chip",
 ];
@@ -350,6 +354,9 @@ export function lintClientReportPdfHtml(html: string, lang: "lv" | "en" | "ru" |
       const leak = (own && CLIENT_INTERMEDIARY_SOURCE_RE.exec(own)) || CLIENT_INTERMEDIARY_SOURCE_RE.exec(attrText);
       if (leak) push("source-leak", leak[0] + ": " + (own || attrText), e);
     }
+
+    // Iekšēja norāde operatoram (26.12: «10 (Skat. RAW)» klienta PDF).
+    if (own && CLIENT_INTERNAL_NOTE_RE.test(own)) push("internal-note", own, e);
 
     // «Nav datu» ar fona čipu.
     if (own && NODATA_TEXT.test(own) && CHIP_CLASS.test(cls(e))) {

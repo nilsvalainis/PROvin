@@ -54,6 +54,7 @@ function formatKmInput(n: number | null): string {
 /** Īss avots, kad admina normas nav (06.12: skaidrs stāvoklis «nav droši zināms»). */
 const OEM_SOURCE_SHORT_LV: Record<Exclude<OilOemSource, "admin">, string> = {
   oe_schedule: "dīlera servisa plāns",
+  equipment: "komplektācija",
   oil_field_text: "eļļas komentārs",
   code_default: "noklusējums pēc markas",
 };

@@ -6,8 +6,7 @@
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import type { AiSourceCommentBlockKey, AiSourceCommentTargetField } from "@/lib/admin-source-comment-blocks";
 import {
-  SOURCE_BLOCK_LABELS,
-  SOURCE_BLOCK_PHONE_LABELS,
+  adminSourceBlockPhoneLabel,
   citiAvotiSectionLabel,
   type SourceBlockKey,
   type WorkspaceSourceBlocks,
@@ -64,8 +63,8 @@ const FIELD_LEVEL_PDF_BLOCKS: ReadonlySet<SourceBlockKey> = new Set<SourceBlockK
   "tirgus",
 ]);
 
-function sourceTitle(key: SourceBlockKey): string {
-  return SOURCE_BLOCK_PHONE_LABELS[key] ?? SOURCE_BLOCK_LABELS[key];
+function sourceTitle(key: SourceBlockKey, blocks?: WorkspaceSourceBlocks): string {
+  return adminSourceBlockPhoneLabel(key, blocks);
 }
 
 function blockPdf(key: SourceBlockKey): MobileCommentPdf {
@@ -80,7 +79,7 @@ export function buildMobileSourceCommentFields(
   update: MobileUpdateSourceBlock,
 ): MobileCommentField[] {
   const out: MobileCommentField[] = [];
-  const plain = (key: SourceBlockKey, title = sourceTitle(key)) => {
+  const plain = (key: SourceBlockKey, title = sourceTitle(key, blocks)) => {
     const block = blocks[key] as unknown as { comments?: string };
     out.push({
       id: key,
