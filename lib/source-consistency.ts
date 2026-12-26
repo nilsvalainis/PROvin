@@ -1507,9 +1507,19 @@ function checkAiIncidentCount(
   });
 }
 
-/** «12 dzinēja eļļas maiņas», «13 eļļas un filtra maiņas» (ne «2 kārbas eļļas maiņas»). */
-const AI_OIL_COUNT_RE =
-  /(?<![\d.,])(\d{1,3})\s+(?:fiksēt\p{L}*\s+)?(?:dzinēja\s+|motor\p{L}*\s+)?eļļas\s+(?:un\s+(?:eļļas\s+)?filtra\s+)?maiņ\p{L}*/giu;
+/** «12 dzinēja eļļas maiņas», «13 eļļas un filtra maiņas», «četras motoreļļas maiņas» (ne «2 kārbas eļļas maiņas»). */
+const OIL_COUNT_WORDS: Record<string, number> = {
+  divas: 2, "trīs": 3, "četras": 4, piecas: 5, "sešas": 6, "septiņas": 7, "astoņas": 8, "deviņas": 9, desmit: 10,
+};
+const AI_OIL_COUNT_RE = new RegExp(
+  `(?<![\\p{L}\\d.,-])(\\d{1,3}|${Object.keys(OIL_COUNT_WORDS).join("|")})\\s+(?:(?:fiksēt|reģistrēt|pierādām)\\p{L}*\\s+)?(?:dzinēja\\s+|motor\\p{L}*\\s+)?(?:motor)?eļļas\\s+(?:un\\s+(?:eļļas\\s+)?filtra\\s+)?maiņ\\p{L}*`,
+  "giu",
+);
+/** «vismaz 4», «pēdējās divas», «vēl trīs», «starp divām» - daļa no maiņām, ne kopskaits. */
+const OIL_COUNT_PART_RE = /(?<!\p{L})(?:vismaz|vēl|pārēj\p{L}*|pēdēj\p{L}*|pirm\p{L}*|starp|ap|aptuveni|līdz|vairāk\s+(?:nekā|par)|nākam\p{L}*|katr\p{L}*|šīs)\s*$/iu;
+/** Kārbas / reduktora eļļa vai daļa no perioda - ar dzinēja eļļas tabulu nesalīdzina. */
+const OIL_COUNT_OTHER_RE = /kārb|transmisij|reduktor|\bdsg\b|haldex|diferenciāl/iu;
+const OIL_COUNT_PERIOD_RE = /(?<!\p{L})(?:kopš|period\p{L}*|posm\p{L}*|laikā|pēc\s+(?:19|20)\d{2}|(?:19|20)\d{2}\.\s*gadā)/iu;
 const OIL_KM_NUM = "(\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+|\\d{4,6})";
 /** «solis 11 200-25 000 km», «intervāls 11200 - 25000 km». */
 const AI_OIL_RANGE_RE = new RegExp(`${OIL_KM_NUM}\\s*(?:km\\s*)?[-–—]\\s*${OIL_KM_NUM}\\s*km`, "giu");
@@ -1555,8 +1565,11 @@ function checkAiOilTable(
     const plain = adminRichHtmlToPlainText(t.text ?? "");
     if (!plain.trim()) continue;
     for (const m of plain.matchAll(AI_OIL_COUNT_RE)) {
-      const n = Number(m[1]);
+      const n = OIL_COUNT_WORDS[m[1]!.toLowerCase()] ?? Number(m[1]);
       if (!Number.isFinite(n) || n <= 0 || n === series.changeCount) continue;
+      const said = `${plain.slice(Math.max(0, m.index - 80), m.index).split(/\n|[.!?]\s+(?=\p{Lu})/u).at(-1)} ${sentenceAround(plain, m.index)}`;
+      if (!/dzinēj|motor/iu.test(m[0]) && OIL_COUNT_OTHER_RE.test(said)) continue;
+      if (n < series.changeCount && (OIL_COUNT_PART_RE.test(plain.slice(0, m.index)) || OIL_COUNT_PERIOD_RE.test(said))) continue;
       const k = `c|${t.label}|${n}`;
       if (seen.has(k)) continue;
       seen.add(k);
