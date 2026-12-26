@@ -30,9 +30,13 @@ export type MileageRateSegment = {
   fromFirstReg: boolean;
   /** Valsts posma vidū, ja zināma. */
   country: string;
+  /** 27.12: posms sadalīts ~gada intervālos (≥ 11 mēn.) - lai vidējais nenoslēpj lēcienu. */
+  parts?: MileageRatePart[];
   /** Salīdzinājums ar iepriekšējo posmu ar tempu. */
   vsPrevious: "līdzīgs" | "palielinājies" | "samazinājies" | null;
 };
+
+export type MileageRatePart = { fromLabel: string; toLabel: string; km: number; years: number };
 
 export type MileageRateSegmentsResult = {
   segments: MileageRateSegment[];
@@ -53,6 +57,9 @@ export const MILEAGE_RATE_FIRST_REG_GAP_MONTHS = 48;
 /** Robs (mēn.), no kura nākamais solis (valstu dokumenti) kļūst aktuāls. */
 export const MILEAGE_RATE_NEXT_STEP_GAP_MONTHS = 36;
 const MIN_RATE_MONTHS = 3;
+/** Īsāku posmu kopsavilkuma teikumā gada tempā nepārrēķina. */
+const MIN_SENTENCE_RATE_MONTHS = 6;
+const RATE_PART_MONTHS = 11;
 const MONTH_MS = 30.4375 * 24 * 3600 * 1000;
 const YEAR_MS = 12 * MONTH_MS;
 
@@ -129,6 +136,23 @@ export type MileageCountryRate = {
  */
 export const MILEAGE_RATE_NOISE_DROP_KM = 3000;
 
+/** Posma ~gada intervāli; pēdējais īsais pievienots iepriekšējam. */
+function ratePartsOf(pts: readonly Pt[]): MileageRatePart[] {
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  if (!first || !last || last.t <= first.t) return [];
+  const marks: Pt[] = [first];
+  for (const p of pts) if ((p.t - marks[marks.length - 1]!.t) / MONTH_MS >= RATE_PART_MONTHS) marks.push(p);
+  if (marks[marks.length - 1] !== last) {
+    if (marks.length > 1) marks[marks.length - 1] = last;
+    else marks.push(last);
+  }
+  return marks.slice(1).map((b, i) => {
+    const a = marks[i]!;
+    return { fromLabel: a.label, toLabel: b.label, km: b.km - a.km, years: (b.t - a.t) / YEAR_MS };
+  });
+}
+
 function segmentsForRun(run: Pt[], opts: { countryAt?: (t: number) => string }): MileageRateSegment[] {
   const pts = run;
   if (pts.length < 2) return [];
@@ -182,7 +206,9 @@ function segmentsForRun(run: Pt[], opts: { countryAt?: (t: number) => string }):
     const longGap =
       idxs[k]! - idxs[k - 1]! === 1 &&
       months > (a.firstReg ? MILEAGE_RATE_FIRST_REG_GAP_MONTHS : MILEAGE_RATE_GAP_MONTHS);
+    const parts = ratePartsOf(pts.slice(idxs[k - 1]!, idxs[k]! + 1));
     segments.push({
+      ...(parts.length > 0 ? { parts } : {}),
       fromLabel: a.label,
       toLabel: b.label,
       fromKm: a.km,
@@ -411,11 +437,71 @@ export function formatCountryRatesSentenceLv(result: MileageRateSegmentsResult |
 /** Starpība < 25 % -> «līdzīga» (17.12, 2. kārta). */
 export const RATE_SIMILAR_MAX_DIFF = 0.25;
 
+/** Būtisks lēciens starp blakus periodiem: > 1,5x UN vismaz 5 000 km gadā (mazam nobraukumam svārstības ir dabiskas). */
+export const RATE_JUMP_RATIO = 1.5;
+export const RATE_JUMP_MIN_KM_YEAR = 5000;
+
+function isRateJump(a: number, b: number): boolean {
+  const hi = Math.max(a, b);
+  const lo = Math.min(a, b);
+  return hi - lo >= RATE_JUMP_MIN_KM_YEAR && hi > lo * RATE_JUMP_RATIO;
+}
+
+function joinParts(a: MileageRatePart, b: MileageRatePart): MileageRatePart {
+  return { fromLabel: a.fromLabel, toLabel: b.toLabel, km: a.km + b.km, years: a.years + b.years };
+}
+
+const isShortPart = (p: MileageRatePart) => p.years * 12 < MIN_SENTENCE_RATE_MONTHS;
+
+/** Posmus zem 6 mēn. gada tempā nepārrēķina - to km pieskaita blakus posmam (km nepazūd). */
+function foldShortParts(parts: readonly MileageRatePart[]): MileageRatePart[] {
+  const out: MileageRatePart[] = [];
+  for (const p of parts) {
+    const cur = out[out.length - 1];
+    if (cur && (isShortPart(p) || isShortPart(cur))) out[out.length - 1] = joinParts(cur, p);
+    else out.push(p);
+  }
+  return out;
+}
+
+/** Blakus intervāli bez lēciena apvienoti vienā periodā. */
+function ratePeriods(parts: readonly MileageRatePart[]): MileageRatePart[] {
+  const out: MileageRatePart[] = [];
+  for (const p of parts) {
+    const cur = out[out.length - 1];
+    if (cur && !isRateJump(cur.km / cur.years, p.km / p.years)) out[out.length - 1] = joinParts(cur, p);
+    else out.push(p);
+  }
+  return out;
+}
+
+const rateOfPart = (p: MileageRatePart) => p.km / p.years;
+const periodRate = (p: MileageRatePart) => `ap ${formatKmInt(roundRatePerYear(rateOfPart(p)))} km gadā`;
+const labelYear = (label: string) => label.slice(-4);
+
+/**
+ * 27.12: 29 000 / 52 000 / 21 000 km gadā nedrīkst kļūt par «28 000, pēc tam 26 000 - intensitāte līdzīga».
+ * 2-3 periodi - visi teikumā; vairāk - teikuma nav (viens teikums tos godīgi neizsaka). null - lēcienu nav.
+ */
+function rateJumpSentenceLv(parts: readonly MileageRatePart[]): string | null {
+  const periods = ratePeriods(parts);
+  if (periods.length < 2) return null;
+  if (periods.length > 3) return "";
+  const [a, b, c] = periods as [MileageRatePart, MileageRatePart, MileageRatePart?];
+  const start = `Līdz ${labelYear(a.toLabel)}. gadam ${periodRate(a)}`;
+  if (!c) return `${start}, pēc tam ${periodRate(b)} - intensitāte ${b.km / b.years > a.km / a.years ? "pieaugusi" : "samazinājusies"}.`;
+  const from = labelYear(b.fromLabel);
+  const to = labelYear(b.toLabel);
+  const when = from === to ? `${from}. gadā` : `no ${from}. līdz ${to}. gadam`;
+  return `${start}, ${when} ${periodRate(b)}, pēc tam ${periodRate(c)} - intensitāte mainījusies.`;
+}
+
 /**
  * 17.12 (2. kārta): kanonisks tempu teikums kopsavilkumam - skaitļi TIEŠI no `buildMileageRateSegments`, ne no modeļa.
  * - kritums pie ievešanas / vairākas valstis -> pa valstīm (`formatCountryRatesSentenceLv`);
  * - citādi pirmais posms pret pārējo periodu: «Līdz 2014. gadam ap 4 000 km gadā, pēc tam ap 3 000 km gadā -
- *   intensitāte visā periodā līdzīga.» (starpība < 25 % - līdzīga).
+ *   intensitāte visā periodā līdzīga.» (starpība < 25 % - līdzīga);
+ * - 27.12: ar būtisku lēcienu - visi periodi atsevišķi (`rateJumpSentenceLv`).
  * "" - ja tempu nav.
  */
 export function formatRateSummarySentenceLv(
@@ -425,21 +511,30 @@ export function formatRateSummarySentenceLv(
   if (!result || result.hasDrop) return "";
   const countries = new Set((result.countryRates ?? []).map((c) => c.country));
   if (result.crossCountryDrops?.length || countries.size > 1) return formatCountryRatesSentenceLv(result);
-  const segs = result.segments.filter((s) => s.ratePerYear != null && s.years > 0);
-  if (segs.length === 0) return "";
-  if (segs.length === 1) return `Vidējais temps ap ${formatKmInt(segs[0]!.ratePerYear!)} km gadā.`;
-  const [first, ...rest] = segs;
-  const restKm = rest.reduce((n, s) => n + s.km, 0);
-  const restYears = rest.reduce((n, s) => n + s.years, 0);
-  if (restYears <= 0) return `Vidējais temps ap ${formatKmInt(first!.ratePerYear!)} km gadā.`;
-  const r1 = first!.km / first!.years;
-  const r2 = restKm / restYears;
+  const segs = result.segments.filter((s) => s.years > 0);
+  if (!segs.some((s) => s.ratePerYear != null)) return "";
+  const partsOf = (s: MileageRateSegment): MileageRatePart[] =>
+    s.parts?.length ? s.parts : [{ fromLabel: s.fromLabel, toLabel: s.toLabel, km: s.km, years: s.years }];
+  // Ar tempa anomāliju periodus nosauc tās kanoniskais teikums (mileage-rate-anomalies.ts).
+  if (!opts.hasRateAnomaly) {
+    const jump = rateJumpSentenceLv(foldShortParts(segs.flatMap(partsOf)));
+    if (jump != null) return jump;
+  }
+  const whole = segs.map((s) => partsOf(s).reduce(joinParts));
+  const units = foldShortParts(whole);
+  const [first, ...rest] = units;
+  if (rest.length === 0) return `Vidējais temps ${periodRate(first!)}.`;
+  const later = rest.reduce(joinParts);
+  const r1 = rateOfPart(first!);
+  const r2 = rateOfPart(later);
+  if (!(Math.max(r1, r2) > 0)) return "";
   const diff = Math.abs(r1 - r2) / Math.max(r1, r2);
-  const verdict =
-    diff < RATE_SIMILAR_MAX_DIFF ? "intensitāte visā periodā līdzīga" : r2 > r1 ? "intensitāte pieaugusi" : "intensitāte samazinājusies";
-  const year = first!.toLabel.slice(-4);
-  const base = `Līdz ${year}. gadam ap ${formatKmInt(roundRatePerYear(r1))} km gadā, pēc tam ap ${formatKmInt(roundRatePerYear(r2))} km gadā`;
-  // 18.12 (BMW 530d): ja ir tempa anomālija (vidējais to noslēpj), «līdzīga» ir maldinoši - tikai skaitļi.
-  if (opts.hasRateAnomaly && diff < RATE_SIMILAR_MAX_DIFF) return `${base} vidēji.`;
-  return `${base} - ${verdict}.`;
+  const base = `Līdz ${labelYear(first!.toLabel)}. gadam ${periodRate(first!)}, pēc tam ${periodRate(later)}`;
+  if (diff < RATE_SIMILAR_MAX_DIFF) {
+    // 18.12 (BMW 530d): ar tempa anomāliju «līdzīga» ir maldinoši. 27.12: tāpat, ja kāds posms atšķiras par ≥ 25 %.
+    const rates = whole.map(rateOfPart);
+    const allSimilar = 1 - Math.min(...rates) / Math.max(...rates) < RATE_SIMILAR_MAX_DIFF;
+    return opts.hasRateAnomaly || !allSimilar ? `${base} vidēji.` : `${base} - intensitāte visā periodā līdzīga.`;
+  }
+  return `${base} - ${r2 > r1 ? "intensitāte pieaugusi" : "intensitāte samazinājusies"}.`;
 }

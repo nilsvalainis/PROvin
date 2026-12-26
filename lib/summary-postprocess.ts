@@ -313,7 +313,8 @@ export function dedupeRepeatedQuantities(text: string): string {
     const candidates: Array<{ pi: number; si: number; clause: string; score: number }> = [];
     out.forEach((sentences, pi) =>
       sentences.forEach((s, si) => {
-        if (pi === 0) return;
+        // Kanoniskā (koda) teikuma daļu nedrīkst izgriezt - no trim tempu periodiem paliktu divi.
+        if (pi === 0 || isCodeProtectedSentence(s)) return;
         const clauses = s.split(/,\s+/u);
         clauses.forEach((c, ci) => {
           if (ci === 0) return;

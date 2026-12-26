@@ -8,6 +8,8 @@ import "server-only";
 
 import type { BgJob, BgJobHandler } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
+import { withAiRawCapture, type AiRawCall } from "@/lib/ai-raw-capture";
+import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
 import type { TechnicalRiskMapTimingDrive } from "@/lib/admin-ai-technical-risk-map-types";
 import {
   AI_FIELD_EMPTY_DATA_ERRORS,
@@ -316,7 +318,7 @@ function plainOf(html: string | undefined | null): string {
  * teksti - no ievades (kā līdz šim maršrutos). Ieraksta TIKAI, ja lauks kopš darba sākuma nav mainīts
  * (`existingDraftPlain`); citādi teksts paliek rezultātā un atvērtā lapa to ieliek kā līdz šim.
  */
-export const aiFieldHandler: BgJobHandler = {
+const aiFieldWriter: BgJobHandler = {
   async commit(job: BgJob) {
     const input = job.input as unknown as AiFieldJobInput;
     const field = input?.field;
@@ -655,6 +657,15 @@ export const aiFieldHandler: BgJobHandler = {
       ...(lintWarning ? { lintWarning } : {}),
       ...(operatorFlags?.length ? { operatorFlags } : {}),
     });
+  },
+};
+
+/** 27.12: prompta versija un neapstrādātais modeļa teksts - tikai darba datos (sk. ai-raw-capture.ts). */
+export const aiFieldHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const raw: AiRawCall[] = [];
+    const result = await withAiRawCapture(raw, () => aiFieldWriter.commit(job));
+    return { ...result, aiTrace: { promptVersion: PROVIN_AI_PROMPT_VERSION, ...(raw.length ? { raw } : {}) } };
   },
 };
 

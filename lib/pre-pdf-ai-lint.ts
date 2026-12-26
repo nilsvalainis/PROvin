@@ -41,6 +41,7 @@ import {
   summaryMissesActualKm,
   summaryMissesRiskParagraph,
 } from "@/lib/law-order-guards";
+import { findMissingYearFragment } from "@/lib/tech-risk-text-postprocess";
 import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
 import { findMarketNumberMismatches } from "@/lib/market-facts";
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
@@ -204,6 +205,8 @@ export function checkOrderLawLint(
         );
       }
     }
+    const missingYear = findMissingYearFragment(text);
+    if (missingYear) push(f.label, "law_missing_year", "teikumā pazudis gadskaitlis.", missingYear);
     const km = findOdometerCorrectionMismatches(text, order.odometer)[0];
     if (km) {
       push(f.label, "law_odometer_correction_km", `odometra korekcijas km nesakrīt - ${odometerCorrectionHint(order.odometer)} (Nils 03.12).`, km.sentence);
