@@ -78,6 +78,7 @@ import {
   buildOtherFieldVerdicts,
 } from "@/lib/canonical-facts-sheet";
 import { buildSituationMap } from "@/lib/ai-situation-map";
+import { AI_GENERAL_KNOWLEDGE_HEADER, buildVehicleWrapFactsBrief } from "@/lib/vehicle-wrap-facts";
 
 export type AiCommentPromptKind = "source" | "summary";
 
@@ -458,8 +459,7 @@ export function invalidateAiOrderContextCache(): void {
   orderContextCache.clear();
 }
 
-export const AI_GENERAL_KNOWLEDGE_HEADER =
-  "=== VISPĀRĪGAS ZINĀŠANAS (nav šī auto fakts - neraksti kā faktu par šo auto; skaitļus/termiņus ņem tikai no faktu lapas vai avotiem) ===";
+export { AI_GENERAL_KNOWLEDGE_HEADER };
 
 async function buildKnowledgePacks(input: AiOrderContextInput): Promise<string> {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
@@ -524,6 +524,8 @@ export async function buildAiCommentGenerationContext(
       }),
     );
   } else {
+    const wrap = buildVehicleWrapFactsBrief({ ...input, notes: clientVisibleComment(input.notes) });
+    if (wrap) parts.push(wrap);
     const comments = buildAllCommentsContext(input);
     if (comments) parts.push(comments);
     const briefs = instructionBriefs(input);

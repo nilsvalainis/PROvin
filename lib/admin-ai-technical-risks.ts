@@ -91,6 +91,8 @@ import {
   type VerifyGenerate,
 } from "@/lib/tech-risk-verify";
 import { postprocessTechnicalRiskText } from "@/lib/tech-risk-text-postprocess";
+import { clientVisibleComment } from "@/lib/client-comment-sanitize";
+import { buildVehicleWrapFactsBrief } from "@/lib/vehicle-wrap-facts";
 import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
 import {
   dealerComponentSet,
@@ -200,7 +202,8 @@ OBLIGĀTI:
 /** 17.12: SITUĀCIJAS KARTE pirms kanoniskās faktu lapas (tas pats kā ✨ kontekstā). */
 function situationAndFactsSheet(input: AiOrderContextInput): string {
   const facts = buildCanonicalFacts(input);
-  return `${buildSituationMap(input, { facts }).text}\n\n${facts.sheet}`;
+  const wrap = buildVehicleWrapFactsBrief({ ...input, notes: clientVisibleComment(input.notes) });
+  return [buildSituationMap(input, { facts }).text, facts.sheet, wrap].filter(Boolean).join("\n\n");
 }
 
 async function generateV1(input: AiOrderContextInput): Promise<TechnicalRiskAnalysisResult> {

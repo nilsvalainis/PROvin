@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgJob } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
 import { makeFieldOriginStamp } from "@/lib/ai-field-origin";
+import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
+import { recordAiRawOutput } from "@/lib/ai-raw-capture";
 import { emptyOrderDraftWorkspace } from "@/lib/admin-order-draft-block-write-core";
 import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -286,8 +288,14 @@ describe("ai_field: manuāli labots lauks (17.12)", () => {
 
   it("papildināšanas režīms: manuālais teksts ir bāze promptā; fakti saglabāti -> ieraksta, nospiedums manualBase", async () => {
     const out = `${MANUAL} 2022. gadā auto ievests Latvijā.`;
-    m.genSummary.mockResolvedValue(out);
+    m.genSummary.mockImplementation(async () => {
+      recordAiRawOutput("modelis-x", "Neapstrādāts modeļa teksts.");
+      return out;
+    });
     const r = await aiFieldHandler.commit(job("ai_field", input));
+    // 27.12: prompta versija un neapstrādātais modeļa teksts paliek darba datos.
+    expect(r.aiTrace).toEqual({ promptVersion: PROVIN_AI_PROMPT_VERSION, raw: [{ model: "modelis-x", text: "Neapstrādāts modeļa teksts." }] });
+    expect(draft.iriss).not.toContain("Neapstrādāts");
     const notes = (m.genSummary.mock.calls[0]?.[0] as { operatorNotes: string }).operatorNotes;
     expect(notes).toContain("PAPILDINĀŠANAS REŽĪMS");
     expect(notes).toContain(MANUAL);

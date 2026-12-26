@@ -3,6 +3,8 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-27.1 - faktu kļūdas: aplīmējums tikai no avotu datiem / operatora piezīmēm (lib/vehicle-wrap-facts.ts), dīlera
+ *   remonts tikai, ja darbs to nosauc, tempa teikums rāda lēcienu, gadskaitlis nav summa.
  * - 2026-12-25.4 - foto analīze ar īstām bildēm (izmēģinājums, tikai ar komandu «skati bildes»): lib/listing-photo-vision.ts.
  * - 2026-12-25.3 - foto analīzi AI neraksta (bildes neredz); faktu lapā foto teksts tikai cilvēka apstiprināts, citādi
  *   «bildes nav apskatītas»; apgalvojumi par bildēs redzamo citos laukos - brīdinājums (lib/listing-photo-review.ts).
@@ -314,4 +316,4 @@
  * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-25.4";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.1";

@@ -12,6 +12,7 @@ import {
 } from "@/lib/gemini-model-failover";
 import type { GeminiAdminModelTier } from "@/lib/gemini-admin-model-tier";
 import { recordAiUsage } from "@/lib/ai-usage-meter";
+import { recordAiRawOutput } from "@/lib/ai-raw-capture";
 import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
 import {
   AiIncompleteCommentError,
@@ -164,6 +165,7 @@ export async function runGeminiWithModelFailover<T>(opts: {
     }
     try {
       const result = await opts.run(model);
+      recordAiRawOutput(model, result);
       console.info(`${LOG_PREFIX} ok`, {
         label: opts.logLabel ?? "gemini",
         promptVersion: PROVIN_AI_PROMPT_VERSION,

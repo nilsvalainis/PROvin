@@ -11,6 +11,13 @@ import {
 import { findCopiedOtherAuditPhrases } from "@/lib/admin-ai-other-audit-style";
 import { COMMENT_LENGTH_BUDGET, commentQualityMaxChars } from "@/lib/ai-comment-length-budget";
 import { looksLikeLeakedAiPlanning } from "@/lib/source-summary-comment-format";
+import {
+  extractOrderFactsForWrapDetection,
+  mentionsVehicleWrap,
+  mentionsVehicleWrapInOrderFacts,
+  mentionsVehicleWrapInPrompt,
+} from "@/lib/vehicle-wrap-facts";
+import { findMissingYearFragment } from "@/lib/tech-risk-text-postprocess";
 import { isPraisingTechRisksIntro } from "@/lib/ai-praising-intro";
 import { evaluateLengthRulesV2 } from "@/lib/ai-length-rules-v2";
 import {
@@ -36,7 +43,7 @@ export type CommentQualityOptions = {
     | "summary";
   /** Deterministiskais TA noseguma līmenis — pastiprina nodiluma-kā-riska pārbaudi. */
   taCoverageLevel?: "fresh" | "valid" | "expired" | "none";
-  /** Kontekstā (jebkurā laukā) minēta aplīmēšana — riskiem un kopsavilkumam jāpiemin. */
+  /** Aplīmēšana ir avotu datos vai operatora piezīmēs (`mentionsVehicleWrapInOrderFacts`) - riskiem un kopsavilkumam jāpiemin. `false` - nav. */
   wrapPresentInContext?: boolean;
   /** Deterministiskais ziemas sāls / rūsas bloks saka OBLIGĀTI. */
   winterSaltRustRequiredInContext?: boolean;
@@ -45,10 +52,6 @@ export type CommentQualityOptions = {
   /** Pilnais user prompt — lai noķertu sveša auto faktu kopēšanu. */
   sourcePrompt?: string;
 };
-
-/** Aplīmēšana / plēve / PPF — ne CSS „wrap”. */
-export const VEHICLE_WRAP_MENTION_RE =
-  /aplīm|aizsargplēv|vinila\s+plēv|\bppf\b|plēv(?:e|es|i|ēm|ēm|ītes)?\b/i;
 
 const VEHICLE_WRAP_RISK_RE =
   /zem plēves|bez (?:plēves )?demontāž|demontēj|neredz|nevar (?:novērtēt|konstatēt)|slēpj|nokopēt|tona maiņ|mainīt ton|ražotājs nav zināms|uzņem(?:ties|ts) risks|atjaunotā detaļa/i;
@@ -92,40 +95,7 @@ export function countTypicalWinterSaltRustSpots(text: string): number {
   return n;
 }
 
-export function mentionsVehicleWrap(text: string): boolean {
-  return VEHICLE_WRAP_MENTION_RE.test(text ?? "");
-}
-
-/**
- * Self-correction drīkst skatīt tikai ŠĪ auto faktus.
- * Uzdevuma rindas („Ja kontekstā auto ir aplīmēts”), citu auditu fragmenti
- * un stila korpuss NAV triggeris — citādi plēve tiek uzspiesta katram auto.
- */
-export function extractOrderFactsForWrapDetection(prompt: string): string {
-  let t = prompt ?? "";
-  t = t
-    .split(/(?=^### )/m)
-    .filter(
-      (block) =>
-        !/^### (?:Vēsturiskie PROVIN auditi|Citu PROVIN auditu stils|PROVIN stilistiskā atmiņa|Mācījumi no iepriekšējām)/.test(
-          block,
-        ),
-    )
-    .join("");
-  const dash = t.lastIndexOf("\n---\n");
-  if (dash >= 0 && /Sagatavo|OBLIGĀTI:|Uzdevums:/i.test(t.slice(dash))) {
-    t = t.slice(0, dash);
-  }
-  t = t.replace(
-    /(?:^|\n)[^\n]*(?:WRAP\s*\/\s*(?:FILM|APLĪMĒŠANA)|Ja kontekstā auto ir aplīmēts|Ja jebkurā (?:laukā|kontekstā)[^\n]{0,120}aplīmēts|Neizdomā plēvi)[^\n]*/gi,
-    "",
-  );
-  return t;
-}
-
-export function mentionsVehicleWrapInOrderFacts(prompt: string): boolean {
-  return mentionsVehicleWrap(extractOrderFactsForWrapDetection(prompt));
-}
+export { extractOrderFactsForWrapDetection, mentionsVehicleWrap, mentionsVehicleWrapInOrderFacts };
 
 const AUTOMIBILIS_RE = /\bautomobīl/i;
 const LEADING_DASH_PARA_RE = /(^|\n\n)\s*[-–•]\s+/;
@@ -198,6 +168,11 @@ export function evaluateExpertCommentQuality(
       code: "heading_fragment",
       message: "Virsraksta rinda sākas ar mazo burtu - virsraksts pārgriezts",
     });
+  }
+
+  const missingYear = findMissingYearFragment(t);
+  if (missingYear) {
+    issues.push({ code: "missing_year", message: `Pazudis gadskaitlis pirms «${missingYear}»` });
   }
 
   if (/\bUSD\b|\$\s?\d/.test(t)) {
@@ -377,7 +352,7 @@ export function evaluateExpertCommentQuality(
         message:
           "Kontekstā auto ir aplīmēts — tehnisko risku analīzē jāpiemin plēve un neredzamais darbs zem tās",
       });
-    } else if (mentionsVehicleWrap(t) && !VEHICLE_WRAP_RISK_RE.test(t)) {
+    } else if (opts.wrapPresentInContext !== false && mentionsVehicleWrap(t) && !VEHICLE_WRAP_RISK_RE.test(t)) {
       issues.push({
         code: "wrap_film_risk_incomplete",
         message:
@@ -470,7 +445,7 @@ export function evaluateExpertCommentQuality(
         code: "wrap_film_missing",
         message: "Kontekstā auto ir aplīmēts — kopsavilkumā tas jāpiemin kā pircēja uzņemts risks",
       });
-    } else if (mentionsVehicleWrap(t) && !VEHICLE_WRAP_RISK_RE.test(t)) {
+    } else if (opts.wrapPresentInContext !== false && mentionsVehicleWrap(t) && !VEHICLE_WRAP_RISK_RE.test(t)) {
       issues.push({
         code: "wrap_film_risk_incomplete",
         message:
@@ -536,7 +511,7 @@ export function evaluateExpertCommentQuality(
       }
     }
     issues.push(...unsourcedClaimIssues(t, opts.sourcePrompt));
-    if (mentionsVehicleWrap(t) && !mentionsVehicleWrapInOrderFacts(opts.sourcePrompt)) {
+    if (mentionsVehicleWrap(t) && !mentionsVehicleWrapInPrompt(opts.sourcePrompt)) {
       issues.push({
         code: "wrap_film_invented",
         message:
