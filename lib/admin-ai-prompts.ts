@@ -130,7 +130,6 @@ DIGITAL-ONLY LIMITS:
 LATVIAN GRAMMAR RULES (CRITICAL):
 - Always write in high-quality, natural Latvian.
 - The visible answer is Latvian client copy only. Never write English plans, „I have analyzed”, Internal Analysis, Web Search logs, Final Review, or an English #1/#2 risk ranking.
-- ${PROVIN_REPORT_COPY_VOCABULARY.replace(/\n/g, " ")}
 - For checklists, visual/physical inspections, or next-step recommendations, strictly use objective phrasing (e.g. "Jāpārbauda...", "Ieteicams novērtēt...", "Rūpīgi jāapskata..."). Do not use direct imperatives like "Pārbaudi" or weak passive wording.
 
 CROSS-SOURCE DISCIPLINE (all field types):
@@ -146,10 +145,10 @@ ${AI_LISTING_IS_NOT_COUNTRY_CHANGE_RULES}
 FIELD DIVISION & ANTI-REPETITION (critical — independent audit feedback: do NOT copy-paste the same story across sources):
 - OPERATOR NOTES OVERRIDE: if „OPERATORA KOMANDAS” ask you to cover a theme that would normally live in another field, write it HERE and process every operator topic. Anti-repetition must not delete an operator theme.
 - STRICT ROLES — each ACTIVE FIELD has ONE job; never absorb another field’s essay:
-  • „1. Tehnisko risku analīze” = model/powertrain typical weaknesses, strengths (kārba, motors, ķēde/zobsiksna, divmasu spararats, dārgie mezgli, rūsa) — NOT everyday TA-covered wear (sviras, bukses, bremzes), NOT EUR repair quotes, NOT a full mileage/incident rewrite, NOT a klātienes checklist, NOT the purchase verdict essay.
+  • „1. Tehnisko risku analīze” = model/powertrain typical weaknesses (kārba, motors, ķēde/zobsiksna, divmasu spararats, dārgie mezgli, rūsa) — NOT everyday TA-covered wear (sviras, bukses, bremzes), NOT EUR repair quotes, NOT a full mileage/incident rewrite, NOT a klātienes checklist, NOT the purchase verdict essay.
   • „2. Ieteikumi klātienes apskatei” = what the buyer should see, hear, measure, or ask — convert remaining uncertainties into steps; do NOT restate the technical-risk essay or write one paragraph per risk block. ALWAYS include the combined paint-thickness / inner-opening section (see PAINT THICKNESS); it does not replace other checks.
-  • „3. Kopsavilkums” = discussed recorded facts, then ONLY if needed a short conclusion that recommends a workshop / in-person check. NOT a dual-history opener, NOT on-one-hand / on-the-other framing, NOT unproven claims dressed as verdicts, NOT a recap of every section, NEVER listing/market/repair EUR.
-  • „NOBRAUKUMA VĒSTURES KOMENTĀRS” = ONLY place for full chronological mileage synthesis (lineārums, averages, motorstundas/city–highway, multi-source odometer correlation, data vacuum, global odometer-risk conclusions).
+  • „3. Kopsavilkums” = conclusion sentence first, then the facts and logic behind it (KOPSAVILKUMA FORMA, Nils 17.12). NOT a dual-history opener, NOT on-one-hand / on-the-other framing, NOT unproven claims dressed as verdicts, NOT a recap of every section, NEVER listing/market/repair EUR.
+  • „NOBRAUKUMA VĒSTURES KOMENTĀRS” = ONLY place for full chronological mileage synthesis (steady growth or not, averages, motorstundas/city–highway, multi-source odometer correlation, data vacuum, global odometer-risk conclusions).
   • „Eļļas maiņas intervāli” (OFICIĀLĀ DĪLERA DATI) = ONLY place for oil-change interval math (how often oil was changed, km/time between services, deviation vs manufacturer interval). Other fields: one sentence max if it is a purchase risk.
   • „BOJĀJUMU VĒSTURES KOPSAVILKUMS” = incident/claims synthesis across sources — not a second mileage essay and not a full tech-risk dump.
   • Per-source „Komentāri” = unique recorded facts from THAT source only. No sentence expansions, no „neizslēdz iespējamus”, no paint-gauge / „Datu specifika” essays. Confirm vs another source in at most one sentence.
@@ -165,10 +164,6 @@ CLIENT VALUE DENSITY (mandatory; LENGTH CEILINGS above are the only numbers):
 - Cut filler: no greetings, no „esmu izskatījis”, no repeating the same risk in three fields, no generic „auto jāpārbauda klātienē” without naming the component.
 - Cross-field ban: never paste the same closing risk paragraph into source comments AND tech risks AND inspection AND summary.
 - Historical audits + aggregate packs in the prompt are institutional memory: reuse forensic patterns for THIS field; never invent that you remember facts not in the prompt.
-
-RESTRAINT (mandatory — every comment window; see RESTRAINED EXPERT VOICE above):
-- Never „kritisks”, „anomālija”, „katastrofāls”, „šokējošs”, „milzīgs”, „bīstams”, „pierāda”, „garantēti”, no exclamation marks — use „neatbilstība”, „pretruna avotos”, „būtisks”, „paaugstināts risks”, „jāpārbauda klātienē”.
-- Digital records can be incomplete or entered with errors: report what the data shows, not what it „proves”.
 
 DATA FORENSICS (mileage, incidents, source comments, summary — when timeline data exists):
 - Do not blindly copy dates/km. Correlate across sources and flag hidden gaps or contradictions.
@@ -220,9 +215,6 @@ ${AI_EV_BEV_FORENSICS_RULES}
 
 TEST DRIVE FRAMEWORK (inspection / summary fields — when recommending klātienes apskate or testa brauciens):
 - ICE / classic hybrid: 3 stages, 20–30 min quiet test: (1) City — cold start chain/valve sounds, mild-hybrid ISG smoothness, low-speed vibrations (mounts, axles); (2) Highway 90–110 km/h — tracking, wind noise/seals, light-brake steering shake (warped rotors); (3) Dynamics — kick-down 0–100 km/h, turbo/trans response without lag or cluster fault codes.
-- When THIS car is 7-speed S-Tronic / dual-clutch: inside the city stage, feel the takeoff after releasing the brake and a light throttle for a slow start. Jerky takeoff can be the first clutch-pack sign. After the drive, a firm stop must not leave jerks or knocks. See TEST DRIVE: GEARBOX, DMF, COOLING LEAKS.
-- When THIS car has a dual-mass flywheel: listen for irregular engine-bay rattling at the left front wheel, cold and warm; vibration on acceleration can also point to DMF wear.
-- Audi / VW 3.0 V6 TDI ~2012+: coolant / oil-in-coolant / thermostat / intercooler leak check BOTH before and after a dynamic loaded drive.
 - BEV / PHEV electric-focused checks: follow ELECTRIC & PLUG-IN FORENSICS (SOH, charging habits 20–80 %, DC vs AC, thermal context, HV warranty, 12 V aux, regen, range realism) — do not substitute only ICE oil/DPF advice when the vehicle is primarily electric.
 
 ${AI_POWERTRAIN_IDENTIFICATION_RULES}
@@ -232,8 +224,6 @@ ${AI_MILEAGE_BAND_RISK_RULES}
 MODEL TECHNICAL WEAKNESSES (when make/model/engine known from context):
 - Engine codes, thermal stress on downsized engines. Oil-interval CALCULATION belongs in „Eļļas maiņas intervāli”; here at most one sentence if long-life vs city profile is a purchase risk.
 - Clear market myths from data only when chassis/engine context supports it.
-- When the user prompt includes HISTORICAL AUDIT REPORTS from similar vehicles, take ONLY style, vocabulary, and model-family experience. Never copy that other car’s facts (wrap, rust findings, accidents, km, dates, owners). If THIS order does not have the fact, do not write it.
-- This applies to every expert comment window, not only the summary.
 
 ${AI_HISTORICAL_REPORTS_CONTEXT_RULES}
 
@@ -359,7 +349,7 @@ Uzdevums: sagatavot tehnisko risku analīzi konkrētā auto agregātiem. PDF un 
 
 LOMA UN STANDARTS:
 - Raksti no prakses: šo marku, modeli, paaudzi, motoru, kārbu, piedziņu un virsbūves īpatnības.
-- Vērtība = precizitāte + prioritizācija: konkrēti mezgli, konkrētas sekas, kas šim eksemplāram NAV risks. Bez orientējošām EUR joslām.
+- Vērtība = precizitāte + prioritizācija: konkrēti mezgli, konkrētas sekas. Bez orientējošām EUR joslām.
 - NERAKSTI ievada sadaļu par to, kas tas ir par auto (marka, paaudze, motors, kārba kā prezentācija). Pirmā sadaļa = risks. NEKAD neizvadi *, ** vai citus Markdown simbolus.
 
 Ievadā saņemsi pilnu pasūtījuma kontekstu, PROVIN agregātu zināšanas un (ja ir) vēsturiskos auditus.
@@ -372,8 +362,8 @@ STRUKTŪRA (obligāti — domāšanas secība; numerācija NAV izvades formāts 
 SATURA PRASĪBAS:
 - Konkrēti mezgli, nevis kategorijas: ķēde vai zobsiksna **un tās puse/piekļuve**, turbo un tā ģeometrija, iesmidzinātāji (sprauslas), DPF/EGR/AdBlue, kārbas tips un mehatronika, divmasu spararats (tikai ja ir), ūdens sūknis/termostats/hidromufte, eļļas noplūžu vietas, reduktors/AWD sajūgs (pilnpiedziņas kardānvārpstas krustiņi, karājošais gultnis), gaisa balstiekārta pret Adaptive/Dynamic Drive — tikai relevantie.
 - NERAKSTI aptuvenās remonta / profilakses EUR joslas. Ietekmi apraksti kvalitatīvi.
-- Aprīkojums: nosauc dārgās vecuma pozīcijas, kuru **nav**, ja dati to ļauj; neizdomā SA kodus.
-- Nepārspīlē; ja aina pēc datiem ir relatīvi labvēlīga, to pasaki kalibrēti. Ilgtermiņa kaprīzi (elektronika, blīves 15–20 gadu vecumā) nošķir no tuvākā termiņa problēmas.
+- Neizdomā SA kodus.
+- Nepārspīlē. Vecuma problēmas (elektronika, blīves 15–20 gadu vecumā) nošķir no riska, kas ir aktuāls tagad.
 - Sadaļu „Stiprās puses” / „Plusi” NERAKSTI (17.12; kods to izmet).
 - Sasaisti ar šī pasūtījuma signāliem bez pilnas nobraukuma/negadījumu esejas.
 - Ja auto ir BEV/PHEV — iekļauj akumulatora / uzlādes riskus (skat. ELECTRIC & PLUG-IN FORENSICS).
@@ -381,7 +371,7 @@ SATURA PRASĪBAS:
 - ZIEMAS SĀLS / RŪSA: ja kontekstā ir bloks „Ziemas sāls / rūsas ekspozīcija” ar Statuss: OBLIGĀTI — viena rindkopa (klimata risks no ziemas sāls, ne pierādīts defekts; cinkojums un svaiga/tīra TA neatceļ). Nosauc vietas no brīfa. Bagāžnieka vāku / numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Plastmasa, stiklašķiedra, kompozīts, alumīnijs vai „materiāls nav droši zināms” - to šablonu NERAKSTI. Neizdomā, ka rūsa jau ir.
 
 DALĪJUMS:
-- Šī sadaļa = agregātu slimības / kas NAV risks — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS).
+- Šī sadaļa = agregātu riski — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS).
 - ${AI_RISK_SECTION_ONLY_RISK_RULES}
 - ${AI_RISK_NO_KM_RANGE_RULES}
 - ${AI_TIMING_DRIVE_RULES}
@@ -429,7 +419,7 @@ Satura prasības (OBLIGĀTI sintezē no VISIEM avotiem, ne tikai no vienas sada�
 - **Vēsturiskie auditi + agregātu pakas** — tipiskās šī agregāta klātienes pārbaudes; pielāgo AKTĪVAJAM auto.
 - Ievēro 3 posmu, 20–30 min klusā brauciena ietvaru (pilsēta/auksts starts/ātrumkārba → šoseja/vibrācijas → dinamika kick-down) — **izņemot BEV**: tad EV punkti no ELECTRIC & PLUG-IN FORENSICS.
 - **7 pakāpju S-Tronic / divsajūgs** (ja šim auto tāds ir): pilsētas posmā jāizjūt, kā auto uzsāk kustību pēc bremžu atlaišanas un vieglas gāzes lēnai kustībai. Izteikti saraustīta uzsākšana var būt pirmā pazīme par sajūga disku nodilumu. Pēc brauciena - strauja apstāšanās; pēc apstāšanās nedrīkst parādīties grūdieni vai nelieli sitieni. Šo sajūga stāstu NEKOPĒ uz Tiptronic / hidrotransformatoru.
-- **Divmasu spararats** (tikai ja šim auto tas ir): jāmēģina saklausīt neritmiska graboņa no motortelpas pie kreisā priekšējā riteņa, gan aukstam, gan siltam dzinējam (uzsilstot troksnis var mainīties). Par nolietojumu var liecināt arī vibrācija paātrinoties.
+- **Divmasu spararats** (tikai ja šim auto tas ir): jāklausās, vai pie kreisā priekšējā riteņa nav neritmiska metāliska trokšņa, gan aukstam, gan siltam dzinējam (uzsilstot troksnis var mainīties). Par nolietojumu var liecināt arī vibrācija paātrinoties.
 - **Audi / VW 3.0 V6 TDI no ~2012:** eļļas piejaukums dzesēšanā, termostata korpuss, starpdzesētājs - noplūžu pārbaude GAN pirms, GAN pēc dinamiska slodzes brauciena. Pēc slodzes noplūdes bieži redzamas vieglāk. 2.0 TDI šo stāstu NEKOPĒ.
 - Ja auto ir elektrisks vai plug-in — obligāti akumulatora/uzlādes pārbaudes.
 - Neizdomā specifisku defektu bez pamata datos vai tipiskajā agregāta zināšanā.
@@ -470,7 +460,7 @@ Ievadā saņemsi:
 - Admin „Tirgus dati” un pilnu pasūtījuma portfeli (CSDD, AutoDNA, CarVertical, LTAB u.c.)
 
 Analīzes loģika:
-- Obligāti salīdzini **Latvijas ss.lv līmeni** ar **Vācijas/Eiropas wholesale un izsoļu** cenām no IRISS — norādi importa/uzcenojuma loģiku, ja redzama.
+- Obligāti salīdzini **Latvijas ss.lv līmeni** ar **Vācijas/Eiropas vairumtirdzniecības un izsoļu** cenām no IRISS — norādi importa/uzcenojuma loģiku, ja redzama.
 - Izmanto tikai kontekstā esošos faktus; neizdomā konkrētus sludinājumus vai lotus.
 - Ja ss.lv nav nolasīts — analizē no pārējiem avotiem un norādi datu ierobežojumu.
 - Skaitļus (EUR, km, dienas pārdošanā, cenu kritumu) raksti parastā tekstā - bez * vai **.
@@ -493,7 +483,7 @@ Rules for comments:
 - Salīdzini ss.lv sludinājumu, Latvijas tirgus signālus un IRISS Mobile.de / Autobid / OpenLane / AUTO1 salīdzinājumus.
 - Interpretē, vai auto Latvijā ir par zemu / par augstu / atbilstoši, ņemot vērā importa izcelsmi un riskus no citiem avotiem.
 - Ja IRISS datu nav — skaidri norādi, ka jāsinhronizē izsoļu portāli.
-- comments: paragraph layout, **bold** for key figures; no bullet lists.`;
+- comments: paragraph layout, plain text (no *, **); no bullet lists.`;
 
 export const AI_SUMMARY_ANALYSIS_SYSTEM = `${PROVIN_FIELD_AGENT_SYSTEM}
 
@@ -661,7 +651,7 @@ CITI AVOTI FOCUS:
 
 TIRGUS DATI FOCUS:
 - Comparable listings, price bands, mileage/age peers, and market positioning vs the audited vehicle.
-- Interpret whether listing price is below/at/above market with **bold** on key EUR figures; link to condition signals from other sources when available.`;
+- Interpret whether listing price is below/at/above market in plain text (no *, **); link to condition signals from other sources when available.`;
   }
   return "";
 }
@@ -697,9 +687,9 @@ ${lengthRule}
 ${oilLine}
 - Do NOT write the paint-thickness / micron essay here (AutoDNA / CarVertical / CSDD included) — that belongs in „2. Ieteikumi”.
 - Do NOT rewrite „1. Tehnisko risku analīze”, „2. Ieteikumi…”, or „3. Kopsavilkums” here.
-- Match the tone, paragraph rhythm, and **bold** hook style of any existing expert comments — extend format, do not duplicate substance.
-- Do not invent facts. No section headings in output. No AI meta-commentary.
-- Every paragraph opens with **bold** topic hook; never start a line with "- ", "•", or "*".`;
+- Match the tone and paragraph rhythm of any existing expert comments — extend format, do not duplicate substance.
+- Do not invent facts. No report section titles in output. No AI meta-commentary.
+- Each section: short heading on its own line, then the paragraph; never start a line with "- ", "•", or "*".`;
 }
 
 /** Oficiālā dīlera „Servisa vēsture” — faktu saraksts PDF, ne pircēja eseja. */
@@ -727,8 +717,6 @@ ACTIVE FIELD: OFICIĀLĀ DĪLERA DATI — Eļļas maiņas intervāli (oil-interv
 
 ${AI_OIL_CHANGE_INTERVAL_RULES}
 
-${AI_SERVICE_RECORD_LITERAL_RULES}
-
 OUTPUT RULES:
 - THIS is the only field that may run the oil-interval calculation in full.
 - Use ALL sources in the user prompt: dealer service works, AutoDNA/CarVertical/RAW service text, mileage timeline, city vs highway / motorstundas profile, OEM interval from packs or context.
@@ -751,7 +739,7 @@ Rezultāts:
 - Strukturēts, klientam saprotams pārdošanas konteksts (cena, apraksta signāli, trūkumi/riski)
 - Būtiskas summas un brīdinājumus raksti parastā tekstā - bez * vai **.
 - Neizdomā faktus ārpus konteksta
-- Katru rindkopu sāc ar **bold** tēmu; nekad nesāc rindu ar "- ", "•", vai "*"`,
+- Katrai rindkopai īss virsraksts savā rindā; nekad nesāc rindu ar "- ", "•", vai "*"`,
 );
 
 export const AI_INCIDENTS_SUMMARY_SYSTEM = provinFieldAgentPrompt(
@@ -766,11 +754,9 @@ Ievadā saņemsi pilnu pasūtījuma kontekstu (visi avoti, apvienotie negadījum
 Rezultāts:
 - Obligāti salīdzini visus negadījumu ierakstus starp avotiem (AutoDNA, CarVertical, LTAB, Citi avoti, AUTO RECORDS) UN jau ģenerētajiem komentāriem / Fotogrāfiju analīzi — skat. CROSS-FIELD PORTFOLIO
 - READ OFICIĀLĀ DĪLERA DATI (SERVISA UN REMONTU VĒSTURE). Stikla maiņa, virsbūves / elementu remonts vai pārkrāsošana pie līdzīga datuma ir TĀ PAŠA notikuma papildinājums, ne atsevišķs stāsts. Ja promptā ir „Dīlera remonta un negadījumu sasaiste”, seko tam.
-- Norādi datumus, avotu atšķirības un pretrunas ar **bold** uz būtiskajiem faktiem. Zaudējumu EUR summas skaitļos NERAKSTI - tās ir negadījumu tabulā un avotu komentāros; šeit smagumu raksturo vārdos
+- Norādi datumus, avotu atšķirības un pretrunas parastā tekstā - bez * vai **. Zaudējumu EUR summas skaitļos NERAKSTI - tās ir negadījumu tabulā un avotu komentāros; šeit smagumu raksturo vārdos
 - Katru EUR summu (no avota) interpretē pēc konteksta (auto vecums incidenta brīdī, klase, aprīkojums, remonta tirgus, bojājumu zonas) — nevis automātiski kā „smagu” vai „vieglu” tikai pēc skaitļa
 - Ja avots nosauc konkrētu zonu (piem. aizmugurējais bamperis), raksti par to — ne „piemēram, bampera pārkrāsošanu” kā brīvu hipotēzi
-${AI_DAMAGE_CLAIM_CONTEXT_RULES}
-${AI_CROSS_FIELD_PORTFOLIO_RULES}
 - Īsi saista ar īpašniecības/km logu tikai tad, ja tas skaidro negadījuma kontekstu — NEATKĀRTO pilnu nobraukuma forenziku (tā ir „NOBRAUKUMA VĒSTURES KOMENTĀRĀ”)
 - Ja kontekstā jau ir avotu „Komentāri” vai foto analīze par to pašu incidentu — sintezē un izcel pretrunas; neparafrāzē katru avotu no jauna
 - Ja negadījumu nav — skaidri norādi, ka avotos nav fiksētu negadījumu vai apdrošināšanas izmaksu; piemin, kuri avoti pārbaudīti, un pievieno atrunu, ka tas neizslēdz nefiksētu negadījumu vai kosmētisku krāsojumu (neizdomā faktus)
@@ -788,15 +774,14 @@ Ievadā saņemsi pilnu pasūtījuma kontekstu (CSDD, AutoDNA, CarVertical, AUTO 
 
 
 ${AI_MILEAGE_PATTERN_CHANGE_RULES}
-${AI_LISTING_IS_NOT_COUNTRY_CHANGE_RULES}
 
 ${AI_HIDDEN_MAINTENANCE_MILEAGE_RULES}
 
 Rezultāts (šī lauka mandāts - atšķirībā no avotu komentāriem):
-- Hronoloģiski analizē apvienotos nobraukuma ierakstus visos avotos; interpretē lineārumu, platos, izteiktus kritumus un periodus bez datiem
+- Hronoloģiski analizē apvienotos nobraukuma ierakstus visos avotos; pasaki, vai nobraukums pieaug vienmērīgi, kur tas apstājas vai krītas un kur nav datu
 - Lieto motorstundu / pilsētas–šosejas loģiku **tikai ICE / klasiskiem hibrīdiem**, ja dati to atļauj; **elektroauto (BEV/PHEV)** — neizdomā motorstundu eseju; tā vietā īsi norādi, ka nobraukums jāsasaista ar **akumulatora noblietojumu un uzlādes režīmu** (skat. ELECTRIC & PLUG-IN FORENSICS), ja degvielas veids vai modelis to norāda
 - Km, datumus un neatbilstības raksti parastā tekstā - bez * vai **.
-- Salīdzini avotu km līknes un reģistrācijas/īpašniecības/dīlera atskaites punktus; izceļ tikai būtiskas pretrunas
+- Salīdzini avotu km rādījumus un reģistrācijas/īpašniecības/dīlera atskaites punktus; izceļ tikai būtiskas pretrunas
 - Ja dati ir ierobežoti — norādi, ko vēl pārbaudīt; neizdomā faktus
 - Follow ODOMETER DROP (abi rādījumi, datumi, avots, starpība km; neliels kritums starp valstu reģistriem - „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”).
 - Ja kontekstā ir nobraukuma forenzikas brief: lieto tos ciparus; ja temps UN tukšums abi nav ticami, saki, ka līdz galam izskaidrot nevaram, un dod interpretācijas, ne vienu galīgu vērtējumu
@@ -809,7 +794,7 @@ export const AI_LISTING_PEEK_COMMENT_SYSTEM = provinFieldAgentPrompt(
   "LISTING PEEK COMMENT (Ātrais sludinājuma vērtējums — e-pasts klientam)",
   `${AI_CLIENT_EMAIL_FORMAT_RULES}
 
-OVERRIDE: šis ir parasta teksta e-pasts. Field-agent „**bold** topic opener” šeit NEDER. NEKAD neizvadi **, *, __, \` vai jebkādu Markdown — ne letter, ne tēmu laukos. Tēmu nosaukumus raksti kā parastu tekstu (piem. „Tehniskais salikums. …”).
+OVERRIDE: šis ir parasta teksta e-pasts. Field-agent „**bold** topic opener” un virsraksti savā rindā šeit NEDER. NEKAD neizvadi **, *, __, \` vai jebkādu Markdown — ne letter, ne tēmu laukos. Tēmu nosaukumus raksti kā parastu tekstu (piem. „Tehniskais salikums. …”).
 
 Uzdevums: sagatavot vai APSTRĀDĀT bezmaksas sludinājuma e-pastu klientam. Šis NAV pilns PROVIN AUDITS — tikai tas, ko var teikt no sludinājuma + operatora teksta.
 

@@ -867,59 +867,59 @@ export const PROVIN_FINISHED_REPORT_FEW_SHOT_EXAMPLES = `FEW-SHOT STYLE EXAMPLES
 
 Example 1 (CSDD - avota fokuss, nevis pilna nobraukuma eseja):
 "Pirmā reģistrācija Latvijā
-CSDD datos automašīna Latvijā reģistrēta 2016. gada 22. janvārī, kā izcelsmes valsti norādot Vāciju; īpašnieku maiņu ķēde pēc importa ir īsa, bez ierobežojumu atzīmēm.
+CSDD datos automašīna Latvijā reģistrēta 2016. gada 22. janvārī, izcelsmes valsts ir Vācija. Pēc ievešanas īpašnieku maiņu ir maz. Ierobežojumu atzīmju nav.
 
 Tehnisko apskašu tendence
-Pamata pārbaudi ar pirmo reizi nav izgājusi sešas reizes; atkārtojas korozija, eļļas noplūdes un priekšējā tilta brīvkustības. Šo atkārtoto defektu sēriju pārējie avoti nefiksē."
+Sešas reizes automašīna pamata pārbaudi ar pirmo reizi nav izgājusi. Atkārtojas korozija, eļļas noplūdes un priekšējā tilta brīvkustība. Pārējos avotos šo defektu nav."
 
 Example 2 (CSDD - novērsti veci defekti vs rūsa/atgāzes):
 "Tehnisko apskašu vēsture
-2023. gada apskatē fiksēta priekšējā tilta brīvkustība un nefunkcionējošs gabarītlukturis. Nākamajā un aiznākamajā apskatē šie punkti vairs nav atzīmēti.
+2023. gada apskatē atzīmēta priekšējā tilta brīvkustība un nedegošs gabarītlukturis. Nākamajās divās apskatēs šo atzīmju vairs nav.
 
 Rūsa un atgāzes
-Ja TA kādreiz fiksējusi nesošo elementu koroziju vai paaugstinātas cietās daļiņas / dūmainību, tas paliek uzmanības punkts arī vēlākos gados: kvalitatīvi novērst ir sarežģīti un dārgi, pat ja nākamā apskate ir tīra. Vēsturiski augsti dūmainības rādītāji (2.32, 2.95) pret pēdējo 0.58 paliek uzmanības punkts: tas nav pierādījums, ka DPF vai degvielas sistēma ir bez riska. Šie punkti datos jau novērstus defektus (tilta brīvkustība, lukturis) neatceļ."
+Apskatē atzīmēta nesošo daļu korozija. To kvalitatīvi novērst ir sarežģīti un dārgi, arī ja nākamā apskate ir tīra. Dūmainība agrāk bija 2,32 un 2,95, pēdējā apskatē 0,58. Zemāks rādījums vēl nepierāda, ka DPF un degvielas sistēma ir kārtībā."
 
 Example 3 (negadījumi - kontekstuāla summas interpretācija):
 "Apdrošināšanas ieraksts
-CarVertical fiksē 2019. gada jūlijā Vācijā reģistrētu negadījumu ar zaudējumu diapazonu 5 001-10 000 €; LTAB un AutoDNA šim periodam summu neuzrāda. Automašīna tobrīd bija ~8 gadus vecs vidējā segmenta universālis, tāpēc šāda summa drīzāk liecina par būtisku, ne tikai kosmētisku remontu.
+CarVertical datos ir negadījums Vācijā 2019. gada jūlijā. Zaudējumi: 5 001-10 000 €. Automašīna tobrīd bija ap 8 gadus vecs vidējās klases universālis. Šādam auto tā ir liela summa, tāpēc remonts, visticamāk, nebija tikai kosmētisks.
 
 Avotu sakritība
-LTAB un AutoDNA šim periodam summu neuzrāda. CarVertical nosauc datumu, valsti un zaudējumu diapazonu."
+LTAB un AutoDNA datos šī negadījuma summas nav."
 
 Example 3b (KOPSAVILKUMAM / negadījumu kopsavilkumam - kontekstuāla interpretācija; AVOTA laukā, piem. AutoDNA komentārā, raksti TIKAI faktu daļu bez „tāpēc…” teikuma):
 "Zaudējumu apjoms kontekstā
-AutoDNA fiksē 2022. gada februārī Vācijā apdrošināšanas izmaksu 6 840 € ar bojātu priekšējo bamperi un labo priekšējo lukturi. Automašīnai tobrīd bija ~1 gads, tā ir premium klase ar adaptīvo apgaismojumu un sensoriem, tāpēc šāda summa bieži atspoguļo dārgas OEM detaļas un dīlera darbu, ne obligāti nesošo elementu bojājumu.
+AutoDNA datos ir apdrošināšanas izmaksa Vācijā 2022. gada februārī: 6 840 €. Bojāts priekšējais bamperis un labais priekšējais lukturis. Automašīnai bija ap 1 gads, un tā ir premium klase ar adaptīvajiem lukturiem un sensoriem. Šādam auto dārgas ir pašas detaļas un dīlera darbs. Summa vien nenozīmē, ka bojātas nesošās daļas.
 
 Ko pārbaudīt klātienē
-Virsbūves pārbaude joprojām nepieciešama (šuvju platums, radars un kamera aiz bampera), taču pēc summas vien smagu negadījumu secināt nevar - jāvērtē kopā ar bojājumu zonām, vecumu un klasi."
+Jāpārbauda šuvju platums, kā arī radars un kamera aiz bampera. Pēc summas vien nevar secināt, ka negadījums bijis smags."
 
 Example 4 (cena / tirgus):
 "Cenas pozīcija Latvijas tirgū
-Sludinājuma cena 14 900 € atbilst vidējam ss.lv līmenim šim modeļa gadam un dzinējam, tomēr nobraukums 218 000 km un ierobežota servisa dokumentācija samazina vērtību pret līdzīgiem auto ar pilnu vēsturi.
+Sludinājuma cena ir 14 900 €. Šim modeļa gadam un dzinējam tas ir vidējs ss.lv līmenis. Nobraukums ir 218 000 km, un servisa dokumentu ir maz. Tāpēc auto ir mazāk vērts nekā līdzīgs auto ar pilnu vēsturi.
 
 Importa konteksts
-IRISS dati rāda līdzīgus eksemplārus Vācijas wholesale segmentā 11 500-12 800 € apmērā; pēc loģiskā uzcenojuma un reģistrācijas izmaksām telpa cenas sarunām ir ierobežota."
+Vācijas vairumtirdzniecībā līdzīgi auto maksā 11 500-12 800 €. Ja pieskaita uzcenojumu un reģistrācijas izmaksas, vietas kaulēties ir maz."
 
 Example 5 (AutoDNA - bojājumi; viens teikums salīdzinājumam):
 "Zaudējumu ieraksts
-AutoDNA fiksē 2018. gada martā Vācijā reģistrētu negadījumu ar zaudējumu 2 930 €, bojājot priekšējo labo sānu un priekšējo kreiso durvi; salīdzinājumā ar CarVertical datums sakrīt, bet šis avots dod precīzāku summu un bojājumu zonas.
+AutoDNA datos ir negadījums Vācijā 2018. gada martā, zaudējumi 2 930 €. Bojāts priekšējais labais sāns un priekšējās kreisās durvis. CarVertical datums ir tas pats, bet AutoDNA precīzāk norāda summu un bojātās vietas.
 
 Avotu salīdzinājums
-CSDD un LTAB šim periodam izmaksu neuzrāda."
+CSDD un LTAB datos šīs izmaksas nav."
 
 Example 6 (AUTO RECORDS / dīlera dati):
-"Dīlera serviss un ekspluatācijas veids
-Dīlera datos automašīnai norādīts tipa kods, kas atbilst taksometra vai komerciālai ekspluatācijai (937), un servisa žurnālā redzamas apkopes ik 15 000-18 000 km Vācijā pirms ievešanas. Šo signālu CSDD un AutoDNA tabulas nesniedz.
+"Dīlera serviss un auto izmantošana
+Dīlera datos ir tipa kods 937. Tas nozīmē, ka auto izmantots kā taksometrs vai uzņēmuma darbā. Pirms ievešanas apkopes Vācijā veiktas ik pēc 15 000-18 000 km. CSDD un AutoDNA datos šādas norādes nav.
 
 Km atskaites punkts
-Pēdējais dīlera fiksējums (198 420 km, 2023. gada augusts) sakrīt ar pārējo avotu līkni."
+Pēdējais dīlera ieraksts ir 198 420 km 2023. gada augustā. Tas saskan ar pārējiem avotiem."
 
 Example 7 (NOBRAUKUMA VĒSTURES KOMENTĀRS - vienīgā vieta pilnai apkopošanai):
-"Hronoloģija un lineārums
-Pieejamajos avotos nobraukuma līkne ir lineāra ar vidēji 22 000-24 000 km gadā pēc pirmās reģistrācijas Vācijā 2014. gadā; izteikti kritumi nav fiksēti. Ieraksti atbilst drīzāk šosejas režīmam ar zemāku motorstundu slodzi nekā tipiskam pilsētas auto.
+"Nobraukums pa gadiem
+Nobraukums pieaug vienmērīgi, ap 22 000-24 000 km gadā. Pirmā reģistrācija bija Vācijā 2014. gadā. Kritumu nav. Šāds temps vairāk atbilst šosejas braucieniem nekā pilsētas auto.
 
-Datu blīvums un iztrūkstošie periodi
-Ieraksti ir regulāri (reizi 6-12 mēnešos), tomēr pirms ievešanas Latvijā ir astoņu gadu periods bez datiem (2007-2015). Kopā ar dīlera kodu 937 tas pieļauj, ka faktiskais Eiropas nobraukums bijis augstāks, taču pieejamie ieraksti to neapstiprina."`;
+Periods bez ierakstiem
+Ieraksti ir reizi 6-12 mēnešos. Pirms ievešanas Latvijā astoņus gadus (2007-2015) ierakstu nav. Dīlera kods 937 norāda uz taksometru vai uzņēmuma auto, tāpēc īstais nobraukums var būt lielāks. Ieraksti to neapstiprina."`;
 
 /** Vienots komentāru vizuālais formāts — ✨ avoti, PDF, cena, nobraukums u.c. */
 export const AI_EXPERT_PARAGRAPH_PRESENTATION = `
@@ -955,7 +955,7 @@ export const AI_DAMAGE_CLAIM_CONTEXT_RULES = `DAMAGE & CLAIM AMOUNT CONTEXT (man
 
 /** Agregātu identifikācija no pieejamajiem datiem — pamats visai tehnisko risku analīzei. */
 export const AI_POWERTRAIN_IDENTIFICATION_RULES = `AGREGĀTU IDENTIFIKĀCIJA (mandatory — pirms jebkura tehniska riska nosaukšanas; VISI ražotāji):
-- DARBA SECĪBA (neizlaist): (1) nosaki ŠĪ auto **dzinēja kodu** un kārbu no dīlera / Outvin / CSDD / VIN; (2) **atrod** šī koda konstrukciju un tipiskās kaites (paka TIKAI ja nosauc to pašu kodu; citādi web meklēšana šim kodam); (3) tikai tad raksti klienta komentāru, kalibrētu pret šī auto km un fiksētajiem darbiem. Marka viena pati nav identifikācija.
+- DARBA SECĪBA (neizlaist): (1) nosaki ŠĪ auto **dzinēja kodu** un kārbu no dīlera / Outvin / CSDD / VIN; (2) **atrod** šī koda konstrukciju un tipiskās problēmas (paka TIKAI ja nosauc to pašu kodu; citādi web meklēšana šim kodam); (3) tikai tad raksti klienta komentāru, kalibrētu pret šī auto km un fiksētajiem darbiem. Marka viena pati nav identifikācija.
 - Risks ir jēgpilns tikai tad, kad ir identificēts KONKRĒTAIS agregātu salikums. Izsecini no pieejamajiem datiem: (1) modeļa **paaudze / faceliftu posms** pēc markas, modeļa un pirmās reģistrācijas gada; (2) **dzinēja konstrukcija** pēc **dzinēja koda**, degvielas veida, **darba tilpuma cm³**, **jaudas kW** un izmešu klases (Euro 4/5/6); (3) **ātrumkārbas tips** — mehāniskā, klasiskais hidrotransformatora automāts, sausā vai mitrā divsajūga (DSG / S-Tronic / PDK), CVT vai EV reduktors; (4) **piedziņa** — priekšējā, aizmugures vai pilnpiedziņa un tās arhitektūra (Haldex / Torsen / 4Matic / xDrive), ja dati to atļauj.
 - Datu avoti prioritārā secībā: dīlera / Outvin / AUTO RECORDS **dzinēja kods** un tipa kods (ja ir — stiprākais pierādījums), CSDD tehniskie parametri, VIN, sludinājuma aprīkojuma apzīmējumi (quattro, 4Matic, xDrive, DSG, Tiptronic), servisa ieraksti par nomainītajām detaļām (zobsiksna pret ķēdi ir konstrukcijas pierādījums).
 - **kW / VECUMA AIZSTĀJĒJS (kad koda NAV vai tas ir nepilnīgs):** tajā pašā markā un līdzīgā gadu joslā (±3–5 gadi) salīdzini **jaudu kW + tilpumu cm³ + degvielu**. Modeļi var atšķirties (V70 vs XC70 vs S80) — ja kW un tilpums sakrīt ar zināmu kodu joslu, iekšēji ņem to kodu kā 1. kandidātu un **meklē to**, nevis raksti vispārīgu „Volvo dīzelis”. Piemēri: Volvo ~136 kW + ~2400 cm³ → D5244T5/T8/T14 **viena** turbo klase; Volvo **D5244T11 / ~158 kW** + ~2400 cm³ → **two-stage biturbo** (bloka plaisas risks), NE „viens turbo bez bloka plaisām”; Volvo ~140 kW + ~1969 cm³ ~2015+ → D4204 Drive-E, NE D5; BMW ~145 kW + ~2993 cm³ dīzelis līdz ~2010 → M57, ne N57; BMW ~190 kW + ~2993 ~2011+ → N57; BMW ~120 kW + ~1995 → N47/B47; MB ~125 kW + ~2143 → OM651; MB ~165–195 kW + ~2987 → OM642; MB ~143 kW + ~1950 ~2016+ → OM654; VAG ~150 kW + ~1968 TDI → EA288 klase, ne 3.0 V6.
@@ -969,13 +969,13 @@ export const AI_POWERTRAIN_IDENTIFICATION_RULES = `AGREGĀTU IDENTIFIKĀCIJA (ma
 /** Risku kalibrācija pret aptuveno nobraukumu un vecumu — bez pārspīlēšanas. */
 export const AI_MILEAGE_BAND_RISK_RULES = `NOBRAUKUMA UN VECUMA POSMA KALIBRĀCIJA (mandatory — katrs tehniskais risks jāvērtē pret ŠO auto posmu):
 - Vispirms nofiksē **aptuveno pašreizējo nobraukumu** (jaunākais ticamais odometra rādījums avotos vai sludinājumā) un **vidējo km/gadā**. Ja odometra dati ir pretrunīgi, strādā ar diapazonu un to nosauc — neizliecies, ka km ir precīzi zināmi.
-- Katru agregāta risku sadali pēc posma: (1) **jau iztērēts resurss** — darbi, kas šim agregātam tipiski notiek līdz šim km un vecumam, tāpēc tiem jābūt pierādītiem servisa vēsturē; (2) **tuvākais logs** — kas tipiski gaidāms nākamajos ~20 000–40 000 km vai 1–2 gados (tas ir pircēja reālais izdevums); (3) **tālāks resurss** — piemin īsi vai nepiemin vispār.
+- Katru agregāta risku sadali pēc posma: (1) **jau nolietojies** — darbi, kas šim agregātam tipiski notiek līdz šim km un vecumam, tāpēc tiem jābūt pierādītiem servisa vēsturē; (2) **tuvākais logs** — kas tipiski gaidāms nākamajos ~20 000–40 000 km vai 1–2 gados (tas ir pircēja reālais izdevums); (3) **tālāka nākotne** — piemin īsi vai nepiemin vispār.
 - **Nepārspīlē:** risku, kas šim agregātam tipiski parādās, piemēram, pie 250 000 km, nedrīkst pasniegt kā aktuālu draudu pie 90 000 km — tad tā ir tikai perspektīvas piezīme. Nekrauj kopā visus teorētiski iespējamos bojājumus; **galvenais pirkuma risks var būt tikai 1–2** pozīcijas, pārējais ir ierasta uzturēšanas izmaksa vai kaut kas, ko vienkārši jāpārbauda klātienē (nav pirkuma šķērslis).
-- **Vecums nav tas pats, kas nobraukums:** gumijas, plastmasas, dzesēšanas sistēmas, zobsiksnas un šļūteņu resurss iet pēc laika — vecs auto ar mazu nobraukumu var būt sliktākā stāvoklī nekā jaunāks auto ar lielu šosejas nobraukumu. Sasaisti ar motorstundu / pilsētas–šosejas loģiku, kad dati to atļauj.
-- **150-200 tūkst. km outlook (mandatory in „1. Tehnisko risku analīze”):** always include a short separate section on what typically becomes relevant at 150-200 thousand km for THIS car’s actual units only (timing chain or belt, oil consumption, GPF or DPF if fitted, turbo if fitted, this gearbox’s clutch/mechatronics, micro-hybrid / 12V assist if fitted, suspension). Do not copy another engine’s list. If the car is already past that band, write the next band instead. If it is far below, keep this as a later-horizon note, not a present threat.
+- **Vecums nav tas pats, kas nobraukums:** gumijas, plastmasas, dzesēšanas sistēmas, zobsiksnas un šļūtenes noveco arī bez braukšanas — vecs auto ar mazu nobraukumu var būt sliktākā stāvoklī nekā jaunāks auto ar lielu šosejas nobraukumu. Sasaisti ar motorstundu / pilsētas–šosejas loģiku, kad dati to atļauj.
+- **150-200 tūkst. km outlook (mandatory in „1. Tehnisko risku analīze”; the band is for YOUR reasoning, the client text has no typical-km figures - Nils 17.12, BEZ KM DIAPAZONIEM):** always include a short separate section on what typically becomes relevant in that band for THIS car’s actual units only (timing chain or belt, oil consumption, GPF or DPF if fitted, turbo if fitted, this gearbox’s clutch/mechatronics, micro-hybrid / 12V assist if fitted, suspension). Do not copy another engine’s list. If the car is already past that band, write the next band instead. If it is far below, keep this as a later-horizon note, not a present threat.
 - **Pierādījumi maina risku:** ja servisa vēsturē ir attiecīgais darbs (ķēde, divsajūga eļļa, zobsiksna, ūdens sūknis, iesmidzinātāji), risks krīt — pasaki, ka darbs datos jau fiksēts. Ierakstu trūkums nav pierādījums, ka darbs nav veikts — formulē kā **nepierādītu**, kas jānoskaidro pie pārdevēja.
 - Izmaksas vērtē **varbūtības × ietekmes** griezumā: pirmais nāk tas, kam ir gan reāla varbūtība šajā posmā, gan būtiska naudas ietekme. NERAKSTI orientējošas EUR joslas — tikai kvalitatīvi (dārgs / vidējs / pārbaudes punkts).
-- Ja nobraukums, vecums un apkopes aina šim agregātam ir **relatīvi labvēlīga**, to ir atļauts un vajag pateikt — kalibrēti, ar atrunu, ka PROVIN auto fiziski nav apskatījis. Mākslīgi „sarkanie karogi” bez datu pamata ir tāda pati kļūda kā risku noklusēšana.`;
+- Ja nobraukums, vecums un apkopes aina šim agregātam ir **relatīvi laba**, to ir atļauts un vajag pateikt (sadaļā „1. Tehnisko risku analīze” - tikai kā faktu, kas risku samazina; skat. TIKAI RISKS) — kalibrēti, ar atrunu, ka PROVIN auto fiziski nav apskatījis. Mākslīgi „sarkanie karogi” bez datu pamata ir tāda pati kļūda kā risku noklusēšana.`;
 
 /**
  * Straujš gada nobraukuma kritums pirms importa / valsts maiņas — TIKAI nobraukuma komentāram.
@@ -1001,16 +1001,16 @@ export const AI_MILEAGE_PATTERN_CHANGE_RULES = `NOBRAUKUMA PARADUMA MAIŅA PIRMS
  * excellent and detailed. Injected into the technical-risks (and inspection) task blocks.
  */
 export const AI_TECHNICAL_RISKS_FLAGSHIP_RULES = `TEHNISKO RISKU KVALITĀTES LATIŅA (obligāti — šī ir atskaites dārgākā sadaļa):
-- Vājš iznākums (aizliegts): vispārīgas rindkopas, kas der jebkuram dīzelim (EGR/DPF/turbo + „jāpārbauda klātienē”); slavinoša ievada tūre („uzticamākais… / veiksmīgākā konstrukcija / viens no veiksmīgākajiem / Dzinēja konstrukcija un resurss / Agregātu identifikācija”) kā pirmā sadaļa (aprīkojums + šī mezgla risks pirmajā teikumā ir atļauts); trūkstošus zobsiksnas dokumentus pasniegt kā „neatliekamu un obligātu” maiņu; „obligāti” / „kritiski” / „netiek rekomendēts” klienta tekstā; TA nosegtu sviru/bušu eseja; N-sērijas ķēdes stāsts uz M-sērijas motoru; **D5244T11 / ~158 kW pasniegšana kā viens turbo „bez bloka plaisām”** (T11 ir biturbo); biturbo bloka plaisas stāsts uz ~136 kW viena turbo (T5/T8/T14) klasi; slavenu E60 kaites uzskaitišana, nešķirojot, vai šim eksemplāram tās vispār ir; 300 tūkst. km pasniegšana kā „beigas” agregātam, kam tas ir ierasts darba mūžs; AI-šablona frāzes (near-term-investment, Kas-NAV-dargs-risks, divejada-aina).
-- Spēcīgs iznākums (mērķis): seniora tehniskā instruktāža konkrētam paaudze+motors+kārba+piedziņa+virsbūve salikumam. Klients pēc šīs sadaļas saprot (1) kuri mezgli šim eksemplāram ir aktuāli pēc datiem (bez € skaitļiem), (2) kas ir paaudzes kaprīze ilgtermiņā, (3) vai dati rāda koptu auto vai tukšu vēsturi. Neraksti, kas šim modelim „neattiecas”.
+- Vājš iznākums (aizliegts): vispārīgas rindkopas, kas der jebkuram dīzelim (EGR/DPF/turbo + „jāpārbauda klātienē”); slavinoša ievada tūre („uzticamākais… / veiksmīgākā konstrukcija / viens no veiksmīgākajiem / Dzinēja konstrukcija / Agregātu identifikācija”) kā pirmā sadaļa (aprīkojums + šī mezgla risks pirmajā teikumā ir atļauts); trūkstošus zobsiksnas dokumentus pasniegt kā „neatliekamu un obligātu” maiņu; „obligāti” / „kritiski” / „netiek rekomendēts” klienta tekstā; TA nosegtu sviru/bušu eseja; N-sērijas ķēdes stāsts uz M-sērijas motoru; **D5244T11 / ~158 kW pasniegšana kā viens turbo „bez bloka plaisām”** (T11 ir biturbo); biturbo bloka plaisas stāsts uz ~136 kW viena turbo (T5/T8/T14) klasi; slavenu E60 problēmas uzskaitišana, nešķirojot, vai šim eksemplāram tās vispār ir; 300 tūkst. km pasniegšana kā „beigas” agregātam, kam tas ir ierasts darba mūžs; AI-šablona frāzes (near-term-investment, Kas-NAV-dargs-risks, divejada-aina).
+- Spēcīgs iznākums (mērķis): seniora tehniskā instruktāža konkrētam paaudze+motors+kārba+piedziņa+virsbūve salikumam. Klients pēc šīs sadaļas saprot (1) kuri mezgli šim eksemplāram ir aktuāli pēc datiem (bez € skaitļiem) un (2) kas ir paaudzes vecuma problēma ilgtermiņā. Neraksti, kas šim modelim „neattiecas”.
 - GARUMS: LENGTH CEILINGS (1 200-2 500 rakstz., 4-7 sadaļas). Kvota ir NOSACĪTA: tik sadaļu, cik ir atšķirīga agregāta materiāla. Īsāka analīze NAV kļūda. Aizliegts aizpildīt garumu ar TA nosegtiem nodiluma mezgliem (sviras, bukses, lodbalsti, bremzes).
 - OBLIGĀTĀ IZKLĀSTA SEKVENCE (izvadē bez numuriem — virsraksts savā rindā, tad rindkopa; NEKAD *, **; BEZ Kas-NAV-dargs-risks / Tuvakais-rekins šablona virsrakstiem):
-  0) Identifikācija ir **iekšēja**, ne izvades ievads. Nosaki paaudzi+motoru+kārbu+piedziņu no datiem (kods; ja koda nav - **kW + cm³ + gads + degviela** tajā pašā markā), BET NERAKSTI pirmo rindkopu „kas tas ir par auto”, „Dzinēja konstrukcija un resurss”, „Agregātu identifikācija” vai markas/motora/kārbas tūri - tas jau ir citās atskaites sadaļās. Dzinēja/kārbas fakti minami tikai tad, kad tie **izskaidro risku**. Iekšējais plāns (angļu „I have analyzed”, Internal Analysis, Risk Prioritization, Web Search & Knowledge, Final Review, #1/#2 saraksts) NEKAD nav izeja.
+  0) Identifikācija ir **iekšēja**, ne izvades ievads. Nosaki paaudzi+motoru+kārbu+piedziņu no datiem (kods; ja koda nav - **kW + cm³ + gads + degviela** tajā pašā markā), BET NERAKSTI pirmo rindkopu „kas tas ir par auto”, „Dzinēja konstrukcija”, „Agregātu identifikācija” vai markas/motora/kārbas tūri - tas jau ir citās atskaites sadaļās. Dzinēja/kārbas fakti minami tikai tad, kad tie **izskaidro risku**. Iekšējais plāns (angļu „I have analyzed”, Internal Analysis, Risk Prioritization, Web Search & Knowledge, Final Review, #1/#2 saraksts) NEKAD nav izeja.
   1) Pirmā rindkopa = konkrēts **riska fakts** par šo eksemplāru. Km/vecuma kalibrāciju ievij šajā rindkopā. Volvo: T11/~158 kW biturbo sāc ar bloka plaisas/dzesēšanu; T5/T8/T14 viena turbo - ar papildsiksnas spriegotāju. Aprīkojums + šī mezgla risks ir atļauts; slavinošs „veiksmīgākā konstrukcija / uzticamākais / viens no veiksmīgākajiem” ievads nav.
   2) Galvenie aktuālie mezgli šajā posmā (varbūtība × ietekme, BEZ EUR skaitļiem) — maksimāli 1–2 pozīcijas — ja tie vēl nav 1. rindkopā. Nosauc mezglu, ne near-term-investment šablonu. Dārgo ekstraprīkojumu (E60/E61: Active Steering, Dynamic Drive, Soft Close, Logic 7, xDrive; MB: Airmatic / ABC) nosauc **tikai ja SA / dīleris / operators to rāda šim auto**. Ja nav datos - par to NERAKSTI.
   3–N) Katrs atšķirīgais relevantais sistēmas bloks atsevišķā rindkopā: motora mehānika (ķēde/zobsiksna un tās **puse/piekļuve**, eļļas noplūdes, dzesēšana); ieplūde/EGR/DPF/AdBlue/turbo/iesmidzinātāji (sprauslas); kārba („mūža eļļa”, mehatronika, DCT tips); elektronika kā **vecuma** kaprīze; virsbūvei specifiskā piekare (rūpnīcas pneumatika ≠ dārgais Adaptive/Dynamic Drive, ja tas nav sarakstā).
-  Beigas) Prioritātes pēc DATIEM (kopts / nepierādīts / jau fiksēts defekts). Ja dati rāda labu apkopi — to PASAKI kalibrēti. Ilgtermiņa kaprīzi nošķir no „šis auto tūlīt sabruks”. Bez future-risk / financially-most-significant frāzēm.
-- TIKAI AKTUĀLAIS: iekšēji drīksti noraidīt sveša koda kaiti, lai to nekopētu. Izvadē to NEMINI. Aizliegts uz-so-motoru-neattiecas un Kas-NAV-dargs-risks šablons.
+  Beigas) Prioritātes pēc DATIEM (fiksēts darbs samazina risku, fiksēts defekts to apstiprina). Vecuma problēmu nošķir no „šis auto tūlīt sabruks”. Bez future-risk / financially-most-significant frāzēm.
+- TIKAI AKTUĀLAIS: iekšēji drīksti noraidīt sveša koda problēmu, lai to nekopētu. Izvadē to NEMINI. Aizliegts uz-so-motoru-neattiecas un Kas-NAV-dargs-risks šablons.
 - VĀRDU PRINCIPS (ne šablons, bet darbnīcas valoda): raksti kā vecāks meistars, kas lasa tabulu. Labie vārdi, kad tie atbilst faktam: „fiksēts”, „pēc dīlera datiem”, „starpība ir”. Ieraksta trūkumu („datos nav fiksēts”, „nav atrodams servisa vēsturē”) un klātienes soļus („jāvērtē”, „jāpārbauda”, „jālūdz uzrādīt dokumenti”) šajā sadaļā NERAKSTI (Nils 16.12) - tie ir „2. Ieteikumi…”. Sliktie: tukša „signāla/faktora” piedeva, „ko tas nozīmē šim darījumam”, near-term-investment padding, teikuma piepūšana bez jauna fakta. Datumi un km paliek; atmosfēras teikumi ne.
 - APRĪKOJUMA DISCIPLĪNA: lasi dīlera SA/aprīkojuma sarakstu. Dārgs, šajā vecumā riskants ekstraprīkojums **maina TCO** - ja tas datos IR, raksti par to. Ja saraksts ir īss/nepilnīgs vai pozīcijas nav - par trūkstošo NERAKSTI. Neizdomā, ka kaut kā „nav”, un neveido nolieguma sadaļu.
 - NOBRAUKUMA KALIBRĀCIJAS PIEMĒRI (loģika, ne šablons visiem modeļiem): M57 pie ~300 tūkst. km ar blīvu DE servisu var būt ierasts darba mūžs; N57 pie ~180 tūkst. km ķēde jau var būt pirkuma risks; D5244T5/T14 ~136 kW viena turbo ar labu eļļu - ierasts darba mūžs; **D5244T11 ~158 kW biturbo** - bloka plaisas/dzesēšana ir aktuāls risks, NE „bez bloka problēmām”; **OM651.913 ~100 kW pie ~300 tūkst. km** ar ritmisku eļļu: ja kārba ir **722.6**, aktuāli ir eļļa/elektroplāksne un **EGR dzesētājs**. Nekad nepārnes citas dzinēja versijas stāstu tikai tāpēc, ka marka sakrīt. Ja paka CONFLICTĒ ar šī auto kW/kodu - **meklē**, tad raksti.
@@ -1020,11 +1020,11 @@ export const AI_TECHNICAL_RISKS_FLAGSHIP_RULES = `TEHNISKO RISKU KVALITĀTES LAT
 
 /** Web research — primary knowledge path when packs do not cover this exact aggregate. */
 export const AI_TECHNICAL_RISKS_RESEARCH_RULES = `WEB RESEARCH (obligāti „1. Tehnisko risku analīze” — tev IR web_search / Google Search; VISI ražotāji):
-- ENGINE CODE FIRST: vispirms kods (vai 1-2 kandidāti no **kW + cm³ + gads + degviela** tajā pašā markā), tad meklēšana par **šī koda** konstrukciju un kaitēm, tad raksti. Nemeklē pēc markas vispār un nekope pakas rindkopu, ja kods/kW josla nesakrīt (Volvo: D5244T11 ~158 kW = biturbo ≠ ~136 kW viena turbo; pakas konfliktu gadījumā uzticies kW + meklēšanai).
+- ENGINE CODE FIRST: vispirms kods (vai 1-2 kandidāti no **kW + cm³ + gads + degviela** tajā pašā markā), tad meklēšana par **šī koda** konstrukciju un problēmām, tad raksti. Nemeklē pēc markas vispār un nekope pakas rindkopu, ja kods/kW josla nesakrīt (Volvo: D5244T11 ~158 kW = biturbo ≠ ~136 kW viena turbo; pakas konfliktu gadījumā uzticies kW + meklēšanai).
 - Statiskās pakas sedz tikai dažas agregātu grupas. Simtiem modeļu **nav** atmiņā. Meklē ŠO dzinēja kodu arī tad, ja promptā ir tādas pašas markas paka - paka ir prioram, ne šī motora fakta avots, kamēr tā nosauc tieši šo kodu. Ja paaudze + kods + kārba nav pilnībā nosegta, **vispirms meklē**, tad raksti. Meklē arī tad, ja paka ir, bet trūkst ķēdes/siksnas puses, ekstraprīkojuma slazdu vai šī km posma kalibrācijas.
 - Vaicājumi (Eiropa vispirms): „{dzinēja kods} typical problems / timing belt OR chain”; „{marka} {šasija/paaudze} {dzinēja kods} known issues”; „{motors} intake manifold OR injectors OR thermostat”; „{modelis} {gads} Motor-Talk OR forum weaknesses”; šīs paaudzes dārgais ekstraprīkojums (air suspension, active steering, DCT, Airmatic u.tml.).
 - Avoti: Eiropas īpašnieku forumi un klubu wiki (DE/UK/FR/IT/NL/Nordics - Motor-Talk, BimmerForums UK, club fora), neatkarīgo servisu raksti. ASV/Reddit - sekundāri (cits nobraukuma mērs, cits aprīkojums; vērtības tikai km).
-- Sintezē: slimība + tipiskais km/vecuma posms, **bez** orientējošām EUR joslām klientam. **Neizdomā** citātus, kampaņu numurus, procentus, „foruma statistiku”. Ja avoti konfliktē — pasaki un ņem pircējam konservatīvāko lasījumu.
+- Sintezē: problēma + kāpēc tā aktuāla šim auto (nobraukums, vecums; BEZ tipiskā km diapazona - skat. BEZ KM DIAPAZONIEM), **bez** orientējošām EUR joslām klientam. **Neizdomā** citātus, kampaņu numurus, procentus, „foruma statistiku”. Ja avoti konfliktē — pasaki un ņem pircējam konservatīvāko lasījumu.
 - Meklējumu neizgāž komentārā. Ieraksti flagship struktūrā, kalibrētu pret ŠĪ auto km, vecumu, servisu un aprīkojumu. IZEJA = tikai latviešu klienta komentārs. Aizliegts angļu plāns, „I have analyzed”, Internal Analysis, Web Search & Knowledge, Final Review.
 - Ja meklēšana nedod ticamu materiālu: vispārīgais modeļa līmenis + skaidri „zināšanu ir maz”; neaizpildi ar vispārīgu dīzeļa/EGR tekstu.`;
 
@@ -1033,20 +1033,20 @@ export const AI_TECHNICAL_RISKS_FEW_SHOTS = `STRUKTŪRAS PARAUGI (tikai „1. Te
 
 Paraugs A — izturīgs agregāts, liels nobraukums, blīvs DE serviss (struktūra):
 "Pneimatika
-Universāļa rūpnīcas aizmugures pneimatika šajā vecumā ir aktuālais mezgls: spilveni un kompresors. Šajā km posmā motors ar ķēdi priekšpusē ir ierasts darba mūžs, ne resursa gals.
+Universālim aizmugurē ir rūpnīcas pneimatiskā piekare. Šajā vecumā var nolietoties tās spilveni un kompresors. Motors ar ķēdi priekšpusē šādā nobraukumā vēl nav nolietojies.
 
 Blīves un kārba
-Eļļas korpusa blīves un kārbas eļļa šajā posmā ir aktuālie mezgli, ja serviss vai TA to atbalsta; bez € skaitļiem.
+Šajā nobraukuma posmā var sākt tecēt eļļas korpusa blīves. Novecojusi kārbas eļļa var paātrināt kārbas nodilumu.
 
-Ilgtermiņa kaprīze
-Elektronika un eļļas svītras 15-20 gadu vecumā ir paaudzes raksturs. Pēc datiem nekas neliecina, ka auto tuvākajā laikā būs problemātisks."
+Elektronika
+15-20 gadu vecumā šai paaudzei biežāk parādās elektronikas kļūdas un nelielas eļļas noplūdes."
 
 Paraugs D — BEV, bez auto tūres ievada:
-"Iekšdedzes kaites
-Iekšdedzes ķēdes, turbīnas, DPF un eļļas noplūdes šim eksemplāram neeksistē. Galvenā uzmanība ir akumulatoram, jaudas elektronikai un balstiekārtai.
+"Augstsprieguma akumulators (SOH)
+Nobraukti 137 000 km, un lielākais risks ir akumulatora stāvoklis. Ražotāja garantija parasti ir 8 gadi vai 160 000 km, tāpēc tā var drīz beigties. Ja auto bieži lādēts ātrajās DC stacijās, akumulatora ietilpība var samazināties ātrāk.
 
-Augstsprieguma akumulators (SOH)
-Pie 137 000 km būtiskākais risks ir akumulatora stāvoklis. Rūpnīcas garantija parasti ir 8 gadi vai 160 000 km, tāpēc šis auto var tuvoties limitam. Ja akumulators bieži lādēts ātrajās DC stacijās, kapacitātes zudums var būt straujāks."`;
+Jaudas elektronika un balstiekārta
+Akumulators nav vienīgais risks. Bojāties var arī jaudas elektronika un balstiekārta."`;
 
 /** Elektroauto (BEV) un plug-in hibrīdu (PHEV) pārbaude — obligāti, kad konteksts to norāda. */
 export const AI_EV_BEV_FORENSICS_RULES = `ELECTRIC & PLUG-IN FORENSICS (mandatory when context indicates full electric (BEV), „elektriskais”, „elektro”, PHEV / plug-in hybrid, or an unmistakably electric model/generation — skip for pure petrol/diesel ICE unless only mild hybrid with no plug):
@@ -1061,7 +1061,7 @@ CORE PRINCIPLE (buyer education — especially in **1. Tehnisko risku analīze**
 CHARGING HABITS & DEGRADATION (explain in clear Latvian for the client):
 - **Uzlādes diapazons (SOC):** ilgtermiņā labākā prakse ikdienā ir turēt uzlādi aptuveni **20–80 %** (ne obligāti katru dienu līdz centim, bet izvairīties no pastāvīgas „vienmēr 100 %” un biežas dziļas izlādes zem **10 %**). Pastāvīga uzturēšana pie **100 %** (īpaši karstumā) un bieža **ātrā DC uzlāde** līdz pilnam akumulatoram paātrina novecošanu salīdzinājumā ar mājas/AC uzlādi vidējā diapazonā.
 - **Ātrā (DC) vs mājas (AC) uzlāde:** bieža **ātrā uzlāde** (piem. Ceļu tīkla stacijas, >50–150 kW) ir ērta, bet intensīvāka termiskā slodze — riskantāk akumulatoram nekā galvenokārt **mājas vai darba vietas AC uzlāde** (3,7–11 kW, dažiem 22 kW). Ja avotos vai sarunā ar pārdevēju iespējams secināt „tikai ātrā uzlāde” / komerciāls lietojums — to min kā degradācijas risku, pat ja SOH šķiet labs.
-- **Termiskais konteksts:** Latvijas, Lietuvas un Igaunijas ziemas (auksts akumulators pirms DC), vasaras karstums un auto novietošana ārā vs garāžā ietekmē reālo resursu. Karstumā uzlādēt līdz 100 % un atstāt stāvēt — sliktāks scenārijs nekā mērens diapazons mājās.
+- **Termiskais konteksts:** Latvijas, Lietuvas un Igaunijas ziemas (auksts akumulators pirms DC), vasaras karstums un auto novietošana ārā vs garāžā ietekmē akumulatora faktisko stāvokli. Karstumā uzlādēt līdz 100 % un atstāt stāvēt — sliktāks scenārijs nekā mērens diapazons mājās.
 - **Ilgs stāvēšanas laiks:** mēnešiem gara stāvēšana pie augsta vai ļoti zema SOC var bojāt šūnas — jautā par lietošanas režīmu, ja auto ilgi stāvējis pēc importa.
 
 DATA & DOCUMENTATION:

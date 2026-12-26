@@ -132,7 +132,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-27.2");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-27.3");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -313,7 +313,7 @@ describe("sadales piedziņa tikai no tabulas + koda kaites pirmās (17.12, Golf 
   });
 
   it("AI_CODE_KNOWN_ISSUES_FIRST_RULES tikai risku promptos", () => {
-    const marker = "KODA KAITES PIRMĀS (Nils 17.12)";
+    const marker = "KODA PROBLĒMAS PIRMĀS (Nils 17.12)";
     expect(AI_CODE_KNOWN_ISSUES_FIRST_RULES).toContain("code_known_issues[]");
     expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, marker)).toBe(1);
     expect(count(AI_TECH_RISK_V2_TEXT_SYSTEM, marker)).toBe(1);
@@ -322,7 +322,7 @@ describe("sadales piedziņa tikai no tabulas + koda kaites pirmās (17.12, Golf 
   });
 
   it("AI_RISK_NO_KM_RANGE_RULES (Nils 17.12) risku v1/v2 un apskates promptos, ne kopsavilkumā", () => {
-    const marker = "BEZ KM DIAPAZONIEM KAITĒM (Nils 17.12)";
+    const marker = "BEZ KM DIAPAZONIEM PROBLĒMĀM (Nils 17.12)";
     expect(AI_RISK_NO_KM_RANGE_RULES).toContain("šajā nobraukuma posmā");
     expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, marker)).toBe(1);
     expect(count(AI_TECH_RISK_V2_TEXT_SYSTEM, marker)).toBe(1);

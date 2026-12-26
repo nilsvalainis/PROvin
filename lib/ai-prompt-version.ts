@@ -3,6 +3,9 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-27.3 - norādījumi vienkāršā valodā: «kaite», «lineārums», «wholesale», «resurss» u.c. vairs nav nevienā
+ *   promptā, paraugā un agregātu pakā (tikai aizlieguma sarakstā); paraugi īsos teikumos; otrreiz ieliktie bloki un
+ *   pretrunas izņemtas (kopsavilkums sākas ar secinājumu, riskos tikai riski, bez ** treknraksta).
  * - 2026-12-27.2 - faktu lapā 1. lapas kartītes servisa ierakstu skaits un īpašnieku skaits, ja tas atšķiras no lapas
  *   (lib/pre-pdf-section-check.ts brīdina par pretrunām starp kartītēm un tekstiem).
  * - 2026-12-27.1 - faktu kļūdas: aplīmējums tikai no avotu datiem / operatora piezīmēm (lib/vehicle-wrap-facts.ts), dīlera
@@ -318,4 +321,4 @@
  * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.2";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.3";

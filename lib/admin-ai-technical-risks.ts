@@ -168,22 +168,22 @@ ${orderContext}
 Sagatavo tehnisko risku analīzi laukam „${ADMIN_TECHNICAL_RISKS_LABEL}”. Šī ir atskaites svarīgākā komentāru sadaļa. Garums seko datiem: 4-7 sadaļas, 1 200-2 500 rakstz. Īsāka analīze nav kļūda.
 
 OBLIGĀTI:
-- Identificē agregātu **iekšēji** (tilpums, jauda kW, degviela, izmešu klase, gads, dzinēja kods, kārba, piedziņa). Ja koda NAV: tajā pašā markā un līdzīgā gadu joslā ņem **kW + cm³ + degvielu** kā 1. kandidātu (modeļi var atšķirties) un meklē to. IZVADĒ nesāc ar sadaļas nosaukumu un nesāc ar slavinošu prezentāciju („viens no veiksmīgākajiem”, „uzticamākais”, „veiksmīgākā konstrukcija”, „Dzinēja konstrukcija un resurss”, „Agregātu identifikācija”, „Dzinēja identifikācija”, „Riska kartē”). Faktu teikums par aprīkojumu + šī mezgla risku ir atļauts. Tīra markas tūre bez riska fakta - aizliegta. Pirmā sadaļa = konkrēts riska fakts, ar km un vecuma kalibrāciju tajā pašā sadaļā. Dzinēja/kārbas fakti tikai tad, kad tie izskaidro risku. Ja precīzs kods nav avotos - iekšēji turi 1–2 kandidātus; izvadē nosauc tos tikai pie attiecīgā riska, kā hipotēzi, ne kā reģistrā nolasītu faktu. **PACK RECONCILE:** pirms pakas apgalvojuma salīdzini ar šī auto kW/kodu (D5244T11 = ~158 kW biturbo, ne viens turbo). Atturīgi: nelieto „obligāti”, „kritiski”, „netiek rekomendēts”; vietā „paaugstināts risks”, „var novest pie”.
+- Identificē agregātu **iekšēji** (tilpums, jauda kW, degviela, izmešu klase, gads, dzinēja kods, kārba, piedziņa). Ja koda NAV: tajā pašā markā un līdzīgā gadu joslā ņem **kW + cm³ + degvielu** kā 1. kandidātu (modeļi var atšķirties) un meklē to. IZVADĒ nesāc ar sadaļas nosaukumu un nesāc ar slavinošu prezentāciju („viens no veiksmīgākajiem”, „uzticamākais”, „veiksmīgākā konstrukcija”, „Dzinēja konstrukcija”, „Agregātu identifikācija”, „Dzinēja identifikācija”, „Riska kartē”). Faktu teikums par aprīkojumu + šī mezgla risku ir atļauts. Tīra markas tūre bez riska fakta - aizliegta. Pirmā sadaļa = konkrēts riska fakts, ar km un vecuma kalibrāciju tajā pašā sadaļā. Dzinēja/kārbas fakti tikai tad, kad tie izskaidro risku. Ja precīzs kods nav avotos - iekšēji turi 1–2 kandidātus; izvadē nosauc tos tikai pie attiecīgā riska, kā hipotēzi, ne kā reģistrā nolasītu faktu. **PACK RECONCILE:** pirms pakas apgalvojuma salīdzini ar šī auto kW/kodu (D5244T11 = ~158 kW biturbo, ne viens turbo). Atturīgi: nelieto „obligāti”, „kritiski”, „netiek rekomendēts”; vietā „paaugstināts risks”, „var novest pie”.
 - Formāts: virsraksts savā rindā, tad 2-4 teikumi. NEKAD neizvadi *, ** vai citus Markdown simbolus.
-- **Kalibrē riskus pret šī auto aptuveno nobraukumu un vecumu:** kam resurss šajā posmā tipiski jau iztērēts (un tāpēc jābūt pierādītam servisa vēsturē), kas gaidāms nākamajos ~20–40 tūkst. km, un kas ir tikai tāla perspektīva. Sakārto pēc **varbūtības × ietekmes** (BEZ EUR). Piemērs: 300 tūkst. km M57 ar labu eļļu ir ierasts darba mūžs; tas pats km uz N57 ir pavisam cits stāsts; D5244T11 (~158 kW biturbo) - bloka/dzesēšanas risks, NE „viens turbo bez bloka plaisām”.
-- **Tikai aktuālie mezgli:** raksti TIKAI šim agregātam, šai kārbai un šim aprīkojumam. Citu kodu kaites NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja SA/dīleris/operators to rāda šim auto. Ja paka konflikte ar kW/kodu - meklē un labo, nekopē paku.
-- **Nepārspīlē:** neuzskaiti visu, kas teorētiski var salūzt, un nepasniedz pie 250 000 km tipisku problēmu kā draudu pie 90 000 km. **Galvenais pirkuma risks: maksimāli 1-2 pozīcijas**; pārējais ir ierasta uzturēšanas izmaksa. Ja aina pēc datiem ir relatīvi labvēlīga, to pasaki kalibrēti. Ilgtermiņa kaprīzi (elektronika, eļļas noplūdes, hidromufte 15-20 gadu vecumā) nošķir no „šis auto tuvākajā laikā būs problemātisks”.
-- SECĪBA visiem ražotājiem: vispirms ŠĪ auto dzinēja kods (vai 1-2 kandidāti no kW/cm³/gada), tad web meklēšana šim kodam (konstrukcija, ķēde/zobsiksna, tipiskās kaites), tad raksti. Pakas rindkopu lieto tikai ja tā nosauc to pašu kodu/joslu. Neizdomā citātus un kampaņu numurus.
+- **Kalibrē riskus pret šī auto aptuveno nobraukumu un vecumu:** kas šajā posmā parasti jau ir nolietojies (un tāpēc maiņai jābūt servisa vēsturē), kas gaidāms nākamajos ~20–40 tūkst. km, un kas ir tikai tāla perspektīva. Sakārto pēc **varbūtības × ietekmes** (BEZ EUR). Piemērs: 300 tūkst. km M57 ar labu eļļu ir ierasts darba mūžs; tas pats km uz N57 ir pavisam cits stāsts; D5244T11 (~158 kW biturbo) - bloka/dzesēšanas risks, NE „viens turbo bez bloka plaisām”.
+- **Tikai aktuālie mezgli:** raksti TIKAI šim agregātam, šai kārbai un šim aprīkojumam. Citu kodu problēmas NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja SA/dīleris/operators to rāda šim auto. Ja paka konflikte ar kW/kodu - meklē un labo, nekopē paku.
+- **Nepārspīlē:** neuzskaiti visu, kas teorētiski var salūzt, un nepasniedz pie 250 000 km tipisku problēmu kā draudu pie 90 000 km. **Galvenais pirkuma risks: maksimāli 1-2 pozīcijas**; pārējais ir ierasta uzturēšanas izmaksa. Vecuma problēmas (elektronika, eļļas noplūdes, hidromufte 15-20 gadu vecumā) nošķir no riska, kas ir aktuāls tagad.
+- SECĪBA visiem ražotājiem: vispirms ŠĪ auto dzinēja kods (vai 1-2 kandidāti no kW/cm³/gada), tad web meklēšana šim kodam (konstrukcija, ķēde/zobsiksna, tipiskās problēmas), tad raksti. Pakas rindkopu lieto tikai ja tā nosauc to pašu kodu/joslu. Neizdomā citātus un kampaņu numurus.
 - Garums: tik sadaļu, cik ir atšķirīga agregāta materiāla (4-7; LENGTH CEILINGS). Īsāka analīze nav kļūda. Noklusējuma 350-800 ŠEIT NEATTIECAS. Aizliegts aizpildīt ar TA nosegtiem nodiluma mezgliem. BEZ orientējošām EUR joslām. BEZ * / **.
 - Tonis atturīgs un profesionāls: bez „kritisks”, „anomālija”, „katastrofāls”, bez izsaukuma zīmēm. Tipiskās vājās vietas: „šim dzinējam raksturīga”, „var novest pie”.
 - Konkrēti mezgli, ne kategorijas (ķēde/zobsiksna un tās puse, turbo/VGT aktuators, iesmidzinātāji (sprauslas), DPF/EGR/AdBlue, kārbas tips un mehatronika, divmasu spararats, ūdens sūknis/termostats/hidromufte, eļļas noplūdes, reduktors un pilnpiedziņas sajūgs (kardānvārpstas krustiņi, karājošais gultnis), gaisa balstiekārta pret Dynamic Drive, EV baterija) — tikai tie, kas šim salikumam relevanti. NERAKSTI aptuvenās remonta izmaksas eiro.
 - Izmanto PROVIN agregātu zināšanas un vēsturiskos auditus no konteksta; ja trūkst — web meklēšana tipiskajām vājajām vietām, tad pielāgo AKTĪVAJAM auto. Neizdomā kampaņu numurus, statistiku vai citātus.
 - Sadaļu „Stiprās puses” / „Plusi” NERAKSTI (17.12). Apdrošināšanas / zaudējumu / remonta summas NERAKSTI.
-- Kaišu skaidrojumā BEZ konkrētiem tipiskā nobraukuma diapazoniem („pie 150 000-200 000 km”) - „šajā nobraukuma posmā var parādīties …” (bez paskaidrojošām iekavām).
+- Problēmu skaidrojumā BEZ konkrētiem tipiskā nobraukuma diapazoniem („pie 150 000-200 000 km”) - „šajā nobraukuma posmā var parādīties …” (bez paskaidrojošām iekavām).
 - Ja servisa vēsturē attiecīgais darbs ir fiksēts (Veiktie darbi, Servisa vēsture, Komentāri), NEIEKĻAUJ to kā „jāmaina” — pasaki, ka darbs datos jau ir. Ja ieraksta NAV - par to NERAKSTI vispār (ne „nav atrodams”, ne „nav fiksēts”, ne „servisa vēsturē nav”); neraksti „neatliekamu un obligātu” maiņu tikai tāpēc, ka odometrs pārsniedz OEM intervālu.
 - TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. Klātienes soļi („jāpārbauda”, „jāvērtē”, „jāklausās”, „ieteicams”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā”, dokumentu lūgšana) ir TIKAI „2. Ieteikumi klātienes apskatei”.
 - Neizdomā VIN/km/EUR no šī pasūtījuma. NERAKSTI orientējošas remonta/apkopes EUR joslas.
-- Ķēde pret zobsiksnu: tikai pēc šī motora koda vai pēc fiksētas siksnas/ķēdes maiņas šajā pasūtījumā. Nekad abus vienam dzinējam. Citas paaudzes vai cita koda kaites (jebkura marka) NELIEC, ja kods/tilpums nesakrīt.
+- Ķēde pret zobsiksnu: tikai pēc šī motora koda vai pēc fiksētas siksnas/ķēdes maiņas šajā pasūtījumā. Nekad abus vienam dzinējam. Citas paaudzes vai cita koda problēmas (jebkura marka) NELIEC, ja kods/tilpums nesakrīt.
 - NEATKĀRTO jau uzrakstītos avotu/nobraukuma/negadījumu komentārus gandrīz tādā pašā garumā — tikai saisti tipisko agregāta risku ar šī auto datiem.
 - Neraksti klātienes checklistu (2. sadaļa) un nedod pirkuma lēmumu (buy / do-not-buy) - PROVIN dod ieteikumus, lēmumu pieņem klients.
 - Eļļas maiņas intervālu matemātiku (cik bieži mainīta, km pret OEM) NERAKSTI — tas ir laukā „Eļļas maiņas intervāli”; šeit maksimums viens teikums, ja long-life pret pilsētu ir pirkuma risks.
@@ -276,7 +276,7 @@ ${situationAndFactsSheet(input)}
 
 ${powertrainIdentityPromptBlock(extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin }))}
 ${gearbox ? `\n${gearboxPromptBlock(gearbox)}\n` : ""}${timingBrief?.trim() ? `\n${timingBrief.trim()}\n` : ""}
-${b2b ? "B2B ATSKAITE: koda tipiskās kaites drīkst apvienot īsāk; noraidītās (rejected) neraksti.\n" : "KLIENTA ATSKAITE (ne-B2B): visas code_known_issues ar verification confirmed / unchecked OBLIGĀTI tekstā.\n"}
+${b2b ? "B2B ATSKAITE: koda tipiskās problēmas drīkst apvienot īsāk; noraidītās (rejected) neraksti.\n" : "KLIENTA ATSKAITE (ne-B2B): visas code_known_issues ar verification confirmed / unchecked OBLIGĀTI tekstā.\n"}
 ${costNote}
 
 Ja kartē unknowns[] vai confidence C, neraksti minējumu un NERAKSTI aizpildītāju. Sadaļu izlaiž.
@@ -381,7 +381,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
       ...(input.hideTechnicalRiskCostBands ? { hide_cost_bands: true as const } : {}),
       timing_drive: timing,
     };
-    // 17.12 (C): koda tipiskās kaites verificē OTRS modelis (cits nekā kartes modelis).
+    // 17.12 (C): koda tipiskās problēmas verificē OTRS modelis (cits nekā kartes modelis).
     if (rawMap.code_known_issues && rawMap.code_known_issues.length > 0) {
       rawMap.code_known_issues = await verifyCodeKnownIssues({
         code: normalizeEngineCode(engineCode) || rawMap.code_known_issues[0]!.code,
@@ -492,7 +492,7 @@ async function resolveTimingDriveSafe(engineCode: string, vehicleLabel: string):
   }
 }
 
-/** Otrs, NEATKARĪGS modelis koda kaišu verifikācijai: Gemini karte -> Claude Sonnet; Claude karte -> Gemini Pro. */
+/** Otrs, NEATKARĪGS modelis koda problēmu verifikācijai: Gemini karte -> Claude Sonnet; Claude karte -> Gemini Pro. */
 function knownIssuesVerifier(factsTier: TechRiskV2Tiers["facts"]): { model: string; generate: VerifyGenerate } {
   if (isGeminiAdminTier(factsTier)) {
     return {
@@ -507,7 +507,7 @@ function knownIssuesVerifier(factsTier: TechRiskV2Tiers["facts"]): { model: stri
   };
 }
 
-/** Deterministiskās kļūdas pārģenerēšanai: ķēde/siksna pret tabulu + trūkstošas koda kaites (ne-B2B). */
+/** Deterministiskās kļūdas pārģenerēšanai: ķēde/siksna pret tabulu + trūkstošas koda problēmas (ne-B2B). */
 export function timingAndKnownIssueErrors(
   text: string,
   map: TechnicalRiskMap,
@@ -526,7 +526,7 @@ export function timingAndKnownIssueErrors(
   return out.join("\n");
 }
 
-/** Operatora karogi: esošie + sadales piedziņa + koda kaišu verifikācija. */
+/** Operatora karogi: esošie + sadales piedziņa + koda problēmu verifikācija. */
 export function techRiskV2Flags(
   map: TechnicalRiskMap,
   timing: TimingDriveFact | null,
@@ -539,14 +539,14 @@ export function techRiskV2Flags(
   if (t) flags.push(t);
   for (const k of map.code_known_issues ?? []) {
     if (k.verification === "rejected") {
-      flags.push(`OPERATORA KAROG: koda kaite «${k.component_lv}: ${k.issue.slice(0, 80)}» otrs modelis (${k.verified_by ?? "?"}) NEapstiprināja - tekstā nav.`);
+      flags.push(`OPERATORA KAROG: koda problēma «${k.component_lv}: ${k.issue.slice(0, 80)}» otrs modelis (${k.verified_by ?? "?"}) NEapstiprināja - tekstā nav.`);
     } else if (k.verification === "unchecked") {
-      flags.push(`OPERATORA KAROG: koda kaite «${k.component_lv}» nav pārbaudīta ar otru modeli - pārbaudi.`);
+      flags.push(`OPERATORA KAROG: koda problēma «${k.component_lv}» nav pārbaudīta ar otru modeli - pārbaudi.`);
     }
   }
   if (text != null && !b2b) {
     for (const m of missingConfirmedKnownIssues(text, map.code_known_issues)) {
-      flags.push(`OPERATORA KAROG: tekstā trūkst šī koda tipiskās kaites «${m.component_lv}» (ne-B2B atskaitē jābūt).`);
+      flags.push(`OPERATORA KAROG: tekstā trūkst šī koda tipiskās problēmas «${m.component_lv}» (ne-B2B atskaitē jābūt).`);
     }
   }
   return flags;
@@ -567,7 +567,7 @@ function applyTechRiskFinalGuards(
   /** 17.12 (2. kārta): dīlera datos fiksētie mezgli - datu atradums sadaļas pamatojumam. */
   dealerFacts?: Pick<DealerFacts, "rows"> | null,
 ): TechnicalRiskAnalysisResult {
-  // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda kaites, secība, atsaukumu pretruna - kodā.
+  // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda problēmas, secība, atsaukumu pretruna - kodā.
   const map = result.technicalRiskMap ?? null;
   let pre = postprocessTechnicalRiskText(result.text, {
     codeKnownIssues: map?.code_known_issues,
@@ -579,7 +579,7 @@ function applyTechRiskFinalGuards(
       : {}),
   });
   if (map) {
-    // 17.12 (2. kārta): katrai sadaļai pamatojums - spēcīga koda kaite / sadales tabula / dīlera ieraksts.
+    // 17.12 (2. kārta): katrai sadaļai pamatojums - spēcīga koda problēma / sadales tabula / dīlera ieraksts.
     pre = stripUngroundedRiskSections(pre, {
       codeKnownIssues: map.code_known_issues,
       risks: map.risks,
@@ -596,7 +596,7 @@ function applyTechRiskFinalGuards(
   cleaned = stripRiskSectionAbsenceAndInspection(cleaned);
   if (dealerDataMissing) cleaned = stripDealerDataMentions(cleaned);
   cleaned = softenDealerAbsenceWording(cleaned);
-  // 17.12 (Nils): kaišu skaidrojumos bez tipiskā nobraukuma diapazoniem; faktiskais km (avotu datos) paliek.
+  // 17.12 (Nils): problēmu skaidrojumos bez tipiskā nobraukuma diapazoniem; faktiskais km (avotu datos) paliek.
   cleaned = rewriteRiskKmRanges(cleaned, sourceText);
   if (cleaned === result.text || !cleaned.trim()) return result;
   return { ...result, text: cleaned };

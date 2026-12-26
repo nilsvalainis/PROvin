@@ -91,7 +91,7 @@ export async function generateMileageCommentWithAi(
 ${orderContext}
 
 Sagatavo komentāru laukam „${ADMIN_MILEAGE_HISTORY_COMMENT_LABEL}”.
-Šis ir APKOPOJOŠAIS nobraukuma lauks: sintezē visu avotu odometra ainu (lineārums, periodi bez datiem, neatbilstības, motorstundas, ja dati ļauj).
+Šis ir APKOPOJOŠAIS nobraukuma lauks: sintezē visu avotu odometra ainu (vai pieaugums ir vienmērīgs, periodi bez datiem, neatbilstības, motorstundas, ja dati ļauj).
 Garums: **3–5 rindkopas**, koncentrēti. Tonis atturīgs, bez vārdiem „kritisks”, „anomālija”. KANONISKO FAKTU kritumu („Kritums”) nosauc par odometra manipulāciju (ne „korekcija”, ne „ievades kļūda”), IZŅĒMUMS: „Kritums” ar atzīmi „starp dažādu valstu reģistriem, neliels” = „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”, ne „norāda uz manipulāciju”; rādījumi ap valsts maiņu (imports/eksports) jāvērtē īpaši uzmanīgi. Tikai „Atsevišķs neatbilstošs rādījums” ir ievades kļūda (viens neitrāls teikums).
 „SĪKS KRITUMS” faktos (līdz 1 000 km) nav korekcija: ieliec tā teikumu burtiski vienreiz, citu versiju nepiedāvā.
 Ja KANONISKAJOS FAKTOS ir „Odometra korekcija (deterministisks aprēķins)”, tās klienta tekstu ieliec BURTISKI kā atsevišķu rindkopu uzreiz pēc krituma teikuma: skaitļus nepārrēķini, nenoapaļo un piezīmi „Tā ir datu interpretācija, nevis pierādījums.” neizlaid. Ja bloka nav, korekciju un „faktisko nobraukumu” pats NERĒĶINI.

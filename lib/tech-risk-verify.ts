@@ -254,7 +254,7 @@ export function missingConfirmedKnownIssues(
 
 export function formatMissingKnownIssuesLintError(missing: readonly TechnicalRiskCodeKnownIssue[]): string {
   if (missing.length === 0) return "";
-  return `TRŪKST ŠĪ KODA TIPISKĀS KAITES (code_known_issues, apstiprinātas - ne-B2B atskaitē izlaist nedrīkst): ${missing
+  return `TRŪKST ŠĪ KODA TIPISKĀS PROBLĒMAS (code_known_issues, apstiprinātas - ne-B2B atskaitē izlaist nedrīkst): ${missing
     .map((m) => `${m.component_lv} (${m.issue.slice(0, 80)})`)
     .join("; ")}. Pievieno katrai savu sadaļu no kartes.`;
 }

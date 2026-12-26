@@ -253,7 +253,9 @@ describe("PROVIN AI prompt invariants", () => {
     );
     expect(block).toMatch(/Īsāka analīze nav kļūda/);
     expect(block).toMatch(/AI_TECHNICAL_RISKS_FLAGSHIP_RULES/);
-    expect(block).toMatch(/NAV risks/);
+    // Nils 16.12 (TIKAI RISKS): sadaļā nav uzskaitījuma, kas šim auto NAV risks.
+    expect(block).not.toMatch(/NAV risks/);
+    expect(block).toMatch(/AI_RISK_SECTION_ONLY_RISK_RULES/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/iekšēja/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/Pirmā rindkopa/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/maksimāli 1–2/);
@@ -611,7 +613,7 @@ describe("PROVIN AI prompt invariants", () => {
     expect(AI_RESOLVED_HISTORICAL_FINDINGS_RULES).toMatch(/cietās daļiņas/);
     expect(AI_RESOLVED_HISTORICAL_FINDINGS_RULES).toMatch(/rūsa/);
     expect(AI_RESOLVED_HISTORICAL_FINDINGS_RULES).toMatch(/2\+ year/);
-    expect(PROVIN_FINISHED_REPORT_FEW_SHOT_EXAMPLES).toMatch(/datos jau novērstus defektus/);
+    expect(PROVIN_FINISHED_REPORT_FEW_SHOT_EXAMPLES).toMatch(/Nākamajās divās apskatēs šo atzīmju vairs nav/);
     expect(PROVIN_FINISHED_REPORT_FEW_SHOT_EXAMPLES).not.toMatch(
       /viens mērījums ir situatīvs un jāpārbauda klātienē/,
     );

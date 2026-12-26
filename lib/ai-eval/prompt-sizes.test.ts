@@ -45,18 +45,20 @@ describe("admin system prompt sizes", () => {
  * 25.12.2026: visi +~2 150 zīmes (~540 tokeni; lauku aģentam vārdu krājums ir 2x, +~4 350) - PROVIN VĀRDNĪCA un stils
  *   (Nils: kaite, tunelis u.c.; lib/provin-client-wording.ts), viens avots promptam un pēc-AI aizvietošanai.
  * 23.12.2026: visi +~115 zīmes (~30 tokeni) - «SĪKS KRITUMS» līdz 1 000 km nav korekcija (Nils).
+ * 27.12.2026: visi MAZĀKI (lauku aģenta prompti -7 600 līdz -12 000 zīmes, ~2 400-3 800 tokeni) - otrreiz ieliktie bloki
+ *   izņemti (vārdu krājums, pārvietošanās, dīlera ierakstu lasīšana, summu konteksts), paraugi īsākos teikumos.
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 39_240, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 45_300,
-  technical_risks_v1: 101_570, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
-  inspection: 93_300, // 17.12: AI_RISK_NO_KM_RANGE_RULES
-  summary: 92_550, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
-  mileage: 91_880, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 93_140,
-  price: 36_370,
-  seller: 87_800,
-  oil_intervals: 42_790,
+  source_csdd: 38_670, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 44_730,
+  technical_risks_v1: 93_760, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
+  inspection: 85_780, // 17.12: AI_RISK_NO_KM_RANGE_RULES
+  summary: 85_030, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
+  mileage: 83_470, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 81_160,
+  price: 35_820,
+  seller: 80_280,
+  oil_intervals: 40_520,
 };
 
 describe("admin system prompt size ceilings", () => {
