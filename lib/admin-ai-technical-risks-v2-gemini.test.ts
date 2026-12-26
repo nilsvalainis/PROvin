@@ -188,9 +188,9 @@ describe("tech risk v2: Gemini-only pipeline", () => {
     expect(r.technicalRiskMap?.code_known_issues?.map((i) => i.verification)).toEqual(["confirmed", "rejected"]);
     const texts = calls.filter((c) => c.fn === "text");
     expect(texts).toHaveLength(2);
-    expect(texts[1]?.prompt).toContain("TRŪKST ŠĪ KODA TIPISKĀS KAITES");
+    expect(texts[1]?.prompt).toContain("TRŪKST ŠĪ KODA TIPISKĀS PROBLĒMAS");
     expect(r.operatorFlags?.some((f) => f.includes("NEapstiprināja"))).toBe(true);
-    expect(r.operatorFlags?.some((f) => f.includes("trūkst šī koda tipiskās kaites «kloķvārpstas skriemelis»"))).toBe(true);
+    expect(r.operatorFlags?.some((f) => f.includes("trūkst šī koda tipiskās problēmas «kloķvārpstas skriemelis»"))).toBe(true);
   });
 
   it("B2B: trūkstošā koda kaite pārģenerēšanu neizraisa", async () => {

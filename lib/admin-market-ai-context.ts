@@ -143,7 +143,7 @@ export async function buildMarketAnalysisAiContext(opts: {
       }
     } else {
       parts.push(
-        "### Eiropas izsoļu / wholesale portāli (IRISS)\nNav saglabātu salīdzinājumu — palaid IRISS → Sludinājumi → sinhronizāciju (Mobile.de, Autobid, OpenLane, AUTO1).",
+        "### Eiropas izsoļu / vairumtirdzniecības portāli (IRISS)\nNav saglabātu salīdzinājumu — palaid IRISS → Sludinājumi → sinhronizāciju (Mobile.de, Autobid, OpenLane, AUTO1).",
       );
     }
   } catch (e) {

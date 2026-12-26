@@ -3,6 +3,7 @@ import "server-only";
 import fs from "fs/promises";
 import path from "path";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
+import { applyClientWordingReplacements } from "@/lib/provin-client-wording";
 import {
   draftQualifiesForAggregateLearning,
   extractLearningSnippetsFromDraft,
@@ -51,8 +52,8 @@ export { draftQualifiesForAggregateLearning, extractLearningSnippetsFromDraft };
 export const AI_AGGREGATE_KNOWLEDGE_RULES = `PROVIN AGGREGĀTU ZINĀŠANAS (statiskā bāze + mācījumi no iepriekšējām atskaitēm):
 - Kombinē zemāk esošās ražotāju/agregātu pakas ar AKTĪVĀ pasūtījuma datiem un (ja ir) vēsturisko auditu fragmentiem.
 - Katru agregāta risku klasificē: **galvenais pirkuma risks** / **ierasta uzturēšanas izmaksa** / **pārbaudāms klātienē, nav pirkuma šķērslis**.
-- **1. Tehnisko risku analīze** - detalizēta agregātu forenzika (LENGTH CEILINGS: 4-7 sadaļas, tik, cik ir konkrēta materiāla); **2. Ieteikumi** - pircēja soļi (redzēt/dzirdēt/izmērīt/vaicāt), ne risku spogulis; **3. Kopsavilkums** - 1-2 rindkopas bez garas tehniskās dublikācijas un BEZ cenu/EUR summām; **avotu/nobraukuma/negadījumu komentāri** - arī lieto šīs zināšanas, kur relevantas.
-- Klientam raksti **TIKAI šim auto aktuālos mezglus**. Citu kodu vai paaudžu kaites NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja tas ŠAJĀ auto datos ir.
+- **1. Tehnisko risku analīze** - detalizēta agregātu forenzika (LENGTH CEILINGS: 4-7 sadaļas, tik, cik ir konkrēta materiāla); **2. Ieteikumi** - pircēja soļi (redzēt/dzirdēt/izmērīt/vaicāt), ne risku spogulis; **3. Kopsavilkums** - pēc KOPSAVILKUMA FORMAS, bez garas tehniskās dublikācijas un BEZ cenu/EUR summām; **avotu/nobraukuma/negadījumu komentāri** - arī lieto šīs zināšanas, kur relevantas.
+- Klientam raksti **TIKAI šim auto aktuālos mezglus**. Citu kodu vai paaudžu problēmas NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja tas ŠAJĀ auto datos ir.
 - Mācījumi no citām atskaitēm — tikai paraugi un forenzikas loģika; **nekopē** klienta VIN, km, datumus, EUR, pasūtījuma ID.
 - Ja statiskā paka un mācījumi konfliktē ar aktīvā auto datiem — uzvar aktīvā pasūtījuma fakti.
 - Kad zināms dzinēja kods (piem. OM654), prioritāri lieto ENGINE|kods mācījumus un sakrītošo paku — ne vispārīgu markas eseju.
@@ -344,7 +345,7 @@ export async function buildAggregateKnowledgeAiContext(
     for (const e of learnings) {
       const body = e.snippets
         .slice(-maxSnippets)
-        .map((s) => `- ${s}`)
+        .map((s) => `- ${applyClientWordingReplacements(s)}`) // vecās atskaitēs vēl ir vārdnīcas «sliktie» vārdi
         .join("\n");
       parts.push(`#### ${e.label}\n${body}`);
     }

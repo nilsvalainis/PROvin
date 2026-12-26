@@ -19,38 +19,38 @@ export type StyleCorpusSample = {
 export const PROVIN_STYLE_CORPUS_SAMPLES: readonly StyleCorpusSample[] = [
   {
     field: "source",
-    text: "Tehnisko apskašu tendence\nAutomašīna vairākas reizes nav izgājusi pamatpārbaudi ar pirmo reizi; hroniski atkārtojas korozija. Vienreizējas eļļas noplūdes, kuras nākamā apskate vairs nerāda, ir vēsture, ne klātienes medību saraksts.\n\nKo šis avots pievieno\nCSDD fiksē apskašu datumu un novērtējumu; detalizēto nobraukuma forenziku atstāj nobraukuma komentāram.",
+    text: "Tehnisko apskašu tendence\nAutomašīna vairākas reizes pārbaudi nav izgājusi ar pirmo reizi. Atkārtojas korozija. Eļļas noplūde bija vienu reizi, nākamajā apskatē tās vairs nav.",
   },
   {
     field: "source",
-    text: "Ko avots pievieno\nAutoDNA uzrāda zaudējumu ierakstu, kura nav CSDD. CarVertical to pašu periodu papildina ar valsti, bet summu nenosaka.\n\nSalīdzinājums\nSaskan ar dīlera servisa rindu pēc datuma; LTAB šim periodam izmaksu neuzrāda.",
+    text: "Zaudējumu ieraksts\nAutoDNA datos ir zaudējumu ieraksts, kura CSDD nav. CarVertical tam pašam laikam norāda valsti, bet ne summu.\n\nSalīdzinājums\nDatums saskan ar dīlera ierakstu. LTAB datos izmaksu nav.",
   },
   {
     field: "technical_risks",
-    text: "Pneimatika\nUniversāļa rūpnīcas aizmugures pneimatika šajā vecumā ir galvenais rēķins: spilveni un kompresors. Sviras un bukses paliek ierasta uzturēšanas izmaksa, ja pēdējā apskate tās nav aizrādījusi.\n\nKārba\nHidrotransformators paliek ierasta uzturēšanas izmaksa; trūkstošu eļļas maiņu formulē kā nepierādītu.",
+    text: "Pneimatika\nUniversālim aizmugurē ir rūpnīcas pneimatiskā piekare. Šajā vecumā var nolietoties spilveni un kompresors.\n\nKārba\nHidrotransformators ar laiku nolietojas. Veca eļļa to var paātrināt.",
   },
   {
     field: "technical_risks",
-    text: "Kārba un divmasu spararats\nHidrotransformators šim agregātam ir uzticamāks par divsajūgu, bet „mūža eļļa” paliek nepierādīta. Divmasu spararats ir dārgs mezgls tikai tad, ja parādās raksturīgas vibrācijas - to vērtē klātienē, ne kā jau fiksētu defektu.\n\nIeplūde\nIeplūdes kolektors un EGR paliek ierasta uzturēšanas izmaksa; zema dūmainība ir labs fona signāls datos, ne garantija.",
+    text: "Kārba un divmasu spararats\nJa kārbas eļļa nav mainīta, kārba var nodilt ātrāk. Divmasu spararats ir dārgs mezgls. Par tā nodilumu liecina vibrācijas.\n\nIeplūde\nIeplūdes kolektors un EGR ar laiku aizsērē. Zema dūmainība to pilnībā neizslēdz.",
   },
   {
     field: "inspection",
-    text: "Auksts starts\nIeteicams klausīties ķēdi pirmajās sekundēs un rūpīgi jāapskata eļļas filtra korpuss pret tecējumiem.\n\nTesta brauciens\nIeteicams 20-30 min klusais brauciens pilsētā, šosejā 90-110 km/h un viens kick-down bez kļūdu lampiņām.",
+    text: "Auksts starts\nDzinējs jāiedarbina auksts. Pirmajās sekundēs nedrīkst būt metālisku trokšņu. Jāapskata, vai netek eļļas filtra korpuss.\n\nTesta brauciens\nIeteicams braukt 20-30 minūtes: pilsētā un pa šoseju ar 90-110 km/h. Vienreiz strauji jāpaātrina. Kļūdu lampiņas nedrīkst iedegties.",
   },
   {
     field: "inspection",
-    text: "Virsbūve\nRūpīgi jāapskata arkas un sliekšņi ar krāsas mērītāju zonās, kur avotos ir zaudējums. Rūsa paliek uzmanības punkts arī tad, ja vēlākā apskate ir tīra.\n\nKo vaicāt\nJālūdz dokumenti par kārbas eļļu un pneimatikas remontu - trūkstošu ierakstu formulē kā nepierādītu, ne kā neizdarītu.",
+    text: "Virsbūve\nRūpīgi jāapskata arkas un sliekšņi. Vietās, kur bijis bojājums, jāizmēra krāsas biezums. Rūsa jāpārbauda arī tad, ja pēdējā apskate ir tīra.\n\nDokumenti\nJālūdz dokumenti par kārbas eļļas maiņu un pneimatiskās piekares remontu.",
   },
   {
     field: "mileage",
-    text: "Hronoloģija un lineārums\nVisos avotos nobraukuma līkne ir lineāra; izteikti kritumi nav fiksēti.\n\nDatu blīvums\nIeraksti ir regulāri, kas ļauj runāt par šosejas profilu ar zemāku motorstundu slodzi.",
+    text: "Nobraukums pa gadiem\nNobraukums visos avotos pieaug vienmērīgi. Kritumu nav.\n\nIerakstu biežums\nIeraksti ir regulāri. Temps vairāk atbilst šosejas braucieniem.",
   },
   {
     field: "incidents",
-    text: "Zaudējumu apjoms kontekstā\nFiksētā summa premium klasē bieži atspoguļo dārgas OEM detaļas, ne obligāti konstrukcijas zaudējumu.\n\nAvotu asinhronija\nViens avots periodu uzrāda, otrs - nē; krāsas mērījums klātienē paliek nākamais solis.",
+    text: "Zaudējumu apjoms kontekstā\nPremium klasē detaļas ir dārgas. Liela summa vien nenozīmē, ka bojātas nesošās daļas.\n\nAtšķirība starp avotiem\nVienā avotā šis negadījums ir, otrā nav.",
   },
   {
     field: "summary",
-    text: "Fakti\nCSDD datos auto Latvijā reģistrēts pēc importa. Dīlera tabulā ir fiksēta zobsiksnas maiņa.\n\nRekomendācija\nIeteicams pirms darījuma pārbaudīt virsbūvi un kārbu servisā. Datos nav pierādīta pašreizējā defekta.",
+    text: "Datos būtiski trūkumi netika konstatēti.\n\nAuto Latvijā reģistrēts pēc ievešanas. Nobraukums pieaug vienmērīgi, un temps visos periodos ir līdzīgs.\n\nBojājumi bija nelieli un skāra tikai virsbūves ārējās daļas.",
   },
 ];

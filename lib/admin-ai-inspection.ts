@@ -69,7 +69,7 @@ export async function generateInspectionRecommendationsWithAi(
     oilOemUnknown: oilOemUnknownFromFacts(facts),
     manualPlain: input.manualBasePlain,
   };
-  // 17.12 (Nils): kaišu skaidrojumos bez tipiskā nobraukuma diapazoniem - «šajā nobraukuma posmā».
+  // 17.12 (Nils): problēmu skaidrojumos bez tipiskā nobraukuma diapazoniem - «šajā nobraukuma posmā».
   // 22.12: riska skaidrojums apskatē netiek atkārtots burtiski (deterministisks sargs).
   const finalize = (t: string) =>
     dropRiskInspectionDuplicates(rewriteRiskKmRanges(finalizeInspectionComment(t, guards), context), techPlain, input.manualBasePlain ?? "");
@@ -97,9 +97,9 @@ Ja kontekstā ir „Ziemas sāls / rūsas ekspozīcija” ar OBLIGĀTI - extra s
 Ja kontekstā ir „Itālija / Francija: vizuālā piesardzība” ar VIZUĀLA PIESARDZĪBA - īsa piezīme par pārkrāsotiem paneļiem un kosmētiku, ne rūsas joslas šablons. Ja bloka NAV, Itāliju/Franciju neizdomā.
 Ja aprīkojumā / sludinājumā / identifikācijas datos ir lūka vai panorāmas lūka - OBLIGĀTI atsevišķa rindkopa par grīdas paklājiem, mitrumu un iespējami cietām jumta lūkas drenāžām (VW grupā, īpaši Volkswagen, tas ir tipiski). Ja lūkas datos nav - šo tēmu neizdomā.
 Kārbas tēmas TIKAI pēc IELĀDĒTĀS ĀTRUMKĀRBAS (ja bloks augstāk ir): manuālajai kārbai DSG / divsajūga / S tronic / automāta soļus NERAKSTI; automātam sajūga pedāļa soļus NERAKSTI.
-Ja šim auto ir 7 pakāpju S-Tronic / divsajūgs: ieteikumos jābūt lēnai uzsākšanai pēc bremžu atlaišanas un vieglas gāzes, plus straujai apstāšanās pēc brauciena (bez grūdieniem). Ja ir divmasu spararats: graboņa pie kreisā priekšējā riteņa, aukstam un siltam, un vibrācija paātrinoties. Ja ir Audi/VW 3.0 V6 TDI no ~2012: dzesēšanas / termostata / starpdzesētāja noplūdes GAN pirms, GAN pēc dinamiska brauciena. Sajūga stāstu NEKOPĒ uz Tiptronic.
+Ja šim auto ir 7 pakāpju S-Tronic / divsajūgs: ieteikumos jābūt lēnai uzsākšanai pēc bremžu atlaišanas un vieglas gāzes, plus straujai apstāšanās pēc brauciena (bez grūdieniem). Ja ir divmasu spararats: troksnis pie kreisā priekšējā riteņa, aukstam un siltam, un vibrācija paātrinoties. Ja ir Audi/VW 3.0 V6 TDI no ~2012: dzesēšanas / termostata / starpdzesētāja noplūdes GAN pirms, GAN pēc dinamiska brauciena. Sajūga stāstu NEKOPĒ uz Tiptronic.
 PIRMS ieteikt zobsiksnas, ķēdes, ūdenssūkņa vai kārbas eļļas maiņu (jebkura marka): izlasi dīlera Veiktos darbus un Komentārus. Ja darbs jau fiksēts, to kā „jāmaina” NERAKSTI. Ķēde pret zobsiksnu - tikai pēc šī motora koda vai fiksētas maiņas.
-${!techPlain ? "Tehnisko risku sadaļas vēl nav - vispirms web meklēšana šīs paaudzes/motora tipiskajām kaitēm (Eiropas forumi), tad pārvērt tās par klātienes soļiem. Neizdomā defektus." : ""}
+${!techPlain ? "Tehnisko risku sadaļas vēl nav - vispirms web meklēšana šīs paaudzes/motora tipiskajām problēmām (Eiropas forumi), tad pārvērt tās par klātienes soļiem. Neizdomā defektus." : ""}
 Tonis atturīgs: bez „kritisks”, „anomālija”, „katastrofāls” un bez izsaukuma zīmēm.
 NEATKĀRTO jau uzrakstīto tehnisko risku eseju, avotu komentārus, nobraukuma/negadījumu tekstu vai kopsavilkuma verdiktu - tikai pārvērt signālus par klātienes soļiem.`,
     {

@@ -219,7 +219,7 @@ export const PROVIN_BANNED_VOCABULARY: readonly BannedVocabularyEntry[] = [
   {
     label: "uz šo motoru/agregātu neattiecas (nolieguma eseja)",
     pattern: /uz šo (?:motoru|agregātu|konstrukciju) neattiecas/i,
-    replacement: "raksti tikai šim auto aktuālos mezglus; citu kodu kaites nemini",
+    replacement: "raksti tikai šim auto aktuālos mezglus; citu kodu problēmas nemini",
     code: "vocabulary_neattiecas_denial",
   },
   {

@@ -16,7 +16,7 @@ export function isPracticallyNewCar(input: { ageMonths: number | null; km: numbe
 }
 
 export const NEW_CAR_MAP_LINE =
-  "PRAKTISKI JAUNS AUTO: JĀ - akcents virsbūve ar krāsas biezuma mērītāju un vēsture; dzinēja / kārbas nolietojumu, tipiskās kaites un testa braucienu neizvirzi";
+  "PRAKTISKI JAUNS AUTO: JĀ - akcents virsbūve ar krāsas biezuma mērītāju un vēsture; dzinēja / kārbas nolietojumu, tipiskās problēmas un testa braucienu neizvirzi";
 
 const POWERTRAIN_RE =
   /(?<!\p{L})(?:dzinēj|motor(?!stund)|ātrumkārb|pārnesumkārb|kārb|turb|sajūg|zobsiksn|ķēd|spararat|DPF|EGR|iesmidz|inžektor|kompresij)\p{L}*/iu;

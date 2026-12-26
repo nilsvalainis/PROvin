@@ -100,10 +100,10 @@ const PACK_BODY_HEADER = `INTERNĀ KALIBRĀCIJA — šīs pakas € summas ir TI
 Katrā atbilstošā laukā (īpaši **1. Tehnisko risku analīze**, **2. Ieteikumi klātienes apskatei**, avotu komentāri):
 - Šī paka ir **prior / vadlīnija**, ne fakts. PIRMS jebkuras pakas rindkopas: salīdzini ar ŠĪ auto **dzinēja kodu + kW + cm³ + gadu**. Ja paka un šī auto dati CONFLICTĒ (piem. paka saka „viens turbo / nav bloka plaisas”, bet šim auto ~158 kW / biturbo kods) — IGNORĒ neatbilstošo pakas daļu, **meklē** šo kodu/kW un raksti pēc pārbaudes. Nekad neapgalvo „šai konstrukcijai nav X”, kamēr kW/kods to neapstiprina.
 - Šī paka der TIKAI ja šī auto **dzinēja kods / tilpums / kW josla / kārba** sakrīt. Tā pati marka ar citu kodu = IGNORĒ šo paku un meklē šim kodam.
-- Klientam raksti **TIKAI aktuālos mezglus**. Citu kodu kaites NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja tas ŠAJĀ auto datos ir.
+- Klientam raksti **TIKAI aktuālos mezglus**. Citu kodu problēmas NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja tas ŠAJĀ auto datos ir.
 - Pārvērt riskus par **konkrētu spriedumu šim auto** (galvenais pirkuma risks / ierasta uzturēšanas izmaksa / tikai pārbaudāms klātienē).
 - Saisti katru svarīgu agregātu ar **konkrētu klātienes darbību** — ne vispārīgu „jāpārbauda auto”.
-- **1. Tehnisko risku analīze** — DETALIZĒTI (nosacīts garums: tik sadaļu, cik ir konkrēta materiāla): katrs relevantais mezgls, kas NAV risks, nobraukuma kalibrācija — BEZ € skaitļiem klientam. Blīvums ≠ īsums. TA nosegts nodilums nav šīs sadaļas saturs.
+- **1. Tehnisko risku analīze** — DETALIZĒTI (nosacīts garums: tik sadaļu, cik ir konkrēta materiāla): katrs relevantais mezgls, nobraukuma kalibrācija — BEZ € skaitļiem klientam. Blīvums ≠ īsums. TA nosegts nodilums nav šīs sadaļas saturs.
 - EUR skaitļi klientam drīkst parādīties tikai cenas vērtējumā/tirgus laukā. **3. Kopsavilkumā** un **1. sadaļā** cenas un EUR summas neraksta — pat ne no šīs pakas.
 - Aizliegts sākt ar slavinošu „veiksmīgākā / izturīgākā konstrukcija” eseju — pirmā sadaļa = risks.`;
 
@@ -131,7 +131,7 @@ export const PROVIN_AGGREGATE_CASE_PACKS: AggregateCasePack[] = [
 
 **PROVIN NOSTĀJA (likums visiem šī dzinēja auto):** Ford/PSA «Lion» V6 dīzelis (3.0 - 306DT, TDV6 / SDV6; agrākais 2.7 TDV6 - 276DT) mūsu vērtējumā ir **riskants dzinējs**. Šo viedokli skaidri pasaki **1. Tehnisko risku analīzē**, **2. Ieteikumos** un **3. Kopsavilkumā** - dzinējs ir **galvenais pirkuma risks**, ne tikai „pārbaudāms klātienē”. Tonis atturīgs; bez EUR summām.
 
-**Tipiskās kaites:** ${LR_V6_DIESEL_TYPICAL_FAULTS}
+**Tipiskās problēmas:** ${LR_V6_DIESEL_TYPICAL_FAULTS}
 
 **Nav šis dzinējs (šo paku NELIETO):** 2.0 Ingenium (204DT*), 3.0 I6 Ingenium MHEV (D250 / D300 / D350, ~2997 cm³, no ~2020), 4.4 SDV8, 3.6 TDV8, 2.2 TD4 / SD4, benzīna 3.0 V6 S/C.
 
@@ -164,7 +164,7 @@ export const PROVIN_AGGREGATE_CASE_PACKS: AggregateCasePack[] = [
 
 **Vispirms nošķir kārbas tipu — tas maina visu risku profilu:** šai V6 3.0 TDI konstrukcijai VW grupa lietojusi divus principiāli atšķirīgus risinājumus, un tos NEDRĪKST sajaukt: (a) **klasiskais hidrotransformatora automāts** (Tiptronic 6 vai 8AT/8HP) — nav sausā/mitrā sajūga, nav mehatronikas kļūmes riska, dubultsajūga trīcēšanas tēma **UZ ŠO VARIANTU NEATTIECAS**; (b) **S-Tronic 7 (DL501, mitrais divsajūgs)** — te tieši mehatronika un sajūgs ir galvenais finansiālais risks.
 
-**150/180 kW + S-Tronic 7 (DL501):** **galvenais pirkuma risks — S-Tronic mehatronika un divsajūgs** (trīcēšana zemos apgriezienos, aizkaves pārslēdzot, kļūdu kodi). Klātienē: lēna uzsākšana pēc bremžu atlaišanas + vieglas gāzes (saraustīšana var būt pirmā sajūga disku pazīme) un strauja apstāšanās bez grūdieniem; divmasu spararats - graboņa pie kreisā priekšējā riteņa aukstam un siltam. Ķēde šajā variantā bieži problemātiska pie **~200 000 km** - klasificēt kā finansiālu ieejas risku, kas jāapstiprina ar klātienes testu.
+**150/180 kW + S-Tronic 7 (DL501):** **galvenais pirkuma risks — S-Tronic mehatronika un divsajūgs** (trīcēšana zemos apgriezienos, aizkaves pārslēdzot, kļūdu kodi). Klātienē: lēna uzsākšana pēc bremžu atlaišanas + vieglas gāzes (saraustīšana var būt pirmā sajūga disku pazīme) un strauja apstāšanās bez grūdieniem; divmasu spararats - troksnis pie kreisā priekšējā riteņa aukstam un siltam. Ķēde šajā variantā bieži problemātiska pie **~200 000 km** - klasificēt kā finansiālu ieejas risku, kas jāapstiprina ar klātienes testu.
 
 **176 kW + Tiptronic 6 (piem. C6 posms) — IZŅĒMUMS:** hidrotransformatora automāts, nav S-Tronic sajūga riska; parasti uzticamākais šīs konstrukcijas komplekts. **Ķēdes maiņa pie ~250 000 km** — ja odometrs rāda mazāk un ķēde jau mainīta, tas ir augsts rollback signāls (reālais nobraukums visticamāk >500 000 km).
 
@@ -178,7 +178,7 @@ export const PROVIN_AGGREGATE_CASE_PACKS: AggregateCasePack[] = [
 
 **Virsbūve pēc vairākiem gadiem Latvijā / Lietuvā / Igaunijā:** cinkojums neatceļ pārbaudi arkām, sliekšņu apakšām un apakšdaļai. Bagāžnieka vāku pie numura zīmes gaismām nosauc tikai ja vāks ir tērauds - plastmasa, stiklašķiedra, kompozīts vai alumīnijs tur nerūsē. Klimata risks, ne pierādīts defekts. Svaiga TA to nenosedz (rūsa zem oderēm).
 
-**Klātienē:** auksts/patērēts starta tests. **S-Tronic 7:** pēc bremžu atlaišanas un vieglas gāzes lēnai kustībai - izteikti saraustīta uzsākšana var būt pirmā pazīme par sajūga disku nodilumu; pēc brauciena strauja apstāšanās bez grūdieniem vai sitieniem; divmasu spararata graboņa pie kreisā priekšējā riteņa aukstam un siltam dzinējam, plus vibrācija paātrinoties. **Tiptronic:** pārslēgšanās plūdenums, bez sajūga-disku šablona. **V6 no ~2012:** dzesēšanas / termostata / starpdzesētāja noplūdes GAN pirms, GAN pēc dinamiska slodzes brauciena. Dūmi un spiedības lasījumi; klausīties troksni/vibrāciju no kardānvārpstas paātrinoties un asos pagriezienos; servisa pierādījumi par eļļu, dzesēšanu un (S-Tronic gadījumā) mehatronikas programmatūru.`,
+**Klātienē:** auksts/patērēts starta tests. **S-Tronic 7:** pēc bremžu atlaišanas un vieglas gāzes lēnai kustībai - izteikti saraustīta uzsākšana var būt pirmā pazīme par sajūga disku nodilumu; pēc brauciena strauja apstāšanās bez grūdieniem vai sitieniem; divmasu spararata troksnis pie kreisā priekšējā riteņa aukstam un siltam dzinējam, plus vibrācija paātrinoties. **Tiptronic:** pārslēgšanās plūdenums, bez sajūga-disku šablona. **V6 no ~2012:** dzesēšanas / termostata / starpdzesētāja noplūdes GAN pirms, GAN pēc dinamiska slodzes brauciena. Dūmi un spiedības lasījumi; klausīties troksni/vibrāciju no kardānvārpstas paātrinoties un asos pagriezienos; servisa pierādījumi par eļļu, dzesēšanu un (S-Tronic gadījumā) mehatronikas programmatūru.`,
   },
   {
     id: "vag_2_0_tdi_dsg",
@@ -213,7 +213,7 @@ export const PROVIN_AGGREGATE_CASE_PACKS: AggregateCasePack[] = [
 3. **DSG** (ja ir) - DQ500 (7 pak., slapjais divsajūgs): jutīga pret eļļas un filtra maiņas regularitāti; mehatronikas spiediena sensori un vārsti, ilgākā laikā sajūgu paketes nodilums. Konkrētu eļļas maiņas km intervālu NERAKSTI (oficiāls avots nav apstiprināts).
 4. **Degvielas sistēma** - iesmidzinātāju nodilums un iekšējas noplūdes (nevienmērīga tukšgaita, grūtāks aukstais starts, kvēpi, biežāka DPF piesērēšana); augstspiediena sūkņa bojājums var izkaisīt metāla skaidas pa visu sistēmu līdz iesmidzinātājiem.
 5. **EGR / DPF / ieplūde** - EGR vārsta aizkvēpšana, ieplūdes kolektora vārstu un to piedziņas traucējumi, EGR dzesētāja nehermētiskums; DPF ātrāk piepildās īsos braucienos vai pārtrauktās reģenerācijās. Pēc emisiju programmatūras atjauninājuma kampaņas ziņots par biežākām EGR kļūmēm.
-6. **Turbokompresors un divmasu spararats** - mainīgās ģeometrijas mehānisma nodilums/aizkvēpšana, pūtes šļūteņu un starpdzesētāja noplūdes; divmasu spararata klaboņa un vibrācijas.
+6. **Turbokompresors un divmasu spararats** - mainīgās ģeometrijas mehānisma nodilums/aizkvēpšana, pūtes šļūteņu un starpdzesētāja noplūdes; divmasu spararata trokšņi un vibrācijas.
 7. **Pilnpiedziņa** (ja ir 4MOTION/quattro ar 4. paaudzes Haldex) - sūkņa un filtra aizsērēšana, aizmugure pārstāj vilkt, ko ikdienā var ilgi nepamanīt; ar vecumu iespējamas leņķa pārvada sūces un kardānvārpstas starpbalsta nolietojums.
 8. **Virsbūve** - tikai modelim raksturīgais (piem. Tiguan I panorāmas jumta drenāžas -> ūdens salonā, mitrums, elektronikas kļūmes) un pasūtījuma bojājumu sekas.
 Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, risku tekstā tās nedublē. Ražotāja kampaņas min tikai ar precīzu piemērojamību (modelis + dzinējs + ražošanas periods) un piebildi, ka izpildi nosaka pēc VIN.
@@ -228,7 +228,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **DPF/EGR/AdBlue:** pilsētas profils = augstāka varbūtība; šosejas profils ar pierādījumiem — tikai pārbaudes punkts. Euro 6 + AdBlue ≠ automātiski „slikts motors”.
 
-**Klātienē:** DSG / S-Tronic lēna uzsākšana pēc bremžu atlaišanas un vieglas gāzes (saraustīšana = iespējams sajūga nodilums); pēc brauciena strauja apstāšanās bez grūdieniem; DSG slīdēšana uz kāpnēm; DPF regenerācijas kļūdas; AdBlue patēriņš; dūmainība; auksts starts bez metāliskas klaboņas; siksnas dokumenti.`,
+**Klātienē:** DSG / S-Tronic lēna uzsākšana pēc bremžu atlaišanas un vieglas gāzes (saraustīšana = iespējams sajūga nodilums); pēc brauciena strauja apstāšanās bez grūdieniem; DSG slīdēšana uz kāpnēm; DPF regenerācijas kļūdas; AdBlue patēriņš; dūmainība; auksts starts bez metāliskiem trokšņiem; siksnas dokumenti.`,
   },
   {
     id: "vag_tfsi_ea888_early",
@@ -259,7 +259,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
     },
     body: `${PACK_BODY_HEADER}
 
-**2008–2012/13 EA888 gen1/2 (un EA113 pāreja):** bieži **galvenais pirkuma risks** — eļļas patēriņš, ķēdes stiepšanās, galvas/bloka termiskās kaites. Bez pierādītas eļļas disciplīnas un ķēdes stāvokļa — konservatīvs spriedums. Šī paka NEattiecas uz EA888 gen3 (~2013+).
+**2008–2012/13 EA888 gen1/2 (un EA113 pāreja):** bieži **galvenais pirkuma risks** — eļļas patēriņš, ķēdes stiepšanās, galvas/bloka termiskie bojājumi. Bez pierādītas eļļas disciplīnas un ķēdes stāvokļa — konservatīvs spriedums. Šī paka NEattiecas uz EA888 gen3 (~2013+).
 
 **Klātienē:** eļļas līmenis pēc stāvēšanas; zilas dūmas aukstā; ķēdes troksnis aukstā startā; servisa intervāli; spiedības/kompresijas, ja iespējams.`,
   },
@@ -361,7 +361,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **OM642 (3.0 V6, ~2987 cm³) ≠ OM651/OM654.** Piezo OM651 un OM654 rokera stāstus šeit NEDRĪKST kopēt.
 
-**Kārba:** lasi kodu. **722.9 / 7G-Tronic** pie 200k+ bieži ir galvenais pirkuma risks: vibrācija tukšgaitā, raustīšanās, mehatronika; divmasu spararats šajā pāri bieži iet komplektā. Ja 7G jau nogurusi, bieži izdevīgāk meklēt veselīgu lietotu kārbu + kodēšanu nekā tikai spararatu. Eļļa+filtrs ik 60-80 tūkst. km (iekšēji ~250-450 €); servisā nav = nepierādīts. **9G-Tronic (vēlākie, bieži 2014+ bez 4Matic):** cits stāsts; 7G kaites uz 9G NEkopē.
+**Kārba:** lasi kodu. **722.9 / 7G-Tronic** pie 200k+ bieži ir galvenais pirkuma risks: vibrācija tukšgaitā, raustīšanās, mehatronika; divmasu spararats šajā pāri bieži iet komplektā. Ja 7G jau nogurusi, bieži izdevīgāk meklēt veselīgu lietotu kārbu + kodēšanu nekā tikai spararatu. Eļļa+filtrs ik 60-80 tūkst. km (iekšēji ~250-450 €); servisā nav = nepierādīts. **9G-Tronic (vēlākie, bieži 2014+ bez 4Matic):** cits stāsts; 7G problēmas uz 9G NEkopē.
 
 **Ieplūde / EGR dzesētājs / eļļas dzesētājs:** kvēpi ieplūdē un EGR dzesētāja hermētiskums (šķidrums ieplūdē, līmeņa zudums) pie 200-350 tūkst. km. Eļļas dzesētāja korpusa svītras - šī V6 raksturs, ne „bloks beidzies”.
 
@@ -399,25 +399,25 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **OM651 (~2143 cm³) ≠ OM642 V6 ≠ OM654.** OM654 rokera/NANOSLIDE un OM642 7G+divmasu stāstus šeit NEDRĪKST kopēt. Aizliegts sākt ar „izplatītākais Mercedes dīzelis / Dzinējs OM651 un tā specifika” eseju. Pirmā rindkopa = šī eksemplāra aktuālais mezgls.
 
-**Konstrukcija (iekšēji):** četrcilindru, ķēdes gāzu sadale **pārnesumkārbas pusē** (aizmugurē). Zobrati dzen augstspiediena sūkni un balansēšanas vārpstas; izciļņvārpstas dzen **īsa vienrindas rullīšu ķēde**. Tas NAV BMW N47 „motors ārā / ķēde lūzt pie 150k” naratīvs. Ķēde+spriegotājs bieži maināmi no augšas, ja sliedes veselas; sliežu maiņai motors parasti ārā. Klientam: ķēde aizmugurē, piekļuve šaurāka nekā priekšējai ķēdei, bet pie ritmiskas eļļas oriģinālā ķēde pie **300 tūkst. km ir bieži sastopama**, ne resursa gals.
+**Konstrukcija (iekšēji):** četrcilindru, ķēdes gāzu sadale **pārnesumkārbas pusē** (aizmugurē). Zobrati dzen augstspiediena sūkni un balansēšanas vārpstas; izciļņvārpstas dzen **īsa vienrindas rullīšu ķēde**. Tas NAV BMW N47 „motors ārā / ķēde lūzt pie 150k” naratīvs. Ķēde+spriegotājs bieži maināmi no augšas, ja sliedes veselas; sliežu maiņai motors parasti ārā. Klientam: ķēde aizmugurē, piekļuve šaurāka nekā priekšējai ķēdei, bet pie ritmiskas eļļas oriģinālā ķēde pie **300 tūkst. km ir bieži sastopama** un vēl nav nolietojusies.
 
 **Jaudas josla (kalibrē pret ŠĪ auto kW):**
 - **~100 kW (OM651.913, 136 ZS, viena VGT turbīna, ~320 Nm):** maigākā termiskā slodze. 125-150 kW / 170-204 ZS (bieži divpakāpju turbo) stāstu NEDRĪKST kopēt.
 - **~125 kW (220 CDI):** joprojām parasti viens turbo; ķēde/EGR/eļļas dzesētājs paliek, bet nav „viss OM651 ir vienāds”.
 - **~150 kW / 204 ZS:** lielāka termika; turbo/EGR slodze augstāka. Neraksti 100 kW auto kā 204 ZS versiju.
 
-**Km josla:** pie **250–350 tūkst. km** ar dokumentētu eļļu ķēde reti ir primārais pirkuma bloķētājs. Aktuālie mezgli (varbūtība × ietekme, BEZ € klientam): **kārbas eļļa/elektroplāksne, ja ir 722.6**; **EGR dzesētājs**; **eļļas dzesētāja korpuss**; dzesēšanas sūknis/termostats. Agrīnais spriegotājs (īpaši ~2008-2012, atsevišķas 2014 partijas) - auksta starta klaboņa no **aizmugures**. Eļļas intervālu tabula paliek laukā „Eļļas maiņas intervāli”; šeit maksimums viens teikums, ja ritms ir pirkuma arguments.
+**Km josla:** pie **250–350 tūkst. km** ar dokumentētu eļļu ķēde reti ir primārais pirkuma bloķētājs. Aktuālie mezgli (varbūtība × ietekme, BEZ € klientam): **kārbas eļļa/elektroplāksne, ja ir 722.6**; **EGR dzesētājs**; **eļļas dzesētāja korpuss**; dzesēšanas sūknis/termostats. Agrīnais spriegotājs (īpaši ~2008-2012, atsevišķas 2014 partijas) - aukstā startā metālisks troksnis no **aizmugures**. Eļļas intervālu tabula paliek laukā „Eļļas maiņas intervāli”; šeit maksimums viens teikums, ja ritms ir pirkuma arguments.
 
 **Kārba (LASI ŠĪ auto kodu; 722.6 ≠ 7G ≠ 9G):**
 - **722.6 / 5G-Tronic:** bieži pāris 100 kW versijai. Nav divmasu spararata. „Leģendāra līdz 500 tūkst.” tikai ar eļļu+filtru ik **60–80 tūkst. km** (iekšēji ~200–400 €). Servisā nav fiksēts = nepierādīts, ne „nav darīts”. Pie 300k+ klasika: **elektroplāksne ar ātruma sensoriem** (iekšēji ~400–900 €), vilcināšanās palaišanā, raustīšanās 2-3, avārijas režīms; hidrotransformatora bloķēšanās (shudder). Testa brauciens ir primārā pārbaude. 7G DMF stāstu šeit NEDRĪKST.
 - **722.9 / 7G-Tronic:** cits stāsts (mehatronika, eļļa); nedrīkst uzlikt 722.6 elektroplāksni. Divmasu tikai ja šai šasijai tas ir (bieži OM642, ne šis 4 cilindru 722.6).
-- **9G-Tronic:** vēlākie; neraksti 722.6/7G kaites.
+- **9G-Tronic:** vēlākie; neraksti 722.6/7G problēmas.
 
-**Iesmidzinātāji (sprauslas):** agrīnās (~2008-2011) partijas - Delphi pjezo (kampaņas maiņas pret Bosch biežas). Vēlāk - Bosch solenoīds. Tips jānoskaidro pēc detaļas/dokumentiem, ne jāpasniedz kā „resurss beidzas”. Vara blīvgredzeni: dīzeļdegviela eļļā. Nav maiņas ieraksta ≠ bojāti.
+**Iesmidzinātāji (sprauslas):** agrīnās (~2008-2011) partijas - Delphi pjezo (kampaņas maiņas pret Bosch biežas). Vēlāk - Bosch solenoīds. Tips jānoskaidro pēc detaļas/dokumentiem, ne jāpasniedz kā „drīz nolietosies”. Vara blīvgredzeni: dīzeļdegviela eļļā. Nav maiņas ieraksta ≠ bojāti.
 
 **EGR dzesētājs / eļļas dzesētājs / ūdens sūknis:** EGR dzesētāja hermētiskums (šķidrums ieplūdē, līmeņa zudums bez ārējās peļķes) šajā vecumā ir konkrētāks par vispārīgu „dzesēšanas sūkni”. Eļļas dzesētāja korpusa svītras - šī motora raksturs pie liela km. Ūdens sūknis/termostats - vecums+km, svītrojuma caurums. DPF: šosejas profils palīdz; pilsēta - kvēpi. **AdBlue/SCR tikai ja Euro 6 / BlueTEC datos**; 100 kW Euro 5 parasti bez AdBlue - neizdomā.
 
-**Ieplūdes kolektors:** vārstu mehānisms ir. BMW-līmeņa „vārsts motorā” nav noklusējuma slavenā kaite; nosauc tikai kā ieplūdes stāvokli, ne primāro bloķētāju.
+**Ieplūdes kolektors:** vārstu mehānisms ir. BMW-līmeņa „vārsts motorā” nav noklusējuma slavenā problēma; nosauc tikai kā ieplūdes stāvokli, ne primāro bloķētāju.
 
 **Klātienē:** auksts starts no motora **aizmugures** (ķēde/spriegotājs); dzesēšanas līmenis un ieplūdes puse (EGR dzesētājs); eļļas svītras pie dzesētāja; 722.6 palaišana un 2-3 pārnesums VAI 7G plūdenums (pēc kārbas koda); XENTRY kļūdas; dīlera Veiktie darbi uzvar „jāmaina”.`,
   },
@@ -477,7 +477,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
     },
     body: `${PACK_BODY_HEADER}
 
-**M57 / M57TU / M57T2 pret N47/N57:** sadales **ķēde dzinēja priekšpusē** (ne aizmugurē). Labi uzturēts M57 pie **300 tūkst. km ir ierasts darba mūžs**, ne resursa gals (bieži 400–500 tūkst.). Ķēdes komplekts neatkarīgā servisā orientējoši **900–1600 €**. **Aizliegts** likt N57 „ķēde lūzt / eļļas sūknis” naratīvu uz M57.
+**M57 / M57TU / M57T2 pret N47/N57:** sadales **ķēde dzinēja priekšpusē** (ne aizmugurē). Labi uzturēts M57 pie **300 tūkst. km ir ierasts darba mūžs**, motors vēl nav nolietojies (bieži 400–500 tūkst.). Ķēdes komplekts neatkarīgā servisā orientējoši **900–1600 €**. **Aizliegts** likt N57 „ķēde lūzt / eļļas sūknis” naratīvu uz M57.
 
 **525d M57T2 (145 kW, Euro 4) + ZF 6HP19 + HECK:** viens no izturīgākajiem E60/E61 salikumiem. Automāts bez divsajūga; **nav divmasu spararata**. 6HP „mūža eļļa” ir mīts — ATF+filtrs ik **60–80 tūkst. km** (**280–450 €**); mehatronika, ja kadreiz, **800–1800 €**.
 
@@ -489,7 +489,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **Elektronika kā 15–20 gadu E60/E61 īpatnība:** ELV (iedarbināšana, **150–450 €**), FRM, CAS/IBS, CIC pikseļi, bagāžnieka vadi. Tas ir **laika** risks, ne pierādījums, ka šis auto ir elektriski beidzies. Nošķir jau fiksētu diagnostikas kļūdu (tuvākais rēķins) no paaudzes kaprīzes.
 
-**Klātienē:** aizmugure pēc 10 min stāvēšanas (E61); eļļa uz filtra korpusa/startera; hidromufte (troksnis/sasilšana); auksts starts bez ķēdes klaboņas; 6HP 1–2 un 4–5; ELV starta cikls; pusass puteklis; parastās stūres brīvkustība (ne Active Steering cena); EMF stāvbremze; ieplūdes kolektora kodi.`,
+**Klātienē:** aizmugure pēc 10 min stāvēšanas (E61); eļļa uz filtra korpusa/startera; hidromufte (troksnis/sasilšana); auksts starts bez ķēdes trokšņiem; 6HP 1–2 un 4–5; ELV starta cikls; pusass puteklis; parastās stūres brīvkustība (ne Active Steering cena); EMF stāvbremze; ieplūdes kolektora kodi.`,
   },
   {
     id: "bmw_n57",
@@ -523,13 +523,13 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **N57 (3.0d, ķēde aizmugurē) ≠ M57 (ķēde priekšā) ≠ N47 (2.0).** M57 „ierasts darba mūžs pie 300k” un N47 2.0 stāstus šeit NEDRĪKST kopēt.
 
-**Galvenais finansiālais bloķētājs:** ķēdes lūzums un klaņu šāles (gultņi). Klaņu šāļu nodilums ir apstiprināta tipiska kaite šim dzinējam (avots: īpašnieks), ne kļūdains fragments. Pēc „ķēdes remonta” ir vērts jautāt: vai mainīts **eļļas sūknis** (nolietots sūknis pēc ķēdes darba = bloka bojāejas risks). Ja datos ķēde+sūknis fiksēti - risks krīt; ja tikai „ķēde” - jautā dokumentus.
+**Galvenais finansiālais bloķētājs:** ķēdes lūzums un klaņu šāles (gultņi). Klaņu šāļu nodilums ir apstiprināta tipiska problēma šim dzinējam (avots: īpašnieks), ne kļūdains fragments. Pēc „ķēdes remonta” ir vērts jautāt: vai mainīts **eļļas sūknis** (nolietots sūknis pēc ķēdes darba = bloka bojāejas risks). Ja datos ķēde+sūknis fiksēti - risks krīt; ja tikai „ķēde” - jautā dokumentus.
 
 **Kalibrācija:** pie ~150–220k km ķēde jau var būt pirkuma risks; neraksti kā tālu perspektīvu. Twin-turbo / augstāka kW josla = lielāka termiskā slodze.
 
-**Kloķvārpstas skriemelis (demferis):** zināma kaite, tāpat kā M57 - gumijas slānis ar laiku var atslāņoties, tad var noslīdēt piedziņas siksna. Formulē piesardzīgi: iemesls apskatei, ne konstatēts bojājums; km slieksni neraksti (avota nav). Ja datos jau mainīts - tas ir labi.
+**Kloķvārpstas skriemelis (demferis):** zināma problēma, tāpat kā M57 - gumijas slānis ar laiku var atslāņoties, tad var noslīdēt piedziņas siksna. Formulē piesardzīgi: iemesls apskatei, ne konstatēts bojājums; km slieksni neraksti (avota nav). Ja datos jau mainīts - tas ir labi.
 
-**Klātienē:** auksta metāliska klaboņa; skriemeļa gumija un siksnas gaita; eļļas spiedība; servisa rēķini par ķēdi/sūkni; turbo atlikušais resurss.`,
+**Klātienē:** metālisks troksnis aukstā startā; skriemeļa gumija un siksnas gaita; eļļas spiedība; servisa rēķini par ķēdi/sūkni; turbo nolietojums.`,
   },
   {
     id: "bmw_n47",
@@ -563,7 +563,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **B47 (vēlākie 2.0d):** uzlabojumi pret N47, bet eļļas disciplīna joprojām jākalibrē pret km.
 
-**Klātienē:** auksta metāliska klaboņa no aizmugures; eļļas spiedība; ķēdes rēķini; turbo/EGR/DPF pilsētā.`,
+**Klātienē:** metālisks troksnis no aizmugures aukstā startā; eļļas spiedība; ķēdes rēķini; turbo/EGR/DPF pilsētā.`,
   },
   {
     id: "bmw_diesel_chains",
@@ -584,7 +584,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
 
 **Kad 2.0 pret 3.0 nav skaidrs:** vispirms kW+cm³+gads → N47 (~2.0, ≤~140 kW) vai N57 (~3.0, ≥~180 kW, 2011+) vai M57 (≤2010, ķēde priekšā). Tad meklē to kodu. Neraksti sajauktu „BMW dīzeļa ķēde” eseju.
 
-**Klātienē:** auksta metāliska klaboņa; eļļas spiedība; servisa rēķini par ķēdi.`,
+**Klātienē:** metālisks troksnis aukstā startā; eļļas spiedība; servisa rēķini par ķēdi.`,
   },
   {
     id: "bmw_petrol_n20",
@@ -610,7 +610,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
     },
     body: `${PACK_BODY_HEADER}
 
-**N20/N26 (~2.0 benzīns, ~2011-2017):** aktuālie mezgli - **elektriskais ūdens sūknis / termostats** (pārkaršana), **sadales ķēde** (auksta starta klaboņa), vāka blīve, augstspiediena sūknis. Eļļas intervāls pilsētā ~10 tūkst. km. B48 stāstu šeit NEkopē.
+**N20/N26 (~2.0 benzīns, ~2011-2017):** aktuālie mezgli - **elektriskais ūdens sūknis / termostats** (pārkaršana), **sadales ķēde** (metālisks troksnis aukstā startā), vāka blīve, augstspiediena sūknis. Eļļas intervāls pilsētā ~10 tūkst. km. B48 stāstu šeit NEkopē.
 
 **Klātienē:** temperatūras stabilitāte pēc slodzes; dzesēšanas līmenis; eļļas emulsija; kļūdu kodi pēc auksta starta; ķēdes troksnis.`,
   },
@@ -899,7 +899,7 @@ Risku rindkopa beidzas ar risku; pārbaudes darbības liek apskates plānā, ris
     },
     body: `${PACK_BODY_HEADER}
 
-**1.0/1.5 EcoBoost:** dzesēšana un turbo resurss; dažās PSA platformās **wet belt** (eļļā) - tas pats ķīmiskās degradācijas risks kā PureTech; dokumenti vai profilakse. Neraksti wet-belt uz ķēdes EcoBoost bez koda.
+**1.0/1.5 EcoBoost:** dzesēšana un turbo nolietojums; dažās PSA platformās **wet belt** (eļļā) - tas pats ķīmiskās degradācijas risks kā PureTech; dokumenti vai profilakse. Neraksti wet-belt uz ķēdes EcoBoost bez koda.
 
 **Powershift (sauss DCT):** **galvenais risks** — obligāts testa brauciens; smaka/slīdēšana.
 

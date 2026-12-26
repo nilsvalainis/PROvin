@@ -41,7 +41,7 @@ ${marketFactsPromptBlock(market)}
 
 ${marketContext ? `${marketContext}\n\n---\n\n` : ""}${context}
 
-Novērtē cenas atbilstību Latvijas lietotu auto tirgum (ss.lv), salīdzinot ar Eiropas izsoļu/wholesale cenām (IRISS) un pārējiem avotiem. Sagatavo tekstu laukam „Cenas atbilstība”.`,
+Novērtē cenas atbilstību Latvijas lietotu auto tirgum (ss.lv), salīdzinot ar Eiropas izsoļu un vairumtirdzniecības cenām (IRISS) un pārējiem avotiem. Sagatavo tekstu laukam „Cenas atbilstība”.`,
     {
       operatorNotes: input.operatorNotes,
       existingDraftPlain:

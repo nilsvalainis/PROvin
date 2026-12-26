@@ -68,18 +68,18 @@ export const AI_DEREGISTERED_NOT_EXPORT_RULES = `NOŅEMTS NO UZSKAITES nav IZVES
 export const AI_OIL_INTERVAL_DISCLAIMER_RULES = `EĻĻAS INTERVĀLS: ražotāja intervālu raksti tikai no eļļas faktu lapas; ja tur „nav droši zināms” - skaitli nenosauc un pārsniegumu nesecini (nekāds 15 000 / 30 000 noklusējums). Pārsniegts intervāls vai dīlera ieraksta trūkums nenozīmē, ka eļļas maiņa nav veikta (var būt neatkarīgā servisā); šo piebildi eļļas laukā pievieno kods, citur neapgalvo izlaistu maiņu.`;
 
 /** Nils 08.12: praktiski jauns auto garantijā - minimāli komentāri, akcents virsbūve + vēsture. */
-export const AI_NEW_CAR_WARRANTY_RULES = `JAUNS AUTO: ja pēc faktiem auto ir praktiski jauns (līdz ~2 gadiem, mazs nobraukums, ražotāja garantija spēkā), komentāri minimāli; akcents - virsbūves pārbaude ar krāsas biezuma mērītāju (izslēgt remontus) un vēstures pārbaude. Neakcentē dzinēja / kārbas pārbaudi, testa braucienu, tipiskās kaites un nolietojumu.`;
+export const AI_NEW_CAR_WARRANTY_RULES = `JAUNS AUTO: ja pēc faktiem auto ir praktiski jauns (līdz ~2 gadiem, mazs nobraukums, ražotāja garantija spēkā), komentāri minimāli; akcents - virsbūves pārbaude ar krāsas biezuma mērītāju (izslēgt remontus) un vēstures pārbaude. Neakcentē dzinēja / kārbas pārbaudi, testa braucienu, tipiskās problēmas un nolietojumu.`;
 
 /**
  * Nils 16.12 - tikai laukam «1. Tehnisko risku analīze» (v1 un v2 prompts), NAV kopīgajā kanonā.
  * Deterministisks sargs: `stripRiskSectionAbsenceAndInspection` (lib/dealer-wording-guard.ts).
  */
 /**
- * Nils 17.12.2026 (pēc reālā testa): kaišu skaidrojumos nav konkrētu nobraukuma diapazonu («pie 150 000-200 000 km»,
+ * Nils 17.12.2026 (pēc reālā testa): problēmu skaidrojumos nav konkrētu nobraukuma diapazonu («pie 150 000-200 000 km»,
  * «ap 120 tūkst. km») - vispārīgs, ar auto stāvokli sasaistīts princips. Auto faktiskais nobraukums drīkst palikt.
  * Deterministiskais sargs: lib/risk-km-range-guard.ts (pārraksta vienkāršos gadījumus, critic - pārējos).
  */
-export const AI_RISK_NO_KM_RANGE_RULES = `BEZ KM DIAPAZONIEM KAITĒM (Nils 17.12): kaites skaidrojumā NERAKSTI konkrētus tipiskā nobraukuma skaitļus vai diapazonus („no 150 000 līdz 200 000 km”, „150 000-200 000 km intervālā”, „pie / ap / pēc / virs 120 000 km”, „ap 120 tūkst. km”). Vietā vispārīgs princips, sasaistīts ar ŠĪ auto stāvokli: „šajā nobraukuma posmā var parādīties …” (bez paskaidrojošām iekavām). Domā plašāk - nobraukums, vecums, lietošanas profils, nākotnes uzturēšanas perspektīva -, bez kategoriskiem apgalvojumiem. Auto faktisko nobraukumu no datiem un dīlera ierakstu km („mainīts 2021. gadā pie 140 000 km”) drīkst rakstīt.`;
+export const AI_RISK_NO_KM_RANGE_RULES = `BEZ KM DIAPAZONIEM PROBLĒMĀM (Nils 17.12): problēmas skaidrojumā NERAKSTI konkrētus tipiskā nobraukuma skaitļus vai diapazonus („no 150 000 līdz 200 000 km”, „150 000-200 000 km intervālā”, „pie / ap / pēc / virs 120 000 km”, „ap 120 tūkst. km”). Vietā vispārīgs princips, sasaistīts ar ŠĪ auto stāvokli: „šajā nobraukuma posmā var parādīties …” (bez paskaidrojošām iekavām). Domā plašāk - nobraukums, vecums, lietošanas profils, nākotnes uzturēšanas perspektīva -, bez kategoriskiem apgalvojumiem. Auto faktisko nobraukumu no datiem un dīlera ierakstu km („mainīts 2021. gadā pie 140 000 km”) drīkst rakstīt.`;
 
 export const AI_RISK_SECTION_ONLY_RISK_RULES = `TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. AIZLIEGTS: (a) „nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav” par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina (piem. „sajūgs mainīts 2021. gadā pie 140 000 km”); (b) klātienes darbības vārdi „jāpārbauda”, „jāvērtē”, „jāklausās”, „jāskatās”, „ieteicams”, „iesakām”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā” - tie ir tikai „2. Ieteikumi klātienes apskatei”.`;
 
@@ -90,7 +90,7 @@ export const AI_RISK_SECTION_ONLY_RISK_RULES = `TIKAI RISKS (Nils 16.12): katra 
 export const AI_TIMING_DRIVE_RULES = `SADALES PIEDZIŅA (Nils 17.12): ķēdi / zobsiksnu, to skaitu un novietojumu raksti TIKAI no bloka „SADALES PIEDZIŅA” (pārbaudīta tabula pēc dzinēja koda) - ne no atmiņas, ne no meklēšanas. Ja tur „NAV PĀRBAUDĪTA” - sadales piedziņas tipu nenosauc. Nekad abus vārdus („ķēde” un „zobsiksna”) vienam dzinējam. Palīgagregātu (ģeneratora) siksna nav sadales piedziņa.`;
 
 /** Nils 17.12.2026 - tikai laukam «1. Tehnisko risku analīze». */
-export const AI_CODE_KNOWN_ISSUES_FIRST_RULES = `KODA KAITES PIRMĀS (Nils 17.12): 1. sadaļa = šī dzinēja / kārbas koda tipiskākā kaite no kartes code_known_issues[] (augstākā varbūtība × ietekme), nevis ģenērisks nodiluma mezgls; verification="rejected" kaites NERAKSTI.`;
+export const AI_CODE_KNOWN_ISSUES_FIRST_RULES = `KODA PROBLĒMAS PIRMĀS (Nils 17.12): 1. sadaļa = šī dzinēja / kārbas koda tipiskākā problēma no kartes code_known_issues[] (augstākā varbūtība × ietekme), nevis ģenērisks nodiluma mezgls; verification="rejected" problēmas NERAKSTI.`;
 
 /**
  * Nils 17.12.2026 (Golf etalons) - TIKAI laukam «3. Kopsavilkums» (nav kopīgajā kanonā).

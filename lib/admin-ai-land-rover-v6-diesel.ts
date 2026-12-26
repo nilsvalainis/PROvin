@@ -60,7 +60,7 @@ export function buildLandRoverV6DieselBrief(
     "### Land Rover V6 dīzelis - PROVIN nostāja (deterministisks - NEIZDOMĀ pretējo)",
     `- Dzinējs: ${landRoverV6DieselLabel(m)}. Noteikts pēc: ${m.evidence}.`,
     "- PROVIN viedoklis: mūsu vērtējumā šis dzinējs ir riskants. To skaidri pasaki klientam savos vārdos (piem. „Mūsu vērtējumā šis dzinējs ir riskants”), ne tikai uzskaiti mezglus. Tonis atturīgs, bez biedēšanas.",
-    `- OBLIGĀTI „1. Tehnisko risku analīze”: dzinējs ir galvenais pirkuma risks. Tipiskās kaites: ${LR_V6_DIESEL_TYPICAL_FAULTS}`,
+    `- OBLIGĀTI „1. Tehnisko risku analīze”: dzinējs ir galvenais pirkuma risks. Tipiskās problēmas: ${LR_V6_DIESEL_TYPICAL_FAULTS}`,
   ];
   if (m.variant === "2.7") {
     lines.push(
@@ -75,7 +75,7 @@ export function buildLandRoverV6DieselBrief(
   lines.push(
     `- OBLIGĀTI „2. Ieteikumi klātienes apskatei”: ${LR_V6_DIESEL_INSPECTION_STEPS}`,
     "- OBLIGĀTI kopsavilkumā: viens teikums ar PROVIN viedokli, ka dzinējs ir riskants, un kas risku samazina (pilna eļļas maiņu vēsture, dokumentēta zobsiksnu maiņa, tīrs aukstais starts, diagnostika bez kļūdām).",
-    "- Remonta un rezerves daļu EUR summas NERAKSTI. Citu dzinēju kaites nekopē. Ja šī auto dati rāda pretējo (piem. dzinējs jau mainīts ar dokumentiem) - to pasaki, bet viedokli par dzinēja konstrukciju saglabā.",
+    "- Remonta un rezerves daļu EUR summas NERAKSTI. Citu dzinēju problēmas nekopē. Ja šī auto dati rāda pretējo (piem. dzinējs jau mainīts ar dokumentiem) - to pasaki, bet viedokli par dzinēja konstrukciju saglabā.",
   );
   return lines.join("\n");
 }

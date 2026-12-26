@@ -276,7 +276,7 @@ EĻĻAS FAKTU LAPA („${OIL_FACTS_TITLE_SHORT}”) ir vienīgā patiesība par 
 Uzdevums: ĪSI un PRECĪZI izrēķini un izanalizē ŠĪ auto eļļas maiņas intervālus ${
           isolateDealer
             ? "TIKAI no oficiālā dīlera servisa tabulas (citi avoti šajā produktā nav)."
-            : "no VISIEM iegūtajiem datiem (dīlera servisa tabula, AutoDNA/CarVertical/RAW servisa teksti, nobraukuma līkne, motorstundu / pilsētas-šosejas profils, ražotāja intervāls no konteksta vai agregātu pakas)."
+            : "no VISIEM iegūtajiem datiem (dīlera servisa tabula, AutoDNA/CarVertical/RAW servisa teksti, nobraukuma ieraksti, motorstundu / pilsētas-šosejas profils, ražotāja intervāls no konteksta vai agregātu pakas)."
         }
 PIRMĀ teikuma formāts (obligāti, lai PDF krāsotu pret OEM; „mēn.” ar punktu):
 Ražotāja intervāls: [km] km / [mēneši] mēn. ([motora kods])

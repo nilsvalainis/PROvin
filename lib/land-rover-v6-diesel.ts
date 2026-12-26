@@ -104,9 +104,9 @@ export function landRoverV6DieselLabel(m: LrV6DieselMatch): string {
   return `${m.brand} ${engine} - Ford/PSA «Lion» V6 dīzeļa konstrukcija`;
 }
 
-/** Tipiskās kaites - viena vieta brīfam un statiskajai pakai. */
+/** Tipiskās problēmas - viena vieta brīfam un statiskajai pakai. */
 export const LR_V6_DIESEL_TYPICAL_FAULTS =
   "kloķvārpstas lūzums un klaņu / pamatgultņu bojājumi (bieži pēc eļļas bada - nolietota eļļa, gari maiņas intervāli, kritis eļļas spiediens); eļļas sūkņa un eļļas spiediena problēmas; turbokompresori un to eļļas padeve; EGR vārsti un dzesētāji, DPF aizsērēšana īsos braucienos; sadales zobsiksnas (priekšā) un degvielas sūkņa piedziņas siksnas (aizmugurē) maiņa pēc ražotāja intervāla. Kloķvārpstas vai gultņu bojājuma gadījumā praktiskais risinājums parasti ir dzinēja maiņa - dārgs remonts.";
 
 export const LR_V6_DIESEL_INSPECTION_STEPS =
-  "pilna eļļas maiņu vēsture ar datumiem un km (gari intervāli šim dzinējam paaugstina risku); dokumentēta zobsiksnu maiņa; aukstā starta skaņa - metāliska klaboņa vai klauvējieni no dzinēja apakšas pirmajās sekundēs; eļļas spiediena un kļūdu kodu nolasīšana ar ražotāja līmeņa diagnostiku; turbo svilpšana, dūmi vai jaudas zudums paātrinoties; DPF / EGR kļūdas; eļļas noplūdes.";
+  "pilna eļļas maiņu vēsture ar datumiem un km (gari intervāli šim dzinējam paaugstina risku); dokumentēta zobsiksnu maiņa; aukstā starta skaņa - metālisks troksnis vai klauvējieni no dzinēja apakšas pirmajās sekundēs; eļļas spiediena un kļūdu kodu nolasīšana ar ražotāja līmeņa diagnostiku; turbo svilpšana, dūmi vai jaudas zudums paātrinoties; DPF / EGR kļūdas; eļļas noplūdes.";

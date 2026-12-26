@@ -110,7 +110,7 @@ ${input.unitFactsBrief?.trim() ? `${input.unitFactsBrief.trim()}\n\n` : ""}${inp
 Sastādi RISKA KARTI. ATSAUKUMU solis ir obligāts: meklē ražotāja / KBA / EU Safety Gate (NHTSA tikai, ja attiecas uz šo tirgu/VIN).
 Ja atsaukums nav atrasts, recalls = [{"id_or_title":"nav atrasts","source":"KBA/NHTSA/EU Safety Gate","status_known":false}].
 Neizdomā kampaņu numurus. Maksas detaļu katalogu cenas nav avots. Ja datu nav, unknowns[] un neuzminēt.
-code_known_issues ir OBLIGĀTS: 3-6 tieši šī dzinēja (un kārbas) KODA tipiskās kaites ar avotu; citu kodu / paaudžu kaites neliec.
+code_known_issues ir OBLIGĀTS: 3-6 tieši šī dzinēja (un kārbas) KODA tipiskās problēmas ar avotu; citu kodu / paaudžu problēmas neliec.
 ${components.length > 0 ? `\nOPERATORA IZVĒLE: padziļināti šie agregāti: ${components.join(", ")}.\n` : ""}
 Izeja: tikai JSON.`;
 
