@@ -6,7 +6,7 @@ import {
   REPORT_CORRECTED_TITLE,
   type ReportReadyProductKind,
 } from "@/lib/email/report-ready-copy";
-import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
+import { CLIENT_EMAIL_QUESTION_LINE, isClientEmailQuestionLine } from "@/lib/email/client-email-contact";
 import { capMorningLinks, type MorningCheckLine } from "@/lib/morning-check-line";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
@@ -565,7 +565,6 @@ function consultBoxRow(lang: ClientReportLang, vin: string): string {
 }
 
 const SIGN_OFF_START_RE = /^(Ar cieņu|Best regards|С уважением|Mit freundlichen Grüßen),/;
-const QUESTION_LINES = new Set<string>([...Object.values(CLIENT_EMAIL_QUESTION_LINE), ...CLIENT_EMAIL_QUESTION_LINE_LEGACY]);
 
 /** Klienta „atskaite gatava” e-pasts pēc produkta (dīleris / MINI / AUDITS). */
 export function auditCompletedEmailHtml(opts: {
@@ -1132,7 +1131,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   let consultAt = -1;
   if (consult) {
     paragraphs.forEach((p, i) => {
-      if (QUESTION_LINES.has(p)) consultSkip.add(i);
+      if (isClientEmailQuestionLine(p)) consultSkip.add(i);
     });
     const signIdx = paragraphs.findIndex((p) => SIGN_OFF_START_RE.test(p));
     consultAt = signIdx >= 0 ? signIdx : paragraphs.length;
