@@ -436,7 +436,7 @@ function checkServiceVisits(input: SectionCheckInput, out: Collector): void {
     card,
     (ar?.serviceHistory ?? []).filter(autoRecordsRowHasData).length,
     (ar?.serviceWorks ?? []).filter((r) => r.date?.trim()).length,
-    (input.summaryInput.oneautoBlock?.serviceHistory ?? []).filter(autoRecordsRowHasData).length,
+    (input.summaryInput.oneautoBlock?.display?.serviceTimeline ?? []).length,
   );
   for (const f of input.fields) {
     const dealerField = f.field.startsWith("auto_records");
