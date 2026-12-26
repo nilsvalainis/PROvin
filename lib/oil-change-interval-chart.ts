@@ -17,6 +17,8 @@ import {
   formatOemOilCaption,
   OEM_UNKNOWN_LINE_RE,
   oemOilIntervalUncertainForVehicle,
+  oilIntervalFromEquipment,
+  type EquipmentOilInterval,
   type OemVehicleHints,
   oilIntervalKmTolerance,
   parseOemOilIntervalFromText,
@@ -244,13 +246,36 @@ export function oeScheduleOilIntervalForBlock(block: AutoRecordsBlockState): Oem
   return norm ? { km: norm.km, kmMin: null, months: norm.months } : null;
 }
 
+/** Eļļas intervāla opcija auto komplektācijā (dīlera / Outvin aprīkojuma saraksts), 26.12. */
+function equipmentOilIntervalForBlock(block: AutoRecordsBlockState): EquipmentOilInterval | null {
+  return (
+    oilIntervalFromEquipment(getAutoRecordsOutvinBundle(block)?.equipment) ??
+    oilIntervalFromEquipment(block.outvinReport?.equipment)
+  );
+}
+
+/**
+ * Šī auto paša intervāls, kas pārāks par AI tekstu un koda noklusējumu: dīlera servisa plāns šim VIN,
+ * tad komplektācijas opcija ar nolasāmu km / mēn.
+ */
+function vehicleOwnOilInterval(
+  block: AutoRecordsBlockState,
+): { oem: OemOilInterval; source: "oe_schedule" | "equipment" } | null {
+  const schedule = oeScheduleOilIntervalForBlock(block);
+  if (schedule) return { oem: schedule, source: "oe_schedule" };
+  const equipment = equipmentOilIntervalForBlock(block);
+  return equipment?.status === "known" ? { oem: equipment.oem, source: "equipment" } : null;
+}
+
 /**
  * 06.12: ražotāja intervāls šim auto NAV droši zināms (VW komerctransports u.c.) un nav ne admina normas,
  * ne dīlera servisa plāna - tad nekādu skaitli (arī AI uzrakstīto) nelietojam.
  */
 export function oilOemUnknownForBlock(block: AutoRecordsBlockState): boolean {
   if (block.oilIntervalChart?.oemKm != null) return false;
-  if (oeScheduleOilIntervalForBlock(block)) return false;
+  if (vehicleOwnOilInterval(block)) return false;
+  // Komplektācijā ir sava intervāla opcija, bet skaitlis nav droši nolasāms - noklusējums tad ir minējums.
+  if (equipmentOilIntervalForBlock(block)?.status === "unclear") return true;
   return oemOilIntervalUncertainForVehicle(vehicleHintsForBlock(block));
 }
 
@@ -320,13 +345,14 @@ export function resolveOilIntervalOem(block: AutoRecordsBlockState): OemOilInter
 
 /**
  * Kur ņemts ražotāja intervāls, ko lieto PDF eļļas tabula (04.12: tas pats autoram un faktu pārbaudei).
- * Secība (06.12): admin -> dīlera servisa plāns (OneAuto) -> eļļas lauka teksts -> koda noklusējums.
+ * Secība (06.12, 26.12): admin -> dīlera servisa plāns (OneAuto) -> komplektācijas opcija -> eļļas lauka teksts -> koda noklusējums.
  */
-export type OilOemSource = "admin" | "oe_schedule" | "oil_field_text" | "code_default";
+export type OilOemSource = "admin" | "oe_schedule" | "equipment" | "oil_field_text" | "code_default";
 
 export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
   admin: "admina iestatīts eļļas tabulā",
   oe_schedule: "dīlera servisa plāns šim VIN (OneAuto OE Service Schedule)",
+  equipment: "auto komplektācijas opcija ar eļļas intervālu (dīlera aprīkojuma saraksts)",
   oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
   code_default:
     "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG vieglie LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
@@ -340,8 +366,9 @@ export function resolveOilIntervalOemWithSource(
   if (chart?.oemKm != null) {
     return { oem: { km: chart.oemKm, kmMin: null, months: chart.oemMonths }, source: "admin" };
   }
-  const fromSchedule = oeScheduleOilIntervalForBlock(block);
-  if (fromSchedule) return { oem: fromSchedule, source: "oe_schedule" };
+  const own = vehicleOwnOilInterval(block);
+  if (own) return own;
+  if (equipmentOilIntervalForBlock(block)?.status === "unclear") return null;
   const text = oemFallbackText(block);
   const fromText = parseOemOilIntervalFromText(text);
   if (fromText) return { oem: fromText, source: "oil_field_text" };
@@ -562,10 +589,10 @@ function oilExceededIntervalsCore(
  */
 export function applyDefaultOemLine(block: AutoRecordsBlockState, text: string): string {
   if (block.oilIntervalChart?.oemKm != null) return text;
-  const schedule = oeScheduleOilIntervalForBlock(block);
-  // 06.12: dīlera servisa plāns ir pārāks par AI uzrakstīto skaitli.
-  if (schedule) {
-    const caption = formatOemOilCaption(schedule);
+  const own = vehicleOwnOilInterval(block);
+  // 06.12: dīlera servisa plāns (26.12: arī komplektācijas opcija) ir pārāks par AI uzrakstīto skaitli.
+  if (own) {
+    const caption = formatOemOilCaption(own.oem);
     if (OEM_UNKNOWN_LINE_RE.test(text ?? "")) return text.replace(OEM_UNKNOWN_LINE_RE, caption);
     return (text ?? "").replace(OEM_CAPTION_ANY_RE, caption);
   }

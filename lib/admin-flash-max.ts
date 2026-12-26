@@ -16,6 +16,7 @@ import {
   citiAvotiSectionLabel,
   LISTING_ANALYSIS_SUBSECTIONS,
   SOURCE_BLOCK_LABELS,
+  adminSourceBlockLabel,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
 import {
@@ -343,13 +344,20 @@ export function parseCitiAvotiFlashMaxJobId(id: string): number | null {
   return Number(m[1]);
 }
 
+/** car.info solim nosaukums pēc datu valsts (26.12: Dānijas dati nav «ZVIEDRIJAS REĢISTRI»). */
+function withMarketLabel(job: FlashMaxJob, sourceBlocks?: WorkspaceSourceBlocks | null): FlashMaxJob {
+  return job.kind === "source" && job.blockKey === "carinfo"
+    ? { ...job, label: adminSourceBlockLabel("carinfo", sourceBlocks) }
+    : job;
+}
+
 /** FLASH MAX izvēlne: Citi avoti pa sadaļām, ja ir vairākas. */
 export function expandFlashMaxMenuJobs(
   jobs: readonly FlashMaxJob[],
   sourceBlocks?: WorkspaceSourceBlocks | null,
 ): FlashMaxJob[] {
   const sections = sourceBlocks?.citi_avoti.sections ?? [];
-  if (sections.length <= 1) return [...jobs];
+  if (sections.length <= 1) return jobs.map((job) => withMarketLabel(job, sourceBlocks));
   const out: FlashMaxJob[] = [];
   for (const job of jobs) {
     if (job.kind === "source" && job.blockKey === "citi_avoti") {
@@ -362,7 +370,7 @@ export function expandFlashMaxMenuJobs(
       });
       continue;
     }
-    out.push(job);
+    out.push(withMarketLabel(job, sourceBlocks));
   }
   return out;
 }
@@ -393,7 +401,8 @@ export function expandFlashMaxRunJobs(
       });
       continue;
     }
-    out.push({ ...job, runId: job.id, runLabel: job.label });
+    const labeled = withMarketLabel(job, sourceBlocks);
+    out.push({ ...labeled, runId: job.id, runLabel: labeled.label });
   }
   return out;
 }
