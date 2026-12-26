@@ -31,6 +31,25 @@ export const CLIENT_EMAIL_QUESTION_LINE_LEGACY: readonly string[] = [
   "Bei Fragen antworten Sie einfach auf diese E-Mail.",
 ];
 
+const QUESTION_LINES = new Set<string>([...Object.values(CLIENT_EMAIL_QUESTION_LINE), ...CLIENT_EMAIL_QUESTION_LINE_LEGACY]);
+const QUESTION_LINE_VARIANTS: readonly RegExp[] = [
+  /^Ja\s+(?:(?:ir|rodas|Jums\s+ir)\s+)?jautājumi[^.!?]{0,60}atbildiet\s+uz\s+šo\s+e-pastu[.!]?$/iu,
+  /^If\s+you\s+have\s+(?:any\s+)?questions[^.!?]{0,60}reply\s+to\s+this\s+e-?mail[.!]?$/iu,
+  /^Если\s+у\s+вас\s+(?:есть|возникли|появятся)\s+вопросы[^.!?]{0,60}ответьте\s+на\s+это\s+письмо[.!]?$/iu,
+  /^Bei\s+Fragen[^.!?]{0,60}antworten\s+Sie\s+(?:einfach\s+)?auf\s+diese\s+E-?Mail[.!]?$/iu,
+];
+
+/**
+ * Vai rindkopa ir tikai jautājumu rinda - arī ar roku pārfrāzēta («... pamanāt kļūdu, atbildiet uz šo e-pastu.»).
+ * Rinda ar tālruni, saiti vai vēl vienu teikumu nav - to e-pastā nedrīkst pazaudēt.
+ */
+export function isClientEmailQuestionLine(paragraph: string): boolean {
+  const p = paragraph.replace(/\s+/g, " ").trim();
+  if (QUESTION_LINES.has(p)) return true;
+  if (/\d|https?:|www\.|@/i.test(p)) return false;
+  return QUESTION_LINE_VARIANTS.some((re) => re.test(p));
+}
+
 /**
  * Līguma apstiprinājums atskaites e-pasta kājenē (Nils 02.12, 5. punkts) - tikai pasūtījumiem, kuru
  * Stripe checkout ir `withdrawal_waiver_ack=true`. Bez Nila personas datiem.
