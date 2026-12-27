@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useInsideIosSub, useIosSubpages } from "@/components/admin/ios/subpages";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { adminUiOpenKey, readAdminUiOpen, writeAdminUiOpen } from "@/lib/admin-ui-open-memory";
 
@@ -33,6 +34,24 @@ export function AdminPhoneSectionCollapse({
       writeAdminUiOpen(memKey, !c);
       return !c;
     });
+  }
+
+  const inSub = useInsideIosSub();
+  const [everShown, setEverShown] = useState(false);
+  const subActive = inSub?.active ?? false;
+  useEffect(() => {
+    if (subActive) setEverShown(true);
+  }, [subActive]);
+  const { enabled: subpages } = useIosSubpages();
+  // Sadaļa pati sadalīta apakšlapās (Kopsavilkums) - virsrakstu un sakļaušanu te nevajag.
+  if (subpages && !inSub) return <>{children}</>;
+  if (inSub) {
+    return (
+      <>
+        <div data-ios-block-head="">{header}</div>
+        {subActive || everShown ? children : null}
+      </>
+    );
   }
 
   if (!phone) {

@@ -123,24 +123,27 @@ type ChipProps = {
   status: AdminOrderNoteSaveStatus;
   /** `mobile` - čips aizņem rindas brīvo vietu. */
   variant?: "desktop" | "mobile";
+  /** Telefona apakšlapa «Piezīme»: lauks vienmēr atvērts, bez čipa. */
+  alwaysOpen?: boolean;
 };
 
-export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop" }: ChipProps) {
-  const [open, setOpen] = useState(false);
+export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop", alwaysOpen = false }: ChipProps) {
+  const [openState, setOpen] = useState(false);
+  const open = alwaysOpen || openState;
   const [draft, setDraft] = useState<OrderAdminNote | null>(note);
   const rootRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (!open) setDraft(note);
-  }, [note, open]);
+    if (!openState) setDraft(note);
+  }, [note, openState]);
 
   const close = useCallback(() => {
     setOpen(false);
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!openState) return;
     const onDoc = (e: MouseEvent | TouchEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) close();
     };
@@ -156,7 +159,7 @@ export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop"
       document.removeEventListener("touchstart", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, close]);
+  }, [openState, close]);
 
   const update = (patch: Partial<Pick<OrderAdminNote, "text" | "color" | "resolved">>) => {
     const base: OrderAdminNote = draft ?? { text: "", color: "red", resolved: false, updatedAt: "" };
@@ -187,7 +190,7 @@ export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop"
       onKeyDown={(e) => e.stopPropagation()}
       data-admin-order-note
     >
-      {note && line ? (
+      {alwaysOpen ? null : note && line ? (
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -240,6 +243,7 @@ export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop"
                   type="button"
                   aria-label={COLOR_LABEL[c]}
                   aria-pressed={on}
+                  data-note-color={c}
                   title={COLOR_LABEL[c]}
                   onClick={() => update({ color: c, ...(editing.resolved ? { resolved: false } : {}) })}
                   className={`h-[22px] w-[22px] shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${TONE[c].dot} ${

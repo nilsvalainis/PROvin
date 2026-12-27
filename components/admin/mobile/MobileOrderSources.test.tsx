@@ -5,6 +5,7 @@ vi.mock("@/components/admin/AdminVinHandoffContext", () => ({ useAdminVinHandoff
 
 import { AdminSourceBlockHeader, sourceBlockPhoneStatus } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminAiGenerateWithPrefill } from "@/components/admin/AdminAiGenerateWithPrefill";
+import { ORDER_PHONE_SOURCES } from "@/lib/admin-order-phone-overview";
 import { renderHtml, renderText } from "@/lib/test-render";
 
 const src = (f: string) => readFileSync(new URL(`../../../${f}`, import.meta.url), "utf8");
@@ -28,16 +29,13 @@ describe("Avotu saraksts telefonā - statuss labajā pusē (22.11 makets v2)", (
     expect(desk).not.toContain("amx-st");
   });
 
-  it("darba vietā avoti, negadījumi un meta rindas - stikla saraksti; AI kartītes stiklā", () => {
+  it("katram avotam telefonā ir sava apakšlapa ar to pašu bloka enkuru, un pārskatā ir tās rinda", () => {
     const ws = src("components/admin/OrderDetailWorkspace.tsx");
-    expect(ws).toContain('id="admin-m-sec-avoti" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src"');
-    expect(ws).toContain('id="admin-m-sec-negadijumi" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src"');
-    expect(ws).toContain('<div className="amx amx-meta">{dashboardSlot}</div>');
-    expect(ws).toContain('className="amx amx-ai mt-1.5');
-    // 23.11: visi avotu bloki vienā izskatā (arī atsevišķie - dīlera dati, citi avoti, ASV u.c.).
-    for (const id of ["auto-records", "citi-avoti", "cc-vin", "asv", "tjekbil", "finnik", "estonia", "carinfo", "traficom-fi"]) {
-      expect(ws).toContain(`id="admin-order-block-${id}" className="min-w-0 amx amx-src"`);
+    for (const id of ["auto-records", "citi-avoti", "cc-vin", "asv", "tjekbil", "finnik", "estonia", "carinfo", "traficom-fi", "carfax"]) {
+      expect(ws, id).toContain(`<IosSub sub="${id}" id="admin-order-block-${id}"`);
     }
+    const rows = new Set(ORDER_PHONE_SOURCES.map((s) => s.sub));
+    for (const id of ["csdd", "autodna", "carfax", "asv", "tjekbil", "finnik", "traficom-fi", "auto-records"]) expect(rows.has(id), id).toBe(true);
   });
 
   it("23.11: telefonā atverot pasūtījumu visi bloki un sadaļas sakļauti (bez localStorage); datorā kā līdz šim", () => {

@@ -18,6 +18,6 @@ describe("PRO admin telefonā nepieskaras ekrāna malai", () => {
     expect(page("konsultacijas")).toContain('<div className="max-md:hidden">');
     expect(page("konsultacijas")).toMatch(/border-dashed max-md:mx-4/);
     // Telefonā eksports ir galvenes izvēlnē "Darbības"; lapas apakšā tikai datorā.
-    expect(page("dashboard")).toMatch(/border-slate-100\/80 pt-4 max-md:hidden/);
+    expect(page("dashboard")).toMatch(/border-slate-100\/80 pt-4 max-lg:hidden/);
   });
 });

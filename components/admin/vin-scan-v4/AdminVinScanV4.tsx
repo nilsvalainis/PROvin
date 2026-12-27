@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
+import { Gh, Grp, iosStyles, LegacyBody, Row, Sheet } from "@/components/admin/ios/ui";
+import { useInsideIosSub } from "@/components/admin/ios/subpages";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
 import { buildAtraFacts, type AtraFactRow, type AtraFacts } from "@/lib/atra-parbaude-facts";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
@@ -76,6 +78,33 @@ const BTN_SM_DARK =
 export const VIN_SCAN_V4_BTN = BTN_SM;
 export const VIN_SCAN_V4_BTN_DARK = BTN_SM_DARK;
 
+/**
+ * Telefona (iOS) zīmējums: tās pašas komponentes un dati, tikai rindas grupās un sīkāka informācija lapā no apakšas.
+ * Ieslēdz `ios` (Ātrā pārbaude) vai pasūtījuma apakšlapa «VIN SCAN».
+ */
+const IosV4 = createContext(false);
+export const useVinScanV4Ios = () => useContext(IosV4);
+/** Vairāki bloki vienā grupā («Latvija»): iekšējie paneļi savu virsrakstu un kasti nezīmē. */
+const IosV4Bare = createContext(false);
+
+/** Nosaukums + vērtība: īsa vērtība labajā malā, gara - zem nosaukuma. */
+function KvRow({ k, v }: { k: string; v: string }) {
+  k = k.replace(/(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1");
+  return v.length > 22 ? <Row tt={k} sb={v} data="kv" /> : <Row tt={k} val={v} data="kv" />;
+}
+
+function KvGrp({ rows }: { rows: readonly (readonly [string, string | undefined | null, boolean?])[] }) {
+  const list = rows.filter(([, v]) => v);
+  if (!list.length) return null;
+  return (
+    <Grp>
+      {list.map(([k, v], i) => (
+        <KvRow key={`${k}-${i}`} k={k} v={v ?? ""} />
+      ))}
+    </Grp>
+  );
+}
+
 function Dot() {
   return <span className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px animate-pulse rounded-full bg-[#0061d2] motion-reduce:animate-none" aria-hidden />;
 }
@@ -94,6 +123,16 @@ export function VinScanV4Panel({
   children: ReactNode;
   className?: string;
 } & Record<`data-${string}`, string | boolean | undefined>) {
+  const ios = useContext(IosV4);
+  const bare = useContext(IosV4Bare);
+  if (ios && bare) return <div {...rest}>{children}</div>;
+  if (ios)
+    return (
+      <section {...rest}>
+        <Gh end={right ?? count ?? undefined}>{title}</Gh>
+        <Grp>{children}</Grp>
+      </section>
+    );
   return (
     <section className={`${PANEL} ${className}`} {...rest}>
       <div className="mb-0.5 grid gap-[7px]">
@@ -180,6 +219,7 @@ function MileageChart({ facts }: { facts: AtraFacts }) {
           fill={bad(p) ? "#b3261e" : "#fff"}
           stroke={bad(p) ? "#b3261e" : "#1d1d1f"}
           strokeWidth={1.3}
+          data-bad={bad(p) || undefined}
         >
           <title>{`${lvDate(p.date)} · ${formatKmLv(p.km)} km · ${p.source}`}</title>
         </circle>
@@ -189,6 +229,11 @@ function MileageChart({ facts }: { facts: AtraFacts }) {
 }
 
 function Fact({ k, v, s, risk, sRisk, pending }: { k: string; v: string; s?: string; risk?: boolean; sRisk?: boolean; pending?: boolean }) {
+  const ios = useContext(IosV4);
+  if (ios) {
+    const empty = pending || v === "Nav datu";
+    return <Row dot={empty ? "muted" : risk || sRisk ? "err" : "ok"} tt={k} sb={s} val={v} data="fakts" />;
+  }
   return (
     <div className="grid min-w-0 content-start gap-[3px] border-b border-[#e8e8ec] py-3 max-sm:py-2.5">
       <p className={LAB}>{k}</p>
@@ -204,6 +249,35 @@ function MileageFact({ facts }: { facts: AtraFacts }) {
   const rows = vinScanV4MileageRows(facts.mileage.points);
   const drop = facts.mileage.drop;
   const diff = (d: number | null) => (d == null ? "" : `${d < 0 ? "-" : "+"}${formatKmLv(Math.abs(d))}`);
+  const ios = useContext(IosV4);
+  if (ios)
+    return (
+      <>
+        <Row
+          dot={drop ? "err" : "ok"}
+          tt="Nobraukuma ieraksti"
+          sb={drop ? `Kritums -${formatKmLv(drop.km)} km` : "Bez kritumiem"}
+          val={rows.length}
+          chv
+          onClick={() => setOpen(true)}
+          data="nobraukums"
+        />
+        <Sheet open={open} title="Nobraukuma ieraksti" onClose={() => setOpen(false)}>
+          <Grp>
+            {rows.map((r) => (
+              <Row
+                key={`${r.date}-${r.km}-${r.source}`}
+                dot={r.drop ? "err" : undefined}
+                tt={`${formatKmLv(r.km)} km`}
+                sb={[r.date, r.source, r.country && r.country !== "LV" ? r.country : ""].filter(Boolean).join(" · ")}
+                val={diff(r.diff)}
+                data="kv"
+              />
+            ))}
+          </Grp>
+        </Sheet>
+      </>
+    );
   return (
     <div className="col-span-2 grid min-w-0 content-start gap-[3px] border-b border-[#e8e8ec] py-3 max-sm:py-2.5 md:col-span-4 xl:col-span-1" data-v4-mileage>
       <p className={LAB}>Nobraukuma ieraksti</p>
@@ -247,6 +321,24 @@ function MileageFact({ facts }: { facts: AtraFacts }) {
   );
 }
 
+/** Bloka lauku saraksts (CSDD, LTAB): datorā divas kolonnas, telefonā rindas. */
+function KvList({ rows }: { rows: readonly (readonly [string, string | undefined | null])[] }) {
+  const ios = useContext(IosV4);
+  if (ios) return <KvGrp rows={rows} />;
+  return (
+    <dl className="grid grid-cols-[minmax(8rem,34%)_minmax(0,1fr)] text-[13px]">
+      {rows
+        .filter(([, v]) => v)
+        .map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className={`border-t border-[#f5f5f7] py-[5px] pr-3 ${MUTE}`}>{k}</dt>
+            <dd className="min-w-0 border-t border-[#f5f5f7] py-[5px]">{v}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 /* ---------------- Avota rinda ---------------- */
 
 function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }) {
@@ -264,6 +356,42 @@ function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }
   if (card?.finlandLink) kv.push(["Somija", `${card.finlandLink.linked}${card.finlandLink.source ? ` · ${card.finlandLink.source}` : ""}`]);
   const detail = (row.detail ?? "").trim();
   const auctions = card?.auctions ?? [];
+  const ios = useContext(IosV4);
+  if (ios)
+    return (
+      <>
+        {row.summary ? <div className={iosStyles.quote}>{row.summary}</div> : null}
+        <KvGrp rows={kv} />
+        {auctions.map((a, i) => (
+          <div key={`${a.date}-${a.lot}-${i}`}>
+            <KvGrp
+              rows={[
+                ["Izsole", [a.date, a.venue, a.title].filter(Boolean).join(" · ")],
+                ["Cena", a.price],
+                ["Nobraukums", a.odometer],
+                ["Lots", a.lot],
+                ["Bojājums", a.damage],
+              ]}
+            />
+            <LegacyBody>
+              <AuctionPhotos urls={a.photoUrls?.length ? a.photoUrls : a.photoUrl ? [a.photoUrl] : []} total={a.photoCount ?? 0} date={a.date ?? ""} />
+            </LegacyBody>
+          </div>
+        ))}
+        {!auctions.length && card?.photoUrl ? (
+          <LegacyBody>
+            <AuctionPhotos urls={[card.photoUrl]} total={card.photoCount} date="" />
+          </LegacyBody>
+        ) : null}
+        {detail ? <div className={`${iosStyles.quote} whitespace-pre-line`}>{detail}</div> : null}
+        {row.openUrl ? (
+          <Grp>
+            <Row tt="Atvērt avotu" chv href={row.openUrl} newTab data="atvert-avotu" />
+          </Grp>
+        ) : null}
+        {action ? <LegacyBody>{action}</LegacyBody> : null}
+      </>
+    );
   return (
     <div className="grid gap-2.5 pb-3.5 sm:pl-[148px]">
       {kv.length ? (
@@ -355,6 +483,16 @@ function SourceRow({
   action?: ReactNode;
   at: string;
 }) {
+  const ios = useContext(IosV4);
+  if (ios)
+    return (
+      <div data-v4-source={row.id}>
+        <Row dot="ok" tt={row.label} sb={row.summary} val={at.split(" ")[0]} chv onClick={onToggle} data={`avots-${row.id}`} />
+        <Sheet open={open} title={row.label} onClose={onToggle}>
+          <SourceDetail row={row} action={action} />
+        </Sheet>
+      </div>
+    );
   return (
     <div className="border-b border-[#d2d2d7] last:border-b-0" data-v4-source={row.id}>
       <button
@@ -396,7 +534,10 @@ function Step({
   onToggle,
   children,
   testId,
+  dot,
 }: {
+  /** Telefonā: statusa punkts rindas sākumā. */
+  dot?: "ok" | "err" | "muted";
   no: number | null;
   name: string;
   kf: ReactNode;
@@ -406,6 +547,18 @@ function Step({
   children?: ReactNode;
   testId: string;
 }) {
+  const ios = useContext(IosV4);
+  if (ios)
+    return (
+      <div data-v4-step={testId}>
+        <Row dot={dot} tt={name} sb={kf} end={right || undefined} chv={Boolean(onToggle)} onClick={onToggle} data={`solis-${testId}`} />
+        {children ? (
+          <Sheet open={Boolean(open)} title={name} onClose={() => onToggle?.()}>
+            {children}
+          </Sheet>
+        ) : null}
+      </div>
+    );
   const head = (
     <>
       <span className="grid gap-0.5">
@@ -549,6 +702,7 @@ export function AdminVinScanV4({
   hasListing = false,
   kfz,
   forecastYear: forecastYearProp = null,
+  ios: iosProp,
 }: {
   vin: string;
   plate?: string;
@@ -585,7 +739,11 @@ export function AdminVinScanV4({
   kfz?: VinScanV4KfzContext;
   /** Dīlera datu prognozei: CSDD izlaiduma / 1. reģistrācijas gads, ja `csdd` nav padots. */
   forecastYear?: string | number | null;
+  /** Telefona skats «Ātrā pārbaude»: galvenā poga zem odometra un lapas daļas pēc avotiem. */
+  ios?: { main?: ReactNode };
 }) {
+  const insideSub = useInsideIosSub();
+  const ios = Boolean(iosProp || insideSub);
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const [emptyOpen, setEmptyOpen] = useState(false);
   const toggle = (id: string) => setOpenIds((cur) => ({ ...cur, [id]: !cur[id] }));
@@ -829,6 +987,7 @@ export function AdminVinScanV4({
         no={1}
         name="CSDD API"
         testId="csdd-api"
+        dot={csddKf ? "ok" : "muted"}
         kf={
           csddKf ||
           (busy ? (
@@ -846,9 +1005,8 @@ export function AdminVinScanV4({
         onToggle={csdd || csddRow ? () => toggle("__csdd") : undefined}
       >
         {csdd ? (
-          <dl className="grid grid-cols-[minmax(8rem,34%)_minmax(0,1fr)] text-[13px]">
-            {(
-              [
+          <KvList
+ rows={[
                 ["Numurs", csdd.registrationNumber],
                 ["Marka, modelis", [csdd.make, csdd.model].filter(Boolean).join(" ")],
                 ["Gads", csdd.year],
@@ -857,16 +1015,8 @@ export function AdminVinScanV4({
                 ["Krāsa", csdd.color],
                 ["Tehniskā apskate", csdd.inspectionValidUntilIso ? `līdz ${lvDate(csdd.inspectionValidUntilIso.slice(0, 10))}` : ""],
                 ["OCTA", csdd.insuranceEndIso ? `līdz ${lvDate(csdd.insuranceEndIso.slice(0, 10))}` : ""],
-              ] as const
-            )
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className={`border-t border-[#f5f5f7] py-[5px] pr-3 ${MUTE}`}>{k}</dt>
-                  <dd className="min-w-0 border-t border-[#f5f5f7] py-[5px]">{v}</dd>
-                </div>
-              ))}
-          </dl>
+              ]}
+/>
         ) : null}
         {csddRow ? <SourceDetail row={csddRow} action={rowAction?.(csddRow)} /> : null}
       </Step>
@@ -875,10 +1025,11 @@ export function AdminVinScanV4({
           no={2}
           name="e.csdd.lv · Smart-ID"
           testId="ecsdd"
+          dot={ev.done ? "ok" : ev.error ? "err" : "muted"}
           kf={ev.kf}
           right={
             ev.error && onSmartIdRetry ? (
-              <button type="button" className={BTN_SM} onClick={onSmartIdRetry}>
+              <button type="button" className={ios ? iosStyles.rowBtn : BTN_SM} onClick={onSmartIdRetry}>
                 Atkārtot
               </button>
             ) : ev.done ? (
@@ -892,7 +1043,7 @@ export function AdminVinScanV4({
         </Step>
       ) : null}
       {smsStep ? (
-        <Step no={3} name="CSDD izziņa · SMS" testId="csdd-sms" kf={smsStep} />
+        <Step no={3} name="CSDD izziņa · SMS" testId="csdd-sms" dot="muted" kf={smsStep} />
       ) : null}
     </VinScanV4Panel>
   );
@@ -903,10 +1054,11 @@ export function AdminVinScanV4({
         no={null}
         name="LTAB OCTA"
         testId="ltab"
+        dot={smartId.ltab?.state === "claims" || lv.error ? "err" : lv.done ? "ok" : "muted"}
         kf={lv.kf}
         right={
           lv.error && onSmartIdRetry ? (
-            <button type="button" className={BTN_SM} onClick={onSmartIdRetry}>
+            <button type="button" className={ios ? iosStyles.rowBtn : BTN_SM} onClick={onSmartIdRetry}>
               Atkārtot
             </button>
           ) : lv.done ? (
@@ -917,25 +1069,16 @@ export function AdminVinScanV4({
         onToggle={ltabCert ? () => toggle("__ltab") : undefined}
       >
         {ltabCert ? (
-          <dl className="grid grid-cols-[minmax(8rem,34%)_minmax(0,1fr)] text-[13px]">
-            {(
-              [
+          <KvList
+ rows={[
                 ["Numurs", ltabCert.plate],
                 ["Auto", [ltabCert.makeModel, ltabCert.year].filter(Boolean).join(" · ")],
                 ["Negadījumi", ltabCert.accidentCount],
                 ["Apdrošināts", [ltabCert.insuredFrom, ltabCert.insuredTo].filter(Boolean).join(" - ")],
                 ["Izziņa", ltabCert.issuedAt],
                 ...ltabCert.claims.map((c, i) => [`Gadījums ${i + 1}`, [c.date, c.status].filter(Boolean).join(" · ")] as const),
-              ] as const
-            )
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className={`border-t border-[#f5f5f7] py-[5px] pr-3 ${MUTE}`}>{k}</dt>
-                  <dd className="min-w-0 border-t border-[#f5f5f7] py-[5px]">{v}</dd>
-                </div>
-              ))}
-          </dl>
+              ]}
+/>
         ) : null}
         {smartId.ltab?.mismatch ? <p className={`text-[12.5px] ${RISK}`}>{smartId.ltab.mismatch}</p> : null}
       </Step>
@@ -1094,6 +1237,150 @@ export function AdminVinScanV4({
         ) : null}
       </div>
     ) : null;
+
+  if (ios) {
+    const errorIds = layout.errors.map((r) => r.id);
+    const allLinks = [...links, ...layout.links.map((r) => ({ id: r.id, label: r.label, href: r.openUrl ?? "" }))].filter(
+      (l, i, a) => l.href && a.findIndex((x) => x.href === l.href) === i,
+    );
+    const handoff = { "data-provin-handoff-vin": vin || undefined };
+    const noticeRow = (r: VinScanV4Row) => {
+      const kfzRow = r.id === VIN_SCAN_V4_KFZ_ID && kfzState;
+      const n = kfzRow ? { status: kfzState.status, detail: kfzState.detail, error: false, risk: kfzState.risk } : vinScanV4Notice(r);
+      const href = kfzRow ? kfzState.url : n.error || r.browserCheck === "manual" || /saitē/.test(n.detail) ? r.openUrl : "";
+      return (
+        <div key={r.id} data-v4-empty={r.id} {...handoff}>
+          <Row
+            dot={n.risk ? "err" : "muted"}
+            tt={r.label}
+            sb={[n.status, n.detail].filter(Boolean).join(" · ")}
+            data={`tukss-${r.id}`}
+            end={
+              <span className="flex gap-2">
+                {href ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer" className={iosStyles.rowBtn} {...handoff}>
+                    Atvērt
+                  </a>
+                ) : null}
+                {n.error && onRetry ? (
+                  <button type="button" className={iosStyles.rowBtn} onClick={() => onRetry([r.id])} disabled={busy}>
+                    Atkārtot
+                  </button>
+                ) : null}
+              </span>
+            }
+          />
+        </div>
+      );
+    };
+    const sheet = (id: string) => ({ open: Boolean(openIds[id]), onClose: () => toggle(id) });
+    return (
+      <IosV4.Provider value={true}>
+        <div data-vin-scan-v4 data-ios-keep="">
+          <div className={iosStyles.scanStatus} data-v4-progress role="status">
+            {busy ? <span className={iosStyles.spinnerSm} aria-hidden /> : null}
+            <span>
+              {progressLead ? <>{progressLead} · </> : null}
+              {smartIdWait && busy ? "gaida Smart-ID · " : ""}
+              {statusLine}
+              {busy && pendingNames.length ? ` · ${pendingNames.join(", ")}` : ""}
+              {!busy && scannedAt ? ` · ${formatVinScanScannedAt(scannedAt)}` : ""}
+            </span>
+          </div>
+          <Grp className={iosStyles.pad}>
+            <p className={iosStyles.sb}>Pēdējais odometrs</p>
+            {last && vinScanV4LastOdometerLine(last) ? (
+              <>
+                <p className={iosStyles.big}>{formatKmLv(last.km)} km</p>
+                <p className={iosStyles.sb} data-v4-last-odometer>
+                  {lvDate(last.date)} · {last.source}
+                </p>
+                {facts ? (
+                  <div className={iosStyles.chart}>
+                    <MileageChart facts={facts} />
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className={iosStyles.big}>{settled ? "Nav datu" : "Lasa…"}</p>
+            )}
+          </Grp>
+          {iosProp?.main}
+          {flags.length ? (
+            <section data-v4-block="uzmanibu">
+              <Gh end={flags.length}>Uzmanību</Gh>
+              <Grp>
+                {flags.map((f) => (
+                  <Row key={`${f.text}-${f.source}`} dot="err" tt={f.text} sb={f.source} data="uzmanibu" />
+                ))}
+              </Grp>
+            </section>
+          ) : null}
+          <section data-v4-block="galvena">
+            <Gh>Svarīgākais</Gh>
+            <Grp>{factsGrid}</Grp>
+          </section>
+          <Gh>Latvija</Gh>
+          <Grp>
+            <IosV4Bare.Provider value={true}>
+              {csddBlock}
+              {ltabBlock}
+            </IosV4Bare.Provider>
+          </Grp>
+          {paidServices}
+          {vin ? <AdminDealerForecastRow variant="ios" make={forecastMake} year={forecastYear} vin={vin} /> : null}
+          {layout.groups.length ? (
+            <>
+              <Gh end={statusLine.replace(/^\D+/, "") || undefined}>Avoti ar datiem</Gh>
+              <Grp>
+                <IosV4Bare.Provider value={true}>
+                  {(["izsoles", "arvalstu", "prieksskati", "citi", "atsaukumi"] as const).map(renderGroup)}
+                </IosV4Bare.Provider>
+              </Grp>
+            </>
+          ) : null}
+          {emptyList.length || allLinks.length ? (
+            <section data-v4-block="tuksi">
+              <Gh>Pārējie avoti</Gh>
+              <Grp>
+                {kfzRisk && kfzState ? noticeRow({ ...(rows.find((r) => r.id === VIN_SCAN_V4_KFZ_ID) ?? { id: VIN_SCAN_V4_KFZ_ID, status: "none" }), label: "Austrija, §57a apskates" } as VinScanV4Row) : null}
+                {errorIds.length ? (
+                  <Row dot="err" tt="Neizdevās" sb={layout.errors.map((r) => r.label).join(", ")} val={errorIds.length} chv onClick={() => toggle("__err")} data="neizdevas" />
+                ) : null}
+                {layout.empty.length ? <Row dot="muted" tt="Bez datiem" val={layout.empty.length} chv onClick={() => toggle("__empty")} data="bez-datiem" /> : null}
+                {allLinks.length ? <Row dot="muted" tt="Atvērt pārlūkā" val={allLinks.length} chv onClick={() => toggle("__links")} data="saites" /> : null}
+              </Grp>
+              <Sheet
+                {...sheet("__err")}
+                title="Neizdevās"
+                footer={
+                  onRetry && errorIds.length ? (
+                    <button type="button" className={iosStyles.btn} disabled={busy} onClick={() => onRetry(errorIds)}>
+                      {busy ? "Pārbauda…" : "Atkārtot visus"}
+                    </button>
+                  ) : undefined
+                }
+              >
+                <Grp>{layout.errors.map(noticeRow)}</Grp>
+              </Sheet>
+              <Sheet {...sheet("__empty")} title="Bez datiem">
+                <Grp>{layout.empty.map(noticeRow)}</Grp>
+              </Sheet>
+              <Sheet {...sheet("__links")} title="Atvērt pārlūkā">
+                <Grp>
+                  {allLinks.map((l) => (
+                    <div key={l.id} {...handoff}>
+                      <Row tt={l.label} chv href={l.href} newTab data={`saite-${l.id}`} />
+                    </div>
+                  ))}
+                </Grp>
+              </Sheet>
+            </section>
+          ) : null}
+        </div>
+      </IosV4.Provider>
+    );
+  }
 
   const progressBar = (
     <div className="grid gap-2" data-v4-progress>

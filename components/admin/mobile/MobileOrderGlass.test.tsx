@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { AdminMobileActionDock } from "@/components/admin/mobile/AdminMobileChrome";
 import { AdminMobileGlassSaveStatus } from "@/components/admin/mobile/AdminMobileGlass";
+import { BottomBar } from "@/components/admin/ios/ui";
 import { MobileOrderMoreList, type MobileOrderMoreGroup } from "@/components/admin/mobile/MobileOrderMoreSheet";
 import { renderHtml, renderText } from "@/lib/test-render";
 
@@ -37,14 +38,21 @@ describe("Pasūtījuma apakšējā stikla josla (22.11 makets v2)", () => {
     expect(html).toContain("h-14 w-14");
   });
 
-  it("pasūtījuma doks lieto stikla joslu ar «Sūtīt», «Sludinājums» - «Vairāk» lapā", () => {
-    const d = src("components/admin/AdminOrderMobileDock.tsx");
-    expect(d).toContain('{ id: "send", label: "Sūtīt", icon: "sutit" as const, onClick: onSend, primary: true }');
-    expect(d).toMatch(/\n\s+glass\n/);
+  it("pasūtījuma josla: viena melna galvenā poga «Sūtīt», kas atver abas sūtīšanas darbības", () => {
+    const bar = renderHtml(
+      <BottomBar
+        label="Pasūtījuma darbības"
+        actions={[
+          { id: "pdf", label: "PDF", icon: "doc", onClick: () => undefined },
+          { id: "send", label: "Sūtīt", icon: "send", onClick: () => undefined, primary: true },
+        ]}
+      />,
+    );
+    expect(bar.match(/barPri/g)).toHaveLength(1);
+    expect(bar).toMatch(/barPri[^>]*aria-label="Sūtīt"/);
     const ws = src("components/admin/OrderDetailWorkspace.tsx");
-    expect(ws).toContain("onSend={mobileSend}");
-    expect(ws).toContain('{ id: "listing", label: "Sludinājums", href: listingBarHref ?? undefined, disabled: !listingBarHref }');
-    expect(ws).toContain("setSendReportOpen(true);");
+    const send = ws.slice(ws.indexOf("<OrderSendSheet"), ws.indexOf("/>", ws.indexOf("<OrderSendSheet")));
+    for (const label of ["Sūtīt dīlera datus klientam", "Sūtīt atskaiti", "Nosūtīt klientam pielikumus"]) expect(send).toContain(`label: "${label}"`);
   });
 });
 
@@ -74,9 +82,8 @@ describe("«Vairāk» lapa - saraksts ar nosaukumiem", () => {
     const t = renderText(<MobileOrderMoreList groups={groups} />);
     expect(t).toBe("Atskaite Ģenerēt PDF LV · EN · RU · DE Sūtīt atskaiti Rīki Sludinājums Kopēt reģ. numuru");
     const html = renderHtml(<MobileOrderMoreList groups={groups} />);
-    expect(html).toContain('class="amx amx-more"');
-    expect(html).toContain('href="https://www.ss.com/x" target="_blank"');
-    expect(html).toMatch(/data-more-item="plate" disabled=""/);
+    expect(html).toMatch(/<a [^>]*href="https:\/\/www\.ss\.com\/x"[^>]*target="_blank"/);
+    expect(html).toMatch(/disabled=""[^>]*data-ios-row="plate"/);
   });
 
   it("darba vietas «Vairāk» satur visas iepriekšējās izvēlnes darbības", () => {
@@ -85,7 +92,6 @@ describe("«Vairāk» lapa - saraksts ar nosaukumiem", () => {
       "Sagatavot melnrakstu",
       "Ģenerēt PDF",
       "Sūtīt atskaiti",
-      "Nosūtīt klientam",
       "Drukājamā versija",
       "FLASH MAX",
       "Copilot",
@@ -117,8 +123,8 @@ describe("Galvenes saglabāšanas statuss", () => {
   });
 
   it("galvene nav sticky un ir tikai telefonā", () => {
-    const ws = src("components/admin/OrderDetailWorkspace.tsx");
-    expect(ws).toContain('<div className="amx amx-ws md:hidden" data-amx-order-head>');
+    const kit = src("components/admin/ios/ios.module.css");
+    expect(kit).not.toMatch(/position:\s*sticky/);
     const css = src("app/admin/mobile/order-glass.css");
     expect(css).not.toMatch(/position:\s*sticky/);
     expect(css.trim().startsWith("/*")).toBe(true);

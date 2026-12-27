@@ -260,7 +260,7 @@ export default async function AdminOrdersPage({
     ),
   );
   const archCount = (st: AuctionArchiveStatus) => [...archiveStatus.values()].filter((v) => v === st).length;
-  const archChips = (
+  const archFilters = (
     [
       ["pending", "Gaida klienta izvēli"],
       ["chose_archive", "Jāsūta arhīvs"],
@@ -269,10 +269,11 @@ export default async function AdminOrdersPage({
     ] as const
   )
     .filter(([st]) => archCount(st) > 0 || archFilter === st)
-    .map(([st, label]) => (
+    .map(([st, label]) => ({ st, label, n: archCount(st), on: archFilter === st, href: archFilter === st ? "/admin/dashboard" : `/admin/dashboard?arh=${st}` }));
+  const archChips = archFilters.map(({ st, label, href }) => (
       <Link
         key={st}
-        href={archFilter === st ? "/admin/dashboard" : `/admin/dashboard?arh=${st}`}
+        href={href}
         aria-pressed={archFilter === st}
         className={`admin-nav-link inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
           archFilter === st ? "bg-[#1d1d1f] font-semibold text-white" : st === "chose_refund" ? "bg-[#fdecec] text-[#c62828]" : "bg-[#e9e9ee] text-[#3a3a3c]"
@@ -332,7 +333,7 @@ export default async function AdminOrdersPage({
       <AdminOrdersListFlash />
       {hasStripeIssue && orders.length > 0 ? (
         <div
-          className={`mt-3 rounded-2xl border px-4 py-3.5 text-sm shadow-sm max-md:mx-4 max-md:mt-2 max-md:rounded-[14px] max-md:px-3 max-md:py-2 ${
+          className={`mt-3 max-lg:hidden rounded-2xl border px-4 py-3.5 text-sm shadow-sm max-md:mx-4 max-md:mt-2 max-md:rounded-[14px] max-md:px-3 max-md:py-2 ${
             onlyDemoShown
               ? "border-[var(--color-provin-accent)]/20 bg-[var(--color-provin-accent-soft)]/60 text-[var(--color-apple-text)]"
               : "border-amber-200/90 bg-amber-50/90 text-amber-950"
@@ -380,6 +381,17 @@ export default async function AdminOrdersPage({
             orders={paged.rows}
             reviewQueueOrders={reviewQueueOrders}
             showUnpaidViewSwitch
+            phone={{
+              nowMs: Date.now(),
+              stripeError: onlyDemoShown ? null : stripeError,
+              paging: { doneShown: paged.doneShown, doneTotal: paged.doneTotal, moreHref, pageSize: ordersQuery.pageSize },
+              extraFilters: [
+                ...(hiddenByAmount > 0 || showAll
+                  ? [{ id: "amount", label: "Tikai virs 10 €", href: showAll ? "/admin/dashboard" : "/admin/dashboard?show_all=1", on: !showAll }]
+                  : []),
+                ...archFilters.map((f) => ({ id: f.st, label: `${f.label} (${f.n})`, href: f.href, on: f.on })),
+              ],
+            }}
             doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
             toolbarSearch={<AdminOrdersSearchBar />}
             toolbarInfo={toolbarInfo}
@@ -393,9 +405,9 @@ export default async function AdminOrdersPage({
             }
           />
           {ordersQuery.q && paged.matched === 0 ? (
-            <p className="mt-6 text-center text-sm text-[#86868b]">Nekas netika atrasts pēc „{ordersQuery.q}”.</p>
+            <p className="mt-6 text-center text-sm text-[#86868b] max-lg:hidden">Nekas netika atrasts pēc „{ordersQuery.q}”.</p>
           ) : null}
-          <div className="mt-6 flex flex-col items-center gap-2 pb-[var(--admin-tabbar-h,5.5rem)] md:pb-0">
+          <div className="mt-6 flex flex-col items-center gap-2 max-lg:hidden">
             <p className="text-xs text-[#86868b]">
               Aktīvie: {paged.activeCount} · izpildītie: {paged.doneShown} no {paged.doneTotal}
             </p>
@@ -424,7 +436,7 @@ export default async function AdminOrdersPage({
       )}
 
       {/* Telefonā eksports ir galvenes izvēlnē "Darbības". */}
-      <div className="mt-8 flex flex-wrap items-start justify-end gap-3 border-t border-slate-100/80 pt-4 max-md:hidden">
+      <div className="mt-8 flex flex-wrap items-start justify-end gap-3 border-t border-slate-100/80 pt-4 max-lg:hidden">
         <AdminOrdersExportButton />
       </div>
     </div>

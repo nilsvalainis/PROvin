@@ -27,6 +27,7 @@ import {
 import { formatRigaDayTime } from "@/lib/order-client-marks";
 import { openWindowSyncThen, PDF_PREPARING_HTML } from "@/lib/admin-open-window";
 import { requestOpenAdminBlock } from "@/lib/admin-mobile-ds";
+import { StateBox } from "@/components/admin/ios/ui";
 import { AdminDealerSendDialog, type DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
 import { AdminAuctionArchivePanel } from "@/components/admin/AdminAuctionArchive";
 import { AdminDealerShadowGateRow } from "@/components/admin/AdminDealerShadowGate";
@@ -358,7 +359,7 @@ export function MobileDealerOrderPanel({
     return () => window.removeEventListener(MOBILE_DEALER_SEND_EVENT, onSend);
   }, [setDialog, sendDefault]);
 
-  if (!c.loaded) return null;
+  if (!c.loaded) return <StateBox kind="loading" title="Ielādē dīlera datus" />;
 
   const job = c.job;
   const ctrMake = checkThisRegMakeFromBlocks(sourceBlocks, c.vin || orderVin);

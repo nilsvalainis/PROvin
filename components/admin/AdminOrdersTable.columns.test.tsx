@@ -73,9 +73,9 @@ describe("Manuāls, vēl neapmaksāts pasūtījums", () => {
   const unpaid = row({ id: "manual_order_u", isManual: true, paymentStatus: "unpaid" });
 
   it("datorā un telefonā klusināts + «nav apmaksāts» zem summas", () => {
-    const html = renderHtml(<AdminOrdersTable orders={[unpaid]} />);
+    const html = renderHtml(<AdminOrdersTable orders={[unpaid]} phone={{ nowMs: Date.now() }} />);
     expect(html.match(/data-manual-unpaid=""/g)?.length).toBe(2);
-    expect(html.match(/data-manual-unpaid-label/g)?.length).toBe(2);
+    expect(html.slice(html.indexOf("data-orders-phone"), html.indexOf("<table"))).toContain("nav apmaksāts");
     expect(html).not.toContain("Manuāls · nav apmaksāts");
     const cells = desktop(html).split("<td").slice(1);
     expect(cells[3]).toContain("nav apmaksāts");

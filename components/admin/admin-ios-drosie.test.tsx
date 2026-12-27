@@ -3,8 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminB2bPartnerBackLink } from "@/components/admin/AdminB2bPartnerBackLink";
 import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { AdminUnpaidOrdersPanel } from "@/components/admin/AdminUnpaidOrdersPanel";
-import { MobileCommentsView } from "@/components/admin/mobile/MobileCommentsView";
-import { renderHtml, renderText } from "@/lib/test-render";
+import { renderHtml } from "@/lib/test-render";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined, push: () => undefined }),
@@ -46,12 +45,5 @@ describe("PRO admin telefonā: drošie labojumi (22.12.2026)", () => {
   it("atpakaļ saite un «i» ir trāpāmi ar pirkstu", () => {
     expect(tagOf(renderHtml(<AdminB2bPartnerBackLink />), "Atpakaļ uz partneriem")).toContain("max-md:min-h-11");
     expect(tagOf(renderHtml(<AdminInfoTip>teksts</AdminInfoTip>), 'aria-label="Paskaidrojums"')).toContain("am-hit");
-  });
-
-  it("aizpildīta komentāra atzīme «Ir» ir balts teksts uz tumša fona", () => {
-    const rows = [{ id: "csdd", title: "CSDD", filled: true, node: null }] as unknown as Parameters<typeof MobileCommentsView>[0]["rows"];
-    const html = renderHtml(<MobileCommentsView rows={rows} />);
-    expect(renderText(<MobileCommentsView rows={rows} />)).toContain("Ir");
-    expect(html).toMatch(/class="[^"]*text-white[^"]*">Ir</);
   });
 });

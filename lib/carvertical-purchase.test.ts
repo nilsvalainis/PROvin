@@ -111,7 +111,7 @@ describe("automatic flows do not call purchaseCarVerticalReport", () => {
     const button = "components/admin/AdminCarVerticalPurchaseButton.tsx";
     const reached = reachableProjectFiles([
       "components/admin/AdminVinScanPanel.tsx",
-      "components/admin/AdminVinScanPageClient.tsx",
+      "components/admin/AdminAtraParbaudePhone.tsx",
       "components/admin/AdminOrderVinScanCard.tsx",
     ]);
     expect(reached.has(button), importChain(reached, button).join(" -> ")).toBe(false);

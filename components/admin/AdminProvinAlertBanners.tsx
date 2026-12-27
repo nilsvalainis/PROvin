@@ -24,7 +24,7 @@ import { summaryTilesAsResolvedBanners } from "@/lib/pdf-report-summary";
 
 const INFO_KINDS = new Set<ProvinBannerKind>(PROVIN_INFO_BANNER_KINDS);
 
-type CompactWarning = {
+export type CompactWarning = {
   key: string;
   severity: "red" | "yellow";
   label: string;
@@ -53,6 +53,34 @@ function upsertCompactWarning(map: Map<string, CompactWarning>, item: CompactWar
   if (!prev || (prev.severity === "yellow" && item.severity === "red")) {
     map.set(item.key, item);
   }
+}
+
+/** Sarkanie un oranžie brīdinājumi pa vienam (sarkanie pirmie) - datora joslai un telefona pārskatam. */
+export function compactProvinWarnings(p: {
+  banners: ProvinAlertBanner[];
+  infoBanners?: ProvinInfoBanner[];
+  summaryTiles?: PdfSummaryTile[];
+  manualBanners?: ProvinManualBanner[];
+}): CompactWarning[] {
+  const manualBanners = p.manualBanners ?? [];
+  const resolved = resolveProvinBanners({ alertBanners: p.banners, infoBanners: p.infoBanners ?? [], manualBanners });
+  const compact = new Map<string, CompactWarning>();
+  for (const b of [...summaryTilesAsResolvedBanners(p.summaryTiles ?? [], manualBanners), ...resolved]) {
+    if (b.severity !== "red" && b.severity !== "yellow") continue;
+    const label = compactLabelFromResolved(b);
+    if (!label) continue;
+    upsertCompactWarning(compact, { key: b.kind, severity: b.severity, label, title: compactTitleFromResolved(b) });
+  }
+  for (const b of ownManualBanners(manualBanners)) {
+    if (b.severity !== "red" && b.severity !== "yellow") continue;
+    const title = (b.title ?? "").trim();
+    const value = (b.value ?? "").trim();
+    const text = b.text.trim();
+    const label = title && value ? `${title}: ${value}` : value || title || text;
+    if (!label) continue;
+    compact.set(`manual-${b.id}`, { key: `manual-${b.id}`, severity: b.severity, label, title: [title, value, text].filter(Boolean).join(". ") || label });
+  }
+  return [...compact.values()].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "red" ? -1 : 1));
 }
 
 const FIELD_CLASS =
@@ -101,36 +129,7 @@ export function AdminProvinAlertBanners({
   };
 
   if (cardsHidden) {
-    const compact = new Map<string, CompactWarning>();
-    for (const b of [...summaryResolved, ...resolved]) {
-      if (b.severity !== "red" && b.severity !== "yellow") continue;
-      const label = compactLabelFromResolved(b);
-      if (!label) continue;
-      upsertCompactWarning(compact, {
-        key: b.kind,
-        severity: b.severity,
-        label,
-        title: compactTitleFromResolved(b),
-      });
-    }
-    for (const b of ownManualBanners(manualBanners)) {
-      if (b.severity !== "red" && b.severity !== "yellow") continue;
-      const title = (b.title ?? "").trim();
-      const value = (b.value ?? "").trim();
-      const text = b.text.trim();
-      const label = title && value ? `${title}: ${value}` : value || title || text;
-      if (!label) continue;
-      compact.set(`manual-${b.id}`, {
-        key: `manual-${b.id}`,
-        severity: b.severity,
-        label,
-        title: [title, value, text].filter(Boolean).join(". ") || label,
-      });
-    }
-    const warnings = [...compact.values()].sort((a, b) => {
-      if (a.severity === b.severity) return 0;
-      return a.severity === "red" ? -1 : 1;
-    });
+    const warnings = compactProvinWarnings({ banners, infoBanners, summaryTiles, manualBanners });
     if (warnings.length === 0) return null;
     return (
       <div className="mt-1.5 flex flex-wrap gap-1" role="region" aria-label="Kompaktie brīdinājumi">

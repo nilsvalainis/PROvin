@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
@@ -861,6 +862,7 @@ export function AdminOrderCopilotPanel({
   const copilotCoversDock = mounted && open && !minimized;
   useAdminScrollLock(copilotCoversDock && isPhone);
   useHoldAdminOverlayCover(copilotCoversDock);
+  useIosDialogBack(copilotCoversDock, requestClose);
 
   if (!mounted || !open) return null;
 

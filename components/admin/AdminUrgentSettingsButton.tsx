@@ -32,7 +32,7 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 /** «Steidzami» iestatījumi (Nils 05.12): slēdzis, robežlaiks, auditu dienas limits, automātiskā atmaksa. */
-export function AdminUrgentSettingsButton() {
+export function AdminUrgentSettingsButton({ variant = "toolbar" }: { variant?: "toolbar" | "sheet" } = {}) {
   const [open, setOpen] = useState(false);
   useAdminScrollLock(open);
   const [settings, setSettings] = useState<UrgentSettings>(URGENT_DEFAULT_SETTINGS);
@@ -91,7 +91,7 @@ export function AdminUrgentSettingsButton() {
     <>
       <button type="button" className={btn} onClick={() => void openDialog()} title="Steidzami" aria-label="Steidzami">
         <Timer className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
-        <span className="hidden sm:inline">Steidzami</span>
+        <span className={variant === "sheet" ? "" : "hidden sm:inline"}>{variant === "sheet" ? "Steidzamo pasūtījumu iestatījumi" : "Steidzami"}</span>
       </button>
       {open ? (
         <AdminBodyPortal>

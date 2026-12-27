@@ -16,12 +16,13 @@ describe("PRO pasūtījuma augša - trīs rindas (datorā)", () => {
       expect(row).toContain(t);
     }
     expect(view).toMatch(/data-order-topbar/);
-    expect(view.slice(view.indexOf("<div\n        className=\"mb-2 flex flex-wrap"), view.indexOf("data-order-topbar"))).toContain("max-md:hidden");
+    // Telefonā (arī 768-1023 px) šīs rindas nav: tur ir OrderPhoneHead.
+    expect(view.slice(view.indexOf("data-order-topbar") - 260, view.indexOf("data-order-topbar"))).toMatch(/isMobileViewport|phone/);
   });
 
-  it("3. rinda (atsauksme) iet uz darba zonas joslu zem rīkjoslas; telefonā paliek lapas beigās", () => {
+  it("3. rinda (atsauksme) iet uz darba zonas joslu zem rīkjoslas; telefonā - sava apakšlapa", () => {
     expect(view).toContain("reviewRow={isMobileViewport ? undefined : reviewPanel}");
-    expect(view).toMatch(/reviewPanel && isMobileViewport \? \(\s*<header className="mb-0 mt-2 max-md:order-last">/);
+    expect(view).toContain('<IosSub sub="atsauksme">{reviewPanel}</IosSub>');
     expect(ws).toContain("data-order-review-row");
     expect(ws).toContain("max-md:hidden md:order-1 md:basis-full");
   });

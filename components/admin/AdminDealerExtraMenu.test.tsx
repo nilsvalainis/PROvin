@@ -87,7 +87,7 @@ describe("«+ Extra» izvēlne", () => {
     expect(ws).toContain("data-report-preview-button");
     const dock = read("components/admin/AdminOrderMobileDock.tsx");
     expect(dock).toContain("data-mobile-dealer-extra");
-    expect(dock).toContain("data-mobile-report-preview");
+    expect(dock).toContain('data="pdf-preview"');
   });
 });
 

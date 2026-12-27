@@ -184,7 +184,7 @@ describe("Dīlera pasūtījums telefonā - B1 «Darbību režģis»", () => {
     expect(panel).toContain("detect: detectDealerSignalKinds");
     expect(panel).toContain("onChange: setDealerSignals");
     expect(panel).toContain("getExtraItems: getDealerExtraItems");
-    const send = w.slice(w.indexOf("const mobileSend = () => {"), w.indexOf("const mobileSend = () => {") + 600);
+    const send = w.slice(w.indexOf("const mobileSendDealer = () => {"), w.indexOf("const mobileSendDealer = () => {") + 600);
     expect(send).toContain("new CustomEvent(MOBILE_DEALER_SEND_EVENT)");
     const p = src("components/admin/mobile/MobileDealerOrderPanel.tsx");
     expect(p).toContain("window.addEventListener(MOBILE_DEALER_SEND_EVENT, onSend)");

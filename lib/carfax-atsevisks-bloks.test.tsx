@@ -273,7 +273,7 @@ describe("CARFAX admin - patstāvīgs bloks", () => {
     expect(negStart).toBeGreaterThan(0);
     expect(ws.slice(negStart, negEnd)).not.toContain("carfax");
     expect(ws).toContain('{(phoneStack || wizardStep === WIZARD_CARFAX_STEP) ? (');
-    expect(ws).toContain('<div id="admin-order-block-carfax" className="min-w-0 amx amx-src">');
+    expect(ws).toContain('<IosSub sub="carfax" id="admin-order-block-carfax"');
     expect(ws).toContain('{ label: "CARFAX", Icon: FileText, row: 1 as const }');
     expect(ws).not.toContain("<AdminVendorAvotuSourceBlock\n                blockKey=\"carfax\"");
     expect(src("components/admin/AdminCarfaxSourceBlock.tsx")).not.toContain("AdminVendorAvotuSourceBlock");

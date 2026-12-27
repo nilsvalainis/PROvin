@@ -1,5 +1,7 @@
 "use client";
 
+import { useId, useState } from "react";
+import { Field, Gh, Grp, iosStyles, Row, Sheet } from "@/components/admin/ios/ui";
 import {
   DEALER_CHECK_TEMPLATE_LABEL,
   DEALER_CHECK_TEMPLATES,
@@ -20,7 +22,10 @@ export function AdminDealerCheckHistory({
   onDelete,
   onExport,
   busy,
+  ios = false,
 }: {
+  /** Telefonā: rindas ar atvēršanu pieskaroties, filtri lapā no apakšas. */
+  ios?: boolean;
   entries: DealerCheckHistoryEntry[];
   total: number;
   filter: DealerCheckListFilter;
@@ -30,6 +35,7 @@ export function AdminDealerCheckHistory({
   onExport: () => void;
   busy: boolean;
 }) {
+  if (ios) return <PhoneHistory {...{ entries, total, filter, onFilter, onOpen, onDelete, onExport, busy }} />;
   return (
     <section className="mt-3.5 rounded-2xl border border-[#e5e5ea] bg-white p-4 sm:p-5" data-dealer-check-history>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -194,6 +200,101 @@ export function AdminDealerCheckHistory({
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+type HistoryProps = Omit<React.ComponentProps<typeof AdminDealerCheckHistory>, "ios">;
+
+const STATUS_OPTIONS = [["open", "Atvērtas"], ["converted", "Pārvērstas"], ["all", "Visas"]] as const;
+const ORDERED_OPTIONS = [["no", "Nē"], ["yes", "Jā"], ["all", "Visi"]] as const;
+
+function SelectField({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div className={iosStyles.field}>
+      <div className={iosStyles.main}>
+        <label className={iosStyles.sb} htmlFor={id}>
+          {label}
+        </label>
+        <select id={id} className={iosStyles.fieldIn} value={value} onChange={(e) => onChange(e.target.value)}>
+          {options.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+function PhoneHistory({ entries, total, filter, onFilter, onOpen, onDelete, onExport, busy }: HistoryProps) {
+  const [filters, setFilters] = useState(false);
+  const [picked, setPicked] = useState("");
+  const row = entries.find((e) => e.id === picked) ?? null;
+  const set = (part: Partial<DealerCheckListFilter>) => onFilter({ ...filter, ...part });
+  return (
+    <section data-dealer-check-history data-ios-keep="">
+      <Gh end={`${entries.length} no ${total}`}>Saglabātās pārbaudes</Gh>
+      <Grp>
+        <Row tt="Filtri" chv onClick={() => setFilters(true)} data="filtri" />
+        {entries.length ? null : <Row tt={total ? "Nav pārbaužu ar šiem filtriem" : "Nav saglabātu pārbaužu"} data="tukss" />}
+        {entries.map((e) => (
+          <div key={e.id} data-dealer-check-history-row={e.id}>
+            <Row
+              tt={e.vin}
+              sb={[e.plate, formatRigaIsoShort(e.createdAt || e.fetchedAt), DEALER_CHECK_TEMPLATE_LABEL[e.template], e.status === "converted" ? "pasūtījums" : "atvērta"].filter(Boolean).join(" · ")}
+              val={formatDealerCheckEur(e.chargedCents)}
+              chv
+              onClick={() => setPicked(e.id)}
+              data="parbaude"
+            />
+          </div>
+        ))}
+        <Row tt="Eksportēt CSV" onClick={onExport} data="csv" />
+      </Grp>
+      <Sheet open={filters} title="Filtri" left="Gatavs" onClose={() => setFilters(false)}>
+        <Grp>
+          <Field label="Datums no" type="date" value={filter.from} onChange={(v) => set({ from: v })} />
+          <Field label="Datums līdz" type="date" value={filter.to} onChange={(v) => set({ to: v })} />
+          <Field label="VIN" mono value={filter.vin} onChange={(v) => set({ vin: v.toUpperCase() })} autoComplete="off" spellCheck={false} />
+          <Field label="Numurzīme" mono value={filter.plate} onChange={(v) => set({ plate: v.toUpperCase() })} autoComplete="off" spellCheck={false} />
+          <SelectField label="Statuss" value={filter.status} options={STATUS_OPTIONS} onChange={(v) => set({ status: v as DealerCheckListFilter["status"] })} />
+          <SelectField label="Pasūtījums" value={filter.ordered} options={ORDERED_OPTIONS} onChange={(v) => set({ ordered: v as DealerCheckListFilter["ordered"] })} />
+          <SelectField
+            label="Šablons"
+            value={filter.template}
+            options={[["all", "Visi"], ...DEALER_CHECK_TEMPLATES.map((id) => [id, DEALER_CHECK_TEMPLATE_LABEL[id]] as const)]}
+            onChange={(v) => set({ template: v as DealerCheckListFilter["template"] })}
+          />
+        </Grp>
+      </Sheet>
+      <Sheet open={Boolean(row)} title={row?.vin ?? ""} onClose={() => setPicked("")}>
+        {row ? (
+          <Grp>
+            <Row
+              tt="Atvērt pārbaudi"
+              chv
+              onClick={() => {
+                setPicked("");
+                onOpen(row.id);
+              }}
+              data="atvert"
+            />
+            {row.orderId ? <Row tt="Atvērt pasūtījumu" chv href={`/admin/orders/${encodeURIComponent(row.orderId)}`} data="pasutijums" /> : null}
+            <Row
+              tt="Dzēst"
+              disabled={busy}
+              onClick={() => {
+                setPicked("");
+                onDelete(row.id);
+              }}
+              data="dzest"
+            />
+          </Grp>
+        ) : null}
+      </Sheet>
     </section>
   );
 }
