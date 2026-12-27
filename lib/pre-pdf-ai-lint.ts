@@ -4,6 +4,7 @@
  * pārbaude ir deterministiska un notiek uz gala teksta, ko redzēs klients.
  * Katram laukam ne vairāk kā viens karodziņš par struktūru (bez trokšņa).
  */
+import { findUnfinishedSentences } from "@/lib/broken-sentences";
 import {
   ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
   ADMIN_SOURCES_COMPARISON_LABEL,
@@ -50,7 +51,7 @@ import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill
 import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { findClientWordingHits } from "@/lib/provin-client-wording";
-import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
+import { LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
@@ -73,6 +74,12 @@ const USD_RE = /(?:\$\s?\d|\d[\d\s.,]*\s?(?:USD|\$))/u;
 const EURO_PREFIX_RE = /€\s?\d/u;
 const TOTAL_LOSS_MENTION_RE =
   /noraksti?t\p{L}*|norakstīšan\p{L}*|pilnīg\p{L}*\s+zaudējum\p{L}*|total\s+loss|bojāej\p{L}*|ekonomiski\s+(?:neizdevīg|iznīcin)\p{L}*/iu;
+
+/**
+ * AI tekstu kods saīsina jau ģenerējot (1 200); garāks ir tikai Nila paša rakstīts. Brīdina tikai par acīmredzami
+ * nesamērīgu tekstu (27.12.2026, Multivan: 1 950 zīmes bija apzināti).
+ */
+const SUMMARY_REVIEW_MAX_CHARS = 4000;
 
 function lintFlag(id: string, message: string, label: string, quote: string): FactCheckFlag {
   return { id, kind: "contradiction", level: "E", message, sentence: `${label}: ${quote}` };
@@ -112,6 +119,7 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
       if (quote) flags.push(lintFlag(id, `Laukā „${f.label}”: ${message}`, f.label, quote));
     };
 
+    push("law_unfinished_sentence", "teikums bez beigām - papildini vai izņem.", first(findUnfinishedSentences(text)));
     push("law_eksperts", "vārds «eksperts» - klienta tekstā nelieto.", first(findExpertWordSentences(text)));
     const verdictSentence = lawSentencesOf(text).find((s) => !CLOSING_SENTENCE_RE.test(s) && findPurchaseVerdictHits(s).length > 0);
     if (verdictSentence) {
@@ -337,8 +345,8 @@ export function checkAiCommentLint(
 
     if (f.label === ADMIN_SUMMARY_SECTION_SUMMARY_HEADING) {
       const issues: string[] = [];
-      if (text.length > LENGTH_RULES_V2_SUMMARY.lintMax) {
-        issues.push(`${text.length} rakstzīmes (limits ${LENGTH_RULES_V2_SUMMARY.lintMax})`);
+      if (text.length > SUMMARY_REVIEW_MAX_CHARS) {
+        issues.push(`${text.length} rakstzīmes - neparasti garš`);
       }
       // 17.12 (Nils, Golf etalons): secinājums pirmais, bez virsrakstiem un beigu «Kopsavilkums: …».
       const shape = checkSummaryShape(text);

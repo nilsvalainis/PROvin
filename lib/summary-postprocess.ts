@@ -17,6 +17,8 @@ import {
 } from "@/lib/report-next-step-by-country";
 import type { SummaryVariant } from "@/lib/summary-shape";
 import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
+import { insertSummaryAlerts, withoutSummaryAlerts, type SummaryAlert } from "@/lib/summary-alerts";
+import { isBackReference, isUnfinishedSentence } from "@/lib/broken-sentences";
 import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 import { enforceOdometerLowReadingText, sentenceMentionsLowReading, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { odometerActualKmSentenceLv, type OdometerCorrection } from "@/lib/odometer-correction-estimate";
@@ -226,7 +228,10 @@ export function enforceCanonicalRateSentence(text: string, rateSentence: string)
         if (target < 0) target = idx;
         if (rateHits >= 2 || (RATE_SENTENCE_SUBJECT_RE.test(s) && !/\d{1,3}(?:[  ]\d{3})+\s*km(?!\s+gadā)/u.test(s))) return "";
         const stripped = s.replace(RATE_PHRASE_RE, "").replace(/\s+([,.])/g, "$1");
-        return RATE_IN_TEXT_RE.test(stripped) ? "" : stripped;
+        if (RATE_IN_TEXT_RE.test(stripped)) return "";
+        // «Vēlāk tas samazinājās līdz vidēji 27 000 km gadā» -> bez frāzes paliktu «… samazinājās līdz.».
+        if (isUnfinishedSentence(stripped)) return quantities(stripped).length > 0 ? s : "";
+        return stripped;
       })
       .filter(Boolean);
     return kept.join(" ");
@@ -499,6 +504,41 @@ export function hardTrimSummary(text: string, hardMax: number, protect?: Summary
 }
 
 // -------------------------------------------------------------------------------------------
+// Sabojāti teikumi pēc griezumiem
+// -------------------------------------------------------------------------------------------
+
+/**
+ * Pēdējais sargs: izņem teikumus bez beigām un «Tas …» teikumus, kuru iepriekšējo (uz ko tie atsaucas) kods ir izņēmis.
+ * `original` - teksts pirms griezumiem. Kanona un operatora (`keep`) teikumi paliek.
+ */
+export function dropBrokenSentences(original: string, text: string, keep = ""): string {
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
+  const now = flat(text);
+  const manual = flat(keep);
+  const orphaned = new Set<string>();
+  for (const p of paragraphs(original)) {
+    const ss = splitSummarySentences(p).map(flat);
+    ss.forEach((s, i) => {
+      if (i === 0 || !isBackReference(s)) return;
+      const prev = ss[i - 1]!;
+      if (orphaned.has(prev) || !now.includes(prev.slice(0, 40))) orphaned.add(s);
+    });
+  }
+  return paragraphs(text)
+    .map((p) =>
+      splitSummarySentences(p)
+        .filter((s) => {
+          const f = flat(s);
+          if (isCodeProtectedSentence(s) || (manual && manual.includes(f))) return true;
+          return !isUnfinishedSentence(s) && !orphaned.has(f);
+        })
+        .join(" "),
+    )
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
 // Kopā
 // -------------------------------------------------------------------------------------------
 
@@ -526,6 +566,8 @@ export type SummaryPostprocessContext = {
    * bez operatora faktiem; ja ar to nepietiek, cietie griesti (1 200) tik un tā tiek ievēroti.
    */
   manualPlain?: string;
+  /** 27.12 (Multivan): apskate, cenas kritums, rūsa - trūkstošos ieliek kods; operatora tekstā neieliek. */
+  alerts?: readonly SummaryAlert[];
   /** Bez garuma saīsināšanas (manuālo faktu pārbaudei pirms saīsināšanas). */
   skipLengthTrim?: boolean;
 };
@@ -540,6 +582,8 @@ export function manualFactSentenceProtect(manualPlain: string): ((s: string) => 
 /** Teksts jau sākas ar kanonisko secinājumu (applyReportOpeningSentence). Idempotents. */
 export function postprocessSummaryText(text: string, ctx: SummaryPostprocessContext): string {
   if (!text?.trim()) return text;
+  // Iepriekš ieliktos brīdinājumus izņem un beigās ieliek no jauna (garuma griestos tie neskaitās).
+  if (ctx.alerts?.length && !ctx.manualPlain?.trim()) text = withoutSummaryAlerts(text) || text;
   let t = joinBrokenLines(text);
   t = stripPurchaseFraming(t, ctx.variant);
   t = softenCategoricalMaintenance(t);
@@ -566,6 +610,11 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
     // Papildināšanas režīmā operatora teikumi var neietilpt - cietie griesti ir svarīgāki (Opel, BMW > 1 200).
     if (manual && t.length > SUMMARY_HARD_MAX_CHARS) t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, stepRe);
   }
+  t = dropBrokenSentences(joinBrokenLines(text), t, ctx.manualPlain);
   if (!ctx.manualPlain?.trim() && ctx.variant !== "B2B" && riskParagraphUnfinished(t)) t = `${t.trim()} ${RISK_CONCLUSION_SENTENCE}`;
+  if (!ctx.manualPlain?.trim() && ctx.variant !== "B2B") {
+    const paras = paragraphs(t);
+    t = insertSummaryAlerts(t, ctx.alerts ?? [], MECHANICAL_RE.test(paras[paras.length - 1] ?? ""));
+  }
   return t.trim() ? t : text;
 }

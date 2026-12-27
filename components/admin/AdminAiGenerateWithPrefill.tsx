@@ -89,8 +89,8 @@ export function AdminAiGenerateWithPrefill({
 
   const confirm = () => {
     const trimmed = notes.trim();
+    // Teksts logā paliek: ja ģenerēšana neizdodas, tas nav jāraksta no jauna (27.12.2026).
     setOpen(false);
-    setNotes("");
     void onGenerate(trimmed, pendingTier);
   };
 

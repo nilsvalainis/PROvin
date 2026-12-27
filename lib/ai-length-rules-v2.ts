@@ -2,6 +2,7 @@
  * Garuma un formulējumu v2 (Kopsavilkums + Tehniskie riski).
  * Aktīvs tikai ja LENGTH_RULES_V2=1. Neaiztiet citu aģentu tehnisko risku validatorus.
  */
+import { withoutSummaryAlerts } from "@/lib/summary-alerts";
 import { isLengthRulesV2Enabled } from "@/lib/feature-flags-v2";
 
 export type LengthRuleIssue = { code: string; message: string };
@@ -112,7 +113,8 @@ export function evaluateLengthRulesV2(
   }
 
   if (field === "summary") {
-    if (t.length > LENGTH_RULES_V2_SUMMARY.regenMax) {
+    // 27.12: koda ieliktā brīdinājumu rindkopa garuma griestos neskaitās.
+    if (withoutSummaryAlerts(t).length > LENGTH_RULES_V2_SUMMARY.regenMax) {
       issues.push({
         code: "g2_summary_length_regen",
         message: `G2: kopsavilkums ir ${t.length} rakstzīmes (> ${LENGTH_RULES_V2_SUMMARY.regenMax}). Saīsini līdz 600-1 000: secinājums pirmais, bez virsrakstiem, katrs skaitlis vienreiz.`,

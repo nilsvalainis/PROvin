@@ -107,7 +107,7 @@ export function CriticalSourceIssuesAlert({
  */
 export function PreSendAlert({ result, criticalIssues }: { result: PreSendResult | null; criticalIssues?: readonly SourceIssue[] }) {
   if (!result) return <CriticalSourceIssuesAlert issues={criticalIssues} />;
-  if (!result.ready) return <CriticalSourceIssuesAlert issues={result.reasons} title="Nav gatavs sūtīšanai, jāpārbauda" />;
+  if (!result.ready) return <CriticalSourceIssuesAlert issues={result.reasons} title={result.reasons.some((r) => r.severity === "critical") ? "Nav gatavs sūtīšanai, jāpārbauda" : "Ieteicams pārskatīt"} />;
   return (
     <div data-pre-send="ready">
       <p className="text-[12px] text-[var(--color-provin-muted)]">Pārbaude: gatavs sūtīšanai</p>
