@@ -51,6 +51,20 @@ describe("AUDITS forma - B2C e-pasts", () => {
     expect(html).not.toMatch(/Rēķins|PRV-20/);
   });
 
+  it("26.12: ar roku pārfrāzēta jautājumu rinda virs konsultācijas bloka neatkārtojas", () => {
+    const html = (line: string, consult = true) =>
+      dealerDataOperatorMessageEmailHtml({ text: `Labdien!\n\nAtskaite ir gatava.\n\n${line}\n\nAr cieņu,\nPROVIN.LV`, lang: "lv", context: ctx({ consult }) });
+    for (const line of ["Ja ir jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.", "Ja rodas jautājumi, atbildiet uz šo e-pastu.", "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu."]) {
+      expect(html(line)).not.toContain(line);
+      expect(html(line)).toContain("Vajag konsultāciju par šo auto?");
+      expect(html(line, false)).toContain(line);
+    }
+    // Rinda ar citu saturu paliek.
+    for (const line of ["Ja ir jautājumi, zvaniet +371 20000000 vai atbildiet uz šo e-pastu.", "Pirms apskates palūdziet servisa grāmatiņu un atbildiet uz šo e-pastu."]) {
+      expect(html(line)).toContain(line);
+    }
+  });
+
   it("bez konsultācijas ķekša - bloka nav, jautājumu rinda paliek", () => {
     const msg = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, lang: "en" });
     const html = dealerDataOperatorMessageEmailHtml({ text: msg.text, lang: "en", context: ctx() });

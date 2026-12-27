@@ -92,7 +92,7 @@ describe("glosārija aizvietošana ar latviešu burtiem (ņ, ā, ē)", () => {
       "ieplūdes kolektora vārstu remonts",
     );
     expect(applyBannedVocabularyReplacements("Swirl flaps ir zināma kaite.")).toBe(
-      "Ieplūdes kolektora vārsti ir zināma kaite.",
+      "Ieplūdes kolektora vārsti ir zināma problēma.",
     );
   });
 

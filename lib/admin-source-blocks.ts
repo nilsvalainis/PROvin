@@ -67,7 +67,7 @@ export {
 } from "@/lib/oneauto-block";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { deepSanitizeDraftStrings } from "@/lib/admin-draft-sanitize";
-import { sanitizeVinRegistryClientText, stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
+import { sanitizeVinRegistryClientText, stripInternalOperatorRefs, stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
 import { isoDay } from "@/lib/vin-sources/dk-json";
 import {
   formatDkLienLine,
@@ -296,6 +296,25 @@ export function aiSourceBlockLabel(key: SourceBlockKey, blocks?: WorkspaceSource
     if (title) return title;
   }
   return key === "cc_vin" ? CC_VIN_PDF_SOURCE_LABEL : SOURCE_BLOCK_LABELS[key];
+}
+
+/**
+ * Admina kartītes nosaukums: car.info ar citas valsts (piem. Dānijas) tirgus lapu nav «ZVIEDRIJAS REĢISTRI» (26.12).
+ * Pārējiem avotiem - kā SOURCE_BLOCK_LABELS.
+ */
+export function adminSourceBlockLabel(key: SourceBlockKey, blocks?: Pick<WorkspaceSourceBlocks, "carinfo"> | null): string {
+  const title = key === "carinfo" ? carinfoDisplayTitleForMarket(carinfoBlockMarketCountry(blocks?.carinfo)) : "";
+  return title || SOURCE_BLOCK_LABELS[key];
+}
+
+/** Tas pats telefonam: «DĀNIJA (car.info)». */
+export function adminSourceBlockPhoneLabel(
+  key: SourceBlockKey,
+  blocks?: Pick<WorkspaceSourceBlocks, "carinfo"> | null,
+): string {
+  const title = key === "carinfo" ? carinfoDisplayTitleForMarket(carinfoBlockMarketCountry(blocks?.carinfo)) : "";
+  if (title) return `${carinfoBlockMarketCountry(blocks?.carinfo).toLocaleUpperCase("lv")} (car.info)`;
+  return SOURCE_BLOCK_PHONE_LABELS[key] ?? SOURCE_BLOCK_LABELS[key];
 }
 
 /** Ātrās saites avotiem — tikai admin panelis (ne PDF). */
@@ -1529,7 +1548,7 @@ export function vinRegistryBlockToPlainText(
   if (safe.statusRecords.trim()) {
     lines.push(`Statusi (TAXI, īre, autoskola, līzings)\n${safe.statusRecords.trim()}`);
   }
-  if (safe.autoNotes.trim()) lines.push(`Piezīmes / brīdinājumi\n${safe.autoNotes.trim()}`);
+  if (safe.autoNotes.trim()) lines.push(`Piezīmes / brīdinājumi\n${stripInternalOperatorRefs(safe.autoNotes.trim())}`);
   if (safe.comments.trim()) lines.push(`Komentāri\n${safe.comments.trim()}`);
   if (!opts?.omitRaw && safe.rawUnprocessedData.trim()) {
     lines.push(`RAW (avota valodā)\n${safe.rawUnprocessedData.trim().slice(0, 8000)}`);
@@ -2417,10 +2436,14 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
     const b = blocks[k];
     if (!vinRegistryBlockHasContent(b)) continue;
     // Personu vārdi (Traficom „Pirmais īpašnieks: …”, car.info „īpašnieka maiņa: …”) PDF nenonāk.
-    const ownersSummary = sanitizeVinRegistryClientText(stripRegistryPersonNames(b.ownersSummary ?? ""));
+    const ownersSummary = stripInternalOperatorRefs(sanitizeVinRegistryClientText(stripRegistryPersonNames(b.ownersSummary ?? "")));
     const liens = moveLienIncidentsToStatusRecords(b.incidents ?? [], b.statusRecords ?? "", b.rawUnprocessedData ?? "");
-    const statusRecords = sanitizeVinRegistryClientText(stripRegistryPersonNames(translateStoredTraficomText(liens.statusRecords)));
-    const autoNotes = sanitizeVinRegistryClientText(stripRegistryPersonNames(translateStoredTraficomText(b.autoNotes ?? "")));
+    const statusRecords = stripInternalOperatorRefs(
+      sanitizeVinRegistryClientText(stripRegistryPersonNames(translateStoredTraficomText(liens.statusRecords))),
+    );
+    const autoNotes = stripInternalOperatorRefs(
+      sanitizeVinRegistryClientText(stripRegistryPersonNames(translateStoredTraficomText(b.autoNotes ?? ""))),
+    );
     // 26.11 (Mercedes SE→DK→LV): citas valsts rindas, ko jau rāda tās valsts reģistrs, un DK līzinga/OCTA troksnis.
     const moved = moveFailedInspectionIncidentsToTimeline(liens.incidents, b.timeline ?? []);
     const view = registryBlockDisplayView(blocks, k, { ...b, timeline: moved.timeline, statusRecords });

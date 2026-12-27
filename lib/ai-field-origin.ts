@@ -25,6 +25,8 @@ export type FieldOriginStamp = {
    * paliek aizsargāts arī nākamajā FLASH MAX, līdz operators izvēlas «pārrakstīt pilnībā».
    */
   manualBase?: true;
+  /** 25.12: operators AI tekstu pieņēma bez labojumiem - skaitās kā cilvēka teksts. */
+  reviewed?: true;
 };
 
 export type FieldOriginStamps = Record<string, FieldOriginStamp>;
@@ -52,9 +54,15 @@ export function fieldTextFingerprint(text: string | null | undefined): string {
 export function makeFieldOriginStamp(
   text: string,
   at = new Date().toISOString(),
-  opts: { manualBase?: boolean } = {},
+  opts: { manualBase?: boolean; reviewed?: boolean } = {},
 ): FieldOriginStamp {
-  return { source: "ai", hash: fieldTextFingerprint(text), at, ...(opts.manualBase ? { manualBase: true as const } : {}) };
+  return {
+    source: "ai",
+    hash: fieldTextFingerprint(text),
+    at,
+    ...(opts.manualBase ? { manualBase: true as const } : {}),
+    ...(opts.reviewed ? { reviewed: true as const } : {}),
+  };
 }
 
 export function parseFieldOriginStamps(raw: unknown): FieldOriginStamps {
@@ -69,6 +77,7 @@ export function parseFieldOriginStamps(raw: unknown): FieldOriginStamps {
       hash: o.hash.slice(0, 40),
       at: typeof o.at === "string" ? o.at.slice(0, 40) : "",
       ...(o.manualBase === true ? { manualBase: true as const } : {}),
+      ...(o.reviewed === true ? { reviewed: true as const } : {}),
     };
   }
   return out;
@@ -77,7 +86,7 @@ export function parseFieldOriginStamps(raw: unknown): FieldOriginStamps {
 export function classifyFieldOrigin(currentPlain: string | null | undefined, stamp: FieldOriginStamp | null | undefined): FieldOriginKind {
   if (!normalizeFieldPlain(currentPlain)) return "empty";
   if (!stamp) return "unknown";
-  if (stamp.manualBase) return "manual";
+  if (stamp.manualBase || stamp.reviewed) return "manual";
   return stamp.hash === fieldTextFingerprint(currentPlain) ? "ai" : "manual";
 }
 
@@ -231,6 +240,25 @@ export const MANUAL_FACTS_KEPT_PREFIX = "Ar roku labots lauks nav mainīts";
 
 export function manualFactsKeptMessage(lost: readonly ManualKeyFact[]): string {
   return `${MANUAL_FACTS_KEPT_PREFIX}: AI versija izmeta ${formatLostManualFacts(lost)}. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`;
+}
+
+/** Teikumi salīdzināšanai: bez atstarpju, defises un beigu punkta atšķirībām. */
+function manualSentences(text: string): string[] {
+  return (text ?? "")
+    .split(/\n+/)
+    .flatMap((l) => l.split(/(?<=[.!?])\s+(?=[\p{Lu}„"«(\d])/u))
+    .map((s) => normalizeFieldPlain(s).replace(/[.!?:]+$/u, ""))
+    .filter(Boolean);
+}
+
+/** Operatora teikumi, kuru ģenerētajā tekstā vairs nav burtiski (25.12: foto analīzē Nila tekstu neīsina). */
+export function findLostManualSentences(manualPlain: string, generatedPlain: string): string[] {
+  const have = normalizeFieldPlain(generatedPlain);
+  return manualSentences(manualPlain).filter((s) => !have.includes(s));
+}
+
+export function manualTextKeptMessage(): string {
+  return `${MANUAL_FACTS_KEPT_PREFIX}: AI versija īsināja vai mainīja ar roku rakstīto tekstu. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`;
 }
 
 /**

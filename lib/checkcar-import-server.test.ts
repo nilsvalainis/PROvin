@@ -20,6 +20,7 @@ vi.mock("@/lib/admin-dashboard-draft-index", () => ({
 }));
 vi.mock("@/lib/admin-order-draft-store", () => ({
   readOrderDraft: async (id: string) => state.drafts.get(id) ?? null,
+  readOrderDraftForList: async (id: string) => state.drafts.get(id) ?? null,
   patchOrderDraft: async () => ({ ok: true }),
 }));
 vi.mock("@/lib/admin-global-search-load", () => ({

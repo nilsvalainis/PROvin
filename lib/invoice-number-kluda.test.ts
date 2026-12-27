@@ -25,6 +25,9 @@ const pdf = (n: string) => buildInvoicePdfBytes(toInvoiceOrderPayload(ORDER, n))
 
 beforeEach(() => {
   fakeBlob.reset();
+  // Pasūtījums ir svaigs: vecam bez numura lejupielāde jaunu nepiešķir (sk. invoice-number-registry.test.ts).
+  vi.useFakeTimers({ toFake: ["Date"], now: 1_781_000_600_000 });
+  fakeBlob.set("admin-order-drafts/_meta/invoice-year-sequence.json", {});
   h.fulfillment = null;
   invalidateOrderDraftCache(SID);
   vi.stubEnv("VERCEL", "1");
@@ -34,6 +37,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });

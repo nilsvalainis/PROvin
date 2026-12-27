@@ -11,6 +11,7 @@
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { stripNegatedCountryMentions } from "@/lib/admin-ai-winter-salt-rust";
 import { findPurchaseVerdictHits, textHasPurchaseVerdict } from "@/lib/provin-banned-vocabulary";
+import { applyClientWordingReplacements, buildClientWordingPromptRules } from "@/lib/provin-client-wording";
 import { codeProtectedSentencesIn, findingTouchesProtected } from "@/lib/code-protected-sentences";
 import { COUNTRY_NEXT_STEP_TABLE, LV_UNREGISTERED_NEXT_STEP } from "@/lib/report-next-step-by-country";
 
@@ -135,13 +136,16 @@ FIND (only real problems, most important first):
 3. "nepamatots" - a claim with no basis in the facts or in other fields (invented service work, accidents, defects, rust, wrap film, physical inspection by PROVIN, warranties), or a wrong technical statement.
 4. "risks" - a technical risk that is clearly visible in the data (e.g. odometer rollback / mileage warning, recorded damage, import history, overdue oil interval stated in facts) but NOT mentioned in the field where the client would expect it (normally the technical risks or summary field).
 5. "verdikts" - a purchase decision in any field: telling the client to buy or not to buy, "we (do not) recommend purchasing", the words "slēdziens" / "verdikts". PROVIN gives recommendations (what to check in a service / in person); the client makes the decision. Replace with a neutral recommendation sentence built only from the facts already in that field. NOT a verdict (Nils 07.12 / 17.12): the summary's FIRST sentence is a code-generated conclusion of what the data shows («Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti…», «Datos būtiski trūkumi netika konstatēti…», «Datos ir punkti, kas jāpārbauda…», «Datos fiksēts nobraukuma samazinājums…») - never report it.
-6. "valoda" - only clear Latvian grammar errors or wrong terms that change meaning. Do not report style preferences.
+6. "valoda" - clear Latvian grammar errors, wrong terms that change meaning, and every word from the PROVIN VĀRDNĪCA below (that list is not a style preference - report it with the listed replacement). Do not report other style preferences.
 
 PROTECTED SENTENCES (17.12): sentences listed under "PROTECTED SENTENCES" in the user prompt were inserted by code from deterministic tables (conclusion, the one next step from the country document table, mileage rate sentence, timing drive sentence, odometer anomaly text, recall / dealer record sentences). NEVER report them, never put them in "find", never rewrite or delete them. Do not mark the country document table facts (e.g. Germany has no central mileage register - HU inspection reports and the service book come only from the previous owner or seller; Belgium Car-Pass) as "nepamatots".
 PROVIN RULES (17.12) - do not "fix" text towards breaking them:
 - summary: the conclusion is the FIRST paragraph; no closing «Kopsavilkums: …» line; exactly ONE next step (do not add CSDD number comparison or another country's document next to it); B2B summary has NO technical risk paragraph (do not report its absence as "risks"); no «pirms lēmuma par iegādi».
 - technical risks / inspection: no concrete typical-mileage ranges («150 000-200 000 km», «pie 120 000 km») - the wording is «šajā nobraukuma posmā var parādīties …»; no «Stiprās puses» section; no insurance / repair EUR amounts.
 - odometer: when the facts list «ODOMETRA ANOMĀLIJA», the data proves none of the explanations - the canonical text lists SEVERAL versions (ieraksta kļūda / odometra korekcija / mēraparāta nomaiņa) with computed rates. Never reduce it to one version, never write «visticamāk ievades / ieraksta kļūda», and texts must not say «manipulāciju pazīmju nav» / «bez neatbilstībām». Exception (Nils 23.12): a «SĪKS KRITUMS» (up to 1 000 km) in the facts is NOT a correction - its sentence «visticamāk, dati ievadīti novēloti, noapaļoti vai ar neprecizitāti» is correct in the mileage field; never call it a possible correction and do not add it to the summary or risks.
+
+${buildClientWordingPromptRules()}
+- ODOMETER WORDING (Nils 18.11 / 17.12): a recorded drop at import is written as «odometra manipulācija» on purpose. Never report it as "nepamatots" and never soften it to «samazinājums» / «korekcija».
 
 RULES:
 - NEVER introduce facts that are not in the CANONICAL FACTS or the SOURCE DATA: no new country, date, km, number, owner, event or equipment item in "replace". Text written by other agents (other fields, OTHER FILLED FIELDS) is NOT a source for a fix. If unsure, do not report.
@@ -300,7 +304,7 @@ export function parseFlashMaxReviewResponse(
     const kindRaw = str(r.kind).trim().toLowerCase() as FlashMaxReviewKind;
     const kind: FlashMaxReviewKind = KINDS.has(kindRaw) ? kindRaw : "nepamatots";
     const find = str(r.find);
-    const replace = normalizeFlashMaxReviewDashes(str(r.replace).trim());
+    const replace = applyClientWordingReplacements(normalizeFlashMaxReviewDashes(str(r.replace).trim()));
     const reason = normalizeFlashMaxReviewDashes(str(r.reason).trim()).slice(0, 400);
     // „atkartojums” drīkst izdzēst fragmentu (tukšs replace), citiem veidiem vajag aizvietojumu.
     if (!reason || (!replace && !DELETABLE_KINDS.has(kind))) continue;
@@ -313,6 +317,8 @@ export function parseFlashMaxReviewResponse(
     if (find && findingTouchesProtected(find, field.text)) continue;
     if (!find && kind !== "risks") continue;
     if (find && find.trim() === replace) continue;
+    // 25.12 (Nils 18.11 likums): «odometra manipulācija» nemīkstina uz «samazinājums».
+    if (kind === "nepamatots" && find && /manipulācij/iu.test(find) && !/manipulācij/iu.test(replace)) continue;
     // 01.12 (A11): ieteikumi / „Ja …” teikumi nav nepamatoti fakti; labojums neievieš jaunas valstis / skaitļus.
     if ((kind === "nepamatots" || kind === "fakts") && find && isConditionalSentence(find)) continue;
     if (kind === "nepamatots" && find && isAdviceSentence(find)) continue;

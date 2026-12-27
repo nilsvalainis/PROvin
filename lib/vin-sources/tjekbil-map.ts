@@ -667,7 +667,7 @@ export function buildTjekbilNotes(
 
   const rapexItems = asArray(rapex);
   if (rapexItems.length > 0) {
-    notes.push(`RAPEX / atsaukumu ieraksti: ${rapexItems.length} (skat. RAW).`);
+    notes.push(`RAPEX / atsaukumu ieraksti: ${rapexItems.length}.`);
   }
 
   return notes;

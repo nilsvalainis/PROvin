@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireIrissSectionApi } from "@/lib/staff-auth";
+import { requireAdminOnlyApi } from "@/lib/staff-auth";
 import { indexGoogleContactPhonesAndEmails, orderHasMatchableGoogleContact } from "@/lib/google-contact-match";
 import {
   decideGoogleContactBackfillRow,
@@ -56,7 +56,7 @@ async function persistLinkedOrder(rec: IrissPasutijumsRecord, result: GoogleCont
 }
 
 export async function POST(req: Request) {
-  const gate = await requireIrissSectionApi("pasutijumi");
+  const gate = await requireAdminOnlyApi();
   if (!gate.ok) return gate.response;
   if (!isIrissPasutijumiStoreEnabled()) {
     return NextResponse.json({ error: "store_disabled" }, { status: 503 });

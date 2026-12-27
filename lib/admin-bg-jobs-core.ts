@@ -235,7 +235,11 @@ export type BgJobView = Omit<BgJob, "input" | "runId" | "contentKey">;
 export function bgJobView(job: BgJob): BgJobView {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { input, runId, contentKey, ...rest } = job;
-  return rest;
+  if (!rest.result || !("aiTrace" in rest.result)) return rest;
+  // Neapstrādātais AI teksts paliek krātuvē - aptaujā to nesūta (apjoms).
+  const result = { ...rest.result };
+  delete result.aiTrace;
+  return { ...rest, result };
 }
 
 // ---------------------------------------------------------------------------------------------

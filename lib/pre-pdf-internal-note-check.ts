@@ -75,7 +75,7 @@ export function findInternalNoteHits(plain: string): InternalNoteHit[] {
   return hits;
 }
 
-export type ClientPrintedTextField = { label: string; text: string };
+export type ClientPrintedTextField = { label: string; text: string; field?: string };
 
 /**
  * `c10_internal_note` (E): katrai lauka rindai ar trāpījumu viens karodziņš ar lauka nosaukumu un citātu.

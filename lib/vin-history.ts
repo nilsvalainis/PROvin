@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readOrderDraft } from "@/lib/admin-order-draft-store";
+import { readOrderDraft, readOrderDraftForList } from "@/lib/admin-order-draft-store";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { SOURCE_BLOCK_LABELS, mergeSourceBlocksWithDefaults, type SourceBlockKey, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -74,7 +74,7 @@ export async function findVinHistory(
     Promise.all(
       orderRows.map(async (row): Promise<VinHistoryEntry> => {
         const d = drafts.get(row.id);
-        const draft = await readOrderDraft(row.id).catch(() => null);
+        const draft = await readOrderDraftForList(row.id).catch(() => null);
         const blocks = mergeSourceBlocksWithDefaults(draft?.workspace?.sourceBlocks);
         const k = keysWithData(blocks);
         const createdMs = row.created < 1_000_000_000_000 ? row.created * 1000 : row.created;

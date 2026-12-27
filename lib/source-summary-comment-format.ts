@@ -53,7 +53,7 @@ export const PROVIN_REPORT_COPY_VOCABULARY = `LATVIAN VOCABULARY & PHRASING (man
 export const PROVIN_RESTRAINED_TONE_RULES = `RESTRAINED EXPERT VOICE (mandatory — PROVIN gives a documentary opinion, not a verdict):
 - BANNED WORDS in client-facing Latvian text: „kritisks” / „kritiski” / „kritiska”, „anomālija”, „katastrofāls”, „šokējošs”, „drastisks”, „briesmīgs”, „milzīgs”, „bīstams”, „skandalozs”, „krāpšana”, „mahinācija”, „absolūti”, „nepārprotami”, „acīmredzami”, „100 %”, „pierāda”, „garantēti”. No exclamation marks, no ALL-CAPS emphasis, no stacked dramatic adjectives.
 - Neutral replacements: „neatbilstība”, „nesakritība”, „pretruna starp avotiem”, „iztrūkstoši dati”, „būtisks”, „paaugstināts risks”, „jāņem vērā”, „jāpārbauda klātienē”, „dati to neapstiprina”, „dati to neizslēdz”.
-- Digital registry data can be incomplete, delayed, or entered with errors. State what the records show („ierakstos fiksēts”, „pēc pieejamajiem datiem”, „avotos nav fiksēts”) — never as proven physical condition and never as proven intent (odometer manipulation, fraud, concealment).
+- Digital registry data can be incomplete, delayed, or entered with errors. State what the records show („ierakstos fiksēts”, „pēc pieejamajiem datiem”, „avotos nav fiksēts”) — never as proven physical condition and never as proven intent (fraud, concealment). Exception: a recorded odometer drop follows ODOMETER DROP - it is called «odometra manipulācija» (Nils 18.11), without naming who did it.
 - Missing records do not prove a clean car; an existing record does not prove severity. Make clear which of the two the data supports.
 - One calibrated sentence outweighs three emphatic ones: never repeat the same warning inside one field and never add a dramatic closing paragraph.
 - The client should feel he is reading a calm documentary opinion — informative, not pushy, no sales pressure and no scare tactics.`;
@@ -124,14 +124,14 @@ export const AI_UNKNOWN_IS_NOT_A_RISK_RULES = `UNKNOWN IS NOT A RISK (mandatory 
 - A CSDD rating-1 / maznozīmīgs finding (e.g. a slight oil seep) on a 15+ year Latvia-used car is ONE sentence of on-site attention — never a dramatic defect essay.
 - Do not invent certainty. If data are thin, say so briefly and tell the buyer what to look at, listen for, measure, or ask — then stop.
 - Over-dramatizing routine age items is a failure. Under-stating a real aggregate fault (ķēde, kārba, dārgs mezgls, rūsa) is also a failure.
-- EXCEPTION: if ANY field says the car is wrapped / aplīmēta with film (plēve, PPF, vinils), that hidden painted surface IS a purchase risk — see WRAP / FILM.
+- EXCEPTION: if order data says the car is wrapped / aplīmēta with film (plēve, PPF, vinils), that hidden painted surface IS a purchase risk — see WRAP / FILM.
 - EXCEPTION: WINTER SALT RUST — when the prompt block says OBLIGĀTI, typical-spot climate rust IS a purchase-relevant climate risk. It is not a proven defect and not „invented”. Do not drop it because TA is clean, because rust is not yet recorded, or because the body is galvanized.`;
 
 /**
  * Aplīmēšana ar plēvi slēpj krāsoto virsmu — jāpiemin riskos un kopsavilkumā.
  */
 export const AI_WRAP_FILM_RULES = `WRAP / FILM / APLĪMĒŠANA (mandatory — every agent, every field):
-- Trigger: ONLY a fact about THIS car in order data — listing, photos, source comments, incidents, operator notes, already-generated fields of THIS audit. The WRAP / FILM rule text, user-task instructions („Ja kontekstā auto ir aplīmēts”), style corpus, and historical audits from OTHER cars are NOT a trigger. Do not invent a wrap. If THIS car’s fields do not say it is wrapped, do not mention wrap at all.
+- Trigger: ONLY a fact about THIS car in order data — listing, photos, source tables, incidents, operator notes, NOT AI-written comments, NOT an oil film („eļļas plēve”). The WRAP / FILM rule text, user-task instructions („Ja kontekstā auto ir aplīmēts”), style corpus, and historical audits from OTHER cars are NOT a trigger. Do not invent a wrap. If THIS car’s fields do not say it is wrapped, do not mention wrap at all.
 - If triggered, BOTH „1. Tehnisko risku analīze” AND „3. Kopsavilkums” MUST mention it. Anti-repetition does not waive this — one calibrated paragraph in risks, one short sentence in the summary. Other fields mention wrap only if THIS source uniquely states it.
 - What the buyer needs to understand (workshop Latvian, no drama):
   • Recorded damages on this class of car are often not structural (typically a front bumper). That does NOT cancel the wrap risk.

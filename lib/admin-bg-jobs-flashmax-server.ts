@@ -55,6 +55,8 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const ws = draft?.workspace ?? null;
   const e = draft?.orderEdits ?? {};
   const sourceBlocks = mergeSourceBlocksWithDefaults(ws?.sourceBlocks);
+  const { readPhotoTextReviewed } = await import("@/lib/listing-photo-review-server");
+  const photoTextReviewed = await readPhotoTextReviewed(sessionId, sourceBlocks.listing_analysis.photoAnalysis);
   const context = parseAiOrderContextFromBody(
     {
       ...input.ctx,
@@ -68,6 +70,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
       sourcesComparisonComment: e.sourcesComparisonComment ?? "",
     } as unknown as Record<string, unknown>,
     sourceBlocks,
+    { photoTextReviewed },
   );
   const fieldLabels = Object.fromEntries(clipped.map((f) => [f.id, f.label]));
   const sourceEvidence = buildFlashMaxReviewSourceEvidence(sourceBlocks, { vinScan: draft?.vinScan });
@@ -83,6 +86,7 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     oilOemUnknown: oilOemUnknownFromFacts(facts),
     odometer: facts,
     situation,
+    unseenPhotos: photoTextReviewed ? null : { humanText: input.operatorNotes },
     // 17.12 (D): «ķēde» pret «siksna» ar tabulu visos FLASH MAX laukos.
     ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: ws?.technicalRiskMap?.timing_drive }),
   });

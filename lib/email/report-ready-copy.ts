@@ -118,7 +118,7 @@ const REPORT_READY_MAIN_LINE: Record<ReportReadyProductKind, Record<ClientReport
     lv: "Jūsu PROVIN MINI atskaite ir gatava. Tā pievienota šī e-pasta pielikumā.",
     en: "Your PROVIN MINI report is ready. It is attached to this email.",
     ru: "Ваш отчёт PROVIN MINI готов. Он приложен к этому письму.",
-    de: "Ihr PROVIN MINI Bericht ist fertig. Er ist diesem E-Mail beigefügt.",
+    de: "Ihr PROVIN MINI Bericht ist fertig. Er ist dieser E-Mail beigefügt.",
   },
   audits: {
     lv: "Jūsu PROVIN AUDITS atskaite ir gatava.",
@@ -133,7 +133,7 @@ const REPORT_READY_AUDITS_BULLETS: Record<ClientReportLang, readonly [string, st
   lv: ["Kopsavilkuma PDF atskaiti", "Papildu materiālus un pielikumus"],
   en: ["Summary PDF report", "Additional materials and attachments"],
   ru: ["Сводный PDF-отчёт", "Дополнительные материалы и приложения"],
-  de: ["Zusammenfassenden PDF-Bericht", "Zusätzliche Materialien und Anhänge"],
+  de: ["Zusammenfassung als PDF-Bericht", "Zusätzliche Materialien und Anhänge"],
 };
 
 /** Atskaites e-pasta beigas: tikai paraksts. Atsauksmes lūgums ir atsevišķs e-pasts nākamajā darba dienā (Nils 26.11, `lib/review-ask.ts`). */

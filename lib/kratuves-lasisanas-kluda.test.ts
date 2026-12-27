@@ -133,7 +133,7 @@ const cases: Case[] = [
     file: `${D}_meta/invoice-year-sequence.json`,
     doc: { "2025": 40, "2026": 318 },
     concurrent: { "2025": 40, "2026": 319 },
-    write: async () => (await import("@/lib/invoice-counter")).nextInvoiceSequenceForYear(2026),
+    write: async () => (await import("@/lib/invoice-counter")).nextInvoiceSequenceForYear(2026, "invoice-year-sequence.json"),
     expectAll: (d: Record<string, number>) => expect(d).toMatchObject({ "2025": 40, "2026": 320 }),
   },
   {
@@ -249,7 +249,7 @@ describe("rēķinu skaitītājs", () => {
   it("divas instances, kas vienlaikus ņem nākamo numuru, nesaņem vienu un to pašu", async () => {
     const { nextInvoiceSequenceForYear } = await import("@/lib/invoice-counter");
     fakeBlob.set(`${D}_meta/invoice-year-sequence.json`, { "2026": 318 });
-    const got = await Promise.all([nextInvoiceSequenceForYear(2026), nextInvoiceSequenceForYear(2026)]);
+    const got = await Promise.all([1, 2].map(() => nextInvoiceSequenceForYear(2026, "invoice-year-sequence.json")));
     expect(got.sort()).toEqual([319, 320]);
   });
 });

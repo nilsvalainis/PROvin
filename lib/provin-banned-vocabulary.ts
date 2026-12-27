@@ -6,6 +6,8 @@
  * stila-noteikumu sadrumstalotība starp failiem.
  */
 
+import { applyClientWordingReplacements, buildClientWordingPromptRules } from "@/lib/provin-client-wording";
+
 export type BannedVocabularyEntry = {
   /** Cilvēkam lasāms aizliegtais vārds/frāze (rāda promptā un eval ziņojumā). */
   label: string;
@@ -444,7 +446,8 @@ export function applyBannedVocabularyReplacements(text: string): string {
   for (const [re, rep] of SAFE_VOCAB_REPLACEMENTS) {
     out = typeof rep === "string" ? out.replace(re, rep) : out.replace(re, rep as (m: string, ...a: string[]) => string);
   }
-  return out;
+  // 25.12 (Nils): klienta vārdnīca (kaite, transmisijas tunelis u.c.) - tā pati, kas promptā.
+  return applyClientWordingReplacements(out);
 }
 
 export function findInternalClientTermHits(text: string): BannedVocabularyEntry[] {
@@ -455,7 +458,7 @@ export function findInternalClientTermHits(text: string): BannedVocabularyEntry[
 /** Ģenerē prompta bloku no vienotā saraksta — nekad nekopē manuāli citur. */
 export function buildBannedVocabularyPromptRules(): string {
   const rows = PROVIN_BANNED_VOCABULARY.map((e) => `„${e.label}” → ${e.replacement}`).join("; ");
-  return `BANNED VOCABULARY (never in client-facing Latvian text, no exceptions): ${rows}.`;
+  return `BANNED VOCABULARY (never in client-facing Latvian text, no exceptions): ${rows}. ${buildClientWordingPromptRules()}`;
 }
 
 /** Atrod pārkāpumus tekstā — izmanto eval un runtime self-correction pārbaudei. */

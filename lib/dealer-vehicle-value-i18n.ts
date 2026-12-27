@@ -863,7 +863,9 @@ export function formatDealerEngineCode(raw: string, displacement: string, lang: 
     const kind = (vw[3] ?? "").toLowerCase();
     const fuel = kind === "si" || kind === "petrol" ? FUEL_WORD.petrol! : kind === "ci" || kind === "diesel" ? FUEL_WORD.diesel! : null;
     const liters = vw[4]!.replace(",", ".");
-    const cyl = { lv: "cilindri", en: "cylinders", ru: "цилиндра", de: "Zylinder" }[lang];
+    const cylN = Number(vw[2]);
+    const ruCyl = cylN % 10 === 1 && cylN !== 11 ? "цилиндр" : cylN % 10 >= 2 && cylN % 10 <= 4 && (cylN < 12 || cylN > 14) ? "цилиндра" : "цилиндров";
+    const cyl = { lv: "cilindri", en: "cylinders", ru: ruCyl, de: "Zylinder" }[lang];
     const tail = vw[6]!.replace(/\s*[,;]+\s*$/, "").trim();
     return [
       [lang === "en" ? liters : liters.replace(".", ","), fuel ? fuel[lang] : "", vw[1]!.toUpperCase()].filter(Boolean).join(" "),
@@ -946,7 +948,7 @@ export function translateVehicleSpecValue(kind: VehicleSpecKind, raw: string, la
     // TheCarApi: „carcolor.silver” - atslēgas prefikss.
     const simple = SIMPLE_COLOR_RE.exec(t.replace(/^carcolor\./i, ""));
     if (!simple) return t;
-    const shade = simple[1] ? SHADE[simple[1]!.toLowerCase() as "dark" | "light"][lang] + (lang === "ru" ? "" : " ") : "";
+    const shade = simple[1] ? SHADE[simple[1]!.toLowerCase() as "dark" | "light"][lang] + (lang === "ru" || lang === "de" ? "" : " ") : "";
     const base = SIMPLE_COLOR.find((c) => c.re.test(simple[2]!))!.out[lang];
     const v = shade + base;
     return v.charAt(0).toLocaleUpperCase(lang === "lv" ? "lv" : lang) + v.slice(1);

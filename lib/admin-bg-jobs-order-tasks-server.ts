@@ -8,6 +8,8 @@ import "server-only";
 
 import type { BgJob, BgJobHandler } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
+import { withAiRawCapture, type AiRawCall } from "@/lib/ai-raw-capture";
+import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
 import type { TechnicalRiskMapTimingDrive } from "@/lib/admin-ai-technical-risk-map-types";
 import {
   AI_FIELD_EMPTY_DATA_ERRORS,
@@ -47,10 +49,11 @@ import {
 } from "@/lib/admin-order-draft-block-write";
 import { mergeSourceBlockFields } from "@/lib/admin-workspace-safety";
 import type { DraftBlockWriteResult } from "@/lib/admin-order-draft-block-write-core";
+import { hasListingPhotoNoDefectsMark } from "@/lib/admin-listing-photo-comment-presets";
 import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-presets";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
-import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
+import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml, plainTextToMinimalRichHtml } from "@/lib/admin-rich-comment-html";
 import {
   classifyFieldOrigin,
   findLostManualFacts,
@@ -63,6 +66,10 @@ import { applySourceBlockGeneratedComment, isAiSourceCommentBlockKey, sourceBloc
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
 import { applyCsddTechDataToBlock, csddVinMatchesOrder } from "@/lib/csdd-tech-data-apply";
 import { runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
+import { dropUnseenPhotoClaims, withoutUnreviewedPhotoText } from "@/lib/listing-photo-review";
+import { readPhotoTextReviewed } from "@/lib/listing-photo-review-server";
+import { isPhotoApproveCommand, parsePhotoVisionCommand } from "@/lib/listing-photo-vision";
+import { applyClientWordingReplacements, findClientWordingHits, findRepeatedClientPhrases } from "@/lib/provin-client-wording";
 
 type WriteFail = { ok: false; error: string; attempts: number };
 
@@ -311,7 +318,7 @@ function plainOf(html: string | undefined | null): string {
  * teksti - no ievades (kā līdz šim maršrutos). Ieraksta TIKAI, ja lauks kopš darba sākuma nav mainīts
  * (`existingDraftPlain`); citādi teksts paliek rezultātā un atvērtā lapa to ieliek kā līdz šim.
  */
-export const aiFieldHandler: BgJobHandler = {
+const aiFieldWriter: BgJobHandler = {
   async commit(job: BgJob) {
     const input = job.input as unknown as AiFieldJobInput;
     const field = input?.field;
@@ -326,7 +333,7 @@ export const aiFieldHandler: BgJobHandler = {
 
     const draft = await readOrderDraftUncached(job.sessionId);
     const ws = draft?.workspace ?? null;
-    const sourceBlocks = mergeSourceBlocksWithDefaults(ws?.sourceBlocks);
+    const draftBlocks = mergeSourceBlocksWithDefaults(ws?.sourceBlocks);
     const existing = (input.existingDraftPlain ?? "").trim();
     // 17.12 MANUĀLO LAUKU AIZSARDZĪBA: ar roku labots lauks (teksts ≠ pēdējais AI ieraksts) -> papildināšanas režīms:
     // manuālais teksts ir bāze promptā, pēc ģenerēšanas pārbauda, ka tā fakti nav izmesti. «Pārrakstīt pilnībā» tikai
@@ -335,6 +342,9 @@ export const aiFieldHandler: BgJobHandler = {
     const { readFieldOriginStamps, recordAiFieldWrite } = await import("@/lib/ai-field-origin-store");
     const stamps = await readFieldOriginStamps(job.sessionId).catch(() => ({}) as Awaited<ReturnType<typeof readFieldOriginStamps>>);
     const origin = classifyFieldOrigin(existing, stamps[scope]);
+    // 25.12 (Nils): AI foto teksts, ko cilvēks nav apstiprinājis, citiem laukiem nav fakts. Ierakstam lieto `cur`, ne šo kopiju.
+    const photoReviewed = await readPhotoTextReviewed(job.sessionId, draftBlocks.listing_analysis.photoAnalysis, stamps);
+    const sourceBlocks = withoutUnreviewedPhotoText(draftBlocks, photoReviewed);
     const augmentManual = isProtectedFieldOrigin(origin) && input.overwriteManual !== true;
     const genOperatorNotes = augmentManual ? withManualAugmentNotes(input.operatorNotes, existing) : input.operatorNotes;
     const parsedContext = parseAiOrderContextFromBody(
@@ -348,6 +358,7 @@ export const aiFieldHandler: BgJobHandler = {
         cenasAtbilstiba: ws?.cenasAtbilstiba ?? "",
       } as unknown as Record<string, unknown>,
       sourceBlocks,
+      { photoTextReviewed: photoReviewed },
     );
     // Papildināšanas režīmā ģeneratori zina operatora tekstu - tā teikumus likumu sargi nemaina.
     const context = augmentManual ? { ...parsedContext, manualBasePlain: existing } : parsedContext;
@@ -357,6 +368,8 @@ export const aiFieldHandler: BgJobHandler = {
     let lintWarning: string | undefined;
     let operatorFlags: string[] | undefined;
     let marketWarnings: string[] = [];
+    let photoApproved = false;
+    let photoVisionDetail = "";
     let tirgus: { listedForSale: string; listingCreated: string; priceDrop: string } | undefined;
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
@@ -403,9 +416,33 @@ export const aiFieldHandler: BgJobHandler = {
       text = (r.comments ?? "").trim();
       marketWarnings = r.warnings ?? [];
       tirgus = { listedForSale: (r.listedForSale ?? "").trim(), listingCreated: (r.listingCreated ?? "").trim(), priceDrop: (r.priceDrop ?? "").trim() };
+    } else if (field === "listing_photo" && isPhotoApproveCommand(input.operatorNotes)) {
+      // 25.12 izmēģinājums: operators AI foto tekstu pieņem bez labojumiem - bez AI izsaukuma.
+      if (!existing) throw new BgJobPermanentError("Foto lauks ir tukšs - nav ko apstiprināt.");
+      text = existing;
+      photoApproved = true;
+    } else if (field === "listing_photo" && parsePhotoVisionCommand(input.operatorNotes) != null) {
+      // 25.12 izmēģinājums ar īstām bildēm: tikai šim pasūtījumam un tikai ar komandu. Cilvēka tekstu neaiztiek.
+      if (isProtectedFieldOrigin(origin) || hasListingPhotoNoDefectsMark(existing)) {
+        throw new BgJobPermanentError("Foto laukā jau ir ar roku rakstīts teksts - tas paliek. Lai izmēģinātu AI, vispirms iztukšo lauku.");
+      }
+      const { runListingPhotoVision } = await import("@/lib/listing-photo-vision-server");
+      try {
+        const r = await runListingPhotoVision(job.sessionId, draftBlocks, parsePhotoVisionCommand(input.operatorNotes)!);
+        text = r.text;
+        photoVisionDetail = r.detail;
+      } catch (e) {
+        // Maksas izsaukumu automātiski neatkārto.
+        throw new BgJobPermanentError(e instanceof Error ? e.message : "Foto analīze neizdevās.");
+      }
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
-      text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+      try {
+        text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+      } catch (e) {
+        // 25.12: AI bildes neredz - lauks paliek neskarts, ✨ poga rāda iemeslu (FLASH MAX soli izlaiž jau agrāk).
+        throw new BgJobPermanentError(e instanceof Error ? e.message : "Foto analīze netika uzrakstīta.");
+      }
     } else if (field === "listing_sales") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
       try {
@@ -469,6 +506,12 @@ export const aiFieldHandler: BgJobHandler = {
       }
     }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
+    // 25.12 (Nils): viena vārdnīca visiem laukiem - arī koda ieliktajiem teikumiem; operatora bāzes vārdi paliek.
+    text = applyClientWordingReplacements(text, { keep: augmentManual || photoApproved ? existing : "" });
+    const humanPhotoText = [input.operatorNotes ?? "", augmentManual ? existing : ""].join("\n");
+    if (!photoReviewed && field !== "listing_photo") {
+      text = dropUnseenPhotoClaims(text, { humanText: humanPhotoText, listingText: sourceBlocks.listing_analysis.listingPasteRaw });
+    }
     // Kopsavilkums manuālos faktus pārbauda pats pirms garuma saīsināšanas (17.12, 6. kārta).
     if (augmentManual && field !== "summary") {
       const lost = findLostManualFacts(existing, text);
@@ -476,7 +519,8 @@ export const aiFieldHandler: BgJobHandler = {
       if (lost.length) throw new BgJobPermanentError(manualFactsKeptMessage(lost));
     }
 
-    const html = aiExpertSourceCommentToRichHtml(text);
+    // 25.12: foto lauks ir 1-2 teikumi bez virsraksta - pirmo teikumu treknrakstā nepārvērš (arī operatora).
+    const html = field === "listing_photo" ? plainTextToMinimalRichHtml(text) : aiExpertSourceCommentToRichHtml(text);
     /** Lauka teksts tieši pēc ieraksta (tas pats lasījums, ar ko salīdzina `existing`) - AI nospiedumam. */
     let writtenPlain: string | null = null;
     let changedMeanwhile = false;
@@ -568,7 +612,7 @@ export const aiFieldHandler: BgJobHandler = {
     }
 
     if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
-      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual });
+      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved ? { reviewed: true } : {}) });
     }
     const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
     // 17.12 critic (✨): deterministiskie sargi uzrakstītajam tekstam - tikai piezīmes, teksts nemainās.
@@ -588,17 +632,22 @@ export const aiFieldHandler: BgJobHandler = {
         oilOemUnknown: oilOemUnknownFromFacts(facts),
         odometer: facts,
         situation,
+        unseenPhotos: photoReviewed ? null : { humanText: humanPhotoText },
         // 17.12 (D): ķēde / siksna pret tabulu jebkurā ✨ laukā.
         ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: (technicalRiskMap?.timing_drive ?? ws?.technicalRiskMap?.timing_drive) as TechnicalRiskMapTimingDrive | null | undefined }),
       }).slice(0, 8);
     } catch {
       criticNotes = [];
     }
-    criticNotes = [...marketWarnings, ...criticNotes].slice(0, 8);
+    const wordingNotes = [
+      ...findClientWordingHits(text).map((h) => `Vārds «${h.match}» (${h.kind}) - labāk: ${h.good}.`),
+      ...findRepeatedClientPhrases(text).map((h) => `«${h.label}» laukā ${h.count} reizes - pietiek ar vienu.`),
+    ];
+    criticNotes = [...marketWarnings, ...wordingNotes, ...criticNotes].slice(0, 8);
     const criticDetail = criticNotes.length ? `Pārbaudītājs: ${criticNotes.length} piezīme(s) - ${criticNotes[0]}` : undefined;
     return asResult({
       title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),
-      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : criticDetail,
+      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : photoVisionDetail || (photoApproved ? "Foto teksts apstiprināts - to drīkst izmantot arī citi lauki." : criticDetail),
       ...(criticNotes.length ? { criticNotes } : {}),
       errorCode: changedMeanwhile ? "field_changed" : null,
       ...draftFields(w),
@@ -608,6 +657,15 @@ export const aiFieldHandler: BgJobHandler = {
       ...(lintWarning ? { lintWarning } : {}),
       ...(operatorFlags?.length ? { operatorFlags } : {}),
     });
+  },
+};
+
+/** 27.12: prompta versija un neapstrādātais modeļa teksts - tikai darba datos (sk. ai-raw-capture.ts). */
+export const aiFieldHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const raw: AiRawCall[] = [];
+    const result = await withAiRawCapture(raw, () => aiFieldWriter.commit(job));
+    return { ...result, aiTrace: { promptVersion: PROVIN_AI_PROMPT_VERSION, ...(raw.length ? { raw } : {}) } };
   },
 };
 

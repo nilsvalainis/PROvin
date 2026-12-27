@@ -1,6 +1,7 @@
 import "server-only";
 
 import { refreshDealerOutcomeIndex } from "@/lib/dealer-data-groups-load";
+import { INVOICE_CHECK_FAILED_LINE, loadInvoiceNumberLine } from "@/lib/invoice-number-check";
 import type { MorningSummaryLoad } from "@/lib/admin-morning-summary-load";
 import { moneyReconcileLine } from "@/lib/money-reconcile";
 import { findMoneyMismatches } from "@/lib/money-reconcile-load";
@@ -38,10 +39,10 @@ async function guarded<T>(name: string, ms: number, fallback: T, fn: () => Promi
   }
 }
 
-export type MorningChecks = { moneyLine: MorningCheckLine | null; weeklyLines: MorningCheckLine[] };
+export type MorningChecks = { moneyLine: MorningCheckLine | null; invoiceLine: MorningCheckLine | null; weeklyLines: MorningCheckLine[] };
 
 /**
- * Iekšējās pārbaudes rīta e-pastam: naudas saskaņošana katru dienu, nedēļas skaitļi tikai pirmdienās.
+ * Iekšējās pārbaudes rīta e-pastam: naudas saskaņošana un rēķinu numuri katru dienu, nedēļas skaitļi tikai pirmdienās.
  * Lieto jau nolasītos pasūtījumus. Nekad nemet - e-pasts aiziet arī tad, ja pārbaudes neizdodas.
  */
 export async function loadMorningChecks(
@@ -51,11 +52,14 @@ export async function loadMorningChecks(
 ): Promise<MorningChecks> {
   // Katru dienu, lai pirmdien un statistikas lapā gandrīz nekas nav jālasa.
   const dealerIndex = guarded("dealer groups", timeoutMs / 2, null, () => refreshDealerOutcomeIndex(nowMs));
-  const [moneyLine, weeklyLines] = await Promise.all([
+  const [moneyLine, invoiceLine, weeklyLines] = await Promise.all([
     guarded<MorningCheckLine | null>("money", timeoutMs, MONEY_CHECK_FAILED_LINE, async () => {
       if (raw.rowsIncomplete) return MONEY_CHECK_FAILED_LINE;
       return moneyReconcileLine(await findMoneyMismatches(raw, nowMs), raw.orders);
     }),
+    guarded<MorningCheckLine | null>("invoice numbers", timeoutMs, INVOICE_CHECK_FAILED_LINE, () =>
+      loadInvoiceNumberLine(raw.orders, nowMs),
+    ),
     isRigaMonday(nowMs)
       ? guarded("weekly", timeoutMs, [WEEKLY_FAILED_LINE], async () =>
           loadWeeklyNumberLines({ ...raw, dealerIndex: await dealerIndex }, nowMs),
@@ -63,5 +67,5 @@ export async function loadMorningChecks(
       : [],
     dealerIndex,
   ]);
-  return { moneyLine, weeklyLines };
+  return { moneyLine, invoiceLine, weeklyLines };
 }

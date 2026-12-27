@@ -7,7 +7,7 @@ import {
   REPORT_CORRECTED_TITLE,
   type ReportReadyProductKind,
 } from "@/lib/email/report-ready-copy";
-import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
+import { CLIENT_EMAIL_QUESTION_LINE, isClientEmailQuestionLine } from "@/lib/email/client-email-contact";
 import { capMorningLinks, type MorningCheckLine } from "@/lib/morning-check-line";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
@@ -135,7 +135,7 @@ const MORE_ATTACHMENTS: Record<ClientReportLang, (n: number) => string> = {
   lv: (n) => `Vēl ${n} ${n % 10 === 1 && n % 100 !== 11 ? "pielikums" : "pielikumi"}`,
   en: (n) => `${n} more ${n === 1 ? "attachment" : "attachments"}`,
   ru: (n) => `Ещё вложений: ${n}`,
-  de: (n) => `${n} weitere ${n === 1 ? "Anlage" : "Anlagen"}`,
+  de: (n) => `${n} weitere ${n === 1 ? "Anhang" : "Anhänge"}`,
 };
 
 function attachmentCards(
@@ -462,7 +462,7 @@ const REPORT_READY_HTML_MAIN_LINE: Record<ReportReadyProductKind, Record<ClientR
     lv: "Jūsu PROVIN MINI atskaite{vin} ir gatava. Tā pievienota šī e-pasta pielikumā.",
     en: "Your PROVIN MINI report{vin} is ready. It is attached to this email.",
     ru: "Ваш отчёт PROVIN MINI{vin} готов. Он приложен к этому письму.",
-    de: "Ihr PROVIN MINI Bericht{vin} ist fertig. Er ist diesem E-Mail beigefügt.",
+    de: "Ihr PROVIN MINI Bericht{vin} ist fertig. Er ist dieser E-Mail beigefügt.",
   },
   audits: {
     lv: "Jūsu PROVIN AUDITS atskaite{vin} ir gatava.",
@@ -476,7 +476,7 @@ const REPORT_READY_HTML_AUDITS_BULLETS: Record<ClientReportLang, readonly [strin
   lv: ["Kopsavilkuma PDF atskaiti", "Papildu materiālus un pielikumus"],
   en: ["Summary PDF report", "Additional materials and attachments"],
   ru: ["Сводный PDF-отчёт", "Дополнительные материалы и приложения"],
-  de: ["Zusammenfassenden PDF-Bericht", "Zusätzliche Materialien und Anhänge"],
+  de: ["Zusammenfassung als PDF-Bericht", "Zusätzliche Materialien und Anhänge"],
 };
 
 const CONSULT_TITLE: Record<ClientReportLang, string> = {
@@ -570,7 +570,6 @@ function consultBoxRow(lang: ClientReportLang, vin: string): string {
 }
 
 const SIGN_OFF_START_RE = /^(Ar cieņu|Best regards|С уважением|Mit freundlichen Grüßen),/;
-const QUESTION_LINES = new Set<string>([...Object.values(CLIENT_EMAIL_QUESTION_LINE), ...CLIENT_EMAIL_QUESTION_LINE_LEGACY]);
 
 /** Klienta „atskaite gatava” e-pasts pēc produkta (dīleris / MINI / AUDITS). */
 export function auditCompletedEmailHtml(opts: {
@@ -887,7 +886,7 @@ const OFFER_BENEFITS: Record<ClientReportLang, { accidents: OfferBenefit; auctio
     service: { icon: "doc-k", title: "Dealer service history", sub: "Official service centres, if available" },
   },
   ru: {
-    accidents: { icon: "shield-k", title: "Происшествия и пробег", sub: "Из нескольких европейских баз данных" },
+    accidents: { icon: "shield-k", title: "ДТП и пробег", sub: "Из нескольких европейских баз данных" },
     auctions: { icon: "gavel-k", title: "Архивы аукционов", sub: "Фото, повреждения, цены" },
     analysis: { icon: "search-k", title: "Анализ объявления и рисков", sub: "Факты и рекомендации для осмотра на месте" },
     service: { icon: "doc-k", title: "Сервисная история дилера", sub: "Официальные сервисы, если доступна" },
@@ -1137,7 +1136,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   let consultAt = -1;
   if (consult) {
     paragraphs.forEach((p, i) => {
-      if (QUESTION_LINES.has(p)) consultSkip.add(i);
+      if (isClientEmailQuestionLine(p)) consultSkip.add(i);
     });
     const signIdx = paragraphs.findIndex((p) => SIGN_OFF_START_RE.test(p));
     consultAt = signIdx >= 0 ? signIdx : paragraphs.length;
@@ -1383,12 +1382,13 @@ export function morningSummaryEmailHtml(opts: {
   /** Iekšējās pārbaudes: saišu adrese, naudas saskaņošanas rinda, pirmdienas skaitļi. */
   linkOrigin?: string;
   moneyLine?: MorningCheckLine | null;
+  invoiceLine?: MorningCheckLine | null;
   weekly?: { title: string; lines: readonly MorningCheckLine[] };
 }): string {
   const checkLine = (line: MorningCheckLine) => morningCheckLineHtml(line, opts.linkOrigin ?? "");
-  const money = opts.moneyLine
-    ? `<p style="margin:16px 0 0;padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:14px;line-height:1.45;color:${INK};">${checkLine(opts.moneyLine)}</p>`
-    : "";
+  const money = [opts.moneyLine, opts.invoiceLine]
+    .flatMap((line) => line ? [`<p style="margin:16px 0 0;padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:14px;line-height:1.45;color:${INK};">${checkLine(line)}</p>`] : [])
+    .join("\n");
   const weekly = opts.weekly?.lines.length
     ? `<p style="margin:20px 0 4px;font-size:13px;font-weight:600;color:${INK};">${esc(opts.weekly.title)}</p>
 ${opts.weekly.lines.map((l) => `<p style="margin:0;padding:7px 0;border-top:1px solid #e4e4e7;font-size:14px;line-height:1.45;color:${INK};">${checkLine(l)}</p>`).join("\n")}`

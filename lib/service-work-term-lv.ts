@@ -222,7 +222,10 @@ const TERM_LV: TermRule[] = [
   { re: /^(door\s+handle|t[üu]rgriff)$/i, lv: "Durvju rokturis" },
   { re: /^((exterior\s+)?mirror|au[ßs]enspiegel)$/i, lv: "Ārējais spogulis" },
   { re: /^(gasket|sealing\s+ring|dichtring|dichtung)$/i, lv: "Blīve" },
-  { re: /^(drain\s+plug|[öo]lablassschraube|verschlussschraube)$/i, lv: "Noteces aizgrieznis" },
+  { re: /^(drain\s+plug|screw\s+plug|[öo]lablassschraube|verschlussschraube)$/i, lv: "Noteces aizgrieznis" },
+  // 25.12 (BMW 530d): «Bag for 1 l top-up oil» bija «Soma 1 l eļļas pudelei», «AdBlue» - «AdBlue piedeva».
+  { re: /^bag\s+for\s+1\s*l\s+top[- ]up\s+oil$/i, lv: "Somiņa 1 l papildināšanas eļļas pudelei" },
+  { re: /^(diesel\s+exhaust\s+fluid\s+)?adblue(\s+fluid)?$/i, lv: "AdBlue šķidrums" },
   { re: /^(screw|bolt|schraube)$/i, lv: "Skrūve" },
   { re: /^(nut|mutter)$/i, lv: "Uzgrieznis" },
   { re: /^(washer|scheibe|unterlegscheibe)$/i, lv: "Paplāksne" },

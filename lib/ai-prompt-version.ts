@@ -3,6 +3,18 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-27.2 - faktu lapā 1. lapas kartītes servisa ierakstu skaits un īpašnieku skaits, ja tas atšķiras no lapas
+ *   (lib/pre-pdf-section-check.ts brīdina par pretrunām starp kartītēm un tekstiem).
+ * - 2026-12-27.1 - faktu kļūdas: aplīmējums tikai no avotu datiem / operatora piezīmēm (lib/vehicle-wrap-facts.ts), dīlera
+ *   remonts tikai, ja darbs to nosauc, tempa teikums rāda lēcienu, gadskaitlis nav summa.
+ * - 2026-12-25.4 - foto analīze ar īstām bildēm (izmēģinājums, tikai ar komandu «skati bildes»): lib/listing-photo-vision.ts.
+ * - 2026-12-25.3 - foto analīzi AI neraksta (bildes neredz); faktu lapā foto teksts tikai cilvēka apstiprināts, citādi
+ *   «bildes nav apskatītas»; apgalvojumi par bildēs redzamo citos laukos - brīdinājums (lib/listing-photo-review.ts).
+ * - 2026-12-25.2 - odometra anomālijas teksts pēc Nila 25.12 versijas (manipulācija / korekcija pirmā, aprēķins, ievades
+ *   kļūda tikai alternatīva); AI foto analīze 1-2 teikumi, ar roku rakstītu foto tekstu neīsina.
+ * - 2026-12-25.1 - PROVIN VĀRDNĪCA un stils (Nils 25.12, BMW 530d): kaite, transmisijas tunelis u.c. vienā failā
+ *   (lib/provin-client-wording.ts) - prompts, pēc-AI aizvietošana, brīdinājums pirms PDF; noslēguma pārbaude nemīkstina
+ *   «odometra manipulācija».
  * - 2026-12-17.7 - Vivaro FlashMax: noslēguma pārbaude nemaina koda ieliktos teikumus (secinājums, nākamais solis,
  *   tempi, sadales piedziņa, odometra teksts) un redz valstu dokumentu tabulu; secinājums nav «pirkuma verdikts»;
  *   DE solis - HU protokoli (TÜV/GTÜ/DEKRA) un servisa grāmatiņa/rēķini; ODOMETRA ANOMĀLIJA pēc trajektorijas ar
@@ -306,4 +318,4 @@
  * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-23.1";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.2";

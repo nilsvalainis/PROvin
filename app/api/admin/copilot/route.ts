@@ -48,6 +48,8 @@ import {
   readCopilotChat,
 } from "@/lib/admin-copilot-chat-store";
 import { buildAiOrderContextText } from "@/lib/admin-ai-order-context";
+import { withoutUnreviewedPhotoText } from "@/lib/listing-photo-review";
+import { readPhotoTextReviewed } from "@/lib/listing-photo-review-server";
 import {
   mergeSourceBlocksWithDefaults,
   SOURCE_BLOCK_LABELS,
@@ -135,7 +137,8 @@ function parseSourceBlocks(raw: unknown): WorkspaceSourceBlocks | null {
  * Pārējais ievāktais audits (kopsavilkumi, sludinājums, operatora piezīmes).
  * Tos pašus laukus klients jau sūta ✨ ģenerēšanas maršrutiem.
  */
-function parseAuditContextInput(raw: unknown, sourceBlocks: WorkspaceSourceBlocks, sessionId: string) {
+async function parseAuditContextInput(raw: unknown, sourceBlocks: WorkspaceSourceBlocks, sessionId: string) {
+  const photoReviewed = await readPhotoTextReviewed(sessionId, sourceBlocks.listing_analysis.photoAnalysis);
   const parsed =
     typeof raw === "string"
       ? (() => {
@@ -153,7 +156,7 @@ function parseAuditContextInput(raw: unknown, sourceBlocks: WorkspaceSourceBlock
     listingUrl: str(b.listingUrl).trim() || null,
     customerName: str(b.customerName).trim() || null,
     notes: str(b.notes).trim() || null,
-    sourceBlocks,
+    sourceBlocks: withoutUnreviewedPhotoText(sourceBlocks, photoReviewed),
     irissSummary: str(b.iriss),
     inspectionPlan: str(b.apskatesPlāns),
     technicalRiskAnalysis: str(b.tehniskoRiskuAnalize),
@@ -684,7 +687,7 @@ export async function POST(req: Request) {
     if (!skipGenericCopilot) {
       try {
         auditContextText = buildAiOrderContextText(
-          parseAuditContextInput(auditContextRaw, workingBlocks, sessionId),
+          await parseAuditContextInput(auditContextRaw, workingBlocks, sessionId),
         );
       } catch (ctxErr) {
         console.warn(`${LOG_PREFIX} audit_context_failed`, ctxErr instanceof Error ? ctxErr.message : "unknown");
@@ -711,7 +714,7 @@ export async function POST(req: Request) {
         }
       : mode === "smart"
         ? await (async () => {
-            const agentInput = parseAuditContextInput(auditContextRaw, workingBlocks, sessionId);
+            const agentInput = await parseAuditContextInput(auditContextRaw, workingBlocks, sessionId);
             const smart = await runCopilotSmartAgent({
               sessionId,
               message,

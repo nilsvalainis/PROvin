@@ -23,6 +23,7 @@ import {
 } from "@/lib/law-text-guards";
 import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import type { LawOrderContext } from "@/lib/law-order-context";
+import { findUnseenPhotoClaims } from "@/lib/listing-photo-review";
 import { findSmokeDateMismatches, missesParticulateRisk } from "@/lib/csdd-inspection-emissions";
 import { findSmallDropCalledCorrection, sentenceIsAboutSmallDrop } from "@/lib/odometer-small-drop";
 import { findListingStartKmMismatches } from "@/lib/listing-history-facts";
@@ -40,6 +41,7 @@ import {
   summaryMissesActualKm,
   summaryMissesRiskParagraph,
 } from "@/lib/law-order-guards";
+import { findMissingYearFragment } from "@/lib/tech-risk-text-postprocess";
 import { DAMAGE_SEVERITY_LV, findDamageAmountMixups, findDamageSeverityMismatches } from "@/lib/damage-severity";
 import { findMarketNumberMismatches } from "@/lib/market-facts";
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
@@ -47,6 +49,7 @@ import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill } from "@/lib/service-standstill";
 import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
+import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
@@ -115,6 +118,10 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
       push("law_purchase_verdict", "pirkuma verdikts - PROVIN dod ieteikumus, lēmumu pieņem klients (Nils 25.11).", verdictSentence.slice(0, 160));
     }
     push("law_source_count", "avotu skaits - klienta tekstā neraksta (Nils 25.11).", first(findSourceCountClaims(text)));
+    // 25.12 (Nils): vārdnīcas vārdi arī ar roku labotos laukos - tikai brīdinājums, teksts nemainās.
+    for (const h of findClientWordingHits(text).slice(0, 2)) {
+      push(`law_wording_${h.id}`, `vārds «${h.match}» (${h.kind}) - labāk: ${h.good} (Nils 25.12).`, firstMatchQuote(text, new RegExp(h.match.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u")));
+    }
     if (!OIL_FIELD_LABELS.has(f.label)) {
       push(
         "law_oil_skipped",
@@ -177,6 +184,10 @@ export function checkOrderLawLint(
   for (const f of fields ?? []) {
     const text = (f.text ?? "").trim();
     if (!text || f.label === ADMIN_SOURCES_COMPARISON_LABEL) continue;
+    if (order.photoTextEmpty) {
+      const claim = findUnseenPhotoClaims(text)[0];
+      if (claim) push(f.label, "law_unseen_photos", "teikums apgalvo, kas redzams fotogrāfijās, bet foto analīzes lauks ir tukšs - pārbaudi bildēs vai izņem (Nils 25.12).", claim);
+    }
     if (order.oilOemUnknown && SYNTHESIS_LABELS.has(f.label)) {
       const hit = findOemOilIntervalClaims(text)[0];
       if (hit) {
@@ -194,6 +205,8 @@ export function checkOrderLawLint(
         );
       }
     }
+    const missingYear = findMissingYearFragment(text);
+    if (missingYear) push(f.label, "law_missing_year", "teikumā pazudis gadskaitlis.", missingYear);
     const km = findOdometerCorrectionMismatches(text, order.odometer)[0];
     if (km) {
       push(f.label, "law_odometer_correction_km", `odometra korekcijas km nesakrīt - ${odometerCorrectionHint(order.odometer)} (Nils 03.12).`, km.sentence);

@@ -16,6 +16,7 @@ import {
   citiAvotiSectionLabel,
   LISTING_ANALYSIS_SUBSECTIONS,
   SOURCE_BLOCK_LABELS,
+  adminSourceBlockLabel,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
 import {
@@ -343,13 +344,20 @@ export function parseCitiAvotiFlashMaxJobId(id: string): number | null {
   return Number(m[1]);
 }
 
+/** car.info solim nosaukums pēc datu valsts (26.12: Dānijas dati nav «ZVIEDRIJAS REĢISTRI»). */
+function withMarketLabel(job: FlashMaxJob, sourceBlocks?: WorkspaceSourceBlocks | null): FlashMaxJob {
+  return job.kind === "source" && job.blockKey === "carinfo"
+    ? { ...job, label: adminSourceBlockLabel("carinfo", sourceBlocks) }
+    : job;
+}
+
 /** FLASH MAX izvēlne: Citi avoti pa sadaļām, ja ir vairākas. */
 export function expandFlashMaxMenuJobs(
   jobs: readonly FlashMaxJob[],
   sourceBlocks?: WorkspaceSourceBlocks | null,
 ): FlashMaxJob[] {
   const sections = sourceBlocks?.citi_avoti.sections ?? [];
-  if (sections.length <= 1) return [...jobs];
+  if (sections.length <= 1) return jobs.map((job) => withMarketLabel(job, sourceBlocks));
   const out: FlashMaxJob[] = [];
   for (const job of jobs) {
     if (job.kind === "source" && job.blockKey === "citi_avoti") {
@@ -362,7 +370,7 @@ export function expandFlashMaxMenuJobs(
       });
       continue;
     }
-    out.push(job);
+    out.push(withMarketLabel(job, sourceBlocks));
   }
   return out;
 }
@@ -393,19 +401,20 @@ export function expandFlashMaxRunJobs(
       });
       continue;
     }
-    out.push({ ...job, runId: job.id, runLabel: job.label });
+    const labeled = withMarketLabel(job, sourceBlocks);
+    out.push({ ...labeled, runId: job.id, runLabel: labeled.label });
   }
   return out;
 }
 
-export type FlashMaxSkipReason = "no_source_data" | "no_mileage_data" | "no_oil_data" | "no_listing_data";
+export type FlashMaxSkipReason = "no_source_data" | "no_mileage_data" | "no_oil_data" | "no_listing_data" | "photos_not_seen";
 
 /**
  * Sludinājuma sadaļas (17.11): bez ievades serveris atbild ar kļūdu (missing_seller_input / missing_listing_paste),
  * tāpēc tukšās izlaiž jau šeit - "izlaists", nevis "kļūda".
  * - Pārdevējs: vajag pārdevēja vārdu vai iekopētu sludinājuma tekstu.
  * - Sludinājuma konteksts: vajag iekopētu sludinājuma tekstu.
- * - Foto: neizlaiž nekad - serveris bez foto raksta no sludinājuma saites un pārējiem datiem (kā līdz šim).
+ * - Foto (Nils 25.12): izlaiž vienmēr - bildes modelim netiek padotas, tāpēc par tām tas neko neraksta.
  */
 function listingFlashMaxSkip(job: FlashMaxListingJob, sourceBlocks: WorkspaceSourceBlocks): FlashMaxSkipReason | null {
   const listing = sourceBlocks.listing_analysis;
@@ -414,6 +423,7 @@ function listingFlashMaxSkip(job: FlashMaxListingJob, sourceBlocks: WorkspaceSou
     return paste || (listing?.extraSellerName ?? "").trim() ? null : "no_listing_data";
   }
   if (job.id === "listing_sales") return paste ? null : "no_listing_data";
+  if (job.id === "photo") return "photos_not_seen";
   return null;
 }
 
@@ -494,6 +504,7 @@ export function formatFlashMaxSkipLabel(reason: FlashMaxSkipReason): string {
   if (reason === "no_mileage_data") return "nav nobraukuma datu";
   if (reason === "no_oil_data") return "nav eļļas intervāla datu";
   if (reason === "no_listing_data") return "nav sludinājuma datu";
+  if (reason === "photos_not_seen") return "AI bildes neredz - apskati pats";
   return "nav avota datu";
 }
 

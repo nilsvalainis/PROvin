@@ -6,6 +6,7 @@ import type { TranslatableFieldMap } from "@/lib/client-report-translatable-fiel
 import type { ClientReportTargetLang } from "@/lib/client-report-i18n";
 import { checkTranslatedPdfTexts } from "@/lib/pdf-translation-fact-check";
 import { normalizeEnglishLitreDecimals } from "@/lib/client-report-en-decimal";
+import { ODOMETER_TOKEN_PROMPT_RULE, maskOdometerSentences, unmaskOdometerSentences } from "@/lib/odometer-low-reading-i18n";
 
 const REPORT_TRANSLATE_SYSTEM = (langName: string) => `You translate a Latvian vehicle-history report (PROVIN.LV) into ${langName} for the end customer who is buying a used car.
 
@@ -104,12 +105,19 @@ async function translateOnce(
   lang: ClientReportTargetLang,
   modelTier: AiAdminModelTier,
   note = "",
+  opts: { mask?: boolean } = {},
 ): Promise<{ texts: TranslatableFieldMap; missingKeys: string[] }> {
+  // 25.12: koda odometra teikumus tulko kods (viena formula visās valodās), modelim tos aizstāj zīme.
+  const masks = Object.fromEntries(
+    Object.entries(source).map(([k, v]) => [k, opts.mask === false ? { text: v, sentences: [] } : maskOdometerSentences(v, lang)]),
+  );
+  const masked = Object.fromEntries(Object.entries(masks).map(([k, m]) => [k, m.text]));
+  const hasTokens = Object.values(masks).some((m) => m.sentences.length > 0);
   const langName = lang === "en" ? "English" : lang === "de" ? "German" : "Russian";
   const raw = await adminGenerateJsonText({
     modelTier,
-    systemInstruction: REPORT_TRANSLATE_SYSTEM(langName),
-    userPrompt: `${note}Translate the values of this JSON object. Return JSON with identical keys.\n\n${JSON.stringify(source, null, 2)}`,
+    systemInstruction: REPORT_TRANSLATE_SYSTEM(langName) + (hasTokens ? `\n${ODOMETER_TOKEN_PROMPT_RULE}` : ""),
+    userPrompt: `${note}Translate the values of this JSON object. Return JSON with identical keys.\n\n${JSON.stringify(masked, null, 2)}`,
     temperature: 0.2,
   });
 
@@ -121,13 +129,22 @@ async function translateOnce(
   const record = parsed as Record<string, unknown>;
   const out: TranslatableFieldMap = {};
   const missingKeys: string[] = [];
+  const lostToken: string[] = [];
   for (const key of Object.keys(source)) {
     const v = record[key];
     if (typeof v === "string" && v.trim()) {
-      out[key] = lang === "en" ? normalizeEnglishLitreDecimals(v) : v;
+      const restored = unmaskOdometerSentences(lang === "en" ? normalizeEnglishLitreDecimals(v) : v, masks[key]!.sentences);
+      if (restored == null) lostToken.push(key);
+      else out[key] = restored;
     } else {
       missingKeys.push(key);
     }
+  }
+  // Modelis zīmi pazaudēja vai dublēja - šos laukus vienreiz tulko parasti, lai teikums nepazustu.
+  if (lostToken.length > 0) {
+    const plain = await translateOnce(Object.fromEntries(lostToken.map((k) => [k, source[k]!])), lang, modelTier, note, { mask: false });
+    Object.assign(out, plain.texts);
+    missingKeys.push(...plain.missingKeys);
   }
   return { texts: out, missingKeys };
 }

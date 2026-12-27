@@ -10,8 +10,10 @@ import { hasAnyAdminAiProviderKey } from "@/lib/admin-ai-dispatch";
 import {
   generateListingFieldCommentWithAi,
   isAiListingCommentField,
+  LISTING_PHOTO_NOT_SEEN_ERROR,
 } from "@/lib/admin-ai-listing-field";
 import { mergeSourceBlocksFromBody } from "@/lib/admin-ai-api-body";
+import { withoutUnreviewedPhotoText } from "@/lib/listing-photo-review";
 import { parseAiModelTier } from "@/lib/ai-admin-model-tier";
 
 export const maxDuration = 300;
@@ -81,7 +83,7 @@ export async function POST(req: Request) {
       listingUrl: str(b.listingUrl).trim() || null,
       customerName: str(b.customerName).trim() || null,
       notes: str(b.notes).trim() || null,
-      sourceBlocks: mergeSourceBlocksFromBody(b),
+      sourceBlocks: withoutUnreviewedPhotoText(mergeSourceBlocksFromBody(b), false),
       internalComment: str(b.internalComment),
       mileageComment: str(b.mileageComment),
       irissSummary: str(b.iriss),
@@ -97,6 +99,8 @@ export async function POST(req: Request) {
     if (msg === "missing_listing_paste" || msg === "missing_photo_context") {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    // Nav kļūda - UI rāda paziņojumu, lauks paliek.
+    if (msg === LISTING_PHOTO_NOT_SEEN_ERROR) return NextResponse.json({ error: msg }, { status: 409 });
     console.error("[ai/listing-field-comment]", fieldRaw, msg);
     return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
   }

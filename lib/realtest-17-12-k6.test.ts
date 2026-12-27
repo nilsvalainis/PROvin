@@ -175,31 +175,31 @@ describe("3) «Ieteicams pieprasīt servisa un apskašu dokumentus…» nav dubl
   it("modeļa līdzīgais teikums ar citu periodu ārā, kanons vienreiz", () => {
     const text = `${canon}\n\nIeteicams pieprasīt servisa un apskašu dokumentus par periodu no 2018. līdz 2022. gadam un pārbaudīt nobraukumu diagnostikā.`;
     const out = enforceOdometerLowReadingText(text, OPEL_LOWS, { insertParagraph: 0 });
-    expect(out.match(/Ieteicams pieprasīt servisa/g)).toHaveLength(1);
+    expect(out).not.toMatch(/Ieteicams pieprasīt servisa/);
     expect(out).toContain(canon);
   });
 
   it("modelis ierakstīja tikai kanona pēdējo teikumu - kanons ielikts vienreiz, bez dublikāta", () => {
-    const last = canon.slice(canon.indexOf("Ieteicams pieprasīt"));
+    const last = canon.slice(canon.indexOf("Diagnostikā ieteicams"));
     const text = `Vēsture: DE dīleris, Vācijas reģistrs.\n\nCiti fakti. ${last}`;
     const out = enforceOdometerLowReadingText(text, OPEL_LOWS, { insertParagraph: 1 });
-    expect(out.match(/Ieteicams pieprasīt servisa/g)).toHaveLength(1);
+    expect(out.match(/Diagnostikā ieteicams/g)).toHaveLength(1);
     expect(out).toContain(canon);
   });
 
   it("kanons divreiz -> vienreiz; līdzība nesajauc citu teikumu", () => {
     const out = enforceOdometerLowReadingText(`${canon}\n\n${canon}`, OPEL_LOWS, { insertParagraph: 0 });
     expect(out.split(canon)).toHaveLength(2);
-    expect(sentencesAreSimilar("Ieteicams pieprasīt servisa dokumentus par 2019. gadu un salīdzināt nobraukumu.", canon.slice(canon.indexOf("Ieteicams")))).toBe(true);
-    expect(sentencesAreSimilar("Bremžu diski nomainīti 2021. gadā pie dīlera.", canon.slice(canon.indexOf("Ieteicams")))).toBe(false);
+    expect(sentencesAreSimilar("Diagnostikā ieteicams salīdzināt nobraukumu vairākos elektroniskajos vadības blokos.", canon.slice(canon.indexOf("Diagnostikā")))).toBe(true);
+    expect(sentencesAreSimilar("Bremžu diski nomainīti 2021. gadā pie dīlera.", canon.slice(canon.indexOf("Diagnostikā")))).toBe(false);
   });
 });
 
-describe("Nila etalons 17.12 (Opel kopsavilkums)", () => {
+describe("Nila 25.12 vienkāršotais odometra teksts (Opel kopsavilkums)", () => {
   it("odometra teksts burtiski kā etalonā (ar sludinājumu)", () => {
     const t = odometerLowReadingSentenceLv({ ...OPEL_LOWS[0]!, listingStated: true });
     expect(t).toBe(
-      "20.03.2020 rādījums (90 409 km) ir par 57 644 km zemāks nekā 08.08.2018 ierakstā (148 053 km). Tā var būt odometra korekcija pirms 03.2020 - no 03.2020 līdz 03.2022 rādījums pieaudzis par 124 144 km (~62 000 km gadā), un faktiskais nobraukums var būt ievērojami lielāks par sludinājumā norādīto. Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, datu ievades kļūda: ja, ievadot rādījumu sistēmā, priekšā aizmirsts «1» (190 409 km), secība ar pārējiem gadiem būtu vienmērīga - 12 000-26 000 km gadā. Ieteicams pieprasīt servisa dokumentus par periodu 08.2018-03.2022 un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.",
+      "08.08.2018 fiksēti 148 053 km, bet 20.03.2020 tikai 90 409 km - par 57 644 km mazāk. Tā var būt odometra korekcija pirms 03.2020, un faktiskais nobraukums var būt lielāks par sludinājumā norādīto. Lai rādījums būtu īsts, no 03.2020 līdz 03.2022 būtu jānobrauc ap 124 000 km - ap 62 000 km gadā. Ja, ievadot rādījumu, izlaists viens cipars (piemēram, 190 409 km), rādījums iekļaujas secībā - vidēji ap 18 000 km gadā. Diagnostikā ieteicams salīdzināt nobraukumu vairākos vadības blokos.",
     );
     expect(t).not.toMatch(/mēraparāt|Ar augstu ticamību/);
   });
@@ -221,12 +221,12 @@ describe("4) BMW tips: «nobraukuma samazinājums pēc ievešanas», datums no C
     expect(l.kind).toBe("real_drop");
     expect(l.date).toBe("22.08.2023");
     const t = odometerLowReadingSentenceLv(l);
-    expect(t).toMatch(/^22\.08\.2023 rādījums \(215 078 km\) ir par 14 922 km zemāks nekā 15\.05\.2023 ierakstā \(230 000 km\)\./);
-    expect(t).toContain("Tas ir nobraukuma samazinājums pēc ievešanas Latvijā - turpmākie rādījumi turpinās no zemākā līmeņa");
+    expect(t).toMatch(/^15\.05\.2023 fiksēti 230 000 km, bet 22\.08\.2023 tikai 215 078 km - par 14 922 km mazāk\./);
+    expect(t).toContain("Iespējama odometra korekcija: turpmākie rādījumi pieaug no zemākā līmeņa");
     expect(t).not.toContain("odometra korekcija pirms");
     expect(t).not.toContain("01.08.2023");
     expect(isCodeProtectedSentence("Tas ir nobraukuma samazinājums pēc ievešanas Latvijā - turpmākie rādījumi x.")).toBe(true);
-    expect(AI_ODOMETER_DROP_RULES).toContain("nobraukuma samazinājums pēc ievešanas");
+    expect(AI_ODOMETER_DROP_RULES).toContain("„odometra manipulācija” vai „iespējama odometra korekcija”, kā faktu lapā");
   });
 
   it("Vivaro (izolēts) - joprojām korekcija ar augstu ticamību", () => {

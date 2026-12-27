@@ -82,7 +82,9 @@ export function stripStrengthsSections(text: string): string {
 // 2) Apdrošināšanas / zaudējumu summas
 // -------------------------------------------------------------------------------------------
 
-const NUM = String.raw`\d{1,3}(?:[   ]\d{3})+|\d{3,}`;
+/** Gadskaitlis datumā («2017. gada», «2017.-2019. gadā», «2016. un 2017. gadā») nav summa - agrāk palika «ieraksti. gada decembrī». */
+const DATE_YEAR = String.raw`(?:19|20)\d{2}(?=\s*\.(?:\s*\p{Ll}|\s*[-–])|\s*(?:[-–]|un|līdz)\s*(?:19|20)\d{2}\s*\.\s*\p{Ll}|\s+gad)`;
+const NUM = String.raw`(?!${DATE_YEAR})\d{1,3}(?:[   ]\d{3})+|(?!${DATE_YEAR})\d{3,}`;
 const RANGE = String.raw`(?:${NUM})(?:,\d+)?(?:\s*(?:-|–|—|līdz)\s*(?:${NUM})(?:,\d+)?)?`;
 const CUR = String.raw`(?:\s*(?:EUR|€|eiro|euro))?`;
 /** «ar aprēķinātajiem zaudējumiem 20 000-22 500 apmērā», «zaudējumu summa līdz 2 000 €». */
@@ -112,6 +114,14 @@ function tidy(s: string): string {
 export function stripDamageMoneyAmounts(text: string): string {
   if (!text) return text;
   return tidy(text.replace(MONEY_PHRASE_RE, "").replace(AMOUNT_APMERA_RE, "").replace(AMOUNT_CURRENCY_RE, ""));
+}
+
+/**
+ * Sargs: «… ieraksti. gada decembrī …» - teikums sākas ar «gada / gadā», un pirms punkta nav skaitļa.
+ * Atgriež bojāto vietu (līdz teikuma beigām) vai null.
+ */
+export function findMissingYearFragment(text: string): string | null {
+  return /(?:^|\n|(?<!\d\s?)[.!?]\s+)(gad(?:a|ā|am|os|iem)(?!\p{L})[^.!?\n]{0,80})/u.exec(text ?? "")?.[1]?.trim() ?? null;
 }
 
 // -------------------------------------------------------------------------------------------

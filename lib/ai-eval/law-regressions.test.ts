@@ -132,7 +132,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-23.1");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-27.2");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -537,6 +537,11 @@ describe("22.12: likumi ar pasūtījuma aprēķiniem", () => {
     expect(applyExpertFieldGuards(bad, { oilOemUnknown })).toBe("Virsbūve jāmēra.");
     expect(runDeterministicCritic([{ id: "summary", label: "s", text: bad }], { evidenceText: "", intermediary: false, oilOemUnknown })[0]?.kind).toBe("nepamatots");
     for (const label of ["Kopsavilkums", "Risku analīze", "Ieteikumi klātienes apskatei"]) expect(lint(label, bad)).toContain("law_oil_oem_unknown");
+  });
+
+  it("27.12: pazudis gadskaitlis («… ieraksti. gada decembrī») -> pirms PDF brīdina", () => {
+    expect(lint("Kopsavilkums", "Datos ir divi ieraksti. gada decembrī fiksēts otrais.")).toContain("law_missing_year");
+    expect(lint("Kopsavilkums", "Datos ir divi ieraksti. 2017. gada decembrī fiksēts otrais.")).not.toContain("law_missing_year");
   });
 
   it("eļļa: pārsniegums kopsavilkumā saņem «Tas nenozīmē …», pirms PDF bez piebildes brīdina; nobraukums nav eļļa", () => {

@@ -24,6 +24,12 @@ export function hasListingPhotoNoDefectsMark(plainOrHtml: string): boolean {
   );
 }
 
+/** Laukā ir TIKAI pogas teksts (nekas nav pierakstīts klāt). */
+export function isListingPhotoNoDefectsOnly(plainOrHtml: string): boolean {
+  const plain = squash(adminRichHtmlToPlainText(plainOrHtml ?? ""));
+  return plain === squash(LISTING_PHOTO_NO_DEFECTS_TEXT) || plain === squash(LISTING_PHOTO_NO_DEFECTS_LEGACY_TEXT);
+}
+
 export function applyListingPhotoNoDefectsTemplate(existingHtml: string): string {
   const snippet = LISTING_PHOTO_NO_DEFECTS_TEXT.trim();
   const plain = adminRichHtmlToPlainText(existingHtml).trim();

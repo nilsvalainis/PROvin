@@ -7,6 +7,7 @@ import {
 import { generateIncidentsSummaryWithAi } from "@/lib/admin-ai-incidents-summary";
 import { generateMileageCommentWithAi } from "@/lib/admin-ai-mileage-comment";
 import type { AiOrderContextInput } from "@/lib/admin-ai-order-context";
+import { withoutUnreviewedPhotoText } from "@/lib/listing-photo-review";
 import { generateSourceCommentWithAi } from "@/lib/admin-ai-source-comment";
 import { generateSourcesComparisonWithAi } from "@/lib/admin-ai-sources-comparison";
 import {
@@ -332,7 +333,12 @@ export async function runPrepareDraftPipeline(input: {
 
   const commentTier = AI_ADMIN_FIELD_DEFAULT_TIER.source_comment;
   const synthesisTier = AI_ADMIN_FIELD_DEFAULT_TIER.mileage;
-  const ctxBase: AiOrderContextInput = { ...input.context, sourceBlocks: blocks, modelTier: commentTier };
+  const ctxBase: AiOrderContextInput = {
+    ...input.context,
+    // Tikai AI kontekstam; atgriež un saglabā pilnos `blocks`.
+    sourceBlocks: withoutUnreviewedPhotoText(blocks, false),
+    modelTier: commentTier,
+  };
   const synthesisCtx: AiOrderContextInput = { ...ctxBase, modelTier: synthesisTier };
 
   try {
@@ -441,7 +447,7 @@ export async function runPrepareDraftPipeline(input: {
 
   const ctxAfterComments: AiOrderContextInput = {
     ...ctxAfterSynthesis,
-    sourceBlocks: blocks,
+    sourceBlocks: withoutUnreviewedPhotoText(blocks, false),
     modelTier: synthesisTier,
   };
 

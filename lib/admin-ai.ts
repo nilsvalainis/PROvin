@@ -13,6 +13,7 @@ import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import { toClaudeJsonSchema, type AiJsonSchema } from "@/lib/ai-json-schema";
 import { AI_LV_POLISH_SYSTEM } from "@/lib/admin-ai-prompts";
 import { recordAiUsage } from "@/lib/ai-usage-meter";
+import { recordAiRawOutput } from "@/lib/ai-raw-capture";
 import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
 import {
   aiAttemptTimeoutMs,
@@ -238,6 +239,7 @@ export async function runAiWithModelFailover<T>(opts: {
     }
     try {
       const result = await opts.run(model);
+      recordAiRawOutput(model, result);
       console.info(`${LOG_PREFIX} ok`, {
         label: opts.logLabel ?? "claude",
         promptVersion: PROVIN_AI_PROMPT_VERSION,

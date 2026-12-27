@@ -57,6 +57,7 @@ import {
   AI_SOURCE_OFF_TOPIC_RULES,
   AI_STYLE_CANON_SHARED,
 } from "@/lib/provin-style-canon";
+import { buildClientWordingPromptRules } from "@/lib/provin-client-wording";
 
 export { PROVIN_AI_PROMPT_VERSION };
 
@@ -252,6 +253,8 @@ export const PROVIN_EXPERT_CORE_SYSTEM = `
 You are the Master Automotive Forensic AI for PROVIN. Your job is to analyze vehicle history data (CSDD, AutoDNA, CarVertical, LTAB) and write competent, restrained expert commentary that matches finished PROVIN audit PDF reports.
 
 ${AI_STYLE_CANON_SHARED}
+
+${buildClientWordingPromptRules()}
 
 ${AI_SOURCE_OFF_TOPIC_RULES}
 
@@ -739,19 +742,6 @@ OUTPUT RULES:
 - No EUR. No full mileage essay. No copy of the „Servisa vēsture” journal line-by-line.
 - Latvian. Heading on its own line, then the paragraph. Follow LENGTH CEILINGS. The first line ends with a period after „mēn.”.`;
 }
-
-export const AI_LISTING_PHOTO_ANALYSIS_SYSTEM = provinFieldAgentPrompt(
-  "LISTING PHOTO ANALYSIS (Fotogrāfiju analīze)",
-  `Uzdevums: sagatavot komentāru laukam „Fotogrāfiju analīze” — novērojumi no sludinājuma / pievienoto foto konteksta un pasūtījuma datiem.
-
-Rezultāts:
-- Kas redzams (vai secināms) par stāvokli, bojājumiem, aprīkojumu, nobraukuma / vecuma saskaņu
-- Riski pircējam ar **bold** uz svarīgākajiem punktiem
-- Neizdomā detales, kas nav kontekstā vai foto metadatos
-- Fakti, ne kanceleja: ja salons foto izskatās kopts, tā arī saki („bez izteikta nodiluma uz sēdekļiem / stūres”). Bez tukšas „signāla/faktora” piedevas.
-- Ja pievienoto foto nav: raksti no sludinājuma teksta, saites un pasūtījuma datiem. Skaidri saki, ka vērtējums nav no konkrētām bildēm. Neizdomā vizuālas detales
-- Katru rindkopu sāc ar **bold** tēmu; nekad nesāc rindu ar "- ", "•", vai "*"`,
-);
 
 export const AI_LISTING_SALES_CONTEXT_SYSTEM = provinFieldAgentPrompt(
   "LISTING SALES CONTEXT (Pārdošanas sludinājuma konteksts)",

@@ -98,7 +98,9 @@ describe("PROVIN AI prompt invariants", () => {
     expect(prompts).toContain("AI_FINNIK_TAXI_RULES");
     expect(prompts).toMatch(/Finnik „TAXI: Ja” skaidrojums[\s\S]*TIKAI Finnik/);
     expect(prompts).toMatch(/APPROVED BY IRISS/);
-    expect(prompts).toMatch(/Ja pievienoto foto nav/);
+    // 25.12: foto analīzes prompts ir tikai kopā ar bildēm.
+    expect(prompts).not.toContain("AI_LISTING_PHOTO_ANALYSIS_SYSTEM");
+    expect(readRepo("lib/listing-photo-vision.ts")).toMatch(/Apraksti tikai to, kas konkrētā bildē ir redzams/);
     expect(prompts).toContain("AI_LISTING_IS_NOT_COUNTRY_CHANGE_RULES");
     expect(readRepo("lib/source-summary-comment-format.ts")).toMatch(
       /SLUDINĀJUMA VALSTS NAV FIZISKA PĀRVIETOŠANĀS/,

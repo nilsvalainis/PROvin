@@ -162,6 +162,8 @@ async function persistListOrder(order: IrissPasutijumiListOrder): Promise<boolea
 }
 
 type ListProps = {
+  /** Eksports un Google kontaktu aizpilde tikai adminam; pēc noklusējuma paslēpts. */
+  isAdmin?: boolean;
   rows: IrissPasutijumsListRow[];
   initialListOrder: IrissPasutijumiListOrder | null;
   newHitsByOrder?: Record<string, number>;
@@ -179,6 +181,7 @@ export function IrissPasutijumiListClient(props: ListProps) {
 }
 
 function IrissPasutijumiList({
+  isAdmin = false,
   rows,
   initialListOrder,
   newHitsByOrder = {},
@@ -753,10 +756,12 @@ function IrissPasutijumiList({
           <Row tt="Mēneša atskaite" chv href="/admin/iriss/atskaite" />
           {limits ? <Row tt="Limiti" chv onClick={() => setSheet("limits")} /> : null}
         </Grp>
-        <div className={cx(ios.grp, ios.legacyRows)}>
-          <AdminIrissOrdersExportButton menu />
-          <IrissGoogleContactsBackfillButton menu />
-        </div>
+        {isAdmin ? (
+          <div className={cx(ios.grp, ios.legacyRows)}>
+            <AdminIrissOrdersExportButton menu />
+            <IrissGoogleContactsBackfillButton menu />
+          </div>
+        ) : null}
       </Sheet>
       <Sheet open={sheet === "stages"} title="Rādīt posmus" onClose={closeSheet}>
         <Grp>

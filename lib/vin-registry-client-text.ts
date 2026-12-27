@@ -8,6 +8,26 @@ import { translateLeakedSourceTerms } from "@/lib/report-language-fixes";
 const JUNK_LINE =
   /last updated|next update|transportstyrelsen|log in|become a professional|responsible publisher|car\.info logo|give feedback|search model|cookie|privacy policy|user agreement|^number of owners\b|^in traffic\b|inspections was last updated/i;
 
+/** Norāde operatoram («skat. RAW», «sk. admin», «pārbaudi RAW tekstu»), ne klientam. */
+const INTERNAL_REF = String.raw`(?:(?:skat|sk)\.|skatīt|skati|see|pārbaud(?:i|īt))\s+(?:\p{L}+\s+)?(?:RAW|JSON|admin(?:a|u|ā|am|panel\p{L}*|paneļ\p{L}*)?)(?!\p{L})(?:\s+(?:lauk|tekst|dat|panel|sadaļ)\p{L}*)?`;
+const INTERNAL_REF_PAREN_RE = new RegExp(String.raw`\s*[(\[]\s*${INTERNAL_REF}\s*[)\]]`, "giu");
+const INTERNAL_REF_TAIL_RE = new RegExp(String.raw`\s*(?:[-,;:]\s*|(?<=[.!?])\s*|^)${INTERNAL_REF}`, "giu");
+
+/**
+ * Iekšējo norādi klienta tekstā noņem; pārējais teikums paliek. Lieto PDF izvadē (arī jau saglabātajiem
+ * pasūtījumiem). Glabāto lauku nemaina - citādi «Pārskenēt» to uzskatītu par operatora labotu.
+ */
+export function stripInternalOperatorRefs(text: string): string {
+  if (!/RAW|JSON|admin/i.test(text)) return text;
+  return text.replace(INTERNAL_REF_PAREN_RE, "").replace(INTERNAL_REF_TAIL_RE, "");
+}
+
+/** Sargs gatavajam klienta PDF: iekšēja norāde vai izstrādes teksts, kam klientam nav nozīmes. */
+export const CLIENT_INTERNAL_NOTE_RE = new RegExp(
+  String.raw`(?<!\p{L})(?:${INTERNAL_REF}|RAW\s+(?:lauk|tekst|dat|žurnāl)\p{L}*|(?:TODO|FIXME|DEBUG)(?!\p{L}))|\((?:RAW|JSON|debug)\)`,
+  "iu",
+);
+
 export function formatRegistryDateLv(raw: string): string {
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
   if (iso) return `${iso[3]}.${iso[2]}.${iso[1]}`;

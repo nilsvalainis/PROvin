@@ -15,6 +15,8 @@ import {
   autoRecordsServiceWorkRowHasData,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
+import { isMajorAssemblyRepairWork } from "@/lib/dealer-major-works";
+import { dealerWorkSentences, foldDealerWorkText, isGlassChipOnly, sentenceNamesBodyRepair } from "@/lib/dealer-work-parts";
 import { formatAutoRecordsDateForOutput } from "@/lib/auto-records-paste-parse";
 import { oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
 import { collectUnifiedIncidentRows } from "@/lib/unified-incidents";
@@ -22,12 +24,6 @@ import { parseMileageDateForSort } from "@/lib/unified-mileage";
 
 const LINK_WINDOW_MS = 45 * 24 * 60 * 60 * 1000;
 const UNIQUE_PAIR_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
-
-const BODY_GLASS_RE =
-  /stikl|vējstikl|windshield|windscreen|scheibe|frontscheibe|glass|virsbūv|bodywork|body\s*(?:repair|shop)|karosser|pane[lļ]|spārn|fender|kotflügel|durv(?:is|ju)|door\s*panel|bamper|bumper|sto[sß]stange|stoßfänger|pārkrās|repaint|respray|lackier|paint|krāsoj|krāsot|hood|bonnet|pārsegs|tailgate|heckklappe|bagāžniek|sliekš|ark(?:a|as|u)|quarter|sān(?:a|u)\s+panel|negadīj|accident|unfall|collision|crash|dent|izlīdzin|skārda|smart\s*repair/i;
-
-const ROUTINE_ONLY_RE =
-  /^(?:eļļas?\s+maiņa|oil\s+(?:service|change)|inspection|vehicle\s+check|tehnisk(?:ā|a)\s+apskate|salona\s+filtr|air\s+filter|brake\s+fluid|bremžu\s+šķidrum)s?\b/i;
 
 export type DealerIncidentLinkItem = {
   date: string;
@@ -47,11 +43,15 @@ export type DealerIncidentLinkAnalysis = {
   unmatchedIncidents: DealerIncidentLinkItem[];
 };
 
+/**
+ * Virsbūves vai stikla remonts sasaistei ar negadījumiem. Tas pats klasifikators, kas PDF «Lielajos darbos»
+ * (`dealer-major-works.ts`), plus akmens skaidas remonts: tas ir stikla remonts, bet ne Lielais darbs.
+ */
 export function dealerWorkLooksLikeBodyOrGlassRepair(works: string): boolean {
-  const t = works.replace(/\s+/g, " ").trim();
-  if (!t) return false;
-  if (ROUTINE_ONLY_RE.test(t) && !BODY_GLASS_RE.test(t)) return false;
-  return BODY_GLASS_RE.test(t);
+  if (isMajorAssemblyRepairWork(works, "accident_repair") || isMajorAssemblyRepairWork(works, "body_glass")) return true;
+  return (works ?? "")
+    .split(/\r?\n+/)
+    .some((line) => dealerWorkSentences(foldDealerWorkText(line)).some((s) => isGlassChipOnly(s) && sentenceNamesBodyRepair(s)));
 }
 
 function monthOnlyDate(raw: string): boolean {
