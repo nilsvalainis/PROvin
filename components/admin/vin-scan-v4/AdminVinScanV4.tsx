@@ -549,6 +549,7 @@ export function AdminVinScanV4({
   hasListing = false,
   kfz,
   forecastYear: forecastYearProp = null,
+  view = "full",
 }: {
   vin: string;
   plate?: string;
@@ -585,6 +586,8 @@ export function AdminVinScanV4({
   kfz?: VinScanV4KfzContext;
   /** Dīlera datu prognozei: CSDD izlaiduma / 1. reģistrācijas gads, ja `csdd` nav padots. */
   forecastYear?: string | number | null;
+  /** Ātrie vērtējumi (28.12): «facts» - tikai blīvs kopsavilkums lapas augšā, «sources» - tikai avoti. */
+  view?: "full" | "facts" | "sources";
 }) {
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
   const [emptyOpen, setEmptyOpen] = useState(false);
@@ -802,6 +805,37 @@ export function AdminVinScanV4({
       ) : null}
     </>
   );
+
+  if (view === "facts") {
+    return (
+      <section className="rounded-[12px] border border-[#e5e5ea] bg-white px-3 py-2 text-[13px] [font-variant-numeric:tabular-nums]" data-v4-facts>
+        <div
+          className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-5 [&>div]:!col-span-1 [&>div]:!gap-0 [&>div]:!border-b-0 [&>div]:!py-1 [&>div>p]:!text-[13px] [&>div>p]:!leading-[1.35] [&>div>p:first-child]:!text-[11px] [&>div>p:first-child]:!font-normal [&>div>p:first-child]:!normal-case [&>div>p:first-child]:!tracking-normal [&>div>p:nth-child(3)]:!text-[11px] [&>div>p:nth-child(3)]:line-clamp-2 [&_ul]:hidden"
+          data-v4-block="galvena"
+        >
+          {last && vinScanV4LastOdometerLine(last) ? (
+            <Fact k="Pēdējais odometrs" v={`${formatKmLv(last.km)} km`} s={`${lvDate(last.date)} · ${last.source}`} />
+          ) : (
+            nf("Pēdējais odometrs")
+          )}
+          {factsGrid}
+        </div>
+        {flags.length ? (
+          <ul className="m-0 mt-1 list-none border-t border-[#f0f0f3] p-0 pt-1.5" data-v4-block="uzmanibu">
+            {flags.map((f) => (
+              <li key={`${f.text}-${f.source}`} className="flex items-baseline gap-2 py-0.5">
+                <span className="h-1.5 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-[#b3261e]" aria-hidden />
+                <span className="min-w-0">
+                  <b className="font-semibold">{f.text}</b>
+                  {f.source ? <span className={`ml-1.5 text-[11px] ${MUTE}`}>{f.source}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    );
+  }
 
   /* --- CSDD 3 soļi --- */
   const csddRow = layout.csdd;
@@ -1112,6 +1146,30 @@ export function AdminVinScanV4({
       </div>
     </div>
   );
+
+  if (view === "sources") {
+    return (
+      <div className="grid min-w-0 gap-2.5 text-[13px] leading-[1.45] text-[#1d1d1f] [font-variant-numeric:tabular-nums]" data-vin-scan-v4>
+        {progressBar}
+        {toolbar ? <div className="flex flex-wrap items-center justify-end gap-2">{toolbar}</div> : null}
+        <div className="grid min-w-0 items-start gap-2.5 xl:grid-cols-2">
+          <div className="grid min-w-0 gap-2.5">
+            {csddBlock}
+            {ltabBlock}
+            {paidServices}
+            {renderGroup("prieksskati")}
+          </div>
+          <div className="grid min-w-0 gap-2.5">
+            {renderGroup("izsoles")}
+            {renderGroup("arvalstu")}
+            {renderGroup("citi")}
+            {renderGroup("atsaukumi")}
+            {empties}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="grid min-w-0 gap-4 rounded-[10px] bg-[#f2f2f4] p-4 text-[14px] leading-[1.5] text-[#1d1d1f] [font-variant-numeric:tabular-nums] max-sm:gap-3 max-sm:rounded-none max-sm:p-2.5" data-vin-scan-v4>

@@ -15,6 +15,7 @@ import {
   normalizeVin,
   sanitizeVinInput,
 } from "@/lib/order-field-validation";
+import { DEALER_CONSENT_TEXT } from "@/lib/dealer-data-consent";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
 
 const inputClass =
@@ -79,9 +80,10 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
         eventId?: string;
         value?: number;
         error?: string;
+        message?: string;
       };
       if (!res.ok || !followStripeCheckoutUrl(data)) {
-        setError(fieldError[data.error ?? ""] ?? fieldError.session_failed);
+        setError(data.message || (fieldError[data.error ?? ""] ?? fieldError.session_failed));
         return;
       }
     } catch {
@@ -95,7 +97,7 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
     <form lang={view.lang} onSubmit={(e) => void onSubmit(e)} className="mx-auto w-full max-w-[420px] px-4 pb-10 pt-2">
       <header className="mb-8 flex items-center justify-between px-1">
         <p className="text-[17px] font-bold tracking-tight text-[#1d1d1f]">PROVIN</p>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#aeaeb2]">PROVIN AUDITS</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#aeaeb2]">{view.product === "dealer" ? "PROVIN" : "PROVIN AUDITS"}</p>
       </header>
 
       <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#1d1d1f]">{view.productName}</h1>
@@ -197,6 +199,7 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
             {c.consent[3]}
           </Link>
           {c.consent[4]}
+          {view.product === "dealer" ? <span className="mt-1.5 block">{DEALER_CONSENT_TEXT[view.lang]}</span> : null}
         </span>
       </label>
 

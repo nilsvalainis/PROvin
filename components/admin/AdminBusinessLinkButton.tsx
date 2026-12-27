@@ -29,7 +29,7 @@ const errorText: Record<string, string> = {
 };
 
 function validityLabel(h: number): string {
-  return h === 168 ? "7 d" : `${h} h`;
+  return h >= 168 ? `${h / 24} d` : `${h} h`;
 }
 
 /** PROVIN Business 69,99 € unikālā saite (`/b/[token]`). Summa fiksēta serverī. */

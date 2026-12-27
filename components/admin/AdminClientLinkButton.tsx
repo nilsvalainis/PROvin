@@ -42,7 +42,7 @@ function WhatsAppGlyph({ className }: { className?: string }) {
 }
 
 function validityLabel(h: number): string {
-  if (h === 168) return "7 d";
+  if (h >= 168) return `${h / 24} d`;
   return `${h} h`;
 }
 

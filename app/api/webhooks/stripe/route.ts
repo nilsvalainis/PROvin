@@ -57,7 +57,7 @@ import { fulfillOrderUpsellPayment } from "@/lib/order-upsell-fulfill";
 import { businessLinkHashFromStripeMetadata, businessLinkPaidVinMismatch } from "@/lib/business-link";
 import { clientLinkHashFromStripeMetadata } from "@/lib/client-link";
 import { consumeBusinessLinkByHash } from "@/lib/business-link-store";
-import { consumeClientLinkByHash } from "@/lib/client-link-store";
+import { closeClientLinkByHash, consumeClientLinkByHash } from "@/lib/client-link-store";
 import { notifyMetaPurchaseFromStripeSession } from "@/lib/meta-capi";
 import { isSafeB2bPartnerId } from "@/lib/b2b-partner-account";
 import { isB2bWalletTopupFulfillment } from "@/lib/b2b-partner-orders";
@@ -126,7 +126,13 @@ async function fulfillPaidCheckoutSession(
     const clientLinkHash = clientLinkHashFromStripeMetadata(session.metadata);
     if (clientLinkHash) {
       try {
-        await consumeClientLinkByHash(clientLinkHash, session.id);
+        const consumed = await consumeClientLinkByHash(clientLinkHash, session.id);
+        if (consumed.ok && consumed.record.siblingHash) {
+          const closed = await closeClientLinkByHash(consumed.record.siblingHash);
+          if (closed.ok && closed.openSessionId) {
+            await getStripe().checkout.sessions.expire(closed.openSessionId).catch(() => undefined);
+          }
+        }
       } catch (err) {
         console.warn("[stripe webhook] client link consume failed:", err);
       }

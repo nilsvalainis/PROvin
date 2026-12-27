@@ -248,7 +248,6 @@ type EmptyRow = {
   message: string;
   retry: string | null;
   link: string | null;
-  ltab?: boolean;
 };
 
 const QE_DOT_HEX: Record<CardTone, string> = { ok: "#34c759", warn: "#ff9f0a", bad: "#ff3b30", none: "#c7c7cc", pending: "#c7c7cc" };
@@ -323,16 +322,7 @@ function EmptyRowItem({ r, peekId }: { r: EmptyRow; peekId: string }) {
           Atvērt ↗
         </a>
       ) : null}
-      {r.ltab ? (
-        <>
-          <button type="button" disabled={busy} className={btnSm} onClick={() => void run({ action: "ltab", mark: "clean" })}>
-            Nav zaudējumu
-          </button>
-          <button type="button" disabled={busy} className={btnSm} onClick={() => void run({ action: "ltab", mark: "claims" })}>
-            Ir zaudējumi
-          </button>
-        </>
-      ) : r.retry ? (
+      {r.retry ? (
         <button type="button" disabled={busy} className={btnSm} onClick={() => void run({ action: "refresh", only: r.retry })}>
           {busy ? "Ielasa…" : "Mēģināt vēlreiz"}
         </button>
@@ -377,8 +367,9 @@ export function AdminQuickEvalSourceGrid({
   const absorbed = new Set(v4.absorbed);
   for (const c of cards) {
     // Kartītes ar datiem, kuras jau zīmē v4 (sludinājums, DK/EE/SE reģistri, CSDD API), nedublē.
-    if (c.facts.length > 0 && absorbed.has(c.id)) continue;
-    const meta = c.fetchedAt ? fmtLv(c.fetchedAt) : c.id === "ltab" ? "manuāli" : "nav ielasīts";
+    // LTAB rezultāts (un atzīmēšana) ir lapas augšā.
+    if (c.id === "ltab" || (c.facts.length > 0 && absorbed.has(c.id))) continue;
+    const meta = c.fetchedAt ? fmtLv(c.fetchedAt) : "nav ielasīts";
     if (c.facts.length > 0) {
       data.push({ key: c.id, title: c.title, tone: c.tone, meta, link: c.link, facts: c.facts, more: c.message });
     } else {
@@ -388,7 +379,6 @@ export function AdminQuickEvalSourceGrid({
         message: c.message || (c.tone === "pending" ? "Ielādējas…" : "Nav datu"),
         retry: c.retryPart,
         link: c.link,
-        ltab: c.id === "ltab",
       });
     }
   }
@@ -430,6 +420,7 @@ export function AdminQuickEvalSourceGrid({
       ) : null}
       {v4Rows.length || v4.csdd ? (
         <AdminVinScanV4
+          view="sources"
           vin={vin}
           title={v4.title}
           spec={v4.year}
@@ -469,6 +460,15 @@ export function AdminQuickEvalSourceGrid({
         </details>
       ) : null}
     </div>
+  );
+}
+
+/** Lapas augša: pēdējais odometrs, nobraukums, negadījumi, valstis, apskate u.c. vienā blīvā kartītē. */
+export function AdminQuickEvalFacts({ vin, v4, hasListing }: { vin: string; v4: Pick<QuickEvalV4View, "rows" | "csdd" | "csddNotLv" | "title" | "year">; hasListing: boolean }) {
+  const rows = v4.rows as unknown as VinScanV4Row[];
+  if (!rows.length && !v4.csdd) return null;
+  return (
+    <AdminVinScanV4 view="facts" vin={vin} title={v4.title} spec={v4.year} rows={rows} busy={false} scannedAt="" csdd={v4.csdd} csddNotLv={v4.csddNotLv} hasListing={hasListing} />
   );
 }
 

@@ -10,6 +10,7 @@ import { AdminListingPeekSla } from "@/components/admin/AdminListingPeekSla";
 import {
   AdminCopyVinButton,
   AdminQuickEvalExportMenu,
+  AdminQuickEvalFacts,
   AdminQuickEvalRefreshAll,
   AdminQuickEvalSourceGrid,
   AdminQuickEvalVinBar,
@@ -30,7 +31,7 @@ import { buildQuickEvalV4View, quickEvalMileageReadings } from "@/lib/quick-eval
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { AdminQuickEvalAutoPanel } from "@/components/admin/AdminQuickEvalAutoPanel";
 import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
-import { dropBrandLevelSafetyGateFlags, quickEvalAutoView, quickEvalProductPriceLabel } from "@/lib/quick-eval-auto-core";
+import { dropBrandLevelSafetyGateFlags, quickEvalAutoView } from "@/lib/quick-eval-auto-core";
 import { readVinScanSnapshot } from "@/lib/vin-scan/store";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
 import { AdminQuickEvalCheckcarSection } from "@/components/admin/AdminQuickEvalCheckcarSection";
@@ -136,7 +137,7 @@ export default async function QuickEvalDetailPage({
   const [doc, all] = await Promise.all([readQuickEval(peek.id), listListingPeeks(200).catch(() => [])]);
   const autoStatus = doc?.auto ?? null;
   const autoView = quickEvalAutoView(autoStatus, Date.now());
-  const autoProducts = [...new Set((autoStatus?.recommendations ?? []).map((r) => r.product))].map(quickEvalProductPriceLabel);
+  const recommended = [...new Set((autoStatus?.recommendations ?? []).map((r) => r.product))];
   // VIN vēsture un eksporta kandidāti skenē visus pasūtījumus → straumē ar Suspense, lapa nerāda tukšu ekrānu.
   const vinKeys = [peek.vin, doc?.vin, doc?.sourceBlocks.csdd.registrationNumber, doc?.sourceBlocks.csdd.vin];
 
@@ -159,7 +160,6 @@ export default async function QuickEvalDetailPage({
   const csdd = blocks ? csddCardFacts(blocks.csdd, peek.vin ?? "") : [];
   const csddTitle = csdd.find((f) => f.label === "Marka, modelis")?.value || "";
   const plateVinRaw = csdd.find((f) => f.label === "Reģ. nr. · VIN")?.value.replace(/ \(VIN.*$/, "");
-  const plateVin = plateVinRaw;
   const railPlate = (plateVinRaw ?? "").split(" · ")[0]?.trim() || "";
   const csddYear = csdd.find((f) => f.label === "Izlaiduma gads")?.value;
   const vin = doc?.vin || peek.vin || "";
@@ -312,23 +312,18 @@ export default async function QuickEvalDetailPage({
       ) : null}
 
       {/* Galvene: auto + klients + darbības */}
-      <section className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 text-[12.5px]">
-            <p className="font-mono text-[12.5px] text-[var(--color-apple-text)]">
-              {[plateVin || vin, year].filter(Boolean).join(" · ") || "VIN nav norādīts"}
-            </p>
-            <p className="mt-1 text-[var(--color-provin-muted)]">
+      <section className="mt-3 rounded-[12px] border border-[#e5e5ea] bg-white px-3 py-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
+            <p className="text-[var(--color-provin-muted)]">
               <b className="text-[var(--color-apple-text)]">{peek.email}</b>
               {peek.phone ? ` · ${peek.phone}` : ""}
               {peek.heardAbout ? ` · uzzināja: ${heardAboutDisplayLabel(peek.heardAbout, "lv")}` : ""}
             </p>
-            <a href={listingUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 block truncate text-[var(--color-provin-accent)] hover:underline">
+            <a href={listingUrl} target="_blank" rel="noopener noreferrer" className="block max-w-full truncate text-[var(--color-provin-accent)] hover:underline max-md:py-2">
               {listingUrl} ↗
             </a>
-            <div className="mt-1.5">
-              <AdminListingPeekSla createdAt={peek.createdAt} complete={isDone} rejected={isRejected} />
-            </div>
+            <AdminListingPeekSla createdAt={peek.createdAt} complete={isDone} rejected={isRejected} />
           </div>
           <div className="hidden flex-wrap items-center gap-1.5 md:flex lg:hidden">
             {peek.phone ? (
@@ -356,7 +351,7 @@ export default async function QuickEvalDetailPage({
             </form>
           </div>
         </div>
-        <details className="mt-2 text-[12px]">
+        <details className="mt-1 text-[12px]">
           <summary className="cursor-pointer text-[11px] max-md:min-h-11 max-md:py-3 font-semibold text-[var(--color-provin-muted)]">✎ Labot kontaktus</summary>
           <form action={saveQuickEvalContact} className="mt-2 grid gap-1.5 sm:max-w-xl sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <input type="hidden" name="id" value={peek.id} />
@@ -379,7 +374,11 @@ export default async function QuickEvalDetailPage({
         </details>
       </section>
 
+      <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatusShown} />
+
       <AdminQuickEvalSummary
+        factsSlot={<AdminQuickEvalFacts vin={vin} v4={v4View} hasListing={Boolean(listingUrl)} />}
+        recommended={recommended}
         peekId={peek.id}
         smtpOk={smtpOk}
         listingUrl={listingUrl}
@@ -395,7 +394,7 @@ export default async function QuickEvalDetailPage({
         comment={summaryComment}
         offer={offer}
         offers={offers}
-        ident={{ title, vin, specs: identSpecs }}
+        ident={{ vin, make: csddTitle || v4View.title, year, specs: identSpecs }}
         countries={countrySegments}
         convertSlot={
           <Suspense fallback={null}>
@@ -403,8 +402,6 @@ export default async function QuickEvalDetailPage({
           </Suspense>
         }
       />
-
-      <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatusShown} productLabels={autoProducts} />
 
       <Suspense fallback={null}>
         <VinBarSection peekId={peek.id} keys={vinKeys} />
@@ -445,13 +442,15 @@ export default async function QuickEvalDetailPage({
       )}
       {doc ? <AdminQuickEvalCheckcarSection peekId={peek.id} block={doc.sourceBlocks.cc_vin} /> : null}
 
-    <section className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
-      <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--color-apple-text)]">
-        {isDone ? "Vēstule klientam · nosūtīta" : "Vēstule klientam"}
+    {/* 28.12: vēstuli raksta «Komentārs klientam» augšā; šis redaktors paliek sakļauts. */}
+    <details className="mt-3 rounded-[12px] border border-[#e5e5ea] bg-white px-3 py-2">
+      <summary className="cursor-pointer select-none text-[12px] font-semibold text-[#3a3a3c]">
+        {isDone ? "Vēstule klientam · nosūtīta" : "Vēstule klientam (otrs redaktors)"}
         {peek.commentSentAt ? (
           <span className="ml-2 font-normal normal-case tracking-normal text-[var(--color-provin-muted)]">{fmtLv(peek.commentSentAt)}</span>
         ) : null}
-      </h3>
+      </summary>
+      <div className="mt-2">
       <AdminListingPeekCommentComposer
         fieldId={`peek-${peek.id}`}
         peekId={peek.id}
@@ -467,7 +466,8 @@ export default async function QuickEvalDetailPage({
             }
           : {})}
       />
-    </section>
+      </div>
+    </details>
     <details id="qe-foto" className="group mt-3 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
       <summary className="cursor-pointer select-none text-[12px] font-semibold text-[#3a3a3c]">Foto ({(peek.photos ?? []).length})</summary>
       <div className="mt-2">
