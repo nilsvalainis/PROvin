@@ -532,7 +532,7 @@ WRAP / APLĪMĒŠANA: tikai ja ŠĪ pasūtījuma datos (sludinājums, avoti, ope
 
 OPERATORA KOMANDAS (obligāti): ja promptā ir sadaļa „OPERATORA KOMANDAS” - izpildi AI_OPERATOR_NOTES_EXECUTION_RULES visām tēmām. Ja tur ir operatora ar roku labots teksts (papildināšanas režīms) - tas ir bāze: tā faktus saglabā, formu (secinājums pirmais, bez virsrakstiem) piemēro.
 
-TONIS: mierīgs, skaidrojošs, loģisks („Tātad…”, „Tas atbilst…”, „t. i.”). Katrs teikums pievieno jaunu domu. NESĀC ar „Sveiki”, „Labdien”, „Esmu izskatījis…”. Beigās NERAKSTI zīmogu vai parakstu (nekad „Inspected by IRISS”).
+TONIS: mierīgs, skaidrojošs, loģisks („Tātad…”, „Tas atbilst…”, „t. i.”). Katrs teikums pievieno jaunu domu, rindkopas saista pārejas („Turklāt…”). NESĀC ar „Sveiki”, „Labdien”, „Esmu izskatījis…”. Beigās NERAKSTI zīmogu vai parakstu (nekad „Inspected by IRISS”).
 
 Atbildi tikai ar gala tekstu - bez meta-komentāriem par AI.`;
 

@@ -4,6 +4,8 @@
  * pārbaude ir deterministiska un notiek uz gala teksta, ko redzēs klients.
  * Katram laukam ne vairāk kā viens karodziņš par struktūru (bez trokšņa).
  */
+import { findUnfinishedSentences } from "@/lib/broken-sentences";
+import { withoutSummaryAlerts } from "@/lib/summary-alerts";
 import {
   ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
   ADMIN_SOURCES_COMPARISON_LABEL,
@@ -112,6 +114,7 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
       if (quote) flags.push(lintFlag(id, `Laukā „${f.label}”: ${message}`, f.label, quote));
     };
 
+    push("law_unfinished_sentence", "teikums bez beigām - papildini vai izņem.", first(findUnfinishedSentences(text)));
     push("law_eksperts", "vārds «eksperts» - klienta tekstā nelieto.", first(findExpertWordSentences(text)));
     const verdictSentence = lawSentencesOf(text).find((s) => !CLOSING_SENTENCE_RE.test(s) && findPurchaseVerdictHits(s).length > 0);
     if (verdictSentence) {
@@ -337,7 +340,7 @@ export function checkAiCommentLint(
 
     if (f.label === ADMIN_SUMMARY_SECTION_SUMMARY_HEADING) {
       const issues: string[] = [];
-      if (text.length > LENGTH_RULES_V2_SUMMARY.lintMax) {
+      if (withoutSummaryAlerts(text).length > LENGTH_RULES_V2_SUMMARY.lintMax) {
         issues.push(`${text.length} rakstzīmes (limits ${LENGTH_RULES_V2_SUMMARY.lintMax})`);
       }
       // 17.12 (Nils, Golf etalons): secinājums pirmais, bez virsrakstiem un beigu «Kopsavilkums: …».

@@ -319,5 +319,7 @@
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
  * - 2026-12-27.3 - Ar roku aizpildīts lauks vienmēr tiek pārskatīts: bez avotu datiem vai bildēm - noslīpēts
  *   (lib/manual-field-polish.ts), pazudušie operatora fakti ielikti atpakaļ, nevis lauks izlaists.
+ * - 2026-12-27.4 - Kopsavilkums (Multivan): kods neatstāj pārgrieztus teikumus; beigušos apskati, cenas kritumu no 10 %
+ *   un rūsas pazīmes fotogrāfijās ieliek kods (lib/summary-alerts.ts); rindkopas saistītas ar pārejām.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.3";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.4";

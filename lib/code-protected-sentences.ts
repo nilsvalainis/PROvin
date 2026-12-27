@@ -13,6 +13,7 @@
  * Tīrs fails (klients + serveris).
  */
 import { REPORT_CLOSING_TEXT, REPORT_CLOSING_TEXT_B2B } from "@/lib/report-closing-sentence";
+import { isSummaryAlertSentence } from "@/lib/summary-alerts";
 import { ALL_NEXT_STEP_ENTRIES } from "@/lib/report-next-step-by-country";
 
 const EXACT: readonly string[] = [
@@ -71,7 +72,7 @@ export function isCodeProtectedSentence(sentence: string): boolean {
   const s = norm(sentence);
   if (!s) return false;
   if (EXACT.some((e) => norm(e) === s)) return true;
-  return PATTERNS.some((re) => re.test(s));
+  return PATTERNS.some((re) => re.test(s)) || isSummaryAlertSentence(s);
 }
 
 /** Aizsargātie teikumi tekstā (tādā formā, kā tekstā). */

@@ -536,5 +536,8 @@ export function formatRateSummarySentenceLv(
     const allSimilar = 1 - Math.min(...rates) / Math.max(...rates) < RATE_SIMILAR_MAX_DIFF;
     return opts.hasRateAnomaly || !allSimilar ? `${base} vidēji.` : `${base} - intensitāte visā periodā līdzīga.`;
   }
+  // 27.12 (Multivan): «41 000, pēc tam 27 000 - intensitāte samazinājusies», lai gan pēc 14 mēn. pauzes bija 39 000. Ar
+  // tempa anomāliju virzienu nesauc - periodus izskaidro tās teikums.
+  if (opts.hasRateAnomaly) return `${base} vidēji.`;
   return `${base} - ${r2 > r1 ? "intensitāte pieaugusi" : "intensitāte samazinājusies"}.`;
 }

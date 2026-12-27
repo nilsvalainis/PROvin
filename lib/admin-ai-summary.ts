@@ -36,6 +36,7 @@ import { formatReportNextStepBlock } from "@/lib/report-next-step-by-country";
 import { formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
 import { odometerActualKmSentenceLv } from "@/lib/odometer-correction-estimate";
 import { postprocessSummaryText } from "@/lib/summary-postprocess";
+import { buildSummaryAlerts } from "@/lib/summary-alerts";
 import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { ManualFactsLostError, findLostManualFacts } from "@/lib/ai-field-origin";
 import { stripDamageMoneyAmounts } from "@/lib/tech-risk-text-postprocess";
@@ -122,6 +123,13 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   const nextStep = resolveSummaryNextStep(facts, situation);
   // 17.12 (reālais tests): pirkuma ievads, kategorisks termiņš, viens nākamais solis, tempi, skaitļi vienreiz, garums.
   const manualBase = input.manualBasePlain?.trim() || "";
+  const alerts = buildSummaryAlerts({
+    registrationStatus: blocks.csdd.registrationStatus,
+    nextInspectionDate: facts.ta.nextInspectionDate || blocks.csdd.nextInspectionDate,
+    lastInspectionDate: facts.ta.lastInspectionDate,
+    priceHistory: blocks.tirgus.priceHistory,
+    photoPlain: adminRichHtmlToPlainText(blocks.listing_analysis.photoAnalysis),
+  });
   const finalize = (t: string) => {
     const opened = applyReportOpeningSentence(stripDamageMoneyAmounts(finalizeSummaryComment(t, guards)), closing.sentence);
     const ctx = {
@@ -136,6 +144,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
       entryTypos: facts.entryTypos,
       smallOdometerDrops: facts.smallOdometerDrops,
       rateAnomalies: facts.mileageRateAnomalies,
+      alerts,
       ...(manualBase ? { manualPlain: manualBase } : {}),
     };
     // 17.12 (6. kārta): papildināšanas režīmā manuālos faktus pārbauda pirms garuma saīsināšanas - cietie griesti
