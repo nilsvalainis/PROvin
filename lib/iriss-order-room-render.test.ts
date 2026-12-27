@@ -9,6 +9,9 @@ vi.mock("next/font/google", () => ({
 }));
 import { IrissOrderMatchBoundary, IrissOrderMatchFallback } from "@/components/admin/IrissOrderMatchBoundary";
 import { IrissOrderRoom } from "@/components/admin/IrissOrderRoom";
+import { IrissMarketplaceLoadPanel } from "@/components/admin/IrissMarketplaceLoadPanel";
+import { HitDetails, HitFooter } from "@/components/admin/iriss-order/HitDetails";
+import { defaultIrissListPrefs } from "@/lib/iriss-listings-operator-prefs";
 import { orderRoomMatchProps } from "@/lib/iriss-listing-match-store";
 import { normalizeIrissListingMatchState } from "@/lib/iriss-listing-match";
 import {
@@ -124,7 +127,6 @@ function room(extra: Record<string, unknown> = {}) {
     onInactiveReason: () => {},
     onSetStatus: () => {},
     onSave: async () => ({ ok: true as const }),
-    onSaveCriteria: async () => ({ ok: true as const }),
     onPdf: () => {},
     onRetryPdf: () => {},
     onDismissPdfRetry: () => {},
@@ -153,11 +155,27 @@ async function renderHtml(node: ReactNode): Promise<{ html: string; errors: unkn
   return { html: await new Response(stream).text(), errors };
 }
 
+/** Sludinājumu skats atvērts, rinda redzama. */
 function assertOrderStaysOpen(html: string) {
-  expect(html).toContain('data-iriss-order-room="1"');
-  expect(html).toContain("Zvanīt");
-  expect(html).toContain("WhatsApp");
-  expect(html).toContain("Sagatavot piedāvājumu");
+  expect(html).toContain('data-iriss-order-room="search"');
+  expect(html).toContain('data-listing-row="listing-1"');
+}
+
+/** Viena sludinājuma lapa (no apakšas) - serverī portāla nav, tāpēc saturs atsevišķi. */
+function details(over: Record<string, unknown> = {}) {
+  const h = (over.hit as IrissOrderRoomHit | undefined) ?? hit({ id: "listing-1" });
+  const noop = () => {};
+  return createElement(
+    "div",
+    null,
+    createElement(HitDetails, {
+      rec: { ...emptyIrissPasutijums("order-1", "2026-10-15T11:31:00.000Z"), brandModel: "Audi A6", transmission: "automatic" },
+      budget: 20000, prefs: defaultIrissListPrefs(), nowMs: Date.parse("2026-10-15T12:00:00.000Z"), fav: false, dismissed: false, status: "skatits", statusUnset: true, duplicates: [], searchHref: "/admin/iriss/sludinajumi",
+      onStatus: noop, onStatusRestored: noop, onToggleFav: noop, onHidden: noop,
+      ...over, hit: h,
+    } as never),
+    createElement(HitFooter, { hit: h, onPrepareOffer: noop }),
+  );
 }
 
 describe("iriss match props", () => {
@@ -195,69 +213,89 @@ describe("iriss match props", () => {
 });
 
 describe("IrissOrderRoom render", () => {
-  it("links the listing title to the auction URL", async () => {
+  it("sludinājuma lapā ir saite uz izsoli, cena, budžets, visi statusi un darbības", async () => {
+    const { html, errors } = await renderHtml(details({ hit: hit({ id: "listing-1", detailUrl: "https://www.auto1.com/en/auction/example", priceCurrent: 14900 }) }));
+    expect(errors).toEqual([]);
+    expect(html).toContain('href="https://www.auto1.com/en/auction/example" target="_blank" rel="noopener"');
+    for (const label of ["Atvērt izsolē", "Sagatavot piedāvājumu", "Klienta budžets", "Maks. solījums", "Kopējās izmaksas", "Statuss", "Interesants", "Noraidīts", "Saglabāt", "Neder", "Atvērt meklētājā"]) expect(html, label).toContain(label);
+    expect(html).not.toMatch(/\u2014|\u2013/);
+  });
+
+  it("sākumā stingrais filtrs izslēgts: pielaidē esošais redzams ar novirzi, ārpus kritērijiem - vienā rindā beigās", async () => {
     const { html, errors } = await renderHtml(
       room({
         initialTab: "search",
-        hits: [hit({ id: "listing-1", detailUrl: "https://www.auto1.com/en/auction/example" })],
+        rec: { brandModel: "Audi A6", productionYears: "2018-2021", maxMileage: "150000", transmission: "" },
+        hits: [
+          hit({ id: "ieksa", title: "Audi A6 iekšā", year: "2019", firstRegistration: "2019-05", mileageKm: 120000, vin: "" }),
+          hit({ id: "pielaide", title: "Audi A6 pielaidē", year: "2019", firstRegistration: "2019-05", mileageKm: 158000, vin: "" }),
+          hit({ id: "arpus", title: "Audi A6 ārpus", year: "2009", firstRegistration: "2009-05", mileageKm: 320000, vin: "" }),
+        ],
       }),
     );
     expect(errors).toEqual([]);
-    expect(html).toContain("https://www.auto1.com/en/auction/example");
-    expect(html).toContain('target="_blank"');
-    expect(html).toContain('rel="noopener"');
-    expect(html).toContain("data-iriss-hit-card");
-    expect(html).toContain("Atvērt izsolē");
-    expect(html).not.toMatch(/\u2014|\u2013/);
+    expect(html).toContain("Audi A6 iekšā");
+    expect(html).toContain("km +8 000");
+    expect(html.indexOf("Audi A6 iekšā")).toBeLessThan(html.indexOf("Audi A6 pielaidē"));
+    expect(html).not.toContain("Audi A6 ārpus");
+    expect(html).toContain("Paslēpts 1 auto ārpus kritērijiem");
+  });
+
+  it("ar roku statusots auto ārpus kritērijiem paliek sarakstā", async () => {
+    const { html } = await renderHtml(
+      room({
+        initialTab: "search",
+        rec: { brandModel: "Audi A6", productionYears: "2018-2021", maxMileage: "150000", transmission: "" },
+        hits: [hit({ id: "arpus", title: "Audi A6 ārpus", year: "2009", firstRegistration: "2009-05", mileageKm: 320000, vin: "" })],
+        initialHitStatus: { arpus: "interesants" },
+      }),
+    );
+    expect(html).toContain("Audi A6 ārpus");
+    expect(html).not.toContain("ārpus kritērijiem");
   });
 
   it("opens the search tab when match props are null", async () => {
-    const { html, errors } = await renderHtml(
-      room({
-        initialHitStatus: null,
-        duplicatesByListing: null,
-        initialTab: "search",
-      }),
-    );
+    const { html, errors } = await renderHtml(room({ initialHitStatus: null, duplicatesByListing: null, initialTab: "search" }));
     expect(errors).toEqual([]);
     assertOrderStaysOpen(html);
-    expect(html).toContain("mobile.de un AutoScout24 nāk no ielādes zemāk");
-    expect(html).toContain("mobile.de ielādējas automātiski katru dienu 9:00");
-    expect(html).not.toContain("tikai ar pogu Ielādēt");
+    for (const label of ["Jauni", "Saglabāti", "Piedāvāti", "Neder", "Cena kritusies", "Cena kāpusi", "Filtri un ielāde"]) expect(html, label).toContain(label);
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 
-  it("Pārskatā viena filtru kartīte; saišu saraksti aizvērti (Nils 30.10)", async () => {
+  it("tirgus ielādes panelis paskaidro automātisko ielādi", async () => {
+    const { html } = await renderHtml(createElement(IrissMarketplaceLoadPanel, { orderId: "order-1" }));
+    expect(html).toContain("mobile.de ielādējas automātiski katru dienu 9:00");
+  });
+
+  it("komunikācijā ir saziņa, šabloni, atzīmes un filtri; piedāvājumos - abi izveides ceļi", async () => {
+    const comm = await renderHtml(room({ initialTab: "communication", rec: { email: "anna@example.test" } }));
+    expect(comm.errors).toEqual([]);
+    for (const label of ["WhatsApp", "E-pasts", "Ziņa vai piezīme", "Šabloni", "Atzīmēt saziņu", "Visi"]) expect(comm.html, label).toContain(label);
+    const offers = await renderHtml(room({ initialTab: "offers" }));
+    for (const label of ["Izveidot piedāvājumu", "Jauns piedāvājums bez klienta datiem", "Sludinājumu saites"]) expect(offers.html, label).toContain(label);
+  });
+
+  it("Pārskatā rindas ar vērtībām un pilns ceļš uz pārējo", async () => {
     const { html, errors } = await renderHtml(
       room({
         initialTab: "overview",
         onReadLink: () => {},
-        rec: {
-          listingLinkAuto1: ["https://www.auto1.com/en/app/merchant/cars?manufacturer=AUDI"],
-        },
+        rec: { totalBudget: "9000", clientFirstName: "Anna", listingLinkAuto1: ["https://www.auto1.com/en/app/merchant/cars?manufacturer=AUDI"] },
       }),
     );
     expect(errors).toEqual([]);
+    const text = html.replace(/<[^>]+>/g, " ").replace(/[\s\u00a0]+/g, " ");
+    expect(text).toContain("Audi A6");
+    expect(text).toContain("līdz 9 000 €");
+    expect(text).toMatch(/Sludinājumi 1 /);
+    expect(text).toContain("Trūkst");
+    for (const label of ["Meklējam", "Piedāvāts", "Rezervēts", "Ceļā", "Pārdots"]) expect(text).toContain(label);
+    for (const label of ["Izveidot piedāvājumu", "Komunikācija", "Dokumenti un foto", "Sludinājumu saites", "Statuss un vēsture", "Meklēt jaunus sludinājumus"]) expect(text).toContain(label);
+    expect(html).toContain('aria-label="Zvanīt"');
+    expect(html).toContain('aria-label="WhatsApp"');
+    // Saišu saraksti atveras savā sadaļā.
     expect(html).not.toContain("Nolasīt");
-    // Nils 30.10 (makets «Meklēšanas filtri»): Auto, Cena, Tehniskie, Stāvoklis un saites vienā kartītē.
-    expect(html).toContain("Meklēšanas filtri");
-    expect(html).toContain("Tehniskie (var atzīmēt vairākus)");
-    expect(html).toContain("Budžets un PVN");
-    expect(html).toContain("1 saite");
-    expect(html).toContain("+ Izveidot");
-    expect(html).toContain("Finansējums, avanss un depozīts");
-    expect(html).toContain("Klienta kontakti");
-    expect(html).toContain("Gadi");
-    expect(html).not.toContain("Gadi no-līdz");
-    expect(html).toContain("* filtrē Meklētāju. Cena un Gadi obligāti.");
-    expect(html).not.toContain("vismaz viens: nobraukums");
-    const starred = (label: string) => new RegExp(`${label}<span class="iriss-range-req" aria-hidden="true"> \\*</span>`).test(html);
-    for (const label of ["Marka / modelis", "Cena", "Gadi", "Nobraukums", "Degviela", "Ātrumkārba", "Virsbūve", "Sēdvietas"]) {
-      expect(starred(label), label).toBe(true);
-    }
-    for (const label of ["Komplektācija / līnija", "Piedziņa", "Tilpums", "Jauda", "Valstis", "Bojājumu tolerance", "Vēlamās krāsas", "Nevēlamās krāsas", "Salona apdare"]) {
-      expect(starred(label), label).toBe(false);
-    }
+    expect(text).not.toMatch(/PROVIN/i);
   });
 
   it("lists generated documents newest first", async () => {
@@ -293,40 +331,21 @@ describe("IrissOrderRoom render", () => {
     expect(html).toContain("ligums.pdf");
     expect(html).toContain("Izmaksu tāme");
     expect(html).toContain("Pasūtījuma līgums");
-    expect(html).toContain("Lejupielādēt");
+    expect(html).toContain("generated-document/d-new");
+    expect(html).toContain("Pievienot failus");
     expect(html.indexOf("tame.pdf")).toBeLessThan(html.indexOf("ligums.pdf"));
   });
 
-  it("shows Nolasīt on Piedāvājumi listing links", async () => {
-    const { html, errors } = await renderHtml(
-      room({
-        initialTab: "offers",
-        onReadLink: () => {},
-        rec: {
-          listingLinkOpenline: ["https://www.openlane.eu/en/findcar?makes=audi"],
-        },
-      }),
-    );
-    expect(errors).toEqual([]);
-    expect(html).toContain("Nolasīt");
-    expect(html).toContain("Sludinājumu saites");
-  });
-
   it("keeps a valid duplicate and drops an empty href", async () => {
-    const { html, errors } = await renderHtml(
-      room({
-        duplicatesByListing: {
-          "listing-1": [
-            { key: "", href: "", label: "tukšs", kind: "listing" },
-            { key: "", href: "/admin/iriss/pasutijumi/order-9", label: "Cits", kind: "order" },
-          ],
-        },
-      }),
-    );
+    const links = [
+      { key: "", href: "", label: "tukšs", kind: "listing" },
+      { key: "", href: "/admin/iriss/pasutijumi/order-9", label: "Cits", kind: "order" },
+    ];
+    const row = await renderHtml(room({ duplicatesByListing: { "listing-1": links } }));
+    assertOrderStaysOpen(row.html);
+    expect(row.html).toContain("Dublikāts");
+    const { html, errors } = await renderHtml(details({ duplicates: links }));
     expect(errors).toEqual([]);
-    assertOrderStaysOpen(html);
-    expect(html).toContain("dublikāts");
-    expect(html).toContain("Cits");
     expect(html).toContain('href="/admin/iriss/pasutijumi/order-9"');
     expect(html).not.toContain('href=""');
     expect(html).not.toContain("tukšs");
@@ -358,12 +377,11 @@ describe("IrissOrderRoom render", () => {
     expect(errors).toEqual([]);
     assertOrderStaysOpen(html);
     if (name === "valid") {
-      expect(html).toContain("Cits klients: Audi A6");
-      expect(html).toContain("dublikāts");
-      expect(html).toContain("bg-sky-50");
+      expect(html).toContain("Dublikāts");
+      expect(html).toContain("Audi A6, jauns,");
     } else {
-      expect(html).not.toContain("Cits klients");
-      expect(html).not.toContain("bg-sky-50");
+      expect(html).not.toContain("Dublikāts");
+      expect(html).not.toContain(", jauns,");
     }
   });
 
@@ -378,24 +396,20 @@ describe("IrissOrderRoom render", () => {
         }),
       );
       expect(errors).toEqual([]);
-      expect(html).toContain('data-iriss-order-room="1"');
-      expect(html).toContain("Zvanīt");
-      expect(html).toContain("WhatsApp");
+      expect(html).toContain('data-iriss-order-room="search"');
       expect(html).toContain("Šajā statusā nav sludinājumu.");
     }
   });
 
   it("shows the match fallback when a hit field is not a string", async () => {
-    const { html, errors } = await renderHtml(
-      room({
-        hits: [hit({ id: "listing-1", transmission: 12 as unknown as string })],
-        initialHitStatus: { "listing-1": "jauns" },
-        initialTab: "search",
-      }),
-    );
+    const broken = hit({ id: "listing-1", transmission: 12 as unknown as string });
+    const list = await renderHtml(room({ hits: [broken], initialHitStatus: { "listing-1": "jauns" }, initialTab: "search" }));
+    expect(list.errors).toEqual([]);
+    assertOrderStaysOpen(list.html);
+    const { html, errors } = await renderHtml(details({ hit: broken }));
     expect(errors).toEqual([]);
-    assertOrderStaysOpen(html);
     expect(html).toContain("Atbilstības dati nav pieejami.");
+    expect(html).toContain("Sagatavot piedāvājumu");
   });
 
   it("switches the match boundary to the safe fallback", async () => {

@@ -3,6 +3,7 @@
  * Noteikums: VISI aktīvie (neizpildītie, ne B2B paka) vienmēr 1. lapā augšā, jaunākie ienākušie pirmie;
  * izpildītie zemāk — pa `limit` (50, 100, …), kārtoti pēc izvēlētās secības.
  */
+import { ordersCountAndSum } from "@/lib/admin-orders-phone-groups";
 import { partitionAdminOrdersActiveFirst } from "@/lib/admin-audit-deadline-complete";
 
 export const ORDERS_PAGE_SIZE = 50;
@@ -43,6 +44,8 @@ export function foldSearchText(s: string): string {
 }
 
 type SearchableRow = {
+  isDemo?: boolean;
+  amountTotal?: number | null;
   id: string;
   created: number;
   activityUnix?: number;
@@ -81,5 +84,5 @@ export function queryAdminOrderRows<T extends SearchableRow>(
   const { active, done } = partitionAdminOrdersActiveFirst([...matched]);
   const sortedDone = [...done].sort((a, b) => (query.sort === "oldest" ? a.created - b.created : b.created - a.created));
   const shown = sortedDone.slice(0, query.limit);
-  return { rows: [...active, ...shown], activeCount: active.length, doneTotal: sortedDone.length, doneShown: shown.length, matched: matched.length };
+  return { rows: [...active, ...shown], activeCount: ordersCountAndSum(active).count, doneTotal: sortedDone.length, doneShown: shown.length, matched: matched.length };
 }

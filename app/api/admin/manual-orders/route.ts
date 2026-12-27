@@ -131,7 +131,8 @@ export async function POST(req: Request) {
       );
       return NextResponse.json({ ok: true, orderId: created.orderId, record: { id: created.orderId } });
     }
-    const res = await createManualOrder();
+    // «+»: sarakstos parādās tikai pēc pirmās ievades (Nila lēmums 25.12).
+    const res = await createManualOrder({ blank: true });
     if (!res.ok) {
       return NextResponse.json({ error: res.error }, { status: storeErrorStatus(res.error) });
     }

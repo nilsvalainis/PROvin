@@ -21,8 +21,7 @@ export function AdminAuditSlaOrderBanner({
   /** 20.11 audits: atmaksāts / zaudēts strīds - termiņa vietā šis statuss (kā sarakstā). */
   inactiveLabel?: string;
 }) {
-  const tick = useAdminAuditDeadlineTick();
-  void tick;
+  const now = useAdminAuditDeadlineTick();
   if (inactiveLabel) {
     return (
       <p className={`${variant === "pill" ? PILL : "mb-3 rounded-lg px-3 py-2 leading-snug"} border border-slate-200/90 bg-slate-50 text-[12px] font-semibold text-slate-700`} role="status" data-testid="order-deadline-inactive">
@@ -31,7 +30,7 @@ export function AdminAuditSlaOrderBanner({
     );
   }
   if (hidden || !Number.isFinite(createdUnixSec) || createdUnixSec <= 0) return null;
-  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec, Date.now(), windowMs);
+  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec, now, windowMs);
   const hours = `${Math.round(windowMs / 3_600_000)} h`;
   if (status !== "urgent" && status !== "overdue") return null;
   const overdue = status === "overdue";

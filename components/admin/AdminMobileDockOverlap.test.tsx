@@ -51,7 +51,9 @@ describe("Telefona doks nenosedz logu pogas", () => {
     const w = src("components/admin/OrderDetailWorkspace.tsx");
     expect(w).toContain('className="relative min-w-0 pb-24 max-md:pb-0"');
     // 03.12: telefona rezerve (doks + drošā zona) ir lapas beigās, pēc «Atsauksme» rindas.
-    expect(src("components/admin/AdminOrderDetailView.tsx")).toContain("max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]");
+    expect(src("components/admin/AdminOrderDetailView.tsx")).toContain("iosStyles.pageBar");
+    const css = src("components/admin/ios/ios.module.css");
+    expect(css.slice(css.indexOf(".pageBar {")).slice(0, 160)).toContain("env(safe-area-inset-bottom");
   });
 
   it("1. Pielikumi pogu rinda pārnesas jebkurā platumā (27.11: arī datorā nekas netiek nogriezts)", () => {
@@ -89,7 +91,7 @@ describe("«Sūtīt klientam» logs datorā (22.11 Nils: tukšs temats, iezīmē
     const w = src("components/admin/OrderDetailWorkspace.tsx");
     expect(w).toMatch(/data-order-pdf-bar\s+className=\{`fixed bottom-0 left-0 right-0 z-40 hidden /);
     // kamēr logs atvērts, datora PDF pogu josla nav redzama
-    expect(w).toContain('adminOverlayCovered ? "" : "md:block"');
+    expect(w).toContain('adminOverlayCovered || phoneStack ? "" : "md:block"');
     const c = src("components/admin/AdminOrderCopilotPanel.tsx");
     expect(c).toMatch(/className=\{`fixed z-\[45\] flex max-w-\[16rem\]/);
   });

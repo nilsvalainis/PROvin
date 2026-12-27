@@ -6,6 +6,7 @@ import "@/app/globals.css";
 import { AdminBgJobsBanner } from "@/components/admin/AdminBgJobsBanner";
 import { AdminSessionExpiredBanner } from "@/components/admin/AdminSessionExpiredBanner";
 import { PROVIN_USERSCRIPT_GUARD_SNIPPET } from "@/lib/provin-userscript-presence";
+import { ADMIN_VIEWPORT_HINT_SCRIPT } from "@/lib/admin-viewport-hint";
 import "./admin-ios-theme.css";
 import "./admin-motion.css";
 import "./admin-pro-order-theme.css";
@@ -60,6 +61,8 @@ export default function AdminRootLayout({ children }: { children: ReactNode }) {
         strategy="beforeInteractive"
         dangerouslySetInnerHTML={{ __html: PROVIN_USERSCRIPT_GUARD_SNIPPET }}
       />
+      {/* Loga platums serverim: nākamā lapa uzreiz telefona vai datora izkārtojumā (sk. lib/admin-viewport-hint.ts). */}
+      <Script id="admin-viewport-hint" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: ADMIN_VIEWPORT_HINT_SCRIPT }} />
       <div className="admin-ios-theme min-h-dvh bg-[var(--admin-ios-bg)]">
         {children}
         <AdminBgJobsBanner />

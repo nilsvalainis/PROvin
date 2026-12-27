@@ -543,6 +543,8 @@ export type IrissPasutijumsListRow = {
   dealWorkflowStatus?: string;
   /** P5: avansa datums (atzīme «Avanss ✓»). */
   advancePaidAt?: string;
+  /** Kritēriji sludinājumu vērtēšanai ar pielaidi (bez personas datiem). Nav vecajā indeksā - tad indekss tiek pārbūvēts. */
+  fit?: import("@/lib/iriss-order-fit").IrissOrderFit;
   /** P5: servera aprēķinātie PD/Autoparka signāli (indeksā netiek glabāti). */
   stageSignals?: IrissOrderStageSignals;
 };

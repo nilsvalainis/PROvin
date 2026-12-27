@@ -374,7 +374,7 @@ export async function listAdminOrders(): Promise<{
     real = await listPaidCheckoutSessions();
   } catch {
     stripeError =
-      "Neizdevās ielādēt pasūtījumus no Stripe. Pārbaudi, vai serverī ir iestatīts STRIPE_SECRET_KEY.";
+      "Neizdevās ielādēt pasūtījumus no Stripe.";
   }
 
   const manual: AdminOrderRow[] = (await manualP).map(manualOrderToAdminOrderRow);
@@ -400,7 +400,7 @@ export async function listAdminConsultations(): Promise<{
     real = (await listPaidCheckoutSessions()).filter((r) => r.checkoutLine === "provin_select");
   } catch {
     stripeError =
-      "Neizdevās ielādēt konsultācijas no Stripe. Pārbaudi, vai serverī ir iestatīts STRIPE_SECRET_KEY.";
+      "Neizdevās ielādēt konsultācijas no Stripe.";
   }
   const includeDemo = isDemoOrdersEnabled() || stripeError !== null;
   const demo = includeDemo ? (getDemoConsultationRows() as AdminOrderRow[]) : [];

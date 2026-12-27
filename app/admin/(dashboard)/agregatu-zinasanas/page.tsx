@@ -50,7 +50,7 @@ export default async function AdminAgregatuZinasanasPage() {
                 pasūtījumiem un pieraksta anonimizētus fragmentus.
               </li>
               <li>
-                <strong className="font-semibold">Sagatavot kandidātus</strong> - izveido īsu sarakstu, ko
+                <strong className="font-semibold">Sagatavot ieteikumus</strong> - izveido īsu sarakstu, ko
                 pēc tam var pārvērst par cieto paku (piem. OM654).
               </li>
             </ol>

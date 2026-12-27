@@ -28,9 +28,6 @@ import { collectSourceBlockTexts } from "@/lib/dealer-review-score";
 import { checkThisRegHighlighted, checkThisRegMakeFromBlocks } from "@/lib/checkthisreg";
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
-import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
-import { AdminDealerCoverageKbRow } from "@/components/admin/AdminDealerCoverageKbRow";
-import { dealerForecastInputFromBlocks } from "@/lib/dealer-coverage-forecast";
 import { AdminDealerRiskNotice, useDealerSendRisk } from "@/components/admin/AdminDealerRiskNotice";
 import { dealerSendDefaultWithRisk } from "@/lib/dealer-data-risk";
 
@@ -144,6 +141,7 @@ export function AdminDealerDataJobStrip({
     submitShadowFeedback,
   } = useDealerDataJobControls({ sessionId, orderVin, editable, canRefund, walletRefund });
   const [archKey, setArchKey] = useState(0);
+  const [more, setMore] = useState(false);
 
   const resolvedInitialLang = resolveDealerPdfLang(reportLang);
   // Citu avotu teksti (NL «Taxi: Ja», DK «Taxikørsel»); pārrēķina, kad mainās dīlera bloks.
@@ -165,8 +163,8 @@ export function AdminDealerDataJobStrip({
 
   // CheckThisReg + auto-records.com (27.11): pogas jebkuram auto; marku saraksts tikai izcelšanai.
   const ctrMake = checkThisRegMakeFromBlocks(getSourceBlocks ? getSourceBlocks() : null, vin || orderVin);
-  const kbBlocks = getSourceBlocks ? getSourceBlocks() : null;
-  const kbInput = kbBlocks ? dealerForecastInputFromBlocks(kbBlocks, vin || orderVin) : null;
+  const ctrHighlighted = checkThisRegHighlighted(job?.status, ctrMake);
+  const lastSend = lastDealerSend(marks);
 
   return (
     <section className="mb-2 rounded-lg border border-slate-200/90 bg-white px-2 py-2">
@@ -207,7 +205,9 @@ export function AdminDealerDataJobStrip({
         <AdminDealerShadowGateRow gate={job.shadowGate} busy={shadowBusy} onRecheck={() => void recheckShadow("manual")} />
       ) : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      {/* 24.12 (Nils): viena galvenā poga pilnā platumā; PDF un ielase vienā rindā; pārējais zem «···».
+          Statistikas un pieredzes teksti noņemti (paliek pārklājuma atzīme un brīdinājumi). */}
+      <div className="mt-2" data-dealer-main>
         <button
           type="button"
           className="min-h-9 w-full rounded-md border border-transparent bg-[#1d1d1f] px-4 text-[12.5px] font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
@@ -216,14 +216,9 @@ export function AdminDealerDataJobStrip({
         >
           Sūtīt klientam
         </button>
-        <AdminClientLangChip />
-      </div>
-      <div className="mt-2">
-        <AdminClientReportLinkControl sessionId={sessionId} />
-        <AdminAuctionArchivePanel sessionId={sessionId} refreshKey={archKey} onOpenSend={() => setDialog("archive")} />
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5" data-dealer-actions>
         {onGenerateDealerPdf ? (
           <AdminPdfLangSplitButton
             label="Ģenerēt PDF"
@@ -260,53 +255,61 @@ export function AdminDealerDataJobStrip({
             {busy === "run" ? "Ielasa…" : dealerDataRetryButtonLabel(job)}
           </button>
         ) : null}
-        <AdminDealerExtLinks
-          vin={vin || orderVin}
-          highlightMake={checkThisRegHighlighted(job?.status, ctrMake) ? ctrMake : null}
-        />
+        {/* «Datu nav» + marka, kurai CheckThisReg der: saite paliek redzama (nākamais solis). */}
+        {ctrHighlighted ? <AdminDealerExtLinks vin={vin || orderVin} highlightMake={ctrMake} /> : null}
         <AdminCheckThisRegChip sessionId={sessionId} />
-        {showRefund ? (
-          <button
-            type="button"
-            className={b2bRefund ? ADMIN_B2B_BTN : `${btn} ${ADMIN_PRO_TONE.danger}`}
-            disabled={!editable || busy !== null}
-            onClick={() => void refund()}
-          >
-            {b2bRefund ? (
-              <AdminB2bActionLabel>
-                {busy === "refund"
-                  ? "Atgriež…"
-                  : walletRefund
-                    ? "Datu nav, atmaksa uz atlikumu"
-                    : "Atgriezt kredītu"}
-              </AdminB2bActionLabel>
-            ) : busy === "refund" ? (
-              "Atmaksā…"
-            ) : (
-              "Atgriezt maksājumu"
-            )}
-          </button>
-        ) : null}
+        <button
+          type="button"
+          className={`${btn} max-md:min-h-11 max-md:min-w-11`}
+          aria-expanded={more}
+          aria-label="Vairāk darbību"
+          title="Klienta valoda, klienta saite, CheckThisReg, auto-records.com, atmaksa"
+          onClick={() => setMore((v) => !v)}
+          data-dealer-more-toggle
+        >
+          ···
+        </button>
       </div>
+
+      {more ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" data-dealer-more>
+          <AdminClientLangChip />
+          <AdminClientReportLinkControl sessionId={sessionId} />
+          {ctrHighlighted ? null : <AdminDealerExtLinks vin={vin || orderVin} highlightMake={null} />}
+          {showRefund ? (
+            <button
+              type="button"
+              className={b2bRefund ? ADMIN_B2B_BTN : `${btn} ${ADMIN_PRO_TONE.danger}`}
+              disabled={!editable || busy !== null}
+              onClick={() => void refund()}
+            >
+              {b2bRefund ? (
+                <AdminB2bActionLabel>
+                  {busy === "refund"
+                    ? "Atgriež…"
+                    : walletRefund
+                      ? "Datu nav, atmaksa uz atlikumu"
+                      : "Atgriezt kredītu"}
+                </AdminB2bActionLabel>
+              ) : busy === "refund" ? (
+                "Atmaksā…"
+              ) : (
+                "Atgriezt maksājumu"
+              )}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <AdminAuctionArchivePanel sessionId={sessionId} refreshKey={archKey} onOpenSend={() => setDialog("archive")} />
 
       <AdminDealerRiskNotice className="mt-1.5" risk={risk} coverage={coverage} />
 
-      <AdminDealerForecastRow
-        className="mt-1.5"
-        blocks={getSourceBlocks ? getSourceBlocks() : null}
-        vin={vin || orderVin}
-        oneautoNoData={job?.status === "no_data"}
-      />
-      <AdminDealerCoverageKbRow
-        className="mt-1"
-        vin={vin || orderVin}
-        make={kbInput?.makeTexts?.[0] ?? null}
-        year={kbInput?.year ?? null}
-      />
-
-      <p className="mt-1.5 text-[10.5px] text-[var(--color-provin-muted)] [overflow-wrap:anywhere]">
-        {dealerSendStatusLine(lastDealerSend(marks))}
-      </p>
+      {lastSend ? (
+        <p className="mt-1.5 text-[10.5px] text-[var(--color-provin-muted)] [overflow-wrap:anywhere]">
+          {dealerSendStatusLine(lastSend)}
+        </p>
+      ) : null}
 
       {review ? (
         <AdminDealerReviewCard review={review} orderDate={job?.createdAt ? formatRigaIsoShort(job.createdAt).split(" ")[0] : undefined} />

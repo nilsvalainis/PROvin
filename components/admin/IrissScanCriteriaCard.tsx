@@ -102,7 +102,6 @@ export function IrissScanCriteriaCard({ rec, onChange }: { rec: IrissScanRecord;
     <section className="mb-4 overflow-hidden rounded-3xl bg-[var(--s1)] p-3 shadow-[var(--sh)]" aria-label="Meklējuma kritēriji" data-iriss-scan-criteria>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[var(--ink2)]">Meklējuma kritēriji</h2>
-        <p className="text-[12px] text-[var(--ink3)]">{structured ? "Filtrē tāpat kā pasūtījumā" : "Vēl nav aizpildīti - lieto nosaukumu un saites"}</p>
       </div>
 
       {suggestion && dismissed !== rec.brandModel ? (

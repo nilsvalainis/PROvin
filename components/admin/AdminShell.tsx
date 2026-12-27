@@ -8,7 +8,6 @@ import { AdminGlobalSearch } from "./AdminGlobalSearch";
 import { AdminMobileBackRow } from "@/components/admin/mobile/AdminMobileChrome";
 import { AdminMobileTabBar, AdminSidebar, useAdminSidebarCollapsed } from "./AdminSidebar";
 import { AdminShellMainWithMobilePull } from "./AdminShellMainWithMobilePull";
-import { AdminAuditDeadlineTickProvider } from "./AdminAuditDeadlineTickProvider";
 import { AdminVinHandoffProvider } from "./AdminVinHandoffContext";
 import { AdminShellLayoutContext } from "@/components/admin/AdminShellLayoutContext";
 import { useHideOnScrollDown } from "@/components/admin/mobile/useHideOnScrollDown";
@@ -17,12 +16,17 @@ import {
   useAdminMobileViewport,
   useSyncAdminMobileThemeColor,
 } from "@/components/admin/useAdminMobileViewport";
+import { AdminPhoneQueryContext } from "@/lib/use-admin-is-phone";
+import "@/components/admin/ios/shell.css";
 import {
+  ADMIN_IOS_MQ,
+  ADMIN_MOBILE_MQ,
   ADMIN_MOBILE_TABBAR_DOCK_WRAPPER,
   ADMIN_MOBILE_TABBAR_H_CSS,
   IRISS_MOBILE_TABBAR_H_CSS,
   adminMobilePullToRefreshEnabled,
   isAdminDetailPath,
+  isAdminIosPath,
   proMobileBackFallback,
   proMobileNeedsBack,
 } from "@/lib/admin-mobile-shell";
@@ -43,6 +47,8 @@ type Props = {
 
 export function AdminShell({ children, notice, workspace = "pro" }: Props) {
   const pathname = usePathname() ?? "";
+  /** iOS slāņa lapās telefona izkārtojums ir līdz 1023 px - tikai saturam; sānjosla un meklēšana paliek ar 767 px slieksni. */
+  const ios = isAdminIosPath(pathname);
   const isProWorkspace = workspace === "pro";
   const isDetailScreen = isAdminDetailPath(pathname);
   const pullToRefresh = adminMobilePullToRefreshEnabled(pathname);
@@ -73,6 +79,7 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
         workspace === "iriss" ? "" : "bg-[var(--am-bg,#F2F2F7)]"
       } ${hideTabBar ? "" : "max-md:pb-[var(--admin-tabbar-h)]"}`}
       {...adminChromeDataset(workspace, adminTheme)}
+      data-admin-ios={ios ? "" : undefined}
       style={{
         ["--admin-tabbar-h" as string]: hideTabBar
           ? "0px"
@@ -84,7 +91,7 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
       {mobile ? null : <AdminSidebar collapsed={collapsed} onToggle={toggle} workspace={workspace} />}
       <div className={`flex min-w-0 flex-1 flex-col ${!isProWorkspace ? "iriss-admin-scope" : ""}`}>
         {null}
-          <AdminAuditDeadlineTickProvider>
+            <AdminPhoneQueryContext.Provider value={ios ? ADMIN_IOS_MQ : ADMIN_MOBILE_MQ}>
             <AdminShellMainWithMobilePull
               isDetailScreen={isDetailScreen}
               pullToRefresh={pullToRefresh}
@@ -93,7 +100,7 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
               {showProBack ? <AdminMobileBackRow fallbackHref={proMobileBackFallback(pathname)} /> : null}
               {children}
             </AdminShellMainWithMobilePull>
-          </AdminAuditDeadlineTickProvider>
+            </AdminPhoneQueryContext.Provider>
       </div>
       {hideTabBar ? null : (
         <div className={ADMIN_MOBILE_TABBAR_DOCK_WRAPPER} data-hidden={dockHidden ? "true" : undefined}>

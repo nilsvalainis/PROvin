@@ -167,7 +167,6 @@ export function PiedavajumsNew({
         <div className="pd-top">
           <div>
             <h1>Jauns piedāvājums</h1>
-            <div className="pd-sub">Izvēlies, no kā veidot - vēlāk visus laukus var labot</div>
           </div>
           <Link className="pd-btn" href="/admin/iriss/piedavajumi">
             Atcelt
@@ -206,7 +205,7 @@ export function PiedavajumsNew({
         ) : (
           <div className="pd-new-client pd-fld" style={{ display: "block" }}>
             <label className="pd-mu" htmlFor="pd-client">
-              Klients (nav obligāts - var piesaistīt arī vēlāk)
+              Klients (nav obligāts)
             </label>
             <PdClientPicker value={picked} options={clientOptions} disabled={busy !== ""} onChange={setPicked} />
           </div>

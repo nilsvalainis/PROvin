@@ -22,7 +22,7 @@ describe("Loģistika iPhone platums", () => {
 
   it("KARTE rīkjoslas pogas pārnesas, nevis iziet ārpus kartītes", () => {
     expect(src.logistika).toMatch(/iriss-log-map-toolbar flex flex-wrap/);
-    expect(src.logistika).toContain('<div className="flex flex-wrap items-center justify-end gap-1.5">');
+    expect(src.logistika).toContain('<div className="iriss-log-map-tools flex flex-wrap items-center justify-end gap-1.5">');
   });
 
   it("visas 3 pavadzīmju zīmes ietilpst rindā - statuss zem numurzīmes", () => {

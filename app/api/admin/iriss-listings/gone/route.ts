@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
-import { loadIrissSludinajumiPageData, splitGoneListingVehicles } from "@/lib/iriss-sludinajumi-page-data";
+import { loadIrissSludinajumiPageData, splitGoneListingVehicles, splitOutsideListingVehicles } from "@/lib/iriss-sludinajumi-page-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-/** Cilnes „Pazuduši” auto: lapa tos nesūta, lai sākotnējā ielāde būtu maza. */
-export async function GET() {
+/** Auto, ko lapa nesūta, lai sākotnējā ielāde būtu maza: cilne „Pazuduši”, ar `?part=outside` - ārpus kritērijiem. */
+export async function GET(req: Request) {
   const gate = await requireIrissSectionApi("sludinajumi");
   if (!gate.ok) return gate.response;
-  const { view, initialOrderOv, matchOrderIds } = await loadIrissSludinajumiPageData();
-  const { gone } = splitGoneListingVehicles(view?.vehicles ?? [], { orderOv: initialOrderOv, matchOrderIds });
-  return NextResponse.json({ vehicles: gone }, { headers: { "Cache-Control": "no-store" } });
+  const { view, initialOrderOv, matchOrderIds, orders, match, dismissed } = await loadIrissSludinajumiPageData();
+  const { active, gone } = splitGoneListingVehicles(view?.vehicles ?? [], { orderOv: initialOrderOv, matchOrderIds });
+  const vehicles =
+    new URL(req.url).searchParams.get("part") === "outside"
+      ? splitOutsideListingVehicles(active, orders, { orderOv: initialOrderOv, matchOrderIds, matchEntries: match?.state.entries ?? [], dismissed }).outside
+      : gone;
+  return NextResponse.json({ vehicles }, { headers: { "Cache-Control": "no-store" } });
 }

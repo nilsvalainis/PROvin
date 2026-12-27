@@ -16,10 +16,7 @@ const files = [
 describe("IRISS DIAPAZONI mockup v2", () => {
   const sources = Object.fromEntries(files.map((file) => [file, readFileSync(file, "utf8")]));
 
-  it("embeds the ranges block in both spec editors", () => {
-    expect(sources["components/admin/IrissOrderRoom.tsx"]).toContain("IrissSpecDiapazoniBlock");
-    // Nils 31.10: jaunais pasūtījums lieto tās pašas soļu kartītes (IrissOrderStepCards ar diapazoniem).
-    expect(sources["components/admin/IrissPasutijumsEditor.tsx"]).toContain("IrissOrderStepCards");
+  it("keeps the ranges block labels (radari); pasūtījumā - components/admin/iriss-order/sections.test.tsx", () => {
     expect(sources["components/admin/IrissSpecDiapazoniBlock.tsx"]).toContain("DIAPAZONI");
     expect(sources["components/admin/IrissSpecDiapazoniBlock.tsx"]).toContain('label="Gadi"');
     expect(sources["components/admin/IrissSpecDiapazoniBlock.tsx"]).toContain('label="Cena"');
@@ -32,7 +29,8 @@ describe("IRISS DIAPAZONI mockup v2", () => {
     const query = sources["lib/marketplace/query-from-order.ts"];
     expect(query).toContain('yearFrom: "gadi no"');
     expect(query).toContain('yearTo: "gadi līdz"');
-    expect(query).toContain("Ielādēt nav iespējams. Aizpildi:");
+    expect(query).toContain("Ielādēt nav iespējams.");
+    expect(query).toContain("Aizpildi: ");
     expect(query).toContain("Vēl vajag vienu no: nobraukums līdz, tilpums vai jauda.");
     expect(query).not.toContain('yearFrom: "gads no"');
     const panel = sources["components/admin/IrissMarketplaceLoadPanel.tsx"];
@@ -45,9 +43,6 @@ describe("IRISS DIAPAZONI mockup v2", () => {
     expect(panel).toContain("/api/admin/iriss-marketplace/usage");
     expect(sources["components/admin/IrissPasutijumsEditor.tsx"]).toContain("/room-hits");
     expect(sources["components/admin/IrissMarketplaceLoadPanel.tsx"]).toContain("onLoaded");
-    expect(sources["components/admin/IrissOrderRoom.tsx"]).toContain(
-      "mobile.de un AutoScout24 nāk no ielādes zemāk",
-    );
     expect(panel).toContain("Automātiska ielāde radarā nav");
     expect(panel).toContain("scanId");
     expect(panel).toContain("MARKETPLACE_RADAR_EXTRA_RANGE_MESSAGE");

@@ -149,16 +149,25 @@ describe("nobraukuma grafiks: kritums un LTAB atzīmes", () => {
     expect(buildQuickEvalLtabView({ mark: "claims" }).claims).toBe(true);
   });
 
-  it("SVG: sarkana krituma josla un LTAB rombi", () => {
+  it("grafiks: kritums ar abiem rādījumiem, negadījums, krāsa tikai zīmēm", () => {
     const pts = buildQuickEvalMileagePoints(readings);
+    const drops = detectMileageDrops(pts);
     const ltab = buildQuickEvalLtabView({ mark: "claims", certificateClaims: [{ date: "14.02.2019", status: "Izmaksāts" }] });
-    const html = renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: pts, drops: detectMileageDrops(pts), ltab: ltab.events }));
-    expect(html.match(/data-testid="mileage-drop-band"/g)).toHaveLength(1);
+    const html = renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: pts, drops, ltab: ltab.events, width: 326 }));
+    expect(html.match(/data-testid="mileage-drop"/g)).toHaveLength(1);
     expect(html.match(/data-testid="ltab-marker"/g)).toHaveLength(1);
-    expect(html).toContain("#d92d20");
-    expect(html.match(/data-testid="mileage-drop-badge"/g)).toHaveLength(1);
-    // Sarkans nekad nav teksta krāsa.
-    expect(html).not.toMatch(/<text[^>]*fill="#d92d20"/);
+    const km = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
+    expect(html).toContain(`>${km(drops[0]!.from.km)}</text>`);
+    expect(html).toContain(`>${km(drops[0]!.to.km)}</text>`);
+    expect(html).not.toMatch(/<text[^>]*(?:fill|style)=/);
+  });
+
+  it("grafiks: viens rādījums nav kļūda, bez rādījumiem neko nezīmē", () => {
+    const one = buildQuickEvalMileagePoints([{ date: "2024-05-05", odometer: "120000", source: "sludinājums" }]);
+    const html = renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: one, drops: [], ltab: [], width: 326 }));
+    expect(html.match(/<circle/g)).toHaveLength(1);
+    expect(html).not.toContain("NaN");
+    expect(renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: [], drops: [], ltab: [] }))).toBe("");
   });
 });
 
@@ -260,8 +269,7 @@ describe("klienta komentāra aizsargi", () => {
 });
 
 describe("valstis grafikā un identitātes josla", () => {
-  it("valstu periodi: fona joslas ar kodu un laikposma josla", async () => {
-    const { AdminQuickEvalCountryStrip } = await import("@/components/admin/AdminQuickEvalMileageChart");
+  it("valstu periodi: fona joslas ar kodu un sākuma gadu", () => {
     const pts = buildQuickEvalMileagePoints([
       { date: "2015-01-01", odometer: "50000", source: "carinfo" },
       { date: "2023-01-01", odometer: "190000", source: "CSDD apskate" },
@@ -270,13 +278,11 @@ describe("valstis grafikā un identitātes josla", () => {
       { country: "Zviedrija", code: "SE", startMs: Date.UTC(2015, 0, 1), endMs: Date.UTC(2019, 0, 1), yearLabel: "2015-19" },
       { country: "Latvija", code: "LV", startMs: Date.UTC(2020, 0, 1), endMs: Date.UTC(2023, 0, 1), yearLabel: "2020-23" },
     ];
-    const html = renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: pts, drops: [], ltab: [], countries }));
+    const html = renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: pts, drops: [], ltab: [], countries, width: 326 }));
     expect(html.match(/data-testid="country-band"/g)).toHaveLength(2);
-    expect(html).toContain(">SE<");
-    expect(html).toContain(">LV<");
-    const strip = renderToStaticMarkup(createElement(AdminQuickEvalCountryStrip, { countries, tMin: Date.UTC(2015, 0, 1), tMax: Date.UTC(2023, 0, 1) }));
-    expect(strip).toContain("2015-19");
-    expect(strip).toContain("2020-23");
+    expect(html).toContain(">SE 2015<");
+    expect(html).toContain(">LV 2020<");
+    expect(html).toContain(">2023<");
   });
 
   it("ss.lv parametri -> kārba / piedziņa; datums -> DD.MM.YYYY", () => {

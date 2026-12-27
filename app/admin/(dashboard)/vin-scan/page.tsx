@@ -39,11 +39,14 @@ export default async function AdminVinScanPage({ searchParams }: { searchParams?
   const dealer = isAdmin ? await loadDealerInitial(sp) : null;
   return (
     <div className="w-full max-w-none">
+      {/* Zem 1024 px virsraksts ir iOS lapā. */}
+      <div className="max-lg:hidden">
       <AdminDashboardHeaderWithMenu hideOnPhone>
         <h1 className="text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
           {ATRA_TITLE}
         </h1>
       </AdminDashboardHeaderWithMenu>
+      </div>
       <AdminAtraParbaudeShell
         initialVin={dealer?.initialRecord?.vin || dealer?.initialVin || initialVin}
         initialPlate={dealer?.initialPlate ?? ""}

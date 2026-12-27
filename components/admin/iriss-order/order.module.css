@@ -1,0 +1,303 @@
+/* IRISS pasūtījuma lapa (makets 23.12.2026). Krāsas un izmēri tikai no components/admin/ios/tokens.css. */
+.wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+}
+.cols {
+  display: block;
+}
+.panel {
+  display: none;
+}
+.ct {
+  display: flex;
+  gap: 8px;
+}
+.round {
+  display: grid !important;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px !important;
+  background: var(--ios-card) !important;
+  color: var(--ios-tx);
+}
+.round:disabled {
+  opacity: 0.35;
+}
+.status {
+  min-height: 44px;
+  font-size: 15px !important;
+  color: var(--ios-tx) !important;
+}
+
+.statusStrong {
+  font-weight: 600 !important;
+}
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.title.titleLong {
+  font-size: 24px;
+  line-height: 29px;
+}
+
+/* Posmi */
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 14px;
+}
+.stage {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 10px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  color: var(--ios-tx2) !important;
+  white-space: nowrap;
+}
+.stage::before {
+  content: "";
+  height: 5px;
+  margin-bottom: 6px;
+  border-radius: 5px;
+  background: var(--ios-track);
+}
+.stageDone::before {
+  background: var(--ios-tx);
+}
+.stageCur {
+  color: var(--ios-tx) !important;
+  font-weight: 600 !important;
+}
+.stageNote {
+  margin: -8px 0 14px !important;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+
+/* Kritēriju rinda bez nosaukuma: 16 px, lai «Dīzelis, automāts, minivens, 103-135 kW» ietilpst vienā rindiņā. */
+.bare {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* Lauki */
+.fieldCol {
+  display: block;
+  padding-bottom: 8px;
+}
+.lab {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+.lab b {
+  font-weight: 600;
+  color: var(--ios-tx);
+}
+.area {
+  height: auto;
+  min-height: 72px;
+  padding: 4px 0 !important;
+  resize: vertical;
+  field-sizing: content;
+  line-height: 22px;
+}
+.warn {
+  margin: 2px 0 0 !important;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx);
+}
+.pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  width: 100%;
+}
+.pair::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 50%;
+  width: 1px;
+  background: var(--ios-sep);
+}
+.pair .warn {
+  grid-column: 1 / -1;
+}
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0 4px;
+}
+.opt {
+  min-height: 44px;
+  padding: 0 14px !important;
+  border-radius: 22px !important;
+  background: var(--ios-fill) !important;
+  font-size: 15px !important;
+}
+.optOn {
+  background: var(--ios-pri) !important;
+  color: var(--ios-prit) !important;
+  font-weight: 600;
+}
+.note {
+  margin: -12px 0 20px !important;
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+.actions {
+  margin-bottom: 20px;
+}
+.sum {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.banner {
+  margin-bottom: 14px;
+}
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 6px 16px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--ios-card);
+  font-size: 15px;
+  line-height: 20px;
+}
+.alert > span:first-of-type {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alert button {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Saišu bloks sadaļā: tās pašas vadīklas, 44 px un 16 px. */
+.links {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ios-card);
+  --iriss-ink: var(--ios-tx);
+  --iriss-ink-2: var(--ios-tx2);
+  --iriss-ink-3: var(--ios-tx2);
+  --iriss-line: var(--ios-sep);
+}
+.links.links :is(button, a[title]) {
+  min-width: 44px;
+  min-height: 44px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--ios-fill) !important;
+  color: var(--ios-tx) !important;
+  box-shadow: none !important;
+}
+/* Platformu logo ir tumši, tāpēc fons gaišs arī tumšajā režīmā. */
+.links.links a[title]:not([class*="iriss-filter-links-url"]) {
+  background: #fff !important;
+}
+.links.links a[class*="iriss-filter-links-url"] {
+  background: none !important;
+  line-height: 44px;
+}
+.links.links button {
+  padding: 0 12px !important;
+  font-size: 15px !important;
+}
+.links div[class*="rounded-xl"] {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.links input {
+  height: 44px;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  background: var(--ios-fill) !important;
+  font-size: 16px !important;
+}
+
+@media (max-width: 359px) {
+  .time {
+    display: none;
+  }
+  .stage {
+    font-size: 11px !important;
+    letter-spacing: -0.2px;
+  }
+}
+@media (min-width: 1024px) {
+  .narrow {
+    max-width: 720px;
+  }
+  .page {
+    padding: 20px 28px 40px;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 32px;
+    align-items: start;
+  }
+  /* Panelis redzams arī tad, kad izvēlētā kartīte ir lapas apakšā. */
+  .panel {
+    display: block;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-radius: 12px;
+  }
+  .panel h2 {
+    margin: 4px 0 14px !important;
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+  }
+  .panel h2:focus {
+    outline: none;
+  }
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+    align-items: start;
+  }
+  .quickEnd {
+    max-width: 360px;
+  }
+}
+
+/* Telefonā html ir `scroll-behavior: smooth` (globals.css); atgriešanās iepriekšējā vietā notiek uzreiz, bez braukšanas. */
+:global(html):has(.page) {
+  scroll-behavior: auto;
+}

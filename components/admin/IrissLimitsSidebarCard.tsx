@@ -88,14 +88,3 @@ export function IrissLimitsSidebarCard({ data }: { data?: IrissLimitsView | null
     </section>
   );
 }
-
-export function IrissLimitsMobileDot({ data }: { data: IrissLimitsView }) {
-  if (data.stale || data.worst === "ok") return null;
-  const worst = data.rows.find((row) => row.tone === data.worst) ?? data.rows[0];
-  if (!worst) return null;
-  return (
-    <span className={`ml-1 text-[11px] font-semibold ${toneClass(data.worst)}`}>
-      ● {worst.percentLabel}
-    </span>
-  );
-}

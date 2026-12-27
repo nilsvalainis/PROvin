@@ -173,7 +173,7 @@ export function AdminAutoRecordsPdfUpload({ disabled, readOnly, onImported, onPa
         <span className="text-[11px] font-medium text-[var(--color-apple-text)]">
           Augšupielādēt oficiālā dīlera PDF atskaiti
         </span>
-        <span className="text-[9px] leading-snug text-[var(--color-provin-muted)]">
+        <span className="text-[9px] leading-snug text-[var(--color-provin-muted)] max-lg:hidden">
           Velc PDF šeit vai klikšķini · maks. 15 MB · skenētiem PDF - AI
         </span>
       </div>

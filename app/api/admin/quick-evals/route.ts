@@ -5,7 +5,12 @@
 import { NextResponse, after } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
-import { getListingPeekById } from "@/lib/listing-peek-store";
+import { renderListingPeekCustomerEmail } from "@/lib/email/send-transactional";
+import { getListingPeekById, markListingPeekCommentSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
+import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
+import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
+import { warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
+import { renderWhatsappPrefillText } from "@/lib/messages/whatsapp-prefill-server";
 import {
   exportQuickEvalToOrder,
   listQuickEvalExportCandidates,
@@ -30,6 +35,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+const STATUSES: readonly ListingPeekStatus[] = ["new", "in_progress", "completed", "rejected"];
 const SAFE_SESSION = /^[A-Za-z0-9_]{6,200}$/;
 
 export async function GET(req: Request) {
@@ -71,6 +77,21 @@ export async function POST(req: Request) {
   if (!peek) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const action = String(b.action ?? "");
 
+  // Statuss un kontakti iet caur API, ne servera darbību: lapai no apakšas aizveroties, pārlūka vēsture pakāpjas atpakaļ,
+  // un Next tad atmet iesāktu servera darbību (atbilde nepienāk, «Atsaukt» neparādās).
+  if (action === "set_status") {
+    const status = STATUSES.find((s) => s === b.status);
+    if (!status) return NextResponse.json({ error: "invalid" }, { status: 400 });
+    const saved = await updateListingPeekStatus(peek.id, status);
+    return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
+  }
+  if (action === "save_contact") {
+    const email = String(b.email ?? "").trim();
+    const phone = String(b.phone ?? "").trim();
+    if (!isValidOrderEmail(email) || (phone && !isValidOrderPhone(phone))) return NextResponse.json({ error: "invalid" }, { status: 400 });
+    const saved = await updateListingPeekContact(peek.id, { email, phone });
+    return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
+  }
   if (action === "refresh") {
     const only = String(b.only ?? "").trim();
     const doc = await seedQuickEval(peek.id, only ? { only } : { refresh: true });
@@ -124,22 +145,46 @@ export async function POST(req: Request) {
   if (action === "summary_save") {
     const offer = b.offer !== undefined ? parseQuickEvalOffer(b.offer) : undefined;
     const text = typeof b.comment === "string" ? b.comment.slice(0, 6000) : undefined;
+    const source = b.source === "ai" || b.source === "template" ? b.source : "manual";
+    const removed = typeof b.listingRemoved === "boolean" ? b.listingRemoved : undefined;
     const doc = await updateQuickEval(peek.id, (d) => ({
       ...d,
       summary: {
         ...d.summary,
         ...(offer ? { offer } : {}),
-        ...(text !== undefined ? { comment: { text, at: new Date().toISOString(), source: "manual" as const } } : {}),
+        ...(text !== undefined ? { comment: { text, at: new Date().toISOString(), source } } : {}),
+        ...(removed !== undefined ? { listingRemoved: removed } : {}),
       },
     }));
     return NextResponse.json({ ok: Boolean(doc) });
+  }
+  if (action === "send_preview") {
+    // Tieši tas, ko saņems klients; neko nesūta un nesaglabā.
+    const comment = String(b.comment ?? "").slice(0, 6000).trim();
+    const offer = parseQuickEvalOffer(b.offer);
+    const email = await renderListingPeekCustomerEmail({
+      comment,
+      offer,
+      // Tā pati saite un foto, ko sūta `sendListingPeekCustomerComment`.
+      listingUrl: peek.listingUrl,
+      photoIds: (peek.photos ?? []).map((p) => p.id),
+    });
+    const whatsapp = renderWhatsappPrefillText({ templateId: "wa.listing_peek", comment }, await warmMessageTemplatesCache());
+    return NextResponse.json({ ok: true, email: { subject: email.subject, text: email.text }, whatsapp: whatsapp ?? "" });
+  }
+  if (action === "mark_sent") {
+    // WhatsApp ziņu nosūta operators savā lietotnē; te tikai atzīme, teksts un kanāls.
+    const parsed = parseListingPeekSendCommentInput({ id: peek.id, comment: b.comment, offer: b.offer });
+    if (!parsed.ok) return NextResponse.json({ error: "invalid" }, { status: 400 });
+    const saved = await markListingPeekCommentSent(peek.id, parsed.comment, "whatsapp");
+    return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
   }
   if (action === "summary_comment_ai") {
     const signals: QuickEvalSignal[] = (Array.isArray(b.signals) ? b.signals : []).slice(0, 40).flatMap((x) => {
       const r = (x ?? {}) as Record<string, unknown>;
       const title = typeof r.title === "string" ? r.title.slice(0, 160) : "";
       if (!title) return [];
-      const source = ["mileage", "ltab", "flag", "problems", "manual"].includes(String(r.source)) ? (r.source as QuickEvalSignal["source"]) : "manual";
+      const source = ["mileage", "ltab", "flag", "problems", "nodata", "manual"].includes(String(r.source)) ? (r.source as QuickEvalSignal["source"]) : "manual";
       return [{ id: String(r.id ?? "").slice(0, 60), title, text: typeof r.text === "string" ? r.text.slice(0, 600) : "", source, tag: "", checked: r.checked !== false }];
     });
     const doc = await readQuickEval(peek.id);

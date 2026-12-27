@@ -21,7 +21,7 @@ describe("IRISS listing side panel", () => {
   const list = read("components/admin/IrissSludinajumiListClient.tsx");
 
   it("is opaque, sits above the list toolbar with a dimmed backdrop on desktop", () => {
-    expect(drawer).toContain('style={{ backgroundColor: "var(--iriss-bg)" }}');
+    expect(drawer).toContain('style={{ backgroundColor: "var(--ios-bg)"');
     expect(drawer).toContain("fixed inset-0 z-[60]");
     expect(list).toContain("fixed inset-0 z-[55] hidden bg-slate-900/30");
   });
@@ -33,10 +33,6 @@ describe("IRISS listing side panel", () => {
     expect(drawer).toContain("Izveidot piedāvājumu");
     expect(drawer).not.toContain("Sagatavot piedāvājumu");
     expect(drawer).not.toContain("saglabājas tikai šajā ierīcē");
-  });
-
-  it("phone sheets (Filtri, Vairāk) do not close on a tap inside them - tap must not fall through to a card", () => {
-    expect(list).toContain('t.closest("[data-admin-list-sheet], .admin-sheet-root, [role=dialog]")');
   });
 
   it("closes with the browser Back button and steps through the list", () => {

@@ -78,7 +78,8 @@ export function AdminDealerCoverageKbRow({
       <p className="text-[var(--color-apple-text,#111)]">
         <span className="font-medium">Pieredze:</span> {hint.text}
       </p>
-      <p className="mt-0.5 text-[10.5px] text-[var(--color-provin-muted,#6e6e73)] [overflow-wrap:anywhere]">
+      {/* 24.12 (Nils): sīkā statistika telefonā nav vajadzīga - tikai datorā (lēmums, vai pirkt OneAuto). */}
+      <p className="mt-0.5 text-[10.5px] text-[var(--color-provin-muted,#6e6e73)] [overflow-wrap:anywhere] max-lg:hidden" data-dealer-kb-stats>
         {dealerCoverageAdminSummary(hint)}
         {hint.year ? ` · šis auto ${hint.year}` : ""}
         {` · bāze ${kb.generatedAt.slice(0, 10)}`}

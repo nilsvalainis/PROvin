@@ -53,7 +53,7 @@ export default async function AdminConsultationsPage() {
           </p>
           <p className={`mt-1.5 leading-relaxed ${onlyDemoShown ? "text-[var(--color-provin-muted)]" : "text-amber-900/90"}`}>
             {onlyDemoShown
-              ? "Īstu konsultāciju sarakstu varēsi ielādēt, kad serverī būs STRIPE_SECRET_KEY."
+              ? "Stripe nav savienots - īstās konsultācijas nav redzamas."
               : stripeError}
           </p>
         </div>

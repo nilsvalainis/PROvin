@@ -34,9 +34,6 @@ export default async function CommissionInvoicePage() {
       {invoices.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-200/90 bg-white px-6 py-12 text-center shadow-sm">
           <p className="font-medium text-[var(--color-apple-text)]">Vēl nav izveidotu rēķinu</p>
-          <p className="mt-2 text-sm text-[var(--color-provin-muted)]">
-            Spied uz “Izveidot jaunu rēķinu”, lai sāktu ar nākamo numuru.
-          </p>
         </div>
       ) : (
         <>

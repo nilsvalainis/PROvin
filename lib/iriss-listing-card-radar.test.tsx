@@ -104,6 +104,5 @@ describe("Radara kritēriju kartīte", () => {
     expect(html).toContain('value="2009"');
     expect(html).toContain('value="330000"');
     expect(html).toContain('value="12000"');
-    expect(html).toContain("Filtrē tāpat kā pasūtījumā");
   });
 });

@@ -1,27 +1,17 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { adminMobileThemeColor } from "@/lib/admin-mobile-collapse";
 import { irissPwaThemeColor } from "@/lib/iriss-pwa";
-import { ADMIN_MOBILE_MQ } from "@/lib/admin-mobile-shell";
+import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import type { AdminWorkspaceId } from "@/lib/admin-chrome-attrs";
 
-function subscribeMobileViewport(onStoreChange: () => void): () => void {
-  const mq = window.matchMedia(ADMIN_MOBILE_MQ);
-  mq.addEventListener("change", onStoreChange);
-  return () => mq.removeEventListener("change", onStoreChange);
-}
-
 /**
- * Telefonu skats (<=767px). SSR un hidrācija = false, lai desktop koks paliek kā bija.
+ * Telefonu skats (<=767px; iOS slāņa lapās <=1023px). SSR un hidrācija = false, lai desktop koks paliek kā bija.
  * Pēc hidrācijas mobilajā kļūst true.
  */
 export function useAdminMobileViewport(): boolean {
-  return useSyncExternalStore(
-    subscribeMobileViewport,
-    () => window.matchMedia(ADMIN_MOBILE_MQ).matches,
-    () => false,
-  );
+  return useAdminIsPhone();
 }
 
 /** True after first client effect, so mobile vs desktop ir zināms pirms sekundārajiem fetch. */
@@ -33,11 +23,16 @@ export function useAdminClientReady(): boolean {
   return ready;
 }
 
+/** Krāsu režīms no iepriekšējās ielādes (sīkdatne `admin_cs`, nolasa serveris); `null` - nav zināms. */
+export const AdminColorSchemeHintContext = createContext<"light" | "dark" | null>(null);
+
 /**
  * Light/dark uz `.admin-m[data-theme]` / `[data-admin-theme]`.
- * Nav lietotāja slēdža: seko `prefers-color-scheme`.
+ * Nav lietotāja slēdža: seko `prefers-color-scheme`. Serverī / hidratācijā - pēc norādes (nav - "light"), lai
+ * tumšajā režīmā čaula tūlīt pēc ielādes nemainītu kontekstu un React nepārzīmētu straumēto lapas daļu.
  */
 export function useAdminMobileColorScheme(): "light" | "dark" {
+  const hint = useContext(AdminColorSchemeHintContext);
   return useSyncExternalStore(
     (onChange) => {
       const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -45,7 +40,7 @@ export function useAdminMobileColorScheme(): "light" | "dark" {
       return () => mq.removeEventListener("change", onChange);
     },
     () => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
-    () => "light",
+    () => hint ?? "light",
   );
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AdminBodyPortal } from "@/components/admin/AdminBodyPortal";
 import { useAdminShellLayout } from "@/components/admin/AdminShellLayoutContext";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -13,6 +13,10 @@ import { adminChromeDataset } from "@/lib/admin-chrome-attrs";
 import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
 import type { AdminMobileIconName } from "@/lib/admin-mobile-ds";
 import { formatAdminMobileBadgeCount } from "@/lib/admin-mobile-collapse";
+import { Sheet as IosSheet } from "@/components/admin/ios/ui";
+import "@/components/admin/ios/legacy.css";
+import { ADMIN_IOS_MQ } from "@/lib/admin-mobile-shell";
+import { AdminPhoneQueryContext } from "@/lib/use-admin-is-phone";
 import { IrissPavadzimesMobileBar } from "@/components/admin/IrissPavadzimesMobileBar";
 import { AdminWorkspaceSwitch } from "@/components/admin/mobile/AdminWorkspaceSwitch";
 
@@ -379,16 +383,7 @@ export function AdminMobileCountBadge({ n, floating = false }: { n: number; floa
   );
 }
 
-export function AdminMobileSheet({
-  open,
-  title,
-  subtitle,
-  onClose,
-  children,
-  action,
-  opaque = false,
-  zIndex,
-}: {
+type AdminMobileSheetProps = {
   open: boolean;
   title: string;
   subtitle?: string;
@@ -399,7 +394,34 @@ export function AdminMobileSheet({
   opaque?: boolean;
   /** Virs cita fiksēta dialoga (piem. piedāvājuma redaktors z-120). Noklusējums - no CSS (50). */
   zIndex?: number;
-}) {
+};
+
+/** iOS slāņa lapās (līdz 1023 px) - kopīgā lapa no apakšas (components/admin/ios), citur - līdzšinējā. */
+export function AdminMobileSheet(props: AdminMobileSheetProps) {
+  const ios = useContext(AdminPhoneQueryContext) === ADMIN_IOS_MQ;
+  if (!ios) return <AdminMobileGlassSheet {...props} />;
+  return (
+    <IosSheet open={props.open} title={props.title} onClose={props.onClose}>
+      <div className="ios-legacy" data-ios-legacy-sheet="">
+        {props.subtitle ? <p>{props.subtitle}</p> : null}
+        {props.children}
+        {props.action}
+      </div>
+    </IosSheet>
+  );
+}
+
+function AdminMobileGlassSheet({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+  action,
+  opaque = false,
+  zIndex,
+}: AdminMobileSheetProps) {
+
   const [shown, setShown] = useState(open);
   const theme = useAdminMobileColorScheme();
   const layoutWorkspace = useAdminShellLayout()?.workspace ?? "pro";

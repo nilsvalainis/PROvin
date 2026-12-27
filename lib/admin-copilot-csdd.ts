@@ -107,7 +107,7 @@ export function mergeCsddFieldsFillEmpty(
     comments: existing.comments,
     prevInspectionWarnings: existing.prevInspectionWarnings,
     technicalInspectionWarnings: existing.technicalInspectionWarnings,
-    pdfChecklist: existing.pdfChecklist ?? incoming.pdfChecklist,
+    pdfChecklist: existing.pdfChecklist,
   };
 
   // API (reģistra) lauki paliek prioritāri; atšķirīga PDF vērtība → konflikta atzīme.

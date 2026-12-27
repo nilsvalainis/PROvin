@@ -1,0 +1,60 @@
+/*
+ * Admina iOS slāņa tokeni: VIENĪGAIS krāsu, izmēru un fonta avots pārveidotajās lapās
+ * (pavadzīmes, pasūtījumu saraksts, pasūtījums, Ātrā pārbaude). Tumšais režīms seko ierīcei.
+ * Vecajiem mainīgajiem (--color-provin-*, --color-apple-*, --am-*, --amx-*, --pro-*) kartējums ir legacy-map.css.
+ */
+.ios-t {
+  --ios-bg: #f2f2f7;
+  --ios-card: #fff;
+  --ios-sheet: #f2f2f7;
+  --ios-tx: #000;
+  --ios-tx2: #66666b;
+  --ios-sep: rgba(60, 60, 67, 0.29);
+  --ios-fill: rgba(118, 118, 128, 0.12);
+  --ios-segon: #fff;
+  --ios-pri: #1c1c1e;
+  --ios-prit: #fff;
+  --ios-track: #e3e3e8;
+  --ios-green: #34c759;
+  --ios-orange: #ff9500;
+  --ios-grey: #8e8e93;
+  --ios-scrim: rgba(0, 0, 0, 0.4);
+  --ios-chv: #b4b4b9;
+  --ios-edge: #c9c9cf;
+  --ios-f: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, Roboto, sans-serif;
+  --ios-red: #ff3b30;
+  --ios-gap: 16px;
+  --ios-r: 12px;
+  --ios-row: 44px;
+}
+@media (prefers-color-scheme: dark) {
+  .ios-t {
+    --ios-bg: #000;
+    --ios-card: #1c1c1e;
+    --ios-sheet: #111113;
+    --ios-tx: #fff;
+    --ios-tx2: #a0a0a7;
+    --ios-sep: rgba(84, 84, 88, 0.65);
+    --ios-fill: rgba(118, 118, 128, 0.24);
+    --ios-segon: #636366;
+    --ios-pri: #fff;
+    --ios-prit: #000;
+    --ios-track: #3a3a3c;
+    --ios-green: #30d158;
+    --ios-orange: #ff9f0a;
+    --ios-scrim: rgba(0, 0, 0, 0.6);
+    --ios-chv: #6c6c70;
+    --ios-edge: #3a3a3c;
+    color-scheme: dark;
+    --ios-red: #ff453a;
+  }
+}
+
+[data-ios-page] {
+  /* Lauki: admin-ios-theme.css kārtula lieto šos tokenus; iOS rindā laukam nav savas kastes. */
+  --admin-field-radius: 0;
+  --admin-field-border: 0 none transparent;
+  --admin-field-bg: transparent;
+  --admin-field-ink: var(--ios-tx);
+  --admin-field-placeholder: var(--ios-tx2);
+}

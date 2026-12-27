@@ -412,3 +412,12 @@
   padding: 0 7px;
   font-size: 10.5px;
 }
+
+/* 24.12: IRISS sākums ir gaišs (karte) arī tumšajā režīmā - teksts vairs nemanto tumšā režīma balto krāsu (balts uz gaiša). */
+.admin-ios-theme .iriss-mobile-menu-home {
+  color-scheme: light;
+  color: #1d1d1f;
+}
+.admin-ios-theme .iriss-mobile-menu-home :is(h1, h2, .menu-app-label, .menu-widget-head) {
+  color: #1d1d1f;
+}

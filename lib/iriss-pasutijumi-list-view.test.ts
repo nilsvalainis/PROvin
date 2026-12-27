@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
 import { irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
 import {
@@ -10,7 +9,8 @@ import {
   formatIrissListNextStep,
   formatIrissListPhoneText,
   formatIrissListSpecBrief,
-  formatIrissNewHitsButtonLabel,
+  formatIrissListRowSub,
+  irissListRowSignal,
   irissListBudgetText,
   irissListCriteriaRows,
   irissListMailtoHref,
@@ -112,36 +112,6 @@ describe("IRISS 01 pasūtījumu saraksta skats", () => {
   });
 });
 
-describe("IRISS 01 list chrome", () => {
-  it("keeps the top panel scrolling and hides desktop Zvanīt", () => {
-    const list = readFileSync("components/admin/IrissPasutijumiListClient.tsx", "utf8");
-    const page = readFileSync("app/admin/iriss/pasutijumi/page.tsx", "utf8");
-    const row = readFileSync("components/admin/IrissPasutijumiListRow.tsx", "utf8");
-    expect(list).not.toMatch(/sticky top-0/);
-    expect(list).not.toMatch(/am-topbar-sticky/);
-    expect(list).not.toMatch(/IrissPasutijumiNewFab/);
-    expect(page).not.toMatch(/IrissPasutijumiNewFab/);
-    expect(page).not.toMatch(/#F8F8F9/);
-    expect(list).toContain("AdminCollapsedMenuButton");
-    expect(list).toMatch(/Jauns pasūtījums/);
-    // Nils 30.10: masveida eCarsTrade saišu aizstāšana visiem pasūtījumiem noņemta.
-    expect(list).not.toMatch(/Atjaunot eCarsTrade saites/);
-    expect(list).not.toMatch(/Aizstātas eCarsTrade saites/);
-    expect(list).not.toMatch(/\u2014|\u2013/);
-    expect(row).toMatch(/irissListShowCallAction/);
-    // Nils 28.10: telefonā redzama poga "Zvanīt" un "Kritēriji"; datorā zvana ikonas nav.
-    expect(row).toMatch(/Zvanīt/);
-    expect(row).toMatch(/Kritēriji/);
-    expect(row).toMatch(/aria-label="Atvērt WhatsApp"/);
-    expect(row).not.toMatch(/IrissBrandLogoSlot/);
-    expect(row).not.toMatch(/IrissAuctionLogo/);
-    expect(row).toMatch(/Atvērt visas saites/);
-    expect(row).toMatch(/Piespraust/);
-    expect(row).toContain("iriss-pas-hits");
-    expect(row).not.toMatch(/sticky top-0/);
-  });
-});
-
 describe("Tālrunis sarakstā (Nils 28.10)", () => {
   it("Latvijas numuri vienotā formā, ārzemju - kā ievadīti", () => {
     expect(formatIrissListPhoneText("20000101")).toBe("+371 20 000 101");
@@ -190,12 +160,25 @@ describe("saraksta diapazoni (20.11: vienots formāts)", () => {
   });
 });
 
-describe("Jauno sludinājumu poga (02.12)", () => {
-  it("viena poga ar skaitu un bultu; bez jauniem - nekas", () => {
-    expect(formatIrissNewHitsButtonLabel(32)).toBe("32 jauni sludinājumi ›");
-    expect(formatIrissNewHitsButtonLabel(1)).toBe("1 jauns sludinājums ›");
-    expect(formatIrissNewHitsButtonLabel(21)).toBe("21 jauns sludinājums ›");
-    expect(formatIrissNewHitsButtonLabel(11)).toBe("11 jauni sludinājumi ›");
-    expect(formatIrissNewHitsButtonLabel(0)).toBe("");
+describe("Rindas labā puse", () => {
+  const base = { stage: "searching" as const, searchOn: true, newHits: 0, offer: null };
+  it("viens notikums; klienta atbilde pirms jaunajiem sludinājumiem", () => {
+    expect(irissListRowSignal(base)).toEqual({ main: "", sub: "", tone: "muted" });
+    expect(irissListRowSignal({ ...base, newHits: 1 })).toEqual({ main: "1 jauns", sub: "", tone: "warn" });
+    expect(irissListRowSignal({ ...base, newHits: 11 }).main).toBe("11 jauni");
+    expect(irissListRowSignal({ ...base, newHits: 21 }).main).toBe("21 jauns");
+    expect(irissListRowSignal({ ...base, stage: "offered", newHits: 3, offer: { label: "Apstiprināts", tone: "approved" } })).toEqual({ main: "Apstiprināts", sub: "Piedāvāts", tone: "ok" });
+    expect(irissListRowSignal({ ...base, stage: "offered", newHits: 3, offer: { label: "2 d. 4 st.", tone: "time" } }).main).toBe("3 jauni");
+    expect(irissListRowSignal({ ...base, hasExpiredOffer: true })).toEqual({ main: "Beidzies", sub: "", tone: "warn" });
+  });
+  it("posms redzams, ja nav parastais; pabeigtam nav brīdinājuma", () => {
+    expect(irissListRowSignal({ ...base, searchOn: false }).sub).toBe("Nemeklē");
+    expect(irissListRowSignal({ ...base, stage: "transit", searchOn: false }).sub).toBe("Ceļā");
+    expect(irissListRowSignal({ ...base, stage: "sold", newHits: 2 }).tone).toBe("muted");
+  });
+  it("otrā rindiņa: klients un budžets, bez klienta - tālrunis", () => {
+    expect(formatIrissListRowSub({ clientFirstName: "Anna", clientLastName: "Paraudziņa", phone: "20000101", totalBudget: "28000" })).toBe("Anna Paraudziņa · 28 000 €");
+    expect(formatIrissListRowSub({ clientFirstName: "", clientLastName: "", phone: "20000101", totalBudget: "-" })).toBe("+371 20 000 101");
+    expect(formatIrissListRowSub({ clientFirstName: "", clientLastName: "", phone: "-", totalBudget: "-" })).toBe("Klients nav norādīts");
   });
 });

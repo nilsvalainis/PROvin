@@ -96,7 +96,7 @@ export function AdminListingCoverPhoto({
     <div className="rounded-xl border border-dashed border-[var(--color-provin-accent)]/45 bg-[var(--color-provin-accent)]/5 px-3 py-2.5">
       <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[12px] font-semibold text-[var(--color-apple-text)]">PDF augšas bilde</p>
-        <p className="text-[11px] text-[var(--color-provin-muted)]">
+        <p className="text-[11px] text-[var(--color-provin-muted)] max-lg:hidden">
           Sludinājuma ekrānuzņēmums vai auto fotogrāfija. PDF failā uzreiz zem baneriem.
         </p>
       </div>

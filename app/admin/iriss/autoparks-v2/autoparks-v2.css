@@ -5292,3 +5292,11 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* 25.12: Autoparks ir gaišs dizains; tumšajā režīmā visa lapa paliek gaiša (agrāk augšā gaišs bloks, apakšā tumšs). */
+@media (max-width: 1023.98px) {
+  .ap2 {
+    min-height: 100dvh;
+    color-scheme: light;
+  }
+}

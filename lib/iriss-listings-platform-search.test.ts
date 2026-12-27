@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { listingExtrasI, LV_VAT_RATE } from "@/lib/iriss-listings-cost";
 import {
   applyGeneratedPlatformSearchLink,
   auto1SearchUrl,
@@ -9,9 +8,6 @@ import {
 } from "@/lib/iriss-listings-platform-search";
 import { filterFromOrderFields, parseListingSearchUrl } from "@/lib/iriss-listings-ecarstrade-search";
 import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
-
-/** Noklusējuma izmaksas, Margin formula kā `listingMaxBid` (I × 1,21). */
-const searchBound = (budget: number) => Math.round(budget - listingExtrasI() * (1 + LV_VAT_RATE));
 
 const volvoOrder = {
   brandModel: "Volvo XC60",
@@ -35,7 +31,7 @@ describe("platform search URL builders", () => {
     expect(parsed.yearFrom).toBe(2018);
     expect(parsed.yearTo).toBe(2022);
     expect(parsed.mileageTo).toBe(150000);
-    expect(parsed.priceTo).toBe(searchBound(28000));
+    expect(parsed.priceTo).toBe(26000);
     expect(parsed.fuels).toEqual(["Diesel"]);
     expect(parsed.gearboxes).toEqual(["Automatic"]);
     // SUV pie zināma modeļa platformai nesūtām.
@@ -102,9 +98,10 @@ describe("platform search URL builders", () => {
     const parsed = parseListingSearchUrl(url!);
     expect(parsed.makeIds).toEqual([68]);
     expect(parsed.modelId).toBe(1866);
-    expect(parsed.yearFrom).toBe(2018);
-    expect(parsed.yearTo).toBe(2022);
-    expect(parsed.mileageTo).toBe(150000);
+    // Pasūtījuma saitei ir pielaide: gads ±1, km +15 %.
+    expect(parsed.yearFrom).toBe(2017);
+    expect(parsed.yearTo).toBe(2023);
+    expect(parsed.mileageTo).toBe(172500);
     expect(filterFromOrderFields(volvoOrder).yearFrom).toBe(2018);
     expect(filterFromOrderFields(volvoOrder).yearTo).toBe(2022);
   });

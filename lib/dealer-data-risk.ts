@@ -148,6 +148,8 @@ export type DealerDataRisk = {
   unavailableMake: DealerDataUnavailableMake | null;
   /** Sūtīšanas logā noklusējums «Datu nav (atmaksa)». */
   suggestNoData: boolean;
+  /** Dīlera blokā nav pilnīgi nekā, ko sūtīt: «Dati gatavi» logā nepiedāvā (Nila lēmums 25.12). */
+  noData?: boolean;
   /** Stiprākais tonis no `notices`. */
   tone: "red" | "amber" | null;
   /** Pirmā (svarīgākā) rinda adminam (latviski). */
@@ -248,6 +250,11 @@ export function dealerDataRisk(args: {
 /** Sūtīšanas loga noklusējums: «Dati gatavi» -> «Datu nav (atmaksa)», ja risks to iesaka. */
 export function dealerSendDefaultWithRisk<T extends string>(base: T, risk: Pick<DealerDataRisk, "suggestNoData"> | null | undefined): T | "no_data" {
   return base === "ready" && risk?.suggestNoData ? "no_data" : base;
+}
+
+/** Bez dīlera datiem «Dati gatavi, PDF pielikumā» nav izvēle - ne noklusējumā, ne pogā. */
+export function dealerSendAllowedSituation<T extends string>(situation: T, risk: Pick<DealerDataRisk, "noData"> | null | undefined): T | "no_data" {
+  return situation === "ready" && risk?.noData ? "no_data" : situation;
 }
 
 const LEVEL_RANK: Record<DealerForecastLevel, number> = { "nav zināms": 0, zema: 1, "vidēja": 2, augsta: 3 };

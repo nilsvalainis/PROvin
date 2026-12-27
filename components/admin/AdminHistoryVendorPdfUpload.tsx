@@ -373,7 +373,7 @@ export function AdminHistoryVendorPdfUpload({
           <FileUp className="h-5 w-5 text-[var(--color-provin-accent)]" aria-hidden />
         )}
         <span className="text-[11px] font-medium text-[var(--color-apple-text)]">{labels.title}</span>
-        <span className="text-[9px] leading-snug text-[var(--color-provin-muted)]">{labels.hint}</span>
+        <span className="text-[9px] leading-snug text-[var(--color-provin-muted)] max-lg:hidden">{labels.hint}</span>
       </div>
       {busy ? (
         <p className="mt-1 text-[9px] leading-snug text-[var(--color-provin-accent)]" role="status">

@@ -1,5 +1,7 @@
 "use client";
 
+import { adminSentenceCase } from "@/lib/admin-sentence-case";
+
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { Fragment } from "react";
 import { LossAmountFieldChrome } from "@/components/admin/LossAmountFieldChrome";
@@ -18,7 +20,7 @@ import type { SourceBlockPhotoGroup } from "@/lib/source-block-photo-types";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import type { LtabIncidentRow, VendorAvotuBlockState } from "@/lib/admin-source-blocks";
 import {
-  CSDD_MILEAGE_UNIFIED_TITLE,
+  CSDD_MILEAGE_UNIFIED_TITLE_UI,
   NEGADIJUMU_VESTURE_TITLE,
   PROVIN_MILEAGE_TABLE_DOM_KIND,
   PROVIN_MILEAGE_TABLE_FIELD,
@@ -26,12 +28,10 @@ import {
   emptyAutoRecordsServiceRow,
   emptyLtabRow,
   ltabRowHasData,
-  sourcePdfChecklistHasAny,
   coerceVendorAvotuBlock,
   emptyVendorAvotuBlock,
   SOURCE_BLOCK_LABELS,
 } from "@/lib/admin-source-blocks";
-import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import { AdminAutodnaPreviousSearches } from "@/components/admin/AdminAutodnaPreviousSearches";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
@@ -230,7 +230,7 @@ export function AdminVendorAvotuSourceBlock({
       <div className={`min-h-0 flex-1 overflow-y-auto ${embedded ? "" : trafficFillLevel ? "px-2 pt-2" : ""}`}>
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
-          {CSDD_MILEAGE_UNIFIED_TITLE}
+          {CSDD_MILEAGE_UNIFIED_TITLE_UI}
         </p>
         <AdminMileageRangeBar rows={displayRows} />
         {blockKey === "carvertical" && getSourceBlocks && applyPatchedBlocks ? (
@@ -547,7 +547,7 @@ export function AdminVendorAvotuSourceBlock({
         <div className="mt-4 border-t border-slate-200 pt-3">
           <p className="mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
-            {NEGADIJUMU_VESTURE_TITLE}
+            {adminSentenceCase(NEGADIJUMU_VESTURE_TITLE)}
           </p>
           {!readOnly || incidentsHaveData ? (
           <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90 bg-gradient-to-b from-slate-50/50 to-white shadow-[0_1px_8px_rgba(15,23,42,0.04)]">
@@ -743,20 +743,6 @@ export function AdminVendorAvotuSourceBlock({
             rows={block.previousSearches}
             readOnly={readOnly || !!disabled}
             onRemove={() => onChange({ ...block, previousSearches: undefined })}
-          />
-        ) : null}
-        {blockKey === "autodna" || blockKey === "carvertical" ? (
-          <AdminSourcePdfChecklist
-            idPrefix={idBase}
-            value={block.pdfChecklist}
-            readOnly={readOnly}
-            disabled={disabled}
-            onChange={(next) =>
-              onChange({
-                ...block,
-                pdfChecklist: sourcePdfChecklistHasAny(next) ? next : undefined,
-              })
-            }
           />
         ) : null}
         {sessionId && onPhotoGroupsStructuralCommit ? (

@@ -46,6 +46,11 @@ import { ORDER_DRAFT_SERVER_UPDATED_EVENT, type OrderDraftServerUpdatedDetail } 
 import { AdminAuditResultColorControl } from "@/components/admin/AdminAuditResultColorControl";
 import { AdminOrderNoteChip, useAdminOrderNote } from "@/components/admin/AdminOrderNote";
 import { AdminReviewAskPanel } from "@/components/admin/AdminReviewAskPanel";
+import { cx, iosStyles, Row } from "@/components/admin/ios/ui";
+import { IOS_OVERVIEW, IosSub, IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
+import { OrderDeadlineRow, OrderResultRow, type OrderPhoneItem } from "@/components/admin/mobile/OrderPhoneOverview";
+import { orderAdminNoteOneLine } from "@/lib/order-admin-note";
+import "@/components/admin/ios/legacy.css";
 import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
 import { AdminCheckThisRegTaskCard } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
@@ -217,15 +222,7 @@ function editFieldStr(v: string | undefined | null): string {
   return typeof v === "string" ? v : "";
 }
 
-export function AdminOrderDetailView({
-  order,
-  serverOrderDraft,
-  serverWorkspaceJson,
-  orderDraftPersistenceEnabled,
-  aiAllowed,
-  customerHistory,
-  auditResultColor = null,
-}: {
+type AdminOrderDetailViewProps = {
   order: AdminOrderDetailClientModel;
   serverOrderDraft: Pick<OrderDraftState, "orderEdits" | "autoIngest" | "vinScan" | "vinPlateResolution"> | null;
   serverWorkspaceJson: string | null;
@@ -233,7 +230,27 @@ export function AdminOrderDetailView({
   aiAllowed: boolean;
   customerHistory: CustomerHistory | null;
   auditResultColor?: AuditResultColor | null;
-}) {
+};
+
+export function AdminOrderDetailView(props: AdminOrderDetailViewProps) {
+  const phone = useAdminMobileViewport();
+  return (
+    <IosSubpagesProvider enabled={phone}>
+      <AdminOrderDetailBody {...props} phone={phone} />
+    </IosSubpagesProvider>
+  );
+}
+
+function AdminOrderDetailBody({
+  phone,
+  order,
+  serverOrderDraft,
+  serverWorkspaceJson,
+  orderDraftPersistenceEnabled,
+  aiAllowed,
+  customerHistory,
+  auditResultColor = null,
+}: AdminOrderDetailViewProps & { phone: boolean }) {
   const [edits, setEdits] = useState<OrderEdits>(() => orderEditsFromServerDraft(serverOrderDraft));
   /** Iekšēja piezīme (makets B 27.11) - saglabājas atsevišķi, nav `edits` (nekad PDF / klientam). */
   const [adminNote, setAdminNote, adminNoteStatus] = useAdminOrderNote(
@@ -535,9 +552,9 @@ export function AdminOrderDetailView({
   const metaValue = "text-[11px] text-[var(--color-apple-text)]";
 
   const dashboardSlot = (
-    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4">
-      <div className="flex min-w-0 flex-col gap-3">
-        <section id="admin-order-section-komentars" className="min-w-0">
+    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4" data-ios-wrap="">
+      <div className="flex min-w-0 flex-col gap-3" data-ios-wrap="">
+        <IosSub as="section" sub="klienta-komentars" id="admin-order-section-komentars" className="min-w-0">
           <AdminCollapsibleShell
             sessionId={order.id}
             blockId="meta-notes"
@@ -595,18 +612,18 @@ export function AdminOrderDetailView({
               <AdminOrderAttributionLines attribution={order.attribution} />
             </div>
           </AdminCollapsibleShell>
-        </section>
+        </IosSub>
 
-        <div className="min-w-0 space-y-2">
+        <IosSub sub="vesture" className="min-w-0 space-y-2">
           <AdminOrderVinHistoryPanel sessionId={order.id} vin={mergedVin} listingUrl={mergedListing} />
           <AdminCustomerHistoryPanel
             sessionId={order.id}
             history={customerHistory}
             shellClassName={metaAccordionShellClass}
           />
-        </div>
+        </IosSub>
 
-        <section id="admin-order-section-maksajums" className="min-w-0">
+        <IosSub as="section" sub="maksajums" id="admin-order-section-maksajums" className="min-w-0">
             <AdminCollapsibleShell
               sessionId={order.id}
               blockId="meta-payment"
@@ -681,11 +698,11 @@ export function AdminOrderDetailView({
                 ) : null}
               </div>
             </AdminCollapsibleShell>
-          </section>
+          </IosSub>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3">
-          <section id="admin-order-section-klienta" className="min-w-0">
+      <div className="flex min-w-0 flex-col gap-3" data-ios-wrap="">
+          <IosSub as="section" sub="klients" id="admin-order-section-klienta" className="min-w-0">
             <AdminCollapsibleShell
               sessionId={order.id}
               blockId="meta-client"
@@ -727,9 +744,9 @@ export function AdminOrderDetailView({
                 />
               </div>
             </AdminCollapsibleShell>
-          </section>
+          </IosSub>
 
-          <section id="admin-order-section-transports" className="min-w-0">
+          <IosSub as="section" sub="auto" id="admin-order-section-transports" className="min-w-0">
             <AdminCollapsibleShell
               sessionId={order.id}
               blockId="meta-vehicle"
@@ -841,12 +858,19 @@ export function AdminOrderDetailView({
             </div>
               </div>
             </AdminCollapsibleShell>
-          </section>
+          </IosSub>
       </div>
     </div>
   );
 
-  const isMobileViewport = useAdminMobileViewport();
+  const isMobileViewport = phone;
+  const [resultColor, setResultColor] = useState<AuditResultColor | null>(auditResultColor);
+  const productLabel =
+    partnerPaidLabel ?? adminPhoneProductLabel(paidProductLabel({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal }));
+  const { open: openSub } = useIosSubpages();
+  const showUpsell = isMiniHighlightAdminOrder({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal });
+  const showManualPayment = Boolean(order.isManual) && !isPartnerVin;
+  const hasPartner = Boolean(order.partnerCompanyName?.trim() || order.partnerId);
   /** 03.12: atsauksmes rinda - datorā OrderDetailWorkspace joslas 3. rinda, telefonā lapas beigās. */
   const reviewPanel =
     !isPartnerVin && !order.isDemo ? (
@@ -858,17 +882,57 @@ export function AdminOrderDetailView({
       />
     ) : null;
 
+  /** Telefona pārskata pirmās rindas: termiņš, rezultāts, produkts, piezīme, partneris. */
+  const phoneTop = phone ? (
+    <>
+      <OrderDeadlineRow
+        createdUnix={order.created}
+        windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+        urgentDeadlineIso={order.urgentDeadlineIso}
+        inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
+      />
+      <OrderResultRow sessionId={order.id} color={resultColor} onColor={setResultColor} />
+      <Row
+        tt={productLabel}
+        sb={[isPartnerVin ? "" : adminPaymentStatusLv(order.paymentStatus), order.paymentAdjustmentLabel ?? "", partnerReportLangLabel ?? ""].filter(Boolean).join(" · ") || undefined}
+        val={isPartnerVin ? PARTNER_VIN_AMOUNT_LABEL_LV : formatMoneyEur(order.amountTotal, order.currency)}
+        chv
+        onClick={() => openSub("maksajums")}
+        data="maksajums"
+      />
+      <Row tt="Piezīme" sb={adminNote ? orderAdminNoteOneLine(adminNote) : undefined} val={adminNote ? undefined : "Pievienot"} chv onClick={() => openSub("piezime")} data="piezime" />
+      {hasPartner ? <Row tt="Partneris" sb={order.partnerCompanyName?.trim() || "B2B partneris"} chv onClick={() => openSub("partneris")} data="partneris" /> : null}
+    </>
+  ) : null;
+  const phoneOrderItems: OrderPhoneItem[] = [
+    { sub: "klients", title: "Klients", sb: mergedCustomerName || mergedCustomerEmail || mergedCustomerPhone || undefined },
+    { sub: "klienta-komentars", title: "Klienta komentārs", val: mergedNotes.trim() ? "Ir" : "Nav" },
+    { sub: "auto", title: "Auto un sludinājums", val: mergedListing.trim() ? undefined : "Bez saites" },
+    { sub: "vesture", title: "VIN un klienta vēsture" },
+    { sub: "atsauksme", title: "Atsauksme", hidden: !reviewPanel },
+    { sub: "apmaksa", title: "Apmaksas pieprasījums", hidden: !showManualPayment },
+    { sub: "piepirkums", title: "Piepirkums", hidden: !showUpsell },
+  ];
+
   return (
     <div
-      className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 lg:pr-[3.75rem] ${adminDark ? "dark" : ""}`}
+      className={`admin-order-page min-h-screen ${phone ? cx("ios-t ios-legacy", iosStyles.page, iosStyles.pageBar) : "provin-pro bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 lg:pr-[3.75rem]"} ${adminDark ? "dark" : ""}`}
+      data-ios-page={phone ? "" : undefined}
     >
       <AdminVinHandoffBinder vin={mergedVin} />
-      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
+      <div className={phone ? "w-full min-w-0" : "mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5"}>
+      {phone ? <div id={`ios-order-head-${order.id}`} /> : null}
+      {phone ? (
+        <IosSub sub="piezime">
+          <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} variant="mobile" alwaysOpen />
+        </IosSub>
+      ) : null}
       {/* 03.12 (Nila makets A «trīs rindas»): datorā 1. rinda - Atpakaļ, Pasūtījums, Rezultāts, Piezīme, cena, 24 h josla pa labi;
           2. rinda (rīkjosla + Rādīt kartītes/laukus) un 3. rinda (Atsauksme) ir OrderDetailWorkspace joslā.
           Telefonā atpakaļ ir mobilajā galvenē ("‹"), virsraksts - pasūtījuma galvenē, tāpēc šī rinda tikai datorā. */}
+      {phone ? null : (
       <div
-        className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-md:hidden"
+        className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
         data-order-topbar
       >
         <AdminCollapsedMenuButton />
@@ -917,9 +981,11 @@ export function AdminOrderDetailView({
           />
         </div>
       </div>
+      )}
 
-      {order.partnerCompanyName?.trim() || order.partnerId ? (
-        <div
+      {hasPartner ? (
+        <IosSub
+          sub="partneris"
           className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-violet-200/90 bg-violet-50 px-3 py-1.5 text-sm text-violet-950 ring-1 ring-violet-100/80"
           data-admin-partner-bar
         >
@@ -931,58 +997,44 @@ export function AdminOrderDetailView({
             ) : null}
           </p>
           <AdminPartnerArchivePdfButton sessionId={order.id} />
-        </div>
+        </IosSub>
       ) : null}
 
       {order.isDemo ? (
-        <div className="mb-3 rounded-xl border border-amber-200/90 bg-gradient-to-br from-amber-50/95 to-white px-3 py-2.5 text-sm text-amber-950 shadow-sm ring-1 ring-amber-100/80">
-          <p className="text-xs font-bold uppercase tracking-wide text-amber-800/90">Parauga pasūtījums</p>
-          <p className="mt-2 leading-relaxed text-amber-950/90">
-            {order.paymentStatus === "unpaid" ? (
-              <>
-                Šis paraugs imitē klientu, kas vēl <strong className="font-semibold">nav pabeidzis maksājumu</strong>{" "}
-                Stripe Checkout - nav īsts neapmaksāts sesijas ieraksts, bet tā pati informācija (VIN, kontakti,
-                komentāri, pielikumu saraksts), ko redzēsi pēc turpmākās integrācijas.
-              </>
-            ) : (
-              <>
-                Šī ir parauga datu kopa - nav īsts Stripe maksājums. Tā parāda, kā izskatīsies tavi
-                komentāri un pielikumu saraksts pēc turpmākās integrācijas.
-              </>
-            )}
+        // 25.12: neitrāls (tumšajā režīmā bija balts teksts uz krēmkrāsas), bez gara paskaidrojuma.
+        <IosSub sub={IOS_OVERVIEW} data-ios-last="" className="mb-3 rounded-xl border border-[var(--admin-border-subtle)] px-3 py-2.5 text-sm" data-demo-order>
+          <p className="font-semibold">Parauga pasūtījums</p>
+          <p className="mt-1 text-[var(--color-provin-muted)]">
+            {order.paymentStatus === "unpaid" ? "Klients nav pabeidzis maksājumu. Nav īsts Stripe maksājums." : "Nav īsts Stripe maksājums."}
           </p>
-        </div>
+        </IosSub>
       ) : null}
 
       {/* Telefonā šeit paliek tikai atsauksmes rinda - tā iet lapas beigās, nevis virs pasūtījuma galvenes ar «‹»
           (QA 03.12). Datorā tā ir joslā zem rīkjoslas (reviewRow). */}
       {reviewPanel && isMobileViewport ? (
-        <header className="mb-0 mt-2 max-md:order-last">{reviewPanel}</header>
+        <IosSub sub="atsauksme">{reviewPanel}</IosSub>
       ) : null}
 
       {/* CheckThisReg uzdevums (28.11 makets C): sistēma pati izlemj, kad rādīt. */}
-      {!order.isDemo ? <AdminCheckThisRegTaskCard sessionId={order.id} vin={mergedVin} /> : null}
+      {!order.isDemo ? (
+        <IosSub sub={IOS_OVERVIEW}>
+          <AdminCheckThisRegTaskCard sessionId={order.id} vin={mergedVin} />
+        </IosSub>
+      ) : null}
 
-      {order.isManual && !isPartnerVin ? (
-        <div className="max-md:order-last max-md:mt-2">
+      {showManualPayment ? (
+        <IosSub sub="apmaksa">
           <AdminManualOrderPaymentPanel sessionId={order.id} />
-        </div>
+        </IosSub>
       ) : null}
 
-      {isMiniHighlightAdminOrder({
-        checkoutLine: order.checkoutLine,
-        amountTotalCents: order.amountTotal,
-      }) ? (
-        <AdminOrderUpsellPanel sessionId={order.id} placement="mini" />
+      {showUpsell ? (
+        <IosSub sub="piepirkums">
+          <AdminOrderUpsellPanel sessionId={order.id} placement="mini" />
+        </IosSub>
       ) : null}
 
-      <div className="md:hidden">
-        <AdminAuditSlaOrderBanner
-          createdUnixSec={order.created}
-          windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
-          inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
-        />
-      </div>
       <div id={`admin-order-alerts-slot-${order.id}`} className="min-w-0" />
 
       <OrderDetailWorkspace
@@ -1000,25 +1052,9 @@ export function AdminOrderDetailView({
         serverOrderEditsNewer={serverOrderEditsNewer}
         pullServerOrderEdits={pullServerOrderEdits}
         dashboardSlot={dashboardSlot}
-        mobileHeaderExtra={
-          <>
-            <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />
-            {/* 22.11 makets v2: «AUDITS · 49,99 €» pelēkā, bez lielajiem burtiem. */}
-            <span className="amx-mut min-w-0 text-[13px] text-[var(--label-secondary)]" data-amx-product>
-              {partnerPaidLabel ??
-                adminPhoneProductLabel(
-                  paidProductLabel({
-                    checkoutLine: order.checkoutLine,
-                    amountTotalCents: order.amountTotal,
-                  }),
-                )}
-              {isPartnerVin ? null : order.amountTotal != null && order.amountTotal > 0 ? (
-                <span className="tabular-nums"> · {formatMoneyEur(order.amountTotal, order.currency)}</span>
-              ) : null}
-            </span>
-            <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} variant="mobile" />
-          </>
-        }
+        phoneTop={phoneTop}
+        phoneOrderItems={phoneOrderItems}
+        phoneHeadDomId={phone ? `ios-order-head-${order.id}` : undefined}
         portfolioPortalDomId={`admin-portfolio-slot-${order.id}`}
         portfolioPortalTargetInParent
         serverWorkspaceJson={serverWorkspaceJson}

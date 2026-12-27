@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
 import { AdminOneautoIngestBar } from "@/components/admin/AdminOneautoIngestBar";
-import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnalysisPhotos";
 import { emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
 import { emptySourceBlockPhotoGroup } from "@/lib/source-block-photo-types";
@@ -11,16 +10,6 @@ const noop = () => undefined;
 
 /** 03.12 (Nils, admin vietas audits): kopīgie avotu bloku elementi kompaktāki, funkcijas paliek. */
 describe("kompakti avotu bloku elementi", () => {
-  it("PDF apstiprinājumi: 3 īsi nosaukumi vienā režģī, pilnais PDF teksts title", () => {
-    const html = renderHtml(<AdminSourcePdfChecklist idPrefix="t" value={undefined} onChange={noop} readOnly={false} />);
-    expect(html).toContain("md:grid-cols-3");
-    expect(html).toContain(">Negadījumi<");
-    expect(html).toContain(">Nobraukuma info<");
-    expect(html).toContain(">Nobraukuma līkne<");
-    expect(html).toContain("PDF: Ieraksti par negadījumiem - nav");
-    expect(html.match(/type="checkbox"/g)?.length).toBe(3);
-  });
-
   it("Papildu AI konteksts: virsraksts un lauks vienā rindā, lauks kompakts, palielināms ar roku", () => {
     const html = renderHtml(<AdminAiContextRawField value="" onChange={noop} />);
     expect(html).toContain("md:flex-row");

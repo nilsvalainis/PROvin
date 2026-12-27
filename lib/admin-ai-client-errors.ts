@@ -19,7 +19,7 @@ const ERROR_MESSAGES_LV: Record<string, string> = {
   missing_gemini_key: "Nav GEMINI_API_KEY (.env.local / Vercel Environment Variables)",
   ai_demo_only: "AI pieejams tikai DEMO pasūtījumiem (AI_DEMO_ONLY=1)",
   unauthorized: ADMIN_SESSION_EXPIRED_TEXT,
-  not_found: "Pasūtījums nav atrasts — pārbaudi sessionId un STRIPE_SECRET_KEY (Vercel)",
+  not_found: "Pasūtījums nav atrasts. Pārlādē lapu un mēģini vēlreiz.",
   missing_session_id: "Trūkst pasūtījuma ID (sessionId)",
   invalid_json: "Nederīgs pieprasījuma JSON",
   invalid_body: "Nederīgs pieprasījuma saturs",

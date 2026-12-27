@@ -15,6 +15,7 @@ import {
 import { listingComparisonPrice } from "@/lib/iriss-listings-cost";
 import { auto1SearchUrl, openlaneSearchUrl } from "@/lib/iriss-listings-platform-search";
 import { listingModelMatches } from "@/lib/iriss-model-match";
+import { isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
 
 export type ListingSearchVehicle = {
@@ -150,7 +151,8 @@ export function vehicleMatchesSearchFilter(v: ListingSearchVehicle, filter: Ecar
     if (year == null || !inRange(year, filter.yearFrom, filter.yearTo)) return false;
   }
   if (!inRange(v.mileageKm ?? null, filter.mileageFrom, filter.mileageTo)) return false;
-  if (!inRange(priceOf(v), filter.priceFrom, filter.priceTo)) return false;
+  // Cenas «no» neizmet: izsolē pašreizējais solījums sākas zemu (Nils 23.12.2026).
+  if (!inRange(priceOf(v), null, filter.priceTo)) return false;
   if (!inRange(powerOf(v), filter.powerFromKw, filter.powerToKw)) return false;
   if (!inRange(doorsOf(v), filter.doorsFrom, filter.doorsTo)) return false;
   const platform = listingPlatformOf(v.platform);
@@ -309,14 +311,41 @@ export function ingestFilterForListingSource(
   };
 }
 
+/**
+ * Klienta pasūtījuma saite: ielasē paliek tikai marka, modelis un izslēgumi. Pārējo pret pasūtījuma kritērijiem ar pielaidi
+ * vērtē rādīšanas brīdī (`irissListingFit`), lai ārpus pielaides esošais ir «paslēpts», nevis pazudis.
+ */
+export function ingestFilterForOrderSource(
+  platform: IrissListingPlatform | "mobile",
+  sourceUrl: string,
+  brandModel: string,
+): EcarstradeSearchFilter {
+  return {
+    ...ingestFilterForListingSource(platform, sourceUrl, brandModel),
+    yearFrom: null,
+    yearTo: null,
+    mileageFrom: null,
+    mileageTo: null,
+    priceFrom: null,
+    priceTo: null,
+    powerFromKw: null,
+    powerToKw: null,
+    fuels: [],
+    gearboxes: [],
+    bodies: [],
+    drives: [],
+    doorsFrom: null,
+    doorsTo: null,
+  };
+}
+
 export function applyListingEntryFilter<T extends ListingSearchVehicle>(
   vehicles: readonly T[],
-  src: { platform: IrissListingPlatform | "mobile"; sourceUrl: string; orderBrandModel: string },
+  src: { platform: IrissListingPlatform | "mobile"; sourceUrl: string; orderBrandModel: string; matchBrandModel?: string; orderId?: string },
 ): T[] {
-  return applySearchFilterToVehicles(
-    vehicles,
-    ingestFilterForListingSource(src.platform, src.sourceUrl, src.orderBrandModel),
-  );
+  const isOrder = src.orderId != null && !isIrissScanOrderId(src.orderId);
+  const build = isOrder ? ingestFilterForOrderSource : ingestFilterForListingSource;
+  return applySearchFilterToVehicles(vehicles, build(src.platform, src.sourceUrl, src.matchBrandModel ?? src.orderBrandModel));
 }
 
 /** Ir kāds reāls kritērijs. Tukšs URL nedrīkst pielīmēt visu inventāru. */

@@ -11,6 +11,7 @@ import {
   irissOrderRoomDocumentCount,
   irissOrderRoomHitBucket,
   irissOrderRoomHitPassesCriteria,
+  splitIrissOrderRoomHits,
   irissOrderRoomHitShareText,
   irissOrderRoomMatch,
   irissOrderRoomOfferMatchesHit,
@@ -210,7 +211,7 @@ describe("criteria", () => {
     expect(labels).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it("scores a fitting car and drops one that is over budget or the wrong color", () => {
+  it("scores a fitting car and hides one that is over budget", () => {
     const rec = order({
       totalBudget: "16000",
       productionYears: "2012-2015",
@@ -225,14 +226,23 @@ describe("criteria", () => {
     const match = irissOrderRoomMatch(rec, good);
     expect(match.percent).toBe(100);
     expect(match.badges.some((b) => b.label.toLowerCase().includes("quattro") && b.pass)).toBe(true);
+    // Dārgs ir paslēpts; bez cenas un ar citu krāsu paliek (nezināms un krāsa neizmet).
+    const split = splitIrissOrderRoomHits(
+      rec,
+      [good, hit({ id: "over", priceCurrent: 19000 }), hit({ id: "blank", price: null }), hit({ id: "grey", color: "pelēks" })],
+      () => false,
+    );
+    expect(split.hidden.map((h) => h.id)).toEqual(["over"]);
+    expect(split.shown.map((h) => h.id)).toEqual(["g", "blank", "grey"]);
+    // «Filtrs ieslēgts» ir stingrs kā agrāk: bez cenas un nevēlama krāsa neiziet.
     expect(irissOrderRoomHitPassesCriteria(rec, good)).toBe(true);
     expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "over", price: 19000 }))).toBe(false);
     expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "blank", price: null }))).toBe(false);
+    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "grey", color: "pelēks" }))).toBe(false);
     expect(irissOrderRoomMatch(rec, hit({ id: "blank", price: null })).badges.find((b) => b.id === "budget")).toMatchObject({
       label: "nav cenas",
       pass: false,
     });
-    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "grey", color: "pelēks" }))).toBe(false);
   });
 
   it("does not fail drive when the listing never names a drivetrain", () => {

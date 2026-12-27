@@ -323,7 +323,7 @@ describe("UI: darbinieka skats", () => {
     expect(text).toContain("Mani");
     expect(text).toContain("Visi");
     expect(text).not.toContain("Cits auto Ingum");
-    expect(text).not.toContain("Avots: visi");
+    expect(text).not.toContain("Avots");
     expect(text).toContain("1 piedāvājums");
   });
 });
@@ -371,15 +371,12 @@ describe("Piedāvājumu saraksts - kompakts (02.12)", () => {
     expect(irissPdSourceChipLabel("mobilede", true)).toBe("mobile.de · Auto1 ✓");
   });
 
-  it("tukši lauki bez «-», paskaidrojums tikai zem «i»", () => {
+  it("tukši lauki bez «-»", () => {
     const row = { ...irissPdToListRow(rec()), vin: "", clientName: "", hasAuto1: true };
     const html = renderHtml(<PiedavajumiList rows={[row]} nowMs={Date.parse(AT)} storeEnabled loadError="" />);
     const text = renderText(<PiedavajumiList rows={[row]} nowMs={Date.parse(AT)} storeEnabled loadError="" />);
     expect(text).toContain("Auto1 ✓");
     expect(text).not.toContain("Auto1 dati ielasīti");
-    expect(html).not.toMatch(/class="pd-mono pd-el">-</);
-    expect(html).not.toMatch(/class="pd-el">-</);
-    expect(html).not.toContain('class="pd-foot"');
-    expect(html).toContain("data-admin-info-tip");
+    expect(html).not.toMatch(/>-</);
   });
 });

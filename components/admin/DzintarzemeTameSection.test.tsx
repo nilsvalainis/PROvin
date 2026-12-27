@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { DzintarzemeTameSection, formatTameEur } from "@/components/admin/DzintarzemeTameSection";
+import { DzintarzemeTameSection } from "@/components/admin/DzintarzemeTameSection";
+import { formatTameEur } from "@/lib/iriss-tame-view";
 import { defaultIrissDzintarzemeTameDraft } from "@/lib/iriss-pasutijumi-types";
 import { renderText } from "@/lib/test-render";
 
 const base = (patch: Partial<ReturnType<typeof defaultIrissDzintarzemeTameDraft>> = {}, extra: Record<string, unknown> = {}) => (
   <DzintarzemeTameSection
     orderId="x"
-    shellCard=""
     draft={{ ...defaultIrissDzintarzemeTameDraft(), ...patch }}
     orderBrandModel="Toyota Land Cruiser"
     onDraftChange={() => undefined}
@@ -26,7 +26,7 @@ describe("Izmaksu tāme - forma (makets 28.10)", () => {
     const text = await renderText(
       base({ tameAutoPriceStr: "38500", tameCommissionVariant: "B", tameTransportStr: "1450" }, { advancePaidEur: 500 }),
     );
-    expect(text).toContain("Kopsavilkums");
+    expect(text).toContain("Kopā klientam");
     expect(text).toContain("38 500,00 €");
     expect(text).toContain("Avanss");
     expect(text).toContain("-500,00 €");
@@ -40,7 +40,6 @@ describe("Izmaksu tāme - forma (makets 28.10)", () => {
     expect(text).toContain("Transports");
     expect(text).toContain("+ Ķīmiskā tīrīšana");
     expect(text).not.toContain("+ Transports");
-    expect(text).toContain("CSDD reģistrācijas un valsts nodevas tāmē netiek iekļautas.");
     expect(text).not.toMatch(/Derīga līdz/);
   });
 });

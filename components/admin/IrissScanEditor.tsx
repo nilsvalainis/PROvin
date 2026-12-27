@@ -380,30 +380,30 @@ export function IrissScanEditor({
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-left text-[13px]">
+          <table className="w-full text-left sm:min-w-[28rem] text-[13px]">
             <colgroup>
-              <col className="w-[120px]" />
+              <col className="w-[92px] sm:w-[120px]" />
               <col />
-              <col className="w-[72px]" />
-              <col className="w-24" />
+              <col className="w-[44px] sm:w-[72px]" />
+              <col className="w-[84px] sm:w-24" />
             </colgroup>
             <tbody>
               {filterRows.map((row) => (
                 <tr key={row.key} className="h-[52px] border-t border-[var(--hair)] first:border-t-0">
-                  <th className="w-[120px] py-2.5 pr-3 font-semibold text-[var(--ink)]">
+                  <th className="w-[92px] py-2.5 pr-2 sm:w-[120px] sm:pr-3 font-semibold text-[var(--ink)]">
                     <IrissAuctionLogo platform={row.logoKey} fallback={row.label} size="md" />
                   </th>
                   <td className="min-w-0 py-2.5 pr-3 text-[var(--ink2)]">{row.description}</td>
-                  <td className="w-[72px] py-2.5 pr-3 text-[var(--ink3)]">
+                  <td className="w-[44px] py-2.5 pr-2 sm:w-[72px] sm:pr-3 text-[var(--ink3)]">
                     <span className="iriss-ok-chip bg-[var(--s2)] text-[var(--ink2)]">{row.status}</span>
                   </td>
-                  <td className="w-24 py-2.5 text-right">
+                  <td className="w-[84px] py-2.5 text-right sm:w-24">
                     {row.action === "open" && row.href ? (
                       <a
                         href={row.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex h-[34px] w-24 items-center justify-center whitespace-nowrap rounded-full bg-[var(--s2)] text-[12px] font-semibold text-[var(--ink)]"
+                        className="inline-flex h-[34px] w-[84px] items-center sm:w-24 justify-center whitespace-nowrap rounded-full bg-[var(--s2)] text-[12px] font-semibold text-[var(--ink)]"
                       >
                         Atvērt
                       </a>
@@ -422,7 +422,7 @@ export function IrissScanEditor({
                           }
                           patchRecord(next.record);
                         }}
-                        className="inline-flex h-[34px] w-24 items-center justify-center whitespace-nowrap rounded-full bg-[var(--chip-active-bg)] text-[12px] font-semibold text-[var(--chip-active-fg)]"
+                        className="inline-flex h-[34px] w-[84px] items-center sm:w-24 justify-center whitespace-nowrap rounded-full bg-[var(--chip-active-bg)] text-[12px] font-semibold text-[var(--chip-active-fg)]"
                       >
                         Izveidot
                       </button>

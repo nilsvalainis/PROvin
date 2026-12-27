@@ -9,6 +9,7 @@ import {
   IRISS_UNSAVED_CHANGES_TITLE,
   irissInternalAdminHref,
 } from "@/lib/iriss-unsaved-changes";
+import { iosBackStack } from "@/lib/admin-ios-back";
 import type { IrissOrderSaveResult } from "@/lib/iriss-order-section-save";
 
 const dialogBtn =
@@ -17,16 +18,32 @@ const dialogBtn =
 const dialogBtnPrimary =
   "inline-flex h-10 min-h-10 items-center justify-center rounded-[10px] border border-[var(--iriss-info)] bg-[var(--iriss-info)] px-3 text-[12.5px] font-semibold text-white shadow-[0_1px_2px_#0000000d] transition hover:brightness-105 disabled:opacity-40";
 
+/** Pasūtījuma lapā: cik ilgi izmaiņām jābūt nesaglabātām (autosaglabāšana neizdodas), lai «atpakaļ» jautātu. */
+export const IRISS_BACK_GUARD_AFTER_MS = 2500;
+
 export function IrissUnsavedChangesGuard({
   dirty,
   onSave,
+  withSubpages = false,
+  onLeave,
 }: {
   dirty: boolean;
   onSave: () => Promise<IrissOrderSaveResult>;
+  /**
+   * Lapa ar iOS slāņa apakšlapām (IRISS pasūtījums). Tur katrs burts nedrīkst pievienot vēstures ierakstu, citādi
+   * «atpakaļ» no apakšlapas jāspiež divreiz: sargu ieliek tikai pārskatā un tikai, ja saglabāšana kavējas.
+   */
+  withSubpages?: boolean;
+  /** Lietotājs izvēlējās iziet nesaglabājot. */
+  onLeave?: () => void;
 }) {
   const router = useRouter();
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  const dirtySince = useRef(0);
+  useEffect(() => {
+    dirtySince.current = dirty ? Date.now() : 0;
+  }, [dirty]);
   const bypassRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,9 +62,11 @@ export function IrissUnsavedChangesGuard({
       return;
     }
     if (back) {
-      router.back();
+      // Ar apakšlapu sargu: sarga ieraksts un pati lapa ir divi soļi.
+      if (withSubpages) window.history.go(-2);
+      else router.back();
     }
-  }, [router]);
+  }, [router, withSubpages]);
 
   const confirmSave = useCallback(async () => {
     setBusy(true);
@@ -70,6 +89,8 @@ export function IrissUnsavedChangesGuard({
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (!dirtyRef.current || bypassRef.current) return;
+      // Tikko rakstīts: izejot redaktors pats nosūta saglabāšanu (un patur rezerves kopiju), jautāt nav vajadzības.
+      if (withSubpages && Date.now() - dirtySince.current < IRISS_BACK_GUARD_AFTER_MS) return;
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const target = e.target;
       if (!(target instanceof Element)) return;
@@ -87,10 +108,41 @@ export function IrissUnsavedChangesGuard({
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, []);
+  }, [withSubpages]);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!withSubpages) return;
+    const onGuard = () => Boolean((window.history.state as { irissUnsaved?: number } | null)?.irissUnsaved);
+    if (!dirty) {
+      // Saglabāts: sarga ieraksts vairs nav vajadzīgs, «atpakaļ» atkal ir viens solis.
+      if (onGuard() && iosBackStack().size() === 0) window.history.back();
+      return;
+    }
+    let armed = false;
+    const onPop = (e: PopStateEvent) => {
+      if (!armed || !dirtyRef.current || bypassRef.current) return;
+      // Aizvērta apakšlapa virs sarga - paliekam lapā.
+      if ((e.state as { irissUnsaved?: number } | null)?.irissUnsaved || iosBackStack().size() > 0) return;
+      history.pushState({ irissUnsaved: 1 }, "", window.location.href);
+      pendingHref.current = null;
+      pendingBack.current = true;
+      setOpen(true);
+    };
+    const timer = window.setInterval(() => {
+      if (Date.now() - dirtySince.current < IRISS_BACK_GUARD_AFTER_MS || iosBackStack().size() > 0) return;
+      window.clearInterval(timer);
+      armed = true;
+      if (!onGuard()) history.pushState({ irissUnsaved: 1 }, "", window.location.href);
+    }, 400);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, [dirty, withSubpages]);
+
+  useEffect(() => {
+    if (!dirty || withSubpages) return;
     const onPop = () => {
       if (!dirtyRef.current || bypassRef.current) return;
       history.pushState({ irissUnsaved: 1 }, "", window.location.href);
@@ -101,7 +153,7 @@ export function IrissUnsavedChangesGuard({
     history.pushState({ irissUnsaved: 1 }, "", window.location.href);
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [dirty]);
+  }, [dirty, withSubpages]);
 
   if (!open) return null;
 
@@ -120,7 +172,7 @@ export function IrissUnsavedChangesGuard({
           <button type="button" className={dialogBtnPrimary} disabled={busy} onClick={() => void confirmSave()}>
             {busy ? "Saglabā…" : IRISS_UNSAVED_CHANGES_SAVE}
           </button>
-          <button type="button" className={dialogBtn} disabled={busy} onClick={leave}>
+          <button type="button" className={dialogBtn} disabled={busy} onClick={() => (onLeave?.(), leave())}>
             {IRISS_UNSAVED_CHANGES_LEAVE}
           </button>
           <button

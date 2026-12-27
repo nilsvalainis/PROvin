@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useDealerCoverageCounts } from "@/components/admin/AdminDealerForecastRow";
 import type { DealerFactsAutoRecords } from "@/lib/admin-ai-dealer-facts";
+import { autoRecordsBlockHasContent, type AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 import {
   dealerCoverageBadge,
   dealerDataRisk,
@@ -47,7 +48,10 @@ export function useDealerSendRisk(args: {
     [key, args.vin],
   );
   const risk = useMemo(
-    () => dealerDataRisk({ csdd, autoRecords: args.autoRecords ?? null, make }),
+    () => ({
+      ...dealerDataRisk({ csdd, autoRecords: args.autoRecords ?? null, make }),
+      noData: Boolean(args.autoRecords && !autoRecordsBlockHasContent(args.autoRecords as AutoRecordsBlockState)),
+    }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, args.autoRecords, make],
   );
@@ -59,10 +63,11 @@ export function useDealerSendRisk(args: {
   return { risk, coverage };
 }
 
+// 24.12 (Nils): bez krāsaina teksta - līmenis jau ir vārdos («Pārklājums: vidējs - Toyota»).
 const COVERAGE_TONE: Record<DealerForecastLevel, string> = {
-  augsta: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  "vidēja": "border-amber-200 bg-amber-50 text-amber-800",
-  zema: "border-red-200 bg-red-50 text-red-700",
+  augsta: "border-slate-200 bg-slate-50 text-slate-700",
+  "vidēja": "border-slate-200 bg-slate-50 text-slate-700",
+  zema: "border-slate-300 bg-slate-50 text-slate-800",
   "nav zināms": "border-slate-200 bg-slate-50 text-slate-600",
 };
 
@@ -80,8 +85,8 @@ export function AdminDealerCoverageChip({ coverage, className = "" }: { coverage
 }
 
 const NOTICE_TONE: Record<"red" | "amber", string> = {
-  red: "border-red-200 bg-red-50 text-red-700",
-  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  red: "border-slate-300 bg-slate-50 text-[var(--color-apple-text,#1d1d1f)]",
+  amber: "border-slate-200 bg-slate-50 text-[var(--color-apple-text,#1d1d1f)]",
 };
 
 /**

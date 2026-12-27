@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Gh, Grp, Row } from "@/components/admin/ios/ui";
 import {
   dealerForecastInputFromBlocks,
   dealerForecastNextAfterOneautoNoData,
@@ -79,7 +80,7 @@ export function AdminDealerForecastRow({
   vin?: string | null;
   /** Dīlera ielase beidzās ar «datu nav» - izcel ieteicamo nākamo avotu. */
   oneautoNoData?: boolean;
-  variant?: "desktop" | "glass" | "v4";
+  variant?: "desktop" | "glass" | "v4" | "ios";
   className?: string;
 }) {
   const dyn = useDealerCoverageCounts();
@@ -94,6 +95,24 @@ export function AdminDealerForecastRow({
   const next = oneautoNoData ? dealerForecastNextAfterOneautoNoData(fc) : null;
   const statsLabel = fc.statsMake && fc.make && fc.statsMake !== fc.make ? `${fc.make} → ${fc.statsMake}` : fc.statsMake;
   const yearLabel = fc.yearGroup ? DEALER_FORECAST_YEAR_GROUP_LABEL[fc.yearGroup] : "";
+  if (variant === "ios")
+    return (
+      <div data-dealer-forecast={fc.order.join(",")}>
+        <Gh>Dīlera datu iespēja</Gh>
+        <Grp>
+          {fc.rows.map((r) => (
+            <Row
+              key={r.source}
+              tt={r.label}
+              // 24.12 (Nils): bez sīkās statistikas («Volkswagen 2020+ · 7 no 9») - līmenis labajā pusē, ieteikums paliek.
+              sb={next === r.source ? "Ieteicamais nākamais avots" : undefined}
+              val={oneautoNoData && r.source === "oneauto" ? "Datu nav" : r.level.charAt(0).toUpperCase() + r.level.slice(1)}
+              data={`prognoze-${r.source}`}
+            />
+          ))}
+        </Grp>
+      </div>
+    );
   const size = variant === "glass" ? "text-[13px]" : variant === "v4" ? "text-[12px]" : "text-[10.5px]";
 
   return (

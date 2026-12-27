@@ -68,9 +68,6 @@ export default async function AdminPartnersPage() {
       {partners.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-200/90 bg-white px-6 py-12 text-center shadow-sm">
           <p className="font-medium text-[var(--color-apple-text)]">Vēl nav partneru</p>
-          <p className="mt-2 text-sm text-[var(--color-provin-muted)]">
-            Izveido pirmo ierakstu ar uzņēmuma rekvizītiem un paroli.
-          </p>
         </div>
       ) : (
         <>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -115,6 +116,7 @@ export function AdminPhotoLightbox({ photos, index, onIndexChange, onClose, thum
   }, [box, onClose, open, step]);
 
   useAdminScrollLock(open);
+  useIosDialogBack(open, onClose);
 
   const backdropClose = useModalBackdropClose(onClose);
 

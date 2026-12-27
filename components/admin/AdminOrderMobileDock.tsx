@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openWindowSyncThen } from "@/lib/admin-open-window";
+import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { useAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import {
   Bot,
-  Eye,
-  FileText,
   MessageCircle,
   MessageSquareText,
   Quote,
@@ -15,7 +14,9 @@ import {
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
 
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
-import { AdminMobileActionDock, type AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
+import { BarStatus, BottomBar, Btn, Gh, Grp, LegacyBody, Row, Segments, Sheet, StateBox, SwitchRow } from "@/components/admin/ios/ui";
+import { useIosSubpages } from "@/components/admin/ios/subpages";
+import { type AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
 import { fetchAdminWhatsappPrefill } from "@/lib/admin-whatsapp-prefill-client";
 import {
   ADMIN_MOBILE_VIN_SCAN_EVENT,
@@ -33,19 +34,15 @@ import {
   flashMaxRunnableCount,
   useFlashMaxDraft,
 } from "@/components/admin/AdminFlashMaxPanel";
-import { AdminResponsiveModal } from "@/components/admin/AdminResponsiveModal";
 import { DealerExtraList } from "@/components/admin/AdminDealerExtraMenu";
 import type { DealerExtraAvailability, DealerExtraKey } from "@/lib/dealer-pdf-extra";
 import {
-  DEALER_SIGNALS_BUTTON_ACTIVE_CLASS,
-  DealerSignalsCountBadge,
   DealerSignalsEditor,
   dealerSignalsEditorView,
   dealerSignalsReportTranslate,
 } from "@/components/admin/AdminDealerSignalsMenu";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { dealerSignalsActiveCount, regenerateDealerSignalsFromData, type DealerSignalsDetected, type DealerSignalsState } from "@/lib/dealer-signals";
-import { isValidHttpUrl } from "@/lib/order-field-validation";
 
 /**
  * Telefona apakšējais doks (Instagram stilā: peldoša kapsula virs drošās zonas).
@@ -112,7 +109,6 @@ type Props = {
   onUnlockPdfLang?: () => void;
   vin: string;
   plate: string;
-  listingUrl: string | null;
   customerPhone?: string | null;
   whatsappPrefill?: string;
   onVinCopied: () => void;
@@ -137,50 +133,12 @@ type Props = {
 const sheetRow =
   "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-[var(--color-apple-text)] transition hover:bg-black/[0.04] disabled:opacity-40 dark:hover:bg-white/[0.06]";
 
-/** «Signāli» ar signāliem PDF (Nils 29.11): spilgti sarkana rinda, balts teksts. */
-const sheetRowSignalsActive = `flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-semibold transition disabled:opacity-40 ${DEALER_SIGNALS_BUTTON_ACTIVE_CLASS}`;
-
-function PdfLangRow({
-  progressKey,
-  progressPct,
-  keys,
-  onEn,
-  onRu,
-  onDe,
-  lockLang = null,
-}: {
-  progressKey?: string | null;
-  progressPct?: number | null;
-  keys: { en: string; ru: string; de: string };
-  onEn: () => void;
-  onRu: () => void;
-  onDe: () => void;
-  lockLang?: "lv" | "en" | "ru" | "de" | null;
-}) {
-  const chip = (key: string, label: string, lang: "en" | "ru" | "de", onClick: () => void) => {
-    const lockedOut = Boolean(lockLang) && lockLang !== lang;
-    return (
-      <button
-        type="button"
-        disabled={lockedOut}
-        onClick={onClick}
-        className="rounded-full border border-[var(--admin-border-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-provin-muted)] disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        {progressKey === key ? `${progressPct ?? 0}%` : label}
-      </button>
-    );
-  };
-  return (
-    <details className="mb-1 px-3 pb-1">
-      <summary className="cursor-pointer text-[11px] font-medium text-[var(--color-provin-muted)]">EN, RU, DE</summary>
-      <div className="mt-1 flex items-center gap-1.5">
-        {chip(keys.en, "EN", "en", onEn)}
-        {chip(keys.ru, "RU", "ru", onRu)}
-        {chip(keys.de, "DE", "de", onDe)}
-      </div>
-    </details>
-  );
-}
+const PDF_LANGS = [
+  { id: "lv", label: "LV" },
+  { id: "en", label: "EN" },
+  { id: "ru", label: "RU" },
+  { id: "de", label: "DE" },
+] as const;
 
 export function AdminOrderMobileDock({
   aiAllowed,
@@ -231,7 +189,6 @@ export function AdminOrderMobileDock({
   onUnlockPdfLang,
   vin,
   plate,
-  listingUrl,
   customerPhone,
   whatsappPrefill,
   onVinCopied,
@@ -251,6 +208,7 @@ export function AdminOrderMobileDock({
   onDismissNotice,
 }: Props) {
   const [sheet, setSheet] = useState<null | "flash" | "more" | "pdf">(null);
+  const [pdfLang, setPdfLang] = useState<"lv" | "en" | "ru" | "de">("lv");
   const [extraOpen, setExtraOpen] = useState(false);
   const [signalsOpen, setSignalsOpen] = useState(false);
   const signalsTranslate = useMemo(
@@ -331,10 +289,11 @@ export function AdminOrderMobileDock({
           : null;
   const dockStatus = flashStatus ?? notice ?? localNotice;
   const dockCovered = useAdminOverlayCover();
+  const phone = useAdminIsPhone();
+  const inSubpage = useIosSubpages().active !== null;
   useEffect(() => {
     if (dockCovered) setSheet(null);
   }, [dockCovered]);
-  const listingHref = listingUrl?.trim() && isValidHttpUrl(listingUrl.trim()) ? listingUrl.trim() : null;
   const flashDisabled = !aiAllowed || !workspaceHydrated || prepareDraftBusy || flashMaxBusy;
   const whatsappDigits = useMemo(() => normalizeWhatsAppPhoneDigits(customerPhone ?? ""), [customerPhone]);
 
@@ -349,13 +308,6 @@ export function AdminOrderMobileDock({
     setSheet(null);
     fn();
   };
-  const lockedPdf = (lv: () => void, en: () => void, ru: () => void, de: () => void) => {
-    if (pdfLangLock === "en") return en;
-    if (pdfLangLock === "ru") return ru;
-    if (pdfLangLock === "de") return de;
-    return lv;
-  };
-
   const copyVin = async () => {
     const v = vin.trim();
     if (!v) return;
@@ -377,274 +329,144 @@ export function AdminOrderMobileDock({
 
   return (
     <>
-      {dockCovered ? null : (
-        <AdminMobileActionDock
-          actions={[
-            { id: "vin", label: "Kopēt VIN", icon: "kopet", onClick: () => void copyVin(), disabled: !vin.trim() },
-            { id: "scan", label: "VIN SCAN", icon: "vinParbaude", onClick: runFreeVinScan, disabled: !vin.trim() },
-            {
-              id: "pdf",
-              label: pdfProgressKey ? `${pdfProgressPct ?? 0}%` : "PDF",
-              icon: "pdf",
-              onClick: () => setSheet("pdf"),
-              disabled: pdfProgressKey !== null,
-            },
-            // 22.11 makets v2: «Sūtīt» joslā; «Sludinājums» pārcelts uz «Vairāk» lapu.
-            onSend
-              ? { id: "send", label: "Sūtīt", icon: "sutit" as const, onClick: onSend, primary: true }
-              : {
-                  id: "listing",
-                  label: "Sludinājums",
-                  icon: "sludinajums" as const,
-                  href: listingHref ?? undefined,
-                  disabled: !listingHref,
-                },
-          ]}
-          glass
-          more={() => {
-            if (onMore) onMore();
-            else setSheet("more");
-          }}
-          status={dockStatus}
-          onDismissStatus={() => {
-            if (flashStatus) setFlashResultHidden(true);
-            else if (notice) onDismissNotice?.();
-            else showLocal(null);
-          }}
+      {dockCovered || !phone ? null : (
+        <BottomBar
+          label="Pasūtījuma darbības"
+          // Apakšlapā josla neaizņem vietu laukiem un tastatūrai - paliek tikai darba statuss.
+          actions={
+            inSubpage
+              ? []
+              : [
+                  { id: "vin", label: "Kopēt VIN", icon: "copy", onClick: () => void copyVin(), disabled: !vin.trim() },
+                  { id: "scan", label: "VIN SCAN", icon: "scan", onClick: runFreeVinScan, disabled: !vin.trim() },
+                  { id: "pdf", label: pdfProgressKey ? `${pdfProgressPct ?? 0}%` : "PDF", icon: "doc", onClick: () => setSheet("pdf"), disabled: pdfProgressKey !== null },
+                  ...(onSend ? [{ id: "send", label: "Sūtīt", icon: "send" as const, onClick: onSend, primary: true }] : []),
+                  { id: "more", label: "Vairāk", icon: "more", onClick: () => (onMore ? onMore() : setSheet("more")) },
+                ]
+          }
+          status={
+            dockStatus ? (
+              <BarStatus
+                status={dockStatus}
+                onDismiss={() => {
+                  if (flashStatus) setFlashResultHidden(true);
+                  else if (notice) onDismissNotice?.();
+                  else showLocal(null);
+                }}
+              />
+            ) : null
+          }
         />
       )}
 
       {/* 17.11: tas pats izvēles saturs kā datorā (sadaļas, platums, modelis, piezīmes); tukšās sadaļas izķeksētas. */}
-      <AdminResponsiveModal
+      <Sheet
         open={sheet === "flash" && !dockCovered}
         title="FLASH MAX"
+        left="Atcelt"
         onClose={() => setSheet(null)}
-        zClass="z-[70]"
         footer={
-          <>
-            <button
-              type="button"
-              className="min-h-11 rounded-full bg-slate-100 px-4 text-[15px] font-semibold text-slate-700"
-              onClick={() => setSheet(null)}
-            >
-              Atcelt
-            </button>
-            <button
-              type="button"
-              className="min-h-11 flex-1 rounded-full bg-teal-600 px-4 text-[15px] font-semibold text-white disabled:opacity-45"
-              disabled={flashDisabled || flashCount === 0}
-              onClick={runFlash}
-            >
-              Ģenerēt {flashCount}
-            </button>
-          </>
+          <Btn disabled={flashDisabled || flashCount === 0} onClick={runFlash}>
+            Ģenerēt {flashCount}
+          </Btn>
         }
       >
         {flashDisabled ? (
-          <p className="pb-2 text-[13px] leading-snug text-[#b42318]">
-            {!aiAllowed
-              ? "AI šim pasūtījumam nav atļauts."
-              : flashMaxBusy
-                ? "FLASH MAX jau darbojas."
-                : "Pasūtījums vēl ielādējas. Pagaidi dažas sekundes."}
-          </p>
+          <StateBox
+            kind="empty"
+            title="FLASH MAX nav pieejams"
+            text={
+              !aiAllowed ? "AI šim pasūtījumam nav atļauts." : flashMaxBusy ? "FLASH MAX jau darbojas." : "Pasūtījums vēl ielādējas. Pagaidi dažas sekundes."
+            }
+          />
         ) : null}
-        <AdminFlashMaxPanel draft={flashDraft} sourceBlocks={sourceBlocks} busy={flashDisabled} size="touch" sessionId={flashMaxSessionId} />
-      </AdminResponsiveModal>
+        <LegacyBody>
+          <AdminFlashMaxPanel draft={flashDraft} sourceBlocks={sourceBlocks} busy={flashDisabled} size="touch" sessionId={flashMaxSessionId} />
+        </LegacyBody>
+      </Sheet>
 
-      {sheet === "pdf" && !dockCovered ? (
-        <AdminMobileSheet open title="Ģenerēt PDF" onClose={() => setSheet(null)}>
-          {onIzvilkumsChange ? (
-            <label className={`${sheetRow} cursor-pointer select-none`}>
-              <input
-                type="checkbox"
-                className="h-4 w-4 shrink-0 rounded border-slate-300 text-[var(--color-provin-accent)]"
-                checked={izvilkums === true}
-                onChange={(e) => onIzvilkumsChange(e.target.checked)}
-              />
-              <span>Izvilkums</span>
-            </label>
-          ) : null}
-          {pdfLangLock && onUnlockPdfLang ? (
-            <button type="button" className={`${sheetRow} text-[var(--color-provin-muted)]`} onClick={onUnlockPdfLang}>
-              Mainīt valodu ({pdfLangLock.toUpperCase()})
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={sheetRow}
-            onClick={() => runPdf(lockedPdf(onGeneratePdf, onGeneratePdfEn, onGeneratePdfRu, onGeneratePdfDe))}
-          >
-            <FileText className="h-4 w-4 shrink-0 text-[var(--color-apple-text)]" strokeWidth={1.5} aria-hidden />
-            <span className="min-w-0">
-              <span className="block">{pdfProgressKey === "pdf" ? `${pdfProgressPct ?? 0}%` : "Ģenerēt PDF"}</span>
-              <span className="block text-[11px] font-normal text-[var(--color-provin-muted)]">Pilnā PROVIN atskaite</span>
-            </span>
-          </button>
-          <PdfLangRow
-            progressKey={pdfProgressKey}
-            progressPct={pdfProgressPct}
-            keys={{ en: "pdf-en", ru: "pdf-ru", de: "pdf-de" }}
-            lockLang={pdfLangLock}
-            onEn={() => runPdf(onGeneratePdfEn)}
-            onRu={() => runPdf(onGeneratePdfRu)}
-            onDe={() => runPdf(onGeneratePdfDe)}
-          />
-          <button
-            type="button"
-            className={sheetRow}
-            onClick={() =>
-              runPdf(lockedPdf(onGenerateBusinessPdf, onGenerateBusinessPdfEn, onGenerateBusinessPdfRu, onGenerateBusinessPdfDe))
-            }
-          >
-            <FileText className="h-4 w-4 shrink-0 text-[var(--color-provin-muted)]" strokeWidth={1.5} aria-hidden />
-            <span className="min-w-0">
-              <span className="block">{pdfProgressKey === "business" ? `${pdfProgressPct ?? 0}%` : "Ģenerēt BUSINESS PDF"}</span>
-              <span className="block text-[11px] font-normal text-[var(--color-provin-muted)]">
-                Virsraksts Business Datu atskaite
-              </span>
-            </span>
-          </button>
-          <PdfLangRow
-            progressKey={pdfProgressKey}
-            progressPct={pdfProgressPct}
-            keys={{ en: "business-en", ru: "business-ru", de: "business-de" }}
-            lockLang={pdfLangLock}
-            onEn={() => runPdf(onGenerateBusinessPdfEn)}
-            onRu={() => runPdf(onGenerateBusinessPdfRu)}
-            onDe={() => runPdf(onGenerateBusinessPdfDe)}
-          />
-          <button
-            type="button"
-            className={sheetRow}
-            onClick={() =>
-              runPdf(lockedPdf(onGenerateDealerPdf, onGenerateDealerPdfEn, onGenerateDealerPdfRu, onGenerateDealerPdfDe))
-            }
-          >
-            <FileText className="h-4 w-4 shrink-0 text-[var(--color-provin-muted)]" strokeWidth={1.5} aria-hidden />
-            <span className="min-w-0">
-              <span className="block">{pdfProgressKey === "dealer" ? `${pdfProgressPct ?? 0}%` : "Ģenerēt dīlera PDF"}</span>
-              <span className="block text-[11px] font-normal text-[var(--color-provin-muted)]">Tikai oficiālā dīlera dati</span>
-            </span>
-          </button>
-          {onDealerExtraChange && getDealerExtraItems ? (
-            <div data-mobile-dealer-extra>
-              <button
-                type="button"
-                className={`${sheetRow} pl-10`}
-                aria-expanded={extraOpen}
-                onClick={() => setExtraOpen((v) => !v)}
-              >
-                <span className="min-w-0 flex-1">+ Extra</span>
-                {dealerExtra.length > 0 ? (
-                  <span className="rounded-full bg-[var(--color-provin-accent)] px-2 text-[11px] font-bold leading-[18px] text-white tabular-nums">
-                    {dealerExtra.length}
-                  </span>
-                ) : null}
-                <span aria-hidden className="text-[var(--color-provin-muted)]">{extraOpen ? "▴" : "▾"}</span>
-              </button>
-              {extraOpen ? (
-                <div className="pb-1 pl-7">
-                  <DealerExtraList
-                    size="touch"
-                    items={extraItems}
-                    selected={dealerExtra}
-                    onToggle={(key, on) => {
-                      const set = new Set(dealerExtra);
-                      if (on) set.add(key);
-                      else set.delete(key);
-                      onDealerExtraChange([...set]);
-                    }}
-                  />
+      <Sheet open={sheet === "pdf" && !dockCovered} title="Ģenerēt PDF" onClose={() => setSheet(null)}>
+        <Gh>Valoda</Gh>
+        <Segments label="PDF valoda" value={pdfLangLock ?? pdfLang} onChange={(l) => (pdfLangLock ? undefined : setPdfLang(l))} items={PDF_LANGS.filter((l) => !pdfLangLock || l.id === pdfLangLock)} />
+        {pdfLangLock && onUnlockPdfLang ? (
+          <Grp>
+            <Row tt="Mainīt valodu" sb={`Partneris izvēlējās ${pdfLangLock.toUpperCase()}`} onClick={onUnlockPdfLang} />
+          </Grp>
+        ) : null}
+        <Grp>
+          {(
+            [
+              ["pdf", "Ģenerēt PDF", undefined, { lv: onGeneratePdf, en: onGeneratePdfEn, ru: onGeneratePdfRu, de: onGeneratePdfDe }],
+              ["business", "Ģenerēt BUSINESS PDF", undefined, { lv: onGenerateBusinessPdf, en: onGenerateBusinessPdfEn, ru: onGenerateBusinessPdfRu, de: onGenerateBusinessPdfDe }],
+              ["dealer", "Ģenerēt dīlera PDF", undefined, { lv: onGenerateDealerPdf, en: onGenerateDealerPdfEn, ru: onGenerateDealerPdfRu, de: onGenerateDealerPdfDe }],
+              ["asv", "Ģenerēt ASV PDF", undefined, { lv: onGenerateAsvPdf, en: onGenerateAsvPdfEn, ru: onGenerateAsvPdfRu, de: onGenerateAsvPdfDe }],
+            ] as const
+          ).map(([key, title, sub, run]) => {
+            const lang = pdfLangLock ?? pdfLang;
+            const busy = pdfProgressKey === (lang === "lv" ? key : `${key}-${lang}`);
+            return <Row key={key} tt={title} sb={sub} val={busy ? `${pdfProgressPct ?? 0}%` : undefined} chv onClick={() => runPdf(run[lang])} data={`pdf-${key}`} />;
+          })}
+        </Grp>
+        {onIzvilkumsChange ? (
+          <Grp>
+            <SwitchRow label="Izvilkums" checked={izvilkums === true} onChange={onIzvilkumsChange} />
+          </Grp>
+        ) : null}
+        {(onDealerExtraChange && getDealerExtraItems) || (onDealerSignalsChange && detectDealerSignals) ? (
+          <>
+            <Gh>Dīlera PDF papildinājumi</Gh>
+            <Grp>
+              {onDealerExtraChange && getDealerExtraItems ? (
+                <div data-mobile-dealer-extra>
+                  <Row tt="+ Extra" val={dealerExtra.length || undefined} chv onClick={() => setExtraOpen((v) => !v)} label={extraOpen ? "Aizvērt + Extra" : "+ Extra"} />
+                  {extraOpen ? (
+                    <div className="ios-legacy px-4 pb-3" data-ios-legacy-sheet="">
+                      <DealerExtraList
+                        size="touch"
+                        items={extraItems}
+                        selected={dealerExtra}
+                        onToggle={(key, on) => {
+                          const set = new Set(dealerExtra);
+                          if (on) set.add(key);
+                          else set.delete(key);
+                          onDealerExtraChange([...set]);
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
-            </div>
-          ) : null}
-          {onDealerSignalsChange && detectDealerSignals ? (
-            <div data-mobile-dealer-signals>
-              <button
-                type="button"
-                className={`${signalsCount > 0 ? sheetRowSignalsActive : sheetRow} pl-10`}
-                aria-expanded={signalsOpen}
-                data-dealer-signals-button
-                data-dealer-signals-active={signalsCount > 0 ? "true" : "false"}
-                onClick={() => setSignalsOpen((v) => !v)}
-              >
-                <span className="min-w-0 flex-1">Signāli</span>
-                {signalsCount > 0 ? <DealerSignalsCountBadge count={signalsCount} touch /> : null}
-                <span aria-hidden className={signalsCount > 0 ? "text-white" : "text-[var(--color-provin-muted)]"}>
-                  {signalsOpen ? "▴" : "▾"}
-                </span>
-              </button>
-              {signalsOpen && signalsView ? (
-                <div className="pb-2 pl-4">
-                  <DealerSignalsEditor
-                    size="touch"
-                    state={signalsView}
-                    previewLang={dealerSignalsPreviewLang}
-                    translate={signalsTranslate}
-                    onChange={onDealerSignalsChange}
-                    onRegenerate={() => {
-                      const r = regenerateDealerSignalsFromData(signalsView, detectDealerSignals());
-                      onDealerSignalsChange(r.state);
-                      return r.notice;
-                    }}
-                  />
+              {onDealerSignalsChange && detectDealerSignals ? (
+                <div data-mobile-dealer-signals data-dealer-signals-active={signalsCount > 0 ? "true" : "false"}>
+                  <Row tt="Signāli" dot={signalsCount > 0 ? "err" : undefined} val={signalsCount || undefined} chv onClick={() => setSignalsOpen((v) => !v)} label={signalsOpen ? "Aizvērt signālus" : `Signāli${signalsCount ? `, ${signalsCount}` : ""}`} />
+                  {signalsOpen && signalsView ? (
+                    <div className="ios-legacy px-4 pb-3" data-ios-legacy-sheet="">
+                      <DealerSignalsEditor
+                        size="touch"
+                        state={signalsView}
+                        previewLang={dealerSignalsPreviewLang}
+                        translate={signalsTranslate}
+                        onChange={onDealerSignalsChange}
+                        onRegenerate={() => {
+                          const r = regenerateDealerSignalsFromData(signalsView, detectDealerSignals());
+                          onDealerSignalsChange(r.state);
+                          return r.notice;
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
-            </div>
-          ) : null}
-          <PdfLangRow
-            progressKey={pdfProgressKey}
-            progressPct={pdfProgressPct}
-            keys={{ en: "dealer-en", ru: "dealer-ru", de: "dealer-de" }}
-            lockLang={pdfLangLock}
-            onEn={() => runPdf(onGenerateDealerPdfEn)}
-            onRu={() => runPdf(onGenerateDealerPdfRu)}
-            onDe={() => runPdf(onGenerateDealerPdfDe)}
-          />
-          <button
-            type="button"
-            className={sheetRow}
-            onClick={() => runPdf(lockedPdf(onGenerateAsvPdf, onGenerateAsvPdfEn, onGenerateAsvPdfRu, onGenerateAsvPdfDe))}
-          >
-            <FileText className="h-4 w-4 shrink-0 text-[var(--color-provin-muted)]" strokeWidth={1.5} aria-hidden />
-            <span className="min-w-0">
-              <span className="block">{pdfProgressKey === "asv" ? `${pdfProgressPct ?? 0}%` : "Ģenerēt ASV PDF"}</span>
-              <span className="block text-[11px] font-normal text-[var(--color-provin-muted)]">Tikai ASV vēsture</span>
-            </span>
-          </button>
-          <PdfLangRow
-            progressKey={pdfProgressKey}
-            progressPct={pdfProgressPct}
-            keys={{ en: "asv-en", ru: "asv-ru", de: "asv-de" }}
-            lockLang={pdfLangLock}
-            onEn={() => runPdf(onGenerateAsvPdfEn)}
-            onRu={() => runPdf(onGenerateAsvPdfRu)}
-            onDe={() => runPdf(onGenerateAsvPdfDe)}
-          />
-          <button type="button" className={sheetRow} onClick={() => runPdf(onGenerateOemPdf)}>
-            <FileText className="h-4 w-4 shrink-0 text-[var(--color-provin-muted)]" strokeWidth={1.5} aria-hidden />
-            <span className="min-w-0">
-              <span className="block">OEM dīlera PDF</span>
-              <span className="block text-[11px] font-normal text-[var(--color-provin-muted)]">Oriģinālie API dati bez tulkojuma</span>
-            </span>
-          </button>
-          {onPreview ? (
-            <button type="button" className={sheetRow} data-mobile-report-preview onClick={() => runPdf(onPreview)}>
-              <Eye className="h-4 w-4 shrink-0 text-[var(--color-provin-muted)]" strokeWidth={1.5} aria-hidden />
-              <span className="block">Priekšskats</span>
-            </button>
-          ) : null}
-          <button type="button" className={sheetRow} onClick={() => runPdf(onGeneratePrintInkPdf)}>
-            <FileText className="h-4 w-4 shrink-0 text-[var(--color-provin-muted)]" strokeWidth={1.5} aria-hidden />
-            <span className="min-w-0">
-              <span className="block">{pdfProgressKey === "ink" ? `${pdfProgressPct ?? 0}%` : "Drukājamā versija"}</span>
-              <span className="block text-[11px] font-normal text-[var(--color-provin-muted)]">Tumšāks teksts papīra drukai</span>
-            </span>
-          </button>
-        </AdminMobileSheet>
-      ) : null}
+            </Grp>
+          </>
+        ) : null}
+        <Gh>Citi</Gh>
+        <Grp>
+          {onPreview ? <Row tt="Priekšskats" chv onClick={() => runPdf(onPreview)} data="pdf-preview" /> : null}
+          <Row tt="Drukājamā versija" val={pdfProgressKey === "ink" ? `${pdfProgressPct ?? 0}%` : undefined} chv onClick={() => runPdf(onGeneratePrintInkPdf)} />
+          <Row tt="OEM dīlera PDF" chv onClick={() => runPdf(onGenerateOemPdf)} />
+        </Grp>
+      </Sheet>
 
       {sheet === "more" && !dockCovered ? (
         <AdminMobileSheet open title="Vairāk" onClose={() => setSheet(null)}>

@@ -22,7 +22,7 @@ export async function assertAiAllowedForSession(sessionId: string): Promise<AiDe
       error: "not_found",
       status: 404,
       detail:
-        "Pasūtījums nav atrasts Stripe — pārbaudi sessionId, STRIPE_SECRET_KEY (Vercel) un vai maksājums ir apmaksāts",
+        "Pasūtījums nav atrasts Stripe. Pārbaudi, vai tas ir apmaksāts.",
     };
   }
   if (!aiAllowsOrder(Boolean(orderMeta.isDemo))) {

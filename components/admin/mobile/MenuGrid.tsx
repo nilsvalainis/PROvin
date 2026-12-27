@@ -336,9 +336,9 @@ export function MenuGrid({ workspace, catalog, defaultIds, badgeOf, alertOf, hre
         })}
       </div>
 
-      {!editing ? <p className="menu-hint">Nospied un tur, lai kārtotu vai pievienotu</p> : null}
+      {/* 24.12 (Nils): bez paskaidrojuma; kārtošana ar ilgu nospiedienu darbojas kā līdz šim. */}
 
-      <AdminMobileSheet open={addOpen} title="Pievienot" subtitle="Izvēlies, ko likt sākumā un kādā izmērā" onClose={() => setAddOpen(false)}>
+      <AdminMobileSheet open={addOpen} title="Pievienot" onClose={() => setAddOpen(false)}>
         <ul className="menu-gallery">
           {missing.length === 0 ? <li className="menu-gallery-empty">Viss jau ir sākumā.</li> : null}
           {missing.map((item) => (

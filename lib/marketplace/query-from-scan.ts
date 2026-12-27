@@ -13,6 +13,7 @@ import {
   type MarketplaceOrderCriteria,
   marketplaceQueryFromOrder,
   marketplaceMissingFieldsMessage,
+  marketplaceRangeProblems,
 } from "@/lib/marketplace/query-from-order";
 import { inferMarketplaceVehicleCategory } from "@/lib/marketplace/search-urls";
 import {
@@ -207,12 +208,7 @@ export function marketplaceRadarMissingFields(rec: IrissScanRecord): string[] {
   const missing: string[] = [];
   if (!q.make.trim()) missing.push(MARKETPLACE_RADAR_FIELD_LABELS.make);
   if (!q.model.trim()) missing.push(MARKETPLACE_RADAR_FIELD_LABELS.model);
-  if (q.yearFrom == null) missing.push(MARKETPLACE_RADAR_FIELD_LABELS.yearFrom);
-  if (q.yearTo == null) missing.push(MARKETPLACE_RADAR_FIELD_LABELS.yearTo);
-  if (q.yearFrom != null && q.yearTo != null && q.yearFrom > q.yearTo) {
-    if (!missing.includes(MARKETPLACE_RADAR_FIELD_LABELS.yearFrom)) missing.push(MARKETPLACE_RADAR_FIELD_LABELS.yearFrom);
-    if (!missing.includes(MARKETPLACE_RADAR_FIELD_LABELS.yearTo)) missing.push(MARKETPLACE_RADAR_FIELD_LABELS.yearTo);
-  }
+  missing.push(...marketplaceRangeProblems("year", q.yearFrom, q.yearTo, false));
   return missing;
 }
 

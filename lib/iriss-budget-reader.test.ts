@@ -137,9 +137,10 @@ describe("meklēšana no pasūtījuma lieto budžetu mīnus izmaksas", () => {
   it("pasūtījuma lauki uz eCarsTrade filtru", () => {
     const single = filterFromOrderFields({ brandModel: "Volvo XC60", totalBudget: "15 000 €" });
     expect(single.priceFrom).toBeNull();
-    expect(single.priceTo).toBe(B(15000));
+    expect(single.priceTo).toBe(13000);
     const range = filterFromOrderFields({ brandModel: "Volvo XC60", totalBudget: "12k-15k" });
-    expect(range.priceFrom).toBe(B(12000));
-    expect(range.priceTo).toBe(B(15000));
+    // Budžeta «no» izsolēs neņem vērā.
+    expect(range.priceFrom).toBeNull();
+    expect(range.priceTo).toBe(13000);
   });
 });

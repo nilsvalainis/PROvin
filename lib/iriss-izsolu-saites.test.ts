@@ -55,22 +55,22 @@ describe("jaunās saites pret platformu īstajiem parametriem", () => {
     expect(keys.filter((k) => !known.has(k) && !OWN_KEYS[platform].test(k))).toEqual([]);
   });
 
-  it("nodod visus kritērijus", () => {
+  it("nodod visus kritērijus ar pielaidi, bez cenas un km apakšējās robežas", () => {
     expect(params(listingPlatformSearchUrl("auto1", FULL_ORDER))).toMatchObject({
-      manufacturers: "BMW|5er", regFrom: "2011", regTo: "2013", mileageFrom: "50000", mileageTo: "150000",
-      powerFrom: "140", powerTo: "190", powerUnit: "kw", fuelTypes: "diesel", gearTypes: "manual", bodyTypes: "limo",
+      manufacturers: "BMW|5er", regFrom: "2010", regTo: "2014", mileageTo: "172500", priceMax: "19800",
+      powerFrom: "126", powerTo: "210", powerUnit: "kw", fuelTypes: "diesel", gearTypes: "manual", bodyTypes: "limo",
       equipment: "allWheelDrive", seats: "7", promotions: "taxDeduction",
     });
     expect(params(listingPlatformSearchUrl("openline", FULL_ORDER))).toMatchObject({
-      makesModels: "BMW,5 Series", registrationYears: "2011,2013", mileages: "50000,150000", kWs: "140,190",
+      makesModels: "BMW,5 Series", registrationYears: "2010,2014", mileages: "0,172500", kWs: "126,210", prices: "0,19800",
       fuelTypes: "100003", transmissionTypes: "Manual", bodyTypes: "Berline",
     });
     expect(params(listingPlatformSearchUrl("autobid", FULL_ORDER))).toMatchObject({
-      "brandId-brand": "1", "name-model": "530", registrationFrom: "2011", registrationTo: "2013",
-      "kilometresTo-e68_2": "150000", powerOutputFrom: "140", e17: "3", e70: "1", "categoryId-category": "6",
+      "brandId-brand": "1", "name-model": "530", registrationFrom: "2010", registrationTo: "2014",
+      "kilometresTo-e68_2": "172500", powerOutputFrom: "126", e17: "3", e70: "1", "categoryId-category": "6",
     });
     expect(params(listingPlatformSearchUrl("ecarstrade", FULL_ORDER))).toMatchObject({
-      regist: "2011", regist_to: "2013", kilom: "50000", kilom_to: "150000", power: "140", power_to: "190", seats: "7", seats_to: "7",
+      regist: "2010", regist_to: "2014", kilom_to: "172500", power: "126", power_to: "210", seats: "7", seats_to: "7",
     });
   });
 
@@ -218,11 +218,11 @@ describe("saglabātā saite nolasīšanas brīdī", () => {
     expect(e).toMatchObject({ regist: "2012", kilom_to: "300000" });
   });
 
-  it("svaigie cenas griesti paliek ielases filtram (platformai pagaidām nesūtām), ar roku veidotā saite citādi nemainās", () => {
+  it("svaigie cenas griesti iet arī platformas īstajā parametrā, grīda ne; ar roku veidotā saite citādi nemainās", () => {
     const a = params(listingUrlWithSearchPriceBounds("https://www.auto1.com/en/app/merchant/cars?manufacturers=Audi%7CQ5&priceMin=1000&priceMax=9999", { from: 6000, to: 8000 }));
-    expect(a).toEqual({ manufacturers: "Audi|Q5", minPrice: "6000", maxPrice: "8000" });
+    expect(a).toEqual({ manufacturers: "Audi|Q5", minPrice: "6000", maxPrice: "8000", priceMax: "8000" });
     const o = params(listingUrlWithSearchPriceBounds("https://www.openlane.eu/en/findcar?makesModels=Audi%2CQ5&prices=0%2C9999", { from: 6000, to: 8000 }));
-    expect(o).toEqual({ makesModels: "Audi,Q5", priceFrom: "6000", priceTo: "8000" });
+    expect(o).toEqual({ makesModels: "Audi,Q5", priceFrom: "6000", priceTo: "8000", prices: "0,8000" });
     for (const u of [a, o]) expect(u).not.toHaveProperty("priceMin");
     const f = parseListingSearchUrl(listingUrlWithSearchPriceBounds("https://ecarstrade.com/search?mark[]=5&price=9999", { from: 6000, to: 8000 }));
     expect([f.priceFrom, f.priceTo]).toEqual([6000, 8000]);

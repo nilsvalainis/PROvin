@@ -13,7 +13,7 @@ import type { CsddFormFields, CsddMileageRow } from "@/lib/admin-source-blocks";
 import {
   CSDD_FORM_STRUCTURED_FIELDS,
   CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL,
-  CSDD_MILEAGE_UNIFIED_TITLE,
+  CSDD_MILEAGE_UNIFIED_TITLE_UI,
   CSDD_PREVIOUS_INSPECTION_TITLE,
   CSDD_TECHNICAL_INSPECTION_HISTORY_TITLE,
   emptyCsddFields,
@@ -22,11 +22,9 @@ import {
   LISTING_ANALYSIS_COMMENT_LABEL,
   PROVIN_MILEAGE_TABLE_DOM_KIND,
   PROVIN_MILEAGE_TABLE_FIELD,
-  sourcePdfChecklistHasAny,
   SOURCE_BLOCK_LABELS,
 } from "@/lib/admin-source-blocks";
 import { AdminAutoGrowField, longValueSpanClass } from "@/components/admin/AdminAutoGrowField";
-import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import {
   AdminCsddInspectionHistoryTable,
   AdminCsddPreviousInspectionBlock,
@@ -653,7 +651,7 @@ export function AdminCsddSourceBlock({
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
-            {CSDD_MILEAGE_UNIFIED_TITLE}
+            {CSDD_MILEAGE_UNIFIED_TITLE_UI}
           </p>
           <AdminPdfIncludeToggle checked={pdfIncludeMileageTable} onChange={onPdfIncludeMileageTableChange} />
         </div>
@@ -834,18 +832,6 @@ export function AdminCsddSourceBlock({
       </div>
 
       <div className={`mt-2 w-full min-w-0 shrink-0 border-t border-slate-200/80 pt-2`}>
-        <AdminSourcePdfChecklist
-          idPrefix="csdd"
-          value={value.pdfChecklist}
-          readOnly={readOnly}
-          disabled={disabled}
-          onChange={(next) =>
-            onChange({
-              ...value,
-              pdfChecklist: sourcePdfChecklistHasAny(next) ? next : undefined,
-            })
-          }
-        />
         {sessionId && onPhotoGroupsStructuralCommit ? (
           <AdminSourceBlockPhotos
             sessionId={sessionId}

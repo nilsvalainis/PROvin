@@ -113,6 +113,7 @@ export function AutoparksV2Pamatdati({ basics, onBasics }: { basics: AutoparksV2
     else if (data?.error === "invalid_sale_num") setError("Vērtība nav ticama - lauks netika mainīts");
     else if (data?.error === "invalid_count") setError("Skaits nav ticams - lauks netika mainīts");
     else if (data?.error === "invalid_inspection") setError("TA/HU: ievadi mēnesi un gadu, piem., 04.2028 - lauks netika mainīts");
+    else if (data?.error === "invalid_year") setError("Gads: 4 cipari, piem., 2018 - lauks netika mainīts");
     else if (key === "vin" && r.status !== null && r.status < 500) setError("Nederīgs VIN (17 zīmes, bez I/O/Q)");
     else {
       setError(`Neizdevās saglabāt «${next}»`);

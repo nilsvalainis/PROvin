@@ -6,20 +6,21 @@ import { AI_LISTING_PEEK_COMMENT_SYSTEM } from "@/lib/admin-ai-prompts";
 import { appendAiOperatorNotesSection } from "@/lib/admin-ai-operator-notes";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import {
-  LISTING_PEEK_TOPICS,
   assembleListingPeekCustomerComment,
   parseListingPeekAiPayload,
   stripListingPeekCommentLeadingGreeting,
   stripListingPeekMarkdown,
   type ListingPeekTopicId,
 } from "@/lib/listing-peek-comment-presets";
+import { buildListingPeekLibrary, type ListingPeekLibraryTopic } from "@/lib/listing-peek-library";
 import { formatListingAiSnapshotForAi } from "@/lib/listing-scrape";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
+import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
-function listingPeekPhraseBank(): string {
-  return LISTING_PEEK_TOPICS.map((topic) => {
-    const phrases = topic.phrases.map((p) => `- ${p.tone} (${p.label}): ${p.text}`).join("\n");
+function listingPeekPhraseBank(topics: readonly ListingPeekLibraryTopic[]): string {
+  return topics.map((topic) => {
+    const phrases = topic.phrases.map((p) => (p.tone ? `- ${p.tone} (${p.label}): ${p.text}` : `- ${p.label}: ${p.text}`)).join("\n");
     return `${topic.title} (${topic.id}):\n${phrases}`;
   }).join("\n\n");
 }
@@ -48,6 +49,7 @@ export async function generateListingPeekCommentWithAi(input: {
   const listingUrl = input.listingUrl.trim();
   if (!listingUrl) throw new Error("empty_order_context");
 
+  const library = buildListingPeekLibrary(await readMessageTemplatesDoc().catch(() => null));
   const snapshot = await fetchListingAiSnapshot(listingUrl);
   const listingBlock = formatListingAiSnapshotForAi(snapshot);
 
@@ -65,7 +67,7 @@ export async function generateListingPeekCommentWithAi(input: {
           ]
         : []),
       "Sagatavju frāzes (drīksti izmantot vārds vārdā, ja der):",
-      listingPeekPhraseBank(),
+      listingPeekPhraseBank(library.topics),
       "",
       "Atbildi tikai ar JSON (odometer, incidents, technical, seller, photos, dealer, recommendation, closer, letter).",
       "letter ir pilnā klienta vēstule — saglabā operatora specifiskos teikumus no melnraksta.",

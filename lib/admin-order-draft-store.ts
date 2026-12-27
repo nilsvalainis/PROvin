@@ -13,6 +13,7 @@ import { BlobReadFailedError, isBlobMissingError } from "@/lib/blob-read";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { ConditionalWriteConflict, isConditionalWriteConflict } from "@/lib/conditional-write";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { orderDraftHasInput } from "@/lib/manual-order-blank";
 import { getStripeCheckoutSessionMeta } from "@/lib/admin-stripe-cache";
 import {
   invalidateOrderDraftCache,
@@ -296,7 +297,20 @@ async function commitOrderDraftDocument(
     }
   }
 
+  if (fsOk || blobOk) await markManualOrderStartedAfterWrite(sessionId, doc);
   return { fsOk, blobOk, dir };
+}
+
+/** Pirmā ievade «+» pasūtījumā: no šī brīža tas ir sarakstos. Kļūda saglabāšanu neaptur. */
+async function markManualOrderStartedAfterWrite(sessionId: string, doc: unknown): Promise<void> {
+  if (!sessionId.startsWith("manual_order_")) return;
+  try {
+    if (!orderDraftHasInput(doc as Partial<OrderDraftState>)) return;
+    const { markManualOrderStarted } = await import("@/lib/admin-manual-orders");
+    await markManualOrderStarted(sessionId);
+  } catch (err) {
+    console.warn("[manual-orders] start mark failed", err instanceof Error ? err.message : err);
+  }
 }
 
 /** Pasūtījuma JSON glabāšanas sakne (`.data/admin-order-drafts` vai `ADMIN_ORDER_DRAFT_DIR`). */

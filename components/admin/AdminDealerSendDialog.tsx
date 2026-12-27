@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { AdminSendErrorLine } from "@/components/admin/AdminSendErrorLine";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { dealerEmailSignalRows, type EmailSignalRow } from "@/lib/email/dealer-email-signals";
@@ -62,7 +63,7 @@ import {
   useAuctionArchiveState,
 } from "@/components/admin/AdminAuctionArchive";
 import type { AuctionArchiveManualSource } from "@/lib/auction-archive-offer";
-import type { DealerCoverageBadge, DealerDataRisk } from "@/lib/dealer-data-risk";
+import { dealerSendAllowedSituation, type DealerCoverageBadge, type DealerDataRisk } from "@/lib/dealer-data-risk";
 import { AdminDealerRiskNotice } from "@/components/admin/AdminDealerRiskNotice";
 import {
   dealerSignalsMessageBlock,
@@ -208,7 +209,7 @@ export function AdminDealerSendDialog({
   vin,
   b2b,
   customerEmail,
-  defaultSituation,
+  defaultSituation: requestedSituation,
   refundCents,
   pdfLang,
   bridge,
@@ -221,6 +222,7 @@ export function AdminDealerSendDialog({
   risk = null,
   coverage = null,
 }: Props) {
+  const defaultSituation = dealerSendAllowedSituation(requestedSituation, risk);
   const newInLatvia = risk?.newInLatvia === true;
   /** Dīlera ierakstu skaits (1-3 -> teikums «Ierakstu ir maz» e-pastā). */
   const recordsCount = risk?.records?.count ?? null;
@@ -438,6 +440,7 @@ export function AdminDealerSendDialog({
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // 22.11 (Nils, iPhone): telefona doks (Kopēt VIN · VIN SCAN · PDF …) nedrīkst aizsegt «Sūtīt e-pastu».
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose, busy !== null);
 
   const toggle = useCallback(
     async (which: keyof DealerSendOptions, checked: boolean) => {
@@ -885,7 +888,7 @@ export function AdminDealerSendDialog({
       <div>
         <p className="amx-mut mb-1 text-[10px] font-medium uppercase tracking-wide text-slate-500 max-md:text-[11.5px]">Situācija</p>
         <div className="amx-seg flex rounded-lg bg-slate-100 p-[3px]" role="tablist" aria-label="Situācija">
-          {(archVisible ? (["ready", "no_data", "archive", "cancelled"] as const) : (["ready", "no_data", "cancelled"] as const)).map((s) => (
+          {(archVisible ? (["ready", "no_data", "archive", "cancelled"] as const) : (["ready", "no_data", "cancelled"] as const)).filter((s) => dealerSendAllowedSituation(s, risk) === s).map((s) => (
             <button key={s} type="button" role="tab" aria-selected={situation === s} className={seg(situation === s)} onClick={() => setSituation(s)}>
               {s === "archive" ? (
                 <>

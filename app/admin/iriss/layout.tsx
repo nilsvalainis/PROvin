@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminRenderSnapshotProvider } from "@/components/admin/AdminRenderSnapshot";
+import { readAdminRenderSnapshot } from "@/lib/admin-render-snapshot.server";
 import { IrissStaffAppShell } from "@/components/admin/IrissStaffAppShell";
 import { autoparksV2StaffEnabled } from "@/lib/iriss-autoparks-v2-flag";
 import { IrissPwaRegister } from "@/components/admin/IrissPwaRegister";
@@ -62,19 +64,23 @@ export default async function AdminIrissLayout({ children }: { children: ReactNo
 
   if (actor.kind === "staff") {
     return (
-      <IrissStaffAppShell name={actor.user.name} sections={actor.user.sections} autoparksV2Visible={autoparksV2StaffEnabled()}>
-        <IrissPwaRegister />
-        {children}
-      </IrissStaffAppShell>
+      <AdminRenderSnapshotProvider snapshot={await readAdminRenderSnapshot()}>
+        <IrissStaffAppShell name={actor.user.name} sections={actor.user.sections} autoparksV2Visible={autoparksV2StaffEnabled()}>
+          <IrissPwaRegister />
+          {children}
+        </IrissStaffAppShell>
+      </AdminRenderSnapshotProvider>
     );
   }
 
   const origin = await getRequestOrigin();
 
   return (
-    <AdminShell baseUrl={origin} workspace="iriss">
-      <IrissPwaRegister />
-      {children}
-    </AdminShell>
+    <AdminRenderSnapshotProvider snapshot={await readAdminRenderSnapshot()}>
+      <AdminShell baseUrl={origin} workspace="iriss">
+        <IrissPwaRegister />
+        {children}
+      </AdminShell>
+    </AdminRenderSnapshotProvider>
   );
 }

@@ -11,7 +11,7 @@ import {
   irissListRowPowerKwLabel,
   irissPhoneTelHref,
 } from "@/lib/iriss-pasutijumi-list-row";
-import type { IrissPasutijumsListRow } from "@/lib/iriss-pasutijumi-types";
+import { IRISS_ORDER_STAGE_LV, IRISS_SEARCH_SWITCH_LV, type IrissOrderStage, type IrissPasutijumsListRow } from "@/lib/iriss-pasutijumi-types";
 
 export const IRISS_LIST_SORT_LABEL = {
   created_desc: "Jaunākie vispirms",
@@ -129,13 +129,6 @@ export function formatIrissListNextStep(
   return steps[0]?.label ?? "";
 }
 
-/** 02.12 (7): viena poga jauno sludinājumu vietā (agrāk žetons «32 jauni» + rinda «Apskatīt 32 jaunus sludinājumus»). */
-export function formatIrissNewHitsButtonLabel(newHits: number): string {
-  if (newHits <= 0) return "";
-  const one = newHits % 10 === 1 && newHits % 100 !== 11;
-  return `${newHits} ${one ? "jauns sludinājums" : "jauni sludinājumi"} ›`;
-}
-
 export function formatIrissExpiredOfferLabel(validUntil: string | null | undefined): string {
   const raw = (validUntil ?? "").trim();
   if (!raw) return "Piedāvājums beidzies";
@@ -234,4 +227,41 @@ export function irissListCriteriaRows(
     ["Salons", clean(row.interiorFinish)],
   ];
   return rows.filter(([, v]) => v).map(([label, value]) => ({ label, value }));
+}
+
+export type IrissListRowSignal = {
+  /** Notikums, kas prasa skatīties: «5 jauni», «Apstiprināts», «2 d. 4 st.». */
+  main: string;
+  /** Posms, ja tas nav parastais «Meklējam»; «Nemeklē», ja meklēšana izslēgta. */
+  sub: string;
+  tone: "ok" | "warn" | "muted";
+};
+
+/** Saraksta rindas labā puse: viens svarīgākais notikums un posms. Klienta atbilde ir pirms jaunajiem sludinājumiem. */
+export function irissListRowSignal(input: {
+  stage: IrissOrderStage;
+  searchOn: boolean;
+  newHits: number;
+  offer: { label: string; tone: "approved" | "declined" | "expired" | "time" } | null;
+  hasExpiredOffer?: boolean;
+}): IrissListRowSignal {
+  const sub = input.stage !== "searching" ? IRISS_ORDER_STAGE_LV[input.stage] : input.searchOn ? "" : IRISS_SEARCH_SWITCH_LV.off;
+  const closed = input.stage === "sold" || input.stage === "inactive";
+  const offer = input.offer ?? (input.hasExpiredOffer ? { label: "Beidzies", tone: "expired" as const } : null);
+  if (offer?.tone === "approved") return { main: offer.label, sub, tone: closed ? "muted" : "ok" };
+  if (offer?.tone === "declined") return { main: offer.label, sub, tone: closed ? "muted" : "warn" };
+  if (input.newHits > 0) {
+    const one = input.newHits % 10 === 1 && input.newHits % 100 !== 11;
+    return { main: `${input.newHits} ${one ? "jauns" : "jauni"}`, sub, tone: closed ? "muted" : "warn" };
+  }
+  if (offer) return { main: offer.label, sub, tone: offer.tone === "expired" && !closed ? "warn" : "muted" };
+  return { main: "", sub, tone: "muted" };
+}
+
+/** Rindas otrā rindiņa: «Anna Paraudziņa · 28 000 €». */
+export function formatIrissListRowSub(row: Pick<IrissPasutijumsListRow, "clientFirstName" | "clientLastName" | "phone" | "totalBudget">): string {
+  const client = formatIrissListClientLine(row);
+  const budget = irissListBudgetText(row.totalBudget);
+  const name = client.name === "-" ? client.phone : client.name;
+  return [name, budget === "-" ? "" : budget].filter(Boolean).join(" · ") || "Klients nav norādīts";
 }

@@ -43,9 +43,7 @@ import {
   emptyAutoRecordsBlock,
   emptyAutoRecordsServiceRow,
   SOURCE_BLOCK_LABELS,
-  sourcePdfChecklistHasAny,
 } from "@/lib/admin-source-blocks";
-import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import {
   looksLikeOfficialDealerServiceNarrative,
   parseAutoRecordsPaste,
@@ -674,18 +672,6 @@ export function AdminAutoRecordsSourceBlock({
         </div>
 
         <div className={`mt-auto w-full min-w-0 shrink-0 pt-2 ${trafficFillLevel ? "px-2 pb-2" : ""}`}>
-          <AdminSourcePdfChecklist
-            idPrefix="auto-records"
-            value={value.pdfChecklist}
-            readOnly={readOnly}
-            disabled={disabled}
-            onChange={(next) =>
-              onChange({
-                ...value,
-                pdfChecklist: sourcePdfChecklistHasAny(next) ? next : undefined,
-              })
-            }
-          />
           <AdminSourceCommentField
             label="Servisa vēsture"
             value={value.serviceHistoryNotes ?? ""}
