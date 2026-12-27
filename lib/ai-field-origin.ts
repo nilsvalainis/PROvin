@@ -257,6 +257,9 @@ export function findLostManualSentences(manualPlain: string, generatedPlain: str
   return manualSentences(manualPlain).filter((s) => !have.includes(s));
 }
 
+/** No ✨ logā ierakstītā nesanāca drošs teksts. */
+export const OWN_NOTES_FAILED_MESSAGE = `${MANUAL_FACTS_KEPT_PREFIX}: AI mainīja Tevis ierakstīto saturu vai neatbildēja. Spied ✨ vēlreiz vai ieliec tekstu tieši laukā.`;
+
 /** Slīpējums mainīja saturu vai AI neatbildēja - operatora teksts paliek. */
 export function manualPolishKeptMessage(): string {
   return `${MANUAL_FACTS_KEPT_PREFIX}: AI slīpējums nebija drošs, Tavs teksts palika. Mēģini vēlreiz ar ✨.`;

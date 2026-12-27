@@ -60,6 +60,7 @@ import {
   isManualFactsKeptError,
   MANUAL_FACTS_KEPT_PREFIX,
   manualPolishKeptMessage,
+  OWN_NOTES_FAILED_MESSAGE,
   isProtectedFieldOrigin,
   manualFactsKeptMessage,
   withManualAugmentNotes,
@@ -377,6 +378,7 @@ const aiFieldWriter: BgJobHandler = {
     const manualLabel = AI_FIELD_LABEL[field];
     /** Teksts nāk tikai no operatora teksta (avotu datu nav) - vienīgi noslīpēts. */
     let polishedOnly = false;
+    const ownNotes = input.sharedNotes ? "" : (input.operatorNotes ?? "").trim();
     try {
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
@@ -445,8 +447,8 @@ const aiFieldWriter: BgJobHandler = {
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
       try {
-        text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined, photoPolishNotes: input.operatorNotes })).trim();
-        polishedOnly = Boolean(existing);
+        text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined, photoPolishNotes: input.operatorNotes, photoOwnNotes: ownNotes })).trim();
+        polishedOnly = true;
       } catch (e) {
         // Tukšs lauks (AI bildes neredz) vai nedrošs slīpējums - lauks paliek neskarts, ✨ poga rāda iemeslu.
         throw new BgJobPermanentError(e instanceof Error ? e.message : "Foto analīze netika uzrakstīta.");
@@ -519,10 +521,13 @@ const aiFieldWriter: BgJobHandler = {
       const message = e instanceof BgJobPermanentError ? e.message : "";
       const noData = (Object.values(AI_FIELD_EMPTY_DATA_ERRORS) as string[]).includes(message);
       const factsLost = field === "summary" && augmentManual && isManualFactsKeptError(message);
-      if (!isProtectedFieldOrigin(origin) || (!noData && !factsLost)) throw e;
-      const { polishManualField } = await import("@/lib/manual-field-polish");
-      const polished = await polishManualField({ label: manualLabel, manual: existing, operatorNotes: input.operatorNotes });
-      if (!polished) throw factsLost ? e : new BgJobPermanentError(manualPolishKeptMessage());
+      const fromNotes = noData && Boolean(ownNotes);
+      if (!fromNotes && (!isProtectedFieldOrigin(origin) || (!noData && !factsLost))) throw e;
+      const { polishManualField, writeFieldFromOwnNotes } = await import("@/lib/manual-field-polish");
+      const polished = fromNotes
+        ? await writeFieldFromOwnNotes({ label: manualLabel, manual: existing, notes: ownNotes })
+        : await polishManualField({ label: manualLabel, manual: existing, operatorNotes: input.operatorNotes });
+      if (!polished) throw factsLost ? e : new BgJobPermanentError(fromNotes ? OWN_NOTES_FAILED_MESSAGE : manualPolishKeptMessage());
       text = polished;
       polishedOnly = true;
     }
@@ -642,7 +647,7 @@ const aiFieldWriter: BgJobHandler = {
     }
 
     if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
-      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved || (field === "listing_photo" && polishedOnly && photoReviewed) ? { reviewed: true } : {}) });
+      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved || (field === "listing_photo" && polishedOnly && (photoReviewed || (ownNotes && !existing))) ? { reviewed: true } : {}) });
     }
     const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
     // 17.12 critic (✨): deterministiskie sargi uzrakstītajam tekstam - tikai piezīmes, teksts nemainās.

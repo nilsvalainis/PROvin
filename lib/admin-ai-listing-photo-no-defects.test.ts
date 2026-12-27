@@ -7,7 +7,8 @@ vi.mock("@/lib/admin-ai-dispatch", () => ({
   adminGenerateExpertText: (opts: unknown) => generate(opts),
 }));
 const polish = vi.fn();
-vi.mock("@/lib/manual-field-polish", () => ({ polishManualField: (a: unknown) => polish(a) }));
+const fromNotes = vi.fn();
+vi.mock("@/lib/manual-field-polish", () => ({ polishManualField: (a: unknown) => polish(a), writeFieldFromOwnNotes: (a: unknown) => fromNotes(a) }));
 vi.mock("@/lib/admin-ai-order-context", () => ({
   buildAiCommentGenerationContext: async () => "KONTEKSTS",
 }));
@@ -55,6 +56,12 @@ describe("✨ foto lauks ar operatora atzīmi „Nav vizuālo defektu”", () =>
     polish.mockResolvedValueOnce(null);
     await expect(generateListingFieldCommentWithAi(input("labais sparns ir cita toni") as never)).rejects.toThrow("Ar roku labots lauks nav mainīts");
     expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("tukšs lauks + ✨ logā ierakstīts teksts -> komentārs no tā (27.12)", async () => {
+    fromNotes.mockResolvedValueOnce("Redzamas rūsas pazīmes.");
+    expect(await generateListingFieldCommentWithAi({ ...input(""), photoOwnNotes: "ir redzamas rusas pazimes" } as never)).toBe("Redzamas rūsas pazīmes.");
+    expect(fromNotes).toHaveBeenCalledWith(expect.objectContaining({ manual: "", notes: "ir redzamas rusas pazimes" }));
   });
 
   it("pārdošanas konteksts strādā kā līdz šim", async () => {

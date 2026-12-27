@@ -22,7 +22,20 @@ export const MANUAL_REPAIR_SYSTEM = [
   "Ja versijas ir pretrunā, paliek bāze. Neko trešo klāt neliec. Tikai īsā defise «-». Atbildē tikai gatavais teksts.",
 ].join("\n");
 
+/** ✨ logā ierakstītais teksts vai norādes šim laukam (Nils 27.12: komentārs jāģenerē uz tā pamata, arī ja lauks tukšs). */
+export const OWN_NOTES_SYSTEM = [
+  "Tu raksti auto pārbaudes atskaites lauku latviešu valodā no cilvēka ierakstītā. Cilvēks pats redzēja auto datus un bildes.",
+  "OPERATORA IERAKSTĪTAIS ir vai nu gatavs teksts (sakārto un noslīpē), vai norādes (izpildi tās: ko rakstīt, ko mainīt, ko izņemt). Ja ir arī LAUKA TEKSTS, iznākums ir viens kopīgs teksts.",
+  "OBLIGĀTI: visi ierakstītie fakti paliek - defekti, vietas, skaitļi, datumi, noliegumi, pieņēmumi un atrunas («iespējams», «tas ir pieņēmums»). Neīsini, ja to neprasa.",
+  "AIZLIEGTS: pielikt faktus, kuru cilvēka tekstā nav; rakstīt virsrakstu vai ievadu; pieminēt norādes vai to, ka teksts ir labots.",
+  "Lietišķs, skaidrs stils, pareiza gramatika, tikai īsā defise «-». Atbildē tikai gatavais teksts.",
+].join("\n");
+
 const FENCE = "=====";
+
+export function ownNotesPrompt(label: string, manual: string, notes: string): string {
+  return [`Lauks: ${label}`, ...(manual.trim() ? [`${FENCE} LAUKA TEKSTS`, manual.trim()] : []), `${FENCE} OPERATORA IERAKSTĪTAIS`, notes.trim(), FENCE].join("\n");
+}
 
 export function manualPolishPrompt(label: string, text: string, notes?: string | null): string {
   const n = (notes ?? "").trim();
@@ -71,6 +84,18 @@ export function lostManualContent(manualPlain: string, augmentedPlain: string): 
   const facts = findLostManualFacts(manualPlain, augmentedPlain).map((f) => `«${f.label}»`);
   if (facts.length) return facts;
   return manualContentKept(manualPlain, augmentedPlain) < 0.5 ? ["daļa operatora teksta satura"] : [];
+}
+
+/** Norāde drīkst likt kaut ko izņemt vai saīsināt - tad lauka agrākais teksts nav jāsaglabā viss. */
+const REMOVE_RE = /(?<!\p{L})(?:izņem|dzēs|izdzēs|noņem|svītro|saīsin|īsāk|tikai\s+par|aizstāj|nomain)\p{L}*/iu;
+
+/** Vai no operatora ierakstītā uzrakstītais teksts satur visu viņa rakstīto un neko izdomātu. */
+export function isFaithfulToNotes(manualPlain: string, notesPlain: string, out: string): boolean {
+  if (!out.trim()) return false;
+  if (findLostManualFacts(out, `${manualPlain}\n${notesPlain}`).some((f) => f.kind !== "phrase")) return false;
+  if (REMOVE_RE.test(notesPlain)) return true;
+  if (findLostManualFacts(notesPlain, out).length || manualContentKept(notesPlain, out) < 0.5) return false;
+  return !manualPlain.trim() || lostManualContent(manualPlain, out).length === 0;
 }
 
 /** Vai slīpētais teksts ir tas pats saturs: nekas nav pazudis un nav pielikts klāt. */
