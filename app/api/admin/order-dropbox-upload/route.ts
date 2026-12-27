@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
+import { markManualOrderStarted } from "@/lib/admin-manual-orders";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { parseSourcePdfBlobRefs } from "@/lib/admin-source-pdf-blob-constants";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
@@ -65,5 +66,6 @@ export async function POST(req: Request) {
 
   const saved = await saveOrderUploadToDropbox(sessionId, { name, mime, bytes }, { photoSource });
   if (!saved) return bad("dropbox_failed", 502, "Dropbox nav pieejams vai pasūtījuma mapi neizdevās atvērt");
+  await markManualOrderStarted(sessionId);
   return NextResponse.json({ ok: true, path: saved.path, duplicate: saved.duplicate, photo: saved.photo });
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { jsonDocShapeError } from "@/lib/json-doc-cas";
+import { orderDraftHasInput } from "@/lib/manual-order-blank";
 import { orderDraftJsonTarget, readOrderDraftJsonDoc, updateOrderDraftJsonDoc } from "@/lib/order-draft-json-doc";
 import {
   isManualOrderStripePaid,
@@ -32,6 +33,8 @@ export type ManualOrderRecord = {
   companyName?: string | null;
   checkoutLine?: "business" | "dealer";
   auditPurpose?: "client" | "internal";
+  /** Izveidots ar «+», vēl nekas nav ievadīts: sarakstos nerāda (Nila lēmums 25.12). Ieraksts paliek, neko nedzēš. */
+  blank?: true;
 } & ManualOrderPaymentFields;
 
 type ManualOrdersIndexDoc = {
@@ -83,6 +86,7 @@ function normalizeRecord(raw: unknown): ManualOrderRecord | null {
     ...(payment.stripeCheckoutSessionId ? { stripeCheckoutSessionId: payment.stripeCheckoutSessionId } : {}),
     ...(payment.stripeCheckoutUrl ? { stripeCheckoutUrl: payment.stripeCheckoutUrl } : {}),
     ...(payment.serviceName ? { serviceName: payment.serviceName } : {}),
+    ...(o.blank === true ? { blank: true as const } : {}),
   };
 }
 
@@ -125,9 +129,45 @@ async function updateManualOrdersIndex<R extends { ok: boolean }>(
   }
 }
 
+/** Ilgāk par šo tukšam ierakstam melnrakstu vairs nepārbauda (karodziņu noņem pie pirmās ievades). */
+const BLANK_RECHECK_MS = 30 * 86_400_000;
+
+/**
+ * Tukšs «+» pasūtījums sarakstā neparādās. Karodziņu noņem pirmā ievade; ja tas nav izdevies, saturu atrod te -
+ * pasūtījums ar datiem (vai ar nenolasāmu melnrakstu) vienmēr ir redzams.
+ */
+async function isHiddenBlank(rec: ManualOrderRecord): Promise<boolean> {
+  if (!rec.blank) return false;
+  if (Date.now() - Date.parse(rec.updatedAt) > BLANK_RECHECK_MS) return true;
+  try {
+    const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
+    if (!orderDraftHasInput(await readOrderDraftUncached(rec.id))) return true;
+  } catch {
+    return false;
+  }
+  await markManualOrderStarted(rec.id);
+  return false;
+}
+
 export async function listManualOrders(): Promise<ManualOrderRecord[]> {
   const idx = await readManualOrdersIndex();
-  return [...idx.orders].sort((a, b) => b.created - a.created);
+  const hidden = await Promise.all(idx.orders.map(isHiddenBlank));
+  return idx.orders.filter((_, i) => !hidden[i]).sort((a, b) => b.created - a.created);
+}
+
+/** Šajā instancē jau pārbaudītie: katra saglabāšana nedrīkst lasīt indeksu no jauna. */
+const startedIds = new Set<string>();
+
+/** Pirmā ievade: pasūtījums kļūst redzams sarakstos. Kļūda saglabāšanu neaptur (sk. `isHiddenBlank`). */
+export async function markManualOrderStarted(id: string): Promise<void> {
+  if (!isManualOrderId(id) || startedIds.has(id)) return;
+  const res = await updateManualOrdersIndex<{ ok: boolean }>((orders) => {
+    const rec = orders.find((o) => o.id === id);
+    if (!rec?.blank) return { result: { ok: true } };
+    const { blank: _blank, ...rest } = rec;
+    return { result: { ok: true }, orders: orders.map((o) => (o.id === id ? { ...rest, updatedAt: new Date().toISOString() } : o)) };
+  });
+  if (res.ok) startedIds.add(id);
 }
 
 export async function getManualOrder(id: string): Promise<ManualOrderRecord | null> {
@@ -144,6 +184,8 @@ export async function createManualOrder(
     companyName?: string | null;
     checkoutLine?: "business" | "dealer";
     auditPurpose?: "client" | "internal";
+    /** Tikai «+» poga: sarakstos parādās pēc pirmās ievades. */
+    blank?: boolean;
   } = {},
 ): Promise<{ ok: true; record: ManualOrderRecord } | { ok: false; error: string }> {
   const now = new Date();
@@ -169,6 +211,7 @@ export async function createManualOrder(
     ...(init.auditPurpose === "client" || init.auditPurpose === "internal"
       ? { auditPurpose: init.auditPurpose }
       : {}),
+    ...(init.blank ? { blank: true as const } : {}),
   };
   return updateManualOrdersIndex<{ ok: true; record: ManualOrderRecord }>((orders) => ({
     result: { ok: true, record },
@@ -217,6 +260,7 @@ function patchManualOrderRecord(
   patch: ManualOrderWritePatch,
 ): { ok: true; record: ManualOrderRecord } | { ok: false; error: string } {
   const next: ManualOrderRecord = { ...existing, updatedAt: new Date().toISOString() };
+  delete next.blank;
   if (patch.created !== undefined) {
     if (!Number.isFinite(patch.created) || patch.created <= 0) {
       return { ok: false, error: "invalid_created" };

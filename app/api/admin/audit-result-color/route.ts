@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { markManualOrderStarted } from "@/lib/admin-manual-orders";
 import { parseAuditResultColor } from "@/lib/admin-audit-result-color";
 import { setAuditResultColor } from "@/lib/admin-audit-result-color-store";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
     );
   }
 
+  await markManualOrderStarted(sessionId);
   return NextResponse.json({
     ok: true,
     sessionId,
