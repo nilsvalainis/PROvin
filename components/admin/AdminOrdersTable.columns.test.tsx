@@ -69,6 +69,15 @@ describe("Pasūtījumu saraksts datorā - kolonnas", () => {
   });
 });
 
+describe("Aktīvo skaits un summa", () => {
+  it("datorā un telefonā vienādi: paraugi neskaitās", () => {
+    const html = renderHtml(<AdminOrdersTable orders={[row({}), row({ id: "demo_order_1", isDemo: true })]} phone={{ nowMs: Date.now() }} />);
+    const phone = html.slice(html.indexOf("data-orders-phone"), html.indexOf("<table"));
+    expect(phone).toContain("1 aktīvs · 99,99");
+    expect(desktop(html)).toMatch(/Aktīvie<span[^>]*>1 pasūt\. · 99,99/);
+  });
+});
+
 describe("Manuāls, vēl neapmaksāts pasūtījums", () => {
   const unpaid = row({ id: "manual_order_u", isManual: true, paymentStatus: "unpaid" });
 

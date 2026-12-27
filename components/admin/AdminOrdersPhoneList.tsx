@@ -75,6 +75,8 @@ export type OrdersPhoneListProps = {
   dayLabel: (row: OrderRow, nowMs: number) => string;
   onToggleComplete: (row: OrderRow, title: string) => void;
   onColor: (id: string, c: AuditResultColor | null) => void;
+  /** Izdzēsts serverī: rinda un skaitītāji pazūd uzreiz. */
+  onDeleted: (id: string) => void;
   undo: { label: string; run: () => void } | null;
   reviewQueue?: ReactNode;
   paging?: OrdersPhonePaging;
@@ -452,7 +454,9 @@ function OrderActionsSheet({ o, nowMs, props: p, onClose, onToast }: { o: OrderR
     try {
       const res = await fetch(`/api/admin/manual-orders?id=${encodeURIComponent(o.id)}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Pasūtījumu neizdevās dzēst.");
+      p.onDeleted(o.id);
       onClose();
+      onToast("Izdzēsts");
       router.refresh();
     } catch (e) {
       setErr(adminErrorLv(e, "Pasūtījumu neizdevās dzēst."));

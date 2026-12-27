@@ -215,6 +215,19 @@ describe("admin UI: brīdinājums sūtīšanas logā (Nils 02.12)", async () => 
     expect(html).toContain("vietējo dīleru servisa ieraksti šajā datubāzē nav pieejami");
   });
 
+  it("bez dīlera datiem «Dati gatavi» nav izvēlē, arī ja to prasa (Nila lēmums 25.12)", () => {
+    const html = (noData: boolean) =>
+      renderHtml(
+        React.createElement(AdminDealerSendDialog, {
+          open: true, onClose: () => undefined, sessionId: "cs_live_test", vin: "VF1KZ0Z0H55807710", b2b: false, customerEmail: "klients@example.com",
+          defaultSituation: "ready", refundCents: null, pdfLang: "lv", onSent: () => undefined, risk: { ...risk, noData },
+        }),
+      );
+    expect(html(false)).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Dati gatavi/);
+    expect(html(true)).not.toMatch(/role="tab"[^>]*>Dati gatavi/);
+    expect(html(true)).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Datu nav/);
+  });
+
   it("bez riska un pārklājuma - nekas netiek rādīts", () => {
     expect(renderHtml(React.createElement(AdminDealerRiskNotice, { risk: null, coverage: null }))).toBe("");
   });

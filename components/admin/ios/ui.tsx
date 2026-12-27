@@ -306,6 +306,7 @@ export function Field({
   onChange,
   end,
   mono,
+  error,
   ...input
 }: {
   label: string;
@@ -313,6 +314,8 @@ export function Field({
   onChange: (v: string) => void;
   end?: ReactNode;
   mono?: boolean;
+  /** Īss kļūdas teksts zem lauka. */
+  error?: string;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
   const id = useId();
   return (
@@ -321,7 +324,8 @@ export function Field({
         <label className={s.sb} htmlFor={id}>
           {label}
         </label>
-        <input id={id} className={cx(s.fieldIn, mono && s.fieldMono)} value={value} onChange={(e) => onChange(e.target.value)} {...input} />
+        <input id={id} className={cx(s.fieldIn, mono && s.fieldMono)} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} {...input} />
+        {error ? <p className={s.fieldErr} role="alert">{error}</p> : null}
       </div>
       {end}
     </div>

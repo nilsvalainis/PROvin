@@ -1,3 +1,5 @@
+import { applyIrissOrderRangeEdit } from "@/lib/iriss-order-range-fields";
+import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
 import { describe, expect, it } from "vitest";
 import { listingExtrasI, LV_VAT_RATE } from "@/lib/iriss-listings-cost";
 import { emptyIrissCriteria, emptyIrissCriteriaFilter, irissCriteriaValue } from "@/lib/iriss-criteria-types";
@@ -95,6 +97,15 @@ describe("marketplaceQueryFromOrder", () => {
       fuel: "diesel",
       gearbox: "automatic",
     });
+  });
+
+  it("aizpildīti, bet nepareizi lauki: «Izlabo», nevis «Aizpildi»", () => {
+    const inverted = marketplaceStrictMissingFields(
+      applyIrissOrderRangeEdit(applyIrissOrderRangeEdit({ ...emptyIrissPasutijums("t", "2026-12-26T10:00:00.000Z"), brandModel: "Volvo XC60", totalBudget: "20000" }, "yearFrom", "2022", 1), "yearTo", "2015", 2),
+    );
+    expect(inverted).toEqual(["gadi (no lielāks par līdz)"]);
+    expect(marketplaceMissingFieldsMessage(inverted)).toBe("Ielādēt nav iespējams. Izlabo: gadi (no lielāks par līdz).");
+    expect(marketplaceMissingFieldsMessage(["marka", ...inverted])).toBe("Ielādēt nav iespējams. Aizpildi: marka. Izlabo: gadi (no lielāks par līdz).");
   });
 
   it("does not treat an empty or one-sided order as fetchable", () => {

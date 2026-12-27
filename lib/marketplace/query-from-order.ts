@@ -184,6 +184,30 @@ export const MARKETPLACE_STRICT_FIELD_LABELS = {
   yearTo: "gadi līdz",
 } as const;
 
+/** Lauki ir aizpildīti, tikai nepareizi - ziņa nedrīkst teikt «Aizpildi». */
+const WRONG_FIELDS = {
+  priceInverted: "cena (no lielāka par līdz)",
+  yearInverted: "gadi (no lielāks par līdz)",
+  priceText: "cena (jābūt skaitlim)",
+  yearText: "gadi (jābūt gadam, piem., 2018)",
+} as const;
+const WRONG_LABELS: readonly string[] = Object.values(WRONG_FIELDS);
+
+/** «No - līdz» pāris: kas trūkst vai ir ierakstīts nepareizi. `typed` = laukā ir teksts, ko nevarēja saprast. */
+export function marketplaceRangeProblems(
+  pair: "price" | "year",
+  from: number | null,
+  to: number | null,
+  typed: boolean,
+): string[] {
+  if (from != null && to != null) return from > to ? [WRONG_FIELDS[`${pair}Inverted`]] : [];
+  if (typed) return [WRONG_FIELDS[`${pair}Text`]];
+  return [
+    ...(from == null ? [MARKETPLACE_STRICT_FIELD_LABELS[`${pair}From`]] : []),
+    ...(to == null ? [MARKETPLACE_STRICT_FIELD_LABELS[`${pair}To`]] : []),
+  ];
+}
+
 export const MARKETPLACE_EXTRA_RANGE_MESSAGE = "Vēl vajag vienu no: nobraukums līdz, tilpums vai jauda.";
 
 function extraRangeOk(order: MarketplaceOrderCriteria): boolean {
@@ -207,18 +231,11 @@ export function marketplaceStrictMissingFields(order: MarketplaceOrderCriteria):
   const missing: string[] = [];
   if (!q.make.trim()) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.make);
   if (!q.model.trim()) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.model);
-  if (q.priceFrom == null) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.priceFrom);
-  if (q.priceTo == null) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.priceTo);
-  if (q.priceFrom != null && q.priceTo != null && q.priceFrom > q.priceTo) {
-    if (!missing.includes(MARKETPLACE_STRICT_FIELD_LABELS.priceFrom)) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.priceFrom);
-    if (!missing.includes(MARKETPLACE_STRICT_FIELD_LABELS.priceTo)) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.priceTo);
-  }
-  if (q.yearFrom == null) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.yearFrom);
-  if (q.yearTo == null) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.yearTo);
-  if (q.yearFrom != null && q.yearTo != null && q.yearFrom > q.yearTo) {
-    if (!missing.includes(MARKETPLACE_STRICT_FIELD_LABELS.yearFrom)) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.yearFrom);
-    if (!missing.includes(MARKETPLACE_STRICT_FIELD_LABELS.yearTo)) missing.push(MARKETPLACE_STRICT_FIELD_LABELS.yearTo);
-  }
+  const f = effectiveFilter(order);
+  missing.push(
+    ...marketplaceRangeProblems("price", q.priceFrom, q.priceTo, Boolean(f.budgetFrom.manual.trim() || f.budgetTo.manual.trim())),
+    ...marketplaceRangeProblems("year", q.yearFrom, q.yearTo, Boolean(f.yearFrom.manual.trim() || f.yearTo.manual.trim())),
+  );
   return missing;
 }
 
@@ -227,6 +244,7 @@ export function marketplaceTooBroadSkipReason(order: MarketplaceOrderCriteria | 
   const missing = marketplaceStrictMissingFields(order);
   const extra = marketplaceExtraRangeMissing(order);
   if (!missing.length && !extra) return "";
+  if (missing.some((m) => WRONG_LABELS.includes(m))) return `${MARKETPLACE_TOO_BROAD_ERROR}. ${marketplaceMissingFieldsMessage(missing)}`;
   if (missing.length && extra) {
     return `${MARKETPLACE_TOO_BROAD_ERROR} (trūkst: ${missing.join(", ")}). ${MARKETPLACE_EXTRA_RANGE_MESSAGE}`;
   }
@@ -236,7 +254,13 @@ export function marketplaceTooBroadSkipReason(order: MarketplaceOrderCriteria | 
 
 export function marketplaceMissingFieldsMessage(missing: readonly string[]): string {
   if (!missing.length) return "";
-  return `Ielādēt nav iespējams. Aizpildi: ${missing.join(", ")}.`;
+  const wrong = missing.filter((m) => WRONG_LABELS.includes(m));
+  const empty = missing.filter((m) => !WRONG_LABELS.includes(m));
+  return [
+    "Ielādēt nav iespējams.",
+    ...(empty.length ? [`Aizpildi: ${empty.join(", ")}.`] : []),
+    ...(wrong.length ? [`Izlabo: ${wrong.join(", ")}.`] : []),
+  ].join(" ");
 }
 
 export function marketplaceMissingExtraRangeMessage(missing: boolean): string {

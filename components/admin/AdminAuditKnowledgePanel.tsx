@@ -56,6 +56,8 @@ function formatWhen(iso: string): string {
   }
 }
 
+const STATUS_LV: Record<string, string> = { approved: "apstiprināts", candidate: "gaida", rejected: "noraidīts" };
+
 /** Operatora panelis: agregātu atmiņas statuss + backfill / promote ar vienu klikšķi. */
 export function AdminAuditKnowledgePanel() {
   const [summary, setSummary] = useState<LearningsSummary | null>(null);
@@ -106,12 +108,12 @@ export function AdminAuditKnowledgePanel() {
       if (data.summary) setSummary(data.summary);
       else await loadStatus();
       setNotice(
-        `Backfill gatavs: apskatīti ${data.scanned ?? "?"}, ierakstīti ${data.recorded ?? "?"}, izlaisti ${data.skipped ?? "?"}${
+        `Vecās atskaites izlasītas: apskatītas ${data.scanned ?? "?"}, ierakstītas ${data.recorded ?? "?"}, izlaistas ${data.skipped ?? "?"}${
           data.errors ? `, kļūdas ${data.errors}` : ""
         }.`,
       );
     } catch (e) {
-      setErr(adminErrorLv(e, "Backfill neizdevās"));
+      setErr(adminErrorLv(e, "Neizdevās izlasīt vecās atskaites"));
     } finally {
       setBusy(null);
     }
@@ -145,10 +147,10 @@ export function AdminAuditKnowledgePanel() {
       const data = (await postAction("promote")) as PromoteResult & { ok?: boolean };
       setLastPromote(data);
       setNotice(
-        `Promote gatavs: ${data.candidateCount ?? 0} kandidāti (${data.markdownChars ?? 0} rakstzīmes).`,
+        `Ieteikumi sagatavoti: ${data.candidateCount ?? 0}.`,
       );
     } catch (e) {
-      setErr(adminErrorLv(e, "Promote neizdevās"));
+      setErr(adminErrorLv(e, "Neizdevās sagatavot ieteikumus"));
     } finally {
       setBusy(null);
     }
@@ -163,10 +165,10 @@ export function AdminAuditKnowledgePanel() {
           {busy === "status" ? "Ielādē…" : "Atsvaidzināt statusu"}
         </button>
         <button type="button" className={btnClass} disabled={busy !== null} onClick={() => void runBackfill()}>
-          {busy === "backfill" ? "Skenē auditus…" : "1. Iemācīties no vēstures (backfill)"}
+          {busy === "backfill" ? "Lasa atskaites…" : "1. Iemācīties no vēstures"}
         </button>
         <button type="button" className={btnClass} disabled={busy !== null} onClick={() => void runPromote()}>
-          {busy === "promote" ? "Veido sarakstu…" : "2. Sagatavot kandidātus (promote)"}
+          {busy === "promote" ? "Veido sarakstu…" : "2. Sagatavot ieteikumus"}
         </button>
       </div>
 
@@ -186,7 +188,7 @@ export function AdminAuditKnowledgePanel() {
         {summary ? (
           <dl className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
             <div>
-              <dt className="text-[var(--color-provin-muted)]">Atslēgas</dt>
+              <dt className="text-[var(--color-provin-muted)]">Agregāti</dt>
               <dd className="font-semibold tabular-nums">{summary.keyCount}</dd>
             </div>
             <div>
@@ -194,7 +196,7 @@ export function AdminAuditKnowledgePanel() {
               <dd className="font-semibold tabular-nums">{summary.snippetTotal}</dd>
             </div>
             <div>
-              <dt className="text-[var(--color-provin-muted)]">ENGINE|… kodi</dt>
+              <dt className="text-[var(--color-provin-muted)]">Dzinēju kodi</dt>
               <dd className="font-semibold tabular-nums">{summary.engineKeys.length}</dd>
             </div>
             <div>
@@ -206,7 +208,7 @@ export function AdminAuditKnowledgePanel() {
               <dd className="font-medium">
                 {engineOm654
                   ? `${engineOm654.key}: ${engineOm654.snippets} fragmenti`
-                  : "vēl nav ENGINE|OM654 ieraksta (pēc backfill / nākamajiem OM654 auditiem)"}
+                  : "vēl nav ieraksta"}
               </dd>
             </div>
           </dl>
@@ -217,13 +219,13 @@ export function AdminAuditKnowledgePanel() {
 
       {summary && summary.topKeys.length > 0 ? (
         <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-sm">
-          <h2 className="text-[14px] font-semibold text-[var(--color-apple-text)]">Top atslēgas</h2>
+          <h2 className="text-[14px] font-semibold text-[var(--color-apple-text)]">Biežākie</h2>
           <ul className="mt-3 space-y-1.5 text-[12px]">
             {summary.topKeys.map((k) => (
               <li key={k.key} className="flex items-center justify-between gap-3 border-b border-slate-100 py-1.5 last:border-0">
                 <span className="min-w-0 truncate font-mono text-[11px]" title={k.key}>
                   {k.label || k.key}
-                  {k.status ? ` (${k.status})` : ""}
+                  {k.status ? ` (${STATUS_LV[k.status] ?? k.status})` : ""}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <span className="tabular-nums text-[var(--color-provin-muted)]">{k.snippets}</span>
@@ -247,9 +249,9 @@ export function AdminAuditKnowledgePanel() {
       {lastBackfill || lastPromote ? (
         <p className="text-[11px] text-[var(--color-provin-muted)]">
           {lastBackfill
-            ? `Pēdējais backfill: scanned=${lastBackfill.scanned ?? "?"} recorded=${lastBackfill.recorded ?? "?"}. `
+            ? `Pēdējā lasīšana: apskatītas ${lastBackfill.scanned ?? "?"}, ierakstītas ${lastBackfill.recorded ?? "?"}. `
             : null}
-          {lastPromote ? `Pēdējais promote: ${lastPromote.candidateCount ?? 0} kandidāti.` : null}
+          {lastPromote ? `Pēdējie ieteikumi: ${lastPromote.candidateCount ?? 0}.` : null}
         </p>
       ) : null}
     </div>

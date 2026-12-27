@@ -38,6 +38,14 @@ export type OrdersPhoneGroups<T> = {
   activeSumCents: number;
 };
 
+/**
+ * Skaits un summa - viens avots telefonam un datora tabulai. Paraugi neskaitās (Nila lēmums 23.12.2026).
+ */
+export function ordersCountAndSum(rows: readonly Pick<Base, "isDemo" | "amountTotal">[]): { count: number; sum: number } {
+  const real = rows.filter((r) => !r.isDemo);
+  return { count: real.length, sum: real.reduce((n, r) => n + (typeof r.amountTotal === "number" ? r.amountTotal : 0), 0) };
+}
+
 /** `deadlineOf` atgriež termiņa sākumu (unix s) un loga garumu (ms) - tie paši, ko lieto datora tabula. */
 export function groupOrdersForPhone<T extends Base>(
   rows: readonly T[],
@@ -47,7 +55,6 @@ export function groupOrdersForPhone<T extends Base>(
   const by: Record<OrdersPhoneGroupId, { row: T; at: number }[]> = { late: [], today: [], later: [] };
   const done: T[] = [];
   const demo: T[] = [];
-  let sum = 0;
   for (const row of rows) {
     if (row.isDemo) {
       demo.push(row);
@@ -60,10 +67,10 @@ export function groupOrdersForPhone<T extends Base>(
     const d = deadlineOf(row);
     const at = auditDeadlineMs(d.startUnix, d.windowMs);
     by[ordersPhoneGroupOf(at, nowMs)].push({ row, at });
-    sum += typeof row.amountTotal === "number" ? row.amountTotal : 0;
   }
   const groups = (["late", "today", "later"] as const)
     .map((id) => ({ id, rows: by[id].sort((a, b) => a.at - b.at).map((x) => x.row) }))
     .filter((g) => g.rows.length > 0);
-  return { groups, done, demo, activeCount: groups.reduce((n, g) => n + g.rows.length, 0), activeSumCents: sum };
+  const total = ordersCountAndSum(groups.flatMap((g) => g.rows));
+  return { groups, done, demo, activeCount: total.count, activeSumCents: total.sum };
 }

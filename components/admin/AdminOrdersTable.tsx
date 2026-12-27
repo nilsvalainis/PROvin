@@ -72,6 +72,7 @@ import {
   AdminAuditResultColorControl,
 } from "@/components/admin/AdminAuditResultColorControl";
 import { AdminOrdersPhoneList, type OrdersPhoneListProps } from "@/components/admin/AdminOrdersPhoneList";
+import { ordersCountAndSum } from "@/lib/admin-orders-phone-groups";
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
 import { CtrListTag } from "@/components/admin/AdminCheckThisRegTask";
@@ -443,7 +444,7 @@ function ManualOrderAmountCell({
 }
 
 /** Manuālā pasūtījuma dzēšana (ar apstiprinājumu). */
-function ManualOrderDeleteButton({ id }: { id: string }) {
+function ManualOrderDeleteButton({ id, onDeleted }: { id: string; onDeleted: (id: string) => void }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
@@ -455,6 +456,7 @@ function ManualOrderDeleteButton({ id }: { id: string }) {
         method: "DELETE",
       });
       if (res.ok) {
+        onDeleted(id);
         router.refresh();
         return;
       }
@@ -466,7 +468,7 @@ function ManualOrderDeleteButton({ id }: { id: string }) {
     } finally {
       setDeleting(false);
     }
-  }, [id, router]);
+  }, [id, router, onDeleted]);
 
   return (
     <button
@@ -637,7 +639,7 @@ const ADMIN_INGEST_CHIPS: { id: Exclude<AdminIngestFilter, "all">; label: string
 ];
 
 export function AdminOrdersTable({
-  orders,
+  orders: serverOrders,
   orderDetailHrefBase = "/admin/orders",
   orderEditsLocalStorageKeyPrefix = "provin-admin-order-edits-v1-",
   consultationList = false,
@@ -678,6 +680,10 @@ export function AdminOrdersTable({
 }) {
   void consultationList;
   const router = useRouter();
+  /** Tikko izdzēstie: rinda un skaitītāji mainās uzreiz, negaidot serveri (tas īsu brīdi var atdot veco sarakstu). */
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const onDeleted = useCallback((id: string) => setDeletedIds((prev) => new Set(prev).add(id)), []);
+  const orders = useMemo(() => (deletedIds.size ? serverOrders.filter((o) => !deletedIds.has(o.id)) : serverOrders), [serverOrders, deletedIds]);
   const [completeOverride, setCompleteOverride] = useState<Record<string, boolean>>({});
   const [colorOverride, setColorOverride] = useState<Record<string, AuditResultColor | null>>({});
   const [colorFilter, setColorFilter] = useState<AuditResultColor | "all" | "none">("all");
@@ -772,8 +778,6 @@ export function AdminOrdersTable({
    */
   const dayGroups = useMemo(() => {
     const { active, done } = partitionAdminOrdersActiveFirst(displayedOrders);
-    const sumOf = (list: typeof displayedOrders) =>
-      list.reduce((n, o) => n + (typeof o.amountTotal === "number" ? o.amountTotal : 0), 0);
     const map = new Map<string, typeof displayedOrders>();
     for (const o of done) {
       const key = RIGA_DAY.format(new Date(o.created * 1000));
@@ -787,10 +791,10 @@ export function AdminOrdersTable({
         key,
         isActive: false,
         list: doneOrder === "asc" ? [...list].sort((x, y) => x.created - y.created) : list,
-        sum: sumOf(list),
+        ...ordersCountAndSum(list),
       }));
     return active.length > 0
-      ? [{ key: "__active", isActive: true, list: active, sum: sumOf(active) }, ...days]
+      ? [{ key: "__active", isActive: true, list: active, ...ordersCountAndSum(active) }, ...days]
       : days;
   }, [displayedOrders, doneOrder]);
   const [nowMs, setNowMs] = useState<number | null>(null);
@@ -962,6 +966,7 @@ export function AdminOrdersTable({
             dayLabel={(o, now) => adminOrderDayLabel(RIGA_DAY.format(new Date(o.created * 1000)), now)}
             onToggleComplete={(o, title) => void swipeToggleComplete(o.id, Boolean(o.auditComplete), title)}
             onColor={markColor}
+            onDeleted={onDeleted}
             undo={undo ? { label: undo.label, run: () => void undoSwipe() } : null}
             reviewQueue={<AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />}
             {...phone}
@@ -1007,7 +1012,7 @@ export function AdminOrdersTable({
           <div className="flex items-baseline justify-between px-1 pb-2 pt-1 text-[13px] font-medium text-[var(--label-secondary)] amx-mut">
             <span>{g.isActive ? "Aktīvie" : nowMs != null ? adminOrderDayLabel(g.key, nowMs) : g.key}</span>
             <span className="tabular-nums">
-              {g.list.length} · {formatMoneyEur(g.sum, "eur")}
+              {g.count} · {formatMoneyEur(g.sum, "eur")}
             </span>
           </div>
           <ul className="amx-card amx-list">
@@ -1356,7 +1361,7 @@ export function AdminOrdersTable({
               <td colSpan={5} className="px-4 py-1.5 text-[12px] font-semibold text-[#3a3a3c]">
                 {g.isActive ? "Aktīvie" : nowMs != null ? adminOrderDayLabel(g.key, nowMs) : g.key}
                 <span className="ml-2 font-normal text-[#aeaeb2]">
-                  {g.list.length} pasūt. · {formatMoneyEur(g.sum, "eur")}
+                  {g.count} pasūt. · {formatMoneyEur(g.sum, "eur")}
                 </span>
               </td>
             </tr>
@@ -1509,7 +1514,7 @@ export function AdminOrdersTable({
                             amountTotal={o.amountTotal}
                             currency={o.currency}
                             sub={sub}
-                            trailing={!isPack ? <ManualOrderDeleteButton id={o.id} /> : undefined}
+                            trailing={!isPack ? <ManualOrderDeleteButton id={o.id} onDeleted={onDeleted} /> : undefined}
                           />
                         );
                       }

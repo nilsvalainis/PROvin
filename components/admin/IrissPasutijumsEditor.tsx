@@ -397,6 +397,10 @@ export function IrissPasutijumsEditor({
   const [offline, setOffline] = useState(false);
   const [backupOffer, setBackupOffer] = useState<IrissOrderBackup | null>(null);
   const backupPending = useRef(true);
+  /** Izveide notiek: otrs sūtījums (autosaglabāšana un «Izveidot» reizē) gaida šo, nevis izveido vēlreiz. */
+  const createInFlight = useRef<Promise<SaveResult> | null>(null);
+  /** Jaunā lapa saņēma ievadīto no /new - pārlūka rezerves kopija tad ir lieka. */
+  const handoffTaken = useRef(false);
   const persistedIdRef = useRef(unsavedDraft ? "" : initialRecord.id);
   const draftHandoffPending = useRef(false);
   // Pēc veiksmīgas izveides no /new: id, uz kuru JĀPĀRIET (pilna [id] lapa ar servera datiem).
@@ -621,7 +625,21 @@ export function IrissPasutijumsEditor({
       if (silent) setAutoSaving((n) => n + 1);
       let result: SaveResult;
       try {
-        result = await saveRaw(opts);
+        // Pēc izveides lapa pāriet uz /pasutijumi/{id}; pa to laiku ierakstīto nodod handoff, tur to saglabā.
+        const creating = opts?.payload || opts?.redirectToList ? null : createInFlight.current;
+        const created = creating ? await creating : null;
+        if (created?.ok) result = created;
+        else {
+          const run = saveRaw(opts);
+          if (!persistedIdRef.current) {
+            createInFlight.current = run;
+            const done = () => {
+              if (createInFlight.current === run) createInFlight.current = null;
+            };
+            void run.then(done, done);
+          }
+          result = await run;
+        }
       } finally {
         if (silent) setAutoSaving((n) => Math.max(0, n - 1));
       }
@@ -810,6 +828,11 @@ export function IrissPasutijumsEditor({
     } catch {
       storage = null;
     }
+    if (handoffTaken.current) {
+      backupPending.current = false;
+      if (storage) clearIrissOrderBackup(storage, id);
+      return;
+    }
     const backup = storage ? readIrissOrderBackup(storage, id, new Date()) : null;
     if (backup && irissOrderBackupDiffers(backup.rec, withAutoEcarstradeLinks(initialRecord))) {
       setBackupOffer(backup);
@@ -921,6 +944,7 @@ export function IrissPasutijumsEditor({
     if (unsavedDraft) return;
     const handoff = takeIrissDraftHandoff<IrissPasutijumsRecord>(window.sessionStorage, initialRecord.id, Date.now());
     if (!handoff) return;
+    handoffTaken.current = true;
     const server = recRef.current;
     const merged = withAutoEcarstradeLinks(
       mergeServerAttachmentStorage(mergeServerOwnedIrissFields(handoff.rec, server), server),

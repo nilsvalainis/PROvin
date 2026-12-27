@@ -180,6 +180,9 @@ export function irissOrderRangeErrorFor(
 ): string | null {
   const filter = readIrissCriteria(rec).filters[0];
   if (!filter) return null;
+  // Ierakstīts teksts, ko nevar saprast kā skaitli (piem. «abc», gads «202»): meklēšana to neņem vērā.
+  if (pair === "budget" && (filter.budgetFrom.manual.trim() || filter.budgetTo.manual.trim())) return "Cena: jābūt skaitlim.";
+  if (pair === "year" && (filter.yearFrom.manual.trim() || filter.yearTo.manual.trim())) return "Gadi: jābūt gadam, piem., 2018.";
   const map = {
     budget: inverted(filter.budgetFrom.value, filter.budgetTo.value) ? "Cena: no nedrīkst būt lielāks par līdz." : null,
     year: inverted(filter.yearFrom.value, filter.yearTo.value) ? "Gadi: no nedrīkst būt lielāks par līdz." : null,

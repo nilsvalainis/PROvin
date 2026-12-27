@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useDealerCoverageCounts } from "@/components/admin/AdminDealerForecastRow";
 import type { DealerFactsAutoRecords } from "@/lib/admin-ai-dealer-facts";
+import { autoRecordsBlockHasContent, type AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 import {
   dealerCoverageBadge,
   dealerDataRisk,
@@ -47,7 +48,10 @@ export function useDealerSendRisk(args: {
     [key, args.vin],
   );
   const risk = useMemo(
-    () => dealerDataRisk({ csdd, autoRecords: args.autoRecords ?? null, make }),
+    () => ({
+      ...dealerDataRisk({ csdd, autoRecords: args.autoRecords ?? null, make }),
+      noData: Boolean(args.autoRecords && !autoRecordsBlockHasContent(args.autoRecords as AutoRecordsBlockState)),
+    }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, args.autoRecords, make],
   );

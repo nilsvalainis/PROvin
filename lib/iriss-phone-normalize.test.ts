@@ -25,6 +25,8 @@ describe("inspectIrissPhone", () => {
 
   it("leaves empty input empty", () => {
     expect(inspectIrissPhone("").hrefValue).toBe("");
+    expect(inspectIrissPhone("abc").warning).toBe("Tas nav tālruņa numurs.");
+    expect(inspectIrissPhone("+37").warning).toBe("Tas nav tālruņa numurs.");
     expect(inspectIrissPhone("").warning).toBeNull();
   });
 });

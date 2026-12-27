@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { isAutoparksOwner } from "@/lib/iriss-autoparks";
+import { autoparksNewCarErrors } from "@/lib/iriss-autoparks-new-car";
 import { linkAutoparksCarToDropbox } from "@/lib/iriss-autoparks-dropbox-sync";
 import { createAutoparksCarDedup, readAutoparksState } from "@/lib/iriss-autoparks-store";
 import { autoparksV2Json, requireAutoparksV2Api } from "@/lib/iriss-autoparks-v2-access";
@@ -37,6 +38,8 @@ export async function POST(req: Request) {
   const t = (k: string) => (typeof body[k] === "string" ? (body[k] as string) : "");
   const vin = t("vin").replace(/[\s-]/g, "");
   if (!t("make").trim() && !t("model").trim() && !vin) return autoparksV2Json({ error: "missing_car" }, 400);
+  const wrong = autoparksNewCarErrors({ vin, year: t("year") });
+  if (wrong.vin || wrong.year) return autoparksV2Json({ error: wrong.vin ? "invalid_vin" : "invalid_year" }, 400);
   let orderId = "";
   if (body.status === "in_transit") {
     const order = findActiveOrderForVin(await listLogisticsOrders(), vin, isLogisticsOrderActive);
@@ -50,7 +53,7 @@ export async function POST(req: Request) {
       make: t("make"),
       model: t("model"),
       vin,
-      year: t("year"),
+      year: t("year").trim(),
       color: t("color"),
       status: orderId ? "in_transit" : "prep_waiting",
       owner: isAutoparksOwner(body.owner) ? body.owner : "IRISS",

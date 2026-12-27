@@ -344,7 +344,7 @@ export default async function AdminOrdersPage({
           </p>
           <p className={`mt-1.5 leading-relaxed max-md:hidden ${onlyDemoShown ? "text-[var(--color-provin-muted)]" : "text-amber-900/90"}`}>
             {onlyDemoShown
-              ? "Īstu maksājumu sarakstu varēsi ielādēt vēlāk, kad serverī būs iestatīts STRIPE_SECRET_KEY. Kamēr turpini dizaina un darba plūsmas uzlabošanu ar demo ierakstiem."
+              ? "Stripe nav savienots - īstie maksājumi nav redzami."
               : stripeError}
           </p>
           {!onlyDemoShown && stripeError ? (

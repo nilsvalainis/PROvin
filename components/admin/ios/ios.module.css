@@ -796,6 +796,12 @@ button.row:active {
   -webkit-appearance: none;
   appearance: none;
 }
+.fieldErr {
+  margin: 2px 0 0 !important;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx);
+}
 .fieldMono {
   letter-spacing: 0.3px;
 }

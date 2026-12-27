@@ -7,6 +7,7 @@ import { Btn, Field, FilterChips, Gh, Grp, IconBtn, LargeTitle, Page, Row, Searc
 import l from "@/components/admin/iriss-order/list.module.css";
 import { CopyVin, CopyVinRow, Facts, Line, Notice, PhotoRow, PhotoRows, photoRowStyles as pr } from "@/components/admin/iriss-ui/PhotoRow";
 import { AUTOPARKS_STATUS_LV, type AutoparksOwner, type AutoparksStatus } from "@/lib/iriss-autoparks";
+import { autoparksNewCarErrors } from "@/lib/iriss-autoparks-new-car";
 import { AUTOPARKS_V2_STATUS_ORDER, V2_VAT_MODE_LV } from "@/lib/iriss-autoparks-v2";
 import {
   AUTOPARKS_V2_DEFAULT_SORT,
@@ -378,10 +379,17 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (k: "make" | "model" | "vin" | "year" | "color") => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [fieldErr, setFieldErr] = useState<{ vin?: string; year?: string }>({});
+  const set = (k: "make" | "model" | "vin" | "year" | "color") => (v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setFieldErr((e) => ({ ...e, [k]: undefined }));
+  };
 
   async function save() {
     if (busy) return;
+    const wrong = autoparksNewCarErrors(form);
+    setFieldErr(wrong);
+    if (wrong.vin || wrong.year) return;
     setBusy(true);
     setError("");
     const res = await fetch("/api/admin/iriss-autoparks-v2/pamatdati", {
@@ -427,8 +435,8 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
         <Grp>
           <Field label="Marka" value={form.make} onChange={set("make")} autoFocus />
           <Field label="Modelis" value={form.model} onChange={set("model")} />
-          <Field label="VIN" value={form.vin} onChange={set("vin")} autoCapitalize="characters" spellCheck={false} mono />
-          <Field label="Gads" value={form.year} onChange={set("year")} inputMode="numeric" />
+          <Field label="VIN" value={form.vin} onChange={set("vin")} autoCapitalize="characters" spellCheck={false} mono error={fieldErr.vin} />
+          <Field label="Gads" value={form.year} onChange={set("year")} inputMode="numeric" error={fieldErr.year} />
           <Field label="Krāsa" value={form.color} onChange={set("color")} />
         </Grp>
         <Segments

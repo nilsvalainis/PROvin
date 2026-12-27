@@ -2,7 +2,7 @@
 
 /** IRISS pasūtījuma lauki iOS slāņa izskatā (components/admin/ios). Etiķete ir arī aria-label: pēc tās pēc izveides atjauno fokusu. */
 
-import { useId, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { cx, iosStyles as s } from "@/components/admin/ios/ui";
 import o from "./order.module.css";
 
@@ -41,14 +41,17 @@ export function TextField({
   end?: ReactNode;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
   const id = useId();
+  // Kamēr raksta, vēl nav kļūda.
+  const [typing, setTyping] = useState(false);
+  const note = typing ? null : warning;
   return (
     <div className={s.field} data-field={field}>
       <div className={s.main}>
         <Label htmlFor={id} missing={missing}>
           {label}
         </Label>
-        <input id={id} aria-label={label} autoComplete="off" className={s.fieldIn} value={value} onChange={(e) => onChange(e.target.value)} {...input} />
-        {warning ? <p className={o.warn}>{warning}</p> : null}
+        <input id={id} aria-label={label} autoComplete="off" className={s.fieldIn} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={note ? true : undefined} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} {...input} />
+        {note ? <p className={o.warn}>{note}</p> : null}
       </div>
       {end}
     </div>
@@ -92,20 +95,23 @@ export function RangeField({
 }) {
   const a = useId();
   const b = useId();
+  // Kamēr raksta («20» ceļā uz «2018»), vēl nav kļūda.
+  const [typing, setTyping] = useState(false);
+  const note = typing ? null : error;
   return (
-    <div className={s.field} data-field={field}>
+    <div className={s.field} data-field={field} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
       <div className={o.pair}>
         <div className={s.main}>
           <Label htmlFor={a} missing={missing}>
             {label}, no
           </Label>
-          <input id={a} aria-label={`${name} no`} autoComplete="off" inputMode={inputMode} className={s.fieldIn} value={from} aria-invalid={error ? true : undefined} onChange={(e) => onFrom(e.target.value)} />
+          <input id={a} aria-label={`${name} no`} autoComplete="off" inputMode={inputMode} className={s.fieldIn} value={from} aria-invalid={note ? true : undefined} onChange={(e) => onFrom(e.target.value)} />
         </div>
         <div className={s.main}>
           <Label htmlFor={b}>līdz</Label>
-          <input id={b} aria-label={`${name} līdz`} autoComplete="off" inputMode={inputMode} className={s.fieldIn} value={to} aria-invalid={error ? true : undefined} onChange={(e) => onTo(e.target.value)} />
+          <input id={b} aria-label={`${name} līdz`} autoComplete="off" inputMode={inputMode} className={s.fieldIn} value={to} aria-invalid={note ? true : undefined} onChange={(e) => onTo(e.target.value)} />
         </div>
-        {error ? <p className={o.warn}>{error}</p> : null}
+        {note ? <p className={o.warn}>{note}</p> : null}
       </div>
     </div>
   );
