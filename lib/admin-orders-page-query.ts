@@ -44,6 +44,8 @@ export function foldSearchText(s: string): string {
 }
 
 type SearchableRow = {
+  isDemo?: boolean;
+  amountTotal?: number | null;
   id: string;
   created: number;
   activityUnix?: number;
