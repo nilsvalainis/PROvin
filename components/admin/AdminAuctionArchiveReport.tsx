@@ -11,6 +11,7 @@
  *   AUDITS piedāvājums (ja attiecas), Google atsauksme, rediģējams teksts, pielikuma kartīte. Tikai LV.
  * Klientam sūta tikai pēc Nila pogas «Sūtīt e-pastu».
  */
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
@@ -262,18 +263,25 @@ export function AdminAuctionArchiveReportStrip({
     void reload();
   };
 
+  const sentBefore = (state.report.sends ?? []).length > 0;
+  // 24.12 (Nils): nav ko sūtīt (nav izsoļu, nav PDF, nekas nav sūtīts) - tikai viena rinda, bez pogām.
+  if (!state.eligible && !state.pdfUrl && !sentBefore) {
+    return (
+      <section className="mb-2 px-0.5 py-1 text-[11px] text-[var(--color-provin-muted)] max-md:text-[14px]" data-auction-archive-report="empty">
+        Izsoļu arhīvs (PDF) · izsoļu ierakstu nav
+      </section>
+    );
+  }
+
   return (
     <section className="mb-2 rounded-lg border border-slate-200/90 bg-white px-2 py-2" data-auction-archive-report>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Izsoļu arhīvs (PDF)</span>
-        <span
-          className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
-            state.eligible ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-orange-200 bg-orange-50 text-orange-700"
-          }`}
-        >
+      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-[var(--color-provin-muted)] max-md:text-[13px]">
+        <span className="font-medium text-[var(--color-apple-text)]">Izsoļu arhīvs (PDF)</span>
+        <span>
+          ·{" "}
           {state.eligible
             ? `${lvCount(s.auctions.length, "izsole", "izsoles")} · ${lvCount(s.photoCount, "bilde", "bildes")}`
-            : "Izsoļu ierakstu nav"}
+            : "izsoļu ierakstu nav"}
         </span>
       </div>
 
@@ -310,7 +318,9 @@ export function AdminAuctionArchiveReportStrip({
         <ShowPricesCheckbox checked={prices} disabled={busy !== null} onChange={setShowPrices} />
       </div>
 
-      <p className="mt-1.5 text-[10.5px] text-[var(--color-provin-muted)] [overflow-wrap:anywhere]">{state.statusLine}</p>
+      {sentBefore ? (
+        <p className="mt-1.5 text-[10.5px] text-[var(--color-provin-muted)] [overflow-wrap:anywhere]">{state.statusLine}</p>
+      ) : null}
       {notice ? <p className="mt-1.5 text-[10px] text-[var(--color-provin-muted)]">{notice}</p> : null}
 
       <AdminAuctionArchiveSendDialog
@@ -380,6 +390,7 @@ export function AdminAuctionArchiveSendDialog({
   const [err, setErr] = useState<string | null>(null);
   const busyClose = useModalBackdropClose(onClose, busy === null);
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose, busy !== null);
 
   useEffect(() => {
     if (!open) return;

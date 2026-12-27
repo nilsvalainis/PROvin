@@ -1,5 +1,6 @@
 import "server-only";
 
+import { stripListingPeekCommentLeadingGreeting } from "@/lib/listing-peek-comment-presets";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { enrichVarsWithSharedBlocks, resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildWaReportReadyVars, reportReadyVinVar, waReportReadyTemplateId } from "@/lib/messages/template-vars";
@@ -27,6 +28,8 @@ export type WhatsappPrefillQuery = {
   vin?: string;
   kind?: ReportReadyProductKind;
   summa?: string;
+  /** Tikai `wa.listing_peek`: atbildes teksts, ko ielikt šablonā. */
+  comment?: string;
 };
 
 export function renderWhatsappPrefillText(query: WhatsappPrefillQuery, doc?: MessageTemplatesDoc | null): string | null {
@@ -40,7 +43,7 @@ export function renderWhatsappPrefillText(query: WhatsappPrefillQuery, doc?: Mes
   if (templateId === "wa.listing_peek") {
     const vars = enrichVarsWithSharedBlocks(
       {
-        komentars: "",
+        komentars: stripListingPeekCommentLeadingGreeting(query.comment ?? ""),
         jautajumu_rinda: "Jautājumi: rakstiet šeit vai info@provin.lv.",
       },
       doc,

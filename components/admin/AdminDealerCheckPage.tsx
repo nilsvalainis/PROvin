@@ -5,6 +5,7 @@ import { AdminDealerCoverageKbRow } from "@/components/admin/AdminDealerCoverage
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { Btn, Field, Gh, Grp, iosStyles, Segments, SwitchRow } from "@/components/admin/ios/ui";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { openGeneratedHtmlDocument } from "@/lib/admin-open-window";
 import {
@@ -122,6 +123,7 @@ export function AdminDealerCheckPage({
   initialEntries = [],
   basePath = DEALER_CHECK_PAGE_PATH,
   embed,
+  ios = false,
 }: {
   initialVin: string;
   initialPlate?: string;
@@ -133,6 +135,8 @@ export function AdminDealerCheckPage({
   /** PRO: /admin/dilera-dati, IRISS: /admin/iriss/dilera-dati (tā pati lapa). */
   basePath?: string;
   embed?: DealerCheckEmbed;
+  /** Telefona skats (iOS slānis): forma un saraksts rindās; dati un darbības tās pašas. */
+  ios?: boolean;
 }) {
   const [template, setTemplate] = useState<DealerCheckTemplateId>(initialRecord?.template ?? DEALER_CHECK_DEFAULT_TEMPLATE);
   const [vin, setVin] = useState(initialRecord?.vin || initialVin);
@@ -160,7 +164,7 @@ export function AdminDealerCheckPage({
   const [createOrderError, setCreateOrderError] = useState("");
   const router = useRouter();
   // 3. posms (22.11 makets v2): stikla stils tikai PRO telefonā; IRISS lapa nemainās.
-  const glass = basePath === DEALER_CHECK_PAGE_PATH;
+  const glass = !ios && basePath === DEALER_CHECK_PAGE_PATH;
   const phone = useAdminIsPhone();
   const csddLookupSeq = useRef(0);
   const listSeq = useRef(0);
@@ -581,14 +585,51 @@ export function AdminDealerCheckPage({
   return (
     <div
       className={
-        embedded
+        embedded || ios
           ? ""
           : `mx-auto max-w-[1180px] px-4 pb-16 pt-2 sm:px-7 sm:pt-4${glass ? " amx amx-pg amx-pg--dilera" : ""}`
       }
       data-amx-page={glass && !embedded ? "dilera-parbaude" : undefined}
       data-dealer-check-embedded={embedded || undefined}
     >
-      {embedded ? null : (
+      {ios && !embedded ? (
+        <div data-ios-keep="">
+          <Segments
+            label="Šablons"
+            value={template}
+            onChange={setTemplate}
+            items={DEALER_CHECK_TEMPLATES.map((id) => ({ id, label: DEALER_CHECK_TEMPLATE_LABEL[id] }))}
+          />
+          <div className={iosStyles.fnBelow}>{ledgerBar || "Dzintarzeme · šis mēnesis 0,00 € · 0 ielādes | Cits · 0,00 € · 0"}</div>
+          <Grp>
+            <Field label="VIN" mono value={vin} onChange={(v) => setVin(sanitizeVinInput(v))} autoCapitalize="characters" autoComplete="off" spellCheck={false} {...{ "data-provin-handoff-vin": "" }} />
+            <Field label="Valsts numurzīme" mono value={plate} onChange={(v) => setPlate(v.toUpperCase())} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+          </Grp>
+          {csddBusy || csddError ? (
+            <p className={iosStyles.fn} role={csddError ? "alert" : "status"}>
+              {csddError || "CSDD: meklē VIN pēc numurzīmes…"}
+            </p>
+          ) : null}
+          <AdminDealerCoverageKbRow className={iosStyles.fnBelow} vin={vin} make={csddPreview?.make ?? null} year={csddPreview?.year || csddPreview?.firstRegistrationIso || null} />
+          <Gh end={pick.count ? `${pick.count} · ${formatDealerCheckEur(pick.cents)}` : "visi izslēgti"}>OneAuto avoti</Gh>
+          <Grp>
+            {DEALER_CHECK_SOURCES.map((src) => (
+              <SwitchRow
+                key={src.id}
+                label={src.label}
+                sub={`${formatDealerCheckEur(src.priceCents)} · ${src.hint}`}
+                checked={selected.includes(src.id)}
+                onChange={() => toggle(src.id)}
+              />
+            ))}
+          </Grp>
+          <div className={iosStyles.mainBtn}>
+            <Btn disabled={!canLoad} onClick={() => void onLoad()}>
+              {busy ? "Ielādē…" : `Ielādēt · ${formatDealerCheckEur(pick.cents)}`}
+            </Btn>
+          </div>
+        </div>
+      ) : embedded ? null : (
       <>
       <h1 className="text-[23px] font-semibold tracking-tight text-[#111] sm:text-[26px]">Dīlera datu pārbaude</h1>
       <p className="mb-5 mt-1 text-[13.5px] text-[#6e6e73]" data-amx-hint>Iekšējā · bez klienta pasūtījuma · ADMIN</p>
@@ -673,7 +714,7 @@ export function AdminDealerCheckPage({
 
         <h2 className="mb-3 mt-[18px] flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.5px] text-[#3a3a3c]">
           OneAuto avoti
-          <span className="rounded-full bg-[#eef4ff] px-2 py-0.5 text-[10.5px] font-bold normal-case tracking-normal text-[#2563EB]" data-amx-hint>
+          <span className="rounded-full bg-[#f2f2f7] px-2 py-0.5 text-[10.5px] font-medium normal-case tracking-normal text-[#6e6e73]" data-amx-hint>
             noklusējumā visi izslēgti
           </span>
         </h2>
@@ -779,8 +820,9 @@ export function AdminDealerCheckPage({
       ) : null}
 
       {!dealerCheckHasResult(record) ? (
-        embedded ? null : (
-        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#d1d1d6] bg-white px-6 py-10 text-center text-[13.5px] leading-6 text-[#8e8e93]">
+        // 24.12 (Nils): paskaidrojums telefonā nav vajadzīgs - poga «Ielādēt» ir redzama.
+        embedded || ios ? null : (
+        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#d1d1d6] bg-white px-6 py-10 text-center text-[13.5px] leading-6 text-[#8e8e93] max-lg:hidden">
           {dealerCheckEmptyStateText()}
         </div>
         )
@@ -822,6 +864,7 @@ export function AdminDealerCheckPage({
             onDelete={(id) => void onDelete(id)}
             onExport={onExport}
             busy={busy}
+            ios={ios}
           />
         );
         if (!embedded) return history;

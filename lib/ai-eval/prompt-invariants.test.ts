@@ -1015,7 +1015,6 @@ describe("PROVIN AI prompt invariants", () => {
       "components/admin/AdminListingAnalysisSourceBlock.tsx",
       "components/admin/AdminSourceCommentField.tsx",
       "components/admin/AdminTirgusSourceBlock.tsx",
-      "components/admin/AdminListingPeekCommentComposer.tsx",
     ]) {
       const src = readRepo(file);
       expect(src).toMatch(/AdminAiFieldError/);

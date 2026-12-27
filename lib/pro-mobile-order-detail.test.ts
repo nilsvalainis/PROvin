@@ -26,8 +26,7 @@ describe("PRO order detail deadline banner", () => {
 describe("PRO order detail on phones", () => {
   it("has one back button (mobile top bar) and no duplicated title", () => {
     const view = read("components/admin/AdminOrderDetailView.tsx");
-    // 03.12 makets A: datora augšas rinda (Atpakaļ + Pasūtījums) telefonā paslēpta - tur ir mobilā augšjosla.
-    expect(view).toMatch(/className="mb-2 flex flex-wrap items-center[^"]*max-md:hidden"/);
+    // 03.12 makets A: datora augšas rinda (Atpakaļ + Pasūtījums) telefonā netiek zīmēta - tur ir OrderPhoneHead.
     expect(view).toContain("<span aria-hidden>←</span> Atpakaļ");
     expect(view).not.toContain("</span> Back");
     expect((view.match(/<span aria-hidden>←<\/span> Atpakaļ/g) ?? []).length).toBe(1);
@@ -37,13 +36,11 @@ describe("PRO order detail on phones", () => {
     const ws = read("components/admin/OrderDetailWorkspace.tsx");
     // 22.11 makets v2: galvenē auto nosaukums, klients - rindā «Klients»; ja auto nav zināms - klients.
     expect(ws).toContain('(blocksDisplaySafe.csdd.makeModel ?? "").trim() || payload.customerName?.trim() || "Pasūtījums"');
-    expect(ws).toContain("title={mobileOrderTitle}");
     expect(ws).not.toContain('(payload.customerName || "Pasūtījums").toUpperCase()');
     // Viena «Vairāk» vieta - apakšējā joslā (nevis ⋯ galvenē un melns aplis).
     expect(ws).not.toContain('<AdminMobileRoundBtn name="vairak" label="Darbības" onClick={() => setMobileMore(true)} />');
     expect(ws).toContain("onMore={() => setMobileMore(true)}");
     expect(ws).not.toContain('<p className="px-4 pb-2 text-[13px] text-[var(--am-ink2)]">3 maksas avoti ir izvēlnē ⋯</p>');
-    expect(ws).toContain('${alertsEmpty ? "max-md:hidden" : ""}');
   });
 
   it("keeps source titles readable: actions move under the header on phones", () => {

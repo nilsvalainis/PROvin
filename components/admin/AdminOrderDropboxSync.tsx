@@ -101,9 +101,9 @@ export function AdminOrderDropboxSync({ sessionId }: { sessionId: string }) {
 
   const bad = Boolean(status && (status.failed > 0 || status.folderError));
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex max-w-full flex-wrap items-center gap-1">
       <span
-        className={`inline-flex h-7 items-center rounded-md px-2 text-[10px] font-semibold ${bad ? "bg-rose-700 text-white" : "bg-slate-100 text-slate-700"}`}
+        className={`inline-flex h-7 items-center whitespace-nowrap rounded-md px-2 text-[10px] font-semibold ${bad ? "bg-rose-700 text-white" : "bg-slate-100 text-slate-700"}`}
         role="status"
         title={status?.folderError || (status?.failed ? `Neizdevās: ${status.failed}` : undefined)}
       >

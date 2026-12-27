@@ -178,7 +178,7 @@ function DutyRows({ d, p }: { d: DutyProblem; p: HomeProps }) {
         <span className={s.main}>
           <span className={cx(s.tt, s.strong)}>{x.title}</span>
           {x.what ? <span className={s.sb}>{x.what}</span> : null}
-          {x.waybill ? <span className={cx(s.sb, s.strong)} style={{ color: "var(--tx)" }}>{x.waybill}</span> : null}
+          {x.waybill ? <span className={cx(s.sb, s.strong)} style={{ color: "var(--ios-tx)" }}>{x.waybill}</span> : null}
           {x.steps.length ? (
             <ol>
               {x.steps.map((st) => (
@@ -188,7 +188,7 @@ function DutyRows({ d, p }: { d: DutyProblem; p: HomeProps }) {
           ) : null}
           {x.dont.length ? (
             <>
-              <span className={cx(s.sb, s.strong)} style={{ marginTop: 8, color: "var(--tx)" }}>Nedarīt</span>
+              <span className={cx(s.sb, s.strong)} style={{ marginTop: 8, color: "var(--ios-tx)" }}>Nedarīt</span>
               <ul>
                 {x.dont.map((st) => (
                   <li key={st}>{st}</li>

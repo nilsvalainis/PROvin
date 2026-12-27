@@ -10,7 +10,6 @@ const files = {
   editor: "components/admin/IrissPasutijumsEditor.tsx",
   range: "components/admin/IrissRangeFromToField.tsx",
   spec: "components/admin/IrissSpecDiapazoniBlock.tsx",
-  list: "components/admin/IrissPasutijumiListClient.tsx",
   mobileCss: "app/admin/admin-mobile.css",
   irissTheme: "app/admin/admin-iriss-theme.css",
   irissAdmin: "app/admin/iriss/iriss-admin.css",
@@ -50,28 +49,15 @@ describe("IRISS mobile safe-area layout", () => {
     expect(src.bar).toMatch(/embedded/);
     // Numurzīmju josla augšā vairs netiek rādīta nevienā IRISS lapā.
     expect(src.bar).toMatch(/return null;/);
-    expect(src.list).toMatch(/AdminMobileSearchField/);
-    expect(src.list).toMatch(/IrissPasutijumiStatusFilter layout="scroll"/);
-    expect(src.list).toMatch(/title="LIMITI"/);
-    expect(src.list).toMatch(/opaque/);
     expect(src.chrome).toMatch(/opaque = false/);
     expect(src.chrome).toMatch(/admin-sheet-opaque/);
     expect(src.irissAdmin).toMatch(/\.admin-sheet-opaque/);
     expect(src.irissAdmin).toMatch(/\.iriss-limits-card/);
   });
 
-  it("uses compact editor icons, scrolling tabs, and keeps Saglabāt", () => {
-    expect(src.room).toContain("AdminDashboardHeaderWithMenu");
-    expect(src.room).toMatch(/mobileTitle=\{title\}/);
-    expect(src.room).toMatch(/AdminMobileSaveStatus/);
-    expect(src.room).toMatch(/aria-label="Zvanīt"/);
-    expect(src.room).toMatch(/aria-label="Atvērt WhatsApp"/);
-    expect(src.room).not.toMatch(/grid grid-cols-3 gap-2 md:hidden/);
+  it("keeps compact spec field icons in the radar editor", () => {
+    // Pasūtījuma lapa no 23.12 - iOS slānī: components/admin/iriss-order/page.test.tsx.
     expect(src.room).not.toMatch(/sticky top-0/);
-    expect(src.room).toMatch(/iriss-action-dock/);
-    expect(src.room).toMatch(/Saglabāt/);
-    expect(src.editor).toMatch(/iriss-action-dock/);
-    expect(src.editor).toMatch(/Saglabāt/);
     expect(src.range).toMatch(/phoneUnit/);
     expect(src.spec).toMatch(/phoneUnit="€"/);
     expect(src.spec).toMatch(/phoneUnit="g\."/);

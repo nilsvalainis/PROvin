@@ -88,6 +88,11 @@ vi.mock("@/components/admin/IrissOverflowMenu", () => ({
   IrissOverflowLabel: ({ children }: { children: ReactNode }) => <p>{children}</p>,
   IrissOverflowItem: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
+// Pogas ir lapā «Darbības» (Sheet), kas serverī aizvērta - testā tās saturu rāda uzreiz.
+vi.mock("@/components/admin/ios/ui", async (orig) => ({
+  ...(await orig<typeof import("@/components/admin/ios/ui")>()),
+  Sheet: ({ children }: { children: ReactNode }) => <div data-sheet>{children}</div>,
+}));
 vi.mock("@/components/admin/AdminIrissOrdersExportButton", () => ({
   AdminIrissOrdersExportButton: () => <i data-testid="export-btn" />,
 }));

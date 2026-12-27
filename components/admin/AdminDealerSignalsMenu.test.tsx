@@ -75,11 +75,10 @@ describe("«Signāli» admin bloks", () => {
     expect(html).toContain("Sadaļa nav PDF");
   });
 
-  it("telefonā: «Signāli» rinda sarkana ar skaitu no efektīvā stāvokļa", () => {
+  it("telefonā: «Signāli» rindai sarkans punkts un skaits no efektīvā stāvokļa", () => {
     const src = read("components/admin/AdminOrderMobileDock.tsx");
     expect(src).toContain("dealerSignalsActiveCount(signalsView)");
-    expect(src).toContain("signalsCount > 0 ? sheetRowSignalsActive : sheetRow");
-    expect(src).toContain("<DealerSignalsCountBadge count={signalsCount} touch />");
+    expect(src).toContain('dot={signalsCount > 0 ? "err" : undefined} val={signalsCount || undefined}');
     expect(src).toContain("dealerSignalsEditorView(dealerSignals, detectDealerSignals)");
   });
 

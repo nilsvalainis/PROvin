@@ -2,11 +2,16 @@ import { AdminPushToggle } from "@/components/admin/AdminPushToggle";
 import { IrissPasutijumiListClient } from "@/components/admin/IrissPasutijumiListClient";
 import { AdminIrissOrdersExportButton } from "@/components/admin/AdminIrissOrdersExportButton";
 import { loadIrissListingMatchState } from "@/lib/iriss-listing-match-store";
+import { emptyIrissListingsDismissed } from "@/lib/iriss-listings-dismiss";
+import { readIrissListingsDismissed } from "@/lib/iriss-listings-aggregate-store";
+import { visibleIrissNewHitEntries } from "@/lib/iriss-new-hits-visible";
+import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/view";
 import { readIrissOfferLinkSummary } from "@/lib/iriss-offer-client-link-store";
 import { countIrissNewHitsByOrder } from "@/lib/iriss-pasutijumi-list-view";
 import {
   getIrissPasutijumiStorageState,
   listIrissPasutijumi,
+  readIrissListingOrderOv,
   readIrissListOrder,
 } from "@/lib/iriss-pasutijumi-store";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
@@ -31,7 +36,19 @@ export default async function IrissPasutijumiListPage() {
       const [listed, order, match, summary, pdRows, autoparks] = await Promise.all([
         listIrissPasutijumi({ includeDeleted: true }),
         readIrissListOrder(),
-        loadIrissListingMatchState().catch(() => null),
+        // Sludinājumu kešu lasa tikai, ja ir ko skaitīt (45 s atmiņas kešs).
+        loadIrissListingMatchState()
+          .then(async (state) => {
+            const fresh = state.entries.filter((e) => e.status === "jauns");
+            if (fresh.length === 0) return null;
+            const [latest, dismissed, orderOv] = await Promise.all([
+              readIrissListingsLatestViewWithMarketplace(),
+              readIrissListingsDismissed().catch(() => emptyIrissListingsDismissed()),
+              readIrissListingOrderOv().catch(() => ({})),
+            ]);
+            return { fresh, vehicles: latest?.vehicles ?? [], dismissed: dismissed.entries, orderOv };
+          })
+          .catch(() => null),
         readIrissOfferLinkSummary().catch(() => ({})),
         // P5: posmi «Piedāvāts»/«Ceļā»/«Pārdots» no PD un Autoparka (viens nolasījums katram).
         listIrissPdRows().catch(() => []),
@@ -40,7 +57,7 @@ export default async function IrissPasutijumiListPage() {
       offerSummary = summary;
       rows = attachIrissOrderStageSignals(listed, pdRows, autoparks?.cars ?? [], Date.now());
       initialListOrder = order;
-      if (match) newHitsByOrder = countIrissNewHitsByOrder(match.entries);
+      if (match) newHitsByOrder = countIrissNewHitsByOrder(visibleIrissNewHitEntries(match.fresh, match.vehicles, listed, match));
     } catch (e) {
       loadError = e instanceof Error ? e.message : "Neizdevās ielādēt pasūtījumus.";
       rows = [];

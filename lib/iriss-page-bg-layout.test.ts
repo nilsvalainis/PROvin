@@ -7,7 +7,6 @@ const PAGE_ROOTS: ReadonlyArray<{ file: string; root: RegExp }> = [
   { file: "components/admin/IrissStaffUsersClient.tsx", root: /className="relative min-h-full w-full[^"]*"/ },
   { file: "app/admin/iriss/sludinajumi/page.tsx", root: /className="relative min-h-full w-full max-w-none[^"]*"/ },
   { file: "app/admin/iriss/pavadzimes/page.tsx", root: /className="relative min-h-full w-full max-w-none[^"]*"/ },
-  { file: "components/admin/IrissOrderRoom.tsx", root: /className="iriss-parskats-view[^"]*"/ },
   { file: "components/admin/IrissLogisticsAppShell.tsx", root: /className="iriss-admin-scope min-h-dvh[^"]*"/ },
   { file: "components/admin/IrissStaffAppShell.tsx", root: /className="iriss-admin-scope iriss-staff-shell flex[^"]*"/ },
 ];

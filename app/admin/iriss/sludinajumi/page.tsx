@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { IrissSludinajumiListClient } from "@/components/admin/IrissSludinajumiListClient";
 import { irissListingMatchKey } from "@/lib/iriss-listing-match";
-import { loadIrissSludinajumiPageData, splitGoneListingVehicles } from "@/lib/iriss-sludinajumi-page-data";
+import { loadIrissSludinajumiPageData, splitGoneListingVehicles, splitOutsideListingVehicles } from "@/lib/iriss-sludinajumi-page-data";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,14 @@ export default async function IrissSludinajumiPage() {
     await loadIrissSludinajumiPageData();
   // Pazudušos (~85% no 6,7 MB) nesūtām lapā; cilne „Pazuduši” tos ielādē pēc pieprasījuma.
   const split = splitGoneListingVehicles(fullView?.vehicles ?? [], { orderOv: initialOrderOv, matchOrderIds });
-  const view = fullView ? { ...fullView, vehicles: split.active } : null;
+  // Ārpus kritērijiem esošie (rinda «Paslēpti N») atnāk fonā pēc atvēršanas, lai lapa paliek tikpat maza.
+  const { shown, outside } = splitOutsideListingVehicles(split.active, orders, {
+    orderOv: initialOrderOv,
+    matchOrderIds,
+    matchEntries: match?.state.entries ?? [],
+    dismissed,
+  });
+  const view = fullView ? { ...fullView, vehicles: shown } : null;
 
   return (
     <div className="relative min-h-full w-full max-w-none pb-24 sm:pb-8">
@@ -39,6 +46,7 @@ export default async function IrissSludinajumiPage() {
           <IrissSludinajumiListClient
             latest={view}
             goneCounts={split.goneCounts}
+            outsidePending={outside.length > 0}
             orders={orders}
             scanOrders={scanOrders}
             dismissed={dismissed}

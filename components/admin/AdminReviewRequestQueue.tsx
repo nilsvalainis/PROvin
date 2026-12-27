@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadAdminMessageTemplatesDoc } from "@/components/admin/AdminDealerSendDialog";
+import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { normalizeWhatsAppPhoneDigits } from "@/lib/admin-whatsapp-phone";
 import { isPartnerHighlightAdminOrder } from "@/lib/b2b-partner-orders";
@@ -69,14 +70,10 @@ export function AdminReviewRequestQueue({
   /** Saraksts ir divās vietās (dators / telefons) - dati tiek ielasīti tikai redzamajā. */
   variant: "desktop" | "mobile";
 }) {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const sync = () => setActive(variant === "desktop" ? mq.matches : !mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [variant]);
+  const isPhone = useAdminIsPhone();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const active = ready && (variant === "mobile") === isPhone;
   const [items, setItems] = useState<QueueItem[]>([]);
   const [scores, setScores] = useState<Record<string, ScoreInfo>>({});
   const [nowMs, setNowMs] = useState<number | null>(null);

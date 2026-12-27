@@ -17,15 +17,18 @@ import { AdminDealerCheckPage, type DealerCheckEmbedState } from "@/components/a
 import { AdminAtraFreeSources, AdminAtraPaidSources, RunButton } from "@/components/admin/AdminAtraParbaudeSources";
 import { AdminAtraParbaudeHistory } from "@/components/admin/AdminAtraParbaudeHistory";
 import { AdminAtraCopyButton, AdminAtraPotential } from "@/components/admin/AdminAtraParbaudeFacts";
-import { ECSDD_URL, atraStoryScore, atraSummaryText, buildAtraFacts } from "@/lib/atra-parbaude-facts";
+import { ATRA_SCORE_MAX, ECSDD_URL, atraStoryScore, atraSummaryText, buildAtraFacts } from "@/lib/atra-parbaude-facts";
 import { useSettledWhileBusy } from "@/lib/use-settled-while-busy";
-import { AdminVinScanPageClient } from "@/components/admin/AdminVinScanPageClient";
-import { AdminMobileSegments } from "@/components/admin/mobile/AdminMobileChrome";
-import { ADMIN_MOBILE_MQ } from "@/lib/admin-mobile-shell";
+import { AtraPhoneForm, AtraPhoneHistory, AtraPhoneNumbers, AtraPhoneSources } from "@/components/admin/AdminAtraParbaudePhone";
+import { Btn, Gh, Grp, IconBtn, iosStyles, LargeTitle, LegacyBody, Page, Row, Segments, Sheet, StateBox, Toast, TopRow } from "@/components/admin/ios/ui";
+import { useIosBack } from "@/components/admin/ios/useIosBack";
+import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import {
   ATRA_JOJ_APPROX_CENTS,
   ATRA_JOJ_ID,
   ATRA_PAGE_PATH,
+  ATRA_POTENTIAL_LABEL,
+  atraRunLabel,
   ATRA_SPECKR_ID,
   ATRA_TITLE,
   atraFreeGroups,
@@ -103,7 +106,10 @@ export function AdminAtraParbaudePage({
   thecarapiEnabled,
   dealer,
   footer,
+  ios,
 }: {
+  /** Telefona skats (zem 1024 px): tā pati lapa un funkcijas, cits izkārtojums. */
+  ios?: { tabs: React.ReactNode; onResult?: (open: boolean) => void };
   initialVin?: string;
   initialPlate?: string;
   autoScan?: boolean;
@@ -144,6 +150,10 @@ export function AdminAtraParbaudePage({
   const [allScansOpen, setAllScansOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [historyTarget, setHistoryTarget] = useState<HTMLElement | null>(null);
+  const [lvDraft, setLvDraft] = useState("");
+  const [resultOpen, setResultOpen] = useState(() => Boolean(ios && autoScan && startVin));
+  const [sheet, setSheet] = useState<"" | "vairak" | "avoti" | "numuri" | "pedejas" | "stavoklis" | "dileris">("");
+  const [toast, setToast] = useState("");
   const dealerSeen = useRef<string>(dealer?.initialRecord?.id ?? "");
 
   const valid = isValidVin(vin);
@@ -317,7 +327,9 @@ export function AdminAtraParbaudePage({
     if (q.kind === "vin") {
       if (q.vin !== vin) setCsdd(null);
       setVin(q.vin);
-      setPlate("");
+      // Telefonā LV numurs var būt ievadīts atsevišķi (datorā `lvDraft` vienmēr tukšs).
+      const lv = normalizeScanPlate(lvDraft);
+      setPlate(isValidScanPlate("lv", lv) ? lv : "");
     } else if (q.kind === "plate") {
       setPlate(q.plate);
       setVin("");
@@ -328,9 +340,18 @@ export function AdminAtraParbaudePage({
     }
   }
 
+  function onLvPlate(text: string) {
+    const upper = text.toUpperCase();
+    setLvDraft(upper);
+    setPlateInfo(null);
+    const lv = normalizeScanPlate(upper);
+    setPlate(isValidScanPlate("lv", lv) ? lv : "");
+  }
+
   /* ---------- palaišana ---------- */
   async function runCheck(force = false) {
     if (!canRun || busy) return;
+    if (ios) openResult();
     setCreateError("");
     let v = vin;
     let csddNow = csdd;
@@ -482,9 +503,281 @@ export function AdminAtraParbaudePage({
     URL.revokeObjectURL(url);
   }
 
+  const phoneView = Boolean(ios);
+  const onResult = ios?.onResult;
+  useEffect(() => {
+    if (!phoneView) return;
+    onResult?.(resultOpen);
+    window.scrollTo(0, 0);
+  }, [phoneView, resultOpen, onResult]);
+  const closeResult = useCallback(() => setResultOpen(false), []);
+  useIosBack(phoneView && resultOpen, closeResult);
+  function openResult() {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    setResultOpen(true);
+  }
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   const q = parseAtraQuery(query);
   const foreignCount = FOREIGN_FIELDS.filter((f) => foreign[f.kind].trim()).length;
   const showResult = hasScanResult || scanBusy || Boolean(dealerRecord) || Boolean(dealerState?.busy) || Boolean(speckr);
+
+  const v4Props: React.ComponentProps<typeof AdminVinScanPanel>["v4"] = {
+    plate: smartIdPlate,
+    title,
+    spec: [vehicle?.year, csdd?.displacementCm3 ? `${csdd.displacementCm3} cm³` : "", csdd?.powerKw ? `${csdd.powerKw} kW` : "", csdd?.fuel]
+      .filter(Boolean)
+      .join(" · "),
+    csdd,
+    csddMessage: plateInfo && !plateInfo.ok ? plateInfo.status : "",
+    smartId: smartId.state,
+    onSmartIdRetry: smartId.retry,
+    smsStep: isAdmin && valid ? <VinScanV4CsddSms vin={vin} plate={smartIdPlate} /> : undefined,
+    paidServices: paidServices.length ? <VinScanV4PaidServices services={paidServices} /> : undefined,
+    progressLead: plate && plateInfo?.ok ? (
+      <>
+        VIN atrasts CSDD pēc <b className="font-semibold text-[#1d1d1f]">{plate}</b>
+      </>
+    ) : undefined,
+    hasListing: isPlausibleListingUrl(listingUrl),
+  };
+
+  if (ios) {
+    const close = () => setSheet("");
+    const go = (fn: () => void) => () => {
+      close();
+      fn();
+    };
+    const hasAnything = showResult || Boolean(csdd && valid);
+    const carTitle = title || vin || plate || "Rezultāts";
+    const history = (
+      <AtraPhoneHistory
+        rows={historyRows}
+        onPick={(v) => {
+          close();
+          onQuery(v);
+          setResultOpen(false);
+        }}
+      />
+    );
+    return (
+      <Page bar={false} label={ATRA_TITLE}>
+        <div data-atra-parbaude>
+          <AdminVinHandoffBinder vin={valid ? vin : ""} />
+          <div hidden={resultOpen} data-atra-form>
+            <TopRow end={<IconBtn icon="more" label="Vairāk" onClick={() => setSheet("vairak")} />} />
+            <LargeTitle>{ATRA_TITLE}</LargeTitle>
+            {ios.tabs}
+            <AtraPhoneForm
+              query={query}
+              onQuery={onQuery}
+              onQueryBlur={() => {
+                if (q.kind === "plate" && !plateInfo) void resolvePlate(q.plate);
+              }}
+              onEnter={() => void runCheck(false)}
+              onCamera={() => setCameraOpen(true)}
+              listing={listingDraft}
+              onListing={setListingDraft}
+              numbers={foreignCount + (lvDraft.trim() ? 1 : 0)}
+              onNumbers={() => setSheet("numuri")}
+              sources={`${freeOn.length}${paidAllowed.length ? ` + ${paidAllowed.length} maksas` : ""}`}
+              onSources={() => setSheet("avoti")}
+              note={
+                plateBusy
+                  ? "Meklē CSDD…"
+                  : plate && plateInfo
+                    ? plateInfo.ok
+                      ? [plateInfo.vin, [plateInfo.make, plateInfo.model].filter(Boolean).join(" "), plateInfo.year].filter(Boolean).join(" · ")
+                      : plateInfo.status
+                    : query.trim() && q.kind === "none"
+                      ? "Ievadi 17 zīmju VIN vai LV numuru"
+                      : ""
+              }
+            />
+            <div className={iosStyles.mainBtn}>
+              <Btn disabled={!canRun || busy} onClick={() => void runCheck(false)}>
+                {busy ? "Pārbauda…" : atraRunLabel(cost)}
+              </Btn>
+            </div>
+            {hasAnything ? (
+              <Grp>
+                <Row tt="Rezultāts" sb={[title || vin, scanBusy ? "pārbauda…" : ""].filter(Boolean).join(" · ")} chv onClick={openResult} data="rezultats" />
+              </Grp>
+            ) : null}
+            {valid && !resultOpen ? <AdminVinMemoryPanel vin={vin} ios /> : null}
+            {historyRows.length ? (
+              <>
+                <Gh>Pēdējās pārbaudes</Gh>
+                <AtraPhoneHistory rows={historyRows.slice(0, 5)} onPick={onQuery} more={historyRows.length > 5 ? { n: historyRows.length, open: () => setSheet("pedejas") } : undefined} />
+              </>
+            ) : null}
+          </div>
+
+          <div hidden={!resultOpen} data-atra-result>
+            <TopRow back={ATRA_TITLE} onBack={closeResult} end={<IconBtn icon="more" label="Vairāk" onClick={() => setSheet("vairak")} />} />
+            <LargeTitle sub={title ? [vin, plate].filter(Boolean).join(" · ") : undefined}>{carTitle}</LargeTitle>
+            {!hasAnything && !busy && !snapshot?.scannedAt ? <StateBox kind="empty" title="Vēl nav datu" text="Palaid pārbaudi vēlreiz." /> : null}
+            <AdminVinScanPanel
+              vin={vin}
+              plates={plates}
+              listingUrl={listingUrl}
+              scanNonce={scanNonce}
+              scanForce={scanForce}
+              onSnapshot={setSnapshot}
+              historyOpen={allScansOpen}
+              sourceIds={freeOn}
+              paidSourceIds={paidScanIds}
+              layout="v4"
+              v4={v4Props}
+              ios={{
+                main: isAdmin ? (
+                  <div className={iosStyles.mainBtn}>
+                    <Btn disabled={!canCreate} onClick={() => void createManualOrder()}>
+                      {creating ? "Veido…" : ATRA_MANUAL_ORDER_LABEL}
+                    </Btn>
+                    {createError ? (
+                      <p className={iosStyles.sheetErr} role="alert">
+                        {createError}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : undefined,
+                menuOpen: sheet === "vairak",
+                onMenuClose: close,
+                onHistoryClose: () => setAllScansOpen(false),
+                menuTop: (
+                  <Grp>
+                    <Row tt="Skenēt no jauna" disabled={!canRun || busy} onClick={go(() => void runCheck(true))} data="no-jauna" />
+                    <Row tt="Mainīt VIN vai numuru" disabled={!resultOpen} onClick={go(closeResult)} data="mainit" />
+                    <Row
+                      tt="Kopēt kopsavilkumu"
+                      disabled={!showResult}
+                      onClick={go(() => {
+                        navigator.clipboard.writeText(summary).then(
+                          () => setToast("Kopsavilkums nokopēts"),
+                          () => setToast("Neizdevās kopēt"),
+                        );
+                      })}
+                      data="kopet-kopsavilkumu"
+                    />
+                  </Grp>
+                ),
+                menuEnd: (
+                  <>
+                    <Gh>Citur</Gh>
+                    <Grp>
+                      <Row tt="Avotu izvēle" val={freeOn.length + paidAllowed.length} chv onClick={() => setSheet("avoti")} data="avotu-izvele" />
+                      <Row tt="Pēdējās pārbaudes" val={historyRows.length} chv onClick={() => setSheet("pedejas")} data="pedejas" />
+                      <Row tt="Visi skenējumi" chv onClick={go(() => setAllScansOpen(true))} data="visi-skenejumi" />
+                      {isAdmin ? <Row tt="Dīlera pārbaužu saraksts" chv onClick={() => setSheet("dileris")} data="dilera-saraksts" /> : null}
+                      <Row tt="Eksportēt CSV" disabled={!historyRows.length} onClick={go(exportCsv)} data="csv" />
+                      <Row tt="Liegumi e.csdd.lv" chv href={ECSDD_URL} newTab data="liegumi" />
+                      {footer ? <Row tt="Avotu stāvoklis" chv onClick={() => setSheet("stavoklis")} data="avotu-stavoklis" /> : null}
+                    </Grp>
+                  </>
+                ),
+              }}
+            />
+            {speckr || speckrBusy ? (
+              <>
+                <Gh end={speckrBusy ? "lasa…" : undefined}>Speckr</Gh>
+                <Grp>
+                  {speckr ? <Row tt={speckr.result.summary || speckr.result.outcome} data="speckr" /> : null}
+                  {speckr?.result.lines.slice(0, 16).map((l) => (
+                    <Row key={`${l.label}-${l.value}`} tt={l.value} sb={l.label} data="kv" />
+                  ))}
+                </Grp>
+              </>
+            ) : null}
+            {showResult && valid && conclusionScore ? (
+              <div data-atra-conclusion>
+                <Gh end={`${conclusionScore.points} no ${ATRA_SCORE_MAX}`}>Stāsta potenciāls</Gh>
+                <Grp>
+                  <Row tt={ATRA_POTENTIAL_LABEL[conclusionScore.level]} strong data="potencials" />
+                  {conclusionScore.reasons.map((r) => (
+                    <Row key={r.text} tt={r.text} val={r.points ? `+${r.points}` : "0"} data="iemesls" />
+                  ))}
+                </Grp>
+              </div>
+            ) : null}
+            {isAdmin && dealer ? (
+              <LegacyBody>
+                <AdminDealerCheckPage
+                  ios
+                  initialVin={dealer.initialRecord?.vin || dealer.initialVin}
+                  initialPlate={dealer.initialRecord?.plate || dealer.initialPlate}
+                  initialCsdd={dealer.initialCsdd}
+                  initialCsddMessage={dealer.initialCsddMessage}
+                  fromAutoparks={dealer.fromAutoparks}
+                  initialRecord={dealer.initialRecord}
+                  initialEntries={dealer.initialEntries}
+                  basePath={ATRA_PAGE_PATH}
+                  embed={{ vin, plate, template, selected: oneauto, csdd, loadNonce: dealerNonce, onState: onDealerState, historyTarget }}
+                />
+              </LegacyBody>
+            ) : null}
+            {valid && resultOpen ? <AdminVinMemoryPanel vin={vin} ios /> : null}
+          </div>
+        </div>
+
+        <Sheet open={sheet === "numuri"} title="Reģistrācijas numuri" onClose={close} left="Gatavs">
+          <AtraPhoneNumbers
+            lv={lvDraft || (q.kind === "plate" ? plate : "")}
+            onLv={onLvPlate}
+            lvLocked={q.kind === "plate"}
+            fields={FOREIGN_FIELDS.map((f) => ({ ...f, value: foreign[f.kind], onChange: (v: string) => setForeign((prev) => ({ ...prev, [f.kind]: v.toUpperCase() })) }))}
+          />
+        </Sheet>
+        <Sheet open={sheet === "avoti"} title="Avotu izvēle" onClose={close} left="Gatavs">
+          <AtraPhoneSources
+            groups={groups}
+            free={freeOn}
+            onFree={(id) => setFreeOn((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))}
+            onAll={(on) => setFreeOn(on ? [...freeAll] : [])}
+            paid={
+              isAdmin
+                ? {
+                    selected: paidOn,
+                    onToggle: (id) => setPaidOn((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])),
+                    template,
+                    onTemplate: setTemplate,
+                    cost,
+                    ledgerBar: dealerState?.ledgerBar ?? "",
+                    vin: valid ? vin : "",
+                  }
+                : null
+            }
+          />
+        </Sheet>
+        <Sheet open={sheet === "pedejas"} title="Pēdējās pārbaudes" onClose={close}>
+          {historyRows.length ? history : <StateBox kind="empty" title="Vēl nav pārbaužu" />}
+        </Sheet>
+        <Sheet open={sheet === "dileris"} title="Dīlera pārbaudes" onClose={close}>
+          <LegacyBody>
+            <div ref={setHistoryTarget} />
+          </LegacyBody>
+        </Sheet>
+        <Sheet open={sheet === "stavoklis"} title="Avotu stāvoklis" onClose={close}>
+          <LegacyBody>
+            <VinScanLiveCountsContext.Provider value={hasScanResult ? vinScanCountBreakdown(doneRows) : null}>{footer}</VinScanLiveCountsContext.Provider>
+          </LegacyBody>
+        </Sheet>
+        {toast ? <Toast text={toast} /> : null}
+        <AdminMobileVinCameraSheet
+          open={cameraOpen}
+          onClose={() => setCameraOpen(false)}
+          onVin={(v) => {
+            onQuery(v);
+            setCameraOpen(false);
+          }}
+        />
+      </Page>
+    );
+  }
 
   return (
     <div className="mt-4 space-y-3 pb-10 md:mt-5" data-atra-parbaude>
@@ -661,25 +954,7 @@ export function AdminAtraParbaudePage({
         sourceIds={freeOn}
         paidSourceIds={paidScanIds}
         layout="v4"
-        v4={{
-          plate: smartIdPlate,
-          title,
-          spec: [vehicle?.year, csdd?.displacementCm3 ? `${csdd.displacementCm3} cm³` : "", csdd?.powerKw ? `${csdd.powerKw} kW` : "", csdd?.fuel]
-            .filter(Boolean)
-            .join(" · "),
-          csdd,
-          csddMessage: plateInfo && !plateInfo.ok ? plateInfo.status : "",
-          smartId: smartId.state,
-          onSmartIdRetry: smartId.retry,
-          smsStep: isAdmin && valid ? <VinScanV4CsddSms vin={vin} plate={smartIdPlate} /> : undefined,
-          paidServices: paidServices.length ? <VinScanV4PaidServices services={paidServices} /> : undefined,
-          progressLead: plate && plateInfo?.ok ? (
-            <>
-              VIN atrasts CSDD pēc <b className="font-semibold text-[#1d1d1f]">{plate}</b>
-            </>
-          ) : undefined,
-          hasListing: isPlausibleListingUrl(listingUrl),
-        }}
+        v4={v4Props}
       />
       {valid ? (
         <p className="px-1 text-[13px]" data-atra-ecsdd>
@@ -752,54 +1027,70 @@ export function AdminAtraParbaudePage({
 }
 
 /**
- * Telefonā paliek 3. posma stikla skats (#1139): VIN pārbaude un Dīlera datu pārbaude kā divi segmenti.
- * Datorā - jaunā «Ātrā pārbaude» lapa. Kamēr nav zināms ekrāna platums, neko nezīmē (lai nepalaiž skenēšanu divreiz).
+ * Telefonā (zem 1024 px) iOS skats: «VIN pārbaude» un «Dīlera dati» kā divi segmenti; abi paliek ielādēti, tāpēc
+ * pārslēdzoties ievade un rezultāts nepazūd. Kamēr nav zināms ekrāna platums, neko nezīmē (lai nepalaiž skenēšanu divreiz).
  */
 export function AdminAtraParbaudeShell({
   phoneDealerTab = false,
   ...props
 }: React.ComponentProps<typeof AdminAtraParbaudePage> & { phoneDealerTab?: boolean }) {
-  const [phone, setPhone] = useState<boolean | null>(null);
-  const dealer = props.dealer;
+  const phone = useAdminIsPhone();
+  const [ready, setReady] = useState(false);
+  const dealer = props.isAdmin ? props.dealer : null;
   const dealerFirst = Boolean(dealer && (phoneDealerTab || dealer.initialRecord || dealer.fromAutoparks || dealer.initialPlate));
   const [tab, setTab] = useState<"vin" | "dilera">(dealerFirst ? "dilera" : "vin");
-  useEffect(() => {
-    const mq = window.matchMedia(ADMIN_MOBILE_MQ);
-    const sync = () => setPhone(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-  if (phone === null) return null;
+  const [seen, setSeen] = useState({ vin: !dealerFirst, dilera: dealerFirst });
+  useEffect(() => setReady(true), []);
+  if (!ready) return null;
   if (!phone) return <AdminAtraParbaudePage {...props} />;
+  const tabs = dealer ? (
+    <Segments
+      label="Pārbaudes veids"
+      value={tab}
+      onChange={(id) => {
+        setTab(id);
+        setSeen((s) => ({ ...s, [id]: true }));
+      }}
+      items={[
+        { id: "vin", label: "VIN pārbaude" },
+        { id: "dilera", label: "Dīlera dati" },
+      ]}
+    />
+  ) : null;
   return (
     <>
-      {props.isAdmin && dealer ? (
-        <div className="px-4 pt-3">
-          <AdminMobileSegments
-            size="lg"
-            value={tab}
-            onChange={(id) => setTab(id === "dilera" ? "dilera" : "vin")}
-            items={[
-              { id: "vin", label: "VIN pārbaude" },
-              { id: "dilera", label: "Dīlera dati" },
-            ]}
+      {seen.vin ? (
+        <div hidden={tab !== "vin"}>
+          <AdminAtraParbaudePage
+            {...props}
+            initialVin={props.autoScan ? props.initialVin : ""}
+            initialPlate=""
+            dealer={dealer ? { ...dealer, initialVin: "", initialPlate: "", initialCsdd: null, initialCsddMessage: "", fromAutoparks: false, initialRecord: null } : null}
+            ios={{ tabs }}
           />
         </div>
       ) : null}
-      {tab === "dilera" && props.isAdmin && dealer ? (
-        <AdminDealerCheckPage
-          initialVin={dealer.initialVin}
-          initialPlate={dealer.initialPlate}
-          initialCsdd={dealer.initialCsdd}
-          initialCsddMessage={dealer.initialCsddMessage}
-          fromAutoparks={dealer.fromAutoparks}
-          initialRecord={dealer.initialRecord}
-          initialEntries={dealer.initialEntries}
-        />
-      ) : (
-        <AdminVinScanPageClient initialVin={props.autoScan ? props.initialVin : ""} footer={props.footer} isAdmin={props.isAdmin} />
-      )}
+      {seen.dilera && dealer ? (
+        <div hidden={tab !== "dilera"}>
+          <Page bar={false} label="Dīlera dati">
+            <TopRow />
+            <LargeTitle>{ATRA_TITLE}</LargeTitle>
+            {tabs}
+            <LegacyBody>
+              <AdminDealerCheckPage
+                ios
+                initialVin={dealer.initialVin}
+                initialPlate={dealer.initialPlate}
+                initialCsdd={dealer.initialCsdd}
+                initialCsddMessage={dealer.initialCsddMessage}
+                fromAutoparks={dealer.fromAutoparks}
+                initialRecord={dealer.initialRecord}
+                initialEntries={dealer.initialEntries}
+              />
+            </LegacyBody>
+          </Page>
+        </div>
+      ) : null}
     </>
   );
 }
