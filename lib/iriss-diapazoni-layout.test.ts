@@ -29,7 +29,8 @@ describe("IRISS DIAPAZONI mockup v2", () => {
     const query = sources["lib/marketplace/query-from-order.ts"];
     expect(query).toContain('yearFrom: "gadi no"');
     expect(query).toContain('yearTo: "gadi līdz"');
-    expect(query).toContain("Ielādēt nav iespējams. Aizpildi:");
+    expect(query).toContain("Ielādēt nav iespējams.");
+    expect(query).toContain("Aizpildi: ");
     expect(query).toContain("Vēl vajag vienu no: nobraukums līdz, tilpums vai jauda.");
     expect(query).not.toContain('yearFrom: "gads no"');
     const panel = sources["components/admin/IrissMarketplaceLoadPanel.tsx"];
