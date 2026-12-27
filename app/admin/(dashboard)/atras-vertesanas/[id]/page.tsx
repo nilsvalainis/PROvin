@@ -1,4 +1,4 @@
-import { cache, Suspense } from "react";
+import { cache, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -102,6 +102,18 @@ async function ExportSection({
 async function VinBarSection({ peekId, keys }: { peekId: string; keys: Array<string | null | undefined> }) {
   const entries = await findVinHistory(keys, { peekId }).catch(() => []);
   return <AdminQuickEvalVinBar peekId={peekId} entries={entries} />;
+}
+
+/** Viena poga - viena forma: servera darbība spiestās pogas `name/value` nesaņem (28.12: «Pabeigts» neko nedarīja). */
+function StatusForm({ id, back, status, children }: { id: string; back: string; status: "rejected" | "completed"; children: ReactNode }) {
+  return (
+    <form action={setQuickEvalStatus} className="contents">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="back" value={back} />
+      <input type="hidden" name="status" value={status} />
+      {children}
+    </form>
+  );
 }
 
 const STATUS_PILL: Record<string, { label: string; cls: string }> = {
@@ -333,22 +345,20 @@ export default async function QuickEvalDetailPage({
             <Suspense fallback={<span className={`${hdrBtn} opacity-60`}>Eksportēt…</span>}>
               <ExportSection peekId={peek.id} exports={doc?.exports ?? []} />
             </Suspense>
-            <form action={setQuickEvalStatus} className="flex gap-1.5">
-              <input type="hidden" name="id" value={peek.id} />
-              <input type="hidden" name="back" value={back} />
-              <button type="submit" name="status" value="rejected" disabled={isRejected} className={`${hdrBtn} text-rose-700 disabled:opacity-40`}>
+            <StatusForm id={peek.id} back={back} status="rejected">
+              <button type="submit" disabled={isRejected} className={`${hdrBtn} text-rose-700 disabled:opacity-40`}>
                 Noraidīt
               </button>
+            </StatusForm>
+            <StatusForm id={peek.id} back={back} status="completed">
               <button
                 type="submit"
-                name="status"
-                value="completed"
                 disabled={isDone}
                 className="inline-flex items-center rounded-[9px] bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
               >
                 Pabeigts
               </button>
-            </form>
+            </StatusForm>
           </div>
         </div>
         <details className="mt-1 text-[12px]">
@@ -536,22 +546,20 @@ export default async function QuickEvalDetailPage({
           <Suspense fallback={<span className={`${ADMIN_RAIL_BTN} opacity-60`}>Eksportēt</span>}>
             <ExportSection peekId={peek.id} exports={doc?.exports ?? []} rail />
           </Suspense>
-          <form action={setQuickEvalStatus} className="flex flex-col gap-1">
-            <input type="hidden" name="id" value={peek.id} />
-            <input type="hidden" name="back" value={back} />
-            <button type="submit" name="status" value="rejected" disabled={isRejected} className={`${ADMIN_RAIL_BTN} text-rose-700`}>
+          <StatusForm id={peek.id} back={back} status="rejected">
+            <button type="submit" disabled={isRejected} className={`${ADMIN_RAIL_BTN} text-rose-700`}>
               Noraidīt
             </button>
+          </StatusForm>
+          <StatusForm id={peek.id} back={back} status="completed">
             <button
               type="submit"
-              name="status"
-              value="completed"
               disabled={isDone}
               className={`${ADMIN_RAIL_BTN} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}
             >
               Pabeigts
             </button>
-          </form>
+          </StatusForm>
           <div className="my-0.5 h-px bg-black/10" aria-hidden />
           <a href="#qe-foto" className={ADMIN_RAIL_BTN}>
             Foto {(peek.photos ?? []).length}
@@ -565,12 +573,11 @@ export default async function QuickEvalDetailPage({
       {/* Telefonā: lēmums īkšķa zonā. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-2 backdrop-blur md:hidden">
         <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-2">
-          <form action={setQuickEvalStatus} className="contents">
-            <input type="hidden" name="id" value={peek.id} />
-            <input type="hidden" name="back" value={back} />
-            <button type="submit" name="status" value="rejected" disabled={isRejected} className="rounded-xl border border-rose-200 bg-rose-50 py-3 text-[13px] font-semibold text-rose-700 disabled:opacity-40">
+          <StatusForm id={peek.id} back={back} status="rejected">
+            <button type="submit" disabled={isRejected} className="rounded-xl border border-rose-200 bg-rose-50 py-3 text-[13px] font-semibold text-rose-700 disabled:opacity-40">
               Noraidīt
             </button>
+          </StatusForm>
             {peek.phone ? (
               <span className="flex items-center justify-center rounded-xl border border-slate-200">
                 <AdminWhatsAppOpenButton phone={peek.phone} variant="pill" templateId="wa.listing_peek" />
@@ -578,10 +585,11 @@ export default async function QuickEvalDetailPage({
             ) : (
               <span />
             )}
-            <button type="submit" name="status" value="completed" disabled={isDone} className="rounded-xl bg-emerald-600 py-3 text-[13px] font-semibold text-white disabled:opacity-40">
+          <StatusForm id={peek.id} back={back} status="completed">
+            <button type="submit" disabled={isDone} className="rounded-xl bg-emerald-600 py-3 text-[13px] font-semibold text-white disabled:opacity-40">
               Pabeigts
             </button>
-          </form>
+          </StatusForm>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <AdminCopyVinButton vin={vin} />
