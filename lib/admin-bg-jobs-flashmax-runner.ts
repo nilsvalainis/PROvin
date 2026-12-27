@@ -110,6 +110,7 @@ export function flashMaxStepJobSpec(
     field: f.field,
     existingDraftPlain: flashMaxFieldPlain(run, d),
     operatorNotes: input.operatorNotes,
+    sharedNotes: true,
     modelTier: step.modelTier,
     ...(step.commentBreadth ? { commentBreadth: step.commentBreadth } : {}),
     vin: c.vin,

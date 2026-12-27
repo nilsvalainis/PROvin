@@ -177,6 +177,7 @@ export function parseOrderTaskJobInput(
     sourcesComparisonComment: str(r.sourcesComparisonComment, 30_000),
     ...(r.hideTechnicalRiskCostBands === true ? { hideTechnicalRiskCostBands: true } : {}),
     ...(r.overwriteManual === true ? { overwriteManual: true } : {}),
+    ...(r.sharedNotes === true ? { sharedNotes: true } : {}),
     ...extra,
   };
   const scope = aiFieldJobScope(input);

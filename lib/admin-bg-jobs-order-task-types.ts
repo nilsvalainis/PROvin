@@ -159,6 +159,8 @@ export type AiFieldJobInput = {
    * papildināšanas režīms (manuālie fakti paliek, lib/ai-field-origin.ts).
    */
   overwriteManual?: boolean;
+  /** `operatorNotes` ir kopējās FLASH MAX piezīmes (visiem laukiem), ne ✨ logā šim laukam rakstītais. */
+  sharedNotes?: boolean;
 };
 
 /** TheCarApi (abonements, bez maksas par izsaukumu). */

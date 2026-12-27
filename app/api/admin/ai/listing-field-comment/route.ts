@@ -79,6 +79,7 @@ export async function POST(req: Request) {
     return await nextJsonWithAiUsage(() => generateListingFieldCommentWithAi({
       sessionId,
       field: fieldRaw,
+      photoOwnNotes: str(b.operatorNotes),
       vin: str(b.vin).trim() || null,
       listingUrl: str(b.listingUrl).trim() || null,
       customerName: str(b.customerName).trim() || null,

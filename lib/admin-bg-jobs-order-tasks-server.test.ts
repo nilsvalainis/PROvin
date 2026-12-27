@@ -46,9 +46,10 @@ const m = vi.hoisted(() => ({
   vision: vi.fn(),
   polish: vi.fn(),
   recover: vi.fn(),
+  fromNotes: vi.fn(),
 }));
 
-vi.mock("@/lib/manual-field-polish", () => ({ polishManualField: m.polish, recoverManualField: m.recover }));
+vi.mock("@/lib/manual-field-polish", () => ({ polishManualField: m.polish, recoverManualField: m.recover, writeFieldFromOwnNotes: m.fromNotes }));
 
 vi.mock("@/lib/ai-field-origin-store", () => ({ readFieldOriginStamps: m.readStamps, recordAiFieldWrite: m.recordStamp }));
 
@@ -495,6 +496,25 @@ describe("ai_field", () => {
     await aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_photo", existingDraftPlain: own }));
     expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis.photoAnalysis).toContain("Labais spārns ir citā tonī.");
     expect(m.recordStamp).toHaveBeenLastCalledWith(SID, "listing_photo", "Labais spārns ir citā tonī.", { manualBase: true, reviewed: true });
+  });
+
+  it("27.12: ✨ logā ierakstītais aiziet foto analīzei arī tukšam laukam; FLASH MAX kopējās piezīmes - ne", async () => {
+    m.readStamps.mockResolvedValue({});
+    m.genListing.mockResolvedValue("Uz sliekšņiem redzama rūsa.");
+    const run = (x: Record<string, unknown>) => aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_photo", operatorNotes: "uz sliekšņiem rūsa", ...x }));
+    expect(await run({})).toMatchObject({ draftUpdated: true });
+    expect(m.genListing).toHaveBeenLastCalledWith(expect.objectContaining({ photoOwnNotes: "uz sliekšņiem rūsa" }));
+    expect(m.recordStamp).toHaveBeenLastCalledWith(SID, "listing_photo", "Uz sliekšņiem redzama rūsa.", { manualBase: false, reviewed: true });
+    await run({ sharedNotes: true, existingDraftPlain: "Uz sliekšņiem redzama rūsa." });
+    expect(m.genListing).toHaveBeenLastCalledWith(expect.objectContaining({ photoOwnNotes: "" }));
+  });
+
+  it("27.12: citam laukam bez avota datiem ✨ logā ierakstītais ir pietiekams pamats", async () => {
+    m.readStamps.mockResolvedValue({});
+    m.genListing.mockRejectedValue(new Error("missing_listing_paste"));
+    m.fromNotes.mockResolvedValue("Auto tirgū ir 244 dienas.");
+    expect(await aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_sales", operatorNotes: "tirgū 244 dienas" }))).toMatchObject({ draftUpdated: true });
+    expect(m.fromNotes).toHaveBeenCalledWith(expect.objectContaining({ notes: "tirgū 244 dienas" }));
   });
 
   it("27.12: AI papildinātā versija izmeta operatora faktu -> to ieliek atpakaļ; ja nesanāk, teksts paliek", async () => {
