@@ -317,5 +317,7 @@
  *   Nobraukuma kritums līdz 1 000 km («SĪKS KRITUMS») - neitrāls teikums, nekad korekcija.
  * - 2026-12-23.1 - Pārdevēja portrets: atsauksmes, vērtējumi, sūdzības un to neesamība tikai no dotajiem datiem;
  *   nepamatotu teikumu izņem kods (lib/seller-review-claims-guard.ts).
+ * - 2026-12-27.3 - Ar roku aizpildīts lauks vienmēr tiek pārskatīts: bez avotu datiem vai bildēm - noslīpēts
+ *   (lib/manual-field-polish.ts), pazudušie operatora fakti ielikti atpakaļ, nevis lauks izlaists.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.2";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.3";

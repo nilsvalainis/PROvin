@@ -27,7 +27,7 @@ import { FIELD_ORIGIN_LABEL, isProtectedFieldOrigin, type FieldOriginKind } from
 
 /**
  * FLASH MAX izvēle (sadaļas, platums, modelis, piezīmes) - viens saturs datora izvēlnei un telefona logam
- * (Nils 17.11: telefonā nebija iespējas izvēlēties sadaļas). Sadaļas bez datiem ir izķeksētas un nav spiežamas.
+ * (Nils 17.11: telefonā nebija iespējas izvēlēties sadaļas). Sadaļas bez datiem ir izķeksētas, bet spiežamas (27.12).
  */
 
 const SHORT_TIER: Record<AiAdminModelTier, string> = {
@@ -45,6 +45,9 @@ export type FlashMaxDraft = {
   setNotes: Dispatch<SetStateAction<string>>;
   /** B2B (partnera) pasūtījums: noklusējumā bez klienta analīzes sadaļām (`FLASH_MAX_B2B_UNCHECKED_IDS`). */
   b2b?: boolean;
+  /** Lauku izcelsme (panelis ielādē) - lai arī palaišana zinātu, kuri lauki jau aizpildīti. */
+  origins?: Record<string, FieldOriginKind>;
+  setOrigins?: Dispatch<SetStateAction<Record<string, FieldOriginKind>>>;
 };
 
 /**
@@ -74,7 +77,8 @@ export function useFlashMaxDraft(opts?: { b2b?: boolean }): FlashMaxDraft {
   const b2b = opts?.b2b === true;
   const [selection, setSelection] = useState<FlashMaxSelection>(() => defaultFlashMaxSelection({ b2b }));
   const [notes, setNotes] = useState("");
-  return { selection, setSelection, notes, setNotes, b2b };
+  const [origins, setOrigins] = useState<Record<string, FieldOriginKind>>({});
+  return { selection, setSelection, notes, setNotes, b2b, origins, setOrigins };
 }
 
 type Size = "compact" | "touch";
@@ -84,6 +88,7 @@ function JobRow({
   size,
   checked,
   unavailable,
+  forced,
   tier,
   breadth,
   disabled,
@@ -98,6 +103,7 @@ function JobRow({
   size: Size;
   checked: boolean;
   unavailable: FlashMaxSkipReason | undefined;
+  forced: boolean;
   tier: AiAdminModelTier;
   breadth: CommentBreadth;
   disabled: boolean;
@@ -112,7 +118,8 @@ function JobRow({
   const overwriteId = useId();
   const manual = !unavailable && origin != null && isProtectedFieldOrigin(origin);
   const touch = size === "touch";
-  const off = disabled || Boolean(unavailable);
+  // 27.12 (Nils): neviena sadaļa nav neaktīva - bez datiem tikai izķeksēta, ieķeksēt var vienmēr.
+  const shown = checked && (!unavailable || forced);
   const selectClass = touch
     ? "h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 text-[13px] font-semibold text-slate-700 disabled:opacity-40"
     : "h-5 shrink-0 rounded border border-slate-200 bg-white px-0.5 text-[9px] font-semibold text-slate-700 focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/25 disabled:opacity-40";
@@ -121,7 +128,7 @@ function JobRow({
       data-flash-job={job.id}
       data-unavailable={unavailable ? "" : undefined}
       className={`flex min-w-0 items-center ${touch ? "min-h-11 gap-2.5 py-1" : "gap-1.5 rounded px-0.5 py-0.5"} ${
-        unavailable ? "opacity-50" : checked ? "" : "opacity-70"
+        shown ? "" : "opacity-70"
       }`}
     >
       <label htmlFor={boxId} className={`flex min-w-0 flex-1 items-center ${touch ? "min-h-11 gap-2.5" : "gap-1.5"}`}>
@@ -129,8 +136,8 @@ function JobRow({
           id={boxId}
           type="checkbox"
           className={`${touch ? "h-5 w-5" : "h-3 w-3"} shrink-0 rounded border-slate-300 text-teal-600 focus:ring-teal-600/30`}
-          checked={checked && !unavailable}
-          disabled={off}
+          checked={shown}
+          disabled={disabled}
           onChange={(e) => onToggle(job.id, e.target.checked)}
         />
         <span className="min-w-0 flex-1">
@@ -172,7 +179,7 @@ function JobRow({
       ) : null}
       <select
         aria-label={`${job.label} platums`}
-        disabled={off}
+        disabled={disabled}
         value={breadth}
         onChange={(e) => onBreadth(job.id, e.target.value as CommentBreadth)}
         className={`${selectClass} ${touch ? "w-[4.6rem]" : "w-[3.4rem]"}`}
@@ -185,7 +192,7 @@ function JobRow({
       </select>
       <select
         aria-label={`${job.label} aģents`}
-        disabled={off}
+        disabled={disabled}
         value={tier}
         onChange={(e) => onTier(job.id, e.target.value as AiAdminModelTier)}
         className={`${selectClass} ${touch ? "w-[5.2rem]" : "max-w-[6.75rem]"}`}
@@ -202,7 +209,7 @@ function JobRow({
 
 /** Cik sadaļu tiks ģenerētas (izvēlētās, kurām ir dati). */
 export function flashMaxRunnableCount(draft: FlashMaxDraft, sourceBlocks: WorkspaceSourceBlocks | null | undefined): number {
-  const unavailable = flashMaxUnavailableMenuJobs(expandFlashMaxMenuJobs(FLASH_MAX_JOBS, sourceBlocks), sourceBlocks);
+  const unavailable = flashMaxUnavailableMenuJobs(expandFlashMaxMenuJobs(FLASH_MAX_JOBS, sourceBlocks), sourceBlocks, draft.origins);
   return flashMaxSelectionWithData(draft.selection, unavailable).selectedIds.length;
 }
 
@@ -211,7 +218,7 @@ export function flashMaxDraftToSelection(
   draft: FlashMaxDraft,
   sourceBlocks: WorkspaceSourceBlocks | null | undefined,
 ): FlashMaxSelection {
-  const unavailable = flashMaxUnavailableMenuJobs(expandFlashMaxMenuJobs(FLASH_MAX_JOBS, sourceBlocks), sourceBlocks);
+  const unavailable = flashMaxUnavailableMenuJobs(expandFlashMaxMenuJobs(FLASH_MAX_JOBS, sourceBlocks), sourceBlocks, draft.origins);
   return { ...flashMaxSelectionWithData(draft.selection, unavailable), operatorNotes: clipFlashMaxOperatorNotes(draft.notes) };
 }
 
@@ -235,6 +242,8 @@ export function AdminFlashMaxPanel({
   const { selection, setSelection, notes, setNotes } = draft;
   const loadedOrigins = useFlashMaxFieldOrigins(sessionId, !fieldOrigins);
   const origins = fieldOrigins ?? loadedOrigins;
+  const { setOrigins } = draft;
+  useEffect(() => setOrigins?.(origins), [origins, setOrigins]);
   const overwriteIds = selection.overwriteManualIds ?? [];
   const setOverwrite = (id: string, next: boolean) =>
     setSelection((prev) => {
@@ -243,7 +252,7 @@ export function AdminFlashMaxPanel({
     });
   const touch = size === "touch";
   const menuJobs = useMemo(() => expandFlashMaxMenuJobs(FLASH_MAX_JOBS, sourceBlocks), [sourceBlocks]);
-  const unavailable = useMemo(() => flashMaxUnavailableMenuJobs(menuJobs, sourceBlocks), [menuJobs, sourceBlocks]);
+  const unavailable = useMemo(() => flashMaxUnavailableMenuJobs(menuJobs, sourceBlocks, origins), [menuJobs, sourceBlocks, origins]);
   const dailyJobs = menuJobs.filter((j) => j.group === "daily");
   const extraJobs = menuJobs.filter((j) => j.group === "extra");
 
@@ -262,6 +271,7 @@ export function AdminFlashMaxPanel({
       return {
         ...prev,
         selectedIds: next ? [...new Set([...ids, id])] : ids.filter((x) => x !== id),
+        forcedIds: next ? [...new Set([...(prev.forcedIds ?? []), id])] : (prev.forcedIds ?? []).filter((x) => x !== id),
       };
     });
   const isChecked = (id: string) =>
@@ -285,6 +295,7 @@ export function AdminFlashMaxPanel({
         size={size}
         checked={isChecked(job.id)}
         unavailable={unavailable[job.id]}
+        forced={(selection.forcedIds ?? []).includes(job.id)}
         tier={selection.tiers[job.id] ?? "gemini-flash"}
         breadth={selection.breadths[job.id] ?? defaultFlashMaxJobBreadth(job.id)}
         disabled={!!busy}
@@ -302,7 +313,7 @@ export function AdminFlashMaxPanel({
       <div className={`flex flex-wrap items-start justify-between gap-1.5 ${touch ? "mb-2" : "mb-1.5"}`}>
         <p className={`min-w-0 ${hint}`}>
           Platums: Komp / Vid / Plašs. Kopsavilkums pēc noklusējuma plašs, pārējie kompakti. Sadaļas bez datiem ir
-          izķeksētas.
+          izķeksētas. Tevis aizpildīto FLASH MAX pārskata un sakārto, faktus neizņem.
         </p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={chip} disabled={busy} onClick={() => preset(defaultFlashMaxSelection({ b2b: draft.b2b }))}>

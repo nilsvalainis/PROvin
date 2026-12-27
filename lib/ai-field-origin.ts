@@ -257,6 +257,11 @@ export function findLostManualSentences(manualPlain: string, generatedPlain: str
   return manualSentences(manualPlain).filter((s) => !have.includes(s));
 }
 
+/** Slīpējums mainīja saturu vai AI neatbildēja - operatora teksts paliek. */
+export function manualPolishKeptMessage(): string {
+  return `${MANUAL_FACTS_KEPT_PREFIX}: AI slīpējums nebija drošs, Tavs teksts palika. Mēģini vēlreiz ar ✨.`;
+}
+
 export function manualTextKeptMessage(): string {
   return `${MANUAL_FACTS_KEPT_PREFIX}: AI versija īsināja vai mainīja ar roku rakstīto tekstu. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`;
 }

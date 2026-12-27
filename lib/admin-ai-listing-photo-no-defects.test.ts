@@ -6,6 +6,8 @@ const generate = vi.fn();
 vi.mock("@/lib/admin-ai-dispatch", () => ({
   adminGenerateExpertText: (opts: unknown) => generate(opts),
 }));
+const polish = vi.fn();
+vi.mock("@/lib/manual-field-polish", () => ({ polishManualField: (a: unknown) => polish(a) }));
 vi.mock("@/lib/admin-ai-order-context", () => ({
   buildAiCommentGenerationContext: async () => "KONTEKSTS",
 }));
@@ -25,7 +27,10 @@ function input(photoAnalysis: string) {
 }
 
 describe("✨ foto lauks ar operatora atzīmi „Nav vizuālo defektu”", () => {
-  beforeEach(() => generate.mockReset());
+  beforeEach(() => {
+    generate.mockReset();
+    polish.mockReset();
+  });
 
   it("atgriež tieši Nila tekstu un modeli neizsauc", async () => {
     const out = await generateListingFieldCommentWithAi(input(applyListingPhotoNoDefectsTemplate("")) as never);
@@ -41,11 +46,14 @@ describe("✨ foto lauks ar operatora atzīmi „Nav vizuālo defektu”", () =>
     expect(generate).not.toHaveBeenCalled();
   });
 
-  it("25.12: bez bildēm modeli neizsauc nekad - ne tukšam laukam, ne ar roku rakstītam, ne pogas tekstam ar piebildi", async () => {
-    const extra = `${LISTING_PHOTO_NO_DEFECTS_TEXT} Labais spogulis ir ieplaisājis.`;
-    for (const t of ["", "Labais spārns ir citā tonī.", extra]) {
-      await expect(generateListingFieldCommentWithAi(input(t) as never)).rejects.toThrow(LISTING_PHOTO_NOT_SEEN_ERROR);
-    }
+  it("tukšam laukam modeli neizsauc (bildes neredz); ar roku rakstīto noslīpē (27.12)", async () => {
+    await expect(generateListingFieldCommentWithAi(input("") as never)).rejects.toThrow(LISTING_PHOTO_NOT_SEEN_ERROR);
+    expect(polish).not.toHaveBeenCalled();
+    polish.mockResolvedValueOnce("Labais spārns ir citā tonī.");
+    expect(await generateListingFieldCommentWithAi(input("labais sparns ir cita toni") as never)).toBe("Labais spārns ir citā tonī.");
+    expect(polish).toHaveBeenCalledWith(expect.objectContaining({ manual: "labais sparns ir cita toni" }));
+    polish.mockResolvedValueOnce(null);
+    await expect(generateListingFieldCommentWithAi(input("labais sparns ir cita toni") as never)).rejects.toThrow("Ar roku labots lauks nav mainīts");
     expect(generate).not.toHaveBeenCalled();
   });
 
