@@ -87,7 +87,7 @@ export function damageSeverityLine(f: DamageSeverityFacts): string {
 const DAMAGE_WORD_RE = /bojājum\p{L}*|negadījum\p{L}*/iu;
 const MILD_RE = /(?<!\p{L})(?:kosmētisk\p{L}*|neliel\p{L}*|nebūtisk\p{L}*|sīk[isu]\p{L}*)(?!\p{L})/iu;
 const HEAVY_RE = /(?<!\p{L})smag(?:s|i|u|a|as|iem|ie|os)?(?!\p{L})|nesoš\p{L}*\s+daļ\p{L}*|struktur\p{L}*\s+bojājum/iu;
-const NOT_A_CLAIM_RE = /(?<!\p{L})(?:nav|netika|bez|ja|vai|jāpārbauda|pārbaudīt|izslēgt|pārliecinā\p{L}*|var|varētu)(?!\p{L})/iu;
+const NOT_A_CLAIM_RE = /(?<!\p{L})(?:nav|netika|nerada|neliecin\p{L}*|nenorād\p{L}*|neuzrād\p{L}*|nerāda|neapstiprin\p{L}*|nekonstat\p{L}*|nefiks\p{L}*|bez|ja|vai|jāpārbauda|pārbaudīt|izslēgt|pārliecinā\p{L}*|var|varētu)(?!\p{L})/iu;
 
 export type DamageSeverityMismatch = { sentence: string; actual: DamageSeverity };
 

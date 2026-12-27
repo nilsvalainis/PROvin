@@ -21,6 +21,7 @@ import {
 } from "@/lib/mileage-rate-anomalies";
 import { odometerCorrectionKms } from "@/lib/odometer-correction-estimate";
 import { CSDD_RESTRICTIONS_NOT_CHECKED_LINE } from "@/lib/csdd-registry-signals";
+import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { extractCampaignCodes, splitSentences } from "@/lib/unit-facts/check";
 import { compareFactCheckLevel, type FactCheckFlag, type FactCheckLevel } from "@/lib/unit-facts/types";
 import {
@@ -124,7 +125,7 @@ const DAMAGE_POSITIVE_RE =
 const DAMAGE_REPAIR_VERB = "(?:novērst|salabot|remontēt|izlabot|likvidēt)\\w*";
 const NARROWED_DAMAGE_ABSENCE_RE = new RegExp(
   [
-    "(?<![\\p{L}])(?:vēlāk|turpmāk|jaunāk|papildu|citu)\\p{L}*\\s+(?:bojājum|negadījum)\\p{L}*",
+    "(?<![\\p{L}])(?:vēlāk|turpmāk|jaunāk|papildu|cit(?:i|u|as|ās))\\p{L}*\\s+(?:bojājum|negadījum)\\p{L}*",
     `(?:ziņu|informācij\\p{L}*|datu)\\s+par\\s+to\\b[^.;]{0,50}\\bbojājum\\p{L}*\\s+(?:ir\\s+)?${DAMAGE_REPAIR_VERB}`,
     `bojājum\\p{L}*\\s+(?:ir\\s+)?${DAMAGE_REPAIR_VERB}[^.;]{0,20}\\b(?:datos|avotos)\\s+nav\\b`,
   ].join("|"),
@@ -179,7 +180,7 @@ export function isSingleRecordScopedSentence(sentence: string, componentDates: r
 /** „nav (nevienas) X” / „X nav” / „bez X” tuvu komponentam. */
 /** Teikums apraksta intervālu/periodu bez darba, nevis to, ka darba nav vispār. */
 const DEALER_GAP_SENTENCE_RE =
-  /\b(?:pagāju(?:ši|sis|šas)|pagājis)\s+(?:\d+|vairāk nekā \d+)\s+(?:mēneš|gad|dien)|\bno\s+(?:šī|tā|šā)\s+ieraksta\b|\bkopš\s+pēdēj|\bpēc\s+pēdēj(?:ās|ā)\s+(?:maiņas|ieraksta)|\bperiodā\s+(?:pēc|no|starp)\b|\bstarp\s+(?:šīm|tām|abām)\s+maiņām/i;
+  /\b(?:pagāju(?:ši|sis|šas)|pagājis)\s+(?:\d+|vairāk nekā \d+)\s+(?:mēneš|gad|dien)|\bno\s+(?:šī|tā|šā)\s+ieraksta\b|\bkopš\s+pēdēj|\bpēc\s+pēdēj(?:ās|ā)\s+(?:maiņas|ieraksta)|\bperiodā\s+(?:pēc|no|starp)\b|\bstarp\s+(?:šīm|tām|abām)\s+maiņām|\b(?:starp|no)\s+\d[\d\s\u00a0\u202f.]*(?:km)?\s+(?:un|līdz)\s+\d[\d\s\u00a0\u202f.]*km\b/i;
 
 function negatesDealerComponent(sentence: string, mention: string): boolean {
   const before = new RegExp(`(?:\\bnav\\b|nevien\\p{L}*|netika|\\bbez\\b)(?:\\s+\\S+){0,4}?\\s+(?:${mention})`, "iu");
@@ -476,6 +477,14 @@ function sentenceSourceScope(sentence: string, focusSourceLabel?: string | null)
     return [new RegExp(focus.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split(/\s+/)[0]!, "i")];
   }
   return null;
+}
+
+/** Avota komentāra lauks bez nosaukta avota: tvērums ir pats avots (izņemot «visos avotos»). */
+function ownSourceScope(sentence: string, field: string | undefined, focusSourceLabel?: string | null): RegExp[] | null {
+  if (ALL_SOURCES_SCOPE_RE.test(sentence) || (field && CROSS_SOURCE_FIELDS.has(field))) return null;
+  const label = ((SOURCE_BLOCK_LABELS as Record<string, string>)[field ?? ""] ?? focusSourceLabel ?? "").trim();
+  const known = NAMED_SOURCE_SCOPES.find((x) => x.re.test(label));
+  return known ? [known.label] : null;
 }
 
 /** Negācija attiecas uz īpašību, ne uz bojājuma esamību («nav kosmētisks», «summa nav zināma»). */
@@ -847,7 +856,8 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
   const trueLocalClaim = (s: string) => localIncidentRows === 0 && isLocalRegistryScopedSentence(s);
   // 24.11 audits: ja teikums nosauc avotu («AutoDNA», «LTAB», «šajā avotā»), pārbauda tikai pret šī avota rindām.
   const scopedRowCount = (s: string): number | null => {
-    const scope = sentenceSourceScope(s, input.focusSourceLabel);
+    // 27.12 (Multivan): avota komentārs («Negadījumu ieraksti nav atrasti.» CARFAX laukā) runā par šo avotu.
+    const scope = sentenceSourceScope(s, input.focusSourceLabel) ?? ownSourceScope(s, field, input.focusSourceLabel);
     if (!scope) return null;
     const labels = [
       ...facts.incidents.map((r) => r.sourceLabel),
@@ -857,7 +867,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
   };
   const scopeClean = (s: string) => scopedRowCount(s) === 0;
   const noAccidentSentence = sentences.find(
-    (s) => NO_ACCIDENT_RE.test(s) && !trueLocalClaim(s) && !scopeClean(s) && !isNegationExempt(s) && !looksLikeHeading(s),
+    (s) => NO_ACCIDENT_RE.test(s) && !NARROWED_DAMAGE_ABSENCE_RE.test(s) && !trueLocalClaim(s) && !scopeClean(s) && !isNegationExempt(s) && !looksLikeHeading(s),
   );
   if (facts.incidents.length > 0 && noAccidentSentence && !/neizslēdz|bez\s+fizisk/i.test(noAccidentSentence)) {
     push({

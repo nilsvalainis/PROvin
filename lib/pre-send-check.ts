@@ -279,10 +279,15 @@ export function preSendCheck(input: PreSendCheckInput): PreSendResult {
     : checkPrePdfContradictions({ ...input.prePdf, clientTextFields: fields });
   const feedback = input.applyFeedback ?? ((f: readonly FactCheckFlag[]) => [...f]);
   const seen = new Set<string>();
+  const seenSentences = new Set<string>();
   for (const f of openErrorFactCheckFlags(feedback([...prePdfFlags, ...(input.factFlags ?? [])]), input.dismissed ?? [])) {
     const key = `${f.message}|${f.sentence}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    // Viens teikums - viens brīdinājums (negadījumu un bojājumu pārbaude ķer to pašu).
+    const absence = f.kind === "no_accidents_claim" || f.kind === "no_damage_claim";
+    if (absence && seenSentences.has(f.sentence)) continue;
+    if (absence) seenSentences.add(f.sentence);
     add(`${f.id}:${seen.size}`, "warn", f.message, ["Teksts", short(f.sentence)]);
   }
 

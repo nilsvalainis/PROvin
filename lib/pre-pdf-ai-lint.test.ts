@@ -14,7 +14,7 @@ describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
   });
 
   it("kopsavilkums par garu vai vecajā formā (virsraksti, beigu «Kopsavilkums:») - viens karogs (17.12)", () => {
-    const long = `Fakti\n${"Auto ir labā stāvoklī. ".repeat(60)}\n\nRekomendācija\nPārbaudīt.\n\nKopsavilkums: X.`;
+    const long = `Fakti\n${"Auto ir labā stāvoklī. ".repeat(200)}\n\nRekomendācija\nPārbaudīt.\n\nKopsavilkums: X.`;
     const flags = checkAiCommentLint([{ label: "Kopsavilkums", text: long }], ok);
     expect(flags.map((f) => f.id)).toEqual(["c11_summary_structure"]);
     expect(flags[0]!.level).toBe("E");

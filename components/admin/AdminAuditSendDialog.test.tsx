@@ -83,7 +83,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
   it("pārbaude pirms sūtīšanas: iemesli tajā pašā sarakstā, sūtīšanu nebloķē; bez iemesliem - «gatavs»", () => {
     const reasons = [{ id: "empty_fields", severity: "warn" as const, title: "Dati ir, bet lauks ir tukšs", values: [{ source: "Lauki", value: "AutoDNA" }] }];
     const bad = dialog(false, { checkPreSend: () => ({ ready: false, reasons }) });
-    expect(renderText(bad)).toContain("Nav gatavs sūtīšanai, jāpārbauda: 1");
+    expect(renderText(bad)).toContain("Ieteicams pārskatīt: 1");
     expect(renderText(bad)).toMatch(/Dati ir, bet lauks ir tukšs.*AutoDNA/);
     expect(renderText(dialog(false, { checkPreSend: () => ({ ready: true, reasons: [] }) }))).toContain("Pārbaude: gatavs sūtīšanai");
     // Pogas stāvoklis ir tāds pats kā bez pārbaudes.

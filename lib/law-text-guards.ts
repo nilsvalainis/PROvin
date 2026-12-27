@@ -100,8 +100,12 @@ export function findExpertWordSentences(text: string): string[] {
 
 const EUR_AMOUNT_RE = /\d[\d\s  .,]*\s?(?:€|EUR(?![\p{L}])|eiro(?![\p{L}]))|€\s?\d/iu;
 
+/** 27.12 (Multivan): auto pārdošanas cena nav remonta summa. */
+const LISTING_PRICE_RE = /(?<!\p{L})cen(?:a|as|u|ā)(?!\p{L})|sludināj|pārdošan/iu;
+const REPAIR_COST_RE = /remont|detaļ|salabo|nomaiņ|izmaks|atlīdzīb|zaudējum|tām(?:e|es|ē)(?!\p{L})/iu;
+
 export function findEurAmountSentences(text: string): string[] {
-  return lawSentencesOf(text).filter((s) => EUR_AMOUNT_RE.test(s));
+  return lawSentencesOf(text).filter((s) => EUR_AMOUNT_RE.test(s) && !(LISTING_PRICE_RE.test(s) && !REPAIR_COST_RE.test(s)));
 }
 
 // -------------------------------------------------------------------------------------------
