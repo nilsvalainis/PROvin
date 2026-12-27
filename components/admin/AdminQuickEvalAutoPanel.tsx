@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import type { QuickEvalAutoStatus, QuickEvalAutoStepId, QuickEvalAutoView } from "@/lib/quick-eval-auto-core";
 
 /**
- * Ātrā vērtējuma automātikas statuss (minimāli, esošajā admin stilā): Apstrādā… / Gatavs / Kļūda + Atkārtot,
- * sarkanie karogi un «Ieteicams piedāvāt» (datu tipi bez avotu nosaukumiem). Pilnais dizains - pēc v4 maketa.
+ * Ātrā vērtējuma automātikas statuss: redzams tikai, kamēr ielasa, ir kļūda vai ir karogi. Kad gatavs - nekā nerāda.
+ * Ieteicamo piedāvājumu atzīmē pie «Piedāvājums» pogām.
  */
 
 const STEP_LABEL: Record<QuickEvalAutoStepId, string> = {
@@ -44,13 +44,10 @@ export function AdminQuickEvalAutoPanel({
   peekId,
   view,
   status,
-  productLabels,
 }: {
   peekId: string;
   view: QuickEvalAutoView;
   status: QuickEvalAutoStatus | null;
-  /** Mūsu produktu nosaukums + cena (serverī no `order-upsell`), piem. «PROVIN AUDITS 99,99 €». */
-  productLabels: string[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -78,77 +75,39 @@ export function AdminQuickEvalAutoPanel({
     router.refresh();
   };
 
-  const head =
-    view === "running" ? (
-      <span className="text-sky-700">Apstrādā…</span>
-    ) : view === "ready" ? (
-      <span className="text-emerald-700">Gatavs</span>
-    ) : view === "error" ? (
-      <span className="text-rose-700">Kļūda{status?.error ? `: ${status.error}` : ""}</span>
-    ) : (
-      <span className="text-[var(--color-provin-muted)]">Nav palaists</span>
-    );
-
+  const flags = status?.flags ?? [];
+  // 28.12 (Nils): kad viss gatavs, panelis neko neaizņem - paliek tikai karogi; soļus rāda, kamēr strādā vai ir kļūda.
+  if (view === "ready" && flags.length === 0) return null;
   return (
-    <section className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--color-apple-text)]">
-          Automātika · <span className="normal-case tracking-normal">{head}</span>
-          {status?.cacheHit ? <span className="ml-2 font-normal normal-case tracking-normal text-[var(--color-provin-muted)]">VIN SCAN no keša</span> : null}
-        </h3>
-        {view === "error" || view === "none" ? (
-          <button type="button" className={btn} disabled={busy} onClick={retry}>
-            {busy ? "Sāk…" : retryErr ? "Neizdevās, atkārtot" : "Atkārtot"}
-          </button>
-        ) : null}
-      </div>
-
-      {status && Object.keys(status.steps).length ? (
-        <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
-          {STEP_ORDER.filter((id) => status.steps[id]).map((id) => {
-            const s = status.steps[id]!;
+    <section className="mt-2.5 rounded-[12px] border border-[#e5e5ea] bg-white px-3 py-2 text-[12px]" data-testid="qe-auto">
+      {view !== "ready" ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <b className="font-semibold text-[var(--color-apple-text)]">
+            {view === "running" ? "Ielasa avotus…" : view === "error" ? `Ielasīšana neizdevās${status?.error ? `: ${status.error}` : ""}` : "Avoti vēl nav ielasīti"}
+          </b>
+          {STEP_ORDER.filter((id) => status?.steps[id]).map((id) => {
+            const s = status!.steps[id]!;
             return (
               <span key={id} className={STEP_TONE[s.state]} title={s.note}>
                 {STEP_LABEL[id]}: {s.state === "smartid_wait" ? "Smart-ID gaida" : (s.note ?? s.state)}
               </span>
             );
           })}
-        </p>
-      ) : null}
-
-      {view === "ready" || (status?.flags.length ?? 0) > 0 ? (
-        <div className="mt-2.5">
-          <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--color-provin-muted)]">Sarkanie karogi un pretrunas</h4>
-          {status?.flags.length ? (
-            <ul className="mt-1 space-y-1">
-              {status.flags.map((f) => (
-                <li key={f.text} className={`rounded-lg border px-2.5 py-1 text-[12px] ${FLAG_TONE[f.severity]}`}>
-                  {f.text}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-[12px] text-[var(--color-provin-muted)]">Nav atrasts.</p>
-          )}
+          {view === "error" || view === "none" ? (
+            <button type="button" className={`${btn} ml-auto`} disabled={busy} onClick={retry}>
+              {busy ? "Sāk…" : retryErr ? "Neizdevās, atkārtot" : view === "none" ? "Ielasīt" : "Atkārtot"}
+            </button>
+          ) : null}
         </div>
       ) : null}
-
-      {view === "ready" ? (
-        <div className="mt-2.5">
-          <h4 className="text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--color-provin-muted)]">Ieteicams piedāvāt</h4>
-          {status?.recommendations.length ? (
-            <>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[12.5px] text-[var(--color-apple-text)]">
-                {status.recommendations.map((r) => (
-                  <li key={r.text}>{r.text}</li>
-                ))}
-              </ul>
-              <p className="mt-1 text-[11px] text-[var(--color-provin-muted)]">{productLabels.join(" · ")}</p>
-            </>
-          ) : (
-            <p className="mt-1 text-[12px] text-[var(--color-provin-muted)]">Nav datu, ko pamatoti piedāvāt.</p>
-          )}
-        </div>
+      {flags.length ? (
+        <ul className={`flex flex-wrap gap-1.5 ${view !== "ready" ? "mt-1.5" : ""}`}>
+          {flags.map((f) => (
+            <li key={f.text} className={`rounded-lg border px-2 py-0.5 ${FLAG_TONE[f.severity]}`}>
+              {f.text}
+            </li>
+          ))}
+        </ul>
       ) : null}
     </section>
   );

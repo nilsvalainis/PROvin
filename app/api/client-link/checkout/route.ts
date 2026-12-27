@@ -10,6 +10,7 @@ import {
   validateClientLinkSubmission,
 } from "@/lib/client-link";
 import { attachClientLinkCheckoutSession, readClientLinkByToken } from "@/lib/client-link-store";
+import { dealerDataUnavailableForVin, dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 import { createMetaEventId } from "@/lib/meta-pixel";
 import {
@@ -69,6 +70,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
+  /** Tāpat kā mājaslapā: markai bez dīlera datiem (Volvo) dīlera produktu nepārdod. */
+  if (record.product === "dealer") {
+    const unavailable = dealerDataUnavailableForVin(validated.resolved.vin);
+    if (unavailable) {
+      return NextResponse.json(
+        { error: "dealer_unavailable", message: dealerUnavailableClientText(unavailable.make, record.lang ?? "lv") },
+        { status: 409 },
+      );
+    }
+  }
+
   let stripe;
   try {
     stripe = getStripe();
@@ -93,6 +105,7 @@ export async function POST(req: Request) {
     listingUrl: validated.resolved.listingUrl,
     phone: validated.resolved.phone,
     lang: record.lang,
+    product: record.product,
   });
 
   try {

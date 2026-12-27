@@ -2,6 +2,8 @@ import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { provinEmailSubject } from "@/lib/email/email-subject";
 import { canonicalizeListingUrl, isIncompleteVinLength, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone, isValidVin, isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
 import { formatEurFromCents } from "@/lib/format-eur-from-cents";
+import { DEALER_CONSENT_STRIPE_REMINDER, dealerConsentStripeMetadata } from "@/lib/dealer-data-consent";
+import { stripeCheckoutProductMetadata } from "@/lib/stripe-checkout-metadata";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { clientLinkCopy, normalizeClientLinkLang } from "@/lib/client-link-i18n";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
@@ -13,7 +15,7 @@ export const CLIENT_LINK_FULFILLMENT = "client_link";
 export const CLIENT_LINK_DEFAULT_PRODUCT = "PROVIN AUDITS";
 export const CLIENT_LINK_DEFAULT_AMOUNT_CENTS = 9999;
 export const CLIENT_LINK_DEFAULT_VALIDITY_HOURS = 48;
-export const CLIENT_LINK_VALIDITY_HOURS = [1, 6, 12, 24, 48, 72, 168] as const;
+export const CLIENT_LINK_VALIDITY_HOURS = [1, 6, 12, 24, 48, 72, 168, 240] as const;
 export type ClientLinkValidityHours = (typeof CLIENT_LINK_VALIDITY_HOURS)[number];
 
 export const CLIENT_LINK_MIN_AMOUNT_CENTS = 100;
@@ -22,6 +24,8 @@ export const CLIENT_LINK_PRODUCT_MAX = 80;
 
 export type ClientLinkRecipientChannel = "email" | "whatsapp";
 export type ClientLinkStatus = "open" | "paid";
+/** Ko pasūta pa saiti (Stripe `checkout_line`). Nav = AUDITS (vecie ieraksti). */
+export type ClientLinkProduct = "audit" | "dealer";
 
 export type ClientLinkRequiredFields = {
   email: boolean;
@@ -44,6 +48,9 @@ export type ClientLinkRecord = {
   require: ClientLinkRequiredFields;
   /** Klienta valoda (saites lapa, Stripe, e-pasts). Nav = LV (vecie ieraksti). */
   lang?: ClientReportLang;
+  product?: ClientLinkProduct;
+  /** «Viens vai otrs»: apmaksājot šo saiti, otra kļūst nederīga. */
+  siblingHash?: string;
   paidAt?: string;
   paidStripeSessionId?: string;
   lastStripeCheckoutSessionId?: string;
@@ -59,6 +66,7 @@ export type ClientLinkPublicView = {
   prefillEmail: string;
   prefillPhone: string;
   lang: ClientReportLang;
+  product?: ClientLinkProduct;
 };
 
 export type ClientLinkAdminInput = {
@@ -72,6 +80,7 @@ export type ClientLinkAdminInput = {
   validityHours: number;
   /** Klienta valoda; noklusēti LV. */
   lang?: ClientReportLang;
+  product?: ClientLinkProduct;
 };
 
 export function isClientLinkPath(pathname: string): boolean {
@@ -188,6 +197,7 @@ export function clientLinkPublicView(record: ClientLinkRecord): ClientLinkPublic
     prefillEmail: record.require.email ? email : "",
     prefillPhone: record.require.phone ? phone : "",
     lang: normalizeClientLinkLang(record.lang),
+    product: record.product ?? "audit",
   };
 }
 
@@ -233,6 +243,7 @@ export function normalizeClientLinkAdminInput(raw: Partial<ClientLinkAdminInput>
     require,
     validityHours,
     lang: normalizeClientLinkLang(raw?.lang),
+    ...(raw?.product === "dealer" ? { product: "dealer" as const } : {}),
   };
 }
 
@@ -424,6 +435,8 @@ export function parseClientLinkRecord(raw: unknown): ClientLinkRecord | null {
       phone: reqRaw.phone === true,
     },
     ...(normalizeClientLinkLang(o.lang) !== "lv" ? { lang: normalizeClientLinkLang(o.lang) } : {}),
+    ...(o.product === "dealer" ? { product: "dealer" as const } : {}),
+    ...(typeof o.siblingHash === "string" && /^[a-f0-9]{64}$/.test(o.siblingHash) ? { siblingHash: o.siblingHash } : {}),
     ...(typeof o.paidAt === "string" && o.paidAt ? { paidAt: o.paidAt } : {}),
     ...(typeof o.paidStripeSessionId === "string" && o.paidStripeSessionId
       ? { paidStripeSessionId: o.paidStripeSessionId }
@@ -454,9 +467,10 @@ export function buildClientLinkStripeMetadata(opts: {
   vin: string;
   listingUrl: string;
   phone: string;
+  product?: ClientLinkProduct;
 }): Record<string, string> {
   return {
-    checkout_line: "audit",
+    ...(opts.product === "dealer" ? { ...stripeCheckoutProductMetadata("dealer"), ...dealerConsentStripeMetadata() } : { checkout_line: "audit" }),
     fulfillment: CLIENT_LINK_FULFILLMENT,
     client_link_hash: opts.tokenHash,
     vin: opts.vin,
@@ -508,6 +522,7 @@ export function buildClientLinkCheckoutSessionParams(opts: {
   phone: string;
   /** Saites valoda: Stripe lapa, «paldies» lapa un pasūtījuma `locale` (klienta e-pasti). */
   lang?: ClientReportLang | null;
+  product?: ClientLinkProduct;
 }): ClientLinkCheckoutSessionParams {
   const origin = opts.origin.replace(/\/$/, "");
   const lang = normalizeClientLinkLang(opts.lang);
@@ -521,7 +536,7 @@ export function buildClientLinkCheckoutSessionParams(opts: {
           currency: "eur",
           product_data: {
             name: opts.productName,
-            description: clientLinkCopy(lang).stripeDescription,
+            description: opts.product === "dealer" ? DEALER_CONSENT_STRIPE_REMINDER[lang] : clientLinkCopy(lang).stripeDescription,
           },
           unit_amount: opts.amountCents,
         },
@@ -536,6 +551,7 @@ export function buildClientLinkCheckoutSessionParams(opts: {
       vin: opts.vin,
       listingUrl: opts.listingUrl,
       phone: opts.phone,
+      product: opts.product,
     }),
     locale: lang,
   };

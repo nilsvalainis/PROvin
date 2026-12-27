@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { newClientLinkToken } from "@/lib/client-link-crypto";
+import { hashClientLinkToken, newClientLinkToken } from "@/lib/client-link-crypto";
 import {
   clientLinkAbsoluteUrl,
   isSafeClientLinkToken,
@@ -32,7 +32,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: input.error }, { status: 400 });
   }
   const token = newClientLinkToken();
-  const created = await createClientLink(token, input);
+  /** `alternative` - otra saite «viens vai otrs»: tie paši klienta dati, cits produkts un cena. */
+  const altRaw = (body as { alternative?: unknown } | null)?.alternative;
+  const alt = altRaw && typeof altRaw === "object" ? normalizeClientLinkAdminInput({ ...(body as object), ...altRaw }) : null;
+  if (alt && "error" in alt) return NextResponse.json({ error: alt.error }, { status: 400 });
+  const altToken = alt ? newClientLinkToken() : "";
+  const nowMs = Date.now();
+  let altUrl = "";
+  if (alt) {
+    const second = await createClientLink(altToken, alt, nowMs, hashClientLinkToken(token));
+    if (!second.ok) return NextResponse.json({ error: second.error }, { status: 503 });
+    altUrl = clientLinkAbsoluteUrl(origin(), altToken);
+  }
+  const created = await createClientLink(token, input, nowMs, alt ? hashClientLinkToken(altToken) : undefined);
   if (!created.ok) {
     return NextResponse.json({ error: created.error }, { status: created.error === "store_failed" ? 503 : 400 });
   }
@@ -40,6 +52,7 @@ export async function POST(req: Request) {
     id: created.record.tokenHash,
     token,
     url: clientLinkAbsoluteUrl(origin(), token),
+    ...(altUrl ? { alternativeUrl: altUrl } : {}),
     expiresAt: created.record.expiresAt,
     record: created.record,
   });

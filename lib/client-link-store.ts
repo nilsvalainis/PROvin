@@ -62,6 +62,7 @@ export async function createClientLink(
   token: string,
   input: ClientLinkAdminInput,
   nowMs = Date.now(),
+  siblingHash?: string,
 ): Promise<{ ok: true; record: ClientLinkRecord } | { ok: false; error: string }> {
   if (!isSafeClientLinkToken(token)) return { ok: false, error: "invalid_token" };
   const tokenHash = hashClientLinkToken(token);
@@ -79,6 +80,8 @@ export async function createClientLink(
     prefillListingUrl: input.prefillListingUrl,
     require: input.require,
     ...(input.lang && input.lang !== "lv" ? { lang: input.lang } : {}),
+    ...(input.product === "dealer" ? { product: "dealer" as const } : {}),
+    ...(siblingHash ? { siblingHash } : {}),
   };
   const saved = await writeJson(tokenHash, record);
   if (!saved) return { ok: false, error: "store_failed" };
@@ -93,6 +96,20 @@ export async function updateClientLink(
     if (existing.status === "paid") return { result: { ok: false, error: "already_paid" } };
     const next = applyAdminInputToRecord(existing, input);
     return { result: { ok: true, record: next }, next };
+  });
+}
+
+/** «Viens vai otrs»: otra saite kļūst nederīga (samaksātu neaiztiek). Atgriež tās atvērto Stripe sesiju. */
+export async function closeClientLinkByHash(
+  hash: string,
+  nowMs = Date.now(),
+): Promise<{ ok: true; openSessionId: string | null } | { ok: false; error: string }> {
+  return updateRecord<{ ok: true; openSessionId: string | null }>(hash, (existing) => {
+    if (existing.status === "paid") return { result: { ok: false, error: "already_paid" } };
+    return {
+      result: { ok: true, openSessionId: existing.lastStripeCheckoutSessionId ?? null },
+      next: { ...existing, expiresAt: new Date(nowMs).toISOString() },
+    };
   });
 }
 
