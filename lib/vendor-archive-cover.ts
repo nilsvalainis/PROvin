@@ -37,6 +37,7 @@ export function archiveCoverAllowed(coverPhoto: { id: string } | null | undefine
 
 /**
  * Kandidāti titulbildei secībā: jaunākā arhīva grupa pirmā; grupā pirmās `ARCHIVE_COVER_LOOKAHEAD` bildes.
+ * Grupa bez datuma titulbildei neder (nav zināms, vai tas ir šis auto).
  * `sources` - ierobežo avotus (piem. tikai tikko importētais).
  */
 export function archiveCoverCandidates(
@@ -45,7 +46,7 @@ export function archiveCoverCandidates(
 ): { photoId: string; source: VendorArchiveSource; date: string }[] {
   const archived = groups
     .map((g, idx) => ({ g, idx }))
-    .filter(({ g }) => g.archive && g.photos.length && (!sources || sources.includes(g.archive.source)))
+    .filter(({ g }) => g.archive && archiveDateSortKey(g.archive.date) > 0 && g.photos.length && (!sources || sources.includes(g.archive.source)))
     .sort((a, b) => archiveDateSortKey(b.g.archive!.date) - archiveDateSortKey(a.g.archive!.date) || a.idx - b.idx);
   const out: { photoId: string; source: VendorArchiveSource; date: string }[] = [];
   for (const { g } of archived) {

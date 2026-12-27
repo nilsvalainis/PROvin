@@ -354,6 +354,7 @@ async function importVendorArchivePhotosCore(args: {
     const base = fromPdf ?? { tirgus: blocks.tirgus, added: 0, duplicates: 0, overLimit: 0, upgraded: 0, extracted: 0, notes: [], changed: false };
     return { ...base, notes: note ? [...base.notes, note] : base.notes };
   }
+  const undatedNote = relay.undated ? [`${relay.undated} bildes bez datuma nav ielasītas - var nebūt šī auto foto.`] : [];
   const fromRelay = await importVendorArchiveGroups({
     sessionId: args.sessionId,
     source: args.source,
@@ -368,7 +369,7 @@ async function importVendorArchivePhotosCore(args: {
     overLimit: (fromPdf?.overLimit ?? 0) + fromRelay.overLimit,
     upgraded: fromRelay.upgraded,
     extracted: (fromPdf?.extracted ?? 0) + fromRelay.extracted,
-    notes: [...(fromPdf?.notes ?? []).filter((n) => !/dublikāti izlaisti/.test(n)), ...fromRelay.notes],
+    notes: [...(fromPdf?.notes ?? []).filter((n) => !/dublikāti izlaisti/.test(n)), ...fromRelay.notes, ...undatedNote],
     changed: Boolean(fromPdf?.changed) || fromRelay.changed,
     upgradedIds: fromRelay.upgradedIds,
   };

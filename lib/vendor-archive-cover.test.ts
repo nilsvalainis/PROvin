@@ -57,6 +57,15 @@ describe("titulbilde no arhīva", () => {
   });
 });
 
+describe("titulbilde: grupa bez datuma", () => {
+  it("nekad nav kandidāts", () => {
+    const undated = archiveCoverCandidates([g("", ["x1"], "carvertical")], ["carvertical"]);
+    expect(undated).toEqual([]);
+    const mixed = archiveCoverCandidates([g("", ["x1"], "carvertical"), g("07.2020", ["y1"], "carvertical")], ["carvertical"]);
+    expect(mixed.map((x) => x.photoId)).toEqual(["y1"]);
+  });
+});
+
 describe("arhīva foto Dropbox plāns", () => {
   it("mapes un failu nosaukumi", () => {
     expect(archiveDropboxGroupFolder("autodna", "12.11.2024")).toBe("Foto - AutoDNA arhīvs 12.11.2024");
