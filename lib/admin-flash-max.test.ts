@@ -199,17 +199,31 @@ describe("17.11: tukšās sadaļas izķeksētas", () => {
     const empty = createDefaultSourceBlocks();
     expect(shouldSkipFlashMaxJob(job("seller"), empty)).toBe("no_listing_data");
     expect(shouldSkipFlashMaxJob(job("listing_sales"), empty)).toBe("no_listing_data");
-    // 25.12: bildes modelim netiek padotas - foto solis izlaists vienmēr, arī ar aizpildītu sludinājumu.
-    expect(shouldSkipFlashMaxJob(job("photo"), empty)).toBe("photos_not_seen");
+    // Tukšu foto lauku AI neaizpilda (bildes neredz), aizpildītu - slīpē (Nils 27.12).
+    expect(shouldSkipFlashMaxJob(job("photo"), empty)).toBe("photo_text_empty");
     const withPaste = createDefaultSourceBlocks();
     withPaste.listing_analysis.listingPasteRaw = "BMW 320d, 2012, 335 000 km";
     expect(shouldSkipFlashMaxJob(job("seller"), withPaste)).toBeNull();
     expect(shouldSkipFlashMaxJob(job("listing_sales"), withPaste)).toBeNull();
-    expect(shouldSkipFlashMaxJob(job("photo"), withPaste)).toBe("photos_not_seen");
+    expect(shouldSkipFlashMaxJob(job("photo"), withPaste)).toBe("photo_text_empty");
     const sellerOnly = createDefaultSourceBlocks();
     sellerOnly.listing_analysis.extraSellerName = "SIA Auto";
     expect(shouldSkipFlashMaxJob(job("seller"), sellerOnly)).toBeNull();
     expect(shouldSkipFlashMaxJob(job("listing_sales"), sellerOnly)).toBe("no_listing_data");
+  });
+
+  it("27.12: ar roku aizpildītu lauku neizlaiž nekad - arī bez datiem un bildēm", () => {
+    const b = createDefaultSourceBlocks();
+    b.listing_analysis.photoAnalysis = "<p>Labais spārns ir citā tonī.</p>";
+    b.listing_analysis.sellerPortrait = "Privātpersona, atsaucīga.";
+    b.csdd.comments = "Apskates izietas laikā.";
+    b.ltab.comments = "Viens negadījums.";
+    for (const id of ["photo", "seller", "csdd", "ltab"]) expect(shouldSkipFlashMaxJob(job(id), b), id).toBeNull();
+    expect(shouldSkipFlashMaxJob(job("mileage"), b)).toBe("no_mileage_data");
+    expect(shouldSkipFlashMaxJob(job("mileage"), b, { hasText: true })).toBeNull();
+    const unavailable = flashMaxUnavailableMenuJobs(expandFlashMaxMenuJobs(FLASH_MAX_JOBS, b), b, { mileage: "manual" });
+    for (const id of ["photo", "seller", "csdd", "ltab", "mileage"]) expect(unavailable[id], id).toBeUndefined();
+    expect(unavailable.autodna).toBe("no_source_data");
   });
 
   it("negadījumi, riski, apskate un kopsavilkums paliek arī bez datiem", () => {

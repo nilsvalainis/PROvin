@@ -44,7 +44,11 @@ const m = vi.hoisted(() => ({
   readStamps: vi.fn(),
   recordStamp: vi.fn(),
   vision: vi.fn(),
+  polish: vi.fn(),
+  recover: vi.fn(),
 }));
+
+vi.mock("@/lib/manual-field-polish", () => ({ polishManualField: m.polish, recoverManualField: m.recover }));
 
 vi.mock("@/lib/ai-field-origin-store", () => ({ readFieldOriginStamps: m.readStamps, recordAiFieldWrite: m.recordStamp }));
 
@@ -470,9 +474,42 @@ describe("ai_field", () => {
     expect(r).toMatchObject({ draftUpdated: true, errorCode: null });
     expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis.listingSalesContext).toContain("ilgi tirgū");
     m.genListing.mockRejectedValue(new Error("missing_listing_paste"));
-    await expect(aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_sales", existingDraftPlain: "Pārdošanas konteksts: ilgi tirgū" }))).rejects.toThrow(
-      "Nav iekopēta sludinājuma teksta.",
-    );
+    const again = { ...input, field: "listing_sales", existingDraftPlain: "Pārdošanas konteksts: ilgi tirgū" };
+    const { makeFieldOriginStamp } = await import("@/lib/ai-field-origin");
+    m.readStamps.mockResolvedValue({ listing_sales: makeFieldOriginStamp("Pārdošanas konteksts: ilgi tirgū") });
+    await expect(aiFieldHandler.commit(job("ai_field", again))).rejects.toThrow("Nav iekopēta sludinājuma teksta.");
+    // 27.12: to pašu tekstu rakstījis operators -> avota nav, bet lauku noslīpē.
+    m.readStamps.mockResolvedValue({});
+    m.polish.mockResolvedValue("Pārdošanas konteksts: auto ilgi ir tirgū.");
+    expect(await aiFieldHandler.commit(job("ai_field", again))).toMatchObject({ draftUpdated: true });
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis.listingSalesContext).toContain("auto ilgi ir tirgū");
+  });
+
+  it("27.12: ar roku rakstīta foto analīze -> noslīpēta ierakstīta, citiem laukiem paliek kā cilvēka fakts", async () => {
+    const b = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    const own = "labais sparns cita toni";
+    draft = { ...draft, sourceBlocks: { ...b, listing_analysis: { ...b.listing_analysis, photoAnalysis: own } } };
+    const { makeFieldOriginStamp } = await import("@/lib/ai-field-origin");
+    m.readStamps.mockResolvedValue({ listing_photo: makeFieldOriginStamp("vecs AI teksts") });
+    m.genListing.mockResolvedValue("Labais spārns ir citā tonī.");
+    await aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_photo", existingDraftPlain: own }));
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis.photoAnalysis).toContain("Labais spārns ir citā tonī.");
+    expect(m.recordStamp).toHaveBeenLastCalledWith(SID, "listing_photo", "Labais spārns ir citā tonī.", { manualBase: true, reviewed: true });
+  });
+
+  it("27.12: AI papildinātā versija izmeta operatora faktu -> to ieliek atpakaļ; ja nesanāk, teksts paliek", async () => {
+    const own = "Zobsiksna mainīta pie 210 000 km Vācijā.";
+    edits = { mileageComment: own };
+    m.readStamps.mockResolvedValue({});
+    m.genMileage.mockResolvedValue("Nobraukums aug vienmērīgi.");
+    m.recover.mockResolvedValueOnce(null);
+    const j = () => job("ai_field", { ...input, field: "mileage", existingDraftPlain: own });
+    await expect(aiFieldHandler.commit(j())).rejects.toThrow("Ar roku labots lauks nav mainīts");
+    expect(edits.mileageComment).toBe(own);
+    m.recover.mockResolvedValueOnce("Nobraukums aug vienmērīgi. Zobsiksna mainīta pie 210 000 km Vācijā.");
+    expect(await aiFieldHandler.commit(j())).toMatchObject({ draftUpdated: true });
+    expect(m.recover).toHaveBeenLastCalledWith(expect.objectContaining({ manual: own, augmented: "Nobraukums aug vienmērīgi." }));
+    expect(edits.mileageComment).toContain("210 000 km");
   });
 
   it("FlashMax: komentāra platums nonāk avota komentāra ģenerēšanā", async () => {

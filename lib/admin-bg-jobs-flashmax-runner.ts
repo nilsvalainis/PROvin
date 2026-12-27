@@ -197,7 +197,10 @@ export async function runFlashMaxChain(sessionId: string, chainId: string, index
     }
     const run = flashMaxRunJobForStep(step);
     if (!run) return record(i, { status: "error", detail: "nezināms solis" });
-    const skip = shouldSkipFlashMaxJob(run, mergeSourceBlocksWithDefaults(d.sourceBlocks), { citiAvotiSectionIndex: run.citiAvotiSectionIndex });
+    const skip = shouldSkipFlashMaxJob(run, mergeSourceBlocksWithDefaults(d.sourceBlocks), {
+      citiAvotiSectionIndex: run.citiAvotiSectionIndex,
+      hasText: Boolean(flashMaxFieldPlain(run, d)),
+    });
     if (skip) {
       // Bez AI - nākamo var sākt tajā pašā pieprasījumā.
       last = await record(i, { status: "skipped", detail: formatFlashMaxSkipLabel(skip) });

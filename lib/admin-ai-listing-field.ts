@@ -9,6 +9,8 @@ import {
   type AiOrderContextInput,
 } from "@/lib/admin-ai-order-context";
 import { LISTING_ANALYSIS_SUBSECTIONS, mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
+import { manualPolishKeptMessage } from "@/lib/ai-field-origin";
+import { polishManualField } from "@/lib/manual-field-polish";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
@@ -19,12 +21,12 @@ export function isAiListingCommentField(v: string): v is AiListingCommentField {
   return (AI_LISTING_COMMENT_FIELDS as readonly string[]).includes(v);
 }
 
-/** Rāda ✨ poga; FLASH MAX foto soli izlaiž jau pirms darba (`shouldSkipFlashMaxJob`). */
+/** Rāda ✨ poga, ja foto lauks ir tukšs; FLASH MAX tukšu lauku izlaiž jau pirms darba (`shouldSkipFlashMaxJob`). */
 export const LISTING_PHOTO_NOT_SEEN_ERROR =
   "Foto analīzi AI pats neraksta. Apskati bildes un uzraksti pats vai spied «Nav vizuālo defektu». Izmēģinājums ar īstām bildēm: ✨ piezīmēs ieraksti «skati bildes».";
 
 export async function generateListingFieldCommentWithAi(
-  input: AiOrderContextInput & { field: AiListingCommentField },
+  input: AiOrderContextInput & { field: AiListingCommentField; photoPolishNotes?: string | null },
 ): Promise<string> {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const listing = blocks.listing_analysis;
@@ -33,7 +35,16 @@ export async function generateListingFieldCommentWithAi(
     const current = input.existingDraftPlain ?? adminRichHtmlToPlainText(listing.photoAnalysis).trim();
     // Operators atzīmējis „Nav vizuālo defektu”: fiksēts Nila teksts, modeli neizsauc.
     if (isListingPhotoNoDefectsOnly(current)) return LISTING_PHOTO_NO_DEFECTS_TEXT;
-    // 25.12 (Nils): modelis bildes neredz, tāpēc par tām neraksta neko. Lauks paliek, kā ir.
+    // 27.12 (Nils): ar roku rakstīto noslīpē un sakārto - bildes tam nevajag. 25.12: par neredzētām bildēm klāt neraksta.
+    if (current) {
+      const polished = await polishManualField({
+        label: LISTING_ANALYSIS_SUBSECTIONS.photoAnalysis,
+        manual: current,
+        operatorNotes: input.photoPolishNotes,
+      });
+      if (!polished) throw new Error(manualPolishKeptMessage());
+      return polished;
+    }
     throw new Error(LISTING_PHOTO_NOT_SEEN_ERROR);
   }
 

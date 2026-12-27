@@ -57,6 +57,9 @@ import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml, plainTextToM
 import {
   classifyFieldOrigin,
   findLostManualFacts,
+  isManualFactsKeptError,
+  MANUAL_FACTS_KEPT_PREFIX,
+  manualPolishKeptMessage,
   isProtectedFieldOrigin,
   manualFactsKeptMessage,
   withManualAugmentNotes,
@@ -371,6 +374,10 @@ const aiFieldWriter: BgJobHandler = {
     let photoApproved = false;
     let photoVisionDetail = "";
     let tirgus: { listedForSale: string; listingCreated: string; priceDrop: string } | undefined;
+    const manualLabel = AI_FIELD_LABEL[field];
+    /** Teksts nāk tikai no operatora teksta (avotu datu nav) - vienīgi noslīpēts. */
+    let polishedOnly = false;
+    try {
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
       const r = await generateTechnicalRiskAnalysisWithAi(context);
@@ -438,9 +445,10 @@ const aiFieldWriter: BgJobHandler = {
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
       try {
-        text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+        text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined, photoPolishNotes: input.operatorNotes })).trim();
+        polishedOnly = Boolean(existing);
       } catch (e) {
-        // 25.12: AI bildes neredz - lauks paliek neskarts, ✨ poga rāda iemeslu (FLASH MAX soli izlaiž jau agrāk).
+        // Tukšs lauks (AI bildes neredz) vai nedrošs slīpējums - lauks paliek neskarts, ✨ poga rāda iemeslu.
         throw new BgJobPermanentError(e instanceof Error ? e.message : "Foto analīze netika uzrakstīta.");
       }
     } else if (field === "listing_sales") {
@@ -505,7 +513,29 @@ const aiFieldWriter: BgJobHandler = {
         throw e;
       }
     }
+    } catch (e) {
+      // 27.12 (Nils): operatora aizpildīts lauks pēc FLASH MAX vienmēr ir pārskatīts - arī bez avotu datiem vai ja AI
+      // versija izmeta viņa faktus.
+      const message = e instanceof BgJobPermanentError ? e.message : "";
+      const noData = (Object.values(AI_FIELD_EMPTY_DATA_ERRORS) as string[]).includes(message);
+      const factsLost = field === "summary" && augmentManual && isManualFactsKeptError(message);
+      if (!isProtectedFieldOrigin(origin) || (!noData && !factsLost)) throw e;
+      const { polishManualField } = await import("@/lib/manual-field-polish");
+      const polished = await polishManualField({ label: manualLabel, manual: existing, operatorNotes: input.operatorNotes });
+      if (!polished) throw factsLost ? e : new BgJobPermanentError(manualPolishKeptMessage());
+      text = polished;
+      polishedOnly = true;
+    }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
+    if (augmentManual && !polishedOnly && !photoApproved) {
+      const { lostManualContent } = await import("@/lib/manual-field-polish-core");
+      const lost = lostManualContent(existing, text);
+      if (lost.length) {
+        const { recoverManualField } = await import("@/lib/manual-field-polish");
+        text = (await recoverManualField({ label: manualLabel, manual: existing, operatorNotes: input.operatorNotes, augmented: text, lost })) ?? "";
+        if (!text) throw new BgJobPermanentError(`${MANUAL_FACTS_KEPT_PREFIX}: AI versija izmeta ${lost.join(", ")}. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`);
+      }
+    }
     // 25.12 (Nils): viena vārdnīca visiem laukiem - arī koda ieliktajiem teikumiem; operatora bāzes vārdi paliek.
     text = applyClientWordingReplacements(text, { keep: augmentManual || photoApproved ? existing : "" });
     const humanPhotoText = [input.operatorNotes ?? "", augmentManual ? existing : ""].join("\n");
@@ -612,7 +642,7 @@ const aiFieldWriter: BgJobHandler = {
     }
 
     if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
-      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved ? { reviewed: true } : {}) });
+      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved || (field === "listing_photo" && polishedOnly && photoReviewed) ? { reviewed: true } : {}) });
     }
     const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
     // 17.12 critic (✨): deterministiskie sargi uzrakstītajam tekstam - tikai piezīmes, teksts nemainās.

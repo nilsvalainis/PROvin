@@ -20,12 +20,15 @@ function row(html: string, id: string): string {
 }
 
 describe("FLASH MAX izvēles panelis (dators un telefons)", () => {
-  it("sadaļa bez datiem: izķeksēta, nav spiežama, ar iemeslu; sadaļa bez avota prasības - ieķeksēta", () => {
+  it("sadaļa bez datiem: izķeksēta, bet spiežama (27.12), ar iemeslu; sadaļa bez avota prasības - ieķeksēta", () => {
     const html = renderHtml(<AdminFlashMaxPanel draft={draft()} sourceBlocks={createDefaultSourceBlocks()} size="touch" />);
     const csdd = row(html, "csdd");
     expect(csdd).toContain("data-unavailable");
     expect(csdd).toContain("nav avota datu");
-    expect(csdd).toMatch(/<input[^>]*disabled/);
+    // Neviena sadaļa nav neaktīva - ne ķeksis, ne platums, ne modelis.
+    expect(html).not.toMatch(/<(?:input|select)[^>]*data-flash[^>]*disabled/);
+    expect(csdd).not.toContain("disabled=\"\"");
+    expect(row(html, "photo")).not.toContain("disabled=\"\"");
     expect(csdd).not.toMatch(/<input[^>]*checked/);
     expect(row(html, "seller")).toContain("nav sludinājuma datu");
     const summary = row(html, "summary");
@@ -48,6 +51,16 @@ describe("FLASH MAX izvēles panelis (dators un telefons)", () => {
     const sel = flashMaxDraftToSelection(draft("  jauns fakts  "), empty);
     expect([...sel.selectedIds].sort()).toEqual(["incidents", "inspection", "summary", "technical_risks"]);
     expect(sel.operatorNotes).toBe("jauns fakts");
+  });
+
+  it("27.12: ar roku rakstīta foto analīze ir ieķeksēta un aiziet slīpēšanai; paša ieķeksēta tukša sadaļa paliek", () => {
+    const b = createDefaultSourceBlocks();
+    b.listing_analysis.photoAnalysis = "Labais spārns ir citā tonī.";
+    expect(row(renderHtml(<AdminFlashMaxPanel draft={draft()} sourceBlocks={b} />), "photo")).toMatch(/<input[^>]*checked/);
+    expect(flashMaxDraftToSelection(draft(), b).selectedIds).toContain("photo");
+    const d = { ...draft(), selection: { ...defaultFlashMaxSelection(), forcedIds: ["csdd"] } };
+    expect(row(renderHtml(<AdminFlashMaxPanel draft={d} sourceBlocks={b} />), "csdd")).toMatch(/<input[^>]*checked/);
+    expect(flashMaxDraftToSelection(d, b).selectedIds).toContain("csdd");
   });
 
   it("logs atvērts pirms datiem, dati ielikti vēlāk: tā pati izvēle atkal ieķeksē sadaļu un to ģenerē", () => {

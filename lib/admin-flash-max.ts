@@ -6,6 +6,7 @@
 import { orderHasIncidentDataForAi, orderHasMileageDataForAi } from "@/lib/admin-ai-data-availability";
 import {
   orderHasOilIntervalDataForAi,
+  sourceBlockCommentsPlainForAi,
   sourceBlockHasDataExcludingComments,
   type AiSourceCommentBlockKey,
   type AiSourceCommentTargetField,
@@ -30,6 +31,9 @@ import {
 } from "@/lib/admin-workspace-field-labels";
 import { AI_ADMIN_FIELD_DEFAULT_TIER } from "@/lib/ai-admin-field-defaults";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
+import { isCcVinAuctionCheckComment } from "@/lib/admin-cc-vin-comment-presets";
+import { isProtectedFieldOrigin, type FieldOriginKind } from "@/lib/ai-field-origin";
+import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { defaultFlashMaxJobBreadth, type CommentBreadth } from "@/lib/ai-comment-breadth";
 
 export { defaultFlashMaxJobBreadth };
@@ -226,6 +230,8 @@ export type FlashMaxSelection = {
    * papildināšanas režīmā (noklusējums; manuālie fakti paliek).
    */
   overwriteManualIds?: string[];
+  /** 27.12: rindas bez datiem, kuras operators ieķeksēja pats. */
+  forcedIds?: string[];
 };
 
 /** Vai šo palaišanas darbu (`runId`, piem. `csdd`, `citi_avoti:0`) pārrakstīt pilnībā arī, ja labots ar roku. */
@@ -407,14 +413,14 @@ export function expandFlashMaxRunJobs(
   return out;
 }
 
-export type FlashMaxSkipReason = "no_source_data" | "no_mileage_data" | "no_oil_data" | "no_listing_data" | "photos_not_seen";
+export type FlashMaxSkipReason = "no_source_data" | "no_mileage_data" | "no_oil_data" | "no_listing_data" | "photo_text_empty";
 
 /**
  * Sludinājuma sadaļas (17.11): bez ievades serveris atbild ar kļūdu (missing_seller_input / missing_listing_paste),
  * tāpēc tukšās izlaiž jau šeit - "izlaists", nevis "kļūda".
  * - Pārdevējs: vajag pārdevēja vārdu vai iekopētu sludinājuma tekstu.
  * - Sludinājuma konteksts: vajag iekopētu sludinājuma tekstu.
- * - Foto (Nils 25.12): izlaiž vienmēr - bildes modelim netiek padotas, tāpēc par tām tas neko neraksta.
+ * - Foto: ar roku rakstīto slīpē (Nils 27.12); tukšu lauku AI neaizpilda, jo bildes tam netiek padotas (25.12).
  */
 function listingFlashMaxSkip(job: FlashMaxListingJob, sourceBlocks: WorkspaceSourceBlocks): FlashMaxSkipReason | null {
   const listing = sourceBlocks.listing_analysis;
@@ -423,15 +429,34 @@ function listingFlashMaxSkip(job: FlashMaxListingJob, sourceBlocks: WorkspaceSou
     return paste || (listing?.extraSellerName ?? "").trim() ? null : "no_listing_data";
   }
   if (job.id === "listing_sales") return paste ? null : "no_listing_data";
-  if (job.id === "photo") return "photos_not_seen";
+  if (job.id === "photo") return "photo_text_empty";
   return null;
 }
 
+/** Lauka pašreizējais teksts avotu blokos (nobraukums un salīdzinājums glabājas citur - tos dod izsaucējs). */
+export function flashMaxBlockFieldPlain(job: FlashMaxJob, sourceBlocks: WorkspaceSourceBlocks, citiAvotiSectionIndex?: number): string {
+  let html = "";
+  if (job.kind === "source") {
+    html = sourceBlockCommentsPlainForAi(job.blockKey, sourceBlocks, citiAvotiSectionIndex, job.targetField);
+  } else if (job.kind === "listing") {
+    const la = sourceBlocks.listing_analysis;
+    html = (job.id === "seller" ? la?.sellerPortrait : job.id === "photo" ? la?.photoAnalysis : la?.listingSalesContext) ?? "";
+  }
+  const text = adminRichHtmlToPlainText(html ?? "").trim();
+  // Sistēmas noklusējuma teksts (AUCTION bloks) nav operatora aizpildīts.
+  return job.kind === "source" && job.blockKey === "cc_vin" && isCcVinAuctionCheckComment(html) ? "" : text;
+}
+
+/**
+ * Vai soli izlaist. Aizpildītu lauku NEKAD neizlaiž (Nils 27.12): arī bez avota datiem tā tekstu pārskata un sakārto.
+ */
 export function shouldSkipFlashMaxJob(
   job: FlashMaxJob,
   sourceBlocks: WorkspaceSourceBlocks,
-  opts?: { citiAvotiSectionIndex?: number },
+  /** `hasText` - tikai kopsavilkuma grupas laukiem, kuru teksts nav avotu blokos. */
+  opts?: { citiAvotiSectionIndex?: number; hasText?: boolean },
 ): FlashMaxSkipReason | null {
+  if (flashMaxBlockFieldPlain(job, sourceBlocks, opts?.citiAvotiSectionIndex) || (job.kind === "summary" && opts?.hasText)) return null;
   if (job.kind === "listing") return listingFlashMaxSkip(job, sourceBlocks);
   if (job.kind === "source") {
     if (job.blockKey === "citi_avoti" && opts?.citiAvotiSectionIndex != null) {
@@ -460,18 +485,21 @@ export function shouldSkipFlashMaxJob(
 }
 
 /**
- * Izvēlnes rindas bez datiem (id -> iemesls). Šīs rindas logā ir izķeksētas un nav spiežamas (Nils 17.11:
- * "FLASH MAX pašam jāatpazīst, kuri lauki ir aizpildīti"). Izvēlnes id var būt arī "citi_avoti:N".
+ * Izvēlnes rindas bez datiem un bez teksta (id -> iemesls). Šīs rindas logā ir izķeksētas (Nils 17.11: "FLASH MAX pašam
+ * jāatpazīst, kuri lauki ir aizpildīti"), bet vienmēr spiežamas (27.12) - ieķeksētā paliek `forcedIds`. Izvēlnes id var būt arī "citi_avoti:N".
  */
 export function flashMaxUnavailableMenuJobs(
   menuJobs: readonly FlashMaxJob[],
   sourceBlocks: WorkspaceSourceBlocks | null | undefined,
+  /** Lauku izcelsme no servera - zina arī nobraukuma un salīdzinājuma tekstus. */
+  origins: Readonly<Record<string, FieldOriginKind>> = {},
 ): Record<string, FlashMaxSkipReason> {
   if (!sourceBlocks) return {};
   const out: Record<string, FlashMaxSkipReason> = {};
   for (const job of menuJobs) {
     const section = parseCitiAvotiFlashMaxJobId(job.id);
-    const reason = shouldSkipFlashMaxJob(job, sourceBlocks, section != null ? { citiAvotiSectionIndex: section } : undefined);
+    const hasText = isProtectedFieldOrigin(origins[job.id] ?? "empty") || origins[job.id] === "ai";
+    const reason = shouldSkipFlashMaxJob(job, sourceBlocks, { hasText, ...(section != null ? { citiAvotiSectionIndex: section } : {}) });
     if (reason) out[job.id] = reason;
   }
   return out;
@@ -482,7 +510,7 @@ export function flashMaxSelectionWithData(
   selection: FlashMaxSelection,
   unavailable: Readonly<Record<string, FlashMaxSkipReason>>,
 ): FlashMaxSelection {
-  const selectedIds = selection.selectedIds.filter((id) => !unavailable[id]);
+  const selectedIds = selection.selectedIds.filter((id) => !unavailable[id] || (selection.forcedIds ?? []).includes(id));
   return selectedIds.length === selection.selectedIds.length ? selection : { ...selection, selectedIds };
 }
 
@@ -504,7 +532,7 @@ export function formatFlashMaxSkipLabel(reason: FlashMaxSkipReason): string {
   if (reason === "no_mileage_data") return "nav nobraukuma datu";
   if (reason === "no_oil_data") return "nav eļļas intervāla datu";
   if (reason === "no_listing_data") return "nav sludinājuma datu";
-  if (reason === "photos_not_seen") return "AI bildes neredz - apskati pats";
+  if (reason === "photo_text_empty") return "lauks tukšs - slīpē tikai Tavu tekstu";
   return "nav avota datu";
 }
 
