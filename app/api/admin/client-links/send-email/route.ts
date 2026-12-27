@@ -5,7 +5,8 @@ import { buildClientLinkEmailCopy, clientLinkAbsoluteUrl, isSafeClientLinkToken,
 import { readClientLinkByHash } from "@/lib/client-link-store";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { getPublicSiteOrigin } from "@/lib/site-url";
-import { isSmtpConfigured, trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
+import { simpleLetterHtml, simpleLetterText } from "@/lib/email/simple-letter";
+import { isSmtpConfigured, sendPlainBrandlessEmail, trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,28 @@ export async function POST(req: Request) {
   }
   if (!isSmtpConfigured()) {
     return NextResponse.json({ error: "smtp_not_configured" }, { status: 503 });
+  }
+  /** Admina paša teksts (`subject` + `letter`) šablona vietā; jāsatur šī saite. */
+  const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 180) : "";
+  const letter = typeof body.letter === "string" ? body.letter.trim().slice(0, 8000) : "";
+  if (subject || letter) {
+    if (!subject || !letter || !letter.includes(token)) {
+      return NextResponse.json({ error: "invalid_letter" }, { status: 400 });
+    }
+    try {
+      await sendPlainBrandlessEmail({
+        to,
+        subject,
+        text: simpleLetterText(letter),
+        html: simpleLetterHtml(letter),
+        fromName: "PROVIN.LV",
+        attachments: [],
+      });
+    } catch (e) {
+      console.error("[client-link] letter failed", e instanceof Error ? e.message : e);
+      return NextResponse.json({ error: "send_failed" }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true });
   }
   const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim() ? getPublicSiteOrigin() : "http://localhost:3040";
   const url = clientLinkAbsoluteUrl(origin, token);
