@@ -16,15 +16,22 @@ const MAX_PHOTOS = 100;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 export type RelayArchivePhotosResult =
-  | { ok: true; groups: ExtractedArchiveGroup[] }
-  | { ok: false; reason: "not_configured" | "busy" | "needs_login" | "not_found" | "no_photos" | "error" };
+  | { ok: true; groups: ExtractedArchiveGroup[]; undated?: number }
+  | { ok: false; reason: "not_configured" | "busy" | "needs_login" | "not_found" | "no_photos" | "undated" | "error" };
 
 export function vendorArchiveRelayConfigured(source: VendorArchiveSource, env: Record<string, string | undefined> = process.env): boolean {
   return Boolean(source === "carvertical" ? readCarverticalRelayConfig(env) : readAutodnaRelayConfig(env));
 }
 
-/** Releja atbilde -> grupas (JPEG ≤1600 px / ≤320 KB); svešu formātu / bojātu bildi izlaiž. */
-export async function parseRelayArchivePhotos(json: unknown): Promise<ExtractedArchiveGroup[]> {
+/**
+ * Releja atbilde -> grupas (JPEG ≤1600 px / ≤320 KB); svešu formātu / bojātu bildi izlaiž.
+ * Grupu bez nolasāma datuma neielasa: arhīva sludinājumam datums ir vienmēr, bet bildes bez datuma nāk no lapas pārējiem
+ * datiem (27.12.2026 CarVertical atsauksmju portreti nonāca pasūtījumā un titulbildē). `onUndated` - cik bilžu izlaists.
+ */
+export async function parseRelayArchivePhotos(
+  json: unknown,
+  onUndated?: (count: number) => void,
+): Promise<ExtractedArchiveGroup[]> {
   const raw = json && typeof json === "object" ? (json as { groups?: unknown }).groups : null;
   if (!Array.isArray(raw)) return [];
   const out: ExtractedArchiveGroup[] = [];
@@ -32,6 +39,11 @@ export async function parseRelayArchivePhotos(json: unknown): Promise<ExtractedA
   for (const g of raw) {
     if (!g || typeof g !== "object") continue;
     const date = parseArchiveGroupDate(String((g as { date?: unknown }).date ?? "")) ?? "";
+    if (!date) {
+      const list = (g as { photos?: unknown }).photos;
+      if (Array.isArray(list) && list.length) onUndated?.(list.length);
+      continue;
+    }
     const photos: ExtractedArchiveGroup["photos"] = [];
     for (const ph of Array.isArray((g as { photos?: unknown }).photos) ? ((g as { photos: unknown[] }).photos) : []) {
       if (total >= MAX_PHOTOS) break;
@@ -75,8 +87,10 @@ export async function fetchVendorArchiveRelayPhotos(
       return { ok: false, reason: status };
     }
     if (!res.ok || status !== "ok") return { ok: false, reason: "error" };
-    const groups = await parseRelayArchivePhotos(json);
-    return groups.length ? { ok: true, groups } : { ok: false, reason: "no_photos" };
+    let undated = 0;
+    const groups = await parseRelayArchivePhotos(json, (n) => (undated += n));
+    if (groups.length) return { ok: true, groups, ...(undated ? { undated } : {}) };
+    return { ok: false, reason: undated ? "undated" : "no_photos" };
   } catch {
     return { ok: false, reason: "error" };
   }
@@ -88,5 +102,6 @@ export const RELAY_ARCHIVE_REASON_LV: Record<Exclude<RelayArchivePhotosResult, {
   needs_login: "Relejs nav pieslēgts - pilnās bildes pēc pieslēgšanas.",
   not_found: "Relejs atskaiti kontā neatrada - paliek PDF bildes.",
   no_photos: "Relejs pilnās bildes neatrada - paliek PDF bildes.",
+  undated: "Relejs atrada tikai bildes bez datuma - nav ielasītas, jo var nebūt šī auto foto. Pārbaudi atskaitē.",
   error: "Releja pilnās bildes neizdevās ielādēt - paliek PDF bildes.",
 };

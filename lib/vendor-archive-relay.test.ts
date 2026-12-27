@@ -374,6 +374,19 @@ describe("PROVIN: releja bildes aizstāj PDF sīktēlus", () => {
     expect(groups[0]!.photos[1]!.jpeg.subarray(0, 2).toString("hex")).toBe("ffd8");
   });
 
+  it("bildes bez datuma neielasa (CarVertical atsauksmju portreti 27.12.2026)", async () => {
+    const face = { base64: (await photo(3, 800)).toString("base64"), contentType: "image/jpeg" };
+    const car = { base64: (await photo(4, 900)).toString("base64"), contentType: "image/jpeg" };
+    let undated = 0;
+    const groups = await parseRelayArchivePhotos(
+      { status: "ok", groups: [{ date: "", photos: [face, face, face] }, { date: "07.2020", photos: [car] }] },
+      (n) => (undated += n),
+    );
+    expect(groups.map((x) => [x.date, x.photos.length])).toEqual([["07.2020", 1]]);
+    expect(undated).toBe(3);
+    expect(await parseRelayArchivePhotos({ status: "ok", groups: [{ date: "", photos: [face] }] })).toEqual([]);
+  });
+
   it("tā pati bilde lielākā izšķirtspējā -> tas pats id pārrakstīts, grupa «pilnas bildes»; jaunas pievieno", async () => {
     const blocks = mergeSourceBlocksWithDefaults({});
     const small = await photo(3, 400);
