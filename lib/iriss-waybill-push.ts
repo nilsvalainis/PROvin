@@ -135,6 +135,31 @@ export function waybillNeedsHumanMessage(r: Pick<WaybillRequest, "id" | "vehicle
   };
 }
 
+/** E-pasts Nilam (28.12: «es neko nesaprotu»): kas pieprasīja, kāpēc automātika to nedara un vai vispār kaut kas jādara. */
+export function waybillNeedsHumanEmailLines(
+  r: Pick<WaybillRequest, "vehicle" | "kind" | "stopWaybillNo" | "createdByName">,
+  reason: string,
+): { label: string; value: string }[] {
+  const plate = displayDealerPlate(r.vehicle.plate) || r.vehicle.plate;
+  const who = r.createdByName.trim() || "Pieprasītājs";
+  const byComment = reason === "komentārs";
+  const why = byComment
+    ? "Pieprasījumā ir brīvs komentārs, un ar komentāru automātika pavadzīmi pati neraksta."
+    : /^B192/.test(reason)
+      ? "B192-7 ir Dzintarzeme Auto numurs. Tā pavadzīmes pagaidām raksta tikai ar roku."
+      : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`;
+  const manual = r.kind === "stop" ? "Pavadzīmi pārtrauc CSDD ar roku, tad pieprasījumu atcel." : "Pavadzīmi izraksti CSDD ar roku, tad pieprasījumu atcel.";
+  const todo = byComment
+    ? `Vienkāršākais: ${who} pieprasījumu atceļ un izveido vēlreiz bez komentāra, tad automātika izraksta pati. Ja komentārs vajadzīgs: ${manual.charAt(0).toLowerCase()}${manual.slice(1)}`
+    : manual;
+  return [
+    { label: "Auto", value: [r.kind === "stop" ? (r.stopWaybillNo ?? "") : r.vehicle.brandModel.trim(), plate].filter(Boolean).join(" · ") },
+    { label: "Pieprasīja", value: who },
+    { label: "Kāpēc", value: why },
+    { label: "Ko darīt", value: `${todo} Ja pieprasījums sarakstā jau ir atcelts vai izdots, nekas nav jādara.` },
+  ];
+}
+
 /** Viena paziņojuma atslēga uz mēģinājumu (cron un tūlītējais paziņojums lieto to pašu). */
 export function waybillNeedsHumanKey(r: Pick<WaybillRequest, "id" | "attempts" | "status" | "pickedAt"> & Partial<Pick<WaybillRequest, "handoffAt">>): string {
   return r.status === "in_progress" ? `handoff:${r.id}:${r.pickedAt}` : `handoff:${r.id}:${r.attempts}${r.handoffAt ? `:${r.handoffAt}` : ""}`;

@@ -203,7 +203,7 @@ export async function sendAdminB2bCreditOrdersEmail(opts: {
     { label: "Pakalpojums", value: opts.serviceLabel },
     { label: "Apmaksa", value: "No konta (bez Stripe)" },
     ...opts.lines.map((l) => ({ label: l.vin, value: l.url })),
-  ]);
+  ], { title: "Jauns B2B pasūtījums", lead: "Apmaksāts no partnera konta" });
   await sendSmtpMail({ to: opts.to, subject: opts.subject, text, html, headers: { "X-Priority": "1", Importance: "high" } });
 }
 
@@ -218,22 +218,30 @@ export async function sendAdminDealerDataAlertEmail(opts: {
   const subject = `PROVIN: ${opts.title}`;
   const text = [opts.body, "", `Sesijas ID: ${opts.sessionId}`, `Admin: ${opts.adminUrl}`].join("\n");
   const html = adminNewOrderHtml([
-    { label: "Problēma", value: opts.title },
     { label: "Kas jādara", value: opts.body },
     { label: "Sesijas ID", value: opts.sessionId },
     { label: "Admin", value: opts.adminUrl },
-  ]);
+  ], { title: opts.title, lead: "Dīlera dati" });
   await sendSmtpMail({ to: opts.to, subject, text, html, headers: { "X-Priority": "1", Importance: "high" } });
 }
 
 /** Nilam: steidzama IRISS sistēmas ziņa (CSDD konts apturēts, pavadzīme jāizraksta ar roku). false - SMTP nav iestatīts. */
-export async function sendAdminAlertEmail(opts: { to: string; subject: string; body: string; adminUrl: string }): Promise<boolean> {
+export async function sendAdminAlertEmail(opts: {
+  to: string;
+  subject: string;
+  body: string;
+  adminUrl: string;
+  /** Sīkāk pa rindām (kas, kāpēc, ko darīt). */
+  lines?: { label: string; value: string }[];
+}): Promise<boolean> {
   if (!getSmtpTransport()) return false;
-  const html = adminNewOrderHtml([
-    { label: "Kas noticis", value: opts.body },
-    { label: "Admin", value: opts.adminUrl },
-  ]);
-  await sendSmtpMail({ to: opts.to, subject: opts.subject, text: `${opts.body}\n\n${opts.adminUrl}`, html, headers: { "X-Priority": "1", Importance: "high" } });
+  const lines = opts.lines ?? [{ label: "Kas noticis", value: opts.body }];
+  const html = adminNewOrderHtml([...lines, { label: "Admin", value: opts.adminUrl }], {
+    title: opts.subject.replace(/^IRISS:\s*/, ""),
+    lead: "IRISS sistēmas ziņa",
+  });
+  const text = [...(opts.lines ? opts.lines.map((l) => `${l.label}: ${l.value}`) : [opts.body]), "", opts.adminUrl].join("\n");
+  await sendSmtpMail({ to: opts.to, subject: opts.subject, text, html, headers: { "X-Priority": "1", Importance: "high" } });
   return true;
 }
 
