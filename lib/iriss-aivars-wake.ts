@@ -4,7 +4,7 @@ import { sendAdminPush } from "@/lib/admin-push";
 import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
 import { sendAdminAlertEmail } from "@/lib/email/send-transactional";
 import { waybillAutoContext } from "@/lib/iriss-waybill-auto-server";
-import { WAYBILL_PUSH_URL, waybillNeedsHumanKey, waybillNeedsHumanMessage, waybillPushRecipients } from "@/lib/iriss-waybill-push";
+import { WAYBILL_PUSH_URL, waybillNeedsHumanEmailLines, waybillNeedsHumanKey, waybillNeedsHumanMessage, waybillPushRecipients } from "@/lib/iriss-waybill-push";
 import { dutyCovers } from "@/lib/iriss-waybill-duty-store";
 import { readWaybillRequestsDoc } from "@/lib/iriss-waybill-requests-store";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
@@ -40,7 +40,7 @@ export async function wakeAivars(jobId: string, opts: { stuck?: boolean } = {}):
     let sent = 0;
     for (const userKey of waybillPushRecipients(request.createdBy, true)) sent += (await sendAdminPush(message, userKey)).sent;
     const to = sent ? null : getAdminOrderNotifyEmail();
-    const emailed = to ? await sendAdminAlertEmail({ to, subject: `IRISS: ${message.title}`, body: message.body, adminUrl: `${getSiteOrigin()}${WAYBILL_PUSH_URL}` }) : false;
+    const emailed = to ? await sendAdminAlertEmail({ to, subject: `IRISS: ${message.title}`, body: message.body, lines: waybillNeedsHumanEmailLines(request, reason), adminUrl: `${getSiteOrigin()}${WAYBILL_PUSH_URL}` }) : false;
     if (!sent && !emailed) {
       console.error("[iriss-waybill] needs_human_not_sent", jobId);
       return { ok: false, reason: "not_sent" };

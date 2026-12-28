@@ -202,7 +202,11 @@ export function paymentConfirmationHtml(opts: {
   return emailDocument({ rows, lang, preheader: `${c.title} · ${opts.amountLine}` });
 }
 
-export function adminNewOrderHtml(lines: { label: string; value: string }[]): string {
+/** `head` - citām admina ziņām; bez tā: jauns Stripe pasūtījums. */
+export function adminNewOrderHtml(
+  lines: { label: string; value: string }[],
+  head: { title: string; lead: string } = { title: "Jauns apmaksāts pasūtījums", lead: "Stripe: checkout.session.completed" },
+): string {
   const rows = lines
     .map(
       (l) =>
@@ -210,8 +214,8 @@ export function adminNewOrderHtml(lines: { label: string; value: string }[]): st
     )
     .join("");
   const inner = `
-<p style="margin:0 0 8px;font-size:20px;font-weight:600;">Jauns apmaksāts pasūtījums</p>
-<p style="margin:0 0 24px;color:${MUTED};font-size:14px;">Stripe: checkout.session.completed</p>
+<p style="margin:0 0 8px;font-size:20px;font-weight:600;">${esc(head.title)}</p>
+<p style="margin:0 0 24px;color:${MUTED};font-size:14px;">${esc(head.lead)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>
 `;
   return shell(inner);
