@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { useFastOpenCount } from "@/components/admin/useFastOpenCount";
 
 export function AdminOrdersViewSwitch({ pendingCount, fastActive = false }: { pendingCount?: number; /** Rādām «Ātrie» lapā: «Visi» / «Neapmaksāti» ved uz pasūtījumu sarakstu. */ fastActive?: boolean }) {
-  const pathname = fastActive ? "/admin/dashboard" : usePathname() || "/admin/dashboard";
+  const livePath = usePathname();
+  const pathname = fastActive ? "/admin/dashboard" : livePath || "/admin/dashboard";
   const sp = useSearchParams();
   const unpaid = !fastActive && sp.get("view") === "unpaid";
   const fast = useFastOpenCount();
