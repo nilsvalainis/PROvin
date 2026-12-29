@@ -7,6 +7,8 @@ vi.mock("@/lib/listing-peek-short-texts", async (orig) => ({ ...(await orig<type
 
 const h = vi.hoisted(() => ({ mail: [] as { to: string; subject: string; text: string; html: string }[], session: true }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: async (m: (typeof h.mail)[number]) => void h.mail.push(m) }) } }));
+// `after` ārpus pieprasījuma nestrādā; fona pārlasīšana testā nav vajadzīga.
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: () => undefined }));
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => (h.session ? { ok: true } : null) }));
 
 const COMMENT = "Pārdevējs ir auto tirgotājs. Bildēs redzams maz.\n\nŠis ir noslēgums.";
@@ -135,8 +137,10 @@ describe("pabeigts tikai ar atbildi vai iemeslu", () => {
     expect((await get())?.status).not.toBe("completed");
     expect(await call({ action: "set_status", status: "completed", reason: "duplicate" })).toBe(200);
     expect(await get()).toMatchObject({ status: "completed", closedReason: "duplicate" });
+    // Atjaunots un atkal pabeigts («Atsaukt») - iemesls nepazūd.
     expect(await call({ action: "set_status", status: "in_progress" })).toBe(200);
-    expect((await get())?.closedReason).toBeUndefined();
+    expect(await call({ action: "set_status", status: "completed" })).toBe(200);
+    expect((await get())?.closedReason).toBe("duplicate");
   });
 });
 
@@ -188,5 +192,61 @@ describe("teikumi kopējā šablonu krātuvē", () => {
     const reset = await import("@/app/api/admin/message-templates/[id]/reset/route");
     await reset.POST(new Request("http://x", { method: "POST" }), { params: Promise.resolve({ id }) });
     expect((await seller())[0]!.edited).toBeUndefined();
+  });
+});
+
+describe("atgādinājums klientam", () => {
+  it("tikai pēc 3 dienām, tikai ar apstiprinātu tekstu un tikai vienreiz", async () => {
+    const { createListingPeek, markListingPeekCommentSent, getListingPeekById } = await import("@/lib/listing-peek-store");
+    const r = await createListingPeek({ email: "atgadinat@example.test", phone: "", listingUrl: `${URL_LV}?c=1`, vin: "TMBPARAUGS0000003", heardAbout: "google" });
+    if (!r.ok) throw new Error("seed");
+    const id = r.entry.id;
+    const call = async (body: Record<string, unknown>) => {
+      const { POST } = await import("@/app/api/admin/quick-evals/route");
+      const res = await POST(new Request("http://x/api/admin/quick-evals", { method: "POST", body: JSON.stringify({ peekId: id, ...body }) }));
+      return { status: res.status, j: (await res.json()) as Record<string, unknown> };
+    };
+    const TEXT = "Atgādinām par iepriekš nosūtīto komentāru. Ja ir jautājumi, atbildiet uz šo e-pastu.";
+    expect((await call({ action: "reminder_send", comment: TEXT })).status).toBe(409); // atbilde vēl nav nosūtīta
+    await markListingPeekCommentSent(id, "Pārdevējs ir auto tirgotājs. Bildēs redzams maz.");
+    expect((await call({ action: "reminder_send", comment: TEXT })).status).toBe(409); // vēl nav 3 dienu
+    // Atbilde nosūtīta pirms 4 dienām.
+    const { updateListingPeekStatus } = await import("@/lib/listing-peek-store");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 4 * 24 * 3600_000);
+    try {
+      expect((await call({ action: "reminder_send", comment: "Atbildēsim 24 h laikā." })).status).toBe(400);
+      h.mail.length = 0;
+      expect((await call({ action: "reminder_send", comment: TEXT })).status).toBe(200);
+      expect(h.mail).toHaveLength(1);
+      expect(h.mail[0]!.to).toBe("atgadinat@example.test");
+      expect((await call({ action: "reminder_send", comment: TEXT })).status).toBe(409); // vienreiz
+      expect(h.mail).toHaveLength(1);
+      expect((await getListingPeekById(id))?.reminderSentAt).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+    void updateListingPeekStatus;
+  });
+});
+
+describe("sludinājuma saites maiņa", () => {
+  it("jaunā saite kļūst aktīva, vecā paliek vēsturē; nederīgu nesaglabā", async () => {
+    const { createListingPeek, getListingPeekById } = await import("@/lib/listing-peek-store");
+    const r = await createListingPeek({ email: "jauna-saite@example.test", phone: "", listingUrl: `${URL_LV}?d=1`, vin: "TMBPARAUGS0000004", heardAbout: "google" });
+    if (!r.ok) throw new Error("seed");
+    const id = r.entry.id;
+    const old = r.entry.listingUrl;
+    const call = async (url: string) => {
+      const { POST } = await import("@/app/api/admin/quick-evals/route");
+      return (await POST(new Request("http://x/api/admin/quick-evals", { method: "POST", body: JSON.stringify({ peekId: id, action: "change_listing", url }) }))).status;
+    };
+    expect(await call("nav-saite")).toBe(400);
+    expect((await getListingPeekById(id))?.listingUrl).toBe(old);
+    const fresh = "https://www.ss.lv/msg/lv/transport/cars/skoda/octavia/jauns.html";
+    expect(await call(fresh)).toBe(200);
+    const after = await getListingPeekById(id);
+    expect(after?.listingUrl).toBe(fresh);
+    expect(after?.previousListingUrls).toEqual([old]);
   });
 });

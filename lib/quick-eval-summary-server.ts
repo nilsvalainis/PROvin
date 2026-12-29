@@ -278,7 +278,7 @@ const COMMENT_SYSTEM = `Tu raksti PROVIN.LV īsu komentāru klientam par auto sl
 /** AI melnraksts no atzīmētajiem signāliem; izeja iziet cauri aizsargam, tad pievieno piedāvājumu. */
 export async function generateQuickEvalClientComment(
   peekId: string,
-  input: { signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[] },
+  input: { signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean },
 ): Promise<{ text: string; source: "ai" | "template" }> {
   const on = input.signals.filter((x) => x.checked);
   const lib = await loadLibrary();
@@ -311,7 +311,7 @@ export async function generateQuickEvalClientComment(
       console.warn(LOG, "ai comment failed", err instanceof Error ? err.message.slice(0, 160) : "unknown");
     }
   }
-  text = composeAnswer(text || draftCommentBody(on, (id) => libraryPhraseText(lib, id)), input.offer, lib);
+  text = composeAnswer(text || draftCommentBody(on, (id) => libraryPhraseText(lib, id), { inspections: input.hasInspections }), input.offer, lib);
   await updateQuickEval(peekId, (d) => ({
     ...d,
     summary: { ...d.summary, offer: input.offer, comment: { text, at: new Date().toISOString(), source } },

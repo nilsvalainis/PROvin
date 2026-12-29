@@ -134,6 +134,13 @@ describe("nobraukuma grafiks: kritums un LTAB atzīmes", () => {
     ]);
     expect(detectMileageDrops(small)).toHaveLength(0);
     expect(detectMileageDrops(small, 5_000)).toHaveLength(1);
+    // 221 359 pret 221 000 nav pretruna, lai kāds slieksnis padots.
+    const tiny = buildQuickEvalMileagePoints([
+      { date: "2020-01-01", odometer: "221359", source: "a" },
+      { date: "2021-01-01", odometer: "221000", source: "b" },
+    ]);
+    expect(detectMileageDrops(tiny)).toHaveLength(0);
+    expect(detectMileageDrops(tiny, 100)).toHaveLength(0);
   });
 
   it("LTAB: datumi no izziņas un bloka, atzīme bez datumiem", () => {
@@ -296,5 +303,18 @@ describe("valstis grafikā un identitātes josla", () => {
     ).toEqual({ gearbox: "Automāts 7 ātrumi", drive: "Priekšējā", engine: "2.0 dīzelis" });
     expect(toDdMmYyyy("2021-10-05")).toBe("05.10.2021");
     expect(toDdMmYyyy("")).toBe("");
+  });
+});
+
+describe("«Nianses»: apskates teikums tikai ar apskašu datiem", () => {
+  const sig = [{ id: "model_problems", title: "Modelim zināmas dzinēja problēmas", text: "", source: "problems" as const, tag: "", checked: true }];
+  it("bez apskašu datiem teikums «Tehniskās apskates vēsturē ir pazīmes...» izmests", async () => {
+    const { draftCommentBody, quickEvalHasInspectionData } = await import("@/lib/quick-eval-summary");
+    expect(draftCommentBody(sig)).toContain("Tehniskās apskates vēsturē ir pazīmes");
+    const without = draftCommentBody(sig, undefined, { inspections: false });
+    expect(without).not.toContain("apskates vēsturē");
+    expect(without).toContain("zināmas nianses");
+    expect(quickEvalHasInspectionData([{ kind: "listing" }], { technicalInspectionHistory: [] })).toBe(false);
+    expect(quickEvalHasInspectionData([{ kind: "inspection" }])).toBe(true);
   });
 });

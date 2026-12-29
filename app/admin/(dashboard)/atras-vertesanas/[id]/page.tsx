@@ -10,6 +10,7 @@ import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
 import { isSmtpConfigured } from "@/lib/email/send-transactional";
+import { listingPeekReminderDue } from "@/lib/listing-peek-reminder";
 import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
 import { getListingPeekById, listListingPeeks, updateListingPeekStatus, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/quick-eval-summary";
 import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
 import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalDraft, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { csddWithParsedRaw } from "@/lib/quick-eval-transfer";
 import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
 import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
@@ -44,7 +46,7 @@ export const dynamic = "force-dynamic";
 
 const AUTO_LABEL = { none: "Nav palaista", running: "Ielasa", ready: "Gatava", error: "Kļūda" } as const;
 
-export default async function QuickEvalDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function QuickEvalDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ atgadinat?: string; pabeigt?: string }> }) {
   await requireAdminPage();
   const { id } = await params;
   let peek = await getListingPeekById(decodeURIComponent(id));
@@ -69,7 +71,9 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
   // Kopīgais VIN SCAN kešs pēc VIN: userscript importi un «Ātrajā pārbaudē» palaistie avoti redzami arī šeit.
   const sharedScan = isValidVin(scanVin) ? await readVinScanSnapshot(scanVin).catch(() => null) : null;
   const vinScan = mergeQuickEvalVinScan(doc?.vinScan ?? null, sharedScan);
-  const b = quickEvalBasics({ peek, doc, listingUrl, vinScan, now });
+  // e.csdd nobraukums, kas saglabāts tikai kā RAW (vecie ieraksti), grafikā un sarakstā tik un tā jāredz.
+  const docView = doc ? { ...doc, sourceBlocks: { ...doc.sourceBlocks, csdd: csddWithParsedRaw(doc.sourceBlocks.csdd) } } : doc;
+  const b = quickEvalBasics({ peek, doc: docView, listingUrl, vinScan, now });
   const blocks = doc?.sourceBlocks;
   const summary = doc?.summary;
   const autoStatus = doc?.auto ?? null;
@@ -125,6 +129,8 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
       phone: peek.phone,
       createdAt: peek.createdAt,
       heardAbout: peek.heardAbout ? (heardAboutDisplayLabel(peek.heardAbout, "lv") ?? "") : "",
+      listingUrl: peek.listingUrl,
+      previousListingUrls: peek.previousListingUrls ?? [],
     },
     photos: peek.photos ?? [],
     auto: autoStatus ? { steps: autoStatus.steps, error: autoStatus.error, cacheHit: autoStatus.cacheHit } : null,
@@ -137,6 +143,7 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     vinHistory: findVinHistory([peek.vin, doc?.vin, blocks?.csdd.registrationNumber, blocks?.csdd.vin], { peekId: peek.id }).catch(() => []),
   };
 
+  const bought = await boughtOrder(doc);
   const stored = summary?.comment;
   const props: QuickEvalPageProps = {
     now,
@@ -156,9 +163,10 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     steps: { done: quickEvalStepsDone(autoStatus), total: QUICK_EVAL_STEPS.length },
     failedSources: sources.empty.filter((x) => x.tone === "bad").length,
     points: b.points,
+    hasInspections: b.hasInspections,
     drops,
     ltab,
-    countries: countrySegments(doc, b.v4.rows),
+    countries: countrySegments(docView, b.v4.rows),
     autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0 }),
     signalsState: summary?.signals ?? emptySignalsState(),
     draft: quickEvalDraft(peek, stored),
@@ -166,12 +174,19 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     offers: offerOptions(autoStatus),
     library: buildListingPeekLibrary(templates),
     smtpOk: isSmtpConfigured(),
+    remindable: listingPeekReminderDue(peek, { bought: Boolean(bought) }, now),
+    openSheet: await openSheetOf(searchParams),
     nav: { ...nav, nextWaitingId: waiting[0]?.id ?? null },
-    bought: await boughtOrder(doc),
+    bought,
     more,
     scan: { rows: b.v4.rows as unknown as VinScanV4Row[], csdd: b.v4.csdd, csddNotLv: b.v4.csddNotLv, title: b.title, year: b.year, at: vinScan?.at ?? "" },
   };
   return <AdminQuickEvalPage key={peek.id} {...props} />;
+}
+
+async function openSheetOf(searchParams: Promise<{ atgadinat?: string; pabeigt?: string }> | undefined): Promise<"atgadinat" | "pabeigt" | undefined> {
+  const sp = searchParams ? await searchParams : undefined;
+  return sp?.atgadinat === "1" ? "atgadinat" : sp?.pabeigt === "1" ? "pabeigt" : undefined;
 }
 
 function engineText(fp: ReturnType<typeof quickEvalVehicleFacts>["fp"] | undefined): string {

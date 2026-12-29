@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 
 import { runAdminAuditSlaWarnings } from "@/lib/admin-audit-sla-warning-run";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { runListingPeekSlaWarnings } from "@/lib/listing-peek-sla-warning-run";
 import { runUrgentRefunds } from "@/lib/urgent-refund-run";
 
 export const runtime = "nodejs";
@@ -41,7 +42,9 @@ export async function GET(req: Request) {
       console.error("[cron/admin-audit-sla-warning] urgent refund failed", e);
       urgentRefund = { error: e instanceof Error ? e.message.slice(0, 200) : "unknown" };
     }
-    return NextResponse.json({ ...result, urgentRefund });
+    // Ātrie vērtējumi: brīdinājums 6 h PIRMS 24 h termiņa (agrāk tikai pēc termiņa, rīta kopsavilkumā).
+    const peeks = await runListingPeekSlaWarnings().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 120) : "unknown" }));
+    return NextResponse.json({ ...result, urgentRefund, peeks });
   } catch (e) {
     console.error("[cron/admin-audit-sla-warning] failed", e);
     const msg = e instanceof Error ? e.message : String(e);

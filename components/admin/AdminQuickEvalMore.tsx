@@ -12,7 +12,7 @@ import { adminErrorLv } from "@/lib/admin-error-lv";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { LISTING_PEEK_MAX_PHOTOS, type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
-import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
+import { canonicalizeListingUrl, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
 import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
 import type { QuickEvalAutoStatus, QuickEvalAutoStepState } from "@/lib/quick-eval-auto-core";
 import { fmtLv, type CardFact, type CardTone } from "@/lib/quick-eval-cards";
@@ -38,7 +38,7 @@ export type QuickEvalMoreData = {
   csddFacts: CardFact[];
   engineCode: string;
   problems: QuickEvalProblemsState | null;
-  client: { email: string; phone: string; createdAt: string; heardAbout: string };
+  client: { email: string; phone: string; createdAt: string; heardAbout: string; listingUrl: string; previousListingUrls: string[] };
   photos: ListingPeekPhotoRef[];
   auto: Pick<QuickEvalAutoStatus, "steps" | "error" | "cacheHit"> | null;
   autoLabel: string;
@@ -389,16 +389,22 @@ function ClientSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () =
   const router = useRouter();
   const [email, setEmail] = useState(d.client.email);
   const [phone, setPhone] = useState(d.client.phone);
+  const [listing, setListing] = useState(d.client.listingUrl);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const contactChanged = email !== d.client.email || phone !== d.client.phone;
+  const listingChanged = listing.trim() !== d.client.listingUrl.trim();
   async function save() {
     setErr("");
-    if (!isValidOrderEmail(email.trim()) || (phone.trim() && !isValidOrderPhone(phone.trim()))) return setErr("E-pasts vai tālrunis nav derīgs.");
+    if (contactChanged && (!isValidOrderEmail(email.trim()) || (phone.trim() && !isValidOrderPhone(phone.trim())))) return setErr("E-pasts vai tālrunis nav derīgs.");
+    if (listingChanged && !isPlausibleListingUrl(canonicalizeListingUrl(listing.trim()))) return setErr("Sludinājuma saite nav derīga.");
     setBusy(true);
-    const r = await postQuickEval(d.peekId, { action: "save_contact", email, phone });
+    const r =
+      (!contactChanged || (await postQuickEval(d.peekId, { action: "save_contact", email, phone }))) &&
+      (!listingChanged || (await postQuickEval(d.peekId, { action: "change_listing", url: listing.trim() })));
     setBusy(false);
     if (!r) return setErr("Neizdevās saglabāt. Mēģini vēlreiz.");
-    show("Kontakti saglabāti");
+    show(listingChanged ? "Saglabāts, sludinājumu pārlasa" : "Kontakti saglabāti");
     router.refresh();
     onClose();
   }
@@ -408,7 +414,7 @@ function ClientSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () =
       title="Klients"
       onClose={onClose}
       footer={
-        <Btn disabled={busy || (email === d.client.email && phone === d.client.phone)} onClick={() => void save()}>
+        <Btn disabled={busy || (!contactChanged && !listingChanged)} onClick={() => void save()}>
           {busy ? "Saglabā…" : "Saglabāt"}
         </Btn>
       }
@@ -416,13 +422,20 @@ function ClientSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () =
       <Grp>
         <Field label="E-pasts" type="email" autoComplete="off" value={email} onChange={setEmail} />
         <Field label="Tālrunis" type="tel" autoComplete="off" value={phone} onChange={setPhone} />
+        <Field label="Sludinājuma saite" type="url" autoComplete="off" value={listing} onChange={setListing} />
       </Grp>
       {err ? (
         <p className={q.err} role="alert">
           {err}
         </p>
       ) : null}
-      <Kv rows={[{ label: "Iesūtīts", value: fmtLv(d.client.createdAt) }, ...(d.client.heardAbout ? [{ label: "Uzzināja", value: d.client.heardAbout }] : [])]} />
+      <Kv
+        rows={[
+          { label: "Iesūtīts", value: fmtLv(d.client.createdAt) },
+          ...(d.client.heardAbout ? [{ label: "Uzzināja", value: d.client.heardAbout }] : []),
+          ...d.client.previousListingUrls.map((u) => ({ label: "Iepriekšējā saite", value: u })),
+        ]}
+      />
     </Sheet>
   );
 }

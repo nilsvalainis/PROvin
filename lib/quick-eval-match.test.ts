@@ -52,6 +52,22 @@ describe("pickAutoImportPeek", () => {
   });
 });
 
+describe("pickAutoImportPeek: sludinājuma saite un VIN nesakritība", () => {
+  const URL_A = "https://www.ss.lv/msg/lv/transport/cars/a/b/paraugs.html";
+  it("bez VIN pasūtījumā saista pēc tās pašas sludinājuma saites un e-pasta", () => {
+    const o = order({ vehicle: new Set(), listingUrls: [URL_A] });
+    expect(pickAutoImportPeek(o, [peek({ listingUrl: URL_A })])?.id).toBe("p1");
+    expect(pickAutoImportPeek(o, [peek({ listingUrl: `${URL_A}?x=1` })])).toBeNull();
+  });
+  it("citu e-pastu nesaista pat ar to pašu saiti", () => {
+    expect(pickAutoImportPeek(order({ emails: ["c@d.example.lv"], vehicle: new Set(), listingUrls: [URL_A] }), [peek({ listingUrl: URL_A })])).toBeNull();
+  });
+  it("ja abās pusēs VIN un tie atšķiras, saite neglābj (cits auto)", () => {
+    const o = order({ vehicle: vehicleKeys("TMBZZZ1Z0A0000001"), listingUrls: [URL_A] });
+    expect(pickAutoImportPeek(o, [peek({ listingUrl: URL_A })])).toBeNull();
+  });
+});
+
 describe("rankExportCandidates", () => {
   it("ranks by number of matches and ignores orders long before the eval", () => {
     const r = rankExportCandidates(peek(), [

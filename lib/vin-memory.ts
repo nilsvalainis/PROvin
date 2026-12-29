@@ -6,6 +6,8 @@
  * Tīrās funkcijas (apvienošana, dedupe) šeit; krātuve `lib/vin-memory-store.ts`.
  * Viens VIN - viens ieraksts ar novērojumu sarakstu; vienā dienā no viena avota tikai viens novērojums.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
+
 
 export const VIN_MEMORY_SOURCES = ["auto1", "autobid", "openline", "ecarstrade", "order", "quick_eval", "logistics", "thecarapi"] as const;
 export type VinMemorySource = (typeof VIN_MEMORY_SOURCES)[number];
@@ -267,7 +269,8 @@ export function kmRollback(entry: VinMemoryEntry | undefined): { earlier: VinObs
   if (!entry) return null;
   const withKm = entry.observations.filter((o): o is VinObservation & { km: number } => typeof o.km === "number");
   for (let i = 1; i < withKm.length; i += 1) {
-    if (withKm[i].km < withKm[i - 1].km) return { earlier: withKm[i - 1], later: withKm[i] };
+    // Sīks kritums (≤ SMALL_ODOMETER_DROP_MAX_KM) ir noapaļošana / novēlota ievade, nevis pretruna (Nils 23.12).
+    if (withKm[i - 1].km - withKm[i].km > SMALL_ODOMETER_DROP_MAX_KM) return { earlier: withKm[i - 1], later: withKm[i] };
   }
   return null;
 }

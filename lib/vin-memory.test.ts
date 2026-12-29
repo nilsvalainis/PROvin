@@ -73,6 +73,13 @@ describe("latestKm un kmRollback", () => {
     const ok = mergeObservations({}, [{ vin, date: "2024-03-10", source: "autobid", km: 100 }, { vin, date: "2025-03-10", source: "order", km: 200 }], NOW).table;
     expect(kmRollback(ok[vin])).toBeNull();
   });
+
+  it("sīks kritums (221 359 -> 221 000) nav pretruna, 1 001 km jau ir", () => {
+    const small = mergeObservations({}, [{ vin, date: "2024-03-10", source: "autobid", km: 221359 }, { vin, date: "2025-03-10", source: "order", km: 221000 }], NOW).table;
+    expect(kmRollback(small[vin])).toBeNull();
+    const edge = mergeObservations({}, [{ vin, date: "2024-03-10", source: "autobid", km: 222001 }, { vin, date: "2025-03-10", source: "order", km: 221000 }], NOW).table;
+    expect(kmRollback(edge[vin])).not.toBeNull();
+  });
 });
 
 describe("serialize / parse", () => {

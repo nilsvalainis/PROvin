@@ -6,6 +6,7 @@ import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
 import { AdminQuickEvalMileageChart } from "@/components/admin/AdminQuickEvalMileageChart";
 import { QuickEvalMore, QuickEvalSheets, type QuickEvalMoreData, type QuickEvalSheetId } from "@/components/admin/AdminQuickEvalMore";
 import { QuickEvalNotes, QuickEvalPhrases } from "@/components/admin/AdminQuickEvalPhrases";
+import { QuickEvalReminder } from "@/components/admin/AdminQuickEvalReminder";
 import { QuickEvalSend } from "@/components/admin/AdminQuickEvalSend";
 import { useQuickEvalToast } from "@/components/admin/AdminQuickEvalToast";
 import { IosSub, IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
@@ -63,6 +64,8 @@ export type QuickEvalPageProps = {
   steps: { done: number; total: number };
   failedSources: number;
   points: QuickEvalMileagePoint[];
+  /** Ir apskašu dati; bez tiem «tehniskās apskates vēsturē ir pazīmes» netiek ielikts. */
+  hasInspections: boolean;
   drops: QuickEvalMileageDrop[];
   ltab: QuickEvalLtabView;
   countries: QuickEvalCountrySegment[];
@@ -74,6 +77,10 @@ export type QuickEvalPageProps = {
   offers: QuickEvalOfferOption[];
   library: ListingPeekLibrary;
   smtpOk: boolean;
+  /** Pagājušas 3 dienas pēc atbildes, nekas nav nopirkts, atgādinājums vēl nebija: rāda «Atgādināt». */
+  remindable: boolean;
+  /** Atver lapu no apakšas uzreiz (saite no saraksta). */
+  openSheet?: "atgadinat" | "pabeigt";
   nav: { prev: { id: string; title: string } | null; next: { id: string; title: string } | null; nextWaitingId: string | null };
   bought: { label: string; product: string; at: string; price: string; href: string } | null;
   more: QuickEvalMoreData;
@@ -81,7 +88,7 @@ export type QuickEvalPageProps = {
 };
 
 type Own = { text: string; source: "ai" | "manual" };
-type SheetId = QuickEvalSheetId | "vairak" | "teikumi" | "norades" | "piedavajums" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
+type SheetId = QuickEvalSheetId | "atgadinat" | "vairak" | "teikumi" | "norades" | "piedavajums" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
 
 const evalHref = (id: string | null) => (id ? `/admin/atras-vertesanas/${encodeURIComponent(id)}` : "/admin/atras-vertesanas");
 const kmLv = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
@@ -108,7 +115,8 @@ function Evaluation(p: QuickEvalPageProps) {
   const sub = useIosSubpages();
   const toast = useQuickEvalToast();
   const { show } = toast;
-  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [sheet, setSheet] = useState<SheetId | null>(p.openSheet === "atgadinat" ? (p.remindable ? "atgadinat" : null) : p.openSheet === "pabeigt" ? "pabeigt" : null);
+  const [reminded, setReminded] = useState(false);
   const close = useCallback(() => setSheet(null), []);
   const [now, setNow] = useState(p.now);
   useEffect(() => {
@@ -129,8 +137,8 @@ function Evaluation(p: QuickEvalPageProps) {
   const auto = useMemo(() => {
     if (p.state === "loading") return "";
     if (p.state === "removed") return LISTING_PEEK_REMOVED_TEXT;
-    return draftCommentBody(signals, (id) => libraryPhraseText(lib, id));
-  }, [p.state, signals, lib]);
+    return draftCommentBody(signals, (id) => libraryPhraseText(lib, id), { inspections: p.hasInspections });
+  }, [p.state, p.hasInspections, signals, lib]);
   const body = own ? own.text : auto;
   const bodyRef = useRef(body);
   bodyRef.current = body;
@@ -209,7 +217,7 @@ function Evaluation(p: QuickEvalPageProps) {
     if (own?.source === "ai") {
       const next = signals.map((x) => (x.id === sig.id ? { ...x, checked } : x));
       setOwnState(null);
-      saveDraft(null, offer, draftCommentBody(next, (id) => libraryPhraseText(lib, id)));
+      saveDraft(null, offer, draftCommentBody(next, (id) => libraryPhraseText(lib, id), { inspections: p.hasInspections }));
       show("Atbilde pēc signāliem", undo(own));
     }
   };
@@ -370,6 +378,11 @@ function Evaluation(p: QuickEvalPageProps) {
       <button type="button" className={cx(s.btn, s.sec, q.btn, q.plain)} onClick={openAgain}>
         {sent ? "Sūtīt vēlreiz" : "Atbildēt"}
       </button>
+      {p.remindable && !reminded ? (
+        <button type="button" className={cx(s.btn, s.sec, q.btn, q.plain)} onClick={() => setSheet("atgadinat")} data-qe="atgadinat">
+          Atgādināt
+        </button>
+      ) : null}
       <button type="button" className={cx(s.btn, q.btn)} onClick={() => router.push(evalHref(p.nav.nextWaitingId))}>
         Nākamais
       </button>
@@ -631,6 +644,20 @@ function Evaluation(p: QuickEvalPageProps) {
           ))}
         </Grp>
       </Sheet>
+      {sheet === "atgadinat" ? (
+        <QuickEvalReminder
+          peekId={peek.id}
+          email={peek.email}
+          smtpOk={p.smtpOk}
+          onClose={close}
+          onSent={() => {
+            close();
+            setReminded(true);
+            show("Atgādinājums nosūtīts");
+            router.refresh();
+          }}
+        />
+      ) : null}
       {sheet === "sutit" ? (
         <QuickEvalSend
           peekId={peek.id}

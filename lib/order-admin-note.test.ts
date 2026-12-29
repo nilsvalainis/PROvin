@@ -119,6 +119,8 @@ describe("piezīme nekad nenonāk klientam", () => {
       // 02.12: atsauksmju rinda (tikai admins) - sūdzības pazīme no admina piezīmes.
       "lib/review-queue.ts",
       "lib/review-queue-server.ts",
+      // 29.12: ātrā vērtējuma signāli -> pasūtījuma iekšējā piezīme (tikai ieraksta adminNote lauku).
+      "lib/quick-eval-transfer.ts",
       "app/api/admin/order-draft/route.ts",
       "app/admin/(dashboard)/dashboard/page.tsx",
       "components/admin/AdminOrderDetailView.tsx",

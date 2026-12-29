@@ -949,6 +949,12 @@ export async function sendListingPeekCustomerCommentEmail(
   });
 }
 
+/** Vienreizējs atgādinājums par ātro vērtējumu (bez piedāvājuma pogas; teksts jau apstiprināts adminā). */
+export async function sendListingPeekReminderEmail(opts: { to: string; comment: string; listingUrl?: string | null }): Promise<void> {
+  const { text, html } = await renderListingPeekCustomerEmail({ comment: opts.comment, listingUrl: opts.listingUrl, offer: "none" });
+  await sendSmtpMail({ to: opts.to, subject: provinEmailSubject("Atgādinājums par sludinājumu"), text, html });
+}
+
 function partnerMailLocale(locale?: string): "lv" | "en" | "de" | "ru" {
   if (locale === "en" || locale === "de" || locale === "ru") return locale;
   return "lv";

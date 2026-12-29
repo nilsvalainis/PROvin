@@ -268,3 +268,21 @@ test("melnraksts un «Pabeigts» ar iemeslu", async ({ page }) => {
   await why.getByRole("button", { name: "Dublikāts" }).click();
   await expect(page.locator("[data-qe-toast]")).toContainText("Pabeigts");
 });
+
+test("«Atgādināt»: pēc 3 dienām, priekšskats, tikai ar klikšķi, vienreiz", async ({ page }) => {
+  await fake.reset();
+  await page.goto(url(QE.remind));
+  await btn(page, "Atgādināt").click();
+  const box = sheet(page, "Atgādināt");
+  await expect(box.locator('[data-qe-preview="reminder"]')).toContainText("Atgādinām par iepriekš nosūtīto komentāru");
+  expect(await fake.mails()).toHaveLength(0);
+  await box.getByRole("button", { name: "Sūtīt atgādinājumu" }).click();
+  await expect(page.locator("[data-qe-toast]")).toContainText("Atgādinājums nosūtīts");
+  expect(await fake.mails()).toHaveLength(1);
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Atgādināt", exact: true })).toHaveCount(0);
+  // Nopirkušam un vēl nenosūtītam atgādinājuma nav.
+  await page.goto(url(QE.bought));
+  await expect(page.getByRole("button", { name: "Atgādināt", exact: true })).toHaveCount(0);
+});
