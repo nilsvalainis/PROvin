@@ -48,7 +48,7 @@ describe("ai-text-pairs: ieraksti un pāri", () => {
   });
 
   it("e-pasti / tālruņi netiek glabāti; tukšs teksts - nav ieraksta; JSON atpakaļ nemainās", () => {
-    const g = buildGeneratedRecord({ sessionId: "cs_x", field: "summary", source: "flashmax", stage: "ai", text: "Zvaniet 29123456 vai a@b.lv." });
+    const g = buildGeneratedRecord({ sessionId: "cs_x", field: "summary", source: "flashmax", stage: "ai", text: "Zvaniet 29123456 vai klients@example.lv." });
     expect(g?.text).toBe("Zvaniet [tālrunis] vai [e-pasts].");
     expect(buildGeneratedRecord({ sessionId: "cs_x", field: "summary", source: "flashmax", stage: "ai", text: "  " })).toBeNull();
     expect(buildSentRecord({ sessionId: "cs_x", reportKind: "audits", fields: { a: "" } })).toBeNull();
