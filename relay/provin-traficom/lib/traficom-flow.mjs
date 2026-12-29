@@ -23,6 +23,7 @@ import {
   isFeeText,
   isSuomiFiHost,
   isTraficomHost,
+  isTraficomServiceUrl,
   isVpmHost,
   redact,
   TRAFICOM_SERVICE_URL,
@@ -111,7 +112,7 @@ async function saveDebug(debugDir, name, snap, secrets) {
               inputs: (snap.inputs ?? []).map((i) => ({ ...i, label: String(i.label ?? "").replace(/\d/g, "#") })),
               buttons: (snap.buttons ?? []).filter((b) => b.visible).slice(0, 40),
             }
-          : { host: snap.host, path: snap.path, stepText: snap.stepText, text: redact(snap.text, secrets).slice(0, 8000), buttons: (snap.buttons ?? []).filter((b) => b.visible).slice(0, 60) },
+          : { host: snap.host, path: snap.path, stepText: snap.stepText, headings: snap.headings, text: redact(snap.text, secrets).slice(0, 8000), inputs: (snap.inputs ?? []).filter((i) => i.visible).slice(0, 20), buttons: (snap.buttons ?? []).filter((b) => b.visible).slice(0, 60) },
         null,
         1,
       ),
@@ -151,7 +152,16 @@ async function preferEnglish(page) {
     await sleep(1200);
     return;
   }
-  await clickByText(page, /^\s*(in\s+english|english|en)\s*(\(en\))?\s*$/i).catch(() => false);
+  // 29.12: valoda ir izvēlnē (poga «Suomi»).
+  const menu = page.locator("#open-menu-button").first();
+  if (/^\s*(suomi|svenska)\s*$/i.test((await menu.textContent().catch(() => "")) || "")) {
+    await menu.click().catch(() => undefined);
+    await sleep(500);
+  }
+  if (await clickByText(page, /^\s*(in\s+english|english|en)\s*(\(en\))?\s*$/i, { selector: 'button, a, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="option"], li' }).catch(() => false)) {
+    await page.waitForLoadState("domcontentloaded").catch(() => undefined);
+    await sleep(1500);
+  }
 }
 
 /** 2. solis: "by vehicle identification number (VIN)", VIN, "Vehicle type" = Car, "Search". */
@@ -249,7 +259,8 @@ async function openFreeAccordions(page) {
       opened++;
       continue;
     }
-    await h.click().catch(() => undefined);
+    // 29.12: bez termiņa katrs neklikšķināms virsraksts gaidīja 30 s (rezultāta lapa 7 min).
+    await h.click({ timeout: 3_000 }).catch(() => undefined);
     opened++;
     await sleep(250);
   }
@@ -550,6 +561,7 @@ export async function runTraficomLookup({
   let numberResentAfterCode = false;
   let numberSent = false;
   let fiContinues = 0;
+  let afterSearchWaits = 0;
   let approved = false;
   let searched = false;
   let instructionsDone = 0;
@@ -714,6 +726,14 @@ export async function runTraficomLookup({
       }
       continue;
     }
+    // Pēc «Search» rezultāts var ielādēties lēni: to pašu lapu uzreiz neuzskata par kļūdu.
+    if (searched && (kind === "tf_search" || kind === "tf_other") && isTraficomServiceUrl(page.url())) {
+      await saveDebug(debugDir, `pec-meklesanas-${step}`, snap, secrets);
+      if (++afterSearchWaits <= 4) {
+        await sleep(3000);
+        continue;
+      }
+    }
     if (kind === "tf_search") {
       if (searched) {
         await saveDebug(debugDir, "search-again", snap, secrets);
@@ -730,7 +750,7 @@ export async function runTraficomLookup({
         throw new TraficomFlowError("page_changed", "Traficom: nav pogas Search");
       }
       searched = true;
-      await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
+      await page.waitForLoadState("networkidle", { timeout: 12_000 }).catch(() => undefined);
       continue;
     }
     if (kind === "tf_not_found") {
@@ -757,7 +777,7 @@ export async function runTraficomLookup({
 
     if (kind === "tf_other") {
       // Traficom sākumlapa / "My e-services" - ejam tieši uz pakalpojumu (vienreiz pa solim).
-      if (!page.url().startsWith(TRAFICOM_SERVICE_URL)) {
+      if (!isTraficomServiceUrl(page.url())) {
         await page.goto(TRAFICOM_SERVICE_URL, { waitUntil: "domcontentloaded", timeout: 45_000 });
         continue;
       }
