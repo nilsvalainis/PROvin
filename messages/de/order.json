@@ -14,6 +14,7 @@
     "listingPlaceholderStep1": "LINK EINFÜGEN",
     "heroOrderCta": "Bestellen ab 24,99 €",
     "notesLabel": "Anmerkungen (optional)",
+    "emailTypoHint": "Meinten Sie {suggestion}?",
     "emailHint": "Den Bericht senden wir an diese Adresse.",
     "phoneHint": "Für Rückfragen, z. B. falls die E-Mail-Adresse fehlerhaft ist.",
     "vinHint": "VIN: 17 Zeichen; Kennzeichen: 3-6 Zeichen.",

@@ -372,6 +372,21 @@ export function listingPeekPhraseById(phraseId: string): string {
   return "";
 }
 
+/**
+ * Ātrā vērtējuma e-pasta CTA saskaņošana ar komentāra ieteikumu, ja piedāvājums nav norādīts:
+ * ja tekstā ieteikti DĪLERA DATI (un nav AUDITA ieteikuma) - CTA uz dīlera datiem; citādi AUDITS kā līdz šim.
+ */
+export function inferListingPeekOfferFromComment(comment: string): "audits" | "dealer" {
+  const dealerPhrase = listingPeekPhraseById("recommendation-dilera-dati");
+  const mentionsDealer = (dealerPhrase && comment.includes(dealerPhrase)) || /ieteicams sākt ar DĪLERA DATIEM/i.test(comment);
+  if (!mentionsDealer) return "audits";
+  const mentionsAudits =
+    listingPeekCloserInText(comment) !== null ||
+    listingPeekPhraseById("recommendation-audits").length > 0 && comment.includes(listingPeekPhraseById("recommendation-audits")) ||
+    /PROVIN AUDIT/i.test(comment);
+  return mentionsAudits ? "audits" : "dealer";
+}
+
 /** Frāzes, kas jau ir ielikti sadaļas tekstā (vairāku izvēle). */
 export function listingPeekSelectedPhraseIds(topicId: ListingPeekTopicId, fieldText: string): string[] {
   const topic = LISTING_PEEK_TOPICS.find((t) => t.id === topicId);

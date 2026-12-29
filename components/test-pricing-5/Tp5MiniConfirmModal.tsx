@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailTypoHint } from "@/components/EmailTypoHint";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
@@ -79,6 +80,7 @@ function CheckoutEmailField({
         onChange={(event) => onChange(event.target.value)}
       />
       {error ? <p className={styles.inlineFieldError}>{error}</p> : null}
+      <EmailTypoHint email={value} className={styles.inlineFieldHint} />
     </div>
   );
 }

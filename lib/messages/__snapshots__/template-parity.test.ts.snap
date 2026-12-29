@@ -14,7 +14,7 @@ exports[`template snapshots (default text) > snapshot block.email_footer_plain 1
 {
   "html": undefined,
   "subject": undefined,
-  "text": "Šis e-pasts nosūtīts automātiski.
+  "text": "Uz šo e-pastu varat atbildēt - mēs to lasām.
 PROVIN.LV pakalpojums ir konsultatīvs: mēs izvērtējam pieejamo informāciju par transportlīdzekli un sniedzam ieteikumus. Atskaite ir digitāls datu apkopojums, nevis tehniskā diagnostika. Tā nekādā gadījumā neaizstāj pilnvērtīgu transportlīdzekļa pārbaudi un apskati klātienē. Atskaite nav valsts iestādes izraksts, neatkarīga tehniskā ekspertīze vai juridisks atzinums. Gala lēmumu par transportlīdzekļa iegādi pieņem klients.
 Personas datus apstrādājam saskaņā ar piemērojamiem tiesību aktiem, tostarp Vispārīgo datu aizsardzības regulu (VDAR, angl. GDPR).",
 }
@@ -78,7 +78,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -132,7 +132,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -195,7 +195,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -264,7 +264,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -312,7 +312,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -360,7 +360,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -408,7 +408,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -487,7 +487,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -549,7 +549,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -614,7 +614,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -672,7 +672,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -735,7 +735,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -808,7 +808,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -887,7 +887,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -940,7 +940,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -982,7 +982,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1024,7 +1024,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1073,7 +1073,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1126,7 +1126,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1185,7 +1185,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1243,7 +1243,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1292,7 +1292,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1367,7 +1367,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
@@ -1465,7 +1465,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;"><a href="https://www.provin.lv/lv" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">provin.lv</a> · <a href="tel:+37129502039" target="_blank" class="c-mut" style="color:#646b76;text-decoration:none;">+371&nbsp;29&nbsp;502&nbsp;039</a></p></td></tr>
 </table>
-<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Šis e-pasts nosūtīts automātiski.</p>
+<p class="c-mut" style="margin:18px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:18px;color:#646b76;text-align:center;">Uz šo e-pastu varat atbildēt - mēs to lasām.</p>
 </td></tr></table>
 </body>
 </html>",
