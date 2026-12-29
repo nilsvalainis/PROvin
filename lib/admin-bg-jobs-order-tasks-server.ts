@@ -646,6 +646,23 @@ const aiFieldWriter: BgJobHandler = {
       }).catch(writeFailed);
     }
 
+    // 29.12 (Nils, izmērāmība): AI teksts ģenerēšanas brīdī (arī, ja lauks pa to laiku mainīts) - pārim ar nosūtīto.
+    if (!polishedOnly && !augmentManual) {
+      const { buildGeneratedRecord, pairFieldKeyFromScope } = await import("@/lib/ai-text-pairs");
+      const { writeAiTextPairRecord } = await import("@/lib/ai-text-pairs-store");
+      const { PROVIN_AI_PROMPT_VERSION } = await import("@/lib/ai-prompt-version");
+      await writeAiTextPairRecord(
+        buildGeneratedRecord({
+          sessionId: job.sessionId,
+          field: pairFieldKeyFromScope(scope),
+          source: "flashmax",
+          stage: "ai",
+          text: writtenPlain ?? text,
+          promptVersion: PROVIN_AI_PROMPT_VERSION,
+          ...(input.modelTier ? { model: String(input.modelTier) } : {}),
+        }),
+      ).catch(() => undefined);
+    }
     if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
       await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual, ...(photoApproved || (field === "listing_photo" && polishedOnly && (photoReviewed || (ownNotes && !existing))) ? { reviewed: true } : {}) });
     }

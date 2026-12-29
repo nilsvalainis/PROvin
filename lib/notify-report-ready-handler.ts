@@ -1,5 +1,7 @@
 import "server-only";
 
+import { buildSentRecord } from "@/lib/ai-text-pairs";
+import { writeAiTextPairRecord } from "@/lib/ai-text-pairs-store";
 import { NextResponse } from "next/server";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
@@ -27,7 +29,7 @@ import {
   recordClientReportCommentSnapshot,
   recordClientReportSend,
 } from "@/lib/client-report-sends";
-import { buildClientReportCommentSnapshot } from "@/lib/client-report-comment-snapshot-core";
+import { buildClientReportCommentSnapshot, collectAiCommentFinalTexts } from "@/lib/client-report-comment-snapshot-core";
 import { dropboxReportFilename } from "@/lib/client-report-sends-core";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { saveFileToProvOrderFolder } from "@/lib/ltab-dropbox";
@@ -570,6 +572,14 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   } catch (e) {
     console.error("[api/admin/notify-report-ready] comment snapshot", e instanceof Error ? e.message.slice(0, 200) : e);
   }
+  // 29.12 (Nils, izmērāmība): nosūtītais teksts pārim ar ģenerēto (pēdējie 200 pasūtījumi). Kļūda sūtījumu neaptur.
+  await writeAiTextPairRecord(
+    buildSentRecord({
+      sessionId,
+      reportKind: dealerSendInput ? "dealer" : auditSendInput?.b2b === true ? "business" : "audits",
+      fields: collectAiCommentFinalTexts(draft),
+    }),
+  ).catch(() => undefined);
 
   console.info("[api/admin/notify-report-ready] sent", {
     sessionId,
