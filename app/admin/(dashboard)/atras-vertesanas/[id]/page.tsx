@@ -19,6 +19,7 @@ import { AdminWhatsAppOpenButton } from "@/components/admin/AdminWhatsAppOpenBut
 import { AdminClipboardButton } from "@/components/admin/AdminClipboardButton";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { ADMIN_RAIL_ASIDE, ADMIN_RAIL_BOX, ADMIN_RAIL_BTN } from "@/lib/admin-rail-styles";
+import { pickInitialComment } from "@/lib/listing-peek-draft";
 import { isSmtpConfigured } from "@/lib/email/send-transactional";
 import { parseListingPeekCustomerComment } from "@/lib/listing-peek-comment-presets";
 import { getListingPeekById, listListingPeeks, updateListingPeekStatus } from "@/lib/listing-peek-store";
@@ -105,7 +106,7 @@ async function VinBarSection({ peekId, keys }: { peekId: string; keys: Array<str
 }
 
 /** Viena poga - viena forma: servera darbība spiestās pogas `name/value` nesaņem (28.12: «Pabeigts» neko nedarīja). */
-function StatusForm({ id, back, status, children }: { id: string; back: string; status: "rejected" | "completed"; children: ReactNode }) {
+function StatusForm({ id, back, status, children }: { id: string; back: string; status: "rejected" | "completed" | "in_progress"; children: ReactNode }) {
   return (
     <form action={setQuickEvalStatus} className="contents">
       <input type="hidden" name="id" value={id} />
@@ -218,11 +219,17 @@ export default async function QuickEvalDetailPage({
   const offer = summary?.offer ?? "audits";
   const sentNewer =
     peek.status === "completed" && peek.comment && (!summary?.comment || Date.parse(summary.comment.at) < Date.parse(peek.commentSentAt ?? ""));
-  const summaryComment = sentNewer
+  const baseComment = sentNewer
     ? { text: peek.comment!, at: peek.commentSentAt ?? null, source: "sent" as const }
     : summary?.comment
       ? { text: summary.comment.text, at: summary.comment.at, source: summary.comment.source }
       : { text: draftCommentFromSignals(mergeSignals(autoSignals, signalsState), offer), at: null, source: "template" as const };
+  // Saglabātais melnraksts (asistents / admins) uzvar šablonu un AI sākumtekstu, kamēr komentārs nav nosūtīts.
+  const summaryComment = pickInitialComment({
+    draft: peek.commentDraft ? { text: peek.commentDraft, ...(peek.commentDraftAt ? { at: peek.commentDraftAt } : {}) } : null,
+    fallback: baseComment,
+    sent: Boolean(sentNewer),
+  });
   // Valstu periodi: avotu bloki (kā pasūtījuma laika joslā) + VIN SCAN rindu nobraukums ar valsti.
   const countryEntries = [
     ...(blocks ? collectWorkspaceCountryTimeline(blocks) : []),
@@ -345,6 +352,13 @@ export default async function QuickEvalDetailPage({
             <Suspense fallback={<span className={`${hdrBtn} opacity-60`}>Eksportēt…</span>}>
               <ExportSection peekId={peek.id} exports={doc?.exports ?? []} />
             </Suspense>
+            {isDone || isRejected ? (
+              <StatusForm id={peek.id} back={back} status="in_progress">
+                <button type="submit" className={hdrBtn}>
+                  Atvērt vēlreiz
+                </button>
+              </StatusForm>
+            ) : null}
             <StatusForm id={peek.id} back={back} status="rejected">
               <button type="submit" disabled={isRejected} className={`${hdrBtn} text-rose-700 disabled:opacity-40`}>
                 Noraidīt
@@ -546,6 +560,13 @@ export default async function QuickEvalDetailPage({
           <Suspense fallback={<span className={`${ADMIN_RAIL_BTN} opacity-60`}>Eksportēt</span>}>
             <ExportSection peekId={peek.id} exports={doc?.exports ?? []} rail />
           </Suspense>
+          {isDone || isRejected ? (
+            <StatusForm id={peek.id} back={back} status="in_progress">
+              <button type="submit" className={ADMIN_RAIL_BTN}>
+                Atvērt
+              </button>
+            </StatusForm>
+          ) : null}
           <StatusForm id={peek.id} back={back} status="rejected">
             <button type="submit" disabled={isRejected} className={`${ADMIN_RAIL_BTN} text-rose-700`}>
               Noraidīt
@@ -572,6 +593,13 @@ export default async function QuickEvalDetailPage({
 
       {/* Telefonā: lēmums īkšķa zonā. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-2 backdrop-blur md:hidden">
+        {isDone || isRejected ? (
+          <StatusForm id={peek.id} back={back} status="in_progress">
+            <button type="submit" className="mb-2 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white text-[13px] font-semibold text-[var(--color-apple-text)]">
+              Atvērt vēlreiz
+            </button>
+          </StatusForm>
+        ) : null}
         <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-2">
           <StatusForm id={peek.id} back={back} status="rejected">
             <button type="submit" disabled={isRejected} className="rounded-xl border border-rose-200 bg-rose-50 py-3 text-[13px] font-semibold text-rose-700 disabled:opacity-40">

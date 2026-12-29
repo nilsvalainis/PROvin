@@ -140,7 +140,8 @@ describe("e-pasti variants A", () => {
     expect(html).not.toContain('href="mailto:info@provin.lv"');
     expect(html).toContain('href="tel:+37129502039"');
     expect(html).toContain(">provin.lv</a> · <a");
-    expect(html).toContain("Šis e-pasts nosūtīts automātiski.");
+    expect(html).toContain("Uz šo e-pastu varat atbildēt - mēs to lasām.");
+    expect(html).not.toContain("nosūtīts automātiski");
   });
 
   it("B2B: logo un kājene bez .LV", () => {

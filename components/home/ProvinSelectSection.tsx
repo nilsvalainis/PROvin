@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailTypoHint } from "@/components/EmailTypoHint";
 import { AlertTriangle, Filter, Layers, MessageSquare, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
@@ -476,6 +477,7 @@ export function ProvinSelectSection({ variant = "full" }: ProvinSelectSectionPro
                         required
                         disabled={fieldDisabled}
                       />
+                      <EmailTypoHint email={email} className="mt-1 text-[12px] leading-snug opacity-70" />
                     </label>
                     <label className={`${demoPageStyles.field} ${demoPageStyles.provinSelectFormGridFull}`}>
                       <span className={demoPageStyles.provinSelectFormLabel}>{t("commentLabel")}</span>
