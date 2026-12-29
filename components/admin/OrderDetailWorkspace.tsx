@@ -6404,6 +6404,8 @@ export function OrderDetailWorkspace({
     notes: payload.notes,
     partnerId: payload.partnerId,
   });
+  // 29.12 (Nils): PROVIN Business (arī nopirkts ar Business saiti) - FLASH MAX bez kopsavilkuma un klātienes pēc noklusējuma.
+  const flashMaxB2bDefaults = b2bClientOrder || (payload.checkoutLine ?? "").trim().toLowerCase() === "business";
   const pdfLangLock = pdfLangUnlocked ? null : partnerReportLang;
   const clientLangControl = useMemo<AdminClientLangControl>(
     () => ({ decision: clientLangDecision, locked: Boolean(partnerReportLang), busy: clientLangBusy, setLang: setClientLang }),
@@ -8312,7 +8314,7 @@ export function OrderDetailWorkspace({
                 busy={flashMaxBusy}
                 onRun={(selection) => void runFlashMax(selection)}
                 sourceBlocks={ws.sourceBlocks}
-                b2b={b2bClientOrder}
+                b2b={flashMaxB2bDefaults}
                 sessionId={payload.sessionId}
               />
             </span>
@@ -8457,7 +8459,7 @@ export function OrderDetailWorkspace({
         flashMaxBusy={flashMaxBusy}
         onFlashMax={(selection) => void runFlashMax(selection)}
         sourceBlocks={ws.sourceBlocks}
-        flashMaxB2b={b2bClientOrder}
+        flashMaxB2b={flashMaxB2bDefaults}
         flashMaxSessionId={payload.sessionId}
         copilotOpen={copilotOpen}
         copilotBusy={copilotBusy}
@@ -8560,7 +8562,7 @@ export function OrderDetailWorkspace({
           window.setTimeout(() => setVinBarCopyFlash(false), 600);
         }}
         sourceBlocks={ws.sourceBlocks}
-        flashMaxB2b={b2bClientOrder}
+        flashMaxB2b={flashMaxB2bDefaults}
         flashMaxSessionId={payload.sessionId}
       />
 

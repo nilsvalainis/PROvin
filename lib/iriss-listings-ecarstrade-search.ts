@@ -39,9 +39,10 @@ import {
   type UnmappedCriterion,
 } from "@/lib/iriss-listings-ecarstrade-criteria";
 import { ECARSTRADE_ORIGIN, ECARSTRADE_SEARCH_PATH } from "@/lib/iriss-listings-ecarstrade";
-import { listingSearchPriceBounds } from "@/lib/iriss-listings-cost";
-import { currentListingSearchCosts } from "@/lib/iriss-listings-search-costs";
+import { irissAuctionPriceCeiling } from "@/lib/iriss-criteria-tolerance";
+import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
 import { parseIrissOrderBoundRange } from "@/lib/iriss-listings-orders";
+import { parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { splitModelExtensions } from "@/lib/iriss-model-extension";
 import type { IrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 
@@ -1028,16 +1029,16 @@ function parseYearPeriod(raw: string): { from: number | null; to: number | null 
 }
 
 export function filterFromOrderFields(fields: OrderSearchFields): EcarstradeSearchFilter {
-  const filter = filterFromBrandModel(fields.brandModel ?? "");
+  const filter = filterFromBrandModel(irissOrderSearchBrandModel(fields.brandModel ?? "", fields.modelExtension));
   const years = parseYearPeriod(fields.productionYears ?? "");
   filter.yearFrom = years.from;
   filter.yearTo = years.to;
   const km = parseIrissOrderBoundRange(fields.maxMileage ?? "");
   if (km.from != null) filter.mileageFrom = km.from;
   if (km.to != null) filter.mileageTo = km.to;
-  const price = listingSearchPriceBounds(parseIrissOrderBoundRange(fields.totalBudget ?? ""), currentListingSearchCosts());
-  if (price.from != null) filter.priceFrom = price.from;
-  if (price.to != null) filter.priceTo = price.to;
+  // Izsolēs tikai griesti; budžeta «no» neņem vērā.
+  const priceTo = irissAuctionPriceCeiling(parseIrissOrderBoundRange(fields.totalBudget ?? ""));
+  if (priceTo != null) filter.priceTo = priceTo;
   // Nils 30.10: vairākas izvēles («Dīzelis, Benzīns») - katra savā vērtībā.
   const fuels = mapEach(fields.engineType ?? "", mapFuel);
   if (fuels.length > 0) filter.fuels = fuels;
@@ -1057,7 +1058,9 @@ export function filterFromOrderFields(fields: OrderSearchFields): EcarstradeSear
     filter.seatsTo = Math.max(...seats);
   }
   const structured = fields.criteria?.filters.find((f) => f.enabled) ?? null;
-  const power = parseIrissOrderBoundRange(fields.powerKw ?? "");
+  // Jaudas saraksts «120, 129, 147-149»: izsolei aptverošais diapazons, precīzā atlase pie mums (`irissListingFit`).
+  const spec = parseIrissPowerKwSpec(fields.powerKw);
+  const power = spec ? { from: spec.bounds[0], to: spec.bounds[1] } : parseIrissOrderBoundRange(fields.powerKw ?? "");
   const kwFrom = structured?.kwFrom.value ?? power.from;
   const kwTo = structured?.kwTo.value ?? power.to;
   if (kwFrom != null || kwTo != null) {

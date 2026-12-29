@@ -211,6 +211,11 @@ describe("IrissOrderRoom render", () => {
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
 
+  it("stingrā filtra poga ir meklētājā un sākumā izslēgta", async () => {
+    const { html } = await renderHtml(room());
+    expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Filtrs izslēgts<\/button>/);
+  });
+
   it("opens the search tab when match props are null", async () => {
     const { html, errors } = await renderHtml(
       room({
@@ -385,7 +390,7 @@ describe("IrissOrderRoom render", () => {
     }
   });
 
-  it("shows the match fallback when a hit field is not a string", async () => {
+  it("a hit field that is not a string counts as missing and keeps the order open", async () => {
     const { html, errors } = await renderHtml(
       room({
         hits: [hit({ id: "listing-1", transmission: 12 as unknown as string })],
@@ -395,7 +400,7 @@ describe("IrissOrderRoom render", () => {
     );
     expect(errors).toEqual([]);
     assertOrderStaysOpen(html);
-    expect(html).toContain("Atbilstības dati nav pieejami.");
+    expect(html).not.toContain("Atbilstības dati nav pieejami.");
   });
 
   it("switches the match boundary to the safe fallback", async () => {

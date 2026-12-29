@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailTypoHint } from "@/components/EmailTypoHint";
 import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
@@ -388,6 +389,8 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                               ))}
                             </select>
                           </div>
+
+                          <EmailTypoHint email={email} className="mt-2 text-[12px] leading-snug text-white/55" />
 
                           {formError ? (
                             <div className="mt-3" role="alert">

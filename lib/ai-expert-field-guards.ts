@@ -24,6 +24,7 @@ import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { detectIntermediaryImport, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import { ensureOilNotSkippedNote, stripOemOilIntervalClaims } from "@/lib/law-order-guards";
 import { rewriteExportClaimsWithoutEvidence } from "@/lib/law-text-guards";
+import { rewriteSmallDifferenceCorrectionClaims } from "@/lib/odometer-small-drop";
 
 const B = String.raw`(?<![\p{L}\p{N}])`;
 const L = String.raw`\p{L}*`;
@@ -128,6 +129,8 @@ export function applyExpertFieldGuards(text: string, opts: ExpertFieldGuardOptio
   // 06.12 / 26.11 (Nils): OEM intervāls tikai, ja droši zināms; pārsniegums vienmēr ar «Tas nenozīmē …».
   if (opts.oilOemUnknown) out = stripOemOilIntervalClaims(out, opts.manualPlain ?? "");
   out = ensureOilNotSkippedNote(out, opts.manualPlain ?? "");
+  // 29.12 (Nils): kritums / starpība līdz 1 000 km - neprecīzi dati, nekad «iespējama korekcija».
+  out = rewriteSmallDifferenceCorrectionClaims(out, opts.manualPlain ?? "");
   // 17.12 (Nils): starpnieku ķēdē «pajautājiet pārdevējam par 2014. gada remontu» -> fiziska pārbaude + dokumenti.
   return rewriteSellerHistoryAsks(out, opts.intermediaryImport ?? detectIntermediaryImport(opts.sourceText), opts.manualPlain ?? "");
 }

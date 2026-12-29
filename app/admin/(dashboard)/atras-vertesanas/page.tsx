@@ -210,6 +210,7 @@ export default async function AdminListingPeeksPage({
                     {ta?.tone === "bad" ? (
                       <span className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-800">TA beigusies</span>
                     ) : null}
+                    {e.commentDraft && e.status !== "completed" ? <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">melnraksts</span> : null}
                     {(doc?.exports ?? []).length > 0 ? <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800">Eksportēts</span> : null}
                   </span>
                 </Link>

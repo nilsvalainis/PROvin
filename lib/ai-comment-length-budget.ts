@@ -68,7 +68,7 @@ export const COMMENT_LENGTH_BUDGET: Record<CommentLengthBudgetField, CommentLeng
     minParas: 3,
     flagship: true,
   },
-  summary: { targetChars: "600-1000", targetParas: "4-5", maxChars: 1200 },
+  summary: { targetChars: "1500-2000", targetParas: "4-6", maxChars: 2500 },
   seller: { targetChars: "350-800", targetParas: "2-3", maxChars: 1400 },
   oil: { targetChars: "500-2000", targetParas: "pilna matemātika", maxChars: 4000, flagship: true },
 };
@@ -81,7 +81,7 @@ export type CommentDataDensityAnalysis = {
   mileageRowCount: number;
 };
 
-/** LENGTH_RULES_V2: TR 1200-2500 (regen >3200), kopsavilkums 500-900. */
+/** LENGTH_RULES_V2: TR 1200-2500 (regen >3200), kopsavilkums 1500-2000 (29.12, brīdinājums >2500). */
 export function commentLengthBudgetForField(field: CommentLengthBudgetField): CommentLengthBudget {
   const base = COMMENT_LENGTH_BUDGET[field];
   if (!base) return COMMENT_LENGTH_BUDGET.generic;
@@ -99,8 +99,8 @@ export function commentLengthBudgetForField(field: CommentLengthBudgetField): Co
   if (field === "summary") {
     return {
       ...base,
-      targetChars: "600-1000",
-      targetParas: "4-5 (secinājums pirmais)",
+      targetChars: "1500-2000",
+      targetParas: "4-6 (secinājums pirmais)",
       maxChars: LENGTH_RULES_V2_SUMMARY.regenMax,
       minChars: LENGTH_RULES_V2_SUMMARY.targetMin,
     };

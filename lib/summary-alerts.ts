@@ -1,7 +1,8 @@
 /**
  * Kopsavilkuma brīdinājumi KODĀ (Nils 27.12.2026, Multivan): beigusies tehniskā apskate, kamēr auto stāv tirdzniecībā,
- * būtisks cenas kritums un rūsas pazīmes fotogrāfijās. Uzvedne cenu kopsavilkumā aizliedz un garums ir 1 000 zīmes,
- * tāpēc AI tos izlaida; tagad rindkopu ieliek kods. Tikai privātpircējam.
+ * būtisks cenas kritums, rūsas pazīmes fotogrāfijās un (29.12) dīkstāves (servisā / pirms pārdošanas, > 3 nedēļas).
+ * Uzvedne cenu kopsavilkumā aizliedz un garums bija 1 000 zīmes, tāpēc AI tos izlaida; tagad rindkopu ieliek kods.
+ * Tikai privātpircējam.
  *
  * Tīrs fails (klients + serveris).
  */
@@ -9,8 +10,18 @@ import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { listingHistoryFacts } from "@/lib/listing-history-facts";
 import type { TirgusPriceHistoryRow } from "@/lib/adify-listing-history";
 import { splitIntoSentences } from "@/lib/lv-sentences";
+import { standstillSentenceLv, textMentionsStandstill, type Standstill } from "@/lib/service-standstill";
 
-export type SummaryAlert = { id: "inspection" | "price" | "rust"; sentence: string; keyRe: RegExp };
+export type SummaryAlert = {
+  id: "inspection" | "price" | "rust" | "standstill";
+  sentence: string;
+  keyRe: RegExp;
+  /** Ja dots - «jau pateikts» nosaka šī funkcija (dīkstāvei abi datumi), nevis `keyRe`. */
+  present?: (text: string) => boolean;
+};
+
+/** Kopsavilkumā ne vairāk kā tik dīkstāves (pārējās - nobraukuma laukā). */
+export const SUMMARY_STANDSTILL_MAX = 2;
 
 /** Zem šī sliekšņa cenas kritums ir parasta tirgošanās. */
 export const PRICE_DROP_ALERT_PCT = 10;
@@ -39,6 +50,8 @@ export function buildSummaryAlerts(input: {
   lastInspectionDate?: string | null;
   priceHistory?: readonly TirgusPriceHistoryRow[] | null;
   photoPlain?: string | null;
+  /** 29.12: situācijas kartes dīkstāves (`collectStandstills`) - tās pašas, ko prasa nobraukuma laukā. */
+  standstills?: readonly Standstill[] | null;
   now?: Date;
 }): SummaryAlert[] {
   const out: SummaryAlert[] = [];
@@ -69,6 +82,14 @@ export function buildSummaryAlerts(input: {
       });
     }
   }
+  for (const st of (input.standstills ?? []).slice(0, SUMMARY_STANDSTILL_MAX)) {
+    out.push({
+      id: "standstill",
+      sentence: standstillSentenceLv(st),
+      keyRe: /(?!)/u,
+      present: (text) => textMentionsStandstill(text, st),
+    });
+  }
   if (photoTextShowsRust(input.photoPlain ?? "")) {
     out.push({
       id: "rust",
@@ -83,7 +104,13 @@ const ALERT_SENTENCE_RES: readonly RegExp[] = [
   /^(?:Pēdējā zināmā tehniskā apskate veikta .+, un tās|Tehniskās apskates) termiņš beidzies .+, bet jaunas apskates datos nav/u,
   /^Sludinājuma cena kopš .+ samazināta no [\d ]+ € līdz [\d ]+ € \(par \d+ %\)/u,
   /^Sludinājuma fotogrāfijās redzamas rūsas pazīmes, tāpēc klātienē/u,
+  /^Starp (?:dīlera ierakstiem|pirmo reģistrāciju Latvijā) \d{2}\.\d{2}\.\d{4} un (?:sludinājumu )?\d{2}\.\d{2}\.\d{4} ir \d+ nedēļas/u,
 ];
+
+/** Vai brīdinājums jau ir tekstā. */
+export function summaryAlertPresent(text: string, a: SummaryAlert): boolean {
+  return a.present ? a.present(text) : a.keyRe.test(text);
+}
 
 export function isSummaryAlertSentence(s: string): boolean {
   const t = s.replace(/\s+/g, " ").trim();
@@ -97,7 +124,7 @@ export function withoutSummaryAlerts(text: string): string {
 
 /** Trūkstošos brīdinājumus ieliek vienā rindkopā pirms pēdējās (tehniskā riska). Idempotents. */
 export function insertSummaryAlerts(text: string, alerts: readonly SummaryAlert[], beforeLast: boolean): string {
-  const missing = alerts.filter((a) => !a.keyRe.test(text));
+  const missing = alerts.filter((a) => !summaryAlertPresent(text, a));
   if (missing.length === 0) return text;
   const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   paras.splice(beforeLast && paras.length >= 3 ? paras.length - 1 : paras.length, 0, missing.map((a) => a.sentence).join(" "));

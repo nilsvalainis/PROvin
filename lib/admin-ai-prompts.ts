@@ -794,7 +794,7 @@ ${AI_HIDDEN_MAINTENANCE_MILEAGE_RULES}
 
 Rezultāts (šī lauka mandāts - atšķirībā no avotu komentāriem):
 - Hronoloģiski analizē apvienotos nobraukuma ierakstus visos avotos; interpretē lineārumu, platos, izteiktus kritumus un periodus bez datiem
-- Lieto motorstundu / pilsētas–šosejas loģiku **tikai ICE / klasiskiem hibrīdiem**, ja dati to atļauj; **elektroauto (BEV/PHEV)** — neizdomā motorstundu eseju; tā vietā īsi norādi, ka nobraukums jāsasaista ar **akumulatora noblietojumu un uzlādes režīmu** (skat. ELECTRIC & PLUG-IN FORENSICS), ja degvielas veids vai modelis to norāda
+- Lieto motorstundu loģiku (bez «šosejas režīma» secinājumiem - temps vien to nepierāda, Nils 29.12) **tikai ICE / klasiskiem hibrīdiem**, ja dati to atļauj; **elektroauto (BEV/PHEV)** — neizdomā motorstundu eseju; tā vietā īsi norādi, ka nobraukums jāsasaista ar **akumulatora noblietojumu un uzlādes režīmu** (skat. ELECTRIC & PLUG-IN FORENSICS), ja degvielas veids vai modelis to norāda
 - Km, datumus un neatbilstības raksti parastā tekstā - bez * vai **.
 - Salīdzini avotu km līknes un reģistrācijas/īpašniecības/dīlera atskaites punktus; izceļ tikai būtiskas pretrunas
 - Ja dati ir ierobežoti — norādi, ko vēl pārbaudīt; neizdomā faktus

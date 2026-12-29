@@ -371,6 +371,14 @@ const FOOTER_AUTO: Record<ClientReportLang, string> = {
   de: "Diese E-Mail wurde automatisch gesendet.",
 };
 
+/** Klientu vēstulēm (Reply-To = info@provin.lv): atbildēt var, mēs lasām. B2B un iekšējiem paliek FOOTER_AUTO. */
+const FOOTER_REPLY: Record<ClientReportLang, string> = {
+  lv: "Uz šo e-pastu varat atbildēt - mēs to lasām.",
+  en: "You can reply to this email - we read every reply.",
+  ru: "Вы можете ответить на это письмо - мы читаем все ответы.",
+  de: "Sie können auf diese E-Mail antworten - wir lesen jede Antwort.",
+};
+
 /** Kontaktu saite kājenē - pelēka, bez zilā akcenta (Nils 26.11: kājene neuzkrītoša). */
 function footerLink(href: string, label: string): string {
   return `<a href="${escHtml(href)}" target="_blank" class="c-mut" style="color:${C.mut};text-decoration:none;">${label}</a>`;
@@ -405,7 +413,7 @@ export function emailContractNoteHtml(lang: ClientReportLang): string {
 }
 
 /**
- * Pilns HTML dokuments: fons → kartīte (max 600 px) → «Šis e-pasts nosūtīts automātiski.».
+ * Pilns HTML dokuments: fons → kartīte (max 600 px) → kājene (klientam «Uz šo e-pastu varat atbildēt - mēs to lasām.», B2B/iekšējiem «nosūtīts automātiski»).
  * `rows` - <tr> rindas kartītes iekšienē (bez galvenes un kājenes - tās pieliek šeit).
  */
 export function emailDocument(opts: {
@@ -460,7 +468,7 @@ ${opts.omitContacts ? `<tr><td style="padding:0 0 28px;"></td></tr>` : emailFoot
 ${
     opts.humanSent
       ? ""
-      : `<p class="c-mut" style="margin:18px 0 0;font-family:${F};font-size:12px;line-height:18px;color:${C.mut};text-align:center;">${FOOTER_AUTO[lang]}</p>`
+      : `<p class="c-mut" style="margin:18px 0 0;font-family:${F};font-size:12px;line-height:18px;color:${C.mut};text-align:center;">${(b2b || opts.omitContacts ? FOOTER_AUTO : FOOTER_REPLY)[lang]}</p>`
   }
 </td></tr></table>
 </body>

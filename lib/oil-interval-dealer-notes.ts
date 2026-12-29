@@ -572,6 +572,7 @@ export function stripInsertedOilNotes(text: string): string {
   return out
     .replace(/[ \t]{2,}/g, " ")
     .replace(/(?:&nbsp;|[ \t])+(<br\s*\/?>)/gi, "$1")
+    .replace(/[ \t]+\n/g, "\n")
     .replace(/(?:<br\s*\/?>(?:\s|&nbsp;)*){3,}/gi, "<br><br>")
     .replace(/\n[ \t]*(?:\n[ \t]*){2,}/g, "\n\n")
     .replace(/(?:\s|&nbsp;|<br\s*\/?>)+$/gi, "");
@@ -586,7 +587,7 @@ const PARAPHRASED_NOT_SKIPPED_START_RE =
 
 /**
  * Izņem visus AI pārfrāzētos 1. piebildes teikumus (tikai ja tie sākas teikuma sākumā), lai kanonisko
- * piebildi ieliktu VIENREIZ atsevišķā rindkopā. Izsauc tikai tad, ja piebilde tāpat tiks pievienota.
+ * piebildi ieliktu VIENREIZ tieši aiz pārsnieguma teikuma (29.12). Izsauc tikai tad, ja piebilde tāpat tiks pievienota.
  */
 export function stripParaphrasedNotSkippedNotes(text: string): string {
   let out = text;
@@ -665,8 +666,44 @@ function locateAfterLastChange(text: string): { namedAt: number; paragraphAt: nu
 }
 
 /**
- * Pievieno piebildes eļļas komentāram: VIENREIZ, atsevišķā rindkopā tieši pēc (pēdējās) rindkopas
- * par pārsniegumu, vai sadaļas „Eļļas maiņu regularitāte” beigās. Nemaina tekstu, ja pārsniegumu nav.
+ * Teikuma beigas eļļas piezīmju ievietošanai: punkts, aiz kura nāk lielais burts / rindas vai rindkopas beigas / tags.
+ * («2019. gada 28. oktobra» nav teikuma beigas - aiz punkta mazais burts vai cipars.)
+ */
+const INLINE_SENTENCE_END_RE = /[.!?](?=(?:\s|&nbsp;)+[\p{Lu}„"«(]|(?:[ \t]|&nbsp;)*(?:$|\n|<))/gu;
+
+function inlineSentenceEndAfter(text: string, at: number): number {
+  INLINE_SENTENCE_END_RE.lastIndex = at;
+  const m = INLINE_SENTENCE_END_RE.exec(text);
+  return m ? m.index + 1 : text.length;
+}
+
+/** Turpinājums par to pašu intervālu («Šis intervāls ir 50 227 km un 39 mēneši.») - piebilde nāk pēc tā. */
+const SAME_INTERVAL_CONTINUATION_RE =
+  /^(?:\s|&nbsp;)*(?:Šis|Šī|Šie|Tas|Tā|Tie|This|That|Этот|Это|Dieser|Das)\s+(?:intervāl\p{L}*|period\p{L}*|posm\p{L}*|starpīb\p{L}*|ir|interval|period|gap|is|интервал|период|Intervall|Zeitraum|ist)(?!\p{L})/iu;
+
+/**
+ * 29.12 (Nils: «FlashMax to bieži ieliek nepareizā vietā, izskatās mākslīgi»): ievietošanas vieta TIEŠI aiz teikuma
+ * ar pārsniegto intervālu (tā paša intervāla turpinājuma teikumi paliek pirms piebildes), tajā pašā rindkopā /
+ * saraksta punktā - ne rindkopas vai lauka beigās, ne atsevišķā rindā.
+ */
+function oilNoteInsertAfterSentence(text: string, anchor: number): number {
+  let end = inlineSentenceEndAfter(text, anchor);
+  const paraEnd = paragraphEndAfter(text, anchor);
+  for (let guard = 0; guard < 3; guard++) {
+    const rest = text.slice(end, paraEnd);
+    if (/^(?:[ \t]|&nbsp;)*(?:\n|<br)/iu.test(rest) || !SAME_INTERVAL_CONTINUATION_RE.test(rest)) break;
+    const next = inlineSentenceEndAfter(text, end + 1);
+    if (next > paraEnd) break;
+    end = next;
+  }
+  return Math.min(end, paraEnd);
+}
+
+/**
+ * Pievieno piebildes eļļas komentāram VIENREIZ. 29.12 (Nils): «Tas nenozīmē …» stāv tieši aiz teikuma, kurā minēts
+ * pārsniegtais intervāls (kā tā paša teikuma turpinājums - nākamais teikums tajā pašā rindkopā / punktā), ne rindkopas
+ * vai lauka beigās un ne atsevišķā rindā. Ja pārsnieguma teikuma nav - sadaļas „Eļļas maiņu regularitāte” rindkopas
+ * beigās (tajā pašā rindkopā); ja nav arī tās - lauka beigās. Nemaina tekstu, ja pārsniegumu nav.
  * Strādā gan ar HTML (`<br><br>`), gan ar vienkāršu tekstu (tukša rinda).
  *
  * Nils 27.11: enkurs ir tikai APGALVOTS pārsniegums («neviens nepārsniedz» nav enkurs). Ja pārsniegts
@@ -733,19 +770,29 @@ export function ensureOilIntervalNotes(
   const sep = isHtml ? "<br><br>" : "\n\n";
 
   let anchor = lastAffirmativeExceedAt(src);
+  let paragraphTail = false;
   if (tailLoc) {
-    // Pārsniegtais periods ir pēdējais hronoloģiski - piebildes pēc tā rindkopas (vai pēc vēlāka apgalvojuma).
+    // Pārsniegtais periods ir pēdējais hronoloģiski - piebildes pēc tā teikuma (vai tās rindkopas beigās, ja teksts
+    // periodu nenosauc un pirms piebildes nāk koda teikums ar skaitļiem).
     const tailAnchor = tailLoc.namedAt >= 0 ? tailLoc.namedAt : tailLoc.paragraphAt;
-    anchor = Math.max(anchor, tailAnchor);
+    if (tailAnchor > anchor) {
+      anchor = tailAnchor;
+      paragraphTail = tailLoc.namedAt < 0;
+    }
   }
   if (anchor < 0) {
     const heading = REGULARITY_HEADING_RE.exec(src);
-    if (heading) anchor = heading.index + heading[0].length;
+    if (heading) {
+      anchor = heading.index + heading[0].length;
+      paragraphTail = true;
+    }
   }
   if (anchor < 0) return `${src}${sep}${addition}`;
-  const end = trimInsertPoint(src, paragraphEndAfter(src, anchor));
-  const rest = src.slice(end).replace(/^(?:\s|&nbsp;)*(?:<br\s*\/?>(?:\s|&nbsp;)*){1,2}|^\s*\n\s*\n?/i, "");
-  return rest.trim() ? `${src.slice(0, end)}${sep}${addition}${sep}${rest}` : `${src.slice(0, end)}${sep}${addition}`;
+  const end = trimInsertPoint(src, paragraphTail ? paragraphEndAfter(src, anchor) : oilNoteInsertAfterSentence(src, anchor));
+  const before = src.slice(0, end);
+  // Virsraksts bez teksta («<strong>…</strong>» rindas beigās) - piebilde nākamajā rindā zem tā, ne aiz virsraksta.
+  const joiner = /(?:<\/strong>|<\/b>)$/i.test(before) ? (isHtml ? "<br>" : "\n") : " ";
+  return `${before}${joiner}${addition}${src.slice(end)}`;
 }
 
 /** LV «solis» locījumi -> «intervāls» tajā pašā locījumā (abi vīriešu dzimtē, saskaņojums nemainās). */
@@ -775,4 +822,33 @@ export function replaceOilStepWordingLv(text: string): string {
     const capital = (prefix ? prefix[0] === "N" : word[0] !== lower[0]);
     return capital ? repl[0]!.toUpperCase() + repl.slice(1) : repl;
   });
+}
+
+/**
+ * 29.12 (Nils): atruna «Tas nenozīmē, ka eļļas maiņa nav veikta …» nepareizā vietā - atsevišķā rindkopā / rindā vai
+ * tālu no teikuma ar pārsniegto intervālu (iepriekšējos 2 teikumos tajā pašā rindkopā nav apgalvota pārsnieguma).
+ * Tikai brīdinājumam pirms PDF (ar roku labotu tekstu nepārraksta). Atgriež atrunas teikumu vai `null`.
+ */
+export function findMisplacedOilNotSkippedNote(text: string): string | null {
+  const plain = plainForCheck(text ?? "");
+  for (const note of [...Object.values(OIL_NOT_SKIPPED_NOTE), ...OIL_NOT_SKIPPED_NOTE_V1]) {
+    const at = plain.indexOf(note);
+    if (at < 0) continue;
+    const head = plain.slice(0, at);
+    const lineStart = Math.max(head.lastIndexOf("\n") + 1, 0);
+    const sameLine = head.slice(lineStart).trim();
+    // Atsevišķa rinda / rindkopa (vai saraksta punkts, kas sākas ar atrunu).
+    if (!sameLine || /^[-•*]\s*$/u.test(sameLine)) return note;
+    const prev = splitIntoSentencesLoose(sameLine).slice(-2).join(" ");
+    if (!oilTextClaimsExceeded(prev)) return note;
+    return null;
+  }
+  return null;
+}
+
+function splitIntoSentencesLoose(t: string): string[] {
+  return t
+    .split(/(?<=[.!?])\s+(?=[\p{Lu}„"«(])/u)
+    .map((x) => x.trim())
+    .filter(Boolean);
 }

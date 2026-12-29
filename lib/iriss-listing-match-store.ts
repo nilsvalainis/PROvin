@@ -6,6 +6,8 @@ import {
   discoverListingOrderMatches,
   emptyIrissListingMatchState,
   extraListingIdsForOrder,
+  irissListingMatchKey,
+  listingHiddenForOrder,
   listingHitStatusMap,
   listingMatchOrderIdsByListing,
   listingMatchStateUnchanged,
@@ -77,6 +79,7 @@ export async function refreshIrissListingMatches(input?: {
     engineType: row.engineType,
     transmission: row.transmission,
     powerKw: row.powerKwLabel,
+    fit: row.fit,
   }));
   const found = discoverListingOrderMatches(vehicles, matchOrders);
   const live = new Set(vehicles.filter((v) => v.id && v.change !== "gone").map((v) => v.id));
@@ -90,7 +93,17 @@ export async function refreshIrissListingMatches(input?: {
       )
       .map((o) => o.id),
   );
-  const next = mergeListingOrderMatches(previous, found, now, live, active);
+  // Agrāk piesaistīts, bet ārpus pielaides: ieraksts paliek, «jauno» skaitā un žetonos to nerāda.
+  const vehicleById = new Map(vehicles.map((v) => [v.id, v]));
+  const orderById = new Map(matchOrders.map((o) => [o.id, o]));
+  const hidden = new Set<string>();
+  for (const e of previous.entries) {
+    if (e.status !== "jauns") continue;
+    const vehicle = vehicleById.get(e.listingId);
+    const order = orderById.get(e.orderId);
+    if (vehicle && order && listingHiddenForOrder(vehicle, order)) hidden.add(irissListingMatchKey(e.orderId, e.listingId));
+  }
+  const next = mergeListingOrderMatches(previous, found, now, live, active, hidden);
   if (listingMatchStateUnchanged(previous, next)) return previous;
   const write = await writeIrissListingMatchState(next);
   return write.ok ? normalizeIrissListingMatchState(next) : previous;
