@@ -5,6 +5,7 @@
  */
 
 import { mapEngineCc } from "@/lib/iriss-listings-ecarstrade-criteria";
+import { parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { resolveMakeModelPairsFromBrand } from "@/lib/iriss-listings-ecarstrade-catalog";
 import { filledIrissListingLinks } from "@/lib/iriss-listing-link-lists";
 import { parseIrissOrderRange } from "@/lib/iriss-listings-orders";
@@ -218,6 +219,9 @@ function storedPowerKwRange(raw: string): PowerKwRange | null {
   const from = t.match(/^no\s+(\d{1,4})$/i);
   if (from) return { from: Number(from[1]), to: null };
   if (/^\d{1,4}$/.test(t)) return { from: null, to: Number(t) };
+  // Saraksts «120, 129, 147-149»: izsolei viens aptverošs diapazons, precīzā atlase - `irissListingFit`.
+  const spec = parseIrissPowerKwSpec(t);
+  if (spec) return { from: spec.bounds[0], to: spec.bounds[1] };
   const loose = normalizePowerKw(t);
   return loose.from != null || loose.to != null ? loose : null;
 }

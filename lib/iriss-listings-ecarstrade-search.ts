@@ -42,6 +42,7 @@ import { ECARSTRADE_ORIGIN, ECARSTRADE_SEARCH_PATH } from "@/lib/iriss-listings-
 import { irissAuctionPriceCeiling } from "@/lib/iriss-criteria-tolerance";
 import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
 import { parseIrissOrderBoundRange } from "@/lib/iriss-listings-orders";
+import { parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { splitModelExtensions } from "@/lib/iriss-model-extension";
 import type { IrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 
@@ -1057,7 +1058,9 @@ export function filterFromOrderFields(fields: OrderSearchFields): EcarstradeSear
     filter.seatsTo = Math.max(...seats);
   }
   const structured = fields.criteria?.filters.find((f) => f.enabled) ?? null;
-  const power = parseIrissOrderBoundRange(fields.powerKw ?? "");
+  // Jaudas saraksts «120, 129, 147-149»: izsolei aptverošais diapazons, precīzā atlase pie mums (`irissListingFit`).
+  const list = parseIrissPowerKwSpec(fields.powerKw);
+  const power = list && list.ranges.length > 1 ? { from: list.bounds[0], to: list.bounds[1] } : parseIrissOrderBoundRange(fields.powerKw ?? "");
   const kwFrom = structured?.kwFrom.value ?? power.from;
   const kwTo = structured?.kwTo.value ?? power.to;
   if (kwFrom != null || kwTo != null) {

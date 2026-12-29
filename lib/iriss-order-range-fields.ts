@@ -4,6 +4,7 @@
  */
 
 import { parseEnginePowerKwFromText } from "@/lib/engine-power-kw";
+import { formatIrissPowerKwSpec, parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { migrateIrissCriteria, readIrissCriteria } from "@/lib/iriss-criteria-migrate";
 import {
   emptyIrissCriteria,
@@ -93,7 +94,8 @@ export function irissOrderRangeView(rec: Pick<IrissPasutijumsRecord, "criteria">
     ccFrom: slotText(filter?.ccFrom),
     ccTo: slotText(filter?.ccTo),
     kwFrom: slotText(filter?.kwFrom),
-    kwTo: slotText(filter?.kwTo),
+    // Sarakstam «līdz» ir tikai aprēķināts aptverošais skaitlis: laukā to nerāda.
+    kwTo: (parseIrissPowerKwSpec(filter?.kwFrom.manual)?.ranges.length ?? 0) > 1 ? "" : slotText(filter?.kwTo),
   };
 }
 
@@ -149,6 +151,13 @@ function parseRangeInput(field: IrissOrderRangeField, raw: string): { value: num
   if (field === "mileageFrom" || field === "mileageTo") return parseKm(raw);
   if (field === "ccFrom" || field === "ccTo") return parseDisplacementCc(raw);
   return parsePowerKwInput(raw);
+}
+
+/** Saraksts paliek tekstā, kamēr strukturētais lauks ir tā aptverošais diapazons. */
+function keepPowerList(filter: IrissCriteriaFilter, powerKw: string): string | null {
+  const spec = parseIrissPowerKwSpec(powerKw);
+  if (!spec || spec.ranges.length < 2) return null;
+  return spec.bounds[0] === filter.kwFrom.value && spec.bounds[1] === filter.kwTo.value ? powerKw : null;
 }
 
 export function formatIrissRangePair(from: number | null, to: number | null): string {
@@ -211,7 +220,7 @@ function legacyFromFilter(filter: IrissCriteriaFilter, prev: IrissPasutijumsReco
     productionYears: formatIrissRangePair(filter.yearFrom.value, filter.yearTo.value) || prev.productionYears,
     totalBudget: formatIrissRangePair(filter.budgetFrom.value, filter.budgetTo.value) || prev.totalBudget,
     maxMileage: formatIrissRangePair(filter.mileageFrom.value, filter.mileageTo.value) || prev.maxMileage,
-    powerKw: formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value) || prev.powerKw,
+    powerKw: keepPowerList(filter, prev.powerKw) ?? (formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value) || prev.powerKw),
   };
 }
 
@@ -225,8 +234,17 @@ export function applyIrissOrderRangeEdit(
   const filter = firstFilter(criteria);
   filter.enabled = true;
   filter.useForm = true;
-  const parsed = parseRangeInput(field, raw);
-  filter[field] = irissCriteriaValue(parsed.value, "form", parsed.manual);
+  // Jaudas saraksts «120, 129, 147-149» laukā «no»: strukturēti - aptverošais diapazons, teksts - pats saraksts.
+  const list = field === "kwFrom" ? parseIrissPowerKwSpec(raw) : null;
+  if (list && list.ranges.length > 1) {
+    filter.kwFrom = irissCriteriaValue(list.bounds[0], "form", formatIrissPowerKwSpec(list));
+    filter.kwTo = irissCriteriaValue(list.bounds[1], "form");
+  } else {
+    // Saraksta vietā ierakstīts viens skaitlis: vecā saraksta «līdz» vairs nav spēkā.
+    if (field === "kwFrom" && (parseIrissPowerKwSpec(filter.kwFrom.manual)?.ranges.length ?? 0) > 1) filter.kwTo = irissCriteriaValue(null, "form");
+    const parsed = parseRangeInput(field, raw);
+    filter[field] = irissCriteriaValue(parsed.value, "form", parsed.manual);
+  }
   stampMakeModel(filter, prev.brandModel);
   const legacy = legacyFromFilter(filter, prev);
   if (field === "yearFrom" || field === "yearTo") {
@@ -239,7 +257,8 @@ export function applyIrissOrderRangeEdit(
     legacy.maxMileage = formatIrissRangePair(filter.mileageFrom.value, filter.mileageTo.value);
   }
   if (field === "kwFrom" || field === "kwTo") {
-    legacy.powerKw = formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value);
+    legacy.powerKw = list && list.ranges.length > 1 ? formatIrissPowerKwSpec(list) : formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value);
+    if (!(list && list.ranges.length > 1) && filter.kwFrom.manual && parseIrissPowerKwSpec(filter.kwFrom.manual)) filter.kwFrom = irissCriteriaValue(filter.kwFrom.value, "form");
   }
   return applyIrissFieldEdit(prev, { ...legacy, criteria }, nowMs);
 }

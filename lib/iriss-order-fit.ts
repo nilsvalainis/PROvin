@@ -4,7 +4,8 @@
  * `hidden` - kāds zināms lauks neatbilst. Nezināms lauks nekad neizmet, bet arī neskaitās «der». Marku un modeli pārbauda piesaistes vārti (`fit.brandModel`).
  */
 
-import { irissAuctionPriceCeiling, nominalLiters, roundPowerBounds, widenYears, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
+import { parseIrissPowerKwSpec, irissPowerKwMatches, irissPowerKwSpecIsList } from "@/lib/iriss-power-kw-spec";
+import { IRISS_POWER_ROUNDING_KW, irissAuctionPriceCeiling, nominalLiters, roundPowerBounds, widenYears, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
 import { migrateIrissCriteria, type IrissCriteriaMigrationInput } from "@/lib/iriss-criteria-migrate";
 import { acceptedNormalization, normalizeBody, normalizeDrive, normalizeFuel, normalizeGearbox } from "@/lib/iriss-criteria-taxonomy";
 import { parseIrissCriteriaV1, type IrissCriteriaFilter } from "@/lib/iriss-criteria-types";
@@ -20,7 +21,7 @@ type Range = [number | null, number | null];
 
 /** Kompakts un klientam drošs (bez personas datiem) - glabājas pasūtījumu saraksta indeksā. */
 /** Maina, kad mainās lauku nozīme: vecā versija indeksā liek to pārbūvēt (pasūtījumi netiek rakstīti). */
-export const IRISS_ORDER_FIT_VERSION = 2;
+export const IRISS_ORDER_FIT_VERSION = 3;
 
 export type IrissOrderFit = {
   v: typeof IRISS_ORDER_FIT_VERSION;
@@ -28,6 +29,8 @@ export type IrissOrderFit = {
   years: Range;
   km: Range;
   kw: Range;
+  /** Precīzās jaudas («150», «120, 129, 147-149»); tukšs = `kw` diapazons. */
+  kwList: Range[];
   cc: Range;
   budgetTo: number | null;
   fuels: string[];
@@ -110,7 +113,7 @@ export function irissOrderFit(order: IrissCriteriaMigrationInput & { modelExtens
     brandModel: irissOrderSearchBrandModel(order.brandModel ?? "", order.modelExtension),
     years: pair("yearFrom", "yearTo"),
     km: pair("mileageFrom", "mileageTo"),
-    kw: exactPower(order.powerKw, pair("kwFrom", "kwTo")),
+    ...powerSpec(order.powerKw, pair("kwFrom", "kwTo")),
     cc: pair("ccFrom", "ccTo"),
     budgetTo: budget[1] ?? budget[0],
     fuels: list(stored?.fuel.value, text.fuel.value).map((f) => f.group),
@@ -140,6 +143,7 @@ export function parseIrissOrderFit(raw: unknown): IrissOrderFit | undefined {
     years: range(o.years),
     km: range(o.km),
     kw: range(o.kw),
+    kwList: Array.isArray(o.kwList) ? o.kwList.slice(0, 40).map(range) : [],
     cc: range(o.cc),
     budgetTo: num(o.budgetTo),
     fuels: words(o.fuels),
@@ -206,10 +210,15 @@ function vehicleCountry(v: IrissFitVehicle): string | null {
   return code ? normalizeCountry(code) : null;
 }
 
-/** Viens skaitlis pasūtījumā («150») ir tieši tik kW (Nils 29.12), ne «līdz». Diapazons un «no 150» paliek kā ir. */
-function exactPower(raw: string | undefined, range: Range): Range {
-  const n = (raw ?? "").trim().match(/^(\d{2,4})\s*(?:kw)?$/i);
-  return n && range[0] == null && range[1] === Number(n[1]) ? [range[1], range[1]] : range;
+/**
+ * Jaudas teksts kā kopīgajā parsētājā: viens skaitlis un saraksts ir tieši šīs vērtības, diapazons paliek diapazons.
+ * Ja strukturētais lauks ar tekstu nesakrīt (cits avots), lieto strukturēto.
+ */
+function powerSpec(raw: string | undefined, range: Range): { kw: Range; kwList: Range[] } {
+  const spec = parseIrissPowerKwSpec(raw);
+  const same = spec != null && ((spec.bounds[0] === range[0] && spec.bounds[1] === range[1]) || (range[0] == null && range[1] === spec.bounds[1] && spec.ranges.length === 1));
+  if (!spec || !same || !irissPowerKwSpecIsList(spec)) return { kw: range, kwList: [] };
+  return { kw: spec.bounds, kwList: spec.ranges };
 }
 
 const isMarketplace = (platform: string | undefined) => platform === "mobilede" || platform === "autoscout24";
@@ -268,7 +277,11 @@ export function irissListingFit(fit: IrissOrderFit, vehicle: IrissFitVehicle, op
   range("year", firstYear(v), fit.years, String, widenYears(...fit.years));
   const kmTo = fit.km[1];
   range("km", positive(v.mileageKm), [null, kmTo], (n) => `km +${groupInt(n - (kmTo ?? 0))}`);
-  range("kw", resolveListingPowerKw({ powerKw: String(v.powerKw ?? ""), title: v.title }), roundPowerBounds(...fit.kw), (n) => `${n} kW`);
+  const kw = resolveListingPowerKw({ powerKw: String(v.powerKw ?? ""), title: v.title });
+  if (fit.kwList.length > 0) {
+    states.kw = kw == null ? "unknown" : irissPowerKwMatches(kw, fit.kwList, IRISS_POWER_ROUNDING_KW) ? "ok" : "bad";
+    if (states.kw === "bad") reasons.push(`${kw} kW`);
+  } else range("kw", kw, roundPowerBounds(...fit.kw), (n) => `${n} kW`);
   const liters = (n: number | null) => (n == null ? null : nominalLiters(n));
   range("cc", liters(titleEngineCc(v.title ?? "")), [liters(fit.cc[0]), liters(fit.cc[1])], (n) => `${(n / 10).toFixed(1).replace(".", ",")} l`);
   if (fit.budgetTo != null) {
