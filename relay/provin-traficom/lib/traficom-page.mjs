@@ -61,12 +61,12 @@ export function isEparakstsHost(host) {
 }
 
 /**
- * eParaksts pārlūka apstiprināšanas kods (no eParaksts mobile lietotnes): tikai burti/cipari, 4-8 zīmes.
+ * eParaksts pārlūka apstiprināšanas kods (no eParaksts mobile lietotnes): tikai burti/cipari, 3-8 zīmes (29.12.2026: 3 cipari).
  * Atstarpes un defises, ko cilvēks ieraksta pa vidu ("12 34"), noņem. Nederīgs -> "".
  */
 export function normalizeBrowserCode(raw) {
   const t = String(raw ?? "").trim().replace(/[\s-]/g, "");
-  return /^[0-9A-Za-z]{4,8}$/.test(t) ? t.toUpperCase() : "";
+  return /^[0-9A-Za-z]{3,8}$/.test(t) ? t.toUpperCase() : "";
 }
 
 export function isValidBrowserCode(raw) {
@@ -98,6 +98,11 @@ export function isBrowserCodeSnapshot(snap) {
       !/checkbox|radio|hidden|submit|button/.test(String(i.type ?? "")) &&
       !/user\s*number|lietot[aā]ja\s+numur/i.test(String(i.label ?? "")),
   );
+}
+
+/** eParaksts gaida apstiprinājumu telefonā (pieprasījums jau nosūtīts), nevis tukša starplapa. */
+export function isEparakstsRequestWait(snap) {
+  return isEparakstsHost(snap?.host) && (/mobileIdWaitForAuthn/i.test(String(snap?.path ?? "")) || /confirm\s+your\s+e-identity\s+on\s+the\s+app/i.test(String(snap?.text ?? "")));
 }
 
 /** Releja pārlūka galvenais logs drīkst atvērt tikai šos hostus (pārējo bloķē). */
@@ -189,6 +194,8 @@ export function classifySnapshot(snap) {
   if (isSuomiFiHost(host)) {
     if (hasBtnId("eidas_high")) return "fi_choose_method";
     if (hasBtnId("LV")) return "fi_choose_country";
+    // 29.12: «Jatka tunnistautumista …» - dati nav Somijas iedzīvotāju reģistrā, turpina ar eIDAS datiem.
+    if (hasBtnId("heli-continue-button")) return "fi_continue";
     if (hasBtn(/continue\s+to\s+(the\s+)?service|jatka\s+palveluun|siirry\s+palveluun|forts[aä]tt\s+till\s+tj[aä]nsten/i)) return "fi_continue";
     return "unknown";
   }

@@ -71,13 +71,14 @@ describe("Traficom relejs: eParaksts pārlūka kods - lapas atpazīšana", () =>
 });
 
 describe("Traficom: pārlūka koda validācija", () => {
-  it("tikai burti/cipari, 4-8 zīmes; atstarpes un defises noņem", () => {
+  it("tikai burti/cipari, 3-8 zīmes; atstarpes un defises noņem", () => {
     for (const fn of [normalizeBrowserCode, normalizeTraficomBrowserCode]) {
       expect(fn("1234")).toBe("1234");
       expect(fn(" 12 34 ")).toBe("1234");
       expect(fn("ab-12")).toBe("AB12");
       expect(fn("12345678")).toBe("12345678");
-      expect(fn("123")).toBe("");
+      expect(fn("640")).toBe("640");
+      expect(fn("12")).toBe("");
       expect(fn("123456789")).toBe("");
       expect(fn("12;4")).toBe("");
       expect(fn("<b>12</b>")).toBe("");

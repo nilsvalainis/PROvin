@@ -73,14 +73,14 @@ const RELAY_ERROR_LV: Record<string, string> = {
 };
 
 /**
- * eParaksts pārlūka apstiprināšanas kods (no eParaksts mobile lietotnes): tikai burti/cipari, 4-8 zīmes
+ * eParaksts pārlūka apstiprināšanas kods (no eParaksts mobile lietotnes): tikai burti/cipari, 3-8 zīmes
  * (atstarpes / defises pa vidu noņem). Nederīgs -> "". Tāpat kā relejā (`normalizeBrowserCode`).
  */
 export function normalizeTraficomBrowserCode(raw: unknown): string {
   const t = String(raw ?? "")
     .trim()
     .replace(/[\s-]/g, "");
-  return /^[0-9A-Za-z]{4,8}$/.test(t) ? t.toUpperCase() : "";
+  return /^[0-9A-Za-z]{3,8}$/.test(t) ? t.toUpperCase() : "";
 }
 
 /** Cik sekundes vēl derīgs pārlūka kods (0 = beidzies, null = termiņš nav zināms). */
