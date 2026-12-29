@@ -31,7 +31,7 @@ import { AdminSpeckrCompactBar } from "@/components/admin/AdminSpeckrCompactBar"
 import {
   autoRecordsServiceWorkRowHasData,
   emptyAutoRecordsServiceWorkRow,
-  mergeAutoRecordsServiceWorkRow,
+  mergeAutoRecordsServiceWorkRows,
   parseDealerNarrativeServiceWorks,
 } from "@/lib/auto-records-service-works";
 import {
@@ -272,9 +272,7 @@ export function AdminAutoRecordsSourceBlock({
       // Nobraukuma tabula neglabā darbu aprakstu — tas iet servisa tabulā.
       const works = parseDealerNarrativeServiceWorks(raw);
       if (works.length > 0) {
-        let rows = next.serviceWorks ?? [];
-        for (const row of works) rows = mergeAutoRecordsServiceWorkRow(rows, row);
-        next = { ...next, serviceWorks: rows };
+        next = { ...next, serviceWorks: mergeAutoRecordsServiceWorkRows(next.serviceWorks ?? [], works) };
       }
     }
     onChange(next);

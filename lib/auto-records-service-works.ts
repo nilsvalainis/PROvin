@@ -473,6 +473,39 @@ export function mergeAutoRecordsServiceWorkRow(
   return sortAutoRecordsServiceWorkRows([...withData, row]);
 }
 
+/**
+ * Vairāku rindu ielāde vienā gājienā (OneAuto / CheckThisReg / CARFAX / ielīmējums).
+ * 27.12 (Multivan): divi OEM notikumi ar vienu datumu + km - pirmais aizpildīja rindu, otrā darbus
+ * («Servisa piezīme») `mergeAutoRecordsServiceWorkRow` izmeta, jo «rinda jau ir» (operatora aizsardzība).
+ * Tāpēc vienas ielādes rindas ar vienādu datumu + km vispirms apvieno vienā (darbi kopā), tad sapludina
+ * ar esošo tabulu - esošā (arī operatora labotā) rinda paliek kā līdz šim.
+ */
+export function mergeAutoRecordsServiceWorkRows(
+  existing: AutoRecordsServiceWorkRow[],
+  incoming: readonly AutoRecordsServiceWorkRow[],
+): AutoRecordsServiceWorkRow[] {
+  const groups: AutoRecordsServiceWorkRow[][] = [];
+  const byKey = new Map<string, AutoRecordsServiceWorkRow[]>();
+  for (const raw of incoming) {
+    const row = normalizeAutoRecordsServiceWorkRow(raw);
+    if (!autoRecordsServiceWorkRowHasData(row)) continue;
+    const key = row.date.trim() && serviceWorkOdometerDigits(row) ? rowKey(row) : "";
+    const hit = key ? byKey.get(key) : undefined;
+    if (hit) {
+      hit.push(row);
+      continue;
+    }
+    const group = [row];
+    groups.push(group);
+    if (key) byKey.set(key, group);
+  }
+  let rows = existing;
+  for (const group of groups) {
+    rows = mergeAutoRecordsServiceWorkRow(rows, group.length === 1 ? group[0]! : mergeServiceWorkGroup(group));
+  }
+  return rows;
+}
+
 const SERVICE_TEXT_LINE_RE = /^(\d{1,2}(?:\.\d{1,2})?\.\d{4})\.?\s*\|(.*)$/;
 
 const LOCATION_PART_RE = new RegExp(`^(?:${SERVICE_WORKS_LOCATION_LABEL}|vieta)\\s*:\\s*(.+)$`, "i");

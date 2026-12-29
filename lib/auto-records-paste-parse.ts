@@ -10,7 +10,7 @@ import {
 import { cleanDateStr, parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { parseAutoRecordsOdometerTable } from "@/lib/auto-records-odometer-table-parse";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
-import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { countryLabelToIso2, normalizeCountryNameLv } from "@/lib/country-names-lv";
 
 export type AutoRecordsServiceRow = {
   date: string;
@@ -20,17 +20,33 @@ export type AutoRecordsServiceRow = {
   unit?: "km" | "mi";
 };
 
-/** Pēdējais vārds pēc pēdējā komata Event Location laukā (piem. „Germany”). */
+/**
+ * Valsts no Event Location lauka (piem. «Bonn, Germany» -> Vācija). Valsti atgriež TIKAI, ja pēdējais elements
+ * (pēc pēdējā komata visa daļa, pēdējie divi vai pēdējais vārds) ir zināma valsts; citādi tukšs.
+ * 28.12 (Passat): «Hither Green Industrial Estate» deva valsti «Estate». Valsts kods (DE, GBR) der tikai,
+ * ja tas ir viens pats pēc komata vai viss lauks - «BMW AG» nav Antigva.
+ */
 export function extractCountryFromLocation(location: string): string {
-  const t = location.trim();
+  const t = location.replace(/\s+/g, " ").trim();
   if (!t || /^-+$|^(—|–)$/.test(t)) return "";
   const lastComma = t.lastIndexOf(",");
-  const segment = lastComma >= 0 ? t.slice(lastComma + 1).trim() : t;
-  const words = segment.split(/\s+/).filter(Boolean);
+  const segment = (lastComma >= 0 ? t.slice(lastComma + 1) : t).replace(/[.;:)]+$/, "").trim();
+  const words = segment.split(" ").filter(Boolean);
   if (!words.length) return "";
-  const lastWord = words[words.length - 1]!;
-  if (/^[\d\s,.]+$/.test(lastWord)) return "";
-  return sanitizeMileageCountryField(lastWord);
+  const isCode = (c: string) => /^[A-Z]{2,3}$/.test(c);
+  const candidates = [segment, words.slice(-2).join(" "), words[words.length - 1]!];
+  for (const c of [...new Set(candidates)]) {
+    if (/^[\d\s,.]+$/.test(c)) continue;
+    if (c.length <= 3) {
+      // Kods tikai kā viss elements vai aiz nobraukuma («47 521 km DE»); mazie burti («de», «la»)
+      // vai nosaukuma daļa («BMW AG») - nav valsts.
+      const prev = words[words.length - 2] ?? "";
+      const afterMileage = c === words[words.length - 1] && /^(?:\d[\d.,]*|km|mi)$/i.test(prev);
+      if (!isCode(c) || (c !== segment && !afterMileage)) continue;
+    }
+    if (countryLabelToIso2(c)) return sanitizeMileageCountryField(c);
+  }
+  return "";
 }
 
 /** Noņem komatus un „km”, atstāj tikai ciparus. */

@@ -1,5 +1,10 @@
 import { CSDD_FORM_STRUCTURED_FIELDS, type CsddFormFields } from "@/lib/admin-source-blocks";
 import { isCsddApiLockedKey } from "@/lib/csdd-field-lock";
+import {
+  emptyCsddPreviousInspectionBlock,
+  previousInspectionBlockHasData,
+  type CsddPreviousInspectionBlock,
+} from "@/lib/csdd-extended-parse";
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
 import { isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 
@@ -138,6 +143,41 @@ function isArrayRicher(a: unknown, b: unknown): boolean {
   return Array.isArray(a) && Array.isArray(b) && a.length > b.length;
 }
 
+/** Apskates datums salīdzināšanai (DD.MM.GGGG, bez atstarpēm). */
+function inspectionDateKey(b: CsddPreviousInspectionBlock | null | undefined): string {
+  return (b?.inspectionDateText ?? "").replace(/\s+/g, "");
+}
+
+/**
+ * Pēdējās apskates bloks no izziņas: tukša izziņas vērtība nekad neizdzēš jau aizpildītu lauku.
+ * 28.12 (Passat, A3): maksas izziņā nav e.csdd «Pārbaudes veids» («Atļauja piedalīties ... bez kontroles
+ * veikšanas») un daļiņu skaita - bloks tika aizstāts ar tukšākiem laukiem, un pazuda fakts, ka LV apskate nav veikta.
+ * Ja izziņa apraksta CITU (citā datumā) apskati, to ņem veselu - laukus no divām apskatēm nejauc.
+ */
+export function mergePaidPrevInspectionBlock(
+  current: CsddPreviousInspectionBlock | null | undefined,
+  incoming: CsddPreviousInspectionBlock | null | undefined,
+): CsddPreviousInspectionBlock {
+  const cur = current ?? emptyCsddPreviousInspectionBlock();
+  const inc = incoming ?? emptyCsddPreviousInspectionBlock();
+  if (!previousInspectionBlockHasData(cur) && !inspectionDateKey(cur)) return inc;
+  if (!previousInspectionBlockHasData(inc) && !inspectionDateKey(inc)) return cur;
+  const curDate = inspectionDateKey(cur);
+  const incDate = inspectionDateKey(inc);
+  if (curDate && incDate && curDate !== incDate) return inc;
+  const out: CsddPreviousInspectionBlock = { ...cur, ...inc };
+  for (const key of Object.keys(out) as (keyof CsddPreviousInspectionBlock)[]) {
+    const c = cur[key];
+    const n = inc[key];
+    if (typeof c === "string" && c.trim() && !(typeof n === "string" && n.trim())) {
+      (out as Record<string, unknown>)[key] = c;
+    }
+  }
+  if (out.ratingLevel == null && cur.ratingLevel != null) out.ratingLevel = cur.ratingLevel;
+  if ((inc.defects ?? []).length < (cur.defects ?? []).length) out.defects = cur.defects;
+  return out;
+}
+
 /**
  * Maksas izziņa CSDD blokā: tas pats ceļš kā PDF augšupielāde (`applyCsddPdfImportToForm`, API lauki aizsargāti),
  * bet ar roku aizpildītie (netukšie) lauki un garākas ar roku papildinātas tabulas paliek.
@@ -154,6 +194,7 @@ export function applyCsddPaidReportToForm(current: CsddFormFields, fields: CsddF
   for (const key of ["mileageHistory", "technicalInspectionHistory", "ownerRegistrationEvents"] as const) {
     if (isArrayRicher(current[key], imported[key])) (out as Record<string, unknown>)[key] = current[key];
   }
+  out.prevInspectionBlock = mergePaidPrevInspectionBlock(current.prevInspectionBlock, imported.prevInspectionBlock);
   return out;
 }
 

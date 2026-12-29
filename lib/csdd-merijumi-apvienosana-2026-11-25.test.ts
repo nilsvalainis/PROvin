@@ -111,7 +111,8 @@ describe("CSDD tehniskie mērījumi: e.csdd + maksas izziņa (Nils 25.11)", () =
     expect(m.co2).toBe("157");
     expect(m.consumption).toBe("6.0");
     expect(m.euro).toBeTruthy();
-    expect(m.particles).toBe("1 700");
+    // 29.12: daļiņu skaits tagad paliek no e.csdd pēdējās apskates bloka («1700»), izziņa to vairs neizdzēš.
+    expect(m.particles.replace(/\s/g, "")).toBe("1700");
     // 0.04 ir 17.07.2024 TA mērījums - zem «TA 15.05.2026» to nerāda.
     expect(m.smoke).toBe("");
     expect(m.brakes.map((b) => b.right)).toEqual(["3.52", "3.26", "3.27"]);
