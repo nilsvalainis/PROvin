@@ -348,6 +348,10 @@
 .toast {
   z-index: 80;
 }
+/* Pasūtījumu sadaļas cilnes (vecais izskats) tikai datorā; telefonā ir iOS segmenti */
+.deskTabs {
+  display: none;
+}
 @media (max-width: 359px) {
   .km,
   .answer textarea {
@@ -447,9 +451,4 @@
   .cols button:not([disabled]):hover {
     filter: none;
   }
-}
-
-/* Pasūtījumu sadaļas cilnes (vecais izskats) tikai datorā; telefonā ir iOS segmenti */
-.deskTabs {
-  display: none;
 }
