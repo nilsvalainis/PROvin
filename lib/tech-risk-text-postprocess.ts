@@ -178,6 +178,8 @@ export const FIXED_TAIL_HEADING_RE = /^(?:bojājumu\s+tehniskās\s+sekas|ražot�
 export function stripRejectedKnownIssueSections(
   text: string,
   issues: readonly TechnicalRiskCodeKnownIssue[] | undefined,
+  /** 29.12: obligātā kontrolsaraksta sadaļa (piem. divmasu spararats manuālajai kārbai) paliek arī tad, ja otrs modelis to noraidīja kā KODA problēmu. */
+  protectHeading?: (heading: string) => boolean,
 ): string {
   const rejected = (issues ?? []).filter((i) => i.verification === "rejected");
   if (rejected.length === 0) return text;
@@ -185,6 +187,7 @@ export function stripRejectedKnownIssueSections(
   const sections = splitRiskSections(text);
   const kept = sections.filter((s) => {
     if (!s.heading || FIXED_TAIL_HEADING_RE.test(s.heading)) return true;
+    if (protectHeading?.(s.heading)) return true;
     if (usable.some((u) => headingMatchesIssue(s.heading!, u))) return true;
     return !rejected.some((r) => headingMatchesIssue(s.heading!, r) || bodyMatchesIssue(s.body, r));
   });
@@ -294,6 +297,23 @@ const RECALL_WORD_RE = /atsaukum|recall|rückruf|kampaņ|campaign|safety\s+gate|
 const RECALL_NEGATION_RE = /\b(?:nav|no|none|keine?|0)\b|nav\s+atrast|not\s+found|nav\s+datu/iu;
 const AUTHORITY_RE = /(?<![\p{L}\p{N}])(?:KBA|VOSA|DVSA|NHTSA|RAPEX|Safety\s+Gate)(?![\p{L}\p{N}])/u;
 
+/**
+ * 29.12 (Nils; FlashMax analīze, 1. problēma: ģenerēti 13 no 15, Nils izmeta 8): atsaukumu sadaļa TIKAI, ja datos ir
+ * norāde, ka atsaukums attiecas tieši uz šo auto (dīlera kampaņas ieraksts vai avota ieraksts šim VIN). Vispārīgu
+ * «šim modelim ir bijuši atsaukumi» un modeļa līmeņa avotus (oficiāls URL bez attiecināmības) neraksta.
+ * false = 17.12 kārtība (pietiek ar oficiālu avotu kartē).
+ */
+export const RECALLS_ONLY_WHEN_VEHICLE_SPECIFIC = true;
+
+const MODEL_LEVEL_RECALL_RE = /modeļa\s+līmeņa|markas\s+līmeņa|model[-\s]level|brand[-\s]level|šim\s+modelim|modelis\s+nav\s+zināms/iu;
+
+/** Avotu tekstā ir pozitīvs atsaukuma ieraksts, kas nav modeļa / markas līmeņa brīdinājums. */
+export function sourceHasVehicleRecallEvidence(sourceText: string | undefined): boolean {
+  return (sourceText ?? "")
+    .split(/\n+/)
+    .some((l) => RECALL_WORD_RE.test(l) && !RECALL_NEGATION_RE.test(l) && !MODEL_LEVEL_RECALL_RE.test(l));
+}
+
 /** Avotu tekstā ir pozitīvs atsaukuma / kampaņas ieraksts (ne «Atsaukumi: nav»). */
 export function sourceHasRecallEvidence(sourceText: string | undefined): boolean {
   return (sourceText ?? "")
@@ -305,8 +325,12 @@ export function recallSectionAllowed(
   recalls: readonly TechnicalRiskRecall[] | undefined,
   evidence: RecallEvidence | undefined,
 ): boolean {
-  if (!evidence) return true; // bez konteksta (v1 / vecie izsaukumi) - nemaina
+  if (!evidence) return true; // bez konteksta (vecie izsaukumi) - nemaina
   if (evidence.dealerCampaign) return true;
+  if (RECALLS_ONLY_WHEN_VEHICLE_SPECIFIC) {
+    if (sourceHasVehicleRecallEvidence(evidence.sourceText)) return true;
+    return (recalls ?? []).some((r) => r.status_known === true && /dīler/iu.test(r.source ?? ""));
+  }
   if (sourceHasRecallEvidence(evidence.sourceText)) return true;
   return (recalls ?? []).some(
     (r) => !NOT_FOUND_RECALL_TITLE_RE.test(r.id_or_title.trim()) && OFFICIAL_RECALL_URL_RE.test(r.source ?? ""),
@@ -348,6 +372,8 @@ export type RiskTextPostprocessContext = {
   engineCode?: string | null;
   /** 17.12 (5. kārta): atsaukumu pierādījumi avotos; nav - sadaļa paliek kā bija (v1). */
   recallEvidence?: RecallEvidence;
+  /** 29.12: obligātās kontrolsaraksta sadaļas, ko noraidītas koda problēmas sargs neizmet. */
+  protectHeading?: (heading: string) => boolean;
 };
 
 /** Visi 17.12 deterministiskie labojumi vienā (v1: bez kartes - tikai 1, 2, gramatika). Idempotents. */
@@ -355,7 +381,7 @@ export function postprocessTechnicalRiskText(text: string, ctx: RiskTextPostproc
   if (!text?.trim()) return text;
   let t = stripStrengthsSections(text);
   t = stripDamageMoneyAmounts(t);
-  t = stripRejectedKnownIssueSections(t, ctx.codeKnownIssues);
+  t = stripRejectedKnownIssueSections(t, ctx.codeKnownIssues, ctx.protectHeading);
   t = orderSectionsByKnownIssues(t, ctx.codeKnownIssues, ctx.engineCode);
   t = reconcileRecallSection(t, ctx.recalls);
   t = stripUnverifiedRecalls(t, ctx.recalls, ctx.recallEvidence);
