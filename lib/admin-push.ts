@@ -21,7 +21,10 @@ function audienceAllows(userKey: string, audience: AdminPushMessage["audience"])
 }
 
 /** onlyUserKey: tikai šī lietotāja ierīces (pārbaudes paziņojumam). */
-export async function sendAdminPush(msg: AdminPushMessage, onlyUserKey?: string): Promise<{ sent: number; removed: number }> {
+export async function sendAdminPush(
+  msg: AdminPushMessage,
+  onlyUserKey?: string,
+): Promise<{ sent: number; removed: number; devices?: number; failed?: number[] }> {
   if (!isAdminPushConfigured()) return { sent: 0, removed: 0 };
   try {
     const webpush = (await import("web-push")).default;
@@ -36,6 +39,7 @@ export async function sendAdminPush(msg: AdminPushMessage, onlyUserKey?: string)
     const payload = JSON.stringify({ title: msg.title, body: msg.body, url: safeAdminPushUrl(msg.url), tag: msg.tag });
     const gone: string[] = [];
     let sent = 0;
+    const failed: number[] = [];
     await Promise.all(
       subs.map(async (s) => {
         try {
@@ -44,11 +48,16 @@ export async function sendAdminPush(msg: AdminPushMessage, onlyUserKey?: string)
         } catch (e) {
           const code = (e as { statusCode?: number }).statusCode;
           if (code === 404 || code === 410) gone.push(s.endpoint);
+          // Citas kļūdas (403 nederīga atslēga, 413, 429, tīkls) agrāk pazuda klusi - tagad redzamas žurnālā un pārbaudes atbildē.
+          else {
+            failed.push(typeof code === "number" ? code : 0);
+            console.error("[admin-push] ierīce noraidīja paziņojumu", code ?? String((e as Error)?.message ?? e).slice(0, 120));
+          }
         }
       }),
     );
     await removeAdminPushSubscriptions(gone).catch(() => undefined);
-    return { sent, removed: gone.length };
+    return { sent, removed: gone.length, devices: subs.length, failed };
   } catch (e) {
     console.error("[admin-push] send failed", e);
     return { sent: 0, removed: 0 };
