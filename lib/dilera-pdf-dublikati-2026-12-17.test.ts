@@ -169,6 +169,8 @@ describe("4-5) prompti", () => {
       targetField: "oilChangeIntervalNotes",
       sourceBlocks: sb,
       isolateDealerComments: true,
+      // Bez norādēm tekstu veido kods (29.12) - prompts ir tikai ar operatora norādēm.
+      operatorNotes: "auto",
     });
     const user = captured[0]!.user;
     expect(user).toContain("NEATKĀRTO");

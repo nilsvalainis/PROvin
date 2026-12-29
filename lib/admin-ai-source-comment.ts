@@ -4,10 +4,12 @@ import { applySourceCommentFactGuards } from "@/lib/source-comment-fact-guards";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { findSellerHistoryAsks, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
-import { oilBlockIsBev, oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
+import { OEM_UNKNOWN_CAPTION_LV, oilBlockIsBev, oilIntervalNotesWithRequiredNotes, replaceOemOilCaption } from "@/lib/oil-change-interval-chart";
 import { buildOilCommentFromFacts, oilCommentOemKnownInCode } from "@/lib/oil-comment-template";
 import { detectOilNoteLang } from "@/lib/oil-interval-dealer-notes";
-import { parseOemOilIntervalFromText } from "@/lib/oem-oil-interval";
+import { formatOemOilCaption, parseOemOilIntervalFromText } from "@/lib/oem-oil-interval";
+import { oemOilVehicle } from "@/lib/oem-oil-lookup";
+import { resolveOemOilIntervalFromWeb } from "@/lib/oem-oil-lookup-store";
 import { ensureDealerCommentCodeFacts } from "@/lib/dealer-comment-code-facts";
 import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dropDealerRecommendationSentences } from "@/lib/dealer-comments-review-core";
@@ -209,7 +211,7 @@ async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<st
 
   // 29.12 (Nils: «Nav pirmā reize!!!» - viena doma trīs reizes, trīs dažādi skaitļi): eļļas komentāru veido kods no faktiem.
   // AI paliek tikai: ar roku labota teksta slīpēšanai, operatora norādēm, elektroauto un auditam bez dīlera ierakstiem;
-  // ja kods nezina ražotāja intervālu, no AI atbildes ņem tikai pirmo rindu (kā līdz šim), pārējo tekstu veido šablons.
+  // ja kods nezina ražotāja intervālu, to meklē Eiropas avotos (Nils 29.12, 3B); neatrod - «nav droši zināms».
   const oilTemplateOpts = {
     lang: input.outputLang === "source" ? null : (input.outputLang ?? "lv"),
     bev: isBev,
@@ -221,7 +223,36 @@ async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<st
   const useOilTemplate =
     oilTemplate != null &&
     (input.manualBasePlain?.trim() ? sameText(input.manualBasePlain, oilTemplate) : !input.operatorNotes?.trim());
-  if (useOilTemplate && oilCommentOemKnownInCode(input.sourceBlocks.auto_records)) return oilTemplate;
+  const oemKnownInCode = oilCommentOemKnownInCode(input.sourceBlocks.auto_records);
+  if (useOilTemplate && oemKnownInCode) return oilTemplate;
+  // Ar roku ierakstīts vai operatora nosaukts intervāls ir pārāks par meklēšanu.
+  const oemGivenByHand = [input.manualBasePlain, input.operatorNotes].some((s) => parseOemOilIntervalFromText(s ?? "") != null);
+  const oemNeedsLookup =
+    !isBev &&
+    !oemKnownInCode &&
+    !oemGivenByHand &&
+    (isOilInterval || (targetField === "comments" && isOfficialDealerBlock(input.blockKey) && Boolean(input.includeOilIntervalSummary)));
+  const oemFromWeb = oemNeedsLookup
+    ? await resolveOemOilIntervalFromWeb(
+        oemOilVehicle({
+          makeModel: bevFingerprint?.makeModel,
+          engineCode: powertrainIdentity.engineCode || bevFingerprint?.engineCode,
+          year: bevFingerprint?.year,
+          fuel: powertrainIdentity.fuelRaw || bevFingerprint?.fuelType,
+          displacementCm3: bevFingerprint?.engineDisplacementCm3,
+        }),
+      )
+    : null;
+  if (useOilTemplate) {
+    return buildOilCommentFromFacts(input.sourceBlocks.auto_records, { ...oilTemplateOpts, oemFallback: oemFromWeb }) ?? oilTemplate;
+  }
+  const oemCaptionForText = oemNeedsLookup ? (oemFromWeb ? formatOemOilCaption(oemFromWeb) : OEM_UNKNOWN_CAPTION_LV) : null;
+  const oemPromptLine = oemCaptionForText
+    ? `\n\nPĀRBAUDĪTS RAŽOTĀJA INTERVĀLS (pārāks par visu iepriekšējo): „${oemCaptionForText}” Raksti tieši šo rindu${
+        oemFromWeb ? " un salīdzini tikai ar šo intervālu" : "; citu skaitli nenosauc un neraksti, ka intervāls ir pārsniegts vai ievērots"
+      }.`
+    : "";
+  const withOemCaption = (text: string) => (oemCaptionForText ? replaceOemOilCaption(text, oemCaptionForText) : text);
 
   const portfolioContext = isolateDealer
     ? ""
@@ -431,7 +462,7 @@ ${
             unlimitedLength: isDealerComments,
             includeOilIntervalRole,
           }),
-    userPrompt,
+    userPrompt: `${userPrompt}${oemPromptLine}`,
     qualityField: isDealerComments ? "source_dealer" : "source",
     temperature: 0.25,
   });
@@ -441,12 +472,6 @@ ${
   // 16.12 (Nils): dīlera blokos «nav fiksēts» -> «mums pieejamajos ierakstos nav redzams» (ieraksti var būt nepilnīgi).
   const softenDealer = (text: string) =>
     isOfficialDealerBlock(input.blockKey) ? softenDealerAbsenceWording(text, { dealerContext: true }) : text;
-  if (useOilTemplate) {
-    return (
-      buildOilCommentFromFacts(input.sourceBlocks.auto_records, { ...oilTemplateOpts, oemFallback: parseOemOilIntervalFromText(generated) }) ??
-      oilTemplate
-    );
-  }
   if (isOilInterval) {
     // Nils 26.11.2026: pārsniegts OEM intervāls -> deterministiska piebilde, ne prompta lūgums.
     const lang = input.outputLang && input.outputLang !== "source" ? input.outputLang : null;
@@ -454,7 +479,7 @@ ${
     // («Ieteicams pieprasīt pārdevējam apkopju dokumentus…») - ✨ / FLASH MAX / dīlera pārbaude gāja bez filtra.
     return oilIntervalNotesWithRequiredNotes(
       input.sourceBlocks.auto_records,
-      softenDealer(dropDealerRecommendationSentences(dropAwd(generated))),
+      softenDealer(dropDealerRecommendationSentences(dropAwd(withOemCaption(generated)))),
       lang,
       isBev
         ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode }
@@ -465,11 +490,11 @@ ${
   if (isServiceHistory) return dropAwd(generated);
   // 27.11: dīlera „Komentāri” - tikai fakti (#1118), deterministiski arī ārpus dīlera ielases darba.
   const factsOnly = (text: string) => softenDealer(isDealerComments ? dropDealerRecommendationSentences(text) : text);
-  const cleaned = factsOnly(dropAwd(keepSourceCommentAfterExpansionStrip(generated)));
+  const cleaned = factsOnly(dropAwd(keepSourceCommentAfterExpansionStrip(withOemCaption(generated))));
   if (!commentContradictsPowertrain(cleaned, powertrainIdentity)) return cleaned;
-  const retryPrompt = `${userPrompt}\n\n${powertrainBlock}\nVALIDATOR: iepriekšējā izeja runāja pretī ielādētajai degvielai vai dzinēja kodam. Pārraksti bez pretrunas.`;
+  const retryPrompt = `${userPrompt}${oemPromptLine}\n\n${powertrainBlock}\nVALIDATOR: iepriekšējā izeja runāja pretī ielādētajai degvielai vai dzinēja kodam. Pārraksti bez pretrunas.`;
   const retried = keepSourceCommentAfterExpansionStrip(
-    await adminGenerateExpertText({
+    withOemCaption(await adminGenerateExpertText({
       modelTier: input.modelTier,
       systemInstruction: aiSourceCommentSystemPrompt(blockLabel, {
         unlimitedLength: isDealerComments,
@@ -478,7 +503,7 @@ ${
       userPrompt: retryPrompt,
       qualityField: isDealerComments ? "source_dealer" : "source",
       temperature: 0.15,
-    }),
+    })),
   );
   if (commentContradictsPowertrain(retried, powertrainIdentity)) {
     // 05.12 (Nils): bez kļūmes - izmetam pretrunīgos teikumus; tukšam avotam īss neitrāls teksts.
