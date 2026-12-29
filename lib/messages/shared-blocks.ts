@@ -34,7 +34,7 @@ export function defaultRefundBankNote(): string {
 export function defaultEmailFooterPlain(): string {
   const b = getClientReportLegalFooterBlocks();
   return [
-    "Šis e-pasts nosūtīts automātiski.",
+    "Uz šo e-pastu varat atbildēt - mēs to lasām.",
     b.disclaimer,
     b.gdprLine,
   ].join("\n");

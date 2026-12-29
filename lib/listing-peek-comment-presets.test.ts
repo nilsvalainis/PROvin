@@ -4,6 +4,7 @@ import {
   LISTING_PEEK_COMMENT_GREETING,
   LISTING_PEEK_TOPICS,
   assembleListingPeekCustomerComment,
+  inferListingPeekOfferFromComment,
   insertListingPeekLetterSentence,
   stripListingPeekCommentLeadingGreeting,
   joinListingPeekSentences,
@@ -361,5 +362,13 @@ describe("LISTING_PEEK_TOPICS", () => {
     expect(insertListingPeekLetterSentence(`${body}\n\n${legacyCloser}`, "VIN no Vācijas, 2018. gads.")).not.toContain(
       LISTING_PEEK_COMMENT_CLOSER,
     );
+  });
+
+  it("CTA saskanā ar ieteikumu: dīlera dati -> dealer, AUDITS vai nekas -> audits", () => {
+    const dealer = listingPeekPhraseById("recommendation-dilera-dati");
+    expect(inferListingPeekOfferFromComment(`Teksts.\n\n${dealer}`)).toBe("dealer");
+    expect(inferListingPeekOfferFromComment(`Teksts.\n\n${LISTING_PEEK_COMMENT_CLOSER}`)).toBe("audits");
+    expect(inferListingPeekOfferFromComment(`${dealer}\n\n${LISTING_PEEK_COMMENT_CLOSER}`)).toBe("audits");
+    expect(inferListingPeekOfferFromComment("Tikai teksts.")).toBe("audits");
   });
 });

@@ -175,8 +175,9 @@ describe("report-ready product emails", () => {
     });
     expect(htmlDe).toContain('<html lang="de">');
     expect(htmlDe).toContain("Guten Tag!");
-    expect(htmlDe).toContain("Diese E-Mail wurde automatisch gesendet.");
+    expect(htmlDe).toContain("Sie können auf diese E-Mail antworten - wir lesen jede Antwort.");
     expect(htmlDe).not.toContain("Šis e-pasts nosūtīts automātiski.");
+    expect(htmlDe).not.toContain("automatisch gesendet");
 
     const textRuMini = buildReportReadyPlainText({ kind: "mini", vin: "ABC", attachmentLines: [], lang: "ru" });
     expect(textRuMini).toContain("Здравствуйте!");

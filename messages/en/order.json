@@ -14,6 +14,7 @@
     "listingPlaceholderStep1": "PASTE LINK",
     "heroOrderCta": "Order from €24.99",
     "notesLabel": "Notes (optional)",
+    "emailTypoHint": "Did you mean {suggestion}?",
     "emailHint": "We will send the report to this address.",
     "phoneHint": "A backup way to reach you, e.g. if the email address has a typo.",
     "vinHint": "VIN: 17 characters; licence plate: 3-6 characters.",
