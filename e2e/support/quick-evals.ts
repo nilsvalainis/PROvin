@@ -15,6 +15,8 @@ export const QE = {
   sent: "11111111-0000-4000-8000-000000000006",
   bought: "11111111-0000-4000-8000-000000000007",
   rejected: "11111111-0000-4000-8000-000000000008",
+  draft: "11111111-0000-4000-8000-000000000009",
+  remind: "11111111-0000-4000-8000-000000000010",
 } as const;
 export const QE_ORDER = "cs_test_e2e_atrie_audits";
 
@@ -63,6 +65,8 @@ export function seedQuickEvals(now = Date.now()) {
     doc(QE.plain, "WF0PARAUGS0000005", { sourceBlocks: { csdd: csdd("Ford Focus", "ZZ-0005", "2019") }, seed, vinScan: simple([["2022-03-20", "41500"], ["2024-03-18", "68900"], ["2026-03-16", "93200"]]), auto: auto("ready", allOk), summary: { listingSpecs: { specs: {}, triedAt: iso(now) } } }),
     doc(QE.sent, "WAUPARAUGS0000006", { sourceBlocks: { csdd: csdd("Audi A4", "ZZ-0006", "2016") }, seed, vinScan: simple([["2022-04-11", "118300"], ["2024-04-09", "151700"]]), auto: auto("ready", allOk) }),
     doc(QE.bought, "SB1PARAUGS0000007", { sourceBlocks: { csdd: csdd("Toyota Avensis", "ZZ-0007", "2014") }, seed, vinScan: simple([["2020-05-02", "131900"], ["2023-04-30", "172400"]]), auto: auto("ready", allOk), exports: [{ sessionId: QE_ORDER, at: ago(2), mode: "auto", copied: ["csdd"], conflicts: [] }] }),
+    doc(QE.draft, "WDDPARAUGS0000009", { sourceBlocks: { csdd: csdd("Mercedes C200", "ZZ-0009", "2016") }, seed, vinScan: simple([["2022-02-11", "88300"], ["2024-02-09", "121700"]]), auto: auto("ready", allOk), summary: { listingSpecs: { specs: {}, triedAt: iso(now) } } }),
+    doc(QE.remind, "VF1PARAUGS0000010", { sourceBlocks: { csdd: csdd("Renault Megane", "ZZ-0010", "2018") }, seed, vinScan: simple([["2022-02-11", "48300"], ["2024-02-09", "71700"]]), auto: auto("ready", allOk) }),
   ];
   const peek = (id: string, n: number, h: number, vin: string, path_: string, extra: Record<string, unknown> = {}) => ({
     id, email: `klients-${n}@example.test`, phone: "", listingUrl: `https://www.ss.lv/msg/lv/transport/cars/${path_}/paraugs${n}.html`, vin, heardAbout: "google", createdAt: ago(h), status: "in_progress", source: "listing_peek", ...extra,
@@ -77,6 +81,8 @@ export function seedQuickEvals(now = Date.now()) {
     peek(QE.sent, 6, 40, "WAUPARAUGS0000006", "audi/a4", { status: "completed", comment: answer, commentSentAt: ago(24) }),
     peek(QE.bought, 7, 60, "SB1PARAUGS0000007", "toyota/avensis", { status: "completed", comment: answer, commentSentAt: ago(40), commentVia: "whatsapp" }),
     peek(QE.rejected, 8, 80, "W0LPARAUGS0000008", "opel/astra", { status: "rejected" }),
+    peek(QE.draft, 9, 5, "WDDPARAUGS0000009", "mercedes/c200", { phone: "+371 20000009", commentDraft: "Vēsturē ir ieraksti, par kuriem vērts pajautāt pārdevējam.", commentDraftAt: ago(2), commentDraftBy: "asistents" }),
+    peek(QE.remind, 10, 120, "VF1PARAUGS0000010", "renault/megane", { status: "completed", comment: answer, commentSentAt: ago(96) }),
   ];
   const index = path.join(ROOT, "listing-peeks", "index.json");
   if (fs.existsSync(index)) {
