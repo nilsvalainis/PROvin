@@ -21,19 +21,19 @@ test.beforeEach(async () => {
 
 test("saraksts: grupas, čipi, meklēšana un noraidīšana ar atsaukšanu", async ({ page }) => {
   await page.goto("/admin/dashboard");
-  // Skaitlis cilnē atnāk pēc hidratācijas - tikai tad cilne reaģē uz pieskārienu.
-  await page.getByRole("tab", { name: /^Ātrie\s*5/ }).click();
+  // «Ātrie» ir cilne pie esošajiem pasūtījumu saraksta filtriem (vecais saraksts, bez iOS slāņa); skaitlis atnāk pēc hidratācijas.
+  await page.getByRole("button", { name: /^Ātrie\s*6/ }).click();
   await expect(page).toHaveURL(/atras-vertesanas/);
   const group = page.locator('[data-qe-group="Var atbildēt"] li');
-  await expect(group).toHaveCount(4);
+  await expect(group).toHaveCount(5);
   await expect(group.first()).toContainText("Škoda Octavia");
   await expect(page.locator('[data-qe-group="Dati ielasās"] li')).toHaveCount(1);
 
   await page.getByRole("button", { name: "Darbības: Ford Focus" }).click();
   await row(page, "noraidit").click();
-  await expect(group).toHaveCount(3);
-  await page.getByRole("button", { name: "Atsaukt" }).click();
   await expect(group).toHaveCount(4);
+  await page.getByRole("button", { name: "Atsaukt" }).click();
+  await expect(group).toHaveCount(5);
 
   await page.getByRole("button", { name: /^Atbildēti/ }).click();
   await expect(page.locator(`[data-qe-row="${QE.bought}"]`)).toContainText("Nopirka AUDITU · WhatsApp");
@@ -245,4 +245,33 @@ test("«Avoti un pārējais»: visas rindas atveras, telefona atpakaļ aizver pa
   await page.goBack();
   await expect(answer(page)).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(url(QE.ready));
+});
+
+test("melnraksts, «Pabeigts» ar iemeslu un «Atgādināt»", async ({ page }) => {
+  // Asistenta melnraksts ir redzams vienīgajā redaktorā, un sarakstā ir rinda «Melnraksts».
+  await page.goto("/admin/atras-vertesanas");
+  await expect(page.locator(`[data-qe-row="${QE.draft}"]`)).toContainText("Melnraksts");
+  await page.goto(url(QE.draft));
+  await expect(answer(page)).toHaveValue(/Vēsturē ir ieraksti, par kuriem vērts pajautāt pārdevējam\./);
+
+  // Bez atbildes «Pabeigts» prasa iemeslu.
+  await page.getByRole("button", { name: "Vairāk", exact: true }).locator("visible=true").first().click();
+  await row(page, "pabeigt").click();
+  const why = sheet(page, "Kāpēc bez atbildes");
+  await expect(why).toBeVisible();
+  await why.getByRole("button", { name: "Dublikāts" }).click();
+  await expect(page.locator("[data-qe-toast]")).toContainText("Pabeigts");
+
+  // Atgādinājums: pēc 3 dienām, tikai ar klikšķi, vienreiz.
+  await fake.reset();
+  await page.goto(url(QE.remind));
+  await btn(page, "Atgādināt").click();
+  const box = sheet(page, "Atgādināt");
+  await expect(box.locator('[data-qe-preview="reminder"]')).toContainText("Atgādinām par iepriekš nosūtīto komentāru");
+  expect(await fake.mails()).toHaveLength(0);
+  await box.getByRole("button", { name: "Sūtīt atgādinājumu" }).click();
+  await expect(page.locator("[data-qe-toast]")).toContainText("Atgādinājums nosūtīts");
+  expect(await fake.mails()).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Atgādināt", exact: true })).toHaveCount(0);
 });

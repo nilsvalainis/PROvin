@@ -35,6 +35,14 @@ jobs:
         run: npm run e2e:build
       - name: Playwright
         run: npm run test:e2e
+      # Ātro vērtējumu ekrānuzņēmumi (e2e/atrie-shots.spec.ts) - apskatīšanai ar acīm.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-shots
+          path: e2e-shots/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

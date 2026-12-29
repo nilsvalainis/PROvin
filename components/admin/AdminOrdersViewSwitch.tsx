@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useFastOpenCount } from "@/components/admin/useFastOpenCount";
 
 export function AdminOrdersViewSwitch({ pendingCount }: { pendingCount?: number }) {
   const pathname = usePathname() || "/admin/dashboard";
   const sp = useSearchParams();
   const unpaid = sp.get("view") === "unpaid";
+  const fast = useFastOpenCount();
   const [count, setCount] = useState<number | null>(pendingCount ?? null);
 
   useEffect(() => {
@@ -60,6 +62,11 @@ export function AdminOrdersViewSwitch({ pendingCount }: { pendingCount?: number 
         {count != null && count > 0 ? (
           <span className="tabular-nums text-[#8e8e93]">{count}</span>
         ) : null}
+      </Link>
+      {/* Ātrie vērtējumi ir atsevišķa sadaļa ar savu skaitli; tie nejaucas ar apmaksātajiem. */}
+      <Link href="/admin/atras-vertesanas" prefetch={false} role="tab" aria-selected={false} className={pill(false)} data-orders-tab="fast">
+        Ātrie
+        {fast != null && fast > 0 ? <span className="tabular-nums text-[#8e8e93]">{fast}</span> : null}
       </Link>
     </div>
   );

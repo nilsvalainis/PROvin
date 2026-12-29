@@ -1,5 +1,6 @@
 "use client";
 
+import { useFastOpenCount } from "@/components/admin/useFastOpenCount";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -597,6 +598,7 @@ function AdminOrdersMobileChrome({
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [pending, startTransition] = useTransition();
   const [moreOpen, setMoreOpen] = useState(false);
+  const fastCount = useFastOpenCount(Boolean(showUnpaidViewSwitch));
   const sort = sp.get("sort") === "oldest" ? "oldest" : "newest";
   const first = useRef(true);
 
@@ -656,6 +658,10 @@ function AdminOrdersMobileChrome({
               router.push(`${pathname}?view=unpaid`);
               return;
             }
+            if (id === "fast") {
+              router.push("/admin/atras-vertesanas");
+              return;
+            }
             if (id.startsWith("ing:")) {
               onIngestFilter?.(id.slice(4) as AdminIngestFilter);
               return;
@@ -674,7 +680,7 @@ function AdminOrdersMobileChrome({
             { id: "green", label: adminMobileAuditFilterLabel("green"), count: filterCounts.green },
             { id: "red", label: adminMobileAuditFilterLabel("red"), count: filterCounts.red },
             { id: "none", label: adminMobileAuditFilterLabel("none"), count: filterCounts.none },
-            ...(showUnpaidViewSwitch ? [{ id: "unpaid", label: "Neapmaksāti" }] : []),
+            ...(showUnpaidViewSwitch ? [{ id: "unpaid", label: "Neapmaksāti" }, { id: "fast", label: "Ātrie", count: fastCount ?? undefined }] : []),
           ]}
         />
       </div>
