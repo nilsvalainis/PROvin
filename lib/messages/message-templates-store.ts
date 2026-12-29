@@ -37,9 +37,13 @@ function storageEnabled(): { blob: ReturnType<typeof getOrderDraftBlobConfig>; d
   return null;
 }
 
-export async function readMessageTemplatesDoc(): Promise<MessageTemplatesDoc> {
+/**
+ * `fresh`: lasa krātuvi, nevis 15 s kešu. Vajag tur, kur operators tikko laboja teikumu: labošanas API un lapa
+ * strādā atsevišķās instancēs, tāpēc lapas kešs par izmaiņu nezina.
+ */
+export async function readMessageTemplatesDoc(opts: { fresh?: boolean } = {}): Promise<MessageTemplatesDoc> {
   const now = Date.now();
-  if (cache.doc && now - cache.at < CACHE_MS) return cache.doc;
+  if (!opts.fresh && cache.doc && now - cache.at < CACHE_MS) return cache.doc;
 
   const st = storageEnabled();
   if (!st) {

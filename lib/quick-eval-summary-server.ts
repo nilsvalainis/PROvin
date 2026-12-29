@@ -260,7 +260,7 @@ export async function generateQuickEvalProblems(
 }
 
 async function loadLibrary(): Promise<ListingPeekLibrary> {
-  return buildListingPeekLibrary(await readMessageTemplatesDoc().catch(() => null));
+  return buildListingPeekLibrary(await readMessageTemplatesDoc({ fresh: true }).catch(() => null));
 }
 
 function phraseBank(lib: ListingPeekLibrary): string {

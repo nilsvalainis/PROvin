@@ -64,7 +64,7 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
   const [doc, all, templates, ltabAuto] = await Promise.all([
     readQuickEval(peek.id),
     listListingPeeks(200).catch(() => []),
-    readMessageTemplatesDoc().catch(() => null),
+    readMessageTemplatesDoc({ fresh: true }).catch(() => null),
     readLtabAutoStatus(quickEvalRelayRef(peek.id)).catch(() => null),
   ]);
   const scanVin = normalizeVin(doc?.vin || peek.vin || "");
