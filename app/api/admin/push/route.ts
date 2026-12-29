@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       tag: "test",
       audience: userKey === "admin" ? "pro" : "iriss",
     }, userKey);
-    return NextResponse.json({ ok: true, sent: r.sent });
+    return NextResponse.json({ ok: true, sent: r.sent, devices: r.devices ?? 0, removed: r.removed, failed: r.failed ?? [] });
   }
   const s = body?.subscription;
   const endpoint = typeof s?.endpoint === "string" ? s.endpoint : "";

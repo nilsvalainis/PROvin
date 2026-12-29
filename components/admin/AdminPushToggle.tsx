@@ -58,6 +58,16 @@ export function AdminPushToggle({ hint }: { hint?: string } = {}) {
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
       setState(sub ? "on" : "off");
+      // Ierīcē abonements ir, bet serverī tas var būt pazudis (29.12: slēdzis «ieslēgts», serverī 0 ierīču) -
+      // katrā atvēršanas reizē klusi piereģistrē no jauna (serveris pēc adreses nedublē).
+      if (sub) {
+        void fetch("/api/admin/push", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ subscription: sub.toJSON() }),
+        }).catch(() => undefined);
+      }
     })();
   }, []);
 
