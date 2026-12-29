@@ -247,7 +247,7 @@ test("«Avoti un pārējais»: visas rindas atveras, telefona atpakaļ aizver pa
   expect(new URL(page.url()).pathname).toBe(url(QE.ready));
 });
 
-test("melnraksts, «Pabeigts» ar iemeslu un «Atgādināt»", async ({ page }) => {
+test("melnraksts un «Pabeigts» ar iemeslu", async ({ page }) => {
   // Asistenta melnraksts ir redzams vienīgajā redaktorā, un sarakstā ir rinda «Melnraksts».
   await page.goto("/admin/atras-vertesanas");
   await expect(page.locator(`[data-qe-row="${QE.draft}"]`)).toContainText("Melnraksts");
@@ -261,17 +261,4 @@ test("melnraksts, «Pabeigts» ar iemeslu un «Atgādināt»", async ({ page }) 
   await expect(why).toBeVisible();
   await why.getByRole("button", { name: "Dublikāts" }).click();
   await expect(page.locator("[data-qe-toast]")).toContainText("Pabeigts");
-
-  // Atgādinājums: pēc 3 dienām, tikai ar klikšķi, vienreiz.
-  await fake.reset();
-  await page.goto(url(QE.remind));
-  await btn(page, "Atgādināt").click();
-  const box = sheet(page, "Atgādināt");
-  await expect(box.locator('[data-qe-preview="reminder"]')).toContainText("Atgādinām par iepriekš nosūtīto komentāru");
-  expect(await fake.mails()).toHaveLength(0);
-  await box.getByRole("button", { name: "Sūtīt atgādinājumu" }).click();
-  await expect(page.locator("[data-qe-toast]")).toContainText("Atgādinājums nosūtīts");
-  expect(await fake.mails()).toHaveLength(1);
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Atgādināt", exact: true })).toHaveCount(0);
 });

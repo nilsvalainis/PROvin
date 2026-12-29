@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { VIN_SCAN_V4_BTN, VIN_SCAN_V4_BTN_DARK, VinScanV4Panel } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
+import { iosStyles, Row } from "@/components/admin/ios/ui";
+import { useVinScanV4Ios, VIN_SCAN_V4_BTN, VIN_SCAN_V4_BTN_DARK, VinScanV4Panel } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 
 /* ---------------- Apstiprinājums ar summu ---------------- */
 
@@ -37,6 +38,42 @@ export function VinScanV4PaidRow({
   disabled?: boolean;
   actionLabel?: string;
 }) {
+  const ios = useVinScanV4Ios();
+  if (ios)
+    return (
+      <div data-v4-paid={id}>
+        <Row
+          tt={label}
+          sb={description}
+          data={`maksas-${id}`}
+          end={
+            state === "idle" || state === "error" ? (
+              <button type="button" className={iosStyles.rowBtn} onClick={onAsk} disabled={disabled}>
+                {actionLabel} · {price}
+              </button>
+            ) : (
+              <span className={iosStyles.sb}>{state === "load" ? "lasa…" : state === "done" ? `✓ ${price}` : price}</span>
+            )
+          }
+        />
+        {state === "ask" ? (
+          <div className={iosStyles.ask}>
+            <p>
+              {actionLabel} {label} par {price}?
+            </p>
+            <div>
+              <button type="button" className={`${iosStyles.btn} ${iosStyles.sec}`} onClick={onCancel}>
+                Atcelt
+              </button>
+              <button type="button" className={iosStyles.btn} onClick={onConfirm} data-v4-paid-confirm={id}>
+                Apstiprināt
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {note ? <div className={iosStyles.rowNote}>{note}</div> : null}
+      </div>
+    );
   return (
     <div
       className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-[#d2d2d7] py-[9px] last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto]"
@@ -147,6 +184,9 @@ export function VinScanV4CsddSms({ vin, plate }: { vin: string; plate: string })
     setMsg("");
   }, [vin, plate]);
   const query = plate || vin;
+  const ios = useVinScanV4Ios();
+  const btn = ios ? iosStyles.rowBtn : VIN_SCAN_V4_BTN;
+  const btnDark = ios ? `${iosStyles.rowBtn} ${iosStyles.rowBtnPri}` : VIN_SCAN_V4_BTN_DARK;
 
   async function confirm() {
     setState("load");
@@ -206,21 +246,21 @@ export function VinScanV4CsddSms({ vin, plate }: { vin: string; plate: string })
         <span className="flex flex-wrap items-center justify-between gap-2.5">
           <span className="text-[#86868b]">īpašnieku un reģistrācijas vēsture</span>
           {state === "ask" ? (
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               <span className="text-[13px]">
                 Ielasīt CSDD izziņu par <b>{CSDD_SMS_PRICE}</b>?
               </span>
-              <button type="button" className={VIN_SCAN_V4_BTN} onClick={() => setState("idle")}>
+              <button type="button" className={btn} onClick={() => setState("idle")}>
                 Atcelt
               </button>
-              <button type="button" className={VIN_SCAN_V4_BTN_DARK} onClick={() => void confirm()} data-v4-paid-confirm="csdd_sms">
+              <button type="button" className={btnDark} onClick={() => void confirm()} data-v4-paid-confirm="csdd_sms">
                 Apstiprināt {CSDD_SMS_PRICE}
               </button>
             </span>
           ) : (
             <span className="flex items-center gap-2.5">
               <b className="text-[13px]">{CSDD_SMS_PRICE}</b>
-              <button type="button" className={VIN_SCAN_V4_BTN} onClick={() => setState("ask")} data-v4-paid="csdd_sms">
+              <button type="button" className={btn} onClick={() => setState("ask")} data-v4-paid="csdd_sms">
                 Ielasīt
               </button>
             </span>
@@ -235,14 +275,14 @@ export function VinScanV4CsddSms({ vin, plate }: { vin: string; plate: string })
     <span className="grid gap-1.5">
       <span className="flex flex-wrap items-center gap-2.5">
         {sms?.href ? (
-          <a href={sms.href} className={VIN_SCAN_V4_BTN_DARK}>
+          <a href={sms.href} className={btnDark}>
             Sūtīt SMS · {CSDD_SMS_PRICE}
           </a>
         ) : null}
         <span className="text-[12px] text-[#86868b]">
           {sms?.number} · «{sms?.body}»
         </span>
-        <button type="button" className={VIN_SCAN_V4_BTN} onClick={() => void loadReport()} disabled={report?.status === "__loading"}>
+        <button type="button" className={btn} onClick={() => void loadReport()} disabled={report?.status === "__loading"}>
           {report?.status === "__loading" ? "lasa…" : "Ielasīt izziņu"}
         </button>
       </span>

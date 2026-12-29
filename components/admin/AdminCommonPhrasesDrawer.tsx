@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useMemo, useState } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
@@ -63,6 +64,7 @@ export function AdminCommonPhrasesDrawer({
 
   useAdminScrollLock(open);
   useHoldAdminOverlayCover(open);
+  useIosDialogBack(open, onClose);
   const backdropClose = useModalBackdropClose(onClose);
 
   if (!open) return null;

@@ -382,6 +382,10 @@
   .phone {
     display: none;
   }
+  .deskTabs {
+    display: block;
+    margin: 0 0 12px;
+  }
   .desk {
     display: block;
   }
@@ -443,4 +447,9 @@
   .cols button:not([disabled]):hover {
     filter: none;
   }
+}
+
+/* Pasūtījumu sadaļas cilnes (vecais izskats) tikai datorā; telefonā ir iOS segmenti */
+.deskTabs {
+  display: none;
 }

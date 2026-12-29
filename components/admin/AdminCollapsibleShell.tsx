@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useInsideIosSub } from "@/components/admin/ios/subpages";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { Maximize2, Minimize2 } from "lucide-react";
@@ -182,6 +183,29 @@ export function AdminCollapsibleShell({
     },
     [toggle],
   );
+
+  /** iOS apakšlapa (telefons): bloks vienmēr atvērts; reiz atvērts saturs paliek uzstādīts, lai teksts nepazūd. */
+  const inSub = useInsideIosSub();
+  const [everShown, setEverShown] = useState(false);
+  const subActive = inSub?.active ?? false;
+  useEffect(() => {
+    if (subActive) setEverShown(true);
+  }, [subActive]);
+  if (inSub) {
+    return (
+      <div data-admin-block={blockId} data-ios-block="" className={className}>
+        <div data-ios-block-head="" className="provin-card-head">
+          {header}
+        </div>
+        {headerActions ? <div data-ios-block-actions="">{headerActions}</div> : null}
+        {subActive || everShown ? (
+          <div data-ios-block-body="" className="provin-card-body">
+            {children}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   const strip = trafficLevel ? TRAFFIC_HEADER_STRIP_CLASS[trafficLevel] : "";
 
