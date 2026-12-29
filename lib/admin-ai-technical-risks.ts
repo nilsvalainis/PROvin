@@ -78,6 +78,7 @@ import { softenDealerAbsenceWording, stripRiskSectionAbsenceAndInspection } from
 import { formatApplicableUnitFactsForPrompt, parseVehicleYear } from "@/lib/unit-facts/check";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { buildSituationMap } from "@/lib/ai-situation-map";
+import { dedupeOilThoughts } from "@/lib/oil-interval-dealer-notes";
 import { ensureOilNotSkippedNote, oilOemUnknownFromFacts, stripOemOilIntervalClaims } from "@/lib/law-order-guards";
 import { isGeminiAdminTier } from "@/lib/ai-admin-model-tier";
 import {
@@ -768,7 +769,7 @@ export async function generateTechnicalRiskAnalysisWithAi(
     // 29.12 (Nils): atsaukumu analīzi riskos neraksta; intervālu skaitļi tikai no tabulas / KB, ieteikums pēc servisa fakta.
     const noRecalls = stripRecallAnalysis(noSmallDrop, "synthesis", manual) || noSmallDrop;
     const withIntervals = applyServiceIntervalGuards(noRecalls, serviceIntervalsSafe(input, {}), manual);
-    const withOilNote = ensureOilNotSkippedNote(withIntervals, manual);
+    const withOilNote = dedupeOilThoughts(ensureOilNotSkippedNote(withIntervals, manual), manual);
     // 23.12 (BMW 530d): CSDD fiksēts cieto daļiņu pārsniegums - daļiņu filtrs risku sadaļā obligāti (ar roku labotam laukam - tikai brīdinājums).
     const csdd = mergeSourceBlocksWithDefaults(input.sourceBlocks).csdd;
     return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureDpfForeignInspectionRisk(ensureParticulateRiskSection(withOilNote, csdd), csdd) };

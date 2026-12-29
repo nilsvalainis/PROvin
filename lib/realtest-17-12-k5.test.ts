@@ -296,7 +296,7 @@ describe("11) eļļas piebildes: viena atruna, datumi kompakti", () => {
   it("> 4 ieraksti - datumi kompakti, nevis tikai skaits", () => {
     const dates = ["12.03.2016", "20.11.2016", "05.06.2017", "14.02.2018", "30.09.2018"];
     expect(compactOilNoteDates(dates)).toBe("03.2016, 11.2016, 06.2017, 02.2018, 09.2018");
-    expect(oilGenericRecordsNote("lv", dates)).toContain("5 dīlera ieraksti bez detalizēta darbu apraksta (03.2016, 11.2016, 06.2017, 02.2018, 09.2018)");
+    expect(oilGenericRecordsNote("lv", dates)).toContain("5 dīlera apmeklējumi bez darbu saraksta, un arī tajos");
     const many = Array.from({ length: 12 }, (_, i) => `01.${String((i % 12) + 1).padStart(2, "0")}.${2014 + Math.floor(i / 3)}`);
     expect(compactOilNoteDates(many)).toBe("2014-2017");
   });

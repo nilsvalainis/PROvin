@@ -60,6 +60,7 @@ function oilBlock(text: string): string {
   return (end > 0 ? rest.slice(0, end) : rest).replace(/; līdz šodienai pagājuši \d+ mēn\./, "");
 }
 
+/** 29.12: eļļas komentāru raksta koda šablons; AI ceļš paliek operatora norādēm (un ar roku labotam tekstam). */
 async function authorPrompt(sb: WorkspaceSourceBlocks, isolate: boolean): Promise<string> {
   captured.length = 0;
   await generateSourceCommentWithAi({
@@ -68,6 +69,7 @@ async function authorPrompt(sb: WorkspaceSourceBlocks, isolate: boolean): Promis
     targetField: "oilChangeIntervalNotes",
     sourceBlocks: sb,
     isolateDealerComments: isolate,
+    operatorNotes: "Uzsver pēdējo maiņu.",
   });
   return captured[0]!.user;
 }
@@ -100,6 +102,34 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
     expect(oilBlock(user)).not.toContain("Ražotāja intervāls kodā nav zināms");
     expect(oilBlock(user)).toMatch(/15\s?000 km/);
     expect(oilBlock(user)).toBe(oilBlock(buildCanonicalFacts({ sourceBlocks: sb }).sheet));
+  });
+
+  it("29.12: bez operatora norādēm tekstu veido kods - AI netiek saukts; ar roku labotu tekstu šablons nepārraksta", async () => {
+    captured.length = 0;
+    const base = { sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: toyotaBlocks() } as const;
+    const text = await generateSourceCommentWithAi(base);
+    expect(captured).toHaveLength(0);
+    expect(text).toContain("Ražotāja intervāls: 15 000 km / 12 mēn. (2AD-FTV)");
+    expect(text).toContain("Oficiālā dīlera datos ir četras dzinēja eļļas maiņas");
+    expect(text.match(/Tas nenozīmē, ka eļļas maiņa nav veikta/g)).toHaveLength(1);
+    // FLASH MAX pār koda tekstu: tas pats teksts, bez AI; pār Nila labotu - slīpē AI ar viņa tekstu kā bāzi.
+    expect(await generateSourceCommentWithAi({ ...base, manualBasePlain: text, operatorNotes: "auto" })).toBe(text);
+    expect(captured).toHaveLength(0);
+    await generateSourceCommentWithAi({ ...base, manualBasePlain: "Nila teksts par eļļu.", operatorNotes: "auto" });
+    expect(captured).toHaveLength(1);
+  });
+
+  it("29.12: ja kods ražotāja intervālu nezina, no AI ņem tikai pirmo rindu", async () => {
+    captured.length = 0;
+    const sb = toyotaBlocks();
+    sb.auto_records.outvinReport!.vehicleInfo = { ...sb.auto_records.outvinReport!.vehicleInfo, model: "Volvo XC60", vinCode: "YV1TEST0000000001", engineCode: "D4204T5" };
+    sb.auto_records.serviceWorks = [
+      { date: "04.09.2020", odometer: "40000", location: "", works: "Motoreļļa" },
+      { date: "04.09.2021", odometer: "52000", location: "", works: "Motoreļļa" },
+    ];
+    const text = await generateSourceCommentWithAi({ sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: sb });
+    expect(captured).toHaveLength(1);
+    expect(text).toContain("Ražotāja intervāls: 15 000 km / 12 mēn. (D4204T5)\n\nEļļas maiņu regularitāte\nOficiālā dīlera datos ir divas");
   });
 
   it("sistēmas prompts: plānotā apkope ir izņēmums no «kategorijas nosaukums nav darbs»", async () => {

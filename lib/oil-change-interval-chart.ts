@@ -427,19 +427,24 @@ function monthsBetweenMs(fromMs: number, toMs: number): number | null {
   return Math.round(days / 30.437);
 }
 
-/**
- * Periods pēc pēdējās fiksētās eļļas maiņas līdz pēdējam dīlera ierakstam (BF 27.11, S4 (4)) - ja dīleris
- * auto redzēja, bet eļļas maiņa nav fiksēta ilgāk par OEM, tas ir tāds pats pārsniegums kā starp maiņām.
- * Ja eļļas maiņu nav vispār - periods no pirmā līdz pēdējam dīlera ierakstam (piem. Toyota tikai «Apkope /
- * Lielā apkope»). Vispārīgie ieraksti periodā (ieskaitot pēdējo) - 2. piebildei. Bez OEM - nekas.
- */
-function tailExceededInterval(
-  series: ReturnType<typeof buildOilChangeIntervalSeries>,
+/** Periods pēc pēdējās fiksētās eļļas maiņas (bez maiņām - viss dīlera ierakstu periods) ar vienu apmeklējumu skaitu. */
+export type OilTailSpan = {
+  fromDate: string;
+  toDate: string;
+  fromKm: number | null;
+  toKm: number | null;
+  km: number | null;
+  months: number | null;
+  /** Apmeklējumi bez darbu saraksta (unikāli datumi, hronoloģiski). */
+  genericDates: string[];
+  /** Ir fiksēta eļļas maiņa, no kuras periods sākas. */
+  hasOilChange: boolean;
+};
+
+function oilTailSpan(
+  series: Pick<OilChangeIntervalSeries, "points">,
   sourceRows: readonly AutoRecordsServiceWorkRow[],
-  oem: OemOilInterval | null,
-  flexible = false,
-): OilExceededInterval | null {
-  if (!oem) return null;
+): OilTailSpan | null {
   const dated = sourceRows
     .filter((r) => (r.date ?? "").trim() && !isImpossibleFutureDate(r.date))
     .map((r) => ({ row: r, ms: parseDotOrIsoDateToMs(r.date) || 0 }))
@@ -453,12 +458,6 @@ function tailExceededInterval(
   const last = dated.at(-1)!;
   if (last.ms <= fromMs) return null;
   const lastKm = Math.max(0, ...dated.filter((x) => x.ms === last.ms).map((x) => rowKm(x.row.odometer) ?? 0));
-  const spanKm = fromKm != null && lastKm > fromKm ? lastKm - fromKm : null;
-  const spanMonths = monthsBetweenMs(fromMs, last.ms);
-  const overKm = spanKm != null && spanKm > oem.km + oilIntervalKmTolerance(oem.km);
-  // Mainīgs intervāls (Nils 03.12): laiks ir orientējošs - pārsniegums tikai pēc km.
-  const overMonths = !flexible && spanMonths != null && oem.months != null && spanMonths > oem.months;
-  if (!overKm && !overMonths) return null;
   const genericDates: string[] = [];
   const seen = new Set<string>();
   for (const x of dated) {
@@ -472,9 +471,49 @@ function tailExceededInterval(
   return {
     fromDate: lastOil ? lastOil.date : dated[0]!.row.date.trim(),
     toDate: last.row.date.trim(),
+    fromKm: fromKm ?? null,
+    // Pēdējā ieraksta km ir kļūdains (mazāks par maiņas km) - tekstā to nerāda.
+    toKm: lastKm > 0 && lastKm >= (fromKm ?? 0) ? lastKm : null,
+    km: fromKm != null && lastKm > fromKm ? lastKm - fromKm : null,
+    months: monthsBetweenMs(fromMs, last.ms),
     genericDates,
-    ...(lastOil
-      ? { afterLastChange: { fromKm: fromKm ?? null, toKm: lastKm > 0 ? lastKm : null, km: spanKm, months: spanMonths } }
+    hasOilChange: lastOil != null,
+  };
+}
+
+/** Tas pats periods dīlera blokam (koda šablonam un AI faktu lapām - viens skaitlis visur). */
+export function oilTailSpanForBlock(block: AutoRecordsBlockState): OilTailSpan | null {
+  return oilTailSpan(
+    buildOilChangeIntervalSeries(chartRowsToServiceWorks(resolveOilIntervalChartRows(block))),
+    dealerOilIntervalSourceRows(block),
+  );
+}
+
+/**
+ * Periods pēc pēdējās fiksētās eļļas maiņas līdz pēdējam dīlera ierakstam (BF 27.11, S4 (4)) - ja dīleris
+ * auto redzēja, bet eļļas maiņa nav fiksēta ilgāk par OEM, tas ir tāds pats pārsniegums kā starp maiņām.
+ * Ja eļļas maiņu nav vispār - periods no pirmā līdz pēdējam dīlera ierakstam (piem. Toyota tikai «Apkope /
+ * Lielā apkope»). Vispārīgie ieraksti periodā (ieskaitot pēdējo) - 2. piebildei. Bez OEM - nekas.
+ */
+function tailExceededInterval(
+  series: ReturnType<typeof buildOilChangeIntervalSeries>,
+  sourceRows: readonly AutoRecordsServiceWorkRow[],
+  oem: OemOilInterval | null,
+  flexible = false,
+): OilExceededInterval | null {
+  if (!oem) return null;
+  const span = oilTailSpan(series, sourceRows);
+  if (!span) return null;
+  const overKm = span.km != null && span.km > oem.km + oilIntervalKmTolerance(oem.km);
+  // Mainīgs intervāls (Nils 03.12): laiks ir orientējošs - pārsniegums tikai pēc km.
+  const overMonths = !flexible && span.months != null && oem.months != null && span.months > oem.months;
+  if (!overKm && !overMonths) return null;
+  return {
+    fromDate: span.fromDate,
+    toDate: span.toDate,
+    genericDates: span.genericDates,
+    ...(span.hasOilChange
+      ? { afterLastChange: { fromKm: span.fromKm, toKm: span.toKm, km: span.km, months: span.months } }
       : {}),
   };
 }

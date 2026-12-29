@@ -53,6 +53,8 @@ import { recordDealerCoverageForSession } from "@/lib/dealer-coverage-store";
 import { dealerJobPatchForDraftData } from "@/lib/dealer-manual-data";
 import { runDealerShadowGate } from "@/lib/dealer-shadow-gate-run";
 import { reviewDealerCommentsWithOpus } from "@/lib/dealer-comments-review";
+import { ensureDealerCommentCodeFacts } from "@/lib/dealer-comment-code-facts";
+import { detectOilNoteLang } from "@/lib/oil-interval-dealer-notes";
 import { oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
 import {
   dealerCommentPlainCleanup,
@@ -143,8 +145,8 @@ function richIsEmpty(html: string | null | undefined): boolean {
 /**
  * Divi AI melnraksti (Nils 20.11.2026): (a) „Eļļas maiņas intervāli” un (b) „Komentāri” bloka
  * apakšā. Līdz šim (kopš b4467c4d, 25.09.2026) ielase ģenerēja TIKAI „Komentāri” ar iekļautu eļļas
- * lomu, tāpēc atsevišķais komentārs vairs neradās. Abi ar Gemini (kā līdz šim), tad viens Claude
- * Opus noslēguma pārbaudes izsaukums pret dīlera datiem (FLASH MAX mehānisms), ieteikumi
+ * lomu, tāpēc atsevišķais komentārs vairs neradās. 29.12: eļļas komentāru veido kods (`oil-comment-template`),
+ * «Komentāri» - Gemini, tad viens Claude Opus noslēguma pārbaudes izsaukums pret dīlera datiem (FLASH MAX mehānisms), ieteikumi
  * piemēroti automātiski; lielie mezgli treknrakstā.
  * Ģenerē tikai tukšus laukus - operatora teksts vienmēr uzvar; atkārtota palaišana neko nepārraksta.
  */
@@ -247,9 +249,11 @@ async function generateDealerNotes(
   // Opus pārbaude: ieteikumi latviski, tāpēc tikai LV komentāriem (PRO EN/DE/RU un RAW - bez tās).
   let texts: Record<string, string> = Object.fromEntries(fields.map((f) => [f.id, f.text]));
   let reviewed: Record<string, string> | null = null;
-  if (commentLang === "lv") {
+  // Eļļas lauks ir koda šablons - Opus to nepārraksta (29.12: tieši pārrakstīti dublikāti tika līdz klientam).
+  const aiFields = fields.filter((f) => f.id !== "oilChangeIntervalNotes");
+  if (commentLang === "lv" && aiFields.length > 0) {
     try {
-      const review = await reviewDealerCommentsWithOpus({ vin, sourceBlocks: blocks, fields });
+      const review = await reviewDealerCommentsWithOpus({ vin, sourceBlocks: blocks, fields: aiFields });
       // Pēc Opus labojumiem atkārto piedziņas/dzinēja sargu: ja labojums ienesa pretrunu, paliek Gemini teksts.
       texts = Object.fromEntries(
         fields.map((f) => {
@@ -278,6 +282,17 @@ async function generateDealerNotes(
     const oilForDedup = texts.oilChangeIntervalNotes ?? adminRichHtmlToPlainText(blocks.auto_records.oilChangeIntervalNotes ?? "");
     const deduped = dropDealerCommentsDuplicatingOil(texts.comments, oilForDedup);
     if (deduped.trim()) texts = { ...texts, comments: deduped };
+  }
+  // 29.12: Opus varēja izņemt dīkstāves vai ievades kļūdu rindkopu - gala tekstam to pārbauda vēlreiz (idempotenti).
+  if (texts.comments?.trim()) {
+    texts = {
+      ...texts,
+      comments: ensureDealerCommentCodeFacts(
+        texts.comments,
+        blocks.auto_records.serviceWorks ?? [],
+        commentLang === "source" ? detectOilNoteLang(texts.comments) : commentLang,
+      ),
+    };
   }
   // Nils 22.11: dīlera produktā tikai fakti - ieteikumu teikumus izmet abos laukos (arī bez Opus).
   for (const field of ["comments", "oilChangeIntervalNotes"] as const) {
