@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { AdminProSegments } from "@/components/admin/AdminProSegments";
 import { useQuickEvalToast } from "@/components/admin/AdminQuickEvalToast";
 import { Chips, Dot, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, SearchBox, Sheet, StateBox, cx, iosStyles as s } from "@/components/admin/ios/ui";
@@ -112,6 +113,9 @@ export function AdminQuickEvalList({
   return (
     <Page className={q.listPage}>
       <span data-ios-wide="" hidden />
+      <div className={q.deskTabs}>
+        <AdminOrdersViewSwitch fastActive />
+      </div>
       <LargeTitle sub={`${counts.pending} gaida atbildi`} end={<IconBtn icon="more" label="Vairāk" onClick={() => setMore(true)} />}>
         Ātrie
       </LargeTitle>

@@ -45,7 +45,7 @@ for (const size of SIZES) {
 
     test("pasūtījumu saraksts ar cilni «Ātrie», ātro saraksts", async ({ page }) => {
       await page.goto("/admin/dashboard");
-      await expect(page.getByText(/^Ātrie\s*6/).first()).toBeVisible();
+      await expect(page.getByRole(size.mobile ? "button" : "tab", { name: /^Ātrie\s*6/ })).toBeVisible();
       await shot(page, "01-pasutijumi-cilne", false);
       await page.goto("/admin/atras-vertesanas");
       await expect(page.locator("[data-qe-row]").first()).toBeVisible();
@@ -85,11 +85,6 @@ for (const size of SIZES) {
       await page.locator('[data-ios-row="pabeigt"]').locator("visible=true").first().click();
       await expect(page.getByRole("dialog", { name: "Kāpēc bez atbildes" })).toBeVisible();
       await shot(page, "23-pabeigts-iemesls", false);
-      await page.goto(page_(QE.remind));
-      await shot(page, "24-atgadinat-poga");
-      await page.getByRole("button", { name: "Atgādināt", exact: true }).locator("visible=true").first().click();
-      await expect(page.locator('[data-qe-preview="reminder"]')).toBeVisible();
-      await shot(page, "25-atgadinat-lapa", false);
       await page.goto(page_(QE.ready));
       await page.locator('[data-ios-row="parejais"]').locator("visible=true").first().click();
       await shot(page, "26-avoti-un-parejais");

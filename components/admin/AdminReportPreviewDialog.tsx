@@ -1,5 +1,6 @@
 "use client";
 
+import { useIosDialogBack } from "@/components/admin/ios/useIosBack";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
@@ -40,6 +41,7 @@ export function AdminReportPreviewDialog({
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<{ w: number; h: number }>({ w: A4_PX, h: 600 });
   useAdminScrollLock(open);
+  useIosDialogBack(open, onClose);
 
   useEffect(() => {
     const el = boxRef.current;

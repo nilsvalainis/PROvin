@@ -670,6 +670,8 @@ function AdminOrdersMobileChrome({
           }}
           items={[
             { id: "all", label: adminMobileAuditFilterLabel("all"), count: filterCounts.all },
+            // «Ātrie» ir atsevišķa sadaļa (cits saraksts, cits skaitlis); chips tuvu sākumam, lai telefonā to redz bez ritināšanas.
+            ...(showUnpaidViewSwitch ? [{ id: "fast", label: "Ātrie", count: fastCount ?? undefined }] : []),
             // Ielases filtri - tikai, ja sarakstā tādi ir (vai filtrs jau ieslēgts).
             ...ADMIN_INGEST_CHIPS.filter((c) => (ingestCounts?.[c.id] ?? 0) > 0 || ingestFilter === c.id).map((c) => ({
               id: `ing:${c.id}`,
@@ -680,7 +682,7 @@ function AdminOrdersMobileChrome({
             { id: "green", label: adminMobileAuditFilterLabel("green"), count: filterCounts.green },
             { id: "red", label: adminMobileAuditFilterLabel("red"), count: filterCounts.red },
             { id: "none", label: adminMobileAuditFilterLabel("none"), count: filterCounts.none },
-            ...(showUnpaidViewSwitch ? [{ id: "unpaid", label: "Neapmaksāti" }, { id: "fast", label: "Ātrie", count: fastCount ?? undefined }] : []),
+            ...(showUnpaidViewSwitch ? [{ id: "unpaid", label: "Neapmaksāti" }] : []),
           ]}
         />
       </div>
