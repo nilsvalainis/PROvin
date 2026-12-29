@@ -9,10 +9,14 @@ export type AutodnaAutoState =
   | "queued"
   | "awaiting_login"
   | "checking"
+  /** Cloudflare neļauj relejam atvērt /vin lapu: Nils pērk telefonā, relejs tikai lasa konta atskaišu sarakstu. */
+  | "waiting_phone"
   | "purchasing"
   | "waiting_report"
   | "downloading"
   | "ready"
+  /** Telefonā pirkums nav izdarīts 60 min laikā (gala stāvoklis, nav kļūda). */
+  | "not_bought"
   | "error";
 
 export type AutodnaAutoPdf = {
@@ -64,6 +68,7 @@ export const AUTODNA_AUTO_ACTIVE_STATES: readonly AutodnaAutoState[] = [
   "queued",
   "awaiting_login",
   "checking",
+  "waiting_phone",
   "purchasing",
   "waiting_report",
   "downloading",
@@ -78,9 +83,11 @@ export const AUTODNA_STATE_LABEL_LV: Record<AutodnaAutoState, string> = {
   queued: "Gaida rindā",
   awaiting_login: "Gaida AutoDNA pieteikšanos",
   checking: "Pārbauda kontu un atskaites",
+  waiting_phone: "Gaida pirkumu telefonā",
   purchasing: "Pērk ar 1 kredītu",
   waiting_report: "Gaida atskaiti",
   downloading: "Lejupielādē PDF",
   ready: "Atskaite saņemta",
+  not_bought: "Atskaite nav nopirkta",
   error: "Kļūda",
 };

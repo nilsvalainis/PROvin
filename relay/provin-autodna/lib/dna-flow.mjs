@@ -335,6 +335,16 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       .catch(() => []);
   }
 
+  /**
+   * Tikai lasīšana, BEZ /vin lapas: vai VIN ir konta atskaišu sarakstā (`/profile/history?search=VIN`).
+   * «Pirkums telefonā» gaidīšana lieto tikai šo.
+   */
+  async function boughtInHistory(vin) {
+    const v = normalizeVin(vin);
+    const p = await getPage();
+    return Boolean(pickReportPageHref(await historyItems(p, v), v));
+  }
+
   /** "Manas atskaites" (tikai lasīšana): VIN + pirkuma datums + derīguma termiņš. */
   async function listReports() {
     const p = await getPage();
@@ -954,6 +964,7 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     login,
     account,
     listReports,
+    boughtInHistory,
     downloadPdf,
     purchase,
     precheck,

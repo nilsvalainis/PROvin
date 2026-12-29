@@ -4,14 +4,14 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { getAutodnaHumanInfo } from "@/lib/autodna-auto";
 import { readAutodnaAutoStatus } from "@/lib/autodna-auto-store";
-import { autodnaAwaitsHuman } from "@/lib/autodna-auto-logic";
+import { autodnaAwaitsHuman, autodnaAwaitsPhone } from "@/lib/autodna-auto-logic";
 import { isAutodnaAutoActive } from "@/lib/autodna-auto-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Admin: AutoDNA «ieliec ķeksi» stāvoklis (lapa to aptauja ik ~5 s). Atbildē ir releja skata saite ar īslaicīgu tokenu -
+ * Admin: AutoDNA «nopērc atskaiti telefonā» (un, ja ieslēgts, «ieliec ķeksi») stāvoklis (lapa to aptauja ik ~5 s). Atbildē ir releja skata saite ar īslaicīgu tokenu -
  * tikai ielogotam adminam, `no-store`; tokenu nekur nelogojam.
  * `ref` (pasūtījuma sesija) - neobligāts; ja nav, ņem no releja aktīvā uzdevuma.
  */
@@ -29,20 +29,36 @@ export async function GET(req: Request) {
       ? "idle"
       : status.state === "ready"
         ? "ready"
-        : status.state === "error"
-          ? "error"
-          : autodnaAwaitsHuman(status)
-            ? "waiting"
-            : isAutodnaAutoActive(status)
-              ? "running"
-              : "idle";
+        : status.state === "not_bought"
+          ? "not_bought"
+          : status.state === "error"
+            ? "error"
+            : autodnaAwaitsPhone(status)
+              ? "phone"
+              : status.state === "waiting_report"
+                ? "found"
+                : status.state === "downloading"
+                  ? "reading"
+                  : autodnaAwaitsHuman(status)
+                    ? "waiting"
+                    : isAutodnaAutoActive(status)
+                      ? "running"
+                      : "idle";
   return NextResponse.json(
     {
       phase,
       configured: info !== null,
       ref: ref || null,
       info,
-      status: status ? { state: status.state, code: status.code ?? null, message: status.message ?? null, vin: status.vin ?? null } : null,
+      status: status
+        ? {
+            state: status.state,
+            code: status.code ?? null,
+            message: status.message ?? null,
+            vin: status.vin ?? null,
+            precheck: status.precheck ? { photos: status.precheck.photos, history: status.precheck.history } : null,
+          }
+        : null,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );
