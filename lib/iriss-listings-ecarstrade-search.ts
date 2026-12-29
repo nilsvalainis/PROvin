@@ -1059,8 +1059,8 @@ export function filterFromOrderFields(fields: OrderSearchFields): EcarstradeSear
   }
   const structured = fields.criteria?.filters.find((f) => f.enabled) ?? null;
   // Jaudas saraksts «120, 129, 147-149»: izsolei aptverošais diapazons, precīzā atlase pie mums (`irissListingFit`).
-  const list = parseIrissPowerKwSpec(fields.powerKw);
-  const power = list && list.ranges.length > 1 ? { from: list.bounds[0], to: list.bounds[1] } : parseIrissOrderBoundRange(fields.powerKw ?? "");
+  const spec = parseIrissPowerKwSpec(fields.powerKw);
+  const power = spec ? { from: spec.bounds[0], to: spec.bounds[1] } : parseIrissOrderBoundRange(fields.powerKw ?? "");
   const kwFrom = structured?.kwFrom.value ?? power.from;
   const kwTo = structured?.kwTo.value ?? power.to;
   if (kwFrom != null || kwTo != null) {

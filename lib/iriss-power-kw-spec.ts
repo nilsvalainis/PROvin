@@ -1,8 +1,9 @@
 /**
  * Jaudas kritērijs teksta formā (Nils 29.12.2026: «gribu redzēt tikai tos kilovatus, kurus norādīju»):
- * - viens skaitlis «150» = tieši 150 kW;
+ * - viens skaitlis «150» = LĪDZ 150 (tā forma pieraksta aizpildītu lauku «līdz»), «no 150» = no 150;
+ * - «=150», «150 kW» vai «150-150» (abi lauki vienādi) = tieši 150 kW;
  * - saraksts «120, 129, 136, 147-149, 158» (komats, semikols vai atstarpe; drīkst jaukt ar diapazoniem) = tikai šīs vērtības;
- * - diapazons «110-150» un «no 150» kā līdz šim.
+ * - diapazons «110-150».
  * Avotu noapaļojumam (150 PS = 110 vai 111 kW) katrai vērtībai ±`IRISS_POWER_ROUNDING_KW`.
  * Izsolei ielasē iet viens aptverošais diapazons (`bounds`), precīzā atlase notiek pie mums (`irissPowerKwMatches`).
  * Kopīgs pasūtījumiem un radariem.
@@ -24,6 +25,15 @@ export function parseIrissPowerKwSpec(raw: string | null | undefined): IrissPowe
   if (!t) return null;
   const from = t.match(/^no\s+(\d{2,4})$/i);
   if (from) return ok(Number(from[1])) ? { ranges: [[Number(from[1]), null]], bounds: [Number(from[1]), null] } : null;
+  const one = t.match(/^(=?)\s*(\d{2,4})$/);
+  if (one) {
+    const n = Number(one[2]);
+    if (!ok(n)) return null;
+    // «150 kW» ar mērvienību ir brīvs teksts (forma mērvienību neraksta): tieši tik.
+    const exact = one[1] === "=" || /kw\b/i.test(String(raw));
+    const range: IrissPowerKwRange = [exact ? n : null, n];
+    return { ranges: [range], bounds: range };
+  }
   const ranges: IrissPowerKwRange[] = [];
   for (const part of t.replace(/\s*-\s*/g, "-").split(/[\s,;]+/).filter(Boolean)) {
     const m = part.match(/^(\d{2,4})(?:-(\d{2,4}))?$/);
@@ -39,16 +49,21 @@ export function parseIrissPowerKwSpec(raw: string | null | undefined): IrissPowe
   return { ranges, bounds: [Math.min(...lows), Math.max(...highs)] };
 }
 
-/** Vairākas vērtības vai viens precīzs skaitlis (ne «no» un ne vienkāršs diapazons). */
-export function irissPowerKwSpecIsList(spec: IrissPowerKwSpec | null): boolean {
-  return spec != null && (spec.ranges.length > 1 || (spec.ranges[0]![0] != null && spec.ranges[0]![0] === spec.ranges[0]![1]));
+/**
+ * Teksts, ko vienā formas laukā raksta par abām robežām uzreiz: saraksts, diapazons vai «=150».
+ * Parasts skaitlis nav - to saprot pēc lauka («no» vai «līdz»).
+ */
+export function parseIrissPowerKwFieldSpec(raw: string | null | undefined): IrissPowerKwSpec | null {
+  const spec = parseIrissPowerKwSpec(raw);
+  return spec && (spec.ranges.length > 1 || (spec.bounds[0] != null && spec.bounds[1] != null)) ? spec : null;
 }
 
 export function irissPowerKwMatches(kw: number, ranges: readonly IrissPowerKwRange[], roundingKw: number): boolean {
   return ranges.some(([a, b]) => (a == null || kw >= a - roundingKw) && (b == null || kw <= b + roundingKw));
 }
 
-/** «120, 129, 147-149» - vienots pieraksts saglabāšanai. */
+/** «120, 129, 147-149» - vienots pieraksts saglabāšanai; viena precīza jauda ir «150-150», jo «150» nozīmē «līdz». */
 export function formatIrissPowerKwSpec(spec: IrissPowerKwSpec): string {
-  return spec.ranges.map(([a, b]) => (b == null ? `no ${a}` : a === b ? String(a) : `${a}-${b}`)).join(", ");
+  const single = spec.ranges.length === 1;
+  return spec.ranges.map(([a, b]) => (b == null ? `no ${a}` : a == null || (a === b && !single) ? String(b) : `${a}-${b}`)).join(", ");
 }

@@ -8,7 +8,10 @@ import { listingPlatformSearchUrl } from "@/lib/iriss-listings-platform-search";
 
 describe("jaudas parsētājs", () => {
   it.each([
-    ["150", [[150, 150]], [150, 150]],
+    ["150", [[null, 150]], [null, 150]],
+    ["=150", [[150, 150]], [150, 150]],
+    ["150 kW", [[150, 150]], [150, 150]],
+    ["150-150", [[150, 150]], [150, 150]],
     ["110-150", [[110, 150]], [110, 150]],
     ["110 – 150 kW", [[110, 150]], [110, 150]],
     ["no 150", [[150, null]], [150, null]],
@@ -42,16 +45,31 @@ describe("jaudas saraksts pasūtījumā", () => {
     expect(new URL(listingPlatformSearchUrl("auto1", ORDER)!).searchParams.get("powerTo")).toBe("159");
   });
 
-  it("formā laukā «no» ierakstīts saraksts saglabājas kā saraksts", () => {
-    const base = { ...emptyIrissPasutijums("o1", "2026-12-29T00:00:00.000Z"), brandModel: "Volvo XC60" };
-    const rec = applyIrissOrderRangeEdit(base, "kwFrom", "120,129 147-149", 0);
+  const base = { ...emptyIrissPasutijums("o1", "2026-12-29T00:00:00.000Z"), brandModel: "Volvo XC60" };
+  /** Kā formā: katrs taustiņš ir atsevišķa izmaiņa, un lauks rāda saglabāto. */
+  const type = (rec: typeof base, field: "kwFrom" | "kwTo", text: string) => {
+    let next = applyIrissOrderRangeEdit(rec, field, "", 0);
+    for (const ch of text) next = applyIrissOrderRangeEdit(next, field, irissOrderRangeView(next)[field] + ch, 0);
+    return next as typeof base;
+  };
+
+  it.each(["kwFrom", "kwTo"] as const)("sarakstu var ierakstīt pa burtam laukā %s", (field) => {
+    const rec = type(base, field, "120, 129, 147-149");
+    expect(irissOrderRangeView(rec)).toMatchObject({ kwFrom: "", kwTo: "", [field]: "120, 129, 147-149" });
     expect(rec.powerKw).toBe("120, 129, 147-149");
-    expect(irissOrderRangeView(rec)).toMatchObject({ kwFrom: "120, 129, 147-149", kwTo: "" });
-    expect(irissOrderFit(rec).kwList).toEqual([[120, 120], [129, 129], [147, 149]]);
+    expect(irissOrderFit(JSON.parse(JSON.stringify(rec))).kwList).toEqual([[120, 120], [129, 129], [147, 149]]);
     // Cita lauka labojums sarakstu nenodzēš.
     expect(applyIrissOrderRangeEdit(rec, "yearFrom", "2012", 0).powerKw).toBe("120, 129, 147-149");
-    // Viens skaitlis saraksta vietā: tieši tik.
-    const one = applyIrissOrderRangeEdit(rec, "kwFrom", "150", 0);
-    expect(one.powerKw).toBe("no 150");
+    // Parasts skaitlis saraksta vietā.
+    expect(applyIrissOrderRangeEdit(rec, field, "150", 0).powerKw).toBe(field === "kwFrom" ? "no 150" : "150");
+  });
+
+  it("līdz, no, abi vienādi un «=»", () => {
+    expect(irissOrderFit(type(base, "kwTo", "150")).kw).toEqual([null, 150]);
+    expect(irissOrderFit(type(base, "kwFrom", "150")).kw).toEqual([150, null]);
+    expect(irissOrderFit(type(type(base, "kwFrom", "150"), "kwTo", "150")).kw).toEqual([150, 150]);
+    const exact = type(base, "kwTo", "=150");
+    expect(irissOrderFit(exact).kw).toEqual([150, 150]);
+    expect(exact.powerKw).toBe("150-150");
   });
 });

@@ -4,7 +4,7 @@
  * `hidden` - kāds zināms lauks neatbilst. Nezināms lauks nekad neizmet, bet arī neskaitās «der». Marku un modeli pārbauda piesaistes vārti (`fit.brandModel`).
  */
 
-import { parseIrissPowerKwSpec, irissPowerKwMatches, irissPowerKwSpecIsList } from "@/lib/iriss-power-kw-spec";
+import { irissPowerKwMatches, parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { IRISS_POWER_ROUNDING_KW, irissAuctionPriceCeiling, nominalLiters, roundPowerBounds, widenYears, withPriceTolerance } from "@/lib/iriss-criteria-tolerance";
 import { migrateIrissCriteria, type IrissCriteriaMigrationInput } from "@/lib/iriss-criteria-migrate";
 import { acceptedNormalization, normalizeBody, normalizeDrive, normalizeFuel, normalizeGearbox } from "@/lib/iriss-criteria-taxonomy";
@@ -21,7 +21,7 @@ type Range = [number | null, number | null];
 
 /** Kompakts un klientam drošs (bez personas datiem) - glabājas pasūtījumu saraksta indeksā. */
 /** Maina, kad mainās lauku nozīme: vecā versija indeksā liek to pārbūvēt (pasūtījumi netiek rakstīti). */
-export const IRISS_ORDER_FIT_VERSION = 3;
+export const IRISS_ORDER_FIT_VERSION = 4;
 
 export type IrissOrderFit = {
   v: typeof IRISS_ORDER_FIT_VERSION;
@@ -29,7 +29,7 @@ export type IrissOrderFit = {
   years: Range;
   km: Range;
   kw: Range;
-  /** Precīzās jaudas («150», «120, 129, 147-149»); tukšs = `kw` diapazons. */
+  /** Jaudas saraksts («120, 129, 147-149»); tukšs = `kw` diapazons. */
   kwList: Range[];
   cc: Range;
   budgetTo: number | null;
@@ -211,14 +211,13 @@ function vehicleCountry(v: IrissFitVehicle): string | null {
 }
 
 /**
- * Jaudas teksts kā kopīgajā parsētājā: viens skaitlis un saraksts ir tieši šīs vērtības, diapazons paliek diapazons.
- * Ja strukturētais lauks ar tekstu nesakrīt (cits avots), lieto strukturēto.
+ * Jaudas saraksts «120, 129, 147-149»: tieši šīs vērtības. Pārējās formas (līdz, no, diapazons, vienāds no un līdz) ir `kw` robežas.
+ * Ja strukturētais lauks ar sarakstu nesakrīt (labots citur), lieto strukturēto.
  */
 function powerSpec(raw: string | undefined, range: Range): { kw: Range; kwList: Range[] } {
   const spec = parseIrissPowerKwSpec(raw);
-  const same = spec != null && ((spec.bounds[0] === range[0] && spec.bounds[1] === range[1]) || (range[0] == null && range[1] === spec.bounds[1] && spec.ranges.length === 1));
-  if (!spec || !same || !irissPowerKwSpecIsList(spec)) return { kw: range, kwList: [] };
-  return { kw: spec.bounds, kwList: spec.ranges };
+  const list = spec != null && spec.ranges.length > 1 && spec.bounds[0] === range[0] && spec.bounds[1] === range[1];
+  return { kw: range, kwList: list ? spec.ranges : [] };
 }
 
 const isMarketplace = (platform: string | undefined) => platform === "mobilede" || platform === "autoscout24";

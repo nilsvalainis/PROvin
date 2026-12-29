@@ -124,11 +124,15 @@ describe("irissListingFit", () => {
     expect(irissListingFit(f, { ...CAR, title: "Volvo XC60 D4 AWD", bodyType: "" }).kind).toBe("unknown");
   });
 
-  it("viens jaudas skaitlis ir tieši tik kW (±1), diapazons un «no» paliek", () => {
+  it("jauda: «150» ir līdz, «no 150» no, vienāds no un līdz - tieši (±1)", () => {
     const one = irissOrderFit({ ...ORDER, powerKw: "150" });
-    expect(one.kw).toEqual([150, 150]);
+    expect(one.kw).toEqual([null, 150]);
     const kw = (f: typeof one, powerKw: string) => irissListingFit(f, { ...CAR, powerKw }).states.kw;
-    expect(["149", "151", "148", "120"].map((p) => kw(one, p))).toEqual(["ok", "ok", "bad", "bad"]);
+    expect(["149", "151", "148", "120"].map((p) => kw(one, p))).toEqual(["ok", "ok", "ok", "ok"]);
+    expect(kw(one, "152")).toBe("bad");
+    for (const raw of ["150-150", "=150"]) expect(["149", "151", "148", "152"].map((p) => kw(irissOrderFit({ ...ORDER, powerKw: raw }), p))).toEqual(["ok", "ok", "bad", "bad"]);
+    // Brīvā tekstā viens skaitlis ir tieši tik.
+    expect(irissOrderFit({ ...ORDER, powerKw: "", engineType: "3.0 TDI 176 kW" }).kw).toEqual([176, 176]);
     expect(irissOrderFit({ ...ORDER, powerKw: "no 150" }).kw).toEqual([150, null]);
     expect(irissOrderFit({ ...ORDER, powerKw: "110-140" }).kw).toEqual([110, 140]);
   });

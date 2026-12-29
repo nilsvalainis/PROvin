@@ -4,7 +4,7 @@
  */
 
 import { parseEnginePowerKwFromText } from "@/lib/engine-power-kw";
-import { formatIrissPowerKwSpec, parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
+import { formatIrissPowerKwSpec, parseIrissPowerKwFieldSpec, parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { migrateIrissCriteria, readIrissCriteria } from "@/lib/iriss-criteria-migrate";
 import {
   emptyIrissCriteria,
@@ -93,9 +93,9 @@ export function irissOrderRangeView(rec: Pick<IrissPasutijumsRecord, "criteria">
     mileageTo: slotText(filter?.mileageTo),
     ccFrom: slotText(filter?.ccFrom),
     ccTo: slotText(filter?.ccTo),
-    kwFrom: slotText(filter?.kwFrom),
-    // Sarakstam «līdz» ir tikai aprēķināts aptverošais skaitlis: laukā to nerāda.
-    kwTo: (parseIrissPowerKwSpec(filter?.kwFrom.manual)?.ranges.length ?? 0) > 1 ? "" : slotText(filter?.kwTo),
+    // Saraksts vienā laukā nosaka abas robežas: otrā laukā aprēķināto skaitli nerāda.
+    kwFrom: parseIrissPowerKwFieldSpec(filter?.kwTo.manual) ? "" : slotText(filter?.kwFrom),
+    kwTo: parseIrissPowerKwFieldSpec(filter?.kwFrom.manual) ? "" : slotText(filter?.kwTo),
   };
 }
 
@@ -234,14 +234,16 @@ export function applyIrissOrderRangeEdit(
   const filter = firstFilter(criteria);
   filter.enabled = true;
   filter.useForm = true;
-  // Jaudas saraksts «120, 129, 147-149» laukā «no»: strukturēti - aptverošais diapazons, teksts - pats saraksts.
-  const list = field === "kwFrom" ? parseIrissPowerKwSpec(raw) : null;
-  if (list && list.ranges.length > 1) {
-    filter.kwFrom = irissCriteriaValue(list.bounds[0], "form", formatIrissPowerKwSpec(list));
-    filter.kwTo = irissCriteriaValue(list.bounds[1], "form");
+  const powerPair = field === "kwFrom" ? (["kwFrom", "kwTo"] as const) : field === "kwTo" ? (["kwTo", "kwFrom"] as const) : null;
+  // Jaudas saraksts «120, 129, 147-149» vienā laukā: robežas ir aptverošais diapazons, laukā paliek rakstītais.
+  const power = powerPair ? parseIrissPowerKwFieldSpec(raw) : null;
+  if (powerPair && power) {
+    filter.kwFrom = irissCriteriaValue(power.bounds[0], "form");
+    filter.kwTo = irissCriteriaValue(power.bounds[1], "form");
+    filter[powerPair[0]].manual = raw;
   } else {
-    // Saraksta vietā ierakstīts viens skaitlis: vecā saraksta «līdz» vairs nav spēkā.
-    if (field === "kwFrom" && (parseIrissPowerKwSpec(filter.kwFrom.manual)?.ranges.length ?? 0) > 1) filter.kwTo = irissCriteriaValue(null, "form");
+    // Saraksta vietā parasts skaitlis: no saraksta aprēķinātā otra robeža vairs neder.
+    if (powerPair && powerPair.some((key) => parseIrissPowerKwFieldSpec(filter[key].manual))) filter[powerPair[1]] = irissCriteriaValue(null, "form");
     const parsed = parseRangeInput(field, raw);
     filter[field] = irissCriteriaValue(parsed.value, "form", parsed.manual);
   }
@@ -257,8 +259,7 @@ export function applyIrissOrderRangeEdit(
     legacy.maxMileage = formatIrissRangePair(filter.mileageFrom.value, filter.mileageTo.value);
   }
   if (field === "kwFrom" || field === "kwTo") {
-    legacy.powerKw = list && list.ranges.length > 1 ? formatIrissPowerKwSpec(list) : formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value);
-    if (!(list && list.ranges.length > 1) && filter.kwFrom.manual && parseIrissPowerKwSpec(filter.kwFrom.manual)) filter.kwFrom = irissCriteriaValue(filter.kwFrom.value, "form");
+    legacy.powerKw = power ? formatIrissPowerKwSpec(power) : formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value);
   }
   return applyIrissFieldEdit(prev, { ...legacy, criteria }, nowMs);
 }

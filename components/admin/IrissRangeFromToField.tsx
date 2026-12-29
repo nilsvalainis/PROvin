@@ -32,7 +32,7 @@ export function IrissRangeFromToField({
   fromPlaceholder?: string;
   toPlaceholder?: string;
   inputClassName: string;
-  inputMode?: "decimal" | "numeric";
+  inputMode?: "decimal" | "numeric" | "text";
 }) {
   const fromMissing = Boolean(required && !from.trim());
   const toMissing = Boolean(required && !to.trim());
