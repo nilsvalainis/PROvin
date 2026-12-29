@@ -6,15 +6,20 @@ import type {
   MarketplaceUsageMonth,
 } from "@/lib/marketplace/types";
 
-// Automātiskā (15 $) + manuālās ielādes.
-export const MARKETPLACE_DEFAULT_MONTHLY_USD_CAP = 20;
+/**
+ * Nils 29.12.2026 «A»: paliekam Apify bezmaksas plānā (5 $ mēnesī). Augstāki griesti Vercel mainīgajos plānu
+ * nepaplašina, tāpēc šis ir virsējais ierobežojums. Pārejot uz maksas plānu - MARKETPLACE_PLAN_USD_LIMIT.
+ */
+export const MARKETPLACE_DEFAULT_PLAN_USD_LIMIT = 5;
+// Automātiskā (4,50 $) + manuālās ielādes.
+export const MARKETPLACE_DEFAULT_MONTHLY_USD_CAP = 5;
 export const MARKETPLACE_DEFAULT_PER_RUN_USD_CAP = 0.5;
 export const MARKETPLACE_DEFAULT_MAX_ITEMS = 150;
-// Nils 30.10: mobile.de automātiski 1x dienā (9:00, izņemot svētdienas).
-export const MARKETPLACE_DEFAULT_AUTO_INTERVAL_DAYS = 1;
-export const MARKETPLACE_DEFAULT_AUTO_MAX_ITEMS = 40;
-// ~27 aktīvi pasūtījumi x ~0,02 $ x 26 dienas ≈ 14 $ mēnesī.
-export const MARKETPLACE_DEFAULT_AUTO_MONTHLY_USD_CAP = 15;
+// Nils 29.12: katru otro dienu 9:00 (svētdienās cron nav), 15 jaunākie auto pasūtījumam.
+export const MARKETPLACE_DEFAULT_AUTO_INTERVAL_DAYS = 2;
+export const MARKETPLACE_DEFAULT_AUTO_MAX_ITEMS = 15;
+// ~22 aktīvi pasūtījumi x ~0,014 $ x ~14 dienas ≈ 4,30 $ mēnesī.
+export const MARKETPLACE_DEFAULT_AUTO_MONTHLY_USD_CAP = 4.5;
 export const MARKETPLACE_HARD_MAX_ITEMS = 300;
 export const MARKETPLACE_RUNS_KEEP = 300;
 export const MARKETPLACE_APIFY_START_USD = 0.005;
@@ -57,8 +62,13 @@ export function marketplaceAutoEnabled(): boolean {
   return !["false", "0", "off", "no"].includes((process.env.MARKETPLACE_AUTO_ENABLED ?? "").trim().toLowerCase());
 }
 
+/** Apify plāna mēneša limits: neviens mēneša griests nevar būt augstāks. */
+export function marketplacePlanUsdLimit(): number {
+  return envNumber("MARKETPLACE_PLAN_USD_LIMIT", MARKETPLACE_DEFAULT_PLAN_USD_LIMIT, 0, 500);
+}
+
 export function marketplaceMonthlyUsdCap(): number {
-  return envNumber("MARKETPLACE_MONTHLY_USD_CAP", MARKETPLACE_DEFAULT_MONTHLY_USD_CAP, 0, 500);
+  return Math.min(marketplacePlanUsdLimit(), envNumber("MARKETPLACE_MONTHLY_USD_CAP", MARKETPLACE_DEFAULT_MONTHLY_USD_CAP, 0, 500));
 }
 
 export function marketplacePerRunUsdCap(): number {
@@ -80,7 +90,9 @@ export function marketplaceAutoMaxItemsPerProvider(): number {
 }
 
 export function marketplaceAutoMonthlyUsdCap(): number {
-  return envNumber("MARKETPLACE_AUTO_MONTHLY_USD_CAP", MARKETPLACE_DEFAULT_AUTO_MONTHLY_USD_CAP, 0, marketplaceMonthlyUsdCap());
+  // Automātikai 90 % no mēneša griestiem - pārējais paliek manuālajai pogai «Ielādēt».
+  const share = Math.round(marketplaceMonthlyUsdCap() * 90) / 100;
+  return envNumber("MARKETPLACE_AUTO_MONTHLY_USD_CAP", Math.min(share, MARKETPLACE_DEFAULT_AUTO_MONTHLY_USD_CAP), 0, share);
 }
 
 export function estimateProviderUsd(usdPerThousand: number, maxItems: number, startUsd = 0): number {

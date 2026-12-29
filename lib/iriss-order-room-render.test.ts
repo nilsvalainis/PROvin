@@ -227,7 +227,7 @@ describe("IrissOrderRoom render", () => {
     expect(errors).toEqual([]);
     assertOrderStaysOpen(html);
     expect(html).toContain("mobile.de un AutoScout24 nāk no ielādes zemāk");
-    expect(html).toContain("mobile.de ielādējas automātiski katru dienu 9:00");
+    expect(html).toContain("mobile.de ielādējas automātiski katru otro dienu 9:00");
     expect(html).not.toContain("tikai ar pogu Ielādēt");
     expect(html).not.toMatch(/\u2014|\u2013/);
   });
