@@ -20,6 +20,7 @@ import {
 } from "@/lib/admin-ai-dealer-facts";
 import { findGearboxContradictions, type CanonicalGearbox } from "@/lib/gearbox-kind-guard";
 import { findExpertFieldIssues } from "@/lib/ai-expert-field-guards";
+import { lintTechRiskChecklist, type TechRiskChecklistItem } from "@/lib/tech-risk-checklist";
 
 export type TechnicalRiskLintLevel = "E" | "W";
 
@@ -40,6 +41,8 @@ export type TechnicalRiskLintInput = {
   gearbox?: CanonicalGearbox | null;
   /** 27.11 (S-AI2): avotu teksts «kalibrēšanas» pārbaudei (L18). */
   sourceText?: string | null;
+  /** 29.12 (Nils): obligātais kontrolsaraksts no datiem (`tech-risk-checklist.ts`). Trūkstošs punkts = brīdinājums (L20). */
+  checklist?: readonly TechRiskChecklistItem[] | null;
 };
 
 export type TechnicalRiskLintResult = {
@@ -340,6 +343,12 @@ export function lintTechnicalRiskText(input: TechnicalRiskLintInput): TechnicalR
       level: "E",
       message: `Remonta minējums bez avota: „${speculation[0]!.sentence.slice(0, 160)}”. Raksti tikai avotā fiksēto.`,
     });
+  }
+
+  if (input.checklist && input.checklist.length > 0) {
+    for (const c of lintTechRiskChecklist(text, input.checklist)) {
+      issues.push({ id: "L20", level: "W", message: `Kontrolsaraksts (${c.id}): ${c.message}` });
+    }
   }
 
   const errors = issues.filter((i) => i.level === "E");

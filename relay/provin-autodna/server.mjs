@@ -202,7 +202,8 @@ await fs.mkdir(DATA_DIR, { recursive: true, mode: 0o750 }).catch(() => undefined
 
 browser = createAutodnaBrowser({ getContext, email: EMAIL, password: PASSWORD, log, debugDir: DEBUG_DIR, secrets: [TOKEN], purchaseLive: PURCHASE_LIVE });
 // Cilvēka solis: x11vnc + websockify tikai 127.0.0.1 (5994 / 6094), ārā tikai caur /autodna/vnc/<tokens>/ (sk. human-vnc.mjs).
-const human = (process.env.AUTODNA_HUMAN_STEP ?? "1").trim() === "0" ? null : createHumanVnc({ log });
+// Noklusējums IZSLĒGTS (29.12: Cloudflare noraida mūsu pārlūku arī pēc cilvēka ķeksa); pirkumu veic Nils telefonā.
+const human = (process.env.AUTODNA_HUMAN_STEP ?? "0").trim() === "1" ? createHumanVnc({ log }) : null;
 const core = createRelayCore({
   human,
   browser,
@@ -261,7 +262,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { session: core.session(), balance: core.balance(), purchaseLive: PURCHASE_LIVE, ...core.stats() });
     }
     if (req.method === "GET" && p === "/human") {
-      return sendJson(res, 200, human ? human.view() : { active: false });
+      return sendJson(res, 200, { ...(human ? human.view() : { active: false }), ...core.humanInfo() });
     }
     if (req.method === "POST" && p === "/login") {
       const out = await core.login();

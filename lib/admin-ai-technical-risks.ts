@@ -15,6 +15,9 @@ import {
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { enforceSmallOdometerDropText } from "@/lib/odometer-small-drop";
 import { ensureParticulateRiskSection } from "@/lib/csdd-inspection-emissions";
+import { ensureDpfForeignInspectionRisk } from "@/lib/dpf-foreign-inspection-law";
+import { lintTechRiskChecklist, techRiskChecklistPromptBlock, type TechRiskChecklistItem } from "@/lib/tech-risk-checklist";
+import { buildTechRiskChecklistForOrder } from "@/lib/tech-risk-checklist-facts";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { ADMIN_TECHNICAL_RISKS_LABEL } from "@/lib/admin-workspace-field-labels";
 import {
@@ -51,7 +54,7 @@ import {
   formatTechnicalRiskLintErrors,
   lintTechnicalRiskText,
 } from "@/lib/admin-ai-technical-risk-lint";
-import { AI_TECH_RISK_V2_TEXT_SYSTEM } from "@/lib/admin-ai-tech-risk-v2-prompts";
+import { AI_RISK_LANGUAGE_ETALON_RULES, AI_TECH_RISK_V2_TEXT_SYSTEM } from "@/lib/admin-ai-tech-risk-v2-prompts";
 import { qaTechnicalRiskText } from "@/lib/admin-ai-technical-risk-qa";
 import {
   buildTechRiskOperatorFlags,
@@ -97,8 +100,13 @@ import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
 import {
   dealerComponentSet,
   ensureDealerEvidenceMentioned,
-  stripUngroundedRiskSections,
+  gearboxTermLv,
+  groundingDropFlags,
+  groundRiskSections,
+  isObligatoryRiskHeading,
+  type RiskGroundSignals,
 } from "@/lib/tech-risk-grounding";
+import { buildRiskGroundSignals, powertrainKnowledgeBriefForOrder } from "@/lib/tech-risk-ground-signals";
 import {
   commentContradictsPowertrain,
   extractLoadedPowertrainIdentity,
@@ -136,7 +144,13 @@ function unitFactsPromptBlock(input: AiOrderContextInput, identificationBrief: s
   });
 }
 
-function buildLegacyUserPrompt(input: AiOrderContextInput, identificationBrief: string, orderContext: string): string {
+function buildLegacyUserPrompt(
+  input: AiOrderContextInput,
+  identificationBrief: string,
+  orderContext: string,
+  /** 29.12: KB «atrasts pēc ģimenes» / IDENTIFIKĀCIJAS LAPA, ja precīzā koda bāzē nav. */
+  knowledgeBrief = "",
+): string {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const makeModel = blocks.csdd.makeModel.trim();
   const identity = extractLoadedPowertrainIdentity(blocks, { vin: input.vin });
@@ -161,6 +175,7 @@ ${identificationBrief}
 ${powertrainBlock ? `\n${powertrainBlock}\n` : ""}
 ${verifiedFacts ? `\n${verifiedFacts}\n` : ""}
 ${dealerFactsBrief.trim() ? `\n${dealerFactsBrief}\n` : ""}
+${knowledgeBrief.trim() ? `\n${knowledgeBrief.trim()}\n` : ""}
 ${orderContext}
 
 ---
@@ -170,9 +185,10 @@ Sagatavo tehnisko risku analīzi laukam „${ADMIN_TECHNICAL_RISKS_LABEL}”. Š
 OBLIGĀTI:
 - Identificē agregātu **iekšēji** (tilpums, jauda kW, degviela, izmešu klase, gads, dzinēja kods, kārba, piedziņa). Ja koda NAV: tajā pašā markā un līdzīgā gadu joslā ņem **kW + cm³ + degvielu** kā 1. kandidātu (modeļi var atšķirties) un meklē to. IZVADĒ nesāc ar sadaļas nosaukumu un nesāc ar slavinošu prezentāciju („viens no veiksmīgākajiem”, „uzticamākais”, „veiksmīgākā konstrukcija”, „Dzinēja konstrukcija un resurss”, „Agregātu identifikācija”, „Dzinēja identifikācija”, „Riska kartē”). Faktu teikums par aprīkojumu + šī mezgla risku ir atļauts. Tīra markas tūre bez riska fakta - aizliegta. Pirmā sadaļa = konkrēts riska fakts, ar km un vecuma kalibrāciju tajā pašā sadaļā. Dzinēja/kārbas fakti tikai tad, kad tie izskaidro risku. Ja precīzs kods nav avotos - iekšēji turi 1–2 kandidātus; izvadē nosauc tos tikai pie attiecīgā riska, kā hipotēzi, ne kā reģistrā nolasītu faktu. **PACK RECONCILE:** pirms pakas apgalvojuma salīdzini ar šī auto kW/kodu (D5244T11 = ~158 kW biturbo, ne viens turbo). Atturīgi: nelieto „obligāti”, „kritiski”, „netiek rekomendēts”; vietā „paaugstināts risks”, „var novest pie”.
 - Formāts: virsraksts savā rindā, tad 2-4 teikumi. NEKAD neizvadi *, ** vai citus Markdown simbolus.
-- **Kalibrē riskus pret šī auto aptuveno nobraukumu un vecumu:** kam resurss šajā posmā tipiski jau iztērēts (un tāpēc jābūt pierādītam servisa vēsturē), kas gaidāms nākamajos ~20–40 tūkst. km, un kas ir tikai tāla perspektīva. Sakārto pēc **varbūtības × ietekmes** (BEZ EUR). Piemērs: 300 tūkst. km M57 ar labu eļļu ir ierasts darba mūžs; tas pats km uz N57 ir pavisam cits stāsts; D5244T11 (~158 kW biturbo) - bloka/dzesēšanas risks, NE „viens turbo bez bloka plaisām”.
+- **Kalibrē riskus pret šī auto aptuveno nobraukumu un vecumu:** kas šajā vecumā un nobraukumā var būt jau aktuāls (tad svarīgi, vai darbs ir servisa vēsturē), kas var būt sagaidāms nākamajos ~20–40 tūkst. km, un kas ir tikai tāla perspektīva. Sakārto pēc **varbūtības × ietekmes** (BEZ EUR). Piemērs: 300 tūkst. km M57 ar labu eļļu ir ierasts darba mūžs; tas pats km uz N57 ir pavisam cits stāsts; D5244T11 (~158 kW biturbo) - bloka/dzesēšanas risks, NE „viens turbo bez bloka plaisām”.
 - **Tikai aktuālie mezgli:** raksti TIKAI šim agregātam, šai kārbai un šim aprīkojumam. Citu kodu kaites NEMINI, pat lai tās noliegtu. Dārgo ekstraprīkojumu nosauc tikai ja SA/dīleris/operators to rāda šim auto. Ja paka konflikte ar kW/kodu - meklē un labo, nekopē paku.
-- **Nepārspīlē:** neuzskaiti visu, kas teorētiski var salūzt, un nepasniedz pie 250 000 km tipisku problēmu kā draudu pie 90 000 km. **Galvenais pirkuma risks: maksimāli 1-2 pozīcijas**; pārējais ir ierasta uzturēšanas izmaksa. Ja aina pēc datiem ir relatīvi labvēlīga, to pasaki kalibrēti. Ilgtermiņa kaprīzi (elektronika, eļļas noplūdes, hidromufte 15-20 gadu vecumā) nošķir no „šis auto tuvākajā laikā būs problemātisks”.
+- **Nepārspīlē:** neuzskaiti visu, kas teorētiski var salūzt, un nepasniedz pie 250 000 km tipisku problēmu kā draudu pie 90 000 km. Svarīgākais risks pirmais (varbūtība × ietekme); risku skaitu neierobežo - tik sadaļu, cik ir pamatotu šim auto, nedrošo atzīmē kā iespējamu. Ja aina pēc datiem ir relatīvi labvēlīga, to pasaki kalibrēti. Ilgtermiņa kaprīzi (elektronika, eļļas noplūdes, hidromufte 15-20 gadu vecumā) nošķir no „šis auto tuvākajā laikā būs problemātisks”.
+- KODS NAV ZINĀŠANU BĀZĒ (Nils 29.12): tas NAV «nezināms». No markas, paaudzes, tilpuma, jaudas, degvielas un kārbas tipa nosauc ticamāko dzinēju / kārbu ar ticamību un raksti šīs ģimenes tipiskos riskus, nedrošo atzīmējot kā iespējamu. Risku neizlaid tikai tāpēc, ka koda nav bāzē.
 - SECĪBA visiem ražotājiem: vispirms ŠĪ auto dzinēja kods (vai 1-2 kandidāti no kW/cm³/gada), tad web meklēšana šim kodam (konstrukcija, ķēde/zobsiksna, tipiskās kaites), tad raksti. Pakas rindkopu lieto tikai ja tā nosauc to pašu kodu/joslu. Neizdomā citātus un kampaņu numurus.
 - Garums: tik sadaļu, cik ir atšķirīga agregāta materiāla (4-7; LENGTH CEILINGS). Īsāka analīze nav kļūda. Noklusējuma 350-800 ŠEIT NEATTIECAS. Aizliegts aizpildīt ar TA nosegtiem nodiluma mezgliem. BEZ orientējošām EUR joslām. BEZ * / **.
 - Tonis atturīgs un profesionāls: bez „kritisks”, „anomālija”, „katastrofāls”, bez izsaukuma zīmēm. Tipiskās vājās vietas: „šim dzinējam raksturīga”, „var novest pie”.
@@ -188,7 +204,9 @@ OBLIGĀTI:
 - Neraksti klātienes checklistu (2. sadaļa) un nedod pirkuma lēmumu (buy / do-not-buy) - PROVIN dod ieteikumus, lēmumu pieņem klients.
 - Eļļas maiņas intervālu matemātiku (cik bieži mainīta, km pret OEM) NERAKSTI — tas ir laukā „Eļļas maiņas intervāli”; šeit maksimums viens teikums, ja long-life pret pilsētu ir pirkuma risks.
 - WRAP_FILM: tikai ja ŠĪ pasūtījuma datos (sludinājums, avoti, operatora piezīmes) jau ir fiksēta aplīmēšana. Šī rinda NAV fakts par auto. Ja datos nav — par plēvi NERAKSTI.
-- Ja kontekstā ir „Ziemas sāls / rūsas ekspozīcija” ar OBLIGĀTI — viena rindkopa: rūsa arkās, sliekšņu apakšās un apakšdaļā ir klimata risks, ne pierādīts defekts; cinkojums un svaiga TA to neatceļ. Bagāžnieka vāku / numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Ja bloka NAV, par Lietuvu/Igauniju un „turpmāko sāli Latvijā” NERAKSTI.`,
+- Ja kontekstā ir „Ziemas sāls / rūsas ekspozīcija” ar OBLIGĀTI — viena rindkopa: rūsa arkās, sliekšņu apakšās un apakšdaļā ir klimata risks, ne pierādīts defekts; cinkojums un svaiga TA to neatceļ. Bagāžnieka vāku / numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Ja bloka NAV, par Lietuvu/Igauniju un „turpmāko sāli Latvijā” NERAKSTI.
+
+${AI_RISK_LANGUAGE_ETALON_RULES}`,
     {
       operatorNotes: input.operatorNotes,
       existingDraftPlain:
@@ -219,19 +237,49 @@ async function generateV1(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     sourceBlocks: blocks,
     vin: input.vin,
   });
+  const gearboxV1 = resolveCanonicalGearbox({ sourceBlocks: blocks, vin: input.vin, contextText: orderContext });
+  const identificationV1 = identifyEngineGearboxPlatform({ sourceBlocks: blocks, vin: input.vin });
+  const dealerFactsV1 = extractDealerFacts({ oneauto: blocks.oneauto, autoRecords: blocks.auto_records });
+  const latestKmV1 = buildCanonicalFacts(input).latestKm;
+  const knowledgeBrief = powertrainKnowledgeBriefForOrder({
+    sourceBlocks: blocks,
+    vin: input.vin,
+    identification: identificationV1,
+    engineCode: identificationV1.engine.confidence !== "C" ? identificationV1.engine.value : "",
+    gearbox: gearboxV1,
+    latestKm: latestKmV1,
+  });
+  const signalsV1 = buildRiskGroundSignals({
+    sourceBlocks: blocks,
+    vin: input.vin,
+    notes: input.notes,
+    identification: identificationV1,
+    gearbox: gearboxV1,
+    engineCode: identificationV1.engine.confidence !== "C" ? identificationV1.engine.value : "",
+    dealerFacts: dealerFactsV1,
+    latestKm: latestKmV1,
+    dataText: buildTechRiskSourceFactsBrief({ vin: input.vin, notes: input.notes, sourceBlocks: blocks, dealerFacts: dealerFactsV1 }),
+  });
   try {
     const raw = await adminGenerateTextWithWebSearch({
       modelTier: input.modelTier,
       systemInstruction: AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM,
-      userPrompt: buildLegacyUserPrompt(input, identificationBrief, orderContext),
+      userPrompt: buildLegacyUserPrompt(input, identificationBrief, orderContext, knowledgeBrief),
       qualityField: "technical_risks",
       temperature: 0.32,
       maxSearches: 6,
       maxTokens: 16_000,
       stream: input.stream,
     });
-    const gearbox = resolveCanonicalGearbox({ sourceBlocks: blocks, vin: input.vin, contextText: orderContext });
-    return applyTechRiskFinalGuards({ text: finalizeText(raw) }, gearbox, orderContext, dealerServiceRecordsMissing(blocks));
+    return applyTechRiskFinalGuards(
+      { text: finalizeText(raw) },
+      gearboxV1,
+      orderContext,
+      dealerServiceRecordsMissing(blocks),
+      undefined,
+      dealerFactsV1,
+      signalsV1,
+    );
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
@@ -248,6 +296,20 @@ function keepVerifiedEur(map: TechnicalRiskMap): boolean {
     map.hide_cost_bands !== true &&
     verifiedKbCostBandsFromMap(map).length > 0
   );
+}
+
+/** 29.12: KB «atrasts pēc ģimenes» / IDENTIFIKĀCIJAS LAPA arī teksta solim (tas pats AI solis, bez papildu izsaukuma). */
+function knowledgeBriefForText(input: AiOrderContextInput, map: TechnicalRiskMap, gearbox?: CanonicalGearbox | null): string {
+  const engine = map.identification?.engine;
+  const brief = powertrainKnowledgeBriefForOrder({
+    sourceBlocks: input.sourceBlocks,
+    vin: input.vin,
+    identification: map.identification,
+    engineCode: engine && engine.confidence !== "C" ? engine.value : "",
+    gearbox: gearbox ?? null,
+    latestKm: buildCanonicalFacts(input).latestKm,
+  });
+  return brief.trim() ? `\n${brief.trim()}\n` : "";
 }
 
 async function generateTextFromMap(
@@ -279,7 +341,8 @@ ${gearbox ? `\n${gearboxPromptBlock(gearbox)}\n` : ""}${timingBrief?.trim() ? `\
 ${b2b ? "B2B ATSKAITE: koda tipiskās kaites drīkst apvienot īsāk; noraidītās (rejected) neraksti.\n" : "KLIENTA ATSKAITE (ne-B2B): visas code_known_issues ar verification confirmed / unchecked OBLIGĀTI tekstā.\n"}
 ${costNote}
 
-Ja kartē unknowns[] vai confidence C, neraksti minējumu un NERAKSTI aizpildītāju. Sadaļu izlaiž.
+Ja kartē unknowns[] vai confidence C: faktus neizdomā un aizpildītāju neraksti, bet nedrošo atzīmē kā iespējamu («visticamāk», «ja dzinējs ir …») - sadaļu neizlaid tikai tāpēc, ka dzinēja kods nav zināms vai nav zināšanu bāzē.
+${knowledgeBriefForText(input, map, gearbox)}
 
 RISKA KARTE (JSON, raksti TIKAI no šīs kartes):
 ${JSON.stringify(map)}
@@ -363,16 +426,35 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
   const vehicleLabel = [blocks.csdd.makeModel.trim(), String(blocks.csdd.modelYear ?? "").trim()].filter(Boolean).join(" ");
   const timing = await resolveTimingDriveSafe(engineCode, vehicleLabel);
   const timingBrief = timingDrivePromptBlock(timing, engineCode);
+  // 29.12 (Nils: riski «pārāk maigi»): obligātais kontrolsaraksts no datiem - pirms AI (fakti promptam) un pēc AI (brīdinājums).
+  const checklist = buildChecklistSafe(input, { engineCode, timing, gearbox });
+  const checklistBrief = techRiskChecklistPromptBlock(checklist);
+  const factsBrief = [sourceFactsBrief, checklistBrief].filter((x) => x.trim()).join("\n\n");
   const b2b = isB2bOrderNotes(input.notes);
+  // 29.12: zināšanu meklēšana pēc koda -> ģimenes -> tilpuma/jaudas; ja koda bāzē nav - IDENTIFIKĀCIJAS LAPA kartei.
+  const latestKm = buildCanonicalFacts(input).latestKm;
+  const knowledgeBrief = powertrainKnowledgeBriefForOrder({ sourceBlocks: blocks, vin: input.vin, identification, engineCode, gearbox, latestKm });
+  const groundSignals = buildRiskGroundSignals({
+    sourceBlocks: blocks,
+    vin: input.vin,
+    notes: input.notes,
+    identification,
+    gearbox,
+    timing,
+    engineCode,
+    dealerFacts,
+    latestKm,
+    dataText: [sourceFactsBrief, dealerFactsBrief].filter((x) => x.trim()).join("\n"),
+  });
   try {
     const rawMap = {
       ...(await generateTechnicalRiskMapWithAi({
         modelTier: input.modelTier,
         orderContext: safeOrderContext,
         identification,
-        identificationBrief,
+        identificationBrief: [identificationBrief, knowledgeBrief].filter((x) => x.trim()).join("\n\n"),
         dealerFactsBrief,
-        unitFactsBrief: verifiedFacts,
+        unitFactsBrief: [verifiedFacts, checklistBrief].filter((x) => x.trim()).join("\n\n"),
         tiers,
         anthropicComponents,
         gearboxBrief,
@@ -396,11 +478,11 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     // 17.12 (2. kārta): DF1 pēc aizpildes - dīlera darbs ir kartes datu atradums, karogs tikai, ja to neizdevās piesaistīt.
     const dealerMapIssues = checkMapAgainstDealerFacts(filledMap, dealerFacts);
     const foreignBefore = collectForeignDealerLanguageFlags(null, filledMap, {
-      briefs: [dealerFactsBrief, sourceFactsBrief],
+      briefs: [dealerFactsBrief, factsBrief],
       facts: dealerFacts,
     });
     const map = replaceForeignAlreadyDoneEvidenceFromDealer(filledMap, dealerFacts);
-    let text = await generateTextFromMap(input, map, sourceFactsBrief, tiers, undefined, dealerFactsBrief, gearbox, timingBrief, b2b);
+    let text = await generateTextFromMap(input, map, factsBrief, tiers, undefined, dealerFactsBrief, gearbox, timingBrief, b2b);
     const qa = await qaTechnicalRiskText({ text, map, dealerFactsBrief, timingDriveBrief: timingBrief, modelTier: tiers.qa });
     if (qa.flagged.length > 0 && qa.rewritten_text.trim()) {
       text = finalizeText(qa.rewritten_text, keepVerifiedEur(map));
@@ -416,13 +498,14 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
       dealerFacts,
       gearbox,
       sourceText: orderContext,
+      checklist,
     });
     const extraErrors = timingAndKnownIssueErrors(text, map, timing, engineCode, b2b);
     if (first.errors.length > 0 || extraErrors) {
       text = await generateTextFromMap(
         input,
         map,
-        sourceFactsBrief,
+        factsBrief,
         tiers,
         [first.errors.length > 0 ? formatTechnicalRiskLintErrors(first.errors) : "", extraErrors].filter(Boolean).join("\n"),
         dealerFactsBrief,
@@ -438,35 +521,36 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
         dealerFacts,
         gearbox,
         sourceText: orderContext,
+        checklist,
       });
       if (second.errors.length > 0) {
         return applyTechRiskFinalGuards({
           text,
           technicalRiskMap: map,
           lintWarning: `Tehnisko risku validators joprojām redz kļūdas pēc vienas pārģenerēšanas: ${formatTechnicalRiskLintErrors(second.errors)}`,
-          operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text), [
+          operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text, checklist), [
             ...dealerMapIssues,
             ...foreignBefore,
             ...collectForeignDealerLanguageFlags(text, map, {
-              briefs: [dealerFactsBrief, sourceFactsBrief],
+              briefs: [dealerFactsBrief, factsBrief],
               facts: dealerFacts,
             }),
           ]),
-        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts);
+        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts, groundSignals);
       }
     }
     return applyTechRiskFinalGuards({
       text,
       technicalRiskMap: map,
-      operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text), [
+      operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text, checklist), [
         ...dealerMapIssues,
         ...foreignBefore,
         ...collectForeignDealerLanguageFlags(text, map, {
-          briefs: [dealerFactsBrief, sourceFactsBrief],
+          briefs: [dealerFactsBrief, factsBrief],
           facts: dealerFacts,
         }),
       ]),
-    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts);
+    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts, groundSignals);
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
@@ -526,6 +610,27 @@ export function timingAndKnownIssueErrors(
   return out.join("\n");
 }
 
+/** Kontrolsaraksts no pasūtījuma datiem; kļūda datu savākšanā nedrīkst nogāzt ģenerēšanu. */
+function buildChecklistSafe(
+  input: AiOrderContextInput,
+  ctx: { engineCode: string; timing: TimingDriveFact | null; gearbox: CanonicalGearbox },
+): TechRiskChecklistItem[] {
+  try {
+    const identity = extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin });
+    return buildTechRiskChecklistForOrder({
+      sourceBlocks: input.sourceBlocks,
+      engineCode: ctx.engineCode || identity.engineCode || "",
+      timing: ctx.timing,
+      gearbox: ctx.gearbox,
+      latestKm: buildCanonicalFacts(input).latestKm,
+      fuelRaw: identity.fuelRaw,
+    });
+  } catch (e) {
+    console.warn("[tech-risk-v2] checklist_failed", e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
 /** Operatora karogi: esošie + sadales piedziņa + koda kaišu verifikācija. */
 export function techRiskV2Flags(
   map: TechnicalRiskMap,
@@ -533,6 +638,7 @@ export function techRiskV2Flags(
   engineCode: string,
   b2b: boolean,
   text?: string,
+  checklist?: readonly TechRiskChecklistItem[],
 ): string[] {
   const flags = buildTechRiskOperatorFlags(map);
   const t = timingDriveOperatorFlag(timing, engineCode);
@@ -543,6 +649,9 @@ export function techRiskV2Flags(
     } else if (k.verification === "unchecked") {
       flags.push(`OPERATORA KAROG: koda kaite «${k.component_lv}» nav pārbaudīta ar otru modeli - pārbaudi.`);
     }
+  }
+  if (text != null && checklist && checklist.length > 0) {
+    for (const i of lintTechRiskChecklist(text, checklist)) flags.push(`OPERATORA KAROG: ${i.message}`);
   }
   if (text != null && !b2b) {
     for (const m of missingConfirmedKnownIssues(text, map.code_known_issues)) {
@@ -556,7 +665,7 @@ export function techRiskV2Flags(
  * 27.11 (S-AI1/S-AI2): pēdējais drošības tīkls pēc lint/pārģenerēšanas - kārbai pretrunīgi teikumi
  * un remonta minējumi ārā (EUR jau apstrādāts finalizeText).
  */
-function applyTechRiskFinalGuards(
+export function applyTechRiskFinalGuards(
   result: TechnicalRiskAnalysisResult,
   gearbox: CanonicalGearbox,
   sourceText: string,
@@ -566,6 +675,8 @@ function applyTechRiskFinalGuards(
   timingCtx?: { timing: TimingDriveFact | null; engineCode: string },
   /** 17.12 (2. kārta): dīlera datos fiksētie mezgli - datu atradums sadaļas pamatojumam. */
   dealerFacts?: Pick<DealerFacts, "rows"> | null,
+  /** 29.12 (Nils): pamatojuma datu signāli - sargs patur pamatotās sadaļas, izmet tikai pretrunīgo, ar iemeslu karogos. */
+  signals?: RiskGroundSignals | null,
 ): TechnicalRiskAnalysisResult {
   // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda kaites, secība, atsaukumu pretruna - kodā.
   const map = result.technicalRiskMap ?? null;
@@ -574,22 +685,33 @@ function applyTechRiskFinalGuards(
     recalls: map?.recalls,
     engineCode: timingCtx?.engineCode || map?.code_known_issues?.[0]?.code || null,
     // 17.12 (5. kārta): atsaukumi tikai no avotu datiem / dīlera kampaņas / verificēta avota (v2 kartei).
-    ...(map
+    // 29.12: atsaukumi tikai ar attiecināmību šim auto - arī v1 (ja ir dīlera dati / signāli).
+    ...(map || dealerFacts || signals
       ? { recallEvidence: { sourceText, dealerCampaign: Boolean(dealerFacts?.rows.some((r) => r.kind === "campaign")) } }
       : {}),
+    protectHeading: signals ? (h: string) => isObligatoryRiskHeading(h, signals) : undefined,
   });
-  if (map) {
-    // 17.12 (2. kārta): katrai sadaļai pamatojums - spēcīga koda kaite / sadales tabula / dīlera ieraksts.
-    pre = stripUngroundedRiskSections(pre, {
-      codeKnownIssues: map.code_known_issues,
-      risks: map.risks,
+  let groundFlags: string[] = [];
+  if (map || signals) {
+    // 29.12 (Nils): sadaļa paliek, ja tai ir pamats (KB / kontrolsaraksts / dati / identificēts agregāts);
+    // izmet tikai pretrunīgo, dublikātus un nepamatotus apgalvojumus - katram iemesls operatora karogos.
+    const grounded = groundRiskSections(pre, {
+      codeKnownIssues: map?.code_known_issues,
+      risks: map?.risks,
       timingDrive: timingCtx?.timing?.status === "verified" ? timingCtx.timing.drive : null,
       dealerComponents: dealerFacts ? dealerComponentSet(dealerFacts.rows) : undefined,
+      signals,
     });
-    pre = ensureDealerEvidenceMentioned(pre, map);
+    pre = grounded.text;
+    groundFlags = groundingDropFlags(grounded.dropped);
+    if (map) pre = ensureDealerEvidenceMentioned(pre, map);
   }
   if (timingCtx) pre = canonicalizeTimingDriveSentences(pre, timingCtx.timing, timingCtx.engineCode);
-  result = { ...result, text: pre };
+  result = {
+    ...result,
+    text: pre,
+    ...(groundFlags.length > 0 ? { operatorFlags: [...(result.operatorFlags ?? []), ...groundFlags] } : {}),
+  };
   let cleaned = stripGearboxContradictions(stripRepairSpeculation(result.text, { sourceText }), gearbox);
   if (timingCtx) cleaned = stripTimingDriveContradictions(cleaned, timingCtx.timing, timingCtx.engineCode);
   // 16.12 (Nils, A): risku sadaļā tikai riski - bez «servisa vēsturē nav …» un bez klātienes soļiem.
@@ -598,6 +720,8 @@ function applyTechRiskFinalGuards(
   cleaned = softenDealerAbsenceWording(cleaned);
   // 17.12 (Nils): kaišu skaidrojumos bez tipiskā nobraukuma diapazoniem; faktiskais km (avotu datos) paliek.
   cleaned = rewriteRiskKmRanges(cleaned, sourceText);
+  // 29.12 (Nils, valodas etalons): «ātrumkārba», ne «pārnesumkārba».
+  cleaned = gearboxTermLv(cleaned);
   if (cleaned === result.text || !cleaned.trim()) return result;
   return { ...result, text: cleaned };
 }
@@ -619,7 +743,7 @@ export async function generateTechnicalRiskAnalysisWithAi(
     const withOilNote = ensureOilNotSkippedNote(noSmallDrop, input.manualBasePlain ?? "");
     // 23.12 (BMW 530d): CSDD fiksēts cieto daļiņu pārsniegums - daļiņu filtrs risku sadaļā obligāti (ar roku labotam laukam - tikai brīdinājums).
     const csdd = mergeSourceBlocksWithDefaults(input.sourceBlocks).csdd;
-    return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureParticulateRiskSection(withOilNote, csdd) };
+    return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureDpfForeignInspectionRisk(ensureParticulateRiskSection(withOilNote, csdd), csdd) };
   }
   throw new Error("powertrain_contradiction");
 }

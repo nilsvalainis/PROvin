@@ -8,6 +8,8 @@ import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import {
   AUTODNA_PUSH_ERRORS,
   applyBalanceUpdate,
+  autodnaHumanRelayInfo,
+  autodnaBuyOnPhonePush,
   autodnaHumanViewerUrl,
   autodnaNeedsHumanPush,
   autodnaPdfFileName,
@@ -16,6 +18,7 @@ import {
   decideAutodnaStart,
   isPdfBytes,
   reduceAutodnaProgress,
+  type AutodnaHumanRelayInfo,
   type AutodnaRelayJobEvent,
 } from "@/lib/autodna-auto-logic";
 import {
@@ -428,9 +431,15 @@ export async function handleAutodnaRelayEvent(
   if (typeof ev.credits === "number") await storeBalance(ev.credits);
   if (ev.state !== "result") {
     const status = await saveStatus(sessionId, reduceAutodnaProgress(prev, ev, nowIso()));
+    // Pirkums telefonā: viens push uz uzdevumu (atkārtots tas pats notikums nesūta otru).
+    if (ev.state === "waiting_phone") {
+      if (prev?.state !== "waiting_phone" || prev.jobId !== ev.jobId) await sendAdminPush(autodnaBuyOnPhonePush(sessionId, ev.vin));
+      return { ok: true, state: status.state };
+    }
     // Cilvēka solis: viens push ar saiti uz admina lapu (bez tokena); relejs šo notikumu sūta vienreiz uz uzdevumu.
     if (ev.state === "needs_human") {
-      await sendAdminPush(autodnaNeedsHumanPush(sessionId, ev.vin));
+      // Viens push uz uzdevumu: atkārtoti atvērtam skatam (repeat) vai Cloudflare stāvokļa maiņai push nesūta.
+      if (ev.repeat !== true) await sendAdminPush(autodnaNeedsHumanPush(sessionId, ev.vin));
       return { ok: true, state: status.state };
     }
     if (status.state === "error" && (status.code === "turnstile" || status.code === "precheck_unavailable")) {
@@ -466,6 +475,18 @@ export async function getAutodnaHumanViewerUrl(): Promise<string | null> {
   try {
     const { res, json } = await relayFetch(config, "/human", { timeoutMs: 5000 });
     return res.ok ? autodnaHumanViewerUrl(config.baseUrl, json) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Admina lapa «ieliec ķeksi»: pilns stāvoklis (aktīvs skats, nākamais mēģinājums, Cloudflare noraidīja). */
+export async function getAutodnaHumanInfo(): Promise<AutodnaHumanRelayInfo | null> {
+  const config = readAutodnaRelayConfig();
+  if (!config) return null;
+  try {
+    const { res, json } = await relayFetch(config, "/human", { timeoutMs: 5000 });
+    return res.ok ? autodnaHumanRelayInfo(config.baseUrl, json) : null;
   } catch {
     return null;
   }

@@ -9,7 +9,16 @@ import { AdminVendorReportSummary } from "@/components/admin/AdminVendorReportSu
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { VendorAvotuBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { insertedArchivePhotoCount, vendorReportSummary } from "@/lib/vendor-report-warnings";
-import { autodnaAutoCanApply, autodnaLoginMessage, autodnaVinPageUrl, isLowCredits } from "@/lib/autodna-auto-logic";
+import {
+  autodnaAutoCanApply,
+  autodnaAwaitsHuman,
+  autodnaAwaitsPhone,
+  autodnaLoginMessage,
+  autodnaPrecheckLine,
+  autodnaStatusIsStuck,
+  autodnaVinPageUrl,
+  isLowCredits,
+} from "@/lib/autodna-auto-logic";
 import {
   isAutodnaAutoActive,
   type AutodnaAutoStatus,
@@ -137,7 +146,7 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
   };
 
   const active = isAutodnaAutoActive(status);
-  const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 20 * 60_000;
+  const stale = active && status != null && autodnaStatusIsStuck(status, Date.now());
   useEffect(() => {
     if (!active) return;
     const t = setInterval(() => void load(), 5000);
@@ -264,6 +273,10 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
   const ready = status?.state === "ready";
   const when = fmtWhen(status?.readyAt ?? status?.updatedAt);
   const canBuy = relayConfigured && purchaseLive && isValidVin(vin) && (!active || stale) && !(ready && status?.vin === vin);
+  const awaitsHuman = autodnaAwaitsHuman(status);
+  const awaitsPhone = autodnaAwaitsPhone(status) && !stale;
+  const phoneCounts = awaitsPhone ? autodnaPrecheckLine(status?.precheck) : null;
+  const humanHref = `/admin/autodna/cilveks?ref=${encodeURIComponent(sessionId)}`;
   const turnstile =
     status?.state === "error" && (status.code === "turnstile" || status.code === "precheck_unavailable") && isValidVin(status.vin ?? vin);
   // Nila likums 25.11: pirkt drīkst tikai, ja priekšpārbaude rāda >0 arhīva foto vai vēstures ierakstu.
@@ -285,6 +298,7 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
         {status ? <span>· {status.message ?? ""}</span> : null}
         {when && status ? <span className="text-slate-500">· {when}</span> : null}
       </div>
+      {phoneCounts ? <p className="mt-1 text-slate-600">{phoneCounts}</p> : null}
       {status?.pdf ? (
         <p className="mt-1 flex items-center gap-1.5">
           <a
@@ -322,6 +336,16 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
       {canBuy ? <AdminVinPurchaseWarning /> : null}
       {!readOnly ? (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {awaitsPhone ? (
+            <a className={btn} href={humanHref}>
+              Pabeigt pirkumu telefonā
+            </a>
+          ) : null}
+          {awaitsHuman ? (
+            <a className={btn} href={humanHref}>
+              Ielikt ķeksi
+            </a>
+          ) : null}
           {turnstile || (canBuy && precheckUnavailable) ? (
             <a className={btn} href={autodnaVinPageUrl(status?.vin ?? vin)} target="_blank" rel="noopener noreferrer">
               Atvērt AutoDNA
@@ -356,6 +380,11 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
               getSourceBlocks={getSourceBlocks}
               applyPatchedBlocks={applyPatchedBlocks}
             />
+          ) : null}
+          {relayConfigured ? (
+            <a className={btn} href={humanHref}>
+              AutoDNA skats
+            </a>
           ) : null}
           {relayConfigured && session !== "active" ? (
             <button type="button" className={btn} disabled={busy} onClick={() => void connect()}>

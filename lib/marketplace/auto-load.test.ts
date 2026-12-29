@@ -505,6 +505,8 @@ describe("marketplace cost-control switches", () => {
     );
     expect(loadForOrder).toHaveBeenCalledTimes(2);
     expect(out.skipped).toHaveLength(2);
-    expect(out.status).toBe("ok");
+    // Nekas nav ielādēts un bija kļūdas -> «failed» ar iemeslu (agrāk kļūdaini «ok»).
+    expect(out.status).toBe("failed");
+    expect(out.reason).toContain("mobile.de ielāde nestrādā");
   });
 });

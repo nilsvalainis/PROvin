@@ -335,6 +335,16 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       .catch(() => []);
   }
 
+  /**
+   * Tikai lasīšana, BEZ /vin lapas: vai VIN ir konta atskaišu sarakstā (`/profile/history?search=VIN`).
+   * «Pirkums telefonā» gaidīšana lieto tikai šo.
+   */
+  async function boughtInHistory(vin) {
+    const v = normalizeVin(vin);
+    const p = await getPage();
+    return Boolean(pickReportPageHref(await historyItems(p, v), v));
+  }
+
   /** "Manas atskaites" (tikai lasīšana): VIN + pirkuma datums + derīguma termiņš. */
   async function listReports() {
     const p = await getPage();
@@ -512,12 +522,62 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
   }
 
   /**
-   * Cilvēka solis: sagatavo skatu Nilam. Tikai ritina (rūtiņu lapas augšā) un nolasa tās vietu ekrānā, lai noVNC
-   * rādītu apgabalu ap to. Rūtiņu NESPIEŽ, peli / tastatūru nelieto, lapu nepārlādē.
+   * Cloudflare rūtiņas stāvoklis (tikai lasīšana): "failed" = «Verifikācija neizdevās» / kļūdas stāvoklis vai atvērts
+   * «Problēmu novēršana» logs; "waiting" = rūtiņa gaida ķeksi; "none" = rūtiņas nav. Frame tekstu nolasa Playwright
+   * (cross-origin), klikšķu nav.
+   */
+  async function cloudflareState(p) {
+    let frameText = "";
+    for (const f of p.frames()) {
+      if (f === p.mainFrame() || !/challenges\.cloudflare\.com/i.test(f.url())) continue;
+      frameText += ` ${await f.evaluate(() => document.body?.innerText ?? "").catch(() => "")}`;
+    }
+    const mainText = await p.evaluate(() => (document.body?.innerText ?? "").slice(0, 4000)).catch(() => "");
+    const hasBox = await p
+      .evaluate(() => [...document.querySelectorAll(".cf-turnstile, .captcha[data-type], iframe[src*='challenges.cloudflare.com']")].some((el) => el.getClientRects().length > 0))
+      .catch(() => false);
+    const failed =
+      /verifik\S*\s+neizdev|verification\s+failed|troubleshoot|problēmu\s+novēršan|error\s+occurred|radās\s+kļūda/i.test(frameText) ||
+      /problēmu\s+novēršana|troubleshooting/i.test(mainText);
+    if (failed) return "failed";
+    return hasBox ? "waiting" : "none";
+  }
+
+  /** Pārlūka satura laukums ekrānā (lai skata apgabals neaizķertu Chrome joslu). */
+  function viewportBounds(p) {
+    return p
+      .evaluate(() => {
+        const chromeTop = Math.max(0, window.outerHeight - window.innerHeight);
+        const chromeLeft = Math.max(0, Math.round((window.outerWidth - window.innerWidth) / 2));
+        return { x: window.screenX + chromeLeft, y: window.screenY + chromeTop, width: window.innerWidth, height: window.innerHeight };
+      })
+      .catch(() => null);
+  }
+
+  /**
+   * Cilvēka solis: sagatavo skatu Nilam. Ja rūtiņas vietā ir Cloudflare kļūdas stāvoklis / «Problēmu novēršana» -
+   * lapu pārlādē (atļauts) un gaida, kamēr rūtiņa parādās; liekos logus aizver. Tad ritina rūtiņu lapas augšā un
+   * nolasa tās vietu ekrānā. Rūtiņu NESPIEŽ, peli / tastatūru nelieto.
    */
   async function humanFocus(vin) {
     const p = await getPage();
     if (!onVinPage(p, vin)) return { ok: false, code: "not_on_vin_page" };
+    let cf = await cloudflareState(p);
+    if (cf === "failed") {
+      say("cilvēka solis: Cloudflare noraidīja - pārlādēju lapu");
+      for (const other of p.context().pages()) {
+        if (other !== p && /cloudflare|challenge/i.test(other.url())) await other.close().catch(() => undefined);
+      }
+      await p.reload({ waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => undefined);
+      for (let i = 0; i < 8; i += 1) {
+        await p.waitForTimeout(2000);
+        const now = await cloudflareState(p);
+        if (now === "waiting") break;
+      }
+      // Pārlāde izdarīta; ja rūtiņa atkal nav gaidīšanas stāvoklī, atstāj "failed" (admina lapā redzams).
+      const after = await cloudflareState(p);
+      cf = after === "waiting" ? "waiting" : "failed";
+    }
     const box = await p
       .evaluate(() => {
         const vis = (el) => Boolean(el) && el.getClientRects().length > 0;
@@ -534,7 +594,7 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
         return { x: window.screenX + chromeLeft + r.left, y: window.screenY + chromeTop + r.top, width: r.width, height: r.height };
       })
       .catch(() => null);
-    return { ok: true, box };
+    return { ok: true, box, bounds: await viewportBounds(p), cf };
   }
 
   /** Cilvēka solis: viens lapas nolasījums (bez pārlādes, bez klikšķiem). ready = priekšpārbaude vairs negaida. */
@@ -544,7 +604,8 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     const snap = await purchaseSnapshot(p, vin);
     // Nolasījums neizdevās (lapa ielādējas) - nav «gatava» (citādi turpinātu pa priekšu).
     if (!("vinOnPage" in snap)) return { ready: false, pending: true, turnstile: false };
-    return { ready: !snap.pending && !snap.turnstile, pending: Boolean(snap.pending), turnstile: Boolean(snap.turnstile) };
+    const ready = !snap.pending && !snap.turnstile;
+    return { ready, pending: Boolean(snap.pending), turnstile: Boolean(snap.turnstile), ...(ready ? {} : { cf: await cloudflareState(p) }) };
   }
 
   /** Diagnostika (tikai lasīšana): atver autodna.lv lapu un atgriež tekstu, saites un formas. Neko nespiež. */
@@ -903,6 +964,7 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     login,
     account,
     listReports,
+    boughtInHistory,
     downloadPdf,
     purchase,
     precheck,

@@ -26,6 +26,7 @@ import { findSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import type { LawOrderContext } from "@/lib/law-order-context";
 import { findUnseenPhotoClaims } from "@/lib/listing-photo-review";
 import { findSmokeDateMismatches, missesParticulateRisk } from "@/lib/csdd-inspection-emissions";
+import { dpfForeignInspectionLaw, missesDpfForeignInspectionDiagnostics } from "@/lib/dpf-foreign-inspection-law";
 import { findSmallDropCalledCorrection, sentenceIsAboutSmallDrop } from "@/lib/odometer-small-drop";
 import { findListingStartKmMismatches } from "@/lib/listing-history-facts";
 import { fixLastDealerRecordWording, fixRepairEstimateWording } from "@/lib/source-comment-fact-guards";
@@ -280,6 +281,14 @@ export function checkOrderLawLint(
   const risksText = textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING);
   if (order.csdd && order.printed.risks && missesParticulateRisk(risksText, order.csdd)) {
     push(ADMIN_SUMMARY_SECTION_RISK_HEADING, "law_particulate_risk", "CSDD fiksēts cieto daļiņu pārsniegums, bet par daļiņu filtru nav ne vārda.", "daļiņu filtrs nav minēts");
+  }
+  if (order.csdd && order.printed.risks && missesDpfForeignInspectionDiagnostics(risksText, order.csdd)) {
+    push(
+      ADMIN_SUMMARY_SECTION_RISK_HEADING,
+      "law_dpf_foreign_inspection",
+      `dīzeļauto ar sodrēju filtru, pēdējā apskate ir ārvalstī izsniegta (Latvijā daļiņu mērījuma nav), bet risku tekstā nav DPF diagnostikas ar daļiņu skaita mērījumu pirms iegādes (${dpfForeignInspectionLaw(order.csdd).reason}).`,
+      "DPF diagnostika nav minēta",
+    );
   }
   const summaryText = order.printed.summary ? textOf(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING) : "";
   if (summaryText) {

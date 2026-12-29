@@ -17,7 +17,7 @@ import { parseCarverticalBalance, readVendorAutoRaw, writeVendorAutoRaw } from "
  */
 
 const SUBDIR = "autodna_auto";
-const STATES: readonly AutodnaAutoState[] = ["not_configured", ...AUTODNA_AUTO_ACTIVE_STATES, "ready", "error"];
+const STATES: readonly AutodnaAutoState[] = ["not_configured", ...AUTODNA_AUTO_ACTIVE_STATES, "ready", "not_bought", "error"];
 
 function str(v: unknown, max = 400): string | undefined {
   return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
@@ -39,6 +39,9 @@ export function parseAutodnaAutoStatus(raw: unknown): AutodnaAutoStatus | null {
           savedAt: str(pdfRaw.savedAt, 40) ?? "",
         }
       : undefined;
+  const preRaw = o.precheck && typeof o.precheck === "object" ? (o.precheck as Record<string, unknown>) : null;
+  const cnt = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
+  const precheck = preRaw ? { photos: cnt(preRaw.photos), history: cnt(preRaw.history), ...(str(preRaw.checkedAt, 40) ? { checkedAt: str(preRaw.checkedAt, 40) } : {}) } : undefined;
   return {
     state,
     updatedAt: str(o.updatedAt, 40) ?? new Date(0).toISOString(),
@@ -52,6 +55,7 @@ export function parseAutodnaAutoStatus(raw: unknown): AutodnaAutoStatus | null {
     ...(str(o.requestedAt, 40) ? { requestedAt: str(o.requestedAt, 40) } : {}),
     ...(str(o.readyAt, 40) ? { readyAt: str(o.readyAt, 40) } : {}),
     ...(pdf ? { pdf } : {}),
+    ...(precheck ? { precheck } : {}),
     ...(str(o.appliedAt, 40) ? { appliedAt: str(o.appliedAt, 40) } : {}),
   };
 }

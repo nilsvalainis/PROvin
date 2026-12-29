@@ -110,7 +110,7 @@ const CV_FUNCTION_STOP_RE =
  */
 export function parseCarverticalFunctionList(text: string): OutvinEquipmentLine[] {
   const lines = normalizeLines(text);
-  const start = lines.findIndex((l) => /funkciju\s+saraksts/i.test(l));
+  const start = cvFunctionListStart(lines);
   // 17.12 (5. kārta, Opel): GM/Opel RPO kodi salīmēti lielajiem burtiem (bez sadaļas virsraksta) - tikai, ja ≥ 8.
   const gm = parseGmGluedRpoLines(lines);
   if (start < 0) return gm.length >= 8 ? uniqueByCode(gm) : [];
@@ -189,8 +189,67 @@ function parseCvBmwSaColumns(slice: string[]): OutvinEquipmentLine[] {
   return out;
 }
 
-/** VW PR kods: 3 zīmes, vismaz viens cipars (0AG, 1X1, KK2, EA0). */
-const CV_GLUED_PR_CODE_RE = /^(?=[0-9A-Z]*[0-9])[0-9A-Z]{3}$/;
+/**
+ * 28.12 (VW/Audi carVertical): PDF ir divas «Funkciju saraksts» sadaļas - vispirms latviskās grupas
+ * («Drošība», «ESPImobilaizers»), tad ražotāja kodi ar MI piezīmi. Kodus lasa no tās, kurai seko MI / ražotāja
+ * rinda; vecajā formā (viena sadaļa) - pirmā.
+ */
+function cvFunctionListStart(lines: readonly string[]): number {
+  const heads: number[] = [];
+  lines.forEach((l, i) => {
+    if (/funkciju\s+saraksts/i.test(l)) heads.push(i);
+  });
+  if (heads.length <= 1) return heads[0] ?? -1;
+  const withNote = heads.find((h) =>
+    lines.slice(h + 1, h + 4).some((l) => /m[āa]ksl[īi]g[āa]\s+intelekt|\(MI\)|sa[ņn]emta\s+no\s+ra[žz]ot[āa]ja/i.test(l)),
+  );
+  return withNote ?? heads[0]!;
+}
+
+/** VW PR kods: 3 zīmes (0AG, 1X1, KK2, EA0; arī bez cipara - PNB, WFK, PQR). */
+const CV_PR_CODE_RE = /^[0-9A-Z]{3}$/;
+
+/** Akronīms, ar ko sākas apraksts aiz koda bez cipara rindas sākumā («PXFLED headlamps»). */
+const CV_DESC_ACRONYM_RE = /^(?:LED|USB|ESP|DAB|ACC|ABS|ESC|TDI|TSI|TFSI|GPS|SD|MMI|ISOFIX)(?![a-z])/;
+
+/**
+ * Cik droši pozīcijā `i` sākas salīmēts PR kods: 0 - nē, 1 - vāji (aiz koda akronīms, var būt nobīde par zīmi),
+ * 2 - droši. Kods sākas rindas sākumā vai tieši pēc ne-atstarpes zīmes (otrā kolonna pielīp pie pirmās).
+ *
+ * 28.12 (Passat 177/196, Audi A3 167/174, Multivan 186/202): apraksts sākas ar ciparu («0A25 doors», «D384-cyl.»,
+ * «heater4C22 swivel»), ar mazo burtu («rear1N3servotronic»), ar pēdiņām («lightingPI4"Nivelles"»), ar akronīmu
+ * («UG3ESP with», «180 A8ITLED»), vai kods bez cipara («capacityPNBNavigation», «fittingWFKPro»).
+ */
+function cvGluedCodeStrength(line: string, i: number): 0 | 1 | 2 {
+  const code = line.slice(i, i + 3);
+  if (!CV_PR_CODE_RE.test(code) || STOP_CODES.has(code)) return 0;
+  const after = line.slice(i + 3);
+  if (after.length < 2) return 0;
+  const hasDigit = /[0-9]/.test(code);
+  const upperLower = /^[A-Z][a-z]/.test(after);
+  const numericDesc = /^\d{1,2}(?:-[A-Za-z]| [A-Za-z"])/.test(after);
+  const lowerDesc = /^[a-z]{3}/.test(after);
+  const quoteDesc = /^"[A-Z]/.test(after);
+  const acronymDesc = /^[A-Z]{2}/.test(after);
+  if (i === 0) {
+    if (hasDigit) return upperLower || numericDesc || lowerDesc || quoteDesc || acronymDesc ? 2 : 0;
+    return upperLower || CV_DESC_ACRONYM_RE.test(after) ? 2 : 0;
+  }
+  const prev = line[i - 1]!;
+  if (/\s/.test(prev)) return 0;
+  const prevLower = /[a-z)]/.test(prev);
+  if (!hasDigit) return /[a-z)+]/.test(prev) && upperLower ? 2 : 0;
+  if (upperLower) return 2;
+  if (prevLower && (numericDesc || lowerDesc || quoteDesc)) return 2;
+  // «week 45TR14-cylinder»: iepriekšējais apraksts beidzas ar skaitli, kods sākas ar burtu.
+  if (/[0-9]/.test(prev) && /^[A-Z]/.test(code) && numericDesc) return 2;
+  // «8IZLED» pēc apraksta beigām; «180 A8ITLED» - pirms koda viena burta vārds (ampēri) un aiz koda zināms
+  // akronīms (citādi «A4QUATTRO» tiktu pārdalīts).
+  const singleLetterWord =
+    /[A-Z]/.test(prev) && (i === 1 || /\s/.test(line[i - 2]!)) && /^[0-9]/.test(code) && CV_DESC_ACRONYM_RE.test(after);
+  if (acronymDesc && (prevLower || singleLetterWord)) return 1;
+  return 0;
+}
 
 /**
  * Servera PDF teksts (pdf-parse) salīmē divas kolonnas un kodu ar EN aprakstu:
@@ -209,16 +268,13 @@ function parseCvGluedPrColumns(slice: string[]): OutvinEquipmentLine[] {
     }
     const starts: number[] = [];
     for (let i = 0; i + 4 < line.length; i++) {
-      if (i > 0 && /\s/.test(line[i - 1]!)) continue;
-      if (!CV_GLUED_PR_CODE_RE.test(line.slice(i, i + 3))) continue;
-      // «frontG1D7-speed» / «cover3ZB3-point»: apraksts sākas ar skaitli un domuzīmi - tikai, ja kods pielipis pie vārda.
-      const numericDesc = i > 0 && /[a-z)]/.test(line[i - 1]!) && /^\d{1,2}-[a-z]/.test(line.slice(i + 3));
-      if (!numericDesc && !/[A-Z]/.test(line[i + 3]!)) continue;
-      // Parasti kodam seko «Lielais+mazais» («0AGFront»); «8IZLED» (akronīms) - tikai tad, ja kods pielipis pie
-      // iepriekšējā apraksta beigām (mazais burts / iekava), citādi «A4QUATTRO» u.tml. tiktu pārdalīts.
-      const nextLower = /[a-z]/.test(line[i + 4]!);
-      const nextAcronym = /[A-Z]/.test(line[i + 4]!) && i > 0 && /[a-z)]/.test(line[i - 1]!) && /[0-9]/.test(line.slice(i, i + 3));
-      if (!numericDesc && !nextLower && !nextAcronym) continue;
+      const strength = cvGluedCodeStrength(line, i);
+      if (strength === 0) continue;
+      // «kWE0ANo special»: vājš «WE0»+«ANo», bet par zīmi tālāk drošs «E0A»+«No» - ņem drošo.
+      if (strength === 1) {
+        const shift = [1, 2].find((d) => cvGluedCodeStrength(line, i + d) === 2);
+        if (shift) i += shift;
+      }
       starts.push(i);
       i += 2;
     }

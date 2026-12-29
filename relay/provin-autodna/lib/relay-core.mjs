@@ -19,7 +19,7 @@ import { DNA_PRECHECK_MESSAGE_LV } from "./dna-precheck.mjs";
 /** Īslaicīgi iemesli, kuru dēļ pirkumu atkārto (poga nav spiesta). */
 export const DNA_TRANSIENT_PURCHASE_CODES = new Set(["turnstile", "pending", "no_credit_option", "credit_not_selected", "precheck_unavailable"]);
 
-const ACTIVE = new Set(["queued", "running", "awaiting_login", "checking", "needs_human", "purchasing", "waiting_report", "downloading"]);
+const ACTIVE = new Set(["queued", "running", "awaiting_login", "checking", "needs_human", "waiting_phone", "purchasing", "waiting_report", "downloading"]);
 
 /** PDF glabātuve atmiņā (testiem); serveris lieto failus `DATA_DIR/pdf/`. */
 export function memoryPdfStore() {
@@ -102,6 +102,15 @@ export function createRelayCore({
   human = null,
   humanWaitMs = 10 * 60_000,
   humanPollMs = 3_000,
+  /**
+   * «Pirkums telefonā» (29.12): kad rūtiņa (Cloudflare) neļauj relejam atvērt /vin/<VIN> un cilvēka skata nav, pirkumu
+   * veic Nils savā telefonā. Relejs tad NEVER /vin lapu, bet tikai lasa konta atskaišu sarakstu: ik `phonePollFastMs`
+   * pirmās `phoneFastWindowMs`, tad ik `phonePollSlowMs`, kopā līdz `phoneTotalMs`. Starp pārbaudēm relejs ir brīvs.
+   */
+  phonePollFastMs = 60_000,
+  phoneFastWindowMs = 15 * 60_000,
+  phonePollSlowMs = 3 * 60_000,
+  phoneTotalMs = 60 * 60_000,
 }) {
   /** @type {Map<string, any>} */
   const jobs = new Map();
@@ -212,17 +221,24 @@ export function createRelayCore({
    * Atgriež "cleared" (lapa gatava - turpina tos pašus aizsargus), "timeout" vai "unavailable".
    */
   async function humanStep(job, where) {
-    if (!human || job.humanAsked) return "unavailable";
-    job.humanAsked = true;
+    if (!human) return "unavailable";
+    // Vienu reizi katrā mēģinājumā (precheck + purchase vienā mēģinājumā neatver divus skatus).
+    const attempt = job.attempts ?? 0;
+    if (job.humanAttempt === attempt) return "unavailable";
+    job.humanAttempt = attempt;
+    // Katrā atkārtojumā skatu atver no jauna; push (Vercel pusē) tikai pirmajam: `repeat` = jau bijis.
     const focus = await browser.humanFocus(job.vin).catch(() => null);
-    const opened = await human.open({ vin: job.vin, ref: job.ref, box: focus?.box ?? null });
+    job.humanCf = focus?.cf === "failed" ? "failed" : "waiting";
+    const opened = await human.open({ vin: job.vin, ref: job.ref, box: focus?.box ?? null, bounds: focus?.bounds ?? null });
     if (!opened?.ok) {
       log(`${job.jobId.slice(0, 8)} cilvēka skats neatvērās (${opened?.error ?? "?"})`);
       return "unavailable";
     }
     job.humanOpen = true;
+    const repeat = job.humanPushed === true;
+    job.humanPushed = true;
     // Notikumā tikai termiņš - skata saiti PROVIN paņem ar Bearer (GET /autodna/human), tā nenonāk push / žurnālos.
-    await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt });
+    await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt, repeat, cf: job.humanCf });
     const deadline = now().getTime() + humanWaitMs;
     while (now().getTime() < deadline) {
       await sleep(humanPollMs);
@@ -233,9 +249,75 @@ export function createRelayCore({
         log(`${job.jobId.slice(0, 8)} cilvēka solis izdarīts - turpinu`);
         return "cleared";
       }
+      const cf = st?.cf === "failed" ? "failed" : "waiting";
+      if (cf !== job.humanCf) {
+        job.humanCf = cf;
+        await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt, repeat: true, cf });
+      }
     }
     closeHuman(job, "neviens neielika ķeksi");
     return "timeout";
+  }
+
+  /** Admina lapai (GET /human): kad nākamais mēģinājums, kurš uzdevums, vai Cloudflare noraidīja. Bez tokena. */
+  function humanInfo() {
+    for (const j of jobs.values()) {
+      if (!j.humanPushed || !ACTIVE.has(j.state)) continue;
+      const retryAt = j.retryAt && j.retryAt > now().getTime() ? new Date(j.retryAt).toISOString() : undefined;
+      return {
+        ref: j.ref,
+        vin: j.vin,
+        jobState: j.state,
+        attempt: (j.attempts ?? 0) + 1,
+        attemptsMax: RETRY_MAX + 1,
+        ...(retryAt ? { nextAttemptAt: retryAt } : {}),
+        ...(j.humanCf ? { cf: j.humanCf } : {}),
+      };
+    }
+    return {};
+  }
+
+  /**
+   * Pāriet uz «gaida pirkumu telefonā»: viens notikums (PROVIN sūta vienu push), tālāk tikai klusas konta saraksta
+   * pārbaudes. /vin lapa vairs netiek atvērta. Pirkumu relejs šajā ceļā nekad neveic.
+   */
+  async function enterPhoneWait(job, why, precheck = null) {
+    const startedAt = now().getTime();
+    job.phone = { startedAt, deadline: startedAt + phoneTotalMs, why };
+    job.retryAt = startedAt + phonePollFastMs;
+    log(`${job.jobId.slice(0, 8)} gaida pirkumu telefonā (${why}), pārbaudes ik ${Math.round(phonePollFastMs / 1000)} s`);
+    await jobEvent(job, "waiting_phone", { code: why, until: new Date(job.phone.deadline).toISOString(), ...(precheck ? { precheck } : {}) });
+  }
+
+  /** Viena klusa pārbaude: vai VIN jau ir konta atskaišu sarakstā. Atrasts -> esošā lejupielāde; beigas -> «nav nopirkts». */
+  async function pollPhone(job) {
+    job.retryAt = 0;
+    let found = false;
+    try {
+      const s = await ensureSession();
+      if (s.state === "active") found = Boolean(await browser.boughtInHistory(job.vin));
+    } catch (e) {
+      log(`${job.jobId.slice(0, 8)} telefona pārbaude: ${e instanceof Error ? e.message : "?"}`);
+    }
+    if (found) {
+      // Reģistrā: šis VIN nopirkts (relejs to vairs nekad nepērk).
+      purchased[job.vin] = { jobId: job.jobId, startedAt: now().toISOString(), via: "phone" };
+      await persist();
+      log(`${job.jobId.slice(0, 8)} VIN konta sarakstā - ielasu`);
+      await jobEvent(job, "waiting_report", { via: "phone" });
+      const after = await browser.account(job.vin).catch(() => ({ credits: null }));
+      await downloadWithWait(job, { existing: false, credits: typeof after.credits === "number" ? after.credits : null });
+      return;
+    }
+    const nowMs = now().getTime();
+    if (nowMs >= job.phone.deadline) {
+      log(`${job.jobId.slice(0, 8)} telefonā nopirkts nav (termiņš)`);
+      await jobEvent(job, "not_bought", { code: "not_bought" });
+      return;
+    }
+    const step = nowMs - job.phone.startedAt < phoneFastWindowMs ? phonePollFastMs : phonePollSlowMs;
+    job.retryAt = Math.min(nowMs + step, job.phone.deadline);
+    job.updatedAt = now().toISOString();
   }
 
   function closeHuman(job, reason) {
@@ -289,6 +371,7 @@ export function createRelayCore({
   }
 
   async function runJob(job) {
+    if (job.phone) return pollPhone(job);
     job.retryAt = 0;
     const s = await ensureSession();
     if (s.state !== "active") {
@@ -348,6 +431,11 @@ export function createRelayCore({
       }
     }
     const precheck = { photos: pre.photos, history: pre.history };
+    // Rūtiņa bloķē /vin lapu un cilvēka skata nav: pirkumu veic Nils telefonā, relejs tikai gaida konta sarakstu.
+    if (!pre.allowed && pre.reason === "turnstile" && !human) {
+      await enterPhoneWait(job, "turnstile", precheck);
+      return;
+    }
     log(`${job.jobId.slice(0, 8)} priekšpārbaude: ${pre.allowed ? "drīkst" : pre.code} (foto ${pre.photos ?? "?"}, vēsture ${pre.history ?? "?"})`);
     if (!pre.allowed) {
       if (pre.code === "precheck_unavailable" && deferJob(job, pre.reason || pre.code)) return;
@@ -374,6 +462,10 @@ export function createRelayCore({
       if (bought.clicked !== true) {
         delete purchased[job.vin];
         await persist();
+        if (bought.code === "turnstile" && !human) {
+          await enterPhoneWait(job, "turnstile", precheck);
+          return;
+        }
         if (DNA_TRANSIENT_PURCHASE_CODES.has(bought.code) && deferJob(job, bought.code)) return;
       }
       await jobEvent(job, "error", { code: bought.code || "purchase_failed", message: bought.message || "Pirkums neizdevās", precheck });
@@ -520,6 +612,7 @@ export function createRelayCore({
     readPdf: (id) => pdfStore.read(id),
     purchasedVins: () => ({ ...purchased }),
     idleMs: () => (busy || [...jobs.values()].some((j) => ACTIVE.has(j.state)) ? 0 : now().getTime() - lastActivity),
+    humanInfo,
     stats: () => ({ busy, queued: [...jobs.values()].filter((j) => ACTIVE.has(j.state)).length }),
   };
 }

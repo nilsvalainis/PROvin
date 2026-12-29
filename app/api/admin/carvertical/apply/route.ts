@@ -6,7 +6,8 @@ import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
 import { applyCopilotActions } from "@/lib/admin-copilot-apply";
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
-import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { resolveApplySourceBlocks } from "@/lib/apply-source-blocks-server";
 import { markCarverticalAutoApplied } from "@/lib/carvertical-auto";
 import { readCarverticalAutoStatus, readCarverticalPdf } from "@/lib/carvertical-auto-store";
 import { runVendorPdfAgent } from "@/lib/copilot-vendor-pdf-agent";
@@ -55,7 +56,8 @@ export async function POST(req: Request) {
 
   let sourceBlocks: WorkspaceSourceBlocks;
   try {
-    sourceBlocks = mergeSourceBlocksWithDefaults((body.sourceBlocks ?? {}) as Partial<WorkspaceSourceBlocks>);
+    // Bloks, kura pieprasījumā nav, nāk no saglabātā melnraksta - netiek iztukšots (sk. `resolveApplySourceBlocks`).
+    sourceBlocks = await resolveApplySourceBlocks(sessionId, body.sourceBlocks);
   } catch {
     return NextResponse.json({ error: "missing_source_blocks" }, { status: 400 });
   }

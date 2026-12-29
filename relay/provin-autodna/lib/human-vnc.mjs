@@ -17,6 +17,8 @@ export const HUMAN_VNC_TTL_MS = 10 * 60_000;
 export const AUTODNA_VNC_RFB_PORT = Number(process.env.AUTODNA_X11VNC_PORT || 5994);
 export const AUTODNA_VNC_HTTP_PORT = Number(process.env.AUTODNA_NOVNC_PORT || 6094);
 
+/** Vienīgais domēns, kam drīkst iegult skatu (PROVIN admina lapa). */
+export const VNC_EMBED_ORIGIN = process.env.AUTODNA_EMBED_ORIGIN || "https://www.provin.lv";
 const VNC_PATH_RE = /^\/(?:autodna\/)?vnc\/([a-f0-9]{64})(\/.*)?$/i;
 const HOP_HEADERS = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade", "host"]);
 
@@ -52,17 +54,28 @@ export function vncViewerPath(token) {
   return `/vnc/${token}/vnc.html?autoconnect=true&reconnect=true&resize=scale&show_dot=true&path=${encodeURIComponent(ws)}`;
 }
 
-/** x11vnc `-clip` ģeometrija (WxH+X+Y) ap rūtiņu, ierobežota ar ekrānu; nederīgai kastei - null (viss ekrāns). */
-export function clipAround(box, { screenW = 1366, screenH = 900, w = 560, h = 420 } = {}) {
+/**
+ * x11vnc `-clip` ģeometrija (WxH+X+Y) ap rūtiņu telefona portretam (~4:5, 560x700): rūtiņas centrs apgabala augšējā
+ * trešdaļā (~18% no augšas), apkārt rezerve. `bounds` (pārlūka satura laukums ekrānā) neļauj ieraudzīt Chrome joslu.
+ * Nederīgai / ārpus ekrāna kastei - null (tad `fallbackClip`).
+ */
+export function clipAround(box, { screenW = 1366, screenH = 900, w = 560, h = 700, bounds = null } = {}) {
   const ok = (n) => typeof n === "number" && Number.isFinite(n);
   if (!box || !ok(box.x) || !ok(box.y) || !ok(box.width) || !ok(box.height) || box.width <= 0 || box.height <= 0) return null;
+  if (box.x + box.width <= 0 || box.y + box.height <= 0 || box.x >= screenW || box.y >= screenH) return null;
   const cw = Math.min(w, screenW);
   const ch = Math.min(h, screenH);
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
+  const minY = bounds && ok(bounds.y) ? Math.max(0, bounds.y) : 0;
   const x = Math.round(Math.max(0, Math.min(screenW - cw, cx - cw / 2)));
-  const y = Math.round(Math.max(0, Math.min(screenH - ch, cy - ch / 2)));
+  const y = Math.round(Math.max(Math.min(minY, screenH - ch), Math.min(screenH - ch, cy - ch * 0.18)));
   return `${cw}x${ch}+${x}+${y}`;
+}
+
+/** Ja rūtiņas vieta nav droši zināma: visa lapas augšdaļa (0..700 px) pilnā platumā. */
+export function fallbackClip({ screenW = 1366 } = {}) {
+  return `${screenW}x700+0+0`;
 }
 
 function portOpen(port, host = "127.0.0.1", timeoutMs = 400) {
@@ -136,10 +149,10 @@ export function createHumanVnc({ procs = systemVncProcs(), ttlMs = HUMAN_VNC_TTL
     return cur;
   }
 
-  async function open({ vin = "", ref = "", box = null } = {}) {
+  async function open({ vin = "", ref = "", box = null, bounds = null } = {}) {
     close("jauns skats");
-    // Telefonā viss 1366x900 ekrāns būtu sīks - rāda apgabalu ap rūtiņu (ja tās vieta zināma).
-    const started = await procs.start({ clip: useClip ? clipAround(box) : null });
+    // Telefonā viss 1366x900 ekrāns būtu sīks - rāda 4:5 apgabalu ap rūtiņu (vai lapas augšdaļu, ja vieta nav droša).
+    const started = await procs.start({ clip: useClip ? (clipAround(box, { bounds }) ?? fallbackClip()) : null });
     if (!started.ok) return { ok: false, error: started.error || "vnc_start_failed" };
     const token = createVncToken();
     const ttl = Math.min(Math.max(30_000, ttlMs), HUMAN_VNC_TTL_MS);
@@ -189,6 +202,9 @@ export function proxyVncHttp(req, res, rest, search, port = AUTODNA_VNC_HTTP_POR
       const headers = copyHeaders(up.headers, new Set(["connection", "keep-alive", "transfer-encoding"]));
       headers["cache-control"] = "no-store";
       headers["referrer-policy"] = "no-referrer";
+      // Iegulšana tikai admina lapā (iframe uz https://www.provin.lv), nekur citur.
+      for (const k of Object.keys(headers)) if (/^(x-frame-options|content-security-policy)$/i.test(k)) delete headers[k];
+      headers["content-security-policy"] = `frame-ancestors ${VNC_EMBED_ORIGIN}`;
       res.writeHead(up.statusCode ?? 502, headers);
       up.pipe(res);
     },

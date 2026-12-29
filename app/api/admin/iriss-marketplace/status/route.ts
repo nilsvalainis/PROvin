@@ -21,6 +21,8 @@ export async function GET(req: Request) {
   const state = await readMarketplaceListingsState();
   const items = marketplaceItemsForOrder(state, orderId);
   const lastRun = [...state.runs].reverse().find((r) => r.orderId === orderId) ?? null;
+  // Datu laiks - tikai no veiksmīgas ielādes (kļūdaina mēģinājuma laiks nav datu laiks).
+  const lastGoodRun = [...state.runs].reverse().find((r) => r.orderId === orderId && r.status !== "failed" && r.status !== "blocked") ?? null;
   const now = new Date();
   const lastLoadAt = lastMarketplaceLoadAt(state.runs, orderId);
   const lastAutoAt = target.ownerKind === "radar" ? null : lastMarketplaceAutoLoadAt(state.runs, orderId);
@@ -30,7 +32,7 @@ export async function GET(req: Request) {
     ownerKind: target.ownerKind,
     count: items.length,
     lastRun,
-    fetchedAt: items[0]?.fetchedAt ?? lastRun?.finishedAt ?? "",
+    fetchedAt: items[0]?.fetchedAt ?? lastGoodRun?.finishedAt ?? "",
     lastAutoAt: lastAutoAt ?? "",
     lastLoadAt: lastLoadAt ?? "",
     nextAutoAt: target.ownerKind === "radar" ? "" : nextMarketplaceAutoAt(lastLoadAt, now, intervalDays),

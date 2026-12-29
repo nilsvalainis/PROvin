@@ -20,6 +20,10 @@ export type AutodnaRelayJobState =
   | "checking"
   /** Turnstile: relejs gaida, kamēr Nils pats ieliek ķeksi (noVNC); rūtiņu relejs nespiež. */
   | "needs_human"
+  /** Cloudflare bloķē /vin lapu: relejs gaida, kamēr Nils nopērk telefonā (lasa tikai konta atskaišu sarakstu). */
+  | "waiting_phone"
+  /** 60 min telefonā nekas nopirkts nav (gala stāvoklis, nav kļūda). */
+  | "not_bought"
   | "purchasing"
   | "waiting_report"
   | "downloading"
@@ -44,6 +48,10 @@ export type AutodnaRelayJobEvent = {
   pdfBase64?: string;
   /** Releja priekšpārbaudes skaitļi (arhīva foto / vēsture). */
   precheck?: AutodnaAutoPrecheck;
+  /** needs_human: true, ja skats atvērts atkārtoti (push jau bijis - otru nesūta). */
+  repeat?: boolean;
+  /** needs_human: Cloudflare rūtiņas stāvoklis - «failed» = Cloudflare noraidīja («Verifikācija neizdevās»). */
+  cf?: "waiting" | "failed";
 };
 
 export type AutodnaStartDecision =
@@ -53,10 +61,14 @@ export type AutodnaStartDecision =
 /** Cik ilgi "aktīvs" stāvoklis drīkst stāvēt bez neviena releja notikuma (relejs pārstartēts -> uzdevums pazudis). */
 export const AUTODNA_STUCK_AFTER_MS = 20 * 60_000;
 
+/** «Gaida pirkumu telefonā» ilgst līdz 60 min bez notikumiem (relejs klusi pārbauda) - iestrēdzis tikai pēc ~65 min. */
+export const AUTODNA_PHONE_STUCK_AFTER_MS = 65 * 60_000;
+
 /** Iestrēdzis: aktīvs stāvoklis, bet relejs sen neko nav ziņojis - drīkst sākt no jauna (relejs pats nepērk divreiz). */
 export function autodnaStatusIsStuck(s: AutodnaAutoStatus, nowMs: number): boolean {
   const at = Date.parse(s.updatedAt ?? "");
-  return Number.isFinite(at) && nowMs - at > AUTODNA_STUCK_AFTER_MS;
+  const limit = s.state === "waiting_phone" ? AUTODNA_PHONE_STUCK_AFTER_MS : AUTODNA_STUCK_AFTER_MS;
+  return Number.isFinite(at) && nowMs - at > limit;
 }
 
 /**
@@ -83,6 +95,8 @@ const PROGRESS: Partial<Record<AutodnaRelayJobState, AutodnaAutoState>> = {
   awaiting_login: "awaiting_login",
   checking: "checking",
   needs_human: "checking",
+  waiting_phone: "waiting_phone",
+  not_bought: "not_bought",
   purchasing: "purchasing",
   waiting_report: "waiting_report",
   downloading: "downloading",
@@ -115,8 +129,66 @@ export const AUTODNA_ERROR_LV: Record<string, string> = {
   precheck_unavailable: "Priekšpārbaude nav pieejama - atver AutoDNA saiti, pagaidi, kamēr ielādējas, tad spied vēlreiz",
 };
 
+/** Admina lapa, kurā Nils pabeidz pirkumu telefonā (tā pati, kas bija «ieliec ķeksi»). */
+export const AUTODNA_PHONE_PAGE_PATH = "/admin/autodna/cilveks";
+
+/** Push, kad vajag nopirkt telefonā (viens uz uzdevumu). Saite uz to pašu admina lapu ar ?ref=. */
+export function autodnaBuyOnPhonePush(sessionId: string, vin: string) {
+  const v = String(vin ?? "").toUpperCase();
+  return {
+    title: "AutoDNA: nopērc atskaiti",
+    body: `${v.length >= 6 ? `VIN …${v.slice(-6)}: ` : ""}atver AutoDNA un nopērc atskaiti. Pārējais notiks pats.`,
+    url: `${AUTODNA_PHONE_PAGE_PATH}?ref=${encodeURIComponent(sessionId)}`,
+    tag: `autodna-phone-${sessionId}`,
+    audience: "pro" as const,
+  };
+}
+
+/** Stāvoklis «gaida pirkumu telefonā». */
+export function autodnaAwaitsPhone(s: Pick<AutodnaAutoStatus, "state"> | null | undefined): boolean {
+  return s?.state === "waiting_phone";
+}
+
 /** Statusa teksts, kamēr relejs gaida Nila ķeksi. */
 export const AUTODNA_NEEDS_HUMAN_LV = "Gaida tavu ķeksi AutoDNA lapā";
+export const AUTODNA_CF_FAILED_LV = "Cloudflare noraidīja ķeksi - gaida nākamo mēģinājumu";
+
+/** Stāvoklis «gaida ķeksi» (needs_human tiek glabāts kā checking + code turnstile; kļūda ar to pašu kodu ir cits stāvoklis). */
+export function autodnaAwaitsHuman(s: Pick<AutodnaAutoStatus, "state" | "code"> | null | undefined): boolean {
+  return Boolean(s && s.state === "checking" && s.code === "turnstile");
+}
+
+/** Admina lapas «ieliec ķeksi» stāvoklis no releja `GET /human` (bez tokena - saite tikai `viewerUrl`). */
+export type AutodnaHumanRelayInfo = {
+  /** Pilna iegultā noVNC saite (tikai, ja skats aktīvs). Tikai ielogotam adminam; nekad nelogot. */
+  viewerUrl: string | null;
+  expiresAt?: string;
+  nextAttemptAt?: string;
+  cf?: "waiting" | "failed";
+  ref?: string;
+  vin?: string;
+  attempt?: number;
+  attemptsMax?: number;
+};
+
+export function autodnaHumanRelayInfo(baseUrl: string, raw: unknown): AutodnaHumanRelayInfo {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const str = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : undefined);
+  const iso = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1000 ? v : undefined);
+  const viewerUrl = autodnaHumanViewerUrl(baseUrl, raw);
+  const next = iso(o.nextAttemptAt);
+  return {
+    viewerUrl,
+    ...(viewerUrl && iso(o.expiresAt) ? { expiresAt: iso(o.expiresAt) } : {}),
+    ...(next && Date.parse(next) > Date.now() ? { nextAttemptAt: next } : {}),
+    ...(o.cf === "failed" || o.cf === "waiting" ? { cf: o.cf } : {}),
+    ...(str(o.ref, 200) ? { ref: str(o.ref, 200) } : {}),
+    ...(str(o.vin, 17) ? { vin: str(o.vin, 17) } : {}),
+    ...(num(o.attempt) != null ? { attempt: num(o.attempt) } : {}),
+    ...(num(o.attemptsMax) != null ? { attemptsMax: num(o.attemptsMax) } : {}),
+  };
+}
 
 /** Push, kad relejs gaida cilvēka soli (viens uz uzdevumu - relejs to sūta vienreiz). Saite bez tokena. */
 export const AUTODNA_HUMAN_PAGE_PATH = "/admin/autodna/cilveks";
@@ -164,9 +236,9 @@ export function reduceAutodnaProgress(prev: AutodnaAutoStatus | null, ev: Autodn
     return { ...base, state: "error", code, message: AUTODNA_ERROR_LV[code] ?? ev.message?.slice(0, 200) ?? "AutoDNA kļūda" };
   }
   const state = PROGRESS[ev.state] ?? base.state;
-  if (ev.state === "needs_human") return { ...base, state, code: "turnstile", message: AUTODNA_NEEDS_HUMAN_LV };
+  if (ev.state === "needs_human") return { ...base, state, code: "turnstile", message: ev.cf === "failed" ? AUTODNA_CF_FAILED_LV : AUTODNA_NEEDS_HUMAN_LV };
   const next: AutodnaAutoStatus = { ...base, state, message: AUTODNA_STATE_LABEL_LV[state] };
-  if (next.code === "turnstile") delete next.code;
+  if (next.code === "turnstile" || state === "waiting_phone" || state === "not_bought") delete next.code;
   return next;
 }
 
@@ -200,4 +272,13 @@ export function autodnaLoginMessage(out: { ok?: boolean; session?: string; error
   }
   if (out.session === "logged_out") return { text: "AutoDNA pieslēgšanās neizdevās - pārbaudi konta datus", isError: true };
   return { text: `AutoDNA pieslēgšana neizdevās${out.code ? ` (${out.code})` : out.error ? ` (${out.error})` : ""}`, isError: true };
+}
+
+/** «Arhīva foto 0, vēstures ieraksti 2» (tikai zināmie skaitļi; nekas zināms - null). */
+export function autodnaPrecheckLine(p: { photos: number | null; history: number | null } | null | undefined): string | null {
+  if (!p || (p.photos == null && p.history == null)) return null;
+  const parts: string[] = [];
+  if (p.photos != null) parts.push(`Arhīva foto ${p.photos}`);
+  if (p.history != null) parts.push(`vēstures ieraksti ${p.history}`);
+  return parts.join(", ");
 }
