@@ -3,6 +3,7 @@
  * Noklusējums: kopsavilkuma trio plašs, pārējie kompakti (ikdienas stils).
  */
 import { isLengthRulesV2Enabled } from "@/lib/feature-flags-v2";
+import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
 
 export const COMMENT_BREADTH_LEVELS = ["compact", "standard", "wide"] as const;
 export type CommentBreadth = (typeof COMMENT_BREADTH_LEVELS)[number];
@@ -114,7 +115,8 @@ const COMPACT_MAX: Record<string, number> = {
   generic: 900,
   technical_risks: 3500,
   inspection: 2800,
-  summary: 1000,
+  // 29.12 (Nils): audita kopsavilkums ~1 500-2 000, bez mākslīgiem griestiem.
+  summary: 2500,
   seller: 700,
   oil: 1600,
 };
@@ -127,7 +129,7 @@ const STANDARD_MAX: Record<string, number> = {
   generic: 1400,
   technical_risks: 8000,
   inspection: 7000,
-  summary: 1200,
+  summary: 2500,
   seller: 1000,
   oil: 2500,
 };
@@ -140,7 +142,7 @@ export function commentBreadthMaxChars(field: string, breadth: CommentBreadth, b
   let out = Math.min(baseMax, cap);
   if (isLengthRulesV2Enabled()) {
     if (field === "technical_risks") out = Math.min(out, 3200);
-    if (field === "summary") out = Math.min(out, 900);
+    if (field === "summary") out = Math.min(out, LENGTH_RULES_V2_SUMMARY.regenMax);
   }
   return out;
 }

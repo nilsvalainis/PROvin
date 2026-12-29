@@ -204,3 +204,89 @@ export function stripSmallDropCorrectionClaims(text: string, drops: readonly Sma
   }
   return out;
 }
+
+// -------------------------------------------------------------------------------------------
+// 29.12 (Nils): «kritums vai starpība līdz 1 000 km = visticamāk neprecīzi / noapaļoti / novēloti dati, NEKAD
+// «iespējama korekcija»». Teksta sargs bez pasūtījuma datiem - arī starpībām starp avotiem, ko `findSmallOdometerDrops`
+// neredz (divi avoti vienā datumā, dīleris pret sludinājumu). Robeža - tā pati `SMALL_ODOMETER_DROP_MAX_KM`.
+// -------------------------------------------------------------------------------------------
+
+const KM_FIG = String.raw`(\d{1,3}(?:[   ]\d{3})+|\d{1,7})`;
+/** Teikumā nosauktā starpība: «par 640 km (mazāk)», «starpība (ir) 640 km», «640 km starpība / mazāk / zemāk». */
+const DIFF_KM_RES: readonly RegExp[] = [
+  new RegExp(String.raw`(?<!\p{L})(?:par|starpīb\p{L}*|kritum\p{L}*|nobīd\p{L}*|atšķirīb\p{L}*|samazinājum\p{L}*)\s+(?:(?:ir|ir\s+tikai|tikai|vien|ap|aptuveni|apmēram|~)\s+)?${KM_FIG}\s*km(?!\s*(?:gadā|mēnesī|\/))`, "giu"),
+  new RegExp(String.raw`(?<![\d   ])${KM_FIG}\s*km\s+(?:starpīb|kritum|nobīd|atšķirīb|mazāk|zemāk|samazin)\p{L}*`, "giu"),
+];
+/** Apgalvojums par korekciju / manipulāciju (ne «nav korekcija», ne «nenorāda uz korekciju»). */
+const SMALL_DIFF_CORRECTION_CLAIM_RE = /korekcij\p{L}*|manipulāc\p{L}*|manipulēt\p{L}*|(?<!\p{L})attīt\p{L}*|(?<!\p{L})koriģēt\p{L}*/iu;
+const SMALL_DIFF_NEGATED_RE = /(?<!\p{L})(?:nav|nenorāda|neliecina|nenozīmē|bez|nekādas?|ne)(?!\p{L})[^.!?]{0,30}(?:korekcij|manipul|attīt|koriģ)/iu;
+
+const SMALL_DIFF_NEUTRAL = "visticamāk, dati ievadīti novēloti, noapaļoti vai ar neprecizitāti";
+
+/** «… var liecināt par (iespējamu) (odometra) korekciju» u.tml. -> neitrāls formulējums (dzimte / locījums saskaņots). */
+const SMALL_DIFF_REWRITES: ReadonlyArray<[RegExp, string]> = [
+  [/(?:,\s*)?(?:kas|tas|tā)?\s*(?:var|varētu|iespējams,?\s+(?:ka\s+)?)\s*(?:liecināt|norādīt|liecina|norāda)\s+(?:uz|par)\s+(?:iespējam\p{L}*\s+)?(?:odometra\s+|nobraukuma\s+)?(?:korekcij|manipulācij|attīšan)\p{L}*/giu, `, ${SMALL_DIFF_NEUTRAL}`],
+  [/(?:,\s*)?(?:kas|tas|tā)?\s*(?:liecina|norāda)\s+(?:uz|par)\s+(?:iespējam\p{L}*\s+)?(?:odometra\s+|nobraukuma\s+)?(?:korekcij|manipulācij|attīšan)\p{L}*/giu, `, ${SMALL_DIFF_NEUTRAL}`],
+  [/(?<!\p{L})[Ii]espējam\p{L}*\s+(?:odometra\s+|nobraukuma\s+)?(?:korekcij|manipulācij)\p{L}*(?:\s+vai\s+(?:datu\s+)?(?:neatbilstīb|neprecizitāt|kļūd)\p{L}*(?:\s+starp\s+reģistriem)?)?/gu, SMALL_DIFF_NEUTRAL],
+  [/(?:odometra\s+|nobraukuma\s+)?(?:korekcija|manipulācija)(?=\s*(?:[,.;:!?]|$))/giu, "datu neprecizitāte"],
+];
+
+function kmNum(raw: string): number {
+  return Number(raw.replace(/[^\d]/g, ""));
+}
+
+/** Starpības km teikumā (tikai tie, kas nosaukti kā starpība / kritums). */
+export function sentenceDifferenceKms(sentence: string): number[] {
+  const out: number[] = [];
+  for (const re of DIFF_KM_RES) {
+    for (const m of sentence.matchAll(new RegExp(re.source, re.flags))) {
+      const n = kmNum(m[1] ?? "");
+      if (n > 0) out.push(n);
+    }
+  }
+  return out;
+}
+
+/** Teikums sauc par korekciju starpību, kas nav lielāka par `SMALL_ODOMETER_DROP_MAX_KM`. */
+export function isSmallDifferenceCorrectionClaim(sentence: string): boolean {
+  if (!SMALL_DIFF_CORRECTION_CLAIM_RE.test(sentence) || SMALL_DIFF_NEGATED_RE.test(sentence)) return false;
+  const diffs = sentenceDifferenceKms(sentence);
+  return diffs.length > 0 && diffs.every((n) => n <= SMALL_ODOMETER_DROP_MAX_KM);
+}
+
+function sentencesWithLines(text: string): string[] {
+  return (text ?? "").split("\n").flatMap((line) => sentencesOf(line));
+}
+
+/** Brīdinājumam pirms PDF: teikumi, kas sīku starpību (≤ 1 000 km) sauc par korekciju / manipulāciju. */
+export function findSmallDifferenceCorrectionClaims(text: string): string[] {
+  return sentencesWithLines(text).filter(isSmallDifferenceCorrectionClaim);
+}
+
+/** Viens teikums: korekcijas apgalvojums -> neitrāls formulējums. Ja neizdodas droši pārrakstīt - teikums nemainās. */
+export function rewriteSmallDifferenceCorrectionSentence(sentence: string): string {
+  let out = sentence;
+  for (const [re, to] of SMALL_DIFF_REWRITES) {
+    if (!SMALL_DIFF_CORRECTION_CLAIM_RE.test(out)) break;
+    out = out.replace(new RegExp(re.source, re.flags), to);
+  }
+  if (SMALL_DIFF_CORRECTION_CLAIM_RE.test(out)) return sentence;
+  return out
+    .replace(/,\s*,/g, ",")
+    .replace(/\s+,/g, ",")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/^(\s*)(\p{Ll})/u, (_m, a: string, b: string) => a + b.toUpperCase())
+    .trim();
+}
+
+/** Pēc AI (visi lauki): sīkas starpības «korekcija» -> neitrāls formulējums. `keep` - operatora teksts, to neaiztiek. */
+export function rewriteSmallDifferenceCorrectionClaims(text: string, keep = ""): string {
+  if (!text?.trim()) return text;
+  let out = text;
+  for (const s of findSmallDifferenceCorrectionClaims(text)) {
+    if (keep && keep.includes(s)) continue;
+    const next = rewriteSmallDifferenceCorrectionSentence(s);
+    if (next !== s) out = out.split(s).join(next);
+  }
+  return out;
+}

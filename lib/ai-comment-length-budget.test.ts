@@ -18,7 +18,7 @@ describe("comment length budget", () => {
     expect(COMMENT_LENGTH_BUDGET.mileage.maxChars).toBe(2400);
     expect(COMMENT_LENGTH_BUDGET.technical_risks.maxChars).toBe(16_000);
     expect(COMMENT_LENGTH_BUDGET.inspection.maxChars).toBe(14_000);
-    expect(COMMENT_LENGTH_BUDGET.summary.maxChars).toBe(1200); // 17.12 (5. kārta): = pirms-PDF cietais limits
+    expect(COMMENT_LENGTH_BUDGET.summary.maxChars).toBe(2500); // 29.12 (Nils): bez cietiem griestiem, brīdinājums > 2 500
     expect(COMMENT_LENGTH_BUDGET.technical_risks.flagship).toBe(true);
   });
 

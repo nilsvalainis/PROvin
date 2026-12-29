@@ -320,7 +320,7 @@ export type OdometerRollbackBound = {
 /** Starp kaimiņiem bez aizdomīgā punkta: ticams temps (km/dienā). */
 export const ENTRY_ERROR_MAX_KM_PER_DAY = 150;
 /** Cits avots ar to pašu zemo/augsto vērtību ±km ±dienās = apstiprināts, nav ievades kļūda. */
-export const ENTRY_ERROR_CONFIRM_KM = 1_000;
+export const ENTRY_ERROR_CONFIRM_KM = SMALL_ODOMETER_DROP_MAX_KM;
 export const ENTRY_ERROR_CONFIRM_DAYS = 60;
 
 /** Servisa vēsturē mērinstrumentu paneļa / odometra nomaiņa = reālas korekcijas pazīme. */

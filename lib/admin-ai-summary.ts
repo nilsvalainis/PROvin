@@ -129,6 +129,8 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
     lastInspectionDate: facts.ta.lastInspectionDate,
     priceHistory: blocks.tirgus.priceHistory,
     photoPlain: adminRichHtmlToPlainText(blocks.listing_analysis.photoAnalysis),
+    // 29.12 (Nils): dīkstāves kopsavilkumā obligāti (iepriekš tikai nobraukuma laukā).
+    standstills: situation.standstills,
   });
   const finalize = (t: string) => {
     const opened = applyReportOpeningSentence(stripDamageMoneyAmounts(finalizeSummaryComment(t, guards)), closing.sentence);
