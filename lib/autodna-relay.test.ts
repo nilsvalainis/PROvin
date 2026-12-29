@@ -303,6 +303,7 @@ function makeCore(browser: ReturnType<typeof fakeBrowser>, stateFile = "") {
     now: () => new Date("2026-11-24T12:00:00Z"),
     sleep: async () => undefined,
     reportWaitMs: 0,
+    retryMax: 0,
   });
   return { core, events };
 }
@@ -321,6 +322,29 @@ describe("AutoDNA relejs: pirkuma rinda", () => {
     expect(result).not.toHaveProperty("pdfBase64");
     const pdf = await core.readPdf(String(result?.jobId));
     expect(pdf?.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  });
+
+  it("29.12: lapa īslaicīgi nav gatava - atliek un mēģina vēlreiz, kļūdu neziņo; pēc tam nopērk", async () => {
+    let t0 = Date.parse("2026-12-29T10:00:00Z");
+    const b = fakeBrowser({ credits: 3, purchase: { ok: false, clicked: false, code: "no_credit_option" } });
+    const events: Record<string, unknown>[] = [];
+    const core = createRelayCore({ browser: b, notify: async (e: Record<string, unknown>) => void events.push(e), stateFile: "", now: () => new Date(t0), sleep: async () => undefined, reportWaitMs: 0 });
+    core.enqueue({ ref: "sess_123456", vin: VIN, kind: "purchase" });
+    await core.tick();
+    expect(jobStates(events)).not.toContain("error");
+    expect(await core.tick()).toBe(false);
+    expect(core.enqueue({ ref: "sess_123456", vin: VIN, kind: "purchase" }).duplicate).toBe(true);
+    t0 += 5 * 60_000;
+    await core.tick();
+    expect(b.calls.filter((c) => c.startsWith("purchase")).length).toBe(2);
+    expect(jobStates(events)).not.toContain("error");
+    // Pēc 8 atkārtojumiem - kļūda (poga nekad nav spiesta, VIN reģistrā nepaliek).
+    for (let i = 0; i < 9; i++) {
+      t0 += 5 * 60_000;
+      await core.tick();
+    }
+    expect(jobStates(events).at(-1)).toBe("error");
+    expect(core.purchasedVins()).toEqual({});
   });
 
   it("nav kredītu -> insufficient_credits, pirkums netiek spiests", async () => {
