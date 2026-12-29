@@ -130,15 +130,15 @@ describe("3) secinājums ar anomāliju / pilnīgu zaudējumu - nav «būtiski š
   });
 });
 
-describe("4) kopsavilkuma garums: mērķis 1 000, cietais 1 200 visur vienādi", () => {
+describe("4) kopsavilkuma garums (29.12): privātajam bez cietiem griestiem, brīdinājums > 2 500; B2B cietie 1 200", () => {
   it("limiti saskaņoti", () => {
     expect(SUMMARY_HARD_MAX_CHARS).toBe(1200);
-    expect(LENGTH_RULES_V2_SUMMARY.lintMax).toBe(1200);
-    expect(LENGTH_RULES_V2_SUMMARY.regenMax).toBe(1200);
-    expect(COMMENT_LENGTH_BUDGET.summary.maxChars).toBe(1200);
+    expect(LENGTH_RULES_V2_SUMMARY.lintMax).toBe(2500);
+    expect(LENGTH_RULES_V2_SUMMARY.regenMax).toBe(2500);
+    expect(COMMENT_LENGTH_BUDGET.summary.maxChars).toBe(2500);
   });
 
-  it("1 901 zīmes kopsavilkums -> ≤ 1 200, secinājums un pēdējās rindkopas pirmais teikums paliek", () => {
+  it("1 901 zīmes: B2B griež līdz ≤ 1 200 (secinājums paliek); privātajam (29.12) teksts paliek pilns", () => {
     const opening = REPORT_CLOSING_TEXT.check_in_person;
     const mid = Array.from({ length: 6 }, (_, i) => `Fakts numur ${i + 1} par auto vēsturi un apkopēm ar garu paskaidrojumu.`).join(" ");
     const text = [opening, mid, mid.replace(/Fakts/g, "Ieraksts"), `Svarīgākais tehniskais risks - sadales ķēde. ${mid}`].join("\n\n");
@@ -147,8 +147,12 @@ describe("4) kopsavilkuma garums: mērķis 1 000, cietais 1 200 visur vienādi",
     expect(out.length).toBeLessThanOrEqual(1200);
     expect(out.startsWith(opening)).toBe(true);
     expect(out).toContain("Svarīgākais tehniskais risks - sadales ķēde.");
-    const pp = postprocessSummaryText(text, { variant: "PRIVĀTS" });
+    const pp = postprocessSummaryText(text, { variant: "B2B" });
     expect(pp.length).toBeLessThanOrEqual(1200);
+    const priv = postprocessSummaryText(text, { variant: "PRIVĀTS" });
+    // Tikai burtiski dublētie teikumi ārā - neviens unikāls teikums nepazūd.
+    expect(priv.startsWith(opening)).toBe(true);
+    for (const s of ["Fakts numur 6", "Ieraksts numur 6", "Svarīgākais tehniskais risks - sadales ķēde."]) expect(priv).toContain(s);
   });
 });
 

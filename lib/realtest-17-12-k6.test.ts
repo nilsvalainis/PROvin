@@ -234,25 +234,27 @@ describe("4) BMW tips: «nobraukuma samazinājums pēc ievešanas», datums no C
   });
 });
 
-describe("5) garums ≤ 1 200 arī papildināšanas («manuāli labots») režīmā", () => {
+describe("5) papildināšanas («manuāli labots») režīms: B2B ≤ 1 200; privātajam (29.12) netiek griezts", () => {
   const para = (n: number) =>
     Array.from({ length: n }, (_, i) => `Teikums ${i + 1} par auto vēsturi ar ${(10_000 + i * 1111).toLocaleString("lv-LV")} km rādījumu Vācijā.`).join(" ");
   const manual = `Datos ir punkts, kas jāpārbauda.\n\n${para(12)}\n\n${para(10)}\n\n${para(8)}`;
 
-  it("manuālie fakti saglabāti pirms saīsināšanas, gala teksts ≤ 1 200", () => {
+  it("manuālie fakti saglabāti pirms saīsināšanas; B2B gala teksts ≤ 1 200, privātajam visi fakti paliek", () => {
     expect(manual.length).toBeGreaterThan(1500);
     const full = postprocessSummaryText(manual, { variant: "PRIVĀTS", manualPlain: manual, skipLengthTrim: true });
     expect(findLostManualFacts(manual, full)).toHaveLength(0);
-    const out = postprocessSummaryText(manual, { variant: "PRIVĀTS", manualPlain: manual });
+    const out = postprocessSummaryText(manual, { variant: "B2B", manualPlain: manual });
     expect(out.length).toBeLessThanOrEqual(SUMMARY_HARD_MAX_CHARS);
     expect(out.startsWith("Datos ir punkts, kas jāpārbauda.")).toBe(true);
+    const priv = postprocessSummaryText(manual, { variant: "PRIVĀTS", manualPlain: manual });
+    expect(findLostManualFacts(manual, priv)).toHaveLength(0);
   });
 
   it("saīsinot vispirms izmet teikumus bez operatora faktiem", () => {
     const ai = `${manual.split("\n\n").slice(0, 2).join("\n\n")} Papildu AI teikums par to pašu tēmu bez jauniem faktiem un ar garu aprakstu, kas neko nemaina. Vēl viens AI teikums ar vispārīgu informāciju par auto stāvokli un apkopi.`;
     const manualShort = manual.split("\n\n").slice(0, 2).join("\n\n");
-    const out = postprocessSummaryText(ai, { variant: "PRIVĀTS", manualPlain: manualShort });
-    if (ai.length > 1000) expect(findLostManualFacts(manualShort, out).length).toBeLessThanOrEqual(findLostManualFacts(manualShort, postprocessSummaryText(ai, { variant: "PRIVĀTS" })).length);
+    const out = postprocessSummaryText(ai, { variant: "B2B", manualPlain: manualShort });
+    if (ai.length > 1000) expect(findLostManualFacts(manualShort, out).length).toBeLessThanOrEqual(findLostManualFacts(manualShort, postprocessSummaryText(ai, { variant: "B2B" })).length);
     expect(out.length).toBeLessThanOrEqual(SUMMARY_HARD_MAX_CHARS);
   });
 });
