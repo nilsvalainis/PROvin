@@ -32,7 +32,7 @@ import {
   type QuickEvalCountrySegment,
 } from "@/lib/quick-eval-summary";
 import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
-import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalDraft, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
 import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
@@ -160,7 +160,7 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     countries: countrySegments(doc, b.v4.rows),
     autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0 }),
     signalsState: summary?.signals ?? emptySignalsState(),
-    draft: draftOf(peek, stored),
+    draft: quickEvalDraft(peek, stored),
     offer: summary?.offer ?? "audits",
     offers: offerOptions(autoStatus),
     library: buildListingPeekLibrary(templates),
@@ -171,13 +171,6 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     scan: { rows: b.v4.rows as unknown as VinScanV4Row[], csdd: b.v4.csdd, csddNotLv: b.v4.csddNotLv, title: b.title, year: b.year, at: vinScan?.at ?? "" },
   };
   return <AdminQuickEvalPage key={peek.id} {...props} />;
-}
-
-/** Melnraksts, ko turpināt. Jau nosūtītu tekstu lauks ņem tikai pēc «Sūtīt vēlreiz». */
-function draftOf(peek: ListingPeekEntry, stored: NonNullable<QuickEvalDoc["summary"]>["comment"]): QuickEvalPageProps["draft"] {
-  const sentAt = Date.parse(peek.commentSentAt ?? "");
-  if (stored && Number.isFinite(sentAt) && Date.parse(stored.at) <= sentAt) return null;
-  return stored && stored.source !== "template" ? { text: stored.text, source: stored.source } : null;
 }
 
 function engineText(fp: ReturnType<typeof quickEvalVehicleFacts>["fp"] | undefined): string {

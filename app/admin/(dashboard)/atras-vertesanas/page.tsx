@@ -7,7 +7,7 @@ import { loadListingPeekConversionStats } from "@/lib/listing-peek-conversion-lo
 import { listListingPeeks, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 import { readQuickEval } from "@/lib/quick-eval-store";
-import { quickEvalBasics, quickEvalListRow, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { quickEvalBasics, quickEvalDraft, quickEvalListRow, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +73,7 @@ export default async function AdminListingPeeksPage({
       basics: quickEvalBasics({ peek, doc, listingUrl, now }),
       listingUrl,
       exported: exports.length > 0,
+      hasDraft: Boolean(quickEvalDraft(peek, doc?.summary?.comment)),
       bought: exports.map((x) => product.get(x.sessionId)).find(Boolean) ?? null,
       now,
     });

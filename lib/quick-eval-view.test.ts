@@ -3,7 +3,7 @@ vi.mock("server-only", () => ({}));
 import { emptyQuickEvalDoc, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import type { ListingPeekEntry } from "@/lib/listing-peek-store";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
-import { quickEvalBasics, quickEvalListRow, quickEvalSignalRow, quickEvalSources, quickEvalWaiting, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { quickEvalBasics, quickEvalDraft, quickEvalListRow, quickEvalSignalRow, quickEvalSources, quickEvalWaiting, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
 const H = 3600_000;
@@ -97,5 +97,23 @@ describe("signāla rinda", () => {
     expect(quickEvalSignalRow(sig("model_problems"), ctx)).toEqual({ title: "Modeļa vājās vietas", value: "Dzinējs, kārba" });
     expect(quickEvalSignalRow(sig("mileage_drop", { edited: true }), ctx).title).toBe("Garš nosaukums");
     expect(quickEvalSignalRow(sig("flag_x"), ctx)).toEqual({ title: "Garš nosaukums", value: "" });
+  });
+});
+
+describe("quickEvalDraft", () => {
+  const base = { commentSentAt: undefined, commentDraft: undefined, commentDraftAt: undefined };
+  it("vecais summary.comment (summary_save) paliek redzams, ja commentDraft nav", () => {
+    expect(quickEvalDraft(base, { text: "Sveiki, rokas teksts", source: "manual", at: "2026-12-20T10:00:00Z" })).toEqual({ text: "Sveiki, rokas teksts", source: "manual" });
+  });
+  it("šablona sākumteksts nav melnraksts", () => {
+    expect(quickEvalDraft(base, { text: "šablons", source: "template", at: "2026-12-20T10:00:00Z" })).toBeNull();
+  });
+  it("jaunākais uzvar: asistenta melnraksts pret lapas saglabāto", () => {
+    const stored = { text: "lapas", source: "manual", at: "2026-12-20T10:00:00Z" };
+    expect(quickEvalDraft({ ...base, commentDraft: "asistenta", commentDraftAt: "2026-12-21T10:00:00Z" }, stored)?.text).toBe("asistenta");
+    expect(quickEvalDraft({ ...base, commentDraft: "asistenta", commentDraftAt: "2026-12-19T10:00:00Z" }, stored)?.text).toBe("lapas");
+  });
+  it("nosūtītu tekstu neņem", () => {
+    expect(quickEvalDraft({ ...base, commentSentAt: "2026-12-22T10:00:00Z" }, { text: "veca", source: "manual", at: "2026-12-20T10:00:00Z" })).toBeNull();
   });
 });

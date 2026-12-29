@@ -248,6 +248,8 @@ export function quickEvalListRow(args: {
   /** Pasūtījuma produkts, ja vērtējums pārnests uz apmaksātu pasūtījumu. */
   bought: string | null;
   exported: boolean;
+  /** Ir nenosūtīts komentāra melnraksts (sk. `quickEvalDraft`). */
+  hasDraft?: boolean;
   now: number;
 }): QuickEvalListRow {
   const { peek, basics } = args;
@@ -257,7 +259,7 @@ export function quickEvalListRow(args: {
   const sub = args.exported
     ? quickEvalBoughtLabel(args.bought) + (peek.commentSentAt ? ` · ${via}` : "")
     : open
-      ? `${QUICK_EVAL_DATA_LABEL[basics.state]} · ${channel}`
+      ? `${args.hasDraft ? "Melnraksts · " : ""}${QUICK_EVAL_DATA_LABEL[basics.state]} · ${channel}`
       : peek.status === "rejected"
         ? "Noraidīts"
         : `Atbildēts · ${via}`;
@@ -308,4 +310,21 @@ export function quickEvalStepsDone(status: QuickEvalAutoStatus | null | undefine
     const st = status?.steps[id]?.state;
     return st && st !== "running";
   }).length;
+}
+
+/**
+ * Nenosūtītais komentāra teksts, ko turpināt: lapas pašsaglabātais (`summary.comment`, arī vecie ieraksti ar `summary_save`)
+ * vai asistenta melnraksts (`commentDraft`) - jaunākais uzvar. Šablona sākumteksts nav melnraksts. Nosūtītu tekstu neņem.
+ */
+export function quickEvalDraft(
+  peek: Pick<ListingPeekEntry, "commentSentAt" | "commentDraft" | "commentDraftAt">,
+  stored: { text: string; source: string; at: string } | null | undefined,
+): { text: string; source: "ai" | "manual" } | null {
+  const sentAt = Date.parse(peek.commentSentAt ?? "");
+  const own = stored && stored.source !== "template" && stored.text.trim() ? stored : null;
+  if (own && Number.isFinite(sentAt) && Date.parse(own.at) <= sentAt) return null;
+  const draft = peek.commentDraft?.trim() ? peek.commentDraft : "";
+  const draftNewer = draft && (!own || Date.parse(peek.commentDraftAt ?? "") > Date.parse(own.at));
+  if (draftNewer) return { text: peek.commentDraft!, source: "manual" };
+  return own ? { text: own.text, source: own.source === "ai" ? "ai" : "manual" } : null;
 }

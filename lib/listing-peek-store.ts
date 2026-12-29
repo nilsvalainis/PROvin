@@ -23,6 +23,8 @@ import {
   isListingPeekQueuePaused,
 } from "@/lib/listing-peek-queue";
 
+import { LISTING_PEEK_DRAFT_BY_MAX, LISTING_PEEK_DRAFT_MAX_LEN } from "@/lib/listing-peek-draft";
+
 export { normalizePeekEmail, normalizePeekPhoneKey };
 
 const RELATIVE_DIR = ".data/listing-peeks";
@@ -53,6 +55,10 @@ export type ListingPeekEntry = {
   commentSentAt?: string;
   /** Nav lauka = e-pasts (kā visiem agrākajiem ierakstiem). */
   commentVia?: "whatsapp";
+  /** Nesūtīts komentāra melnraksts (asistents vai admins); nosūtot tiek notīrīts. */
+  commentDraft?: string;
+  commentDraftAt?: string;
+  commentDraftBy?: string;
   /** JPEG, ko nosūtīt klientam kopā ar vēstuli. */
   photos?: ListingPeekPhotoRef[];
 };
@@ -124,6 +130,16 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
     typeof o.commentSentAt === "string" && o.commentSentAt.trim()
       ? o.commentSentAt.trim()
       : undefined;
+  const commentDraft =
+    typeof o.commentDraft === "string" && o.commentDraft.trim() ? o.commentDraft : undefined;
+  const commentDraftAt =
+    commentDraft && typeof o.commentDraftAt === "string" && o.commentDraftAt.trim()
+      ? o.commentDraftAt.trim()
+      : undefined;
+  const commentDraftBy =
+    commentDraft && typeof o.commentDraftBy === "string" && o.commentDraftBy.trim()
+      ? o.commentDraftBy.trim().slice(0, LISTING_PEEK_DRAFT_BY_MAX)
+      : undefined;
   const photos = parseListingPeekPhotos(o.photos);
   return {
     id,
@@ -139,6 +155,9 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
     ...(comment ? { comment } : {}),
     ...(commentSentAt ? { commentSentAt } : {}),
     ...(commentSentAt && o.commentVia === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+    ...(commentDraft ? { commentDraft } : {}),
+    ...(commentDraftAt ? { commentDraftAt } : {}),
+    ...(commentDraftBy ? { commentDraftBy } : {}),
     ...(photos.length > 0 ? { photos } : {}),
   };
 }
@@ -374,6 +393,14 @@ export async function getListingPeekById(id: string): Promise<ListingPeekEntry |
   return doc.entries.find((e) => e.id === trimmed) ?? null;
 }
 
+function withoutDraft(e: ListingPeekEntry): ListingPeekEntry {
+  const next = { ...e };
+  delete next.commentDraft;
+  delete next.commentDraftAt;
+  delete next.commentDraftBy;
+  return next;
+}
+
 export async function markListingPeekCommentSent(
   id: string,
   comment: string,
@@ -383,13 +410,41 @@ export async function markListingPeekCommentSent(
   const text = comment.trim();
   if (!trimmed || text.length < 8) return null;
   const commentSentAt = new Date().toISOString();
-  return updateEntry(trimmed, ({ commentVia: _prev, ...e }) => ({
-    ...e,
-    status: "completed",
-    comment: text,
-    commentSentAt,
-    ...(via === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
-  }));
+  return updateEntry(trimmed, (e) => {
+    const { commentVia: _prev, ...rest } = withoutDraft(e);
+    return {
+      ...rest,
+      status: "completed",
+      comment: text,
+      commentSentAt,
+      ...(via === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+    };
+  });
+}
+
+/**
+ * Saglabā (vai dzēš, ja teksts tukšs) klientam domāto komentāra melnrakstu. Nesūta e-pastu, statusu nemaina.
+ * `null` = tāda ieraksta nav.
+ */
+export async function setListingPeekCommentDraft(
+  id: string,
+  text: string,
+  by?: string,
+): Promise<ListingPeekEntry | null> {
+  const trimmed = id.trim();
+  if (!trimmed) return null;
+  const body = text.slice(0, LISTING_PEEK_DRAFT_MAX_LEN);
+  const author = by?.trim().slice(0, LISTING_PEEK_DRAFT_BY_MAX) || undefined;
+  return updateEntry(trimmed, (e) => {
+    const rest = withoutDraft(e);
+    if (!body.trim()) return rest;
+    return {
+      ...rest,
+      commentDraft: body,
+      commentDraftAt: new Date().toISOString(),
+      ...(author ? { commentDraftBy: author } : {}),
+    };
+  });
 }
 
 export async function updateListingPeekStatus(
