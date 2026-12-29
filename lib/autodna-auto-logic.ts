@@ -18,6 +18,8 @@ export type AutodnaRelayJobState =
   | "running"
   | "awaiting_login"
   | "checking"
+  /** Turnstile: relejs gaida, kamēr Nils pats ieliek ķeksi (noVNC); rūtiņu relejs nespiež. */
+  | "needs_human"
   | "purchasing"
   | "waiting_report"
   | "downloading"
@@ -70,6 +72,7 @@ const PROGRESS: Partial<Record<AutodnaRelayJobState, AutodnaAutoState>> = {
   running: "checking",
   awaiting_login: "awaiting_login",
   checking: "checking",
+  needs_human: "checking",
   purchasing: "purchasing",
   waiting_report: "waiting_report",
   downloading: "downloading",
@@ -102,6 +105,38 @@ export const AUTODNA_ERROR_LV: Record<string, string> = {
   precheck_unavailable: "Priekšpārbaude nav pieejama - atver AutoDNA saiti, pagaidi, kamēr ielādējas, tad spied vēlreiz",
 };
 
+/** Statusa teksts, kamēr relejs gaida Nila ķeksi. */
+export const AUTODNA_NEEDS_HUMAN_LV = "Gaida tavu ķeksi AutoDNA lapā";
+
+/** Push, kad relejs gaida cilvēka soli (viens uz uzdevumu - relejs to sūta vienreiz). Saite bez tokena. */
+export const AUTODNA_HUMAN_PAGE_PATH = "/admin/autodna/cilveks";
+
+export function autodnaNeedsHumanPush(sessionId: string, vin: string) {
+  const v = String(vin ?? "").toUpperCase();
+  return {
+    title: "AutoDNA: ieliec ķeksi",
+    body: `${v.length >= 6 ? `VIN …${v.slice(-6)}: ` : ""}atver un ieliec ķeksi «Verificējiet, ka esat cilvēks». Pirkums turpināsies pats.`,
+    url: AUTODNA_HUMAN_PAGE_PATH,
+    tag: `autodna-human-${sessionId}`,
+    audience: "pro" as const,
+  };
+}
+
+/**
+ * Releja `GET /human` atbilde -> pilna noVNC saite (tikai, ja skats aktīvs un ceļš ir tieši `/vnc/<64 hex>/vnc.html?...`).
+ * Hosts vienmēr no `AUTODNA_RELAY_URL` - releja atbilde nevar novirzīt uz citu domēnu.
+ */
+export function autodnaHumanViewerUrl(baseUrl: string, raw: unknown): string | null {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  if (o.active !== true || typeof o.viewerPath !== "string") return null;
+  if (!/^\/vnc\/[a-f0-9]{64}\/vnc\.html\?[A-Za-z0-9=&%._-]*$/.test(o.viewerPath)) return null;
+  const expires = typeof o.expiresAt === "string" ? Date.parse(o.expiresAt) : NaN;
+  if (Number.isFinite(expires) && expires <= Date.now()) return null;
+  const base = String(baseUrl ?? "").replace(/\/+$/, "");
+  if (!base.startsWith("https://")) return null;
+  return `${base}${o.viewerPath}`;
+}
+
 /** Kļūdas, par kurām Nilam vajag push (vajag viņa rīcību). */
 export const AUTODNA_PUSH_ERRORS = new Set(["turnstile", "bad_credentials", "captcha", "login_code", "purchase_unconfirmed", "insufficient_credits"]);
 
@@ -119,7 +154,10 @@ export function reduceAutodnaProgress(prev: AutodnaAutoStatus | null, ev: Autodn
     return { ...base, state: "error", code, message: AUTODNA_ERROR_LV[code] ?? ev.message?.slice(0, 200) ?? "AutoDNA kļūda" };
   }
   const state = PROGRESS[ev.state] ?? base.state;
-  return { ...base, state, message: AUTODNA_STATE_LABEL_LV[state] };
+  if (ev.state === "needs_human") return { ...base, state, code: "turnstile", message: AUTODNA_NEEDS_HUMAN_LV };
+  const next: AutodnaAutoStatus = { ...base, state, message: AUTODNA_STATE_LABEL_LV[state] };
+  if (next.code === "turnstile") delete next.code;
+  return next;
 }
 
 /** Pēc saņemšanas dati blokā tiek ievietoti automātiski vienreiz (sapludina, ar roku labotu nepārraksta). */

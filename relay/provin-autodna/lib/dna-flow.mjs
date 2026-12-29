@@ -179,7 +179,13 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
         .catch(() => ({ url: p.url(), text: "", labels: [] }));
       await fs.mkdir(debugDir, { recursive: true, mode: 0o700 });
       const body = redact(JSON.stringify({ ...s, extra }, null, 1), allSecrets).replace(/\d/g, "#");
-      await fs.writeFile(path.join(debugDir, `${tag}-${Date.now()}.json`), body, { mode: 0o600 });
+      const stamp = Date.now();
+      await fs.writeFile(path.join(debugDir, `${tag}-${stamp}.json`), body, { mode: 0o600 });
+      // Ekrānuzņēmums tikai lapām, kur gaidām cilvēka pārbaudi (lai redzētu, ko tieši lapa rāda).
+      if (/pending|probe|captcha/.test(tag)) {
+        const png = await p.screenshot({ type: "png" }).catch(() => null);
+        if (png) await fs.writeFile(path.join(debugDir, `${tag}-${stamp}.png`), png, { mode: 0o600 });
+      }
     } catch {
       /* debug nav kritisks */
     }
@@ -420,12 +426,28 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       .catch(() => ({ pending: false, turnstile: false, creditOption: { present: false }, payButtons: [] }));
   }
 
-  /** Atver /vin/<VIN> un gaida priekšpārbaudi (Turnstile netiek risināts). */
-  async function openVinPage(vin) {
+  /** Vai cilne jau ir šī VIN /vin/<VIN> lapā (pēc cilvēka soļa lapu NEpārlādē). */
+  function onVinPage(p, vin) {
+    try {
+      const want = new URL(dnaVinUrl(vin));
+      const have = new URL(p.url());
+      return have.origin === want.origin && have.pathname.replace(/\/+$/, "").toUpperCase() === want.pathname.replace(/\/+$/, "").toUpperCase();
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Atver /vin/<VIN> un gaida priekšpārbaudi (Turnstile netiek risināts). `reuse: true` (pēc cilvēka soļa): ja cilne jau
+   * ir šajā lapā - bez navigācijas / pārlādes, citādi Nila ieliktais ķeksis pazustu.
+   */
+  async function openVinPage(vin, { reuse = false } = {}) {
     const p = await getPage();
-    await p.goto(dnaVinUrl(vin), { waitUntil: "domcontentloaded", timeout: 60_000 });
-    await p.waitForTimeout(2500);
-    await dismissConsent(p);
+    if (!(reuse && onVinPage(p, vin))) {
+      await p.goto(dnaVinUrl(vin), { waitUntil: "domcontentloaded", timeout: 60_000 });
+      await p.waitForTimeout(2500);
+      await dismissConsent(p);
+    }
     const snap = await settlePrecheckPage({
       read: () => purchaseSnapshot(p, vin),
       wait: (ms) => p.waitForTimeout(ms),
@@ -447,9 +469,9 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
   }
 
   /** Tikai lasīšana: AutoDNA bezmaksas priekšpārbaude šim VIN (arhīva foto / vēstures ierakstu skaits). */
-  async function precheck(vin) {
+  async function precheck(vin, { reuse = false } = {}) {
     const v = normalizeVin(vin);
-    const { p, snap } = await openVinPage(v);
+    const { p, snap } = await openVinPage(v, { reuse });
     const out = await readPrecheck(p);
     say(`priekšpārbaude ${v}: ${out.allowed ? "drīkst" : out.code} (lapa ${out.pageState}, foto ${out.photos ?? "?"}, vēsture ${out.history ?? "?"})`);
     if (out.pageState !== "ready") await debugDump(p, `precheck-${out.pageState}`, { out, pending: snap.pending, turnstile: snap.turnstile });
@@ -487,6 +509,73 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       })
       .catch(() => null);
     return { decision, snap, dom };
+  }
+
+  /**
+   * Cilvēka solis: sagatavo skatu Nilam. Tikai ritina (rūtiņu lapas augšā) un nolasa tās vietu ekrānā, lai noVNC
+   * rādītu apgabalu ap to. Rūtiņu NESPIEŽ, peli / tastatūru nelieto, lapu nepārlādē.
+   */
+  async function humanFocus(vin) {
+    const p = await getPage();
+    if (!onVinPage(p, vin)) return { ok: false, code: "not_on_vin_page" };
+    const box = await p
+      .evaluate(() => {
+        const vis = (el) => Boolean(el) && el.getClientRects().length > 0;
+        const el = [...document.querySelectorAll(".cf-turnstile, .captcha[data-type], iframe[src*='challenges.cloudflare.com']")].find(vis);
+        if (!el) {
+          window.scrollTo(0, 0);
+          return null;
+        }
+        el.scrollIntoView({ block: "start", inline: "nearest" });
+        window.scrollBy(0, -80);
+        const r = el.getBoundingClientRect();
+        const chromeTop = Math.max(0, window.outerHeight - window.innerHeight);
+        const chromeLeft = Math.max(0, Math.round((window.outerWidth - window.innerWidth) / 2));
+        return { x: window.screenX + chromeLeft + r.left, y: window.screenY + chromeTop + r.top, width: r.width, height: r.height };
+      })
+      .catch(() => null);
+    return { ok: true, box };
+  }
+
+  /** Cilvēka solis: viens lapas nolasījums (bez pārlādes, bez klikšķiem). ready = priekšpārbaude vairs negaida. */
+  async function humanCheckState(vin) {
+    const p = await getPage();
+    if (!onVinPage(p, vin)) return { ready: false, gone: true };
+    const snap = await purchaseSnapshot(p, vin);
+    // Nolasījums neizdevās (lapa ielādējas) - nav «gatava» (citādi turpinātu pa priekšu).
+    if (!("vinOnPage" in snap)) return { ready: false, pending: true, turnstile: false };
+    return { ready: !snap.pending && !snap.turnstile, pending: Boolean(snap.pending), turnstile: Boolean(snap.turnstile) };
+  }
+
+  /** Diagnostika (tikai lasīšana): atver autodna.lv lapu un atgriež tekstu, saites un formas. Neko nespiež. */
+  async function explore(pathname) {
+    const u = new URL(String(pathname || "/"), DNA_ORIGIN);
+    if (u.origin !== DNA_ORIGIN) return { ok: false, code: "foreign_url" };
+    const p = await getPage();
+    await p.goto(u.toString(), { waitUntil: "domcontentloaded", timeout: 45_000 }).catch(() => undefined);
+    await p.waitForTimeout(3000);
+    await dismissConsent(p);
+    return p
+      .evaluate(() => {
+        const vis = (el) => el.getClientRects().length > 0;
+        const one = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+        const seen = new Set();
+        const links = [...document.querySelectorAll("a[href], button")]
+          .filter(vis)
+          .map((a) => `${one(a.innerText || a.getAttribute("aria-label")).slice(0, 60)} -> ${a.tagName === "A" ? a.getAttribute("href") : `button.${String(a.className).slice(0, 40)}`}`)
+          .filter((s) => !seen.has(s) && seen.add(s))
+          .slice(0, 150);
+        const forms = [...document.querySelectorAll("form")].slice(0, 15).map((f) => ({
+          action: f.getAttribute("action"),
+          method: f.getAttribute("method"),
+          id: f.id,
+          cls: String(f.className).slice(0, 50),
+          visible: vis(f),
+          inputs: [...f.querySelectorAll("input, select, textarea, button")].slice(0, 20).map((i) => `${i.tagName.toLowerCase()}:${i.getAttribute("type") || ""}:${i.getAttribute("name") || i.id || ""}:${one(i.getAttribute("placeholder") || i.innerText).slice(0, 40)}`),
+        }));
+        return { ok: true, url: location.href, title: document.title, text: one(document.body?.innerText).slice(0, 4000), links, forms };
+      })
+      .catch(() => ({ ok: false, code: "eval_failed" }));
   }
 
   /** Pakotnes 2. soļa («Pirkumu pārskats») kopsavilkums (bez klikšķiem). */
@@ -565,9 +654,9 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
    * Pirkums ar kredītu. Atgriež {ok, clicked, code?}. `clicked` = vai apmaksas poga tika nospiesta
    * (pēc tās VIN reģistrs paliek, lai otrreiz nepirktu).
    */
-  async function purchase(vin, { creditsBefore = null } = {}) {
+  async function purchase(vin, { creditsBefore = null, reuse = false } = {}) {
     const v = normalizeVin(vin);
-    const { p, snap } = await openVinPage(v);
+    const { p, snap } = await openVinPage(v, { reuse });
     // Otrā priekšpārbaude tajā pašā lapā tieši pirms pirkuma soļa (ja AutoDNA lapa starp soļiem mainījusies).
     const pre = await readPrecheck(p);
     if (!pre.allowed) {
@@ -818,6 +907,9 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     purchase,
     precheck,
     probe,
+    explore,
+    humanFocus,
+    humanCheckState,
     paymentArmed: () => paymentArmed,
   };
 }

@@ -26,6 +26,8 @@ export type AutodnaPrecheckGuard = {
   /** Kad priekšpārbaude nolasīta (ISO). */
   checkedAt?: string;
   source?: "vin_scan" | "live" | "relay";
+  /** Relejs: priekšpārbaudi aizsedz Turnstile (cilvēka solis vajadzīgs), nevis «nav ierakstu». */
+  turnstile?: boolean;
 };
 
 /** Cik vecu VIN SCAN priekšpārbaudi drīkst izmantot (tāds pats kā avota TTL). */
@@ -78,7 +80,16 @@ export function autodnaPurchaseGuardFromRelay(raw: unknown, checkedAt?: string):
   const base = { photos, history, ...(checkedAt ? { checkedAt } : {}), source: "relay" as const };
   if (o.allowed === true && ((photos ?? 0) > 0 || (history ?? 0) > 0)) return { allowed: true, ...base };
   const code: AutodnaPrecheckBlockCode = o.code === "precheck_no_records" && (photos != null || history != null) ? "precheck_no_records" : "precheck_unavailable";
-  return { allowed: false, code, ...base };
+  return { allowed: false, code, ...base, ...(code === "precheck_unavailable" && o.reason === "turnstile" ? { turnstile: true } : {}) };
+}
+
+/**
+ * Priekšpārbaudi relejā aizsedz Turnstile (nevis «nav ierakstu»): pirkuma uzdevumu nodod relejam, kas lūdz Nila ķeksi
+ * un PIRMS jebkura pirkuma soļa pats nolasa priekšpārbaudi (pērk tikai ar >0 foto / vēstures ierakstiem).
+ * «precheck_no_records» vienmēr aptur šeit.
+ */
+export function autodnaGuardAwaitsHuman(g: AutodnaPrecheckGuard, kind: "purchase" | "report"): boolean {
+  return kind === "purchase" && !g.allowed && g.code === "precheck_unavailable" && g.source === "relay" && g.turnstile === true;
 }
 
 /** «Arhīva foto: N · Vēstures ieraksti: N» (nezināms skaits -> «?»). */
