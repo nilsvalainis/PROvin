@@ -5,6 +5,10 @@ import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { findSellerHistoryAsks, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import { oilBlockIsBev, oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
+import { buildOilCommentFromFacts, oilCommentOemKnownInCode } from "@/lib/oil-comment-template";
+import { detectOilNoteLang } from "@/lib/oil-interval-dealer-notes";
+import { parseOemOilIntervalFromText } from "@/lib/oem-oil-interval";
+import { ensureDealerCommentCodeFacts } from "@/lib/dealer-comment-code-facts";
 import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dropDealerRecommendationSentences } from "@/lib/dealer-comments-review-core";
 import { adminGenerateExpertText } from "@/lib/admin-ai-dispatch";
@@ -124,7 +128,16 @@ function isOfficialDealerBlock(blockKey: AiSourceCommentBlockKey): boolean {
  * fiziska pārbaude un dokumenti. Izolētam dīlera produktam (bez sludinājuma / pārdevēja) nav vajadzīgs.
  */
 export async function generateSourceCommentWithAi(input: AiSourceCommentInput): Promise<string> {
-  const raw = await generateSourceCommentRaw(input);
+  const generated = await generateSourceCommentRaw(input);
+  // 29.12 (Nils): dīkstāvi un acīmredzamas nobraukuma ievades kļūdas dīlera komentārā raksta kods (AI tās palaida garām).
+  const raw =
+    isOfficialDealerBlock(input.blockKey) && (input.targetField ?? "comments") === "comments" && !input.manualBasePlain?.trim()
+      ? ensureDealerCommentCodeFacts(
+          generated,
+          input.sourceBlocks.auto_records.serviceWorks ?? [],
+          input.outputLang === "source" ? detectOilNoteLang(generated) : (input.outputLang ?? "lv"),
+        )
+      : generated;
   // 23.12 (BMW 530d / 540i): mērījums pie savas apskates, remonta aplēse nav atlīdzība, «pēdējais ieraksts» pēc datiem.
   const text =
     (input.targetField ?? "comments") === "comments" && (input.outputLang ?? "lv") === "lv"
@@ -193,6 +206,22 @@ async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<st
       oilText: "",
     });
   const powertrainBlock = powertrainIdentityPromptBlock(powertrainIdentity);
+
+  // 29.12 (Nils: «Nav pirmā reize!!!» - viena doma trīs reizes, trīs dažādi skaitļi): eļļas komentāru veido kods no faktiem.
+  // AI paliek tikai: ar roku labota teksta slīpēšanai, operatora norādēm, elektroauto un auditam bez dīlera ierakstiem;
+  // ja kods nezina ražotāja intervālu, no AI atbildes ņem tikai pirmo rindu (kā līdz šim), pārējo tekstu veido šablons.
+  const oilTemplateOpts = {
+    lang: input.outputLang === "source" ? null : (input.outputLang ?? "lv"),
+    bev: isBev,
+    engineCode: powertrainIdentity.engineCode || oilFingerprint?.engineCode || null,
+    nowMs: Date.now(),
+  } as const;
+  const oilTemplate = isOilInterval ? buildOilCommentFromFacts(input.sourceBlocks.auto_records, oilTemplateOpts) : null;
+  const sameText = (a: string, b: string) => a.replace(/[\s\u00a0]+/g, " ").trim() === b.replace(/[\s\u00a0]+/g, " ").trim();
+  const useOilTemplate =
+    oilTemplate != null &&
+    (input.manualBasePlain?.trim() ? sameText(input.manualBasePlain, oilTemplate) : !input.operatorNotes?.trim());
+  if (useOilTemplate && oilCommentOemKnownInCode(input.sourceBlocks.auto_records)) return oilTemplate;
 
   const portfolioContext = isolateDealer
     ? ""
@@ -412,6 +441,12 @@ ${
   // 16.12 (Nils): dīlera blokos «nav fiksēts» -> «mums pieejamajos ierakstos nav redzams» (ieraksti var būt nepilnīgi).
   const softenDealer = (text: string) =>
     isOfficialDealerBlock(input.blockKey) ? softenDealerAbsenceWording(text, { dealerContext: true }) : text;
+  if (useOilTemplate) {
+    return (
+      buildOilCommentFromFacts(input.sourceBlocks.auto_records, { ...oilTemplateOpts, oemFallback: parseOemOilIntervalFromText(generated) }) ??
+      oilTemplate
+    );
+  }
   if (isOilInterval) {
     // Nils 26.11.2026: pārsniegts OEM intervāls -> deterministiska piebilde, ne prompta lūgums.
     const lang = input.outputLang && input.outputLang !== "source" ? input.outputLang : null;

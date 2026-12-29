@@ -49,7 +49,7 @@ import { findMarketNumberMismatches } from "@/lib/market-facts";
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
 import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill } from "@/lib/service-standstill";
-import { findMisplacedOilNotSkippedNote, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { findMisplacedOilNotSkippedNote, findOilThoughtProblem, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
@@ -161,6 +161,9 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
         misplacedNote,
       );
     }
+    // 29.12 (Nils): viena doma par eļļu laukā tikai vienreiz un ar vienu skaitli.
+    const oilRepeat = findOilThoughtProblem(text);
+    if (oilRepeat) push("law_oil_thought_repeat", `${oilRepeat.reason} - atstāj vienu teikumu ar vienu skaitli (Nils 29.12).`, oilRepeat.sentence);
     if (SYNTHESIS_LABELS.has(f.label)) {
       push("law_repair_eur", "EUR summa - remonta / detaļu summas atskaitē neraksta (4.2).", first(findEurAmountSentences(text)));
     }

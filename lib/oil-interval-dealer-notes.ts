@@ -4,8 +4,9 @@
  * 1. Ja kāds dīlera solis starp eļļas maiņām pārsniedz ražotāja intervālu (km vai mēneši, arī
  *    „Datu iztrūkums”), komentārā VIENMĒR jābūt teikumam, ka tas nenozīmē, ka eļļas maiņa nav
  *    veikta - tā var būt veikta neatkarīgā servisā.
- * 2. Ja pārsniegtajā periodā ir dīlera ieraksti bez detalizēta darbu apraksta („Apkope”, „Serviss”,
- *    „Apmeklējums”), pievieno teikumu, ka tie teorētiski var liecināt par eļļas maiņu (vienreiz, visi datumi kopā).
+ * 2. Ja pārsniegtajā periodā ir dīlera apmeklējumi bez darbu saraksta („Apkope”, „Serviss”, „Apmeklējums”),
+ *    pievieno VIENU teikumu ar VIENU skaitli (unikāli datumi), ka arī tajos eļļa varēja būt mainīta.
+ * 3. 29.12 (Nils): viena doma tekstā ir tikai vienreiz - `dedupeOilThoughts`.
  *
  * Teikumus pievieno tieši pēc rindkopas par pārsniegumu (vai sadaļas „Eļļas maiņu regularitāte”
  * beigās), vienā rindkopā, un nekad divreiz. Bez verdikta un bez ieteikumiem.
@@ -129,7 +130,7 @@ export function oilNoRecordsSinceNote(lang: OilNoteLang, lastDate: string): stri
 }
 
 const NO_RECORDS_SINCE_SENTENCE_RE =
-  /(?:Pēc\s+pēdējā\s+dīlera\s+ieraksta|There\s+are\s+no\s+records\s+in\s+the\s+official\s+dealer\s+system|После\s+последней\s+записи\s+дилера|Nach\s+dem\s+letzten\s+Händlereintrag)\s*\(/giu;
+  /(?:Pēc\s+pēdējā\s+dīlera\s+ieraksta|There\s+are\s+no\s+records\s+in\s+the\s+official\s+dealer\s+system\s+after\s+the\s+last\s+dealer\s+record|После\s+последней\s+записи\s+дилера|Nach\s+dem\s+letzten\s+Händlereintrag)\s*\(/giu;
 
 export function oilNoRecordsSinceNotePresent(text: string): boolean {
   return new RegExp(NO_RECORDS_SINCE_SENTENCE_RE.source, "iu").test(plainForCheck(text));
@@ -144,11 +145,11 @@ export type OilAfterLastChangeSpan = {
   months: number | null;
 };
 
-function lvSingular(n: number): boolean {
+export function lvSingular(n: number): boolean {
   return n % 10 === 1 && n % 100 !== 11;
 }
 
-function ruForm(n: number, one: string, few: string, many: string): string {
+export function ruForm(n: number, one: string, few: string, many: string): string {
   const m10 = n % 10;
   const m100 = n % 100;
   if (m10 === 1 && m100 !== 11) return one;
@@ -156,11 +157,11 @@ function ruForm(n: number, one: string, few: string, many: string): string {
   return many;
 }
 
-function formatKmInt(n: number): string {
+export function formatKmInt(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-function formatNoteDate(d: string): string {
+export function formatNoteDate(d: string): string {
   const t = (d ?? "").trim();
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
   return iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : t;
@@ -266,36 +267,26 @@ export function oilPossibleChangeNote(lang: OilNoteLang, dates: readonly string[
 }
 
 /**
- * 2. piebilde: VIENS teikums visiem pārsniegtajiem periodiem kopā (Nils 26.11, #1291).
- * 27.11 (Nils): bezpersoniski, bez «mēs» («…taču ierakstos tas nav apstiprināts»). Vecais formulējums
- * («bet to nevaram apliecināt») tiek atpazīts pēc «bez detalizēta darbu apraksta» un aizstāts.
- * `periodCount` - cik pārsniegto periodu ir ar šādiem ierakstiem (1 -> «Šajā periodā»).
+ * 2. piebilde: VIENS teikums visiem pārsniegtajiem periodiem kopā (Nils 26.11, #1291), bezpersoniski (27.11).
+ * 29.12 (Nils: «skaidrojums nesaprotams», «te kaut kas ir nogājis greizi»): saprotams teikums ar vienu skaitli -
+ * cik apmeklējumu (unikālu datumu); datumus nosauc tikai, ja to ir maz. Agrākos formulējumus («bez detalizēta darbu
+ * apraksta … teorētiski var liecināt») atpazīst un aizstāj.
+ * `periodCount` - cik pārsniegto periodu ir ar šādiem apmeklējumiem (1 -> «šajā periodā»).
  */
 export function oilGenericRecordsNote(lang: OilNoteLang, dates: readonly string[], periodCount = 1): string {
   const n = dates.length;
-  // Datumi iekavās, ja to ir maz; citādi skaits ar vārdu («13 dīlera ieraksti»), ne «(13)» (Nils 27.11).
-  const listed = n <= OIL_GENERIC_DATES_MAX;
-  const dl = oilNoteDateList(dates);
-  const num = listed ? "" : `${n} `;
+  const dl = n <= OIL_GENERIC_DATES_MAX ? ` (${dates.join(", ")})` : "";
   const many = periodCount > 1;
+  const one = n === 1;
   switch (lang) {
-    case "en": {
-      const one = n === 1;
-      return `${many ? "In these periods" : "In this period"} there ${one ? "is also a dealer record" : `are also ${num}dealer records`} without a detailed description of work${dl} - ${one ? "it" : "they"} may theoretically indicate an oil change, but ${one ? "the record does" : "the records do"} not confirm it.`;
-    }
-    case "ru": {
-      const one = listed ? n === 1 : ruForm(n, "1", "2", "5") === "1";
-      const noun = listed ? (one ? "запись дилера" : "записи дилера") : `${n} ${ruForm(n, "запись", "записи", "записей")} дилера`;
-      return `${many ? "В эти периоды" : "В этот период"} есть также ${noun} без подробного описания работ${dl} - теоретически ${one ? "она может" : "они могут"} свидетельствовать о замене масла, однако ${one ? "в записи" : "в записях"} это не подтверждено.`;
-    }
-    case "de": {
-      const one = n === 1;
-      return `${many ? "In diesen Zeiträumen" : "In diesem Zeitraum"} gibt es auch ${one ? "einen Händlereintrag" : `${num}Händlereinträge`} ohne detaillierte Arbeitsbeschreibung${dl} - theoretisch ${one ? "kann er" : "können sie"} auf einen Ölwechsel hindeuten, ${one ? "der Eintrag bestätigt" : "die Einträge bestätigen"} das jedoch nicht.`;
-    }
-    default: {
-      const one = listed ? n === 1 : lvSingular(n);
-      return `${many ? "Šajos periodos" : "Šajā periodā"} ir arī ${num}${one ? "dīlera ieraksts" : "dīlera ieraksti"} bez detalizēta darbu apraksta${dl} - ${one ? "tas" : "tie"} teorētiski var liecināt par eļļas maiņu, taču ${one ? "ierakstā" : "ierakstos"} tas nav apstiprināts.`;
-    }
+    case "en":
+      return `In addition, there ${one ? "is one dealer visit" : `are ${n} dealer visits`} without a list of work${dl} in ${many ? "these periods" : "this period"}, and the oil may have been changed during ${one ? "that visit" : "those visits"} as well.`;
+    case "ru":
+      return `Кроме того, за ${many ? "эти периоды" : "этот период"} есть ${one ? "один визит" : `${n} ${ruForm(n, "визит", "визита", "визитов")}`} к дилеру без перечня работ${dl}, и масло могли заменить и во время ${one ? "этого визита" : "этих визитов"}.`;
+    case "de":
+      return `Außerdem gibt es in ${many ? "diesen Zeiträumen" : "diesem Zeitraum"} ${one ? "einen Händlerbesuch" : `${n} Händlerbesuche`} ohne Arbeitsliste${dl}, und auch dabei kann das Öl gewechselt worden sein.`;
+    default:
+      return `Turklāt ${many ? "šajos periodos" : "šajā periodā"} ir ${one ? "viens dīlera apmeklējums" : `${n} dīlera ${lvSingular(n) ? "apmeklējums" : "apmeklējumi"}`} bez darbu saraksta${dl}, un arī ${one ? "tajā" : "tajos"} eļļa varēja būt mainīta.`;
   }
 }
 
@@ -385,7 +376,7 @@ const INDEPENDENT_SERVICE_RE =
   /neatkarīg|citā\s+servis|cit(?:ur|os)\s+servis|ārpus\s+(?:oficiālā\s+)?dīler|independent|elsewhere|outside\s+(?:the\s+)?(?:official\s+)?dealer|независим|друг(?:ом|ой)\s+(?:сервис|мастерск)|вне\s+дилер|freien\s+Werkstatt|unabhängig|anderswo|außerhalb/iu;
 
 const GENERIC_PRESENT_RE =
-  /bez\s+detalizēt\p{L}*\s+darb\p{L}*\s+aprakst\p{L}*|without\s+(?:a\s+)?detailed\s+(?:description\s+of\s+work|work\s+description)|без\s+(?:подробного|детального)\s+описания\s+работ|ohne\s+(?:detaillierte|genaue)\s+Arbeitsbeschreibung/iu;
+  /bez\s+darbu\s+sarakst\p{L}*|without\s+a\s+list\s+of\s+work|без\s+перечня\s+работ|ohne\s+Arbeitsliste|bez\s+detalizēt\p{L}*\s+darb\p{L}*\s+aprakst\p{L}*|without\s+(?:a\s+)?detailed\s+(?:description\s+of\s+work|work\s+description)|без\s+(?:подробного|детального)\s+описания\s+работ|ohne\s+(?:detaillierte|genaue)\s+Arbeitsbeschreibung/iu;
 
 function plainForCheck(text: string): string {
   return text
@@ -519,14 +510,27 @@ export function detectOilNoteLang(text: string): OilNoteLang {
   return "en";
 }
 
-/** Teikuma beigas: punkts, aiz kura atstarpe / rindas beigas / HTML (ne datums „02.02.2011”). */
-const SENTENCE_END_RE = /[.!?](?=\s|$|<|&nbsp;)/gu;
+/**
+ * Teikuma beigas: punkts, aiz kura rindas beigas / HTML / lielais burts, vai (pēc burta) cipars. «2018. gada 13.
+ * februārī» un «02.02.2011» teikumu nedala (29.12: citādi izgriežot teikumu paliek «Pēdējā maiņa veikta 2018.»).
+ */
+const SENTENCE_GAP = "(?:\\s|&nbsp;)";
+const SENTENCE_NEXT = `[\\p{Lu}„"«(]`;
+const SENTENCE_END_RE = new RegExp(
+  `[.!?](?=$|\\n|<|${SENTENCE_GAP}*(?:$|\\n|<)|${SENTENCE_GAP}+${SENTENCE_NEXT})|(?<=[\\p{L})])[.!?](?=${SENTENCE_GAP}+\\d)`,
+  "gu",
+);
+const SENTENCE_START_RE = new RegExp(
+  `[.!?]${SENTENCE_GAP}+(?=${SENTENCE_NEXT}|<)|(?<=[\\p{L})])[.!?]${SENTENCE_GAP}+(?=\\d)|<br\\s*\\/?>|<p[^>]*>|<\\/p>|<\\/?strong>|\\n`,
+  "giu",
+);
 /** Teikuma sākums pirms indeksa: iepriekšējā teikuma beigas, `<br>`, `<p>`, jauna rinda vai sākums. */
 function sentenceStartBefore(text: string, at: number): number {
-  const head = text.slice(0, at);
   let start = 0;
-  for (const m of head.matchAll(/[.!?](?:\s|&nbsp;)+|<br\s*\/?>|<p[^>]*>|<\/strong>|\n/giu)) {
-    start = (m.index ?? 0) + m[0].length;
+  for (const m of text.matchAll(SENTENCE_START_RE)) {
+    const end = (m.index ?? 0) + m[0].length;
+    if (end > at) break;
+    start = end;
   }
   return start;
 }
@@ -634,6 +638,10 @@ const LAST_RECORD_RE =
 const SINCE_LAST_RE =
   /kopš\s+pēdēj|pēc\s+pēdēj|since\s+the\s+last|after\s+the\s+last|с\s+(?:момента\s+)?последн|после\s+последн|seit\s+dem\s+letzten|nach\s+dem\s+letzten/iu;
 
+/** Periods bez fiksētas eļļas maiņas, nosaukts neitrāli (koda šablons `oil-comment-template` un Nila etalons). */
+const OIL_PERIOD_STATED_RE =
+  /eļļas\s+maiņa\s+šajā\s+laikā\s+(?:\p{L}+\s+){0,3}?nav\s+norādīt|no\s+(?:further\s+)?oil\s+change\s+is\s+recorded\s+in\s+the\s+dealer\s+data|замена\s+масла\s+за\s+это\s+время\s+в\s+данных\s+дилера\s+(?:больше\s+)?не\s+указана|in\s+den\s+Händlerdaten\s+ist\s+in\s+dieser\s+Zeit\s+kein\s+(?:weiterer\s+)?Ölwechsel\s+vermerkt|eļļas\s+maiņa\s+nav\s+norādīta/iu;
+
 /** Rindkopu sākumi (0 un katra atdalītāja beigas). */
 function paragraphStarts(text: string): number[] {
   const out = [0];
@@ -662,6 +670,9 @@ function locateAfterLastChange(text: string): { namedAt: number; paragraphAt: nu
     const sentence = text.slice(sentenceStartBefore(text, i), sentenceEndAfter(text, i + m[0].length));
     if (i >= paragraphAt || SINCE_LAST_RE.test(plainForCheck(sentence))) namedAt = i;
   }
+  // 29.12: periods jau nosaukts bez vārda «pārsniedz» («nobraukti 188 444 km, un eļļas maiņa šajā laikā … nav norādīta»).
+  const stated = OIL_PERIOD_STATED_RE.exec(text);
+  if (stated && stated.index > namedAt) namedAt = stated.index;
   return { namedAt, paragraphAt };
 }
 
@@ -719,6 +730,11 @@ export function ensureOilIntervalNotes(
 ): string {
   const original = text ?? "";
   if (!original.trim() || intervals.length === 0) return original;
+  if (oilNotesSettled(original, intervals)) return original;
+  return dedupeOilThoughts(insertOilIntervalNotes(original, intervals, lang));
+}
+
+function insertOilIntervalNotes(original: string, intervals: readonly OilExceededInterval[], lang: OilNoteLang): string {
   let src = stripInsertedOilNotes(original);
   const sentences: string[] = [];
 
@@ -840,7 +856,7 @@ export function findMisplacedOilNotSkippedNote(text: string): string | null {
     // Atsevišķa rinda / rindkopa (vai saraksta punkts, kas sākas ar atrunu).
     if (!sameLine || /^[-•*]\s*$/u.test(sameLine)) return note;
     const prev = splitIntoSentencesLoose(sameLine).slice(-2).join(" ");
-    if (!oilTextClaimsExceeded(prev)) return note;
+    if (!oilTextClaimsExceeded(prev) && !OIL_PERIOD_STATED_RE.test(prev)) return note;
     return null;
   }
   return null;
@@ -852,3 +868,198 @@ function splitIntoSentencesLoose(t: string): string[] {
     .map((x) => x.trim())
     .filter(Boolean);
 }
+
+// -------------------------------------------------------------------------------------------
+// 29.12 (Nils: «Nav pirmā reize!!!»): viena doma eļļas tekstā = viens teikums, viens skaitlis
+// -------------------------------------------------------------------------------------------
+
+/** 1. doma: «tas nenozīmē / nav apstiprinājums, ka eļļas maiņa nav veikta» - jebkurā formulējumā, arī virsrakstā. */
+const NOT_SKIPPED_THOUGHT_RE = new RegExp(
+  [
+    String.raw`(?:nenozīmē|neapliecina|nepierāda|neliecina|(?:nav|ne)\s+(?:\p{L}+\s+)?(?:apstiprinājums|pierādījums|apliecinājums|apgalvojums)|nevar\s+(?:apgalvot|secināt))[^\n<]{0,60}?\s(?:eļļ|maiņ|apkop)[^\n<]{0,50}?(?<!\p{L})(?:nav|netika|izlaist)`,
+    String.raw`(?:does\s+not|doesn['’]t)\s+(?:mean|prove|confirm)[^\n<]{0,80}?oil[^\n<]{0,40}?\snot(?!\p{L})|not\s+(?:proof|confirmation)[^\n<]{0,60}?oil[^\n<]{0,40}?\snot(?!\p{L})`,
+    String.raw`не\s+(?:означает|доказывает|подтверждает|является)[^\n<]{0,80}?масл[^\n<]{0,40}?\sне(?!\p{L})`,
+    String.raw`(?:bedeutet|beweist|bestätigt)\s+nicht[^\n<]{0,60}?\skein[^\n<]{0,20}?Öl|(?:bedeutet|beweist|bestätigt)\s+nicht[^\n<]{0,60}?Öl[^\n<]{0,60}?nicht`,
+  ].join("|"),
+  "iu",
+);
+/** 2. doma: apmeklējumi / apkopes bez darbu saraksta (apraksta, atšifrējuma) - jebkurā formulējumā. */
+const VISITS_NO_LIST_THOUGHT_RE =
+  /(?:apkop|ierakst|apmeklējum|vizīt)\p{L}*[^\n<]{0,70}?(?<!\p{L})(?:bez|nav\s+norādīts)\s+(?:\p{L}+\s+){0,2}?(?:darbu\s+(?:aprakst|atšifr|sarakst|satur|uzskait)|atšifrēt\p{L}*\s+darb)\p{L}*|(?:visit|record|service|entr)\p{L}*[^\n<]{0,40}?without\s+(?:a\s+)?(?:list\s+of\s+work|detailed\s+(?:description\s+of\s+work|work\s+description))|(?:визит|запис|обслуживани)\p{L}*[^\n<]{0,40}?без\s+(?:перечня|(?:подробного|детального)\s+описания)\s+работ|(?:besuch|eintr[aä]g|wartung)\p{L}*[^\n<]{0,40}?ohne\s+(?:Arbeitsliste|(?:detaillierte|genaue)\s+Arbeitsbeschreibung)/iu;
+
+type ThoughtSpan = { start: number; end: number; text: string; heading: boolean };
+
+const BLOCK_TOKEN_RE = /<br\s*\/?>|<\/?(?:p|div|li|ul|ol)(?:\s[^>]*)?>|\n/giu;
+
+/** Teikumi (un virsrakstu rindas) ar pozīcijām oriģinālajā tekstā; HTML un vienkāršam tekstam. */
+function oilSentenceSpans(text: string): ThoughtSpan[] {
+  const out: ThoughtSpan[] = [];
+  let lineStart = 0;
+  const pushLine = (from: number, to: number) => {
+    const line = text.slice(from, to);
+    const plainLine = plainForCheck(line).trim();
+    if (!plainLine) return;
+    if (!/[.!?:]$/u.test(plainLine) && plainLine.split(/\s+/).length <= 14) {
+      out.push({ start: from, end: to, text: plainLine, heading: true });
+      return;
+    }
+    let at = 0;
+    while (at < line.length) {
+      const end = Math.min(sentenceEndAfter(line, at), line.length);
+      const t = plainForCheck(line.slice(at, end)).trim();
+      if (t) out.push({ start: from + at, end: from + end, text: t, heading: false });
+      at = Math.max(end, at + 1);
+    }
+  };
+  for (const m of text.matchAll(BLOCK_TOKEN_RE)) {
+    pushLine(lineStart, m.index ?? 0);
+    lineStart = (m.index ?? 0) + m[0].length;
+  }
+  pushLine(lineStart, text.length);
+  return out;
+}
+
+const COUNT_WORDS_LV: Record<string, number> = {
+  viens: 1, viena: 1, divi: 2, divas: 2, trīs: 3, četri: 4, četras: 4, pieci: 5, piecas: 5, seši: 6, sešas: 6,
+  septiņi: 7, septiņas: 7, astoņi: 8, astoņas: 8, deviņi: 9, deviņas: 9, desmit: 10, vienpadsmit: 11, divpadsmit: 12,
+};
+const VISIT_COUNT_RE = new RegExp(
+  String.raw`(?<![\d.\p{L}])(\d{1,3}|${Object.keys(COUNT_WORDS_LV).join("|")}|one|один|einen)\s+(?:\p{L}+\s+){0,3}?(?:apkop|ierakst|apmeklējum|vizīt|(?:dealer\s+)?(?:visit|record)|визит|запис|Händler)`,
+  "iu",
+);
+
+function visitCountOf(sentence: string): number | null {
+  const m = VISIT_COUNT_RE.exec(sentence);
+  if (!m) return null;
+  const t = m[1]!.toLowerCase();
+  if (/^\d+$/.test(t)) return Number(t);
+  return COUNT_WORDS_LV[t] ?? 1;
+}
+
+export type OilThoughtScan = {
+  /** «Tas nenozīmē, ka eļļas maiņa nav veikta» doma - teikumi un virsraksti. */
+  notSkipped: string[];
+  /** Apmeklējumi bez darbu saraksta - teikumi. */
+  visits: string[];
+  /** Skaitļi šajos teikumos (vienam faktam jābūt vienam skaitlim). */
+  visitCounts: number[];
+};
+
+export function scanOilThoughts(text: string): OilThoughtScan {
+  const spans = oilSentenceSpans(text ?? "");
+  const visits = spans.filter((s) => VISITS_NO_LIST_THOUGHT_RE.test(s.text)).map((s) => s.text);
+  return {
+    notSkipped: spans.filter((s) => NOT_SKIPPED_THOUGHT_RE.test(s.text)).map((s) => s.text),
+    visits,
+    visitCounts: visits.map(visitCountOf).filter((n): n is number => n != null),
+  };
+}
+
+/** Kas eļļas tekstā atkārtojas vai nesakrīt pats ar sevi (vai `null`). Brīdinājumiem un ēnu vārtiem. */
+export function findOilThoughtProblem(text: string): { reason: string; sentence: string } | null {
+  const scan = scanOilThoughts(text);
+  const counts = [...new Set(scan.visitCounts)];
+  if (counts.length > 1) {
+    return { reason: `apmeklējumiem bez darbu saraksta ir dažādi skaitļi (${counts.join(", ")})`, sentence: scan.visits.at(-1) ?? "" };
+  }
+  if (scan.notSkipped.length > 1) {
+    return { reason: `atruna «eļļas maiņa nav veikta» ir ${scan.notSkipped.length} reizes`, sentence: scan.notSkipped.at(-1)! };
+  }
+  if (scan.visits.length > 1) {
+    return { reason: `apmeklējumi bez darbu saraksta minēti ${scan.visits.length} reizes`, sentence: scan.visits.at(-1)! };
+  }
+  return null;
+}
+
+function factTokens(s: string): string[] {
+  const flat = s.replace(/\([^)]*\)/g, " ").replace(/(\d)[\s\u00a0](?=\d{3}(?!\d))/g, "$1");
+  return flat.match(/\d{1,2}\.\d{1,2}\.\d{4}|\d{4,}/g) ?? [];
+}
+
+/**
+ * Drošības tīkls AI tekstiem (eļļas lauks, riski, kopsavilkums): no vienas domas atkārtojumiem paliek viens teikums -
+ * kanoniskais, ja tāds ir, citādi pirmais. Izņem tikai drošus: virsrakstu, teikumu, kas ir tikai šī doma, vai
+ * apmeklējumu teikumu, kura datumi / km ir arī citur tekstā. Pārējo atstāj - par to brīdina `findOilThoughtProblem`.
+ * `keep` - ar roku rakstīts teksts: tā teikumus neizņem.
+ */
+export function dedupeOilThoughts(text: string, keep = ""): string {
+  if (!text) return text;
+  const spans = oilSentenceSpans(text);
+  const a = spans.filter((s) => NOT_SKIPPED_THOUGHT_RE.test(s.text));
+  const b = spans.filter((s) => VISITS_NO_LIST_THOUGHT_RE.test(s.text));
+  if (a.length < 2 && b.length < 2) return text;
+  const canon = canonicalNotSkippedNotes();
+  const isCanonA = (s: ThoughtSpan) => canon.includes(normalizeForNoteCompare(s.text));
+  const keepPlain = plainForCheck(keep);
+  const manual = (s: ThoughtSpan) => Boolean(keepPlain) && keepPlain.includes(s.text);
+  const drop = new Set<ThoughtSpan>();
+  if (a.length > 1) {
+    const stay = a.find(manual) ?? a.find(isCanonA) ?? a.find((s) => !s.heading) ?? a[0]!;
+    for (const s of a) {
+      if (s === stay || manual(s)) continue;
+      const at = NOT_SKIPPED_THOUGHT_RE.exec(s.text)?.index ?? 0;
+      // «…, bet nenozīmē, ka …» ir cita fakta teikums - to neizņem.
+      if (s.heading || (s.text.slice(0, at).trim().split(/\s+/).length <= 3 && factTokens(s.text).length === 0)) drop.add(s);
+    }
+  }
+  if (b.length > 1) {
+    const stay = b.find(manual) ?? b.find((s) => GENERIC_PRESENT_RE.test(s.text) && /(?:varēja\s+būt\s+mainīta|may\s+have\s+been\s+changed|могли\s+заменить|gewechselt\s+worden)/iu.test(s.text)) ?? b[0]!;
+    for (const s of b) {
+      if (s === stay || manual(s) || drop.has(s)) continue;
+      const rest = plainForCheck(text).replace(s.text, " ").replace(/(\d)[\s\u00a0](?=\d{3}(?!\d))/g, "$1");
+      if (factTokens(s.text).every((t) => rest.includes(t))) drop.add(s);
+    }
+  }
+  if (drop.size === 0) return text;
+  // Virsraksts, zem kura pēc izņemšanas nekas nepaliek, arī pazūd.
+  for (let i = 0; i < spans.length; i++) {
+    if (!spans[i]!.heading || drop.has(spans[i]!)) continue;
+    let j = i + 1;
+    while (j < spans.length && !spans[j]!.heading) j++;
+    if (j > i + 1 && spans.slice(i + 1, j).every((s) => drop.has(s))) drop.add(spans[i]!);
+  }
+  let out = text;
+  for (const s of [...drop].sort((x, y) => y.start - x.start)) out = out.slice(0, s.start) + out.slice(s.end);
+  return out
+    .replace(/<strong>(?:\s|&nbsp;)*<\/strong>/gi, "")
+    .replace(/<p[^>]*>(?:\s|&nbsp;)*<\/p>/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+(?=\n|$)/g, "")
+    .replace(/(<br\s*\/?>)(?:\s|&nbsp;)+/gi, "$1")
+    .replace(/(?:\s|&nbsp;)+(<br\s*\/?>)/gi, "$1")
+    .replace(/(<br\s*\/?>)(?:<br\s*\/?>){2,}/gi, "$1$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/(?:\s|<br\s*\/?>)+$/gi, "")
+    .replace(/^(?:\s|<br\s*\/?>)+/gi, "");
+}
+
+/** Unikālie apmeklējumi bez darbu saraksta visos pārsniegtajos periodos - viens skaitlis tekstam, piebildei un vārtiem. */
+export function oilGenericVisitDates(intervals: readonly OilExceededInterval[]): string[] {
+  return [...new Set(intervals.flatMap((iv) => iv.genericDates))];
+}
+
+/**
+ * Vai teksts jau ir kārtībā: atruna tieši vienreiz un pareizā vietā, periods pēc pēdējās maiņas nosaukts, apmeklējumi bez
+ * darbu saraksta vienreiz ar datu skaitli. Tad (koda šablons vai ar roku labots teksts) PDF renderēšana to nemaina.
+ */
+function oilNotesSettled(text: string, intervals: readonly OilExceededInterval[]): boolean {
+  const scan = scanOilThoughts(text);
+  const since = intervals.find((iv) => iv.noRecordsSince);
+  if (since && intervals.every((iv) => iv.noRecordsSince) && scan.notSkipped.length === 0) {
+    return NO_RECORDS_FIRST_RE.test(plainForCheck(text)) && plainForCheck(text).includes(`(${formatNoteDate(since.fromDate)})`);
+  }
+  if (scan.notSkipped.length !== 1 || !OIL_NOT_SKIPPED_CURRENT.some((c) => plainForCheck(text).includes(c))) return false;
+  if (findMisplacedOilNotSkippedNote(text) != null) return false;
+  if (intervals.some((iv) => iv.afterLastChange) && locateAfterLastChange(text).namedAt < 0) return false;
+  const dates = oilGenericVisitDates(intervals);
+  if (dates.length > 0) {
+    if (scan.visits.length !== 1 || !/bez\s+darbu\s+sarakst|without\s+a\s+list|без\s+перечня|ohne\s+Arbeitsliste/iu.test(scan.visits[0]!)) return false;
+    const n = scan.visitCounts[0] ?? 0;
+    // Ražotāja intervāls nav zināms: teksts drīkst skaitīt arī periodu pēc pēdējās maiņas, ko `intervals` nevērtē.
+    if (intervals.some((iv) => iv.afterLastChange) ? n !== dates.length : n < dates.length) return false;
+  } else if (scan.visits.length > 1) return false;
+  return !intervals.some((iv) => (iv.possibleDates?.length ?? 0) > 0) || oilPossibleChangeNotePresent(text);
+}
+
+const NO_RECORDS_FIRST_RE = new RegExp(NO_RECORDS_SINCE_SENTENCE_RE.source, "iu");
+const OIL_NOT_SKIPPED_CURRENT: readonly string[] = Object.values(OIL_NOT_SKIPPED_NOTE);
