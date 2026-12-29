@@ -52,6 +52,10 @@ const PATTERNS: readonly RegExp[] = [
   /; visticamāk, dati ievadīti novēloti, noapaļoti vai ar neprecizitāti, un nobraukuma vērtējumu tas nemaina\.$/u,
   /^Ja, ievadot rādījumu, (?:izlaists viens cipars|viens cipars ierakstīts nepareizā vietā) /u,
   /^\d{2}\.\d{2}\.\d{4} apskatē izplūdes cieto daļiņu koncentrācija /u,
+  // 29.12 (Nils): DPF pie ārvalsts apskates - trīs koda teikumi.
+  /^Šim dīzeļauto ar sodrēju filtru \(DPF\) Latvijā atgāzu cieto daļiņu mērījums apskatē vēl nav veikts/u,
+  /^Pirms iegādes jāveic sodrēju filtra \(DPF\) diagnostika ar atgāzu pārbaudi/u,
+  /^Labā stāvoklī esoša filtra mērījums parasti nepārsniedz 100 000 cieto daļiņu/u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,
   /^Pēc dīlera datiem \d{1,2}\.\d{1,2}\.\d{4}(?: ar nobraukumu [\d ]+ km)? pie šī mezgla jau veikts darbs\.$/u,
 ];

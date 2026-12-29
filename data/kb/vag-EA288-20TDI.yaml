@@ -1,8 +1,12 @@
 code: EA288
-aliases: [CRLB, CUNA, DFGA, DFFA, DFSF, DTUA, "EA288 evo"]
+aliases: [CRLB, CUNA, DFGA, DFFA, DFSF, DTUA, DFHA, DTPA, DPCA, DCXA, DETA, DFBA, "EA288 evo"]
+alias_note: "DFHA (140 kW, Passat B8 u.c.) un DTPA (150 kW) - EA288 2.0 TDI; DPCA, DCXA, DETA, DFBA ņemti no repo EA288 saraksta (unit-facts/facts.ts), jauda un modeļi nav pārbaudīti."
 fuel: diesel
 years: [2012, 2026]
 timing: {type: belt, interval_km: 210000}
+timing_secondary: {type: belt, location: in_oil, component: eļļas sūkņa piedziņas zobsiksna (darbojas eļļā)}
+timing_secondary_status: unconfirmed
+timing_secondary_note: "Otrā zobsiksna darbojas eļļas vannā un dzen eļļas sūkni; garie eļļas intervāli to nolieto ātrāk. Kuros EA288 variantos un gados tā ir - nav pārbaudīts, tāpēc tekstā jāraksta kā iespējamais risks, ne kā apgalvojums par konkrēto dzinēju."
 status: draft
 eur_active: false
 provin_reports: 6
@@ -18,5 +22,24 @@ faults:
     impact: medium
   - component: DPF pilsētas ekspluatācijā
     probability: medium
+  - component: eļļas sūkņa piedziņas zobsiksna (otra siksna, darbojas eļļā)
+    probability: medium
+    impact: high
+    confidence: unconfirmed
+    note: "Garie eļļas maiņas intervāli paātrina siksnas nolietošanos; nolietojums bieži paliek nepamanīts līdz bojājumam. Jāpārbauda, vai siksna ir mainīta; kuros variantos tā ir - nav pārbaudīts."
+  - component: divmasu spararats (arī ar DSG)
+    probability: medium
+    impact: medium
+    confidence: unconfirmed
+    note: "Pie lielāka nobraukuma iespējams nolietojums; uzmanība uz vibrāciju un troksni startējot. Nobraukums, no kura tas kļūst aktuāls, nav pārbaudīts."
+  - component: garie mainīgie eļļas maiņas intervāli (līdz 30 000 km / 2 gadi)
+    probability: medium
+    impact: medium
+    role: risk_amplifier
+    confidence: unconfirmed
+    note: "Riska pastiprinātājs eļļas sūkņa siksnai un turbīnai; ja servisa ierakstos intervāli ir tuvu maksimumam vai to pārsniedz, risks pieaug. Faktiskais ražotāja intervāls konkrētam dzinējam nav pārbaudīts."
+  - component: SCR/AdBlue sistēma (dozētājs, sensori, šķīduma sildītājs)
+    probability: medium
+    impact: medium
 strengths: ["salīdzinoši uzticama degvielas sistēma"]
-next_100k_focus: [zobsiksna+ūdens sūknis, AdBlue, DPF]
+next_100k_focus: [zobsiksna+ūdens sūknis, eļļas sūkņa piedziņas siksna (otra siksna eļļā), divmasu spararats/sajūgs, AdBlue/SCR, DPF un EGR]

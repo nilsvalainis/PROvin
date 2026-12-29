@@ -5,6 +5,7 @@
  * Tīrs fails (klients + serveris).
  */
 import type { CsddEmissionsForm } from "@/lib/csdd-inspection-emissions";
+import type { DpfLawForm } from "@/lib/dpf-foreign-inspection-law";
 import { dealerLatestRecord, type DealerLatestRecord } from "@/lib/source-comment-fact-guards";
 import { buildSituationMap, type SituationMap } from "@/lib/ai-situation-map";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
@@ -36,7 +37,7 @@ export type LawOrderContext = {
   market: MarketFacts;
   tirgus: Pick<TirgusFormFields, "listedForSale" | "priceDrop" | "priceHistory">;
   /** 23.12: CSDD izplūdes mērījumi (katrs ar savu apskates datumu). */
-  csdd?: CsddEmissionsForm;
+  csdd?: CsddEmissionsForm & DpfLawForm;
   /** 23.12: jaunākais dīlera ieraksts (darbu saraksts un nobraukuma tabula). */
   dealerLatest?: DealerLatestRecord;
 };
