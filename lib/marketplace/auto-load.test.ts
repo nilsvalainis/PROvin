@@ -150,10 +150,10 @@ describe("marketplace auto interval", () => {
     ]);
   });
 
-  it("uses newest sort only after a prior load", () => {
+  it("vienmēr jaunākie, 15 auto pasūtījumam (Nils 29.12)", () => {
     expect(hasPriorMarketplaceLoad([], "o1")).toBe(false);
-    expect(marketplaceAutoItemsForRun(false)).toEqual({ maxItems: 40, sortNewest: false });
-    expect(marketplaceAutoItemsForRun(true)).toEqual({ maxItems: 40, sortNewest: true });
+    expect(marketplaceAutoItemsForRun(false)).toEqual({ maxItems: 15, sortNewest: true });
+    expect(marketplaceAutoItemsForRun(true)).toEqual({ maxItems: 15, sortNewest: true });
     expect(lastMarketplaceLoadAt([runRecord({ id: "r1", orderId: "o1" })], "o1")).toBe("2026-10-16T06:01:00.000Z");
   });
 
@@ -327,7 +327,7 @@ describe("marketplace auto budget and skip", () => {
     expect(out.loadedCount).toBe(0);
   });
 
-  it("asks only for newest listings after the first load and keeps maxItems at the auto cap", async () => {
+  it("prasa jaunākos sludinājumus arī pirmajā ielādē un tur auto griestus", async () => {
     const seen: Array<{ sortNewest?: boolean; maxItems?: number }> = [];
     await runMarketplaceAutoSweep(
       baseDeps({
@@ -353,8 +353,8 @@ describe("marketplace auto budget and skip", () => {
         },
       }),
     );
-    expect(seen[0]).toEqual({ sortNewest: false, maxItems: 40 });
-    expect(seen[1]).toEqual({ sortNewest: true, maxItems: 40 });
+    expect(seen[0]).toEqual({ sortNewest: true, maxItems: 15 });
+    expect(seen[1]).toEqual({ sortNewest: true, maxItems: 15 });
   });
 
   it("skips an order without strict from-to ranges", async () => {

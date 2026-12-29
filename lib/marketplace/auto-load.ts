@@ -224,9 +224,9 @@ export function nextMarketplaceAutoAt(
 }
 
 export function marketplaceAutoItemsForRun(hasPriorLoad: boolean): { maxItems: number; sortNewest: boolean } {
-  const cap = marketplaceAutoMaxItemsPerProvider();
-  if (!hasPriorLoad) return { maxItems: cap, sortNewest: false };
-  return { maxItems: cap, sortNewest: true };
+  // Nils 29.12: ar 15 auto uz pasūtījumu vienmēr ņem jaunākos, arī pirmajā ielādē.
+  void hasPriorLoad;
+  return { maxItems: marketplaceAutoMaxItemsPerProvider(), sortNewest: true };
 }
 
 function round3(n: number): number {
