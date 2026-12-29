@@ -4,7 +4,7 @@
  * Radara (SCAN) ieraksti šeit NAV: radarā Apify ir tikai manuāla poga, bez cron.
  */
 import { MARKETPLACE_TEST_ORDER_SKIP, marketplaceOrderIsTest } from "@/lib/marketplace/test-orders";
-import { marketplaceActorId, readApifyToken } from "@/lib/marketplace/apify-client";
+import { marketplaceActorId, marketplaceApifyAuthStatus, readApifyToken } from "@/lib/marketplace/apify-client";
 import {
   decideMarketplaceBudget,
   MARKETPLACE_AUTO_DISABLED_REASON,
@@ -105,6 +105,10 @@ export type MarketplaceAutoSweepDeps = {
     providers?: ListingProvider[];
   }) => { estimates: MarketplaceCostEstimate[] };
   writeAutoState?: (state: MarketplaceAutoCronState) => Promise<void>;
+  /** Iepriekšējais cron stāvoklis (kļūmju virknei un paziņojuma biežumam). */
+  readAutoState?: () => Promise<MarketplaceAutoCronState>;
+  /** Paziņojums adminam par kļūmi (viens, ne biežāk kā reizi 7 dienās). */
+  notifyFailure?: (message: string) => Promise<void>;
   timeBudgetMs?: number;
   providers?: ListingProvider[];
 };
@@ -139,7 +143,8 @@ export function sortMarketplaceAutoOrders(rows: readonly MarketplaceAutoOrderBri
 
 /** Auto grafiku griež tikai veiksmīgas ielādes ar sludinājumiem, vai jebkura auto ielāde. */
 export function marketplaceRunCountsForAutoSchedule(run: MarketplaceRunRecord): boolean {
-  if (run.status === "blocked") return false;
+  // Kļūdains mēģinājums (piem. Apify HTTP 401) nav ielāde: neatliek nākamo mēģinājumu un nav «pēdējā ielāde».
+  if (run.status === "blocked" || run.status === "failed") return false;
   if (run.trigger === "auto") return true;
   return (run.status === "ok" || run.status === "partial") && run.itemCount > 0;
 }
@@ -172,7 +177,7 @@ export function lastMarketplaceAutoLoadAt(
   let latestMs = Number.NEGATIVE_INFINITY;
   for (const run of runs) {
     if (run.orderId !== orderId || run.trigger !== "auto") continue;
-    if (run.status === "blocked") continue;
+    if (run.status === "blocked" || run.status === "failed") continue;
     const at = run.finishedAt || run.startedAt;
     const ms = Date.parse(at);
     if (!Number.isFinite(ms)) continue;
@@ -257,6 +262,57 @@ export function wouldExceedMarketplaceAutoBudget(input: {
   return { allowed: true, reason: "", estimatedUsd, remainingAutoUsd };
 }
 
+/** Ne biežāk kā reizi 7 dienās, kamēr kļūme turpinās (un arī pēc īsa atlabuma). */
+export const MARKETPLACE_FAILURE_ALERT_MIN_MS = 7 * DAY_MS;
+
+export const MARKETPLACE_APIFY_AUTH_LV = "mobile.de ielāde nestrādā - starpnieks (Apify) nepieņem mūsu atslēgu";
+export const MARKETPLACE_APIFY_PAYMENT_LV = "mobile.de ielāde nestrādā - starpnieka (Apify) kontā nepietiek līdzekļu";
+
+/** Saprotams iemesls adminam (vienkāršā valodā). */
+export function marketplaceFailureReasonLv(error: string): string {
+  const code = marketplaceApifyAuthStatus(error);
+  if (code === 402) return MARKETPLACE_APIFY_PAYMENT_LV;
+  if (code) return MARKETPLACE_APIFY_AUTH_LV;
+  const short = error.replace(/\s+/g, " ").trim().slice(0, 160);
+  return short ? `mobile.de ielāde nestrādā - ${short}` : "mobile.de ielāde nestrādā";
+}
+
+export type MarketplaceFailureTracking = Pick<MarketplaceAutoCronState, "failStreak" | "failingSince" | "lastAlertAt">;
+
+/**
+ * Kļūmju virkne un paziņojums. «failed» -> virkne +1 un paziņojums, ja pēdējais bija pirms >= 7 dienām (vai nekad);
+ * veiksmīga ielāde (>0 pasūtījumu) virkni nullē (lastAlertAt paliek, lai plīstošs stāvoklis nespamo);
+ * «skipped» / «budžets» / nekas nebija jāielādē - nekas nemainās.
+ */
+export function trackMarketplaceFailure(
+  prev: MarketplaceFailureTracking | null | undefined,
+  outcome: { status: MarketplaceAutoCronStatus; loadedCount: number },
+  nowIso: string,
+): { tracking: MarketplaceFailureTracking; alert: boolean } {
+  const keep: MarketplaceFailureTracking = {
+    ...(prev?.failStreak ? { failStreak: prev.failStreak } : {}),
+    ...(prev?.failingSince ? { failingSince: prev.failingSince } : {}),
+    ...(prev?.lastAlertAt ? { lastAlertAt: prev.lastAlertAt } : {}),
+  };
+  if (outcome.status === "failed") {
+    const lastMs = Date.parse(prev?.lastAlertAt ?? "");
+    const nowMs = Date.parse(nowIso);
+    const alert = !Number.isFinite(lastMs) || nowMs - lastMs >= MARKETPLACE_FAILURE_ALERT_MIN_MS;
+    return {
+      tracking: {
+        failStreak: (prev?.failStreak ?? 0) + 1,
+        failingSince: prev?.failingSince || nowIso,
+        ...(alert ? { lastAlertAt: nowIso } : prev?.lastAlertAt ? { lastAlertAt: prev.lastAlertAt } : {}),
+      },
+      alert,
+    };
+  }
+  if (outcome.status === "ok" && outcome.loadedCount > 0) {
+    return { tracking: prev?.lastAlertAt ? { lastAlertAt: prev.lastAlertAt } : {}, alert: false };
+  }
+  return { tracking: keep, alert: false };
+}
+
 function finishState(
   startedAt: string,
   nowIso: string,
@@ -266,6 +322,7 @@ function finishState(
   skipped: MarketplaceAutoSkip[],
   estimatedUsd: number,
   chargedUsd: number,
+  tracking: MarketplaceFailureTracking = {},
 ): MarketplaceAutoCronState {
   return {
     version: 1,
@@ -280,6 +337,7 @@ function finishState(
     skippedCount: skipped.length,
     estimatedUsd: round3(estimatedUsd),
     chargedUsd: round3(chargedUsd),
+    ...tracking,
   };
 }
 
@@ -291,9 +349,10 @@ export async function runMarketplaceAutoSweep(deps: MarketplaceAutoSweepDeps): P
     if (deps.writeAutoState) await deps.writeAutoState(state);
   };
 
+  const prevState = deps.readAutoState ? await deps.readAutoState().catch(() => null) : null;
   const ready = deps.providersReady();
   if (!ready.ok) {
-    const state = finishState(startedAt, startedAt, "skipped", ready.reason, [], [], 0, 0);
+    const state = finishState(startedAt, startedAt, "skipped", ready.reason, [], [], 0, 0, trackMarketplaceFailure(prevState, { status: "skipped", loadedCount: 0 }, startedAt).tracking);
     await persist(state);
     const usage = await deps.readUsage().catch(() => null);
     return {
@@ -324,6 +383,8 @@ export async function runMarketplaceAutoSweep(deps: MarketplaceAutoSweepDeps): P
   let chargedUsd = 0;
   let status: MarketplaceAutoCronStatus = "ok";
   let reason = "";
+  /** Īstas kļūdas (nevis «izlaists» tāpēc, ka nav jāielādē): pēc tām statuss nedrīkst palikt «ok». */
+  let firstError = "";
 
   for (const row of due) {
     if (Date.now() >= deadline) {
@@ -388,6 +449,16 @@ export async function runMarketplaceAutoSweep(deps: MarketplaceAutoSweepDeps): P
         skipped.push({ orderId: rest.id, reason: "budžets sasniegts" });
       }
       break;
+    } else if (loaded.error && marketplaceApifyAuthStatus(loaded.error)) {
+      // Atslēgas / konta kļūda: pārējiem pasūtījumiem tas pats būs atkārtojies (agrāk 22 vienādi mēģinājumi).
+      firstError ||= loaded.error;
+      status = "failed";
+      reason = marketplaceFailureReasonLv(loaded.error);
+      skipped.push({ orderId: row.id, reason: loaded.error });
+      for (const rest of due.slice(due.indexOf(row) + 1)) {
+        skipped.push({ orderId: rest.id, reason: "apify_auth_stop" });
+      }
+      break;
     } else if (loaded.error && mobileDeAutomationShouldStopSweep(loaded.error)) {
       status = "skipped";
       reason = loaded.error;
@@ -397,19 +468,30 @@ export async function runMarketplaceAutoSweep(deps: MarketplaceAutoSweepDeps): P
       }
       break;
     } else {
+      firstError ||= loaded.error || "failed";
       skipped.push({ orderId: row.id, reason: loaded.error || "failed" });
     }
+  }
+
+  // Nekas nav ielādēts un bija kļūdas -> «failed» ar iemeslu (agrāk «ok»).
+  if (status === "ok" && loadedOrderIds.length === 0 && firstError) {
+    status = "failed";
+    reason = marketplaceFailureReasonLv(firstError);
   }
 
   if (!reason && loadedOrderIds.length === 0 && skipped.length === 0) {
     reason = "nav pasūtījumu intervālā";
   }
   const nowIso = new Date().toISOString();
-  const state = finishState(startedAt, nowIso, status, reason, loadedOrderIds, skipped, estimatedUsd, chargedUsd);
+  const track = trackMarketplaceFailure(prevState, { status, loadedCount: loadedOrderIds.length }, nowIso);
+  const state = finishState(startedAt, nowIso, status, reason, loadedOrderIds, skipped, estimatedUsd, chargedUsd, track.tracking);
   await persist(state);
+  if (track.alert && deps.notifyFailure) {
+    await deps.notifyFailure(reason || "mobile.de ielāde nestrādā").catch((e) => console.warn("[marketplace] paziņojums neizdevās", e instanceof Error ? e.message : e));
+  }
   const usage = await deps.readUsage().catch(() => null);
   return {
-    ok: true,
+    ok: status !== "failed",
     status,
     reason,
     loadedCount: loadedOrderIds.length,
@@ -433,7 +515,8 @@ export async function runMarketplaceAutoLoadNow(now = new Date()): Promise<Marke
       : "";
   if (skipReason) {
     const startedAt = now.toISOString();
-    const state = finishState(startedAt, startedAt, "skipped", skipReason, [], [], 0, 0);
+    const prev = await readMarketplaceAutoCronState().catch(() => null);
+    const state = finishState(startedAt, startedAt, "skipped", skipReason, [], [], 0, 0, trackMarketplaceFailure(prev, { status: "skipped", loadedCount: 0 }, startedAt).tracking);
     await writeMarketplaceAutoCronState(state);
     const usage = await readMarketplaceUsageMonth().catch(() => null);
     return {
@@ -480,6 +563,17 @@ export async function runMarketplaceAutoLoadNow(now = new Date()): Promise<Marke
     estimateForOrder: (input) => estimateMarketplaceLoad(input),
     writeAutoState: async (state) => {
       await writeMarketplaceAutoCronState(state);
+    },
+    readAutoState: () => readMarketplaceAutoCronState(),
+    notifyFailure: async (message) => {
+      const { sendAdminPush } = await import("@/lib/admin-push");
+      await sendAdminPush({
+        title: "mobile.de ielāde nestrādā",
+        body: message,
+        url: "/admin",
+        tag: "marketplace-mobilede-failure",
+        audience: "pro",
+      });
     },
   });
 }

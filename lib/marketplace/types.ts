@@ -220,6 +220,12 @@ export type MarketplaceAutoCronState = {
   skippedCount: number;
   estimatedUsd: number;
   chargedUsd: number;
+  /** Cik reizes pēc kārtas cron beidzies ar «failed» (veiksmīga ielāde nullē). */
+  failStreak?: number;
+  /** Kad sākās pašreizējā kļūmju virkne (tukšs - kļūmes nav). */
+  failingSince?: string;
+  /** Kad pēdējoreiz sūtīts paziņojums par kļūmi (ne biežāk kā reizi 7 dienās). */
+  lastAlertAt?: string;
 };
 
 export type MarketplaceUsageMonth = {
@@ -321,6 +327,15 @@ export function emptyMarketplaceAutoCronState(): MarketplaceAutoCronState {
     estimatedUsd: 0,
     chargedUsd: 0,
   };
+}
+
+/** Rīta kopsavilkuma «datu avoti ar kļūdām» rinda mobile.de ielādei (tikai, ja kļūme turpinās >= 3 reizes pēc kārtas). */
+export function marketplaceFailingSourceRow(
+  state: Pick<MarketplaceAutoCronState, "status" | "failStreak" | "reason"> | null | undefined,
+  min = 3,
+): { id: string; streak: number; msg: string } | null {
+  if (!state || state.status !== "failed" || (state.failStreak ?? 0) < min) return null;
+  return { id: "mobile.de ielāde", streak: state.failStreak ?? min, msg: state.reason };
 }
 
 export const MARKETPLACE_TOO_BROAD_ERROR = "par plāši kritēriji";
