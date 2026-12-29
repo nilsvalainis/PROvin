@@ -39,7 +39,7 @@ SATURS (tehniskie riski)
 1. Visas galvenās problēmas PAŠREIZĒJĀ nobraukumā: mezgli, kuru tipiskā km josla jau ir sasniegta vai pārsniegta un darbs datos nav fiksēts.
 2. Šajā nobraukuma posmā: 2-3 tipiskākās šī dzinēja/kārbas problēmas, kas var parādīties tuvākajā laikā (no KB next_100k_focus). Viena sadaļa "Šajā nobraukuma posmā" - bez km skaitļiem un diapazoniem (Nils 17.12).
 3. Ja darbs jau fiksēts servisā, to pasaki vienā teikumā, neliec kā risku.
-4. Atsaukumi: viena rinda, ja atrasti vai "nav atrasti publiskajos avotos".
+4. Atsaukumus riskos NERAKSTI (Nils 29.12) - tikai klātienes ieteikumos viens koda teikums par pārbaudi pie oficiālā dīlera.
 
 FORMULĒJUMI (konsultatīvi, mēs auto neesam redzējuši)
 - Lieto: "iesakām", "ir vērts pārbaudīt", "pēc datiem", "šim dzinējam raksturīga", "var norādīt", "pirms darījuma ieteicams".

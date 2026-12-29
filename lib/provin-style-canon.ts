@@ -99,7 +99,7 @@ export const AI_CODE_KNOWN_ISSUES_FIRST_RULES = `KODA KAITES PIRMĀS (Nils 17.12
  */
 export const AI_SUMMARY_SHAPE_RULES = `KOPSAVILKUMA FORMA (Nils 17.12 + 29.12, obligāti; bez virsrakstiem, ~1 500-2 000 zīmes - vienojošs stāsts ar pārejām, ne sauss saraksts; rindkopas atdalītas ar tukšu rindu):
 1. rindkopa - TIKAI secinājuma teikums no bloka „SECINĀJUMA TEIKUMS” (burtiski). Secinājums ir PIRMAIS - beigās noslēguma „Kopsavilkums: …” NAV.
-2. rindkopa - vēsture un nobraukums: kur un cik ilgi auto bijis (valstis, periodi, īpašnieku skaits no faktu lapas); nobraukuma temps pa periodiem no „NOBRAUKUMA TEMPI”; viens teikums, kam šāds temps atbilst (dzinēja tips un lietojums, piem. maz izmantots pilsētas auto, šosejas darba auto); viens teikums, vai pieaugums vienmērīgs un vai ir manipulācijas pazīmes (kritums - ar abiem rādījumiem).
+2. rindkopa - vēsture un nobraukums: kur un cik ilgi auto bijis (valstis, periodi, īpašnieku skaits no faktu lapas); nobraukuma temps pa periodiem no „NOBRAUKUMA TEMPI”; viens teikums, ko šāds temps nozīmē, tikai ja to pamato dati (piem. ļoti mazs temps; bez «šosejas režīma» minējumiem); viens teikums, vai pieaugums vienmērīgs un vai ir manipulācijas pazīmes (kritums - ar abiem rādījumiem).
 3. rindkopa - TIKAI ja blokā „NĀKAMAIS SOLIS” ir ieraksts: viens teikums ar konkrēto darbību un kas to var izdarīt, un godīgi, ja citādi šie dati nav iegūstami.
 4. rindkopa - bojājumi vienā svērtā teikumā.
 5. rindkopa - TIKAI ja „VARIANTS: PRIVĀTS” un ir bloks „SVARĪGĀKAIS TEHNISKAIS RISKS”: 1-2 teikumi par šo risku šim auto (no risku sadaļas, ne izdomāts). „VARIANTS: B2B” - šīs rindkopas NAV.

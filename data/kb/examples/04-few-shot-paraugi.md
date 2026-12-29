@@ -53,7 +53,7 @@ Datu avotos ir fiksēts 2024. gada jūnijā noticis negadījums, kurā bojātas 
 ### Paraugs: BMW X5 3.0d (2026-10-15)
 ```
 Testa brauciens un galveno agregātu pārbaude
-Ieteicams veikt vismaz 20-30 minūšu testa braucienu, kas ietver vairākus režīmus. Sākot braukt ar aukstu dzinēju, jāieklausās, vai no dzinēja priekšpuses nav dzirdama ķēdes graboņa. Brauciena laikā jānovērtē ZF 6 pakāpju automātiskās pārnesumkārbas darbība, īpaši pārslēgšanās starp 1-2 un 4-5 pārnesumu, kam jānotiek bez sitieniem vai rāvieniem. Dinamiskā paātrinājuma laikā nedrīkst būt jūtama vibrācija no kardānvārpstas. xDrive pilnpiedziņas sistēmas pārbaude
+Ieteicams veikt vismaz 20-30 minūšu testa braucienu, kas ietver vairākus režīmus. Sākot braukt ar aukstu dzinēju, jāieklausās, vai no dzinēja priekšpuses nav dzirdama ķēdes graboņa. Brauciena laikā jānovērtē ZF 6 pakāpju automātiskās ātrumkārbas darbība, īpaši pārslēgšanās starp 1-2 un 4-5 pārnesumu, kam jānotiek bez sitieniem vai rāvieniem. Dinamiskā paātrinājuma laikā nedrīkst būt jūtama vibrācija no kardānvārpstas. xDrive pilnpiedziņas sistēmas pārbaude
 Pirms testa brauciena un stāvot uz vietas, ieteicams vairākas reizes pagriezt stūri no viena gala līdz otram, ieklausoties, vai nav dzirdami trokšņi no stūres pastiprinātāja. UZSĀKOT braukt ar pilnībā pagrieztu stūri (gan pa labi, gan pa kreisi), nedrīkst būt jūtami grūdieni vai vibrācija, kas varētu norādīt uz sadales kārbas (transfer case) nodilumu.
 Aizmugurējā pneimatiskā piekare un Adaptive Drive
 Pirms auto iedarbināšanas rūpīgi jānovērtē tā stāja. Aizmugurējai daļai jābūt vienādā augstumā ar priekšējo.
@@ -72,7 +72,7 @@ Digitālie dati var neuzrādīt krāsotus elementus, ja darbi veikti neatkarīg�
 ### Paraugs: BMW 650i 4.4 (2026-10-16)
 ```
 Dokumentu un servisa vēstures pārbaude
-Pirms jebkādām tehniskām pārbaudēm jālūdz pārdevējam uzrādīt dokumenti, kas apstiprina sludinājumā minēto dzinēja kapitālo remontu pie 180 000 km, kā arī apkopes, kas veiktas Eiropas ekspluatācijas periodā (pēc 2017. gada). Tā kā oficiālā dīlera datu plūsma beidzas pie 178 000 km, bez šiem dokumentiem nav iespējams novērtēt N63T dzinēja un pārnesumkārbas uzturēšanas regularitāti pēdējo 25 000 km laikā.
+Pirms jebkādām tehniskām pārbaudēm jālūdz pārdevējam uzrādīt dokumenti, kas apstiprina sludinājumā minēto dzinēja kapitālo remontu pie 180 000 km, kā arī apkopes, kas veiktas Eiropas ekspluatācijas periodā (pēc 2017. gada). Tā kā oficiālā dīlera datu plūsma beidzas pie 178 000 km, bez šiem dokumentiem nav iespējams novērtēt N63T dzinēja un ātrumkārbas uzturēšanas regularitāti pēdējo 25 000 km laikā.
 Virsbūves stāvoklis un krāsas biezums
 Virsbūve obligāti jāpārbauda klātienē ar krāsas biezuma mērītāju, īpašu uzmanību pievēršot priekšējai daļai, abiem sāniem un aizmugurei, kur fiksēti apjomīgi negadījumi. Rūpnīcas krāsojums ārējiem paneļiem parasti ir ap 100 līdz 150 µm, un visiem elementiem jābūt ar līdzīgiem rādījumiem. Atšķirības no 50 līdz 150 µm starp blakus esošiem paneļiem var norādīt uz kosmētisku pārkrāsošanu. Iekšējās ailes un konstrukcijas elementi parasti uzrāda aptuveni uz pusi mazāku mikronu skaitu un var liecināt par rūpnīcas krāsojumu.
 
@@ -82,7 +82,7 @@ Dzinēja (N63T) pārbaude pirms testa brauciena
 Dzinējs jāiedarbina auksts, lai saklausītu iespējamus sadales ķēdes trokšņus (metāliska, īsa graboņa) pirmajās sekundēs.
 Pirms iedarbināšanas vizuāli jāpārbauda motortelpa, meklējot eļļas vai dzesēšanas šķidruma noplūdes. Tipiskās N63T noplūžu vietas ir vārstu vāku blīves, turbīnu eļļas un dzesēšanas caurules dzinēja augšpusē, kā arī dzesēšanas caurules starp cilindru blokiem. Jāpārbauda dzesēšanas šķidruma līmenis un vai tajā nav eļļas emulsijas pazīmju.
 Testa brauciens
-Testa brauciens jāveic vismaz 20-30 minūtes, iekļaujot trīs posmus. Pilsētas režīmā jāvērtē automātiskās pārnesumkārbas darbība, īpaši pie vienmērīgas ātruma maiņas un apstāšanās. Pārslēgšanās jābūt maigai, bez sitieniem vai rāvieniem. Uz šosejas, braucot ar ātrumu 90-110 km/h, jāpievērš uzmanība vibrācijām stūrē un virsbūvē, kā arī trokšņiem no piekares vai gultņiem. Dinamiskā paātrinājuma laikā dzinējam jāattīsta jauda vienmērīgi, bez raustīšanās, un no izplūdes sistēmas nedrīkst nākt izteikti zili dūmi, kas liecinātu par eļļas degšanu.
+Testa brauciens jāveic vismaz 20-30 minūtes, iekļaujot trīs posmus. Pilsētas režīmā jāvērtē automātiskās ātrumkārbas darbība, īpaši pie vienmērīgas ātruma maiņas un apstāšanās. Pārslēgšanās jābūt maigai, bez sitieniem vai rāvieniem. Uz šosejas, braucot ar ātrumu 90-110 km/h, jāpievērš uzmanība vibrācijām stūrē un virsbūvē, kā arī trokšņiem no piekares vai gultņiem. Dinamiskā paātrinājuma laikā dzinējam jāattīsta jauda vienmērīgi, bez raustīšanās, un no izplūdes sistēmas nedrīkst nākt izteikti zili dūmi, kas liecinātu par eļļas degšanu.
 Sistēmu pārbaude pēc slodzes
 Pēc dinamiska testa brauciena automašīna jāpārbauda atkārtoti. Kamēr dzinējs ir karsts, vēlreiz jā
 ```
@@ -92,8 +92,8 @@ Pēc dinamiska testa brauciena automašīna jāpārbauda atkārtoti. Kamēr dzin
 Pārbaude pirms testa brauciena
 Pirms dzinēja iedarbināšanas ieteicams pārbaudīt eļļas līmeni un tās stāvokli uz mērstieņa. Tāpat jānovērtē dzesēšanas šķidruma līmenis un krāsa izplešanās tvertnē, pievēršot uzmanību, vai tajā nav eļļas piejaukuma pazīmju. Jāieslēdz aizdedze un jāpārliecinās, ka visi brīdinājuma signāli instrumentu panelī iedegas un pēc dzinēja starta nodziest.
 
-Testa brauciens un pārnesumkārbas darbība
-Testa braucienam jāparedz vismaz 20-30 minūtes, iekļaujot dažādus režīmus. Automašīna ir aprīkota ar 7-pakāpju divsajūgu pārnesumkārbu (EDC). Pilsētas režīmā īpaša uzmanība jāpievērš kustības uzsākšanai: pēc bremžu pedāļa atlaišanas un lēnas gāzes padeves paātrinājumam jābūt plūdenam, bez izteiktiem rāvieniem. Saraustīta darbība var liecināt par sākotnēju sajūgu nodilumu. Pēc dinamiska brauciena, veicot strauju, bet kontrolētu apstāšanos, nedrīkst būt jūtami sitieni vai grūdieni.
+Testa brauciens un ātrumkārbas darbība
+Testa braucienam jāparedz vismaz 20-30 minūtes, iekļaujot dažādus režīmus. Automašīna ir aprīkota ar 7-pakāpju divsajūgu ātrumkārbu (EDC). Pilsētas režīmā īpaša uzmanība jāpievērš kustības uzsākšanai: pēc bremžu pedāļa atlaišanas un lēnas gāzes padeves paātrinājumam jābūt plūdenam, bez izteiktiem rāvieniem. Saraustīta darbība var liecināt par sākotnēju sajūgu nodilumu. Pēc dinamiska brauciena, veicot strauju, bet kontrolētu apstāšanos, nedrīkst būt jūtami sitieni vai grūdieni.
 Dzinēja darbība un mikrohibrīda sistēma
 Pirmajās sekundēs pēc auksta starta jāieklausās, vai no dzinēja nav dzirdami neraksturīgi trokšņi, kas varētu liecināt par sadales ķēdes problēmām, lai gan pie šī nobraukuma tas ir maz ticams. Brauciena laikā jānovērtē dzinēja jaudas atdeve un turbīnas darbība, paātrinājumam jābūt vienmērīgam. Jāpievērš uzmanība, vai "Start-Stop" sistēma darbojas korekti un vai instrumentu panelī neparādās brīdinājumi par mikrohibrīda sistēmas vai akumulatora darbību.
 Virsbūves stāvoklis un krāsas biezums
@@ -110,7 +110,7 @@ Automašīna piecus gadus ekspluatēta Latvijā, tāpēc ir paaugstināts korozi
 ### Paraugs: BMW X5 3.0d (2026-10-15)
 ```
 Fakti
-Pēc pieejamajiem datiem automašīna ir 2007. gada izlaiduma, aprīkota ar M57 sērijas dzinēju un klasisko 6 pakāpju automātisko pārnesumkārbu. Tā visu ekspluatācijas laiku līdz 2026. gada jūnijam atradusies Itālijā.
+Pēc pieejamajiem datiem automašīna ir 2007. gada izlaiduma, aprīkota ar M57 sērijas dzinēju un klasisko 6 pakāpju automātisko ātrumkārbu. Tā visu ekspluatācijas laiku līdz 2026. gada jūnijam atradusies Itālijā.
 Visi pārbaudītie reģistri, ieskaitot apdrošinātāju un dīlera datubāzes, neuzrāda fiksētus negadījumus.
 Nobraukuma vēsture līdz 2023. gada beigām ir detalizēta un saskanīga starp vairākiem avotiem. Trūkumi oficiālā servisa vēsturē ir sešus gadus (2017-2023) ilgs periods bez ierakstiem un relatīvi dārgi uzturami mezgli, piem. jau pieminētais Adaptive Drive.
 Rekomendācija
@@ -134,7 +134,7 @@ Fakti
 Pieejamajos reģistros automašīnas vēsture kopš pirmās reģistrācijas Latvijā 2021. gadā ir detalizēti dokumentēta.
 Nobraukuma dati visos avotos ir saskanīgi, un pēdējais sludinājumā redzamais rādījums hronoloģiski atbilst servisa ierakstiem. 2024. gada jūnijā fiksēts viens apdrošināšanas gadījums ar bojājumiem automašīnas labajā pusē, kura apjoms, visticamāk, norāda uz lokālu, kosmētisku remontu. Oficiālajā servisa vēsturē ir redzamas regulāras transmisijas, bremžu un stūres sistēmas apkopes vai remonti, taču nav ierakstu par motoreļļas maiņām.
 Rekomendācija
-Tā kā nav dokumentu par veiktajām dzinēja eļļas maiņām un ir fiksēts iepriekšējs virsbūves remonts, pirms darījuma ieteicams veikt pilnu pārbaudi servisā. Servisā jānovērtē virsbūves remonta kvalitāte automašīnas labajā sānā, kā arī jāpārbauda dzinēja un pārnesumkārbas tehniskais stāvoklis. Papildus jāprecizē pie pārdevēja solītās garantijas segums un nosacījumi.
+Tā kā nav dokumentu par veiktajām dzinēja eļļas maiņām un ir fiksēts iepriekšējs virsbūves remonts, pirms darījuma ieteicams veikt pilnu pārbaudi servisā. Servisā jānovērtē virsbūves remonta kvalitāte automašīnas labajā sānā, kā arī jāpārbauda dzinēja un ātrumkārbas tehniskais stāvoklis. Papildus jāprecizē pie pārdevēja solītās garantijas segums un nosacījumi.
 ```
 
 ## BOJĀJUMU VĒSTURES KOPSAVILKUMS
@@ -172,7 +172,7 @@ Dīlera dati fiksē regulāras apkopes posmā no 2010. līdz 2014. gadam, kur so
 Datu iztrūkums oficiālajā vēsturē
 No 2017. gada oktobra (193 994 km) līdz 2023. gada oktobrim (244 423 km) fiksēts sešu gadu un 50 429 km pārrāvums oficiālajā reģistrā. Maz ticams, ka apkopes netika veiktas, tomēr dati par šo posmu dīlera sistēmā nav ievadīti. Pircējam jālūdz pārdevējam uzrādīt dokumentus par eļļas maiņām neatkarīgos servisos šajā periodā.
 Agregātu un aprīkojuma identifikācija
-Šis avots nodrošina precīzu automašīnas tehnisko specifikāciju, kas citos reģistros nav pieejama. Tiek apstiprināts, ka auto aprīkots ar 3,0 litru dīzeļdzinēju M57 D30 (306D3) ar jaudu 173 kW un klasisko 6 pakāpju automātisko pārnesumkārbu (GA6HP-26Z). Dati apstiprina arī virsbūves krāsas kodu (354,
+Šis avots nodrošina precīzu automašīnas tehnisko specifikāciju, kas citos reģistros nav pieejama. Tiek apstiprināts, ka auto aprīkots ar 3,0 litru dīzeļdzinēju M57 D30 (306D3) ar jaudu 173 kW un klasisko 6 pakāpju automātisko ātrumkārbu (GA6HP-26Z). Dati apstiprina arī virsbūves krāsas kodu (354,
 TITANSILBER METALLIC) un salona apdari (LUSW, LEDER NEVADA/SCHWARZ).
 Servisa ieraksti Itālijā
 Dīlera sistēmā ir fiksēti 12 apkopes ieraksti, kas veikti Itālijā laika posmā no 2010. gada maija (83 637 km) līdz 2023. gada oktobrim (244 423 km). Konkrēti veiktie darbi šajos ierakstos nav detalizēti, taču regulārie apmeklējumi veido daļēju priekšstatu par automašīnas uzturēšanu. Tomēr jāņem vērā, ka pēdējais dīlera ieraksts ir fiksēts gandrīz sešus gadus pēc iepriekšējā, radot būtisku pārtraukumu oficiālajā servisa vēsturē no 2017. līdz 2023. gadam.
@@ -190,7 +190,7 @@ Oficiālā dīlera datubāzē ASV periodā fiksēti ļoti bieži servisa apmekl�
 Pēcremonta apkope un verifikācija
 Sludinājumā norādīts, ka pie 180 000 km veikts dzinēja kapitālais remonts un eļļa mainīta tikko (ap 200 000 km). Tā kā dīlera datos pēdējo septiņu gadu servisa vēsture nav fiksēta, jālūdz pārdevējam dokumenti, kas apliecina gan veikto remontu, gan uzturēšanas regularitāti Eiropas ekspluatācijas posmā. N63T agregātam praktiski rekomendējamais intervāls ir 10 000-12 000 km.
 Agregātu un aprīkojuma identifikācija
-Oficiālā dīlera dati precizē automašīnas tehnisko specifikāciju: tas ir 2012. gada ražojuma 650i (F13) kupeja ar 4.4 litru V8 benzīna dzinēju N63T (330 kW / 443 ZS), aizmugures piedziņu un 8 pārnesumu sporta automātisko pārnesumkārbu (GA8HP-70Z). Tāpat tiek apstiprināts rūpnīcas krāsas kods - "Black Sapphire Metallic" (475). Šī informācija pilnībā sakrīt ar citos avotos fiksēto un ļauj precīzi identificēt agregātu salikumu.
+Oficiālā dīlera dati precizē automašīnas tehnisko specifikāciju: tas ir 2012. gada ražojuma 650i (F13) kupeja ar 4.4 litru V8 benzīna dzinēju N63T (330 kW / 443 ZS), aizmugures piedziņu un 8 pārnesumu sporta automātisko ātrumkārbu (GA8HP-70Z). Tāpat tiek apstiprināts rūpnīcas krāsas kods - "Black Sapphire Metallic" (475). Šī informācija pilnībā sakrīt ar citos avotos fiksēto un ļauj precīzi identificēt agregātu salikumu.
 Servisa un remontu vēsture
 Šis avots nodrošina detalizētu, bet nepilnīgu servisa vēsturi ASV periodā no 2012. līdz 2017. gadam, aptverot nobraukumu līdz aptuveni 178 000 km. Ierakstos fiksētas galvenokārt regulāras apkopes un riepu darbi. Papildus tam, 2017. gada jūlijā pie 176 474 km veikta kreisās puses piedziņas vārpstas maiņa. Tā paša gada septembrī pie 176 631 km mainītas aizdedzes sveces un spoles. Ieraksti par servisa darbiem pēc 2017. gada septembra vai Eiropas periodā šajā datubāzē nav fiksēti.
 Nobraukuma hronoloģija un datu saskaņa
@@ -206,7 +206,7 @@ Oficiālā dīlera un citu avotu servisa ierakstos nav tiešu norāžu par motor
 Datu iztrūkums un rekomendācijas
 Ražotāja noteiktais maksimālais intervāls šim dzinējam ir 30 000 km vai 24 mēneši. Tomēr, lai nodrošinātu dzinēja ilgmūžību, īpaši pilsētas ekspluatācijā ar biežiem īsiem pārbraucieniem, ieteicams eļļu mainīt biežāk - ik pēc 10 000 vai reizi gadā. Tā kā servisa vēsturē šie darbi nav atspoguļoti, pircējam ir būtiski noskaidrot pie pārdevēja, vai ir pieejami citi dokumenti, kas apliecinātu veiktās eļļas maiņas.
 Agregātu un aprīkojuma identifikācija
-Oficiālā dīlera dati precizē automašīnas tehnisko specifikāciju. Tā ir aprīkota ar 1.3 litru benzīna dzinēju (kods H5H, 103 kW) un 7-pakāpju divsajūgu automātisko pārnesumkārbu ar priekšējo riteņu piedziņu.
+Oficiālā dīlera dati precizē automašīnas tehnisko specifikāciju. Tā ir aprīkota ar 1.3 litru benzīna dzinēju (kods H5H, 103 kW) un 7-pakāpju divsajūgu automātisko ātrumkārbu ar priekšējo riteņu piedziņu.
 Servisa un remontu vēsture
 Digitālajā servisa grāmatiņā ir fiksēti četri apkopes notikumi. Pirmais ieraksts ir par pirmspiegādes sagatavošanu pie 9 km. 2024. gada martā pie 25 547 km veikta bremžu sistēmas apkope, mainīts bremžu šķidrums, kā arī atjaunināta programmatūra. Pēdējie divi ieraksti pie 39 595 km un 49 136 km norāda uz transmisijas un stūres sistēmas apkopēm.
 Nobraukuma datu saskaņa
@@ -254,7 +254,7 @@ Publiskie dati liecina par nepieciešamību pēc pastiprinātas tehniskās kontr
 Vizuālais novērtējums pēc sludinājuma
 Sludinājuma fotogrāfijās automašīnas virsbūve un salons izskatās kopti un atbilstoši norādītajam nobraukumam. Redzami nelieli skrāpējumi un buktes. Salona auduma apdare, stūre un vadības slēdži neuzrāda izteiktu nodilumu, kas ir labs rādītājs. Riepu protektora atlikums un disku stāvoklis fotogrāfijās izskatās pieņemams, taču to reālais stāvoklis jānovērtē klātienē.
 Aprīkojuma atbilstība
-Fotogrāfijās redzamais aprīkojums, tostarp LED lukturi, navigācijas sistēmas ekrāns, automātiskās pārnesumkārbas vadības svira un sporta stūre, pilnībā saskan ar oficiālā dīlera datubāzē fiksēto komplektāciju. Papildus redzams noņemamais sakabes āķis (AHK), kas arī ir norādīts aprīkojuma sarakstā.
+Fotogrāfijās redzamais aprīkojums, tostarp LED lukturi, navigācijas sistēmas ekrāns, automātiskās ātrumkārbas vadības svira un sporta stūre, pilnībā saskan ar oficiālā dīlera datubāzē fiksēto komplektāciju. Papildus redzams noņemamais sakabes āķis (AHK), kas arī ir norādīts aprīkojuma sarakstā.
 
 Virsbūves stāvokļa pārbaude
 Lai gan sludinājumā norādīts, ka auto ir bez avārijām ("Accident-free"), un digitālajos reģistros nav fiksētu negadījumu, dīlera servisa vēsturē ir ieraksts par aizmugurējā bampera detaļu maiņu 2018. gadā. Tāpēc, neskatoties uz vizuāli labo stāvokli, virsbūve klātienē obligāti jāpārbauda ar krāsas biezuma mērītāju, īpašu uzmanību pievēršot aizmugurējai daļai.

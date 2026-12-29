@@ -37,6 +37,7 @@ import { formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
 import { odometerActualKmSentenceLv } from "@/lib/odometer-correction-estimate";
 import { postprocessSummaryText } from "@/lib/summary-postprocess";
 import { buildSummaryAlerts } from "@/lib/summary-alerts";
+import { stripRecallAnalysis } from "@/lib/law-29-12-guards";
 import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { ManualFactsLostError, findLostManualFacts } from "@/lib/ai-field-origin";
 import { stripDamageMoneyAmounts } from "@/lib/tech-risk-text-postprocess";
@@ -46,10 +47,15 @@ import { lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timi
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
   // 27.11 (S-AI1/S-AI2): EUR, remonta minējumi, bezavota kalibrēšana, kārbai pretrunīgi teikumi.
+  // 29.12 (Nils): atsaukumu analīzi kopsavilkumā neraksta.
   return stripIrissBrandStamp(
-    applyExpertFieldGuards(
-      stripUnauthorizedEuroAmounts(normalizeProvinExpertAiComment(stripSummaryDualismOpener(text))),
-      guards,
+    stripRecallAnalysis(
+      applyExpertFieldGuards(
+        stripUnauthorizedEuroAmounts(normalizeProvinExpertAiComment(stripSummaryDualismOpener(text))),
+        guards,
+      ),
+      "synthesis",
+      guards.manualPlain ?? "",
     ),
   );
 }
