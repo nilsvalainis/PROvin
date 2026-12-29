@@ -1,6 +1,6 @@
 code: EA288
-aliases: [CRLB, CUNA, DFGA, DFFA, DFSF, DTUA, DFHA, DTPA, DPCA, DCXA, DETA, DFBA, "EA288 evo"]
-alias_note: "DFHA (140 kW, Passat B8 u.c.) un DTPA (150 kW) - EA288 2.0 TDI; DPCA, DCXA, DETA, DFBA ņemti no repo EA288 saraksta (unit-facts/facts.ts), jauda un modeļi nav pārbaudīti."
+aliases: [CRLB, CUNA, DFGA, DFFA, DFSF, DTUA, DFHA, DTPA, "EA288 evo"]
+alias_note: "DFHA (140 kW, Passat B8 u.c.) un DTPA (150 kW) - EA288 2.0 TDI."
 fuel: diesel
 years: [2012, 2026]
 timing: {type: belt, interval_km: 210000}

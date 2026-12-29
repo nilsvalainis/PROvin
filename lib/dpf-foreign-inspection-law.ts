@@ -51,6 +51,7 @@ export type DpfLawForm = {
   }[];
 };
 
+/** Dīzelis arī hibrīdā (dīzelis + elektromotors) - sodrēju filtrs ir. */
 const DIESEL_RE = /dīzeļ|dizel|diesel|(?<![\p{L}])TDI(?![\p{L}])/iu;
 
 function isDiesel(fuel: string | undefined): boolean | null {
@@ -139,10 +140,10 @@ const S2: Record<OilNoteLang, string> = {
   de: "Vor dem Kauf sollte eine Diagnose des Partikelfilters (DPF) mit Abgasprüfung (Messung der Partikelanzahl) durchgeführt werden, um sicherzustellen, dass der Filter funktioniert, die Messung die lettischen Anforderungen erfüllt und den Zustand des Filters belegt.",
 };
 const S3: Record<OilNoteLang, string> = {
-  lv: "Labā stāvoklī esoša filtra mērījums parasti nepārsniedz 100 000 cieto daļiņu (cm⁻³).",
-  en: "For a filter in good condition the measurement usually does not exceed 100 000 particles (cm⁻³).",
-  ru: "У фильтра в хорошем состоянии результат обычно не превышает 100 000 частиц (см⁻³).",
-  de: "Bei einem Filter in gutem Zustand liegt die Messung in der Regel nicht über 100 000 Partikeln (cm⁻³).",
+  lv: "Labā stāvoklī esoša filtra mērījums parasti nepārsniedz 100 000 cieto daļiņu.",
+  en: "For a filter in good condition the measurement usually does not exceed 100 000 particles.",
+  ru: "У фильтра в хорошем состоянии результат обычно не превышает 100 000 частиц.",
+  de: "Bei einem Filter in gutem Zustand liegt die Messung in der Regel nicht über 100 000 Partikeln.",
 };
 
 /** Pilns likuma teksts (trīs teikumi) izvēlētajā valodā. */

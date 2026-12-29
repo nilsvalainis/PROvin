@@ -65,6 +65,12 @@ describe("DPF pie ārvalsts apskates - nosacījums", () => {
     expect(dpfForeignInspectionLaw({ ...PASSAT, fuelType: "Benzīns" }).status).toBe("not_applicable");
   });
 
+  it("izpildās arī dīzeļa hibrīdam; benzīna hibrīdam nē", () => {
+    expect(dpfForeignInspectionLaw({ ...PASSAT, fuelType: "Dīzeļdegviela/Elektrība" }).status).toBe("applies");
+    expect(dpfForeignInspectionLaw({ ...PASSAT, fuelType: "Diesel hybrid" }).status).toBe("applies");
+    expect(dpfForeignInspectionLaw({ ...PASSAT, fuelType: "Benzīns/Elektrība" }).status).toBe("not_applicable");
+  });
+
   it("neizpildās: pirmā reģistrācija 2012", () => {
     const r = dpfForeignInspectionLaw({ ...PASSAT, firstRegistration: "30.06.2012", modelYear: "2012" });
     expect(r.status).toBe("not_applicable");
@@ -113,7 +119,8 @@ describe("DPF pie ārvalsts apskates - teksts", () => {
     expect(out).toContain("Daļiņu filtrs\n");
     expect(out).toMatch(/Pirms iegādes jāveic sodrēju filtra \(DPF\) diagnostika ar atgāzu pārbaudi \(cieto daļiņu skaita mērījumu\)/);
     expect(out).toMatch(/Latvijā atgāzu cieto daļiņu mērījums apskatē vēl nav veikts, jo ir atzīta ārvalstī izsniegta apskate/);
-    expect(out).toMatch(/nepārsniedz 100 000 cieto daļiņu/);
+    expect(out).toMatch(/nepārsniedz 100 000 cieto daļiņu\.$/m);
+    expect(out).not.toMatch(/cm⁻³|см⁻³/);
     expect(ensureDpfForeignInspectionRisk(out, PASSAT)).toBe(out);
     expect(textHasDpfDiagnostics(out)).toBe(true);
     expect(out).not.toMatch(/\bkait|eksper|€|EUR|—|–/i);
