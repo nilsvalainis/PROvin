@@ -6,11 +6,12 @@ const NOW = Date.parse("2026-12-30T12:00:00Z");
 const at = (hoursAgo: number) => new Date(NOW - hoursAgo * H).toISOString();
 
 describe("listingPeekSlaCandidates", () => {
-  it("brīdina PIRMS termiņa: 21-24 h vecs, neatbildēts, atvērts", () => {
+  it("brīdina PIRMS termiņa: 18-24 h vecs, neatbildēts, atvērts", () => {
     const ids = listingPeekSlaCandidates(
       [
         { id: "a", status: "new", createdAt: at(10) },
-        { id: "b", status: "in_progress", createdAt: at(21.5) },
+        { id: "x", status: "new", createdAt: at(17.5) },
+        { id: "b", status: "in_progress", createdAt: at(18.5) },
         { id: "c", status: "new", createdAt: at(23.9) },
       ],
       NOW,
@@ -26,8 +27,8 @@ describe("listingPeekSlaCandidates", () => {
     ];
     expect(listingPeekSlaCandidates(rows, NOW)).toEqual([]);
   });
-  it("logs ir tieši 3 h, atslēga der krātuvei", () => {
-    expect(LISTING_PEEK_SLA_WARN_BEFORE_MS).toBe(3 * H);
+  it("logs ir tieši 6 h, atslēga der krātuvei", () => {
+    expect(LISTING_PEEK_SLA_WARN_BEFORE_MS).toBe(6 * H);
     expect(listingPeekSlaKey("0a1b-2c3d")).toMatch(/^[a-zA-Z0-9_]+$/);
   });
 });

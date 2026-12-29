@@ -42,7 +42,7 @@ export async function GET(req: Request) {
       console.error("[cron/admin-audit-sla-warning] urgent refund failed", e);
       urgentRefund = { error: e instanceof Error ? e.message.slice(0, 200) : "unknown" };
     }
-    // Ātrie vērtējumi: brīdinājums 3 h PIRMS 24 h termiņa (agrāk tikai pēc termiņa, rīta kopsavilkumā).
+    // Ātrie vērtējumi: brīdinājums 6 h PIRMS 24 h termiņa (agrāk tikai pēc termiņa, rīta kopsavilkumā).
     const peeks = await runListingPeekSlaWarnings().catch((e) => ({ error: e instanceof Error ? e.message.slice(0, 120) : "unknown" }));
     return NextResponse.json({ ...result, urgentRefund, peeks });
   } catch (e) {
