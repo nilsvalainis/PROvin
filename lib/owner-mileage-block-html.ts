@@ -99,11 +99,12 @@ export function ownerMileagePeriodLabel(p: OwnerMileagePeriod, lang: ClientRepor
 }
 
 export function ownerMileageDurationLabel(p: OwnerMileagePeriod, lang: ClientReportLang): string {
-  return `${p.deregisteredApprox ? "≤ " : p.durationApprox ? "~" : ""}${ownerMileageDuration(p.duration, lang)}`;
+  // 29.12 (Nils): bez zīmes «~» un tās zemsvītras skaidrojuma - vārds «ap» ir saprotams pats.
+  return `${p.deregisteredApprox ? "≤ " : p.durationApprox ? `${ownerMileageT("approx", lang)} ` : ""}${ownerMileageDuration(p.duration, lang)}`;
 }
 
-export function ownerMileageKmLabel(p: OwnerMileagePeriod): string {
-  return p.km == null ? "-" : `${p.kmApprox ? "~" : ""}${nf(p.km)} km`;
+export function ownerMileageKmLabel(p: OwnerMileagePeriod, lang: ClientReportLang = "lv"): string {
+  return p.km == null ? "-" : `${p.kmApprox ? `${ownerMileageT("approx", lang)} ` : ""}${nf(p.km)} km`;
 }
 
 const OWNER_COLOR_A = "#1f2937";
@@ -165,19 +166,17 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
       const kvHtml =
         x.p.km == null
           ? ""
-          : `<div class="pdf-own-kv"><span>${esc(ownerMileageT("mileage", lang))}</span><span><span class="pdf-own-km">${esc(ownerMileageKmLabel(x.p))}</span></span></div>`;
+          : `<div class="pdf-own-kv"><span>${esc(ownerMileageT("mileage", lang))}</span><span><span class="pdf-own-km">${esc(ownerMileageKmLabel(x.p, lang))}</span></span></div>`;
       return `<div class="pdf-own-col ${pdfBigcardClass("ok")}${x.ab ? " pdf-own-col--ab" : ""}${x.p.current ? " pdf-own-col--cur" : ""}"><div class="pdf-own-fl">${x.flag}<span>${esc(x.label)}</span></div>
 <div class="pdf-own-lb"><i style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${x.color}"></i></div><div class="pdf-own-ly"><span>${startYear}</span><span>${esc(axisEndLabel)}</span></div>
 <div class="pdf-own-big">${esc(ownerMileageDurationLabel(x.p, lang))}</div><div class="pdf-own-per">${esc(ownerMileagePeriodLabel(x.p, lang))}</div>${kvHtml}</div>`;
     })
     .join("");
   const gridHtml = items.length
-    ? `<div class="pdf-own-grid" data-cols="${cols}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cards}</div><p class="pdf-own-foot">${esc(ownerMileageT("footBar", lang))}</p>`
+    ? `<div class="pdf-own-grid" data-cols="${cols}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cards}</div>`
     : "";
   if (!tilesHtml && !gridHtml) return "";
-  const anyApprox = items.some((x) => x.p.km != null && x.p.kmApprox);
-  const foot = anyApprox ? `<p class="pdf-own-foot">${esc(ownerMileageT("footApprox", lang))}</p>` : "";
-  return `<div class="pdf-own${opts.responsive ? " pdf-own--responsive" : ""}" data-owner-mileage-block=""><div class="pdf-own-head"><h3>${esc(ownerMileageT("title", lang))}</h3></div>${tilesHtml}${gridHtml}${foot}</div>`;
+  return `<div class="pdf-own${opts.responsive ? " pdf-own--responsive" : ""}" data-owner-mileage-block=""><div class="pdf-own-head"><h3>${esc(ownerMileageT("title", lang))}</h3></div>${tilesHtml}${gridHtml}</div>`;
 }
 
 export const OWNER_MILEAGE_BLOCK_CSS = `
@@ -205,8 +204,6 @@ export const OWNER_MILEAGE_BLOCK_CSS = `
 .pdf-own-kv > span:first-child{font-size:9px;margin-bottom:1px;color:#64748b;}
 .pdf-own-km{color:#0f172a;font-weight:600;}
 .pdf-own-na{color:#94a3b8;font-weight:600;}
-.pdf-own-foot{margin:14px 0 0;font-size:9.5px;color:#64748b;line-height:1.5;}
-.pdf-own-foot + .pdf-own-foot{margin-top:2px;}
 .pdf-own-flag{display:inline-flex;width:16px;height:11px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(15,23,42,.12);flex:none;vertical-align:-1px;}
 .pdf-own-flag i{flex:1;display:block;}
 .pdf-own-flag--v{flex-direction:column;}
