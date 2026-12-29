@@ -21,6 +21,11 @@
 export const TRAFICOM_SERVICE_URL =
   "https://asiointi.traficom.fi/oma-asiointi/julkiset-tiedonhakupalvelut/julkiset-ajoneuvotiedot-ja-veron-maksu";
 
+/** 29.12: Traficom adresi saīsināja («…-ja-veron-maksu» pāradresē uz «julkiset-ajoneuvotiedot»). */
+export function isTraficomServiceUrl(url) {
+  return String(url ?? "").startsWith("https://asiointi.traficom.fi/oma-asiointi/julkiset-tiedonhakupalvelut/julkiset-ajoneuvotiedot");
+}
+
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 
 export function normalizeVin(raw) {
@@ -171,7 +176,7 @@ const CAPTCHA_RE = /captcha|recaptcha|hcaptcha|i'?m\s+not\s+a\s+robot|en\s+ole\s
 const EP_FAIL_RE =
   /cancel+ed|refused|rejected|expired|timed?\s*out|not\s+confirmed|authentication\s+failed|atcelts|atteikts|noraid|beidzies|neizdev[aā]s|user\s+not\s+found|lietot[aā]js\s+nav\s+atrasts|invalid\s+user/i;
 const NOT_FOUND_RE =
-  /no\s+vehicle\s+(was\s+)?found|vehicle\s+not\s+found|no\s+results|ajoneuvoa\s+ei\s+l[öo]ytynyt|ei\s+l[öo]ytynyt|tietoja\s+ei\s+l[öo]ytynyt|check\s+the\s+vehicle\s+identification\s+number/i;
+  /no\s+vehicle\s+(was\s+)?found|vehicle\s+not\s+found|no\s+results|ajoneuvoa\s+ei\s+l[öo]ytynyt|ei\s+l[öo]ytynyt|tietoja\s+ei\s+l[öo]ytynyt|ajoneuvoa\s+ei\s+l[öo]ydy|hakuehdoilla\s+ei|check\s+the\s+vehicle\s+identification\s+number/i;
 
 /**
  * Lapas veids pēc kopsavilkuma.
@@ -226,7 +231,7 @@ export function classifySnapshot(snap) {
     if (NOT_FOUND_RE.test(text) && inputs.some((i) => /vin|valmistenumero|identification/i.test(`${i.label} ${i.name} ${i.id}`))) {
       return "tf_not_found";
     }
-    if (/^\s*\d*\s*(vehicle\s+information|ajoneuvon\s+tiedot)/i.test(active) || (/source\s*:\s*transport\s+register|l[aä]hde\s*:\s*liikennerekisteri/i.test(text) && /tax\s+status|verotilanne|vehicle\s+status|ajoneuvon\s+tila/i.test(text))) {
+    if (/^\s*\d*\s*(vehicle\s+information|ajoneuvon\s+tiedot)/i.test(active) || (/source\s*:\s*transport\s+register|l[aä]hde\s*:\s*liikenne\p{L}*[\s-]*(?:asioiden\s+)?rekisteri/iu.test(text) && /tax\s+status|verotilanne|vehicle\s+status|ajoneuvon\s+tila/i.test(text))) {
       return "tf_result";
     }
     if (/^\s*\d*\s*(find\s+vehicle|hae\s+ajoneuvo|etsi\s+ajoneuvo)/i.test(active) || inputs.some((i) => /vin|valmistenumero|vehicle\s+identification/i.test(`${i.label} ${i.name} ${i.id}`))) {

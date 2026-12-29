@@ -461,7 +461,32 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     const { p, snap } = await openVinPage(vin);
     const decision = analyzePurchasePage(snap, vin);
     await debugDump(p, "probe", { decision, snap });
-    return { decision, creditOption: snap.creditOption, payButtons: snap.payButtons.slice(0, 10), totalText: snap.totalText };
+    // Diagnostika (tikai lasīšana): maksājuma izvēles, cenas un pirkuma forma - bez teksta lauku vērtībām.
+    const dom = await p
+      .evaluate(() => {
+        const vis = (el) => Boolean(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+        const one = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+        const choices = [...document.querySelectorAll("input[type=radio], input[type=checkbox]")].slice(0, 40).map((el) => ({
+          id: el.id,
+          name: el.name,
+          value: one(el.value).slice(0, 40),
+          checked: el.checked,
+          disabled: el.disabled,
+          visible: vis(el),
+          label: one(el.closest("label")?.innerText || (el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.innerText : "")).slice(0, 90),
+        }));
+        const prices = [...document.querySelectorAll("[class*=price], [class*=total], [class*=sum], [class*=basket], [class*=cart]")]
+          .filter((el) => vis(el) && el.children.length <= 3)
+          .map((el) => `${String(el.className).slice(0, 50)} | ${one(el.innerText).slice(0, 70)}`)
+          .filter((s) => /\d/.test(s))
+          .slice(0, 40);
+        const btn = document.querySelector("button.pay-btn");
+        const scrub = (h) => String(h ?? "").replace(/value="[^"]*"/g, 'value=""').replace(/\s+/g, " ");
+        const box = btn?.closest("form") ?? btn?.parentElement?.parentElement ?? null;
+        return { choices, prices, payBtn: scrub(btn?.outerHTML).slice(0, 500), box: scrub(box?.outerHTML).slice(0, 5000) };
+      })
+      .catch(() => null);
+    return { decision, snap, dom };
   }
 
   /** Pakotnes 2. soļa («Pirkumu pārskats») kopsavilkums (bez klikšķiem). */

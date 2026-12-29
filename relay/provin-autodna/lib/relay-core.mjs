@@ -16,6 +16,9 @@ import fs from "node:fs/promises";
 import { decidePurchase, isValidVin, normalizeVin } from "./dna-page.mjs";
 import { DNA_PRECHECK_MESSAGE_LV } from "./dna-precheck.mjs";
 
+/** Īslaicīgi iemesli, kuru dēļ pirkumu atkārto (poga nav spiesta). */
+export const DNA_TRANSIENT_PURCHASE_CODES = new Set(["turnstile", "pending", "no_credit_option", "credit_not_selected", "precheck_unavailable"]);
+
 const ACTIVE = new Set(["queued", "running", "awaiting_login", "checking", "purchasing", "waiting_report", "downloading"]);
 
 /** PDF glabātuve atmiņā (testiem); serveris lieto failus `DATA_DIR/pdf/`. */
@@ -88,6 +91,9 @@ export function createRelayCore({
   reportWaitMs = 8 * 60_000,
   balanceTtlMs = 30 * 60_000,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+  /** Cik reizes atkārtot, ja AutoDNA lapa īslaicīgi nav gatava (0 = neatkārtot). */
+  retryMax: RETRY_MAX = 8,
+  retryDelayMs: RETRY_DELAY_MS = 4 * 60_000,
   pdfStore = memoryPdfStore(),
 }) {
   /** @type {Map<string, any>} */
@@ -173,7 +179,24 @@ export function createRelayCore({
 
   function nextJob() {
     for (const j of jobs.values()) if (j.state === "queued" || j.state === "awaiting_login") return j;
+    // Atliktie (AutoDNA lapa īslaicīgi nav gatava): kad pienācis laiks.
+    for (const j of jobs.values()) if (j.retryAt && ACTIVE.has(j.state) && j.retryAt <= now().getTime()) return j;
     return null;
+  }
+
+  /**
+   * 29.12.2026 (Nils: «nav pieļaujams, ka man tas jādara pašam»): ja AutoDNA lapa īslaicīgi nav gatava (cilvēka
+   * pārbaude, priekšpārbaude karājas, grozs neielādējas) un pirkuma poga NAV spiesta - nevis kļūda, bet atkārto pēc
+   * brīža. Pārbaudi neapiet: tikai gaida un mēģina vēlreiz. Atgriež true, ja uzdevums atlikts.
+   */
+  function deferJob(job, why) {
+    const n = (job.attempts ?? 0) + 1;
+    if (n > RETRY_MAX) return false;
+    job.attempts = n;
+    job.retryAt = now().getTime() + RETRY_DELAY_MS;
+    job.updatedAt = now().toISOString();
+    log(`${job.jobId.slice(0, 8)} atlikts (${why}), ${n}. mēģinājums no ${RETRY_MAX} pēc ${Math.round(RETRY_DELAY_MS / 60_000)} min`);
+    return true;
   }
 
   async function ensureSession() {
@@ -221,6 +244,7 @@ export function createRelayCore({
   }
 
   async function runJob(job) {
+    job.retryAt = 0;
     const s = await ensureSession();
     if (s.state !== "active") {
       const waited = now().getTime() - Date.parse(job.createdAt);
@@ -273,6 +297,7 @@ export function createRelayCore({
     const precheck = { photos: pre.photos, history: pre.history };
     log(`${job.jobId.slice(0, 8)} priekšpārbaude: ${pre.allowed ? "drīkst" : pre.code} (foto ${pre.photos ?? "?"}, vēsture ${pre.history ?? "?"})`);
     if (!pre.allowed) {
+      if (pre.code === "precheck_unavailable" && deferJob(job, pre.reason || pre.code)) return;
       await jobEvent(job, "error", {
         code: pre.code,
         message: DNA_PRECHECK_MESSAGE_LV[pre.code],
@@ -292,6 +317,7 @@ export function createRelayCore({
       if (bought.clicked !== true) {
         delete purchased[job.vin];
         await persist();
+        if (DNA_TRANSIENT_PURCHASE_CODES.has(bought.code) && deferJob(job, bought.code)) return;
       }
       await jobEvent(job, "error", { code: bought.code || "purchase_failed", message: bought.message || "Pirkums neizdevās", precheck });
       return;

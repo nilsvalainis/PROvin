@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifySnapshot, isEparakstsRequestWait } from "@/relay/provin-traficom/lib/traficom-page.mjs";
+import { classifySnapshot, isEparakstsRequestWait, isTraficomServiceUrl } from "@/relay/provin-traficom/lib/traficom-page.mjs";
 
 describe("Traficom pieteikšanās 29.12.2026", () => {
   it("Suomi.fi «Jatka tunnistautumista» lapa: turpina, neapstājas", () => {
@@ -20,5 +20,12 @@ describe("Traficom pieteikšanās 29.12.2026", () => {
     expect(classifySnapshot(wait)).toBe("ep_wait");
     expect(isEparakstsRequestWait(wait)).toBe(true);
     expect(isEparakstsRequestWait({ host: "eidas.eparaksts.lv", path: "/x", text: "" })).toBe(false);
+  });
+
+  it("jaunā un vecā pakalpojuma adrese ir viena lapa", () => {
+    const base = "https://asiointi.traficom.fi/oma-asiointi/julkiset-tiedonhakupalvelut/julkiset-ajoneuvotiedot";
+    expect(isTraficomServiceUrl(base)).toBe(true);
+    expect(isTraficomServiceUrl(`${base}-ja-veron-maksu`)).toBe(true);
+    expect(isTraficomServiceUrl("https://asiointi.traficom.fi/oma-asiointi/")).toBe(false);
   });
 });
