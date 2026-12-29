@@ -335,6 +335,9 @@ export function normalizeMarketplaceAutoCronState(raw: unknown): MarketplaceAuto
     skippedCount: typeof raw.skippedCount === "number" ? raw.skippedCount : skipped.length,
     estimatedUsd: typeof raw.estimatedUsd === "number" ? raw.estimatedUsd : 0,
     chargedUsd: typeof raw.chargedUsd === "number" ? raw.chargedUsd : 0,
+    ...(typeof raw.failStreak === "number" && raw.failStreak > 0 ? { failStreak: Math.floor(raw.failStreak) } : {}),
+    ...(str(raw.failingSince, 40) ? { failingSince: str(raw.failingSince, 40) } : {}),
+    ...(str(raw.lastAlertAt, 40) ? { lastAlertAt: str(raw.lastAlertAt, 40) } : {}),
   };
 }
 
