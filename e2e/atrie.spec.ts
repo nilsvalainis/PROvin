@@ -64,6 +64,9 @@ test("signāli maina atbildi; ar roku labotu tekstu nemaina ne signāli, ne «Ģ
   await expect(sheet(page, "Aizstāt tavu tekstu?")).toContainText("Mans teikums par šo auto.");
   await page.getByRole("button", { name: "Atcelt" }).click();
   await expect(answer(page)).toHaveValue("Mans teikums par šo auto.");
+  // Lapas aizvēršana veic «atpakaļ» pārlūka vēsturē; pārlāde tai pa vidu dod ERR_ABORTED.
+  await expect(sheet(page, "Aizstāt tavu tekstu?")).toBeHidden();
+  await page.waitForTimeout(400);
   await page.reload();
   await expect(answer(page)).toHaveValue("Mans teikums par šo auto.");
 
@@ -232,8 +235,11 @@ test("«Avoti un pārējais»: visas rindas atveras, telefona atpakaļ aizver pa
   ] as const) {
     await row(page, id).click();
     await expect(sheet(page, title)).toContainText(text);
+    // Vēstures ieraksts tiek pievienots pēc atvēršanas; «atpakaļ» pārāk ātri aizver arī apakšlapu.
+    await page.waitForTimeout(350);
     await page.goBack();
     await expect(sheet(page, title)).toBeHidden();
+    await page.waitForTimeout(350);
   }
   await row(page, "klients").click();
   await page.getByLabel("Tālrunis").fill("+371 20000009");
