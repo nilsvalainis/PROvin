@@ -11,6 +11,7 @@ import {
   type QuickEvalLtabView,
   type QuickEvalProblemLine,
   type QuickEvalSignal,
+  quickEvalHasInspectionData,
 } from "@/lib/quick-eval-summary";
 import { buildQuickEvalV4View, quickEvalMileageReadings, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
 import { buildVinScanV4Layout, vinScanV4Notice } from "@/lib/vin-scan/v4-view";
@@ -38,6 +39,8 @@ export type QuickEvalBasics = {
   cards: SourceCardModel[];
   v4: QuickEvalV4View;
   points: QuickEvalMileagePoint[];
+  /** Ir apskašu dati (citādi «tehniskās apskates vēsturē ir pazīmes» nedrīkst teikt). */
+  hasInspections: boolean;
   autoView: QuickEvalAutoView;
   state: QuickEvalDataState;
 };
@@ -83,6 +86,7 @@ export function quickEvalBasics(args: {
   const plateVin = fact("Reģ. nr. · VIN").replace(/ \(VIN.*$/, "").split(" · ")[0]?.trim() ?? "";
   const autoView = quickEvalAutoView(doc?.auto ?? null, now);
   const sources = quickEvalSources(cards, v4.rows);
+  const points = buildQuickEvalMileagePoints(quickEvalMileageReadings(v4.rows, blocks?.csdd.mileageHistory ?? []));
   return {
     title: fact("Marka, modelis") || v4.title || hostOf(listingUrl) || "Auto",
     year: fact("Izlaiduma gads") || v4.year,
@@ -91,7 +95,8 @@ export function quickEvalBasics(args: {
     input,
     cards,
     v4,
-    points: buildQuickEvalMileagePoints(quickEvalMileageReadings(v4.rows, blocks?.csdd.mileageHistory ?? [])),
+    points,
+    hasInspections: quickEvalHasInspectionData(points, blocks?.csdd),
     autoView,
     state: doc?.summary?.listingRemoved ? "removed" : autoView === "running" ? "loading" : sources.data.some((d) => !NOT_HISTORY.has(d.key)) ? "ready" : "empty",
   };

@@ -5,12 +5,14 @@
 import { NextResponse, after } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
+import { updateListingPeekListingUrl } from "@/lib/listing-peek-store";
 import { isSmtpConfigured, renderListingPeekCustomerEmail, sendListingPeekReminderEmail } from "@/lib/email/send-transactional";
 import { listingPeekReminderDue, listingPeekReminderIssues } from "@/lib/listing-peek-reminder";
 import { LISTING_PEEK_CLOSED_REASONS } from "@/lib/listing-peek-closed-reason";
 import { clearListingPeekReminderSent, getListingPeekById, markListingPeekCommentSent, markListingPeekReminderSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
 import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
-import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
+import { quickEvalBasics } from "@/lib/quick-eval-view";
+import { canonicalizeListingUrl, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
 import { warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
 import { renderWhatsappPrefillText } from "@/lib/messages/whatsapp-prefill-server";
 import {
@@ -23,7 +25,7 @@ import {
 } from "@/lib/quick-eval-service";
 import { runQuickEvalAuto } from "@/lib/quick-eval-auto";
 import { readQuickEval, updateQuickEval } from "@/lib/quick-eval-store";
-import { generateQuickEvalClientComment, generateQuickEvalProblems } from "@/lib/quick-eval-summary-server";
+import { generateQuickEvalClientComment, generateQuickEvalProblems, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
 import {
   QUICK_EVAL_PROBLEM_NODES,
   parseQuickEvalOffer,
@@ -89,6 +91,29 @@ export async function POST(req: Request) {
     if (status === "completed" && !peek.commentSentAt && !reason && !peek.closedReason) return NextResponse.json({ error: "reason_required" }, { status: 400 });
     const saved = await updateListingPeekStatus(peek.id, status, reason);
     return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
+  }
+  if (action === "change_listing") {
+    // Klients atsūtīja jaunu sludinājumu: saite nomainās, vecā paliek vēsturē, sludinājumu pārlasa (fonā).
+    const url = canonicalizeListingUrl(String(b.url ?? "").trim());
+    if (!url || !isPlausibleListingUrl(url)) return NextResponse.json({ error: "invalid" }, { status: 400 });
+    const before = peek.listingUrl;
+    const saved = await updateListingPeekListingUrl(peek.id, url);
+    if (!saved) return NextResponse.json({ ok: false }, { status: 502 });
+    if (canonicalizeListingUrl(before) !== url) {
+      after(async () => {
+        try {
+          await updateQuickEval(peek.id, (d) => {
+            const { listingSpecs: _old, ...summary } = d.summary ?? {};
+            return { ...d, summary: { ...summary, listingRemoved: false } };
+          });
+          await seedQuickEval(peek.id, { only: "listing" });
+          await refreshQuickEvalListingSpecs(peek.id, url);
+        } catch (err) {
+          console.error("[quick-evals] listing reread failed", err instanceof Error ? err.message : "unknown");
+        }
+      });
+    }
+    return NextResponse.json({ ok: true });
   }
   if (action === "save_contact") {
     const email = String(b.email ?? "").trim();
@@ -217,7 +242,8 @@ export async function POST(req: Request) {
     });
     const doc = await readQuickEval(peek.id);
     const problems: QuickEvalProblemLine[] = (doc?.summary?.problems?.lines ?? []).filter((l) => QUICK_EVAL_PROBLEM_NODES.includes(l.node));
-    const r = await generateQuickEvalClientComment(peek.id, { signals, offer: parseQuickEvalOffer(b.offer), problems });
+    const hasInspections = quickEvalBasics({ peek, doc, listingUrl: canonicalizeListingUrl(peek.listingUrl), now: Date.now() }).hasInspections;
+    const r = await generateQuickEvalClientComment(peek.id, { signals, offer: parseQuickEvalOffer(b.offer), problems, hasInspections });
     return NextResponse.json({ ok: true, ...r });
   }
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });

@@ -7,6 +7,7 @@
  * summām, avotu nosaukumiem, bez «pirkt / nepirkt» verdikta un bez vārda «eksperts»; mudina pasūtīt AUDITU
  * vai dīlera datus.
  */
+import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import {
   LISTING_PEEK_COMMENT_CLOSER,
   LISTING_PEEK_TOPICS,
@@ -440,7 +441,9 @@ export function buildQuickEvalMileagePoints(readings: readonly QuickEvalMileageR
  * Kritumi: vēlāks rādījums ir par ≥ `threshold` km mazāks nekā lielākais iepriekšējais.
  * Pēc krituma skaitīšana sākas no jauna (viens kritums katrai epizodei).
  */
-export function detectMileageDrops(points: readonly QuickEvalMileagePoint[], threshold = QUICK_EVAL_MILEAGE_DROP_KM): QuickEvalMileageDrop[] {
+export function detectMileageDrops(points: readonly QuickEvalMileagePoint[], thresholdKm = QUICK_EVAL_MILEAGE_DROP_KM): QuickEvalMileageDrop[] {
+  // Sīks kritums (≤ 1 000 km) nekad nav pretruna, lai kāds slieksnis padots.
+  const threshold = Math.max(thresholdKm, SMALL_ODOMETER_DROP_MAX_KM + 1);
   const out: QuickEvalMileageDrop[] = [];
   let max: QuickEvalMileagePoint | null = null;
   for (const p of points) {
@@ -743,7 +746,11 @@ export function draftCommentFromSignals(signals: readonly QuickEvalSignal[], off
 }
 
 /** Tas pats bez piedāvājuma; `textOf` dod teikuma pašreizējo tekstu (operatora labojumi). */
-export function draftCommentBody(signals: readonly QuickEvalSignal[], textOf: (phraseId: string) => string = listingPeekPhraseById): string {
+export function draftCommentBody(
+  signals: readonly QuickEvalSignal[],
+  textOf: (phraseId: string) => string = listingPeekPhraseById,
+  opts: { inspections?: boolean } = {},
+): string {
   const on = signals.filter((s) => s.checked);
   const phraseIds: string[] = [];
   const hay = (s: QuickEvalSignal) => `${s.title} ${s.text}`;
@@ -753,8 +760,18 @@ export function draftCommentBody(signals: readonly QuickEvalSignal[], textOf: (p
   if (on.some((s) => s.source === "nodata")) phraseIds.push("odometer-ierobezoti");
   if (!phraseIds.length) phraseIds.push("incidents-japeta", "technical-merens");
   let body = "";
-  for (const id of phraseIds) body = joinListingPeekSentences(body, textOf(id));
+  for (const id of phraseIds) body = joinListingPeekSentences(body, id === "technical-nianses" && opts.inspections === false ? withoutInspectionClaim(textOf(id)) : textOf(id));
   return body;
+}
+
+/** «Tehniskās apskates vēsturē ir pazīmes...» drīkst teikt tikai, ja apskašu dati ir (30.12): bez tiem šo teikumu izmet. */
+export function withoutInspectionClaim(text: string): string {
+  return text.replace(/\s*Tehniskās apskates vēsturē ir pazīmes[^.]*\./i, "").trim();
+}
+
+/** Vai auto ir apskašu dati: apskates nobraukuma rādījumi vai CSDD apskašu vēsture. */
+export function quickEvalHasInspectionData(points: readonly { kind: string }[], csdd?: { technicalInspectionHistory?: readonly unknown[] } | null): boolean {
+  return points.some((p) => p.kind === "inspection") || (csdd?.technicalInspectionHistory ?? []).length > 0;
 }
 
 // ── Viss kopsavilkuma stāvoklis dokumentā ─────────────────────────────

@@ -64,6 +64,8 @@ export type QuickEvalPageProps = {
   steps: { done: number; total: number };
   failedSources: number;
   points: QuickEvalMileagePoint[];
+  /** Ir apskašu dati; bez tiem «tehniskās apskates vēsturē ir pazīmes» netiek ielikts. */
+  hasInspections: boolean;
   drops: QuickEvalMileageDrop[];
   ltab: QuickEvalLtabView;
   countries: QuickEvalCountrySegment[];
@@ -135,8 +137,8 @@ function Evaluation(p: QuickEvalPageProps) {
   const auto = useMemo(() => {
     if (p.state === "loading") return "";
     if (p.state === "removed") return LISTING_PEEK_REMOVED_TEXT;
-    return draftCommentBody(signals, (id) => libraryPhraseText(lib, id));
-  }, [p.state, signals, lib]);
+    return draftCommentBody(signals, (id) => libraryPhraseText(lib, id), { inspections: p.hasInspections });
+  }, [p.state, p.hasInspections, signals, lib]);
   const body = own ? own.text : auto;
   const bodyRef = useRef(body);
   bodyRef.current = body;
@@ -215,7 +217,7 @@ function Evaluation(p: QuickEvalPageProps) {
     if (own?.source === "ai") {
       const next = signals.map((x) => (x.id === sig.id ? { ...x, checked } : x));
       setOwnState(null);
-      saveDraft(null, offer, draftCommentBody(next, (id) => libraryPhraseText(lib, id)));
+      saveDraft(null, offer, draftCommentBody(next, (id) => libraryPhraseText(lib, id), { inspections: p.hasInspections }));
       show("Atbilde pēc signāliem", undo(own));
     }
   };

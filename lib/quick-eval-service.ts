@@ -16,7 +16,7 @@ import {
   persistBodyToOrderDraftWorkspace,
 } from "@/lib/admin-order-draft-workspace-merge";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
-import { listPaidCheckoutSessions } from "@/lib/admin-orders";
+import { getCheckoutSessionDetail, listPaidCheckoutSessions } from "@/lib/admin-orders";
 import {
   collectSourceBlockPhotoIdsFromWorkspace,
   readSourceBlockPhotoJpeg,
@@ -270,7 +270,7 @@ export type QuickEvalOrderContext = { vin?: string | null; listingUrl?: string |
 
 /** Pasūtījuma VIN un sludinājuma saite, ja izsaucējs tos nezina (manuālais eksports). Kļūda = nav zināms. */
 async function orderContextOf(sessionId: string): Promise<QuickEvalOrderContext> {
-  const row = (await listPaidCheckoutSessions().catch(() => [])).find((r) => r.id === sessionId);
+  const row = await getCheckoutSessionDetail(sessionId).catch(() => null);
   return { vin: row?.vin ?? null, listingUrl: row?.listingUrl ?? null };
 }
 

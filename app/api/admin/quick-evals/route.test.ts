@@ -7,6 +7,8 @@ vi.mock("@/lib/listing-peek-short-texts", async (orig) => ({ ...(await orig<type
 
 const h = vi.hoisted(() => ({ mail: [] as { to: string; subject: string; text: string; html: string }[], session: true }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: async (m: (typeof h.mail)[number]) => void h.mail.push(m) }) } }));
+// `after` ārpus pieprasījuma nestrādā; fona pārlasīšana testā nav vajadzīga.
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: () => undefined }));
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => (h.session ? { ok: true } : null) }));
 
 const COMMENT = "Pārdevējs ir auto tirgotājs. Bildēs redzams maz.\n\nŠis ir noslēgums.";
@@ -225,5 +227,26 @@ describe("atgādinājums klientam", () => {
       vi.useRealTimers();
     }
     void updateListingPeekStatus;
+  });
+});
+
+describe("sludinājuma saites maiņa", () => {
+  it("jaunā saite kļūst aktīva, vecā paliek vēsturē; nederīgu nesaglabā", async () => {
+    const { createListingPeek, getListingPeekById } = await import("@/lib/listing-peek-store");
+    const r = await createListingPeek({ email: "jauna-saite@example.test", phone: "", listingUrl: `${URL_LV}?d=1`, vin: "TMBPARAUGS0000004", heardAbout: "google" });
+    if (!r.ok) throw new Error("seed");
+    const id = r.entry.id;
+    const old = r.entry.listingUrl;
+    const call = async (url: string) => {
+      const { POST } = await import("@/app/api/admin/quick-evals/route");
+      return (await POST(new Request("http://x/api/admin/quick-evals", { method: "POST", body: JSON.stringify({ peekId: id, action: "change_listing", url }) }))).status;
+    };
+    expect(await call("nav-saite")).toBe(400);
+    expect((await getListingPeekById(id))?.listingUrl).toBe(old);
+    const fresh = "https://www.ss.lv/msg/lv/transport/cars/skoda/octavia/jauns.html";
+    expect(await call(fresh)).toBe(200);
+    const after = await getListingPeekById(id);
+    expect(after?.listingUrl).toBe(fresh);
+    expect(after?.previousListingUrls).toEqual([old]);
   });
 });

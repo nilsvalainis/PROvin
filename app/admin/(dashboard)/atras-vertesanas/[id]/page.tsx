@@ -34,6 +34,7 @@ import {
 } from "@/lib/quick-eval-summary";
 import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
 import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalDraft, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { csddWithParsedRaw } from "@/lib/quick-eval-transfer";
 import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
 import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
@@ -70,7 +71,9 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
   // Kopīgais VIN SCAN kešs pēc VIN: userscript importi un «Ātrajā pārbaudē» palaistie avoti redzami arī šeit.
   const sharedScan = isValidVin(scanVin) ? await readVinScanSnapshot(scanVin).catch(() => null) : null;
   const vinScan = mergeQuickEvalVinScan(doc?.vinScan ?? null, sharedScan);
-  const b = quickEvalBasics({ peek, doc, listingUrl, vinScan, now });
+  // e.csdd nobraukums, kas saglabāts tikai kā RAW (vecie ieraksti), grafikā un sarakstā tik un tā jāredz.
+  const docView = doc ? { ...doc, sourceBlocks: { ...doc.sourceBlocks, csdd: csddWithParsedRaw(doc.sourceBlocks.csdd) } } : doc;
+  const b = quickEvalBasics({ peek, doc: docView, listingUrl, vinScan, now });
   const blocks = doc?.sourceBlocks;
   const summary = doc?.summary;
   const autoStatus = doc?.auto ?? null;
@@ -126,6 +129,8 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
       phone: peek.phone,
       createdAt: peek.createdAt,
       heardAbout: peek.heardAbout ? (heardAboutDisplayLabel(peek.heardAbout, "lv") ?? "") : "",
+      listingUrl: peek.listingUrl,
+      previousListingUrls: peek.previousListingUrls ?? [],
     },
     photos: peek.photos ?? [],
     auto: autoStatus ? { steps: autoStatus.steps, error: autoStatus.error, cacheHit: autoStatus.cacheHit } : null,
@@ -158,9 +163,10 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     steps: { done: quickEvalStepsDone(autoStatus), total: QUICK_EVAL_STEPS.length },
     failedSources: sources.empty.filter((x) => x.tone === "bad").length,
     points: b.points,
+    hasInspections: b.hasInspections,
     drops,
     ltab,
-    countries: countrySegments(doc, b.v4.rows),
+    countries: countrySegments(docView, b.v4.rows),
     autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0 }),
     signalsState: summary?.signals ?? emptySignalsState(),
     draft: quickEvalDraft(peek, stored),

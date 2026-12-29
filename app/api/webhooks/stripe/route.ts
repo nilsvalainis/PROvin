@@ -298,7 +298,7 @@ async function fulfillPaidCheckoutSession(
     }
 
     await runStripeFulfillmentStepOnce("downstream", session.id, () =>
-      startPaidOrderDownstream(session, { order, email, phone, fulfillStartedAt }),
+      startPaidOrderDownstream(session, { order, email, phone, fulfillStartedAt, linkHint }),
     );
     if (invoiceError) throw invoiceError;
 
@@ -324,9 +324,12 @@ async function startPaidOrderDownstream(
     phone: string | null;
     /** Funkcijas sākums (webhook laika budžetam). */
     fulfillStartedAt: number;
+    /** Klienta saites adresāta e-pasts un sludinājums - ātrā vērtējuma saistīšanai. */
+    linkHint?: { email: string; listingUrl: string };
   },
 ): Promise<void> {
   const { order, email, phone, fulfillStartedAt } = ctx;
+  const linkHint = ctx.linkHint ?? { email: "", listingUrl: "" };
   const checkoutLine = getCheckoutLineFromSession(session);
   const fulfillment = session.metadata?.fulfillment?.trim() ?? "";
   const partnerId = session.metadata?.partner_id?.trim() ?? "";

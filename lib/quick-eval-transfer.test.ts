@@ -64,3 +64,16 @@ describe("csddWithParsedRaw un LTAB šablons", () => {
     expect(ltabAutoTemplateAsEmpty(b)).toBe(b);
   });
 });
+
+describe("e.csdd nobraukums vērtējuma grafikā", () => {
+  it("tikai RAW saglabāts nobraukums pēc parsēšanas nonāk punktos", async () => {
+    const { buildQuickEvalMileagePoints } = await import("@/lib/quick-eval-summary");
+    const { quickEvalMileageReadings } = await import("@/lib/quick-eval-v4");
+    const b = blocks();
+    b.csdd = { ...b.csdd, rawUnprocessedData: ECSDD_RAW_LV_ABROAD };
+    const raw = buildQuickEvalMileagePoints(quickEvalMileageReadings([], b.csdd.mileageHistory ?? []));
+    const parsed = buildQuickEvalMileagePoints(quickEvalMileageReadings([], csddWithParsedRaw(b.csdd).mileageHistory ?? []));
+    expect(raw).toHaveLength(0);
+    expect(parsed.length).toBeGreaterThan(1);
+  });
+});
