@@ -261,7 +261,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { session: core.session(), balance: core.balance(), purchaseLive: PURCHASE_LIVE, ...core.stats() });
     }
     if (req.method === "GET" && p === "/human") {
-      return sendJson(res, 200, human ? human.view() : { active: false });
+      return sendJson(res, 200, { ...(human ? human.view() : { active: false }), ...core.humanInfo() });
     }
     if (req.method === "POST" && p === "/login") {
       const out = await core.login();

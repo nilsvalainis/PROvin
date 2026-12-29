@@ -163,19 +163,25 @@
     grid-column: 1 / -1;
     min-width: 0;
   }
-  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) {
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:not(#admin-order-block-estonia):has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) {
     grid-column: auto;
     margin-bottom: 12px !important;
   }
-  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head {
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:not(#admin-order-block-estonia):has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head {
     min-height: 56px;
   }
-  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head > [data-accordion-no-toggle="true"] {
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:not(#admin-order-block-estonia):has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head > [data-accordion-no-toggle="true"] {
     display: none;
   }
-  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head .provin-source-title > span {
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:not(#admin-order-block-estonia):has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head .provin-source-title > span {
     font-size: 14px;
     overflow-wrap: anywhere;
+  }
+
+  /* Igaunijas pāris (EST) ir grupa ar savu virsrakstu un pogu - vienmēr pilna rinda, nekad pustukša flīze. */
+  .provin-pro-content > #admin-order-block-estonia.amx-src {
+    grid-column: 1 / -1 !important;
+    margin-bottom: 12px;
   }
 
   /* Statuss labajā pusē - čips ar punktu (ielasīts zaļš, daļēji oranžs, kļūda sarkans, nav ielasīts pelēks). */

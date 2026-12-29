@@ -212,17 +212,24 @@ export function createRelayCore({
    * Atgriež "cleared" (lapa gatava - turpina tos pašus aizsargus), "timeout" vai "unavailable".
    */
   async function humanStep(job, where) {
-    if (!human || job.humanAsked) return "unavailable";
-    job.humanAsked = true;
+    if (!human) return "unavailable";
+    // Vienu reizi katrā mēģinājumā (precheck + purchase vienā mēģinājumā neatver divus skatus).
+    const attempt = job.attempts ?? 0;
+    if (job.humanAttempt === attempt) return "unavailable";
+    job.humanAttempt = attempt;
+    // Katrā atkārtojumā skatu atver no jauna; push (Vercel pusē) tikai pirmajam: `repeat` = jau bijis.
     const focus = await browser.humanFocus(job.vin).catch(() => null);
-    const opened = await human.open({ vin: job.vin, ref: job.ref, box: focus?.box ?? null });
+    job.humanCf = focus?.cf === "failed" ? "failed" : "waiting";
+    const opened = await human.open({ vin: job.vin, ref: job.ref, box: focus?.box ?? null, bounds: focus?.bounds ?? null });
     if (!opened?.ok) {
       log(`${job.jobId.slice(0, 8)} cilvēka skats neatvērās (${opened?.error ?? "?"})`);
       return "unavailable";
     }
     job.humanOpen = true;
+    const repeat = job.humanPushed === true;
+    job.humanPushed = true;
     // Notikumā tikai termiņš - skata saiti PROVIN paņem ar Bearer (GET /autodna/human), tā nenonāk push / žurnālos.
-    await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt });
+    await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt, repeat, cf: job.humanCf });
     const deadline = now().getTime() + humanWaitMs;
     while (now().getTime() < deadline) {
       await sleep(humanPollMs);
@@ -233,9 +240,32 @@ export function createRelayCore({
         log(`${job.jobId.slice(0, 8)} cilvēka solis izdarīts - turpinu`);
         return "cleared";
       }
+      const cf = st?.cf === "failed" ? "failed" : "waiting";
+      if (cf !== job.humanCf) {
+        job.humanCf = cf;
+        await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt, repeat: true, cf });
+      }
     }
     closeHuman(job, "neviens neielika ķeksi");
     return "timeout";
+  }
+
+  /** Admina lapai (GET /human): kad nākamais mēģinājums, kurš uzdevums, vai Cloudflare noraidīja. Bez tokena. */
+  function humanInfo() {
+    for (const j of jobs.values()) {
+      if (!j.humanPushed || !ACTIVE.has(j.state)) continue;
+      const retryAt = j.retryAt && j.retryAt > now().getTime() ? new Date(j.retryAt).toISOString() : undefined;
+      return {
+        ref: j.ref,
+        vin: j.vin,
+        jobState: j.state,
+        attempt: (j.attempts ?? 0) + 1,
+        attemptsMax: RETRY_MAX + 1,
+        ...(retryAt ? { nextAttemptAt: retryAt } : {}),
+        ...(j.humanCf ? { cf: j.humanCf } : {}),
+      };
+    }
+    return {};
   }
 
   function closeHuman(job, reason) {
@@ -520,6 +550,7 @@ export function createRelayCore({
     readPdf: (id) => pdfStore.read(id),
     purchasedVins: () => ({ ...purchased }),
     idleMs: () => (busy || [...jobs.values()].some((j) => ACTIVE.has(j.state)) ? 0 : now().getTime() - lastActivity),
+    humanInfo,
     stats: () => ({ busy, queued: [...jobs.values()].filter((j) => ACTIVE.has(j.state)).length }),
   };
 }

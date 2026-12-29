@@ -81,6 +81,8 @@ export const SITE_CSP_REPORT_ONLY = [
     "https://www.youtube-nocookie.com",
     "https://vercel.live",
     "https://challenges.cloudflare.com",
+    // AutoDNA «ieliec ķeksi» skats (admins): releja noVNC iegults iframe.
+    "https://csdd-relay.provin.lv",
   ].join(" "),
   "frame-ancestors 'self'",
   "base-uri 'self'",

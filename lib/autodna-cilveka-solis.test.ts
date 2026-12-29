@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   AUTODNA_HUMAN_PAGE_PATH,
+  autodnaAwaitsHuman,
+  autodnaHumanRelayInfo,
   autodnaHumanViewerUrl,
   autodnaNeedsHumanPush,
   reduceAutodnaProgress,
@@ -12,6 +14,8 @@ import {
   HUMAN_VNC_TTL_MS,
   clipAround,
   createHumanVnc,
+  fallbackClip,
+  VNC_EMBED_ORIGIN,
   parseVncRequestPath,
   tokenLooksValid,
   vncViewerPath,
@@ -58,7 +62,7 @@ describe("AutoDNA cilvēka solis: noVNC tokens", () => {
     advance(60_000 + 1);
     expect(human.valid(out.token)).toBe(false);
     expect(human.view()).toEqual({ active: false });
-    expect(procs.calls).toEqual(["start:full", "stop"]);
+    expect(procs.calls).toEqual(["start:1366x700+0+0", "stop"]);
   });
 
   it("garāks TTL netiek pieņemts (griesti 10 min); jauns skats atceļ veco tokenu", async () => {
@@ -94,15 +98,24 @@ describe("AutoDNA cilvēka solis: noVNC tokens", () => {
     expect(parseVncRequestPath("/health")).toBeNull();
   });
 
-  it("telefonam rāda apgabalu ap rūtiņu, ierobežotu ar ekrānu; nezināma vieta - viss ekrāns", async () => {
-    expect(clipAround({ x: 400, y: 300, width: 300, height: 65 })).toBe("560x420+270+123");
-    expect(clipAround({ x: 0, y: 0, width: 300, height: 65 })).toBe("560x420+0+0");
-    expect(clipAround({ x: 1300, y: 880, width: 60, height: 20 })).toBe("560x420+806+480");
+  it("telefonam rāda ~4:5 apgabalu, rūtiņa augšējā trešdaļā; nezināma vieta - lapas augšdaļa pilnā platumā", () => {
+    // rūtiņas centrs (cy=282) -> 18% no apgabala augšas (126 px): y = 282 - 126 = 156
+    expect(clipAround({ x: 400, y: 250, width: 300, height: 65 })).toBe("560x700+270+157");
+    const m = /^(\d+)x(\d+)\+(\d+)\+(\d+)$/.exec(clipAround({ x: 400, y: 250, width: 300, height: 65 }) ?? "");
+    expect(Number(m?.[1]) / Number(m?.[2])).toBeCloseTo(0.8, 5);
+    // augšā: nekad virs ekrāna; apakšā: nekad ārpus ekrāna (900)
+    expect(clipAround({ x: 0, y: 0, width: 300, height: 65 })).toBe("560x700+0+0");
+    expect(clipAround({ x: 1300, y: 880, width: 60, height: 20 })).toBe("560x700+806+200");
+    // Chrome josla (bounds.y) netiek rādīta
+    expect(clipAround({ x: 400, y: 120, width: 300, height: 65 }, { bounds: { y: 85 } } as never)).toBe("560x700+270+85");
     expect(clipAround(null)).toBeNull();
     expect(clipAround({ x: 1, y: 1, width: 0, height: 10 })).toBeNull();
-    const { human, procs } = humanWithClock();
-    await human.open({ box: { x: 400, y: 300, width: 300, height: 65 } } as never);
-    expect(procs.calls[0]).toBe("start:560x420+270+123");
+    expect(clipAround({ x: 5000, y: 10, width: 10, height: 10 })).toBeNull();
+    expect(fallbackClip()).toBe("1366x700+0+0");
+  });
+
+  it("skatu drīkst iegult tikai https://www.provin.lv", () => {
+    expect(VNC_EMBED_ORIGIN).toBe("https://www.provin.lv");
   });
 });
 
@@ -203,7 +216,7 @@ describe("AutoDNA cilvēka solis: stāvokļu mašīna", () => {
     expect(b.calls).toEqual(["account", "precheck", "humanFocus", "humanCheck", "humanCheck", "humanCheck", "humanCheck", "precheck:reuse", "purchase:reuse", "account", "pdf"]);
     expect(states(events).at(-1)).toBe("result");
     // Skats aizvērts pēc darba; tokens vairs neder.
-    expect(h.procs.calls).toEqual(["start:full", "stop"]);
+    expect(h.procs.calls).toEqual(["start:1366x700+0+0", "stop"]);
     expect(h.human.view()).toEqual({ active: false });
   });
 
@@ -260,19 +273,25 @@ describe("AutoDNA cilvēka solis: stāvokļu mašīna", () => {
     expect(core.purchasedVins()).toEqual({});
   });
 
-  it("10 min neviens neieliek ķeksi -> skats aizvērts, klusa atkārtošana; otrs push netiek sūtīts", async () => {
+  it("10 min neviens neieliek ķeksi -> skats aizvērts, klusa atkārtošana; skats atveras no jauna, push tikai pirmajā reizē", async () => {
     const b = fakeBrowser({ prechecks: [TURNSTILE] });
     const { core, events, h, advance } = makeCore(b);
     core.enqueue({ ref: "sess_123456", vin: VIN, kind: "purchase" });
     await core.tick();
     expect(b.calls.filter((c) => c === "humanCheck")).toHaveLength(200);
-    expect(h.procs.calls).toEqual(["start:full", "stop"]);
+    expect(h.procs.calls).toEqual(["start:1366x700+0+0", "stop"]);
     expect(states(events)).not.toContain("error");
     expect(b.calls.some((c) => c.startsWith("purchase"))).toBe(false);
+    // nākamais mēģinājums pēc 4 min: skats atkal atveras (rūtiņa joprojām), bet push (repeat) vairs nav
+    const info = core.humanInfo() as { nextAttemptAt?: string; ref?: string };
+    expect(info).toMatchObject({ ref: "sess_123456", vin: VIN, attempt: 2 });
+    expect(typeof info.nextAttemptAt).toBe("string");
     advance(5 * 60_000);
     await core.tick();
-    expect(events.filter((e) => e.state === "needs_human")).toHaveLength(1);
-    expect(h.procs.calls).toEqual(["start:full", "stop"]);
+    const asks = events.filter((e) => e.state === "needs_human");
+    expect(asks).toHaveLength(2);
+    expect(asks.map((e) => e.repeat)).toEqual([false, true]);
+    expect(h.procs.calls).toEqual(["start:1366x700+0+0", "stop", "start:1366x700+0+0", "stop"]);
   });
 
   it("bez cilvēka skata (izslēgts) - tā pati vecā uzvedība (atliek, neko negaida)", async () => {
@@ -296,6 +315,8 @@ describe("AutoDNA cilvēka solis: pārlūka soļi neklikšķina", () => {
       isClosed: () => false,
       context: () => ctx,
       evaluate: async () => snapshot,
+      frames: () => [] as unknown[],
+      mainFrame: () => null,
     };
     const page: Record<string, unknown> = new Proxy(base, {
       get(target, prop: string | symbol) {
@@ -361,6 +382,28 @@ describe("AutoDNA cilvēka solis: PROVIN puse", () => {
     expect(s2.code).toBeUndefined();
   });
 
+  it("admina lapas stāvoklis: tikai droši lauki, nākamais mēģinājums nākotnē, nezināmais atmests", () => {
+    const path = `/vnc/${T}/vnc.html?autoconnect=true&resize=scale`;
+    const soon = new Date(Date.now() + 3 * 60_000).toISOString();
+    const out = autodnaHumanRelayInfo(base, { active: true, viewerPath: path, ref: "sess_123456", vin: VIN, cf: "failed", nextAttemptAt: soon, attempt: 2, attemptsMax: 9, evil: "x" });
+    expect(out).toEqual({ viewerUrl: `${base}${path}`, ref: "sess_123456", vin: VIN, cf: "failed", nextAttemptAt: soon, attempt: 2, attemptsMax: 9 });
+    const idle = autodnaHumanRelayInfo(base, { active: false, nextAttemptAt: soon, cf: "bad" });
+    expect(idle).toEqual({ viewerUrl: null, nextAttemptAt: soon });
+    expect(autodnaHumanRelayInfo(base, { active: false, nextAttemptAt: "2020-01-01T00:00:00Z" })).toEqual({ viewerUrl: null });
+    expect(autodnaHumanRelayInfo(base, null)).toEqual({ viewerUrl: null });
+  });
+
+  it("«gaida ķeksi» = checking + turnstile; Cloudflare noraidījums maina ziņu; kļūda ar to pašu kodu nav «gaida»", () => {
+    const ev = { kind: "job" as const, jobId: "j1", ref: "sess_123456", vin: VIN, jobKind: "purchase" as const, state: "needs_human" as const };
+    const ok = reduceAutodnaProgress(null, ev, "2026-12-29T10:00:00Z");
+    const bad = reduceAutodnaProgress(null, { ...ev, cf: "failed" }, "2026-12-29T10:00:00Z");
+    expect(autodnaAwaitsHuman(ok)).toBe(true);
+    expect(ok.message).not.toMatch(/Cloudflare/);
+    expect(bad.message).toMatch(/Cloudflare noraidīja/);
+    expect(autodnaAwaitsHuman({ state: "error", code: "turnstile" })).toBe(false);
+    expect(autodnaAwaitsHuman(null)).toBe(false);
+  });
+
   it("Vercel aizsargs: releja Turnstile nodod relejam tikai pirkumam; «nav ierakstu» aptur vienmēr", () => {
     const ts = autodnaPurchaseGuardFromRelay({ allowed: false, code: "precheck_unavailable", photos: null, history: null, reason: "turnstile" });
     expect(ts.turnstile).toBe(true);
@@ -371,5 +414,46 @@ describe("AutoDNA cilvēka solis: PROVIN puse", () => {
     const plain = autodnaPurchaseGuardFromRelay({ allowed: false, code: "precheck_unavailable", photos: null, history: null });
     expect(autodnaGuardAwaitsHuman(plain, "purchase")).toBe(false);
     expect(autodnaGuardAwaitsHuman({ ...ts, source: "live" }, "purchase")).toBe(false);
+  });
+});
+
+describe("AutoDNA cilvēka solis: Cloudflare noraidījums un iegulšana", () => {
+  it("humanFocus: «Verifikācija neizdevās» -> lapa pārlādēta (nekādu klikšķu), stāvoklis failed", async () => {
+    const used: string[] = [];
+    const frame = { url: () => "https://challenges.cloudflare.com/cdn-cgi/x", evaluate: async () => "Verifikācija neizdevās Problēmu novēršana" };
+    const main = {};
+    const base = {
+      url: () => `https://www.autodna.lv/vin/${VIN}`,
+      isClosed: () => false,
+      frames: () => [main, frame],
+      mainFrame: () => main,
+      evaluate: async () => ({ pending: false, turnstile: false }),
+      waitForTimeout: async () => undefined,
+      reload: async () => {
+        used.push("reload");
+      },
+    };
+    const page: Record<string, unknown> = new Proxy(base, {
+      get(t, prop: string | symbol) {
+        if (typeof prop === "symbol" || prop === "then") return undefined;
+        if (prop in t) return (t as Record<string, unknown>)[prop];
+        if (prop === "context") return () => ({ pages: () => [page] });
+        used.push(String(prop));
+        return () => {
+          throw new Error(`neatļauts: ${String(prop)}`);
+        };
+      },
+    });
+    const br = createAutodnaBrowser({ getContext: async () => ({ pages: () => [page] }) as never, email: "", password: "", log: () => undefined, debugDir: "/nonexistent" });
+    const out = await br.humanFocus(VIN);
+    expect(out).toMatchObject({ ok: true, cf: "failed" });
+    expect(used.filter((u) => u !== "reload")).toEqual([]);
+    expect(used).toContain("reload");
+  });
+
+  it("releja noVNC atbildei iegulšana atļauta tikai no admina domēna", async () => {
+    const src = (await import("node:fs")).readFileSync("relay/provin-autodna/lib/human-vnc.mjs", "utf8");
+    expect(src).toContain("frame-ancestors ${VNC_EMBED_ORIGIN}");
+    expect(src).toMatch(/x-frame-options\|content-security-policy/);
   });
 });
