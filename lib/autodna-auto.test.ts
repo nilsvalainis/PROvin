@@ -317,6 +317,11 @@ describe("AutoDNA fona pirkums: idempotence", () => {
     expect(decideAutodnaStart(ready, { vin: VIN, kind: "purchase", requestId: "b" })).toMatchObject({ start: false, reason: "already_ready" });
     expect(decideAutodnaStart(ready, { vin: VIN, kind: "report", requestId: "b" })).toEqual({ start: true });
     expect(decideAutodnaStart({ ...ready, state: "error" }, { vin: VIN, kind: "purchase", requestId: "b" })).toEqual({ start: true });
+    // Iestrēdzis: "aktīvs" bez releja ziņām >20 min (relejs pārstartēts) - drīkst sākt no jauna; svaigs aktīvs - nē.
+    const t0 = Date.parse("2026-12-29T10:00:00Z");
+    const checking = { ...ready, state: "checking", updatedAt: new Date(t0).toISOString() } as AutodnaAutoStatus;
+    expect(decideAutodnaStart(checking, { vin: VIN, kind: "purchase", requestId: "c" }, t0 + 5 * 60_000)).toMatchObject({ start: false, reason: "active" });
+    expect(decideAutodnaStart(checking, { vin: VIN, kind: "purchase", requestId: "c" }, t0 + 21 * 60_000)).toEqual({ start: true });
   });
 
   it("vecs uzdevums (cits jobId) stāvokli nepārraksta", async () => {
