@@ -48,17 +48,28 @@ describe("marketplace cost caps", () => {
     expect(marketplaceWarningAt80(20, 30)).toBe(false);
   });
 
-  it("auto defaults (Nils 30.10): 1 diena, 40 sludinājumi, 15 $ auto / 20 $ kopā; auto griesti skaita tikai auto", () => {
+  it("auto defaults (Nils 29.12, bezmaksas plāns 5 $): 2 dienas, 15 sludinājumi, 4,50 $ auto / 5 $ kopā; auto griesti skaita tikai auto", () => {
     delete process.env.MARKETPLACE_AUTO_INTERVAL_DAYS;
     delete process.env.MARKETPLACE_AUTO_MAX_ITEMS_PER_PROVIDER;
     delete process.env.MARKETPLACE_AUTO_MONTHLY_USD_CAP;
     delete process.env.MARKETPLACE_MAX_ITEMS_PER_PROVIDER;
     delete process.env.MARKETPLACE_MONTHLY_USD_CAP;
     delete process.env.MARKETPLACE_PER_RUN_USD_CAP;
-    expect(marketplaceAutoIntervalDays()).toBe(1);
-    expect(marketplaceAutoMaxItemsPerProvider()).toBe(40);
-    expect(marketplaceAutoMonthlyUsdCap()).toBe(15);
+    expect(marketplaceAutoIntervalDays()).toBe(2);
+    expect(marketplaceAutoMaxItemsPerProvider()).toBe(15);
+    expect(marketplaceAutoMonthlyUsdCap()).toBe(4.5);
+    expect(marketplaceMonthlyUsdCap()).toBe(5);
+    // Vercel mainīgie 20 / 15 $ (17.11) plāna limitu nepaplašina.
+    process.env.MARKETPLACE_MONTHLY_USD_CAP = "20";
+    process.env.MARKETPLACE_AUTO_MONTHLY_USD_CAP = "15";
+    expect(marketplaceMonthlyUsdCap()).toBe(5);
+    expect(marketplaceAutoMonthlyUsdCap()).toBe(4.5);
+    process.env.MARKETPLACE_PLAN_USD_LIMIT = "39";
     expect(marketplaceMonthlyUsdCap()).toBe(20);
+    expect(marketplaceAutoMonthlyUsdCap()).toBe(15);
+    delete process.env.MARKETPLACE_PLAN_USD_LIMIT;
+    delete process.env.MARKETPLACE_MONTHLY_USD_CAP;
+    delete process.env.MARKETPLACE_AUTO_MONTHLY_USD_CAP;
     expect(marketplacePerRunUsdCap()).toBe(0.5);
     const used = emptyMarketplaceUsageMonth("2026-10", 30);
     used.entries.push(

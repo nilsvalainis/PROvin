@@ -7,7 +7,9 @@
  * - NĀKAMAIS SOLIS tikai viens no valstu tabulas: sajaukts teikums -> kanonisks; cita soļa teikums ārā; trūkst - ielikts;
  * - nobraukuma tempi (km gadā) - ja modelis tos izlaida, kods ieliek teikumu no faktu lapas (B2B BMW);
  * - katrs skaitlis vienreiz: atkārtots daudzums palīgteikumā / iekavās ar «ap / aptuveni / vidēji» ārā;
- * - garums: privātais ≤ 1 000, B2B ≤ 900 - ja garāks, ārā teikumi, kuru visi skaitļi jau minēti.
+ * - garums (Nils 29.12): privātajam (audits) NAV cieto griestu - mērķis ~1 500-2 000 zīmes, brīdinājums adminam tikai
+ *   virs ~2 500 (pirms PDF); izmet tikai burtiski dublētus teikumus. B2B ≤ 900 (cietie 1 200) - ja garāks, ārā teikumi,
+ *   kuru visi skaitļi jau minēti.
  *
  * Tīrs fails (bez servera importiem).
  */
@@ -27,16 +29,21 @@ import { enforceIsolatedEntryTypoText, type IsolatedEntryTypo } from "@/lib/odom
 import { extractManualKeyFacts } from "@/lib/ai-field-origin";
 import { enforceMileageRateAnomalyText, type MileageRateAnomaly } from "@/lib/mileage-rate-anomalies";
 
-export const SUMMARY_MAX_CHARS_PRIVATE = 1000;
+/**
+ * 29.12 (Nils): audita (privātā) kopsavilkumu kods vairs negriež - «bez mākslīgiem griestiem». Mērķis promptā
+ * ~1 500-2 000 zīmes; virs `SUMMARY_WARN_CHARS_PRIVATE` tikai brīdinājums adminam pirms PDF.
+ */
+export const SUMMARY_TARGET_CHARS_PRIVATE = { min: 1500, max: 2000 } as const;
+export const SUMMARY_WARN_CHARS_PRIVATE = LENGTH_RULES_V2_SUMMARY.lintMax;
 export const SUMMARY_MAX_CHARS_B2B = 900;
 /**
- * 17.12 (5. kārta, Vivaro AUDITS 1 901 zīme): cietie griesti abiem variantiem = pirms-PDF karogs
- * (`LENGTH_RULES_V2_SUMMARY.lintMax`). Mērķis (1 000 / 900) - maigā saīsināšana; cietie - teikumi no beigām.
+ * 17.12 (5. kārta): B2B cietie griesti (teikumi no beigām). Privātajam (29.12) cieto griestu nav.
  */
-export const SUMMARY_HARD_MAX_CHARS = LENGTH_RULES_V2_SUMMARY.lintMax;
+export const SUMMARY_HARD_MAX_CHARS = 1200;
 
-export function summaryMaxChars(variant: SummaryVariant): number {
-  return variant === "B2B" ? SUMMARY_MAX_CHARS_B2B : SUMMARY_MAX_CHARS_PRIVATE;
+/** Maigās saīsināšanas mērķis; `null` - nesaīsina (privātais, 29.12). */
+export function summaryMaxChars(variant: SummaryVariant): number | null {
+  return variant === "B2B" ? SUMMARY_MAX_CHARS_B2B : null;
 }
 
 function paragraphs(text: string): string[] {
@@ -562,8 +569,8 @@ export type SummaryPostprocessContext = {
    */
   rateAnomalies?: readonly MileageRateAnomaly[];
   /**
-   * 17.12 (6. kārta): papildināšanas režīms («manuāli labots») - operatora teksts. Saīsinot vispirms izmet teikumus
-   * bez operatora faktiem; ja ar to nepietiek, cietie griesti (1 200) tik un tā tiek ievēroti.
+   * 17.12 (6. kārta): papildināšanas režīms («manuāli labots») - operatora teksts. B2B saīsinot vispirms izmet teikumus
+   * bez operatora faktiem; ja ar to nepietiek, cietie griesti (1 200) tik un tā tiek ievēroti. Privātajam griestu nav.
    */
   manualPlain?: string;
   /** 27.12 (Multivan): apskate, cenas kritums, rūsa - trūkstošos ieliek kods; operatora tekstā neieliek. */
@@ -605,10 +612,16 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
     const protect: SummaryProtect | undefined = manual
       ? (s: string) => Boolean(stepRe?.test(s)) || manual(s)
       : stepRe;
-    t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), protect);
-    t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, protect);
-    // Papildināšanas režīmā operatora teikumi var neietilpt - cietie griesti ir svarīgāki (Opel, BMW > 1 200).
-    if (manual && t.length > SUMMARY_HARD_MAX_CHARS) t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, stepRe);
+    const max = summaryMaxChars(ctx.variant);
+    if (max == null) {
+      // 29.12 (Nils): privātajam bez griestiem - tikai burtiski dublēti teikumi ārā.
+      t = trimSummaryToLength(t, Number.POSITIVE_INFINITY, protect);
+    } else {
+      t = trimSummaryToLength(t, max, protect);
+      t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, protect);
+      // Papildināšanas režīmā operatora teikumi var neietilpt - cietie griesti ir svarīgāki (B2B > 1 200).
+      if (manual && t.length > SUMMARY_HARD_MAX_CHARS) t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, stepRe);
+    }
   }
   t = dropBrokenSentences(joinBrokenLines(text), t, ctx.manualPlain);
   if (!ctx.manualPlain?.trim() && ctx.variant !== "B2B" && riskParagraphUnfinished(t)) t = `${t.trim()} ${RISK_CONCLUSION_SENTENCE}`;

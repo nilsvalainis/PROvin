@@ -30,7 +30,8 @@ import {
 } from "@/lib/dealer-shadow-types";
 import { oneautoWorksNeedLvTranslation } from "@/lib/dealer-works-language";
 import type { OneautoServiceEvent } from "@/lib/oneauto-catalog";
-import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
+import { buildOilIntervalSeriesForBlock, oilExceededIntervalsForBlock, oilTailSpanForBlock } from "@/lib/oil-change-interval-chart";
+import { findOilThoughtProblem, oilGenericVisitDates, scanOilThoughts } from "@/lib/oil-interval-dealer-notes";
 import { printableDealerServiceWorks } from "@/lib/pdf-dealer-service-visits";
 import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
 import { extractVehicleDrivetrain, findDrivetrainContradictions, type RegistryDrivetrain } from "@/lib/registry-drivetrain";
@@ -56,6 +57,8 @@ export type DealerQualityGateInput = {
     longestGapKm: number | null;
     longestGapMonths: number | null;
     monthsSinceLast: number | null;
+    /** Atļautie skaitļi «apmeklējumiem bez darbu saraksta»: pārsniegtie periodi kopā, periods pēc pēdējās maiņas. */
+    visitsWithoutList?: readonly number[];
   };
   drivetrain: RegistryDrivetrain | null;
   /** AI teksts min citu dzinēju / degvielu nekā ielasītie dati. */
@@ -341,6 +344,21 @@ function intervalClaims(text: string, code: DealerQualityGateInput["code"]): Num
 }
 
 function checkOilFacts(input: DealerQualityGateInput): DealerGateCheck {
+  // 29.12 (Nils): viena doma divreiz vai divi skaitļi par vienu faktu - jebkurā valodā; agrāk vārti to palaida kā OK.
+  const problem = findOilThoughtProblem(input.oilNotes);
+  if (problem) {
+    return fail("oil_facts", "block", `Eļļas komentārā ${problem.reason}: «${clip(problem.sentence)}»`, "oil_notes");
+  }
+  const allowed = input.code.visitsWithoutList;
+  const stated = scanOilThoughts(input.oilNotes).visitCounts[0];
+  if (allowed && allowed.length > 0 && stated != null && !allowed.includes(stated)) {
+    return fail(
+      "oil_facts",
+      "block",
+      `Tekstā ${stated} apmeklējumi bez darbu saraksta, kods - ${allowed.join(" vai ")}.`,
+      "oil_notes",
+    );
+  }
   const lang = input.job?.commentLang;
   if (lang && lang !== "lv") return skip("oil_facts", "Komentārs nav latviski - skaitļu pārbaude tikai LV tekstam.");
   const fields: { text: string; place: DealerGatePlace }[] = [
@@ -654,6 +672,9 @@ export function buildDealerQualityGateInput(args: {
   const rows = printableDealerServiceWorks(ar.serviceWorks ?? []);
   const rawEvents = ar.oneautoIngest?.serviceTimelineOriginal ?? [];
   const series = buildOilIntervalSeriesForBlock(ar, { nowMs });
+  const tail = oilTailSpanForBlock(ar);
+  // Ražotāja intervāls nav zināms: šablons skaita posmu bez maiņas + periodu pēc pēdējās maiņas kopā.
+  const periodVisits = new Set([...oilGenericVisitDates(oilExceededIntervalsForBlock(ar)), ...(tail?.genericDates ?? [])]).size;
   const facts = rows.length > 0 ? extractDealerFactsFromServiceWorks(rows, rawEvents) : null;
   const summary = rows.length > 0 ? buildDealerVisitSummary(rows, facts, null, nowMs) : null;
   const comments = adminRichHtmlToPlainText(ar.comments ?? "");
@@ -675,6 +696,7 @@ export function buildDealerQualityGateInput(args: {
       longestGapKm: summary?.longestGap?.km ?? null,
       longestGapMonths: summary?.longestGap?.months ?? null,
       monthsSinceLast: summary?.monthsSinceLast ?? null,
+      visitsWithoutList: [...new Set([oilGenericVisitDates(oilExceededIntervalsForBlock(ar)).length, tail?.genericDates.length ?? 0, periodVisits])].filter((n) => n > 0),
     },
     drivetrain: extractVehicleDrivetrain(blocks),
     powertrainContradiction: Boolean(comments) && commentContradictsPowertrain(comments, identity),

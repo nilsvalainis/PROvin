@@ -167,19 +167,6 @@ export function formatIrissListClientLine(row: Pick<IrissPasutijumsListRow, "cli
   };
 }
 
-export function countIrissNewHitsByOrder(
-  entries: readonly { orderId: string; status: string }[],
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const e of entries) {
-    if (e.status !== "jauns") continue;
-    const id = (e.orderId ?? "").trim();
-    if (!id) continue;
-    out[id] = (out[id] ?? 0) + 1;
-  }
-  return out;
-}
-
 export function formatIrissListLinksLabel(count: number): string {
   if (count <= 0) return "Nav saišu";
   if (count === 1) return "1 saite";

@@ -7,20 +7,26 @@ import { auctionPhotoUrlsFromHit } from "@/lib/iriss-auction-offer-photos";
 import { offerImageGridSrc, orderOfferAttachmentsForPdf } from "@/lib/iriss-offer-image-sorter";
 import { filledIrissListingLinks } from "@/lib/iriss-listing-link-lists";
 import { listingFmtEur } from "@/lib/iriss-listings-card";
-import { listingComparisonPrice } from "@/lib/iriss-listings-cost";
+import { listingComparisonPrice, type ListingCostParts } from "@/lib/iriss-listings-cost";
+import type { IrissListingHitStatus } from "@/lib/iriss-listing-match-client";
 import { listingMatchesOrderMakeModel } from "@/lib/iriss-listing-order-gate";
-import {
-  bodiesMatchGroups,
-  colorsMatchGroups,
-  drivesMatchGroups,
-  fuelsMatchGroups,
-  gearboxesMatchGroups,
-} from "@/lib/iriss-criteria-listing-match";
-import { acceptedNormalization, normalizeDrive } from "@/lib/iriss-criteria-taxonomy";
+import { colorsMatchGroups } from "@/lib/iriss-criteria-listing-match";
 import { listingVehicleOrderIds, parseIrissOrderBudget } from "@/lib/iriss-listings-orders";
 import { splitModelExtensions, titleHasAnyModelExtension } from "@/lib/iriss-model-extension";
 import { IRISS_LISTING_PLATFORM_LABEL } from "@/lib/iriss-listings-platform";
 import type { IrissListingPlatform, IrissListingPriceChange, IrissListingVehicleChange } from "@/lib/iriss-listings-types";
+import {
+  irissFitRank,
+  irissFitTotal,
+  irissFitUnknownLabel,
+  irissHitStatusIsManual,
+  irissListingFit,
+  irissOrderFit,
+  type IrissFitField,
+  type IrissFitResult,
+  type IrissOrderFit,
+} from "@/lib/iriss-order-fit";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import { irissListingVin } from "@/lib/iriss-pasutijums-from-listing";
 import {
   displayIrissPasutijumsListStatusLabel,
@@ -32,7 +38,7 @@ import {
 export const IRISS_ORDER_ROOM_TABS = ["overview", "search", "offers", "communication", "documents"] as const;
 export type IrissOrderRoomTab = (typeof IRISS_ORDER_ROOM_TABS)[number];
 
-export const IRISS_ORDER_ROOM_HIT_BUCKETS = ["new", "saved", "offered", "reject"] as const;
+export const IRISS_ORDER_ROOM_HIT_BUCKETS = ["new", "seen", "saved", "offered", "reject"] as const;
 export type IrissOrderRoomHitBucket = (typeof IRISS_ORDER_ROOM_HIT_BUCKETS)[number];
 
 export type IrissOrderRoomHit = {
@@ -86,6 +92,8 @@ export type IrissOrderRoomHit = {
   location: string;
   priceHistory: IrissListingPriceChange[];
   sourceLinks?: Array<{ platform: IrissListingPlatform; url: string }>;
+  /** Operators pats piesaistījis šim pasūtījumam: nekad neslēpj. */
+  manualLink?: boolean;
 };
 
 export type IrissOrderRoomHitSource = {
@@ -127,6 +135,8 @@ export type IrissOrderRoomCheck = { id: string; label: string; pass: boolean };
 export type IrissOrderRoomMatch = {
   percent: number | null;
   badges: IrissOrderRoomCheck[];
+  /** «nav datu: virsbūve, kārba» vai tukšs. */
+  missing: string;
 };
 
 export type IrissOrderRoomChip = { id: string; label: string; tone: "neutral" | "required" };
@@ -273,6 +283,7 @@ export function buildIrissOrderRoomHits(
       vatRate: typeof row.vatRate === "number" ? row.vatRate : null,
       bidCount: typeof row.bidCount === "number" ? row.bidCount : null,
       change: v.change ?? "unchanged",
+      ...(manual ? { manualLink: true } : {}),
       firstSeenAt: (v.firstSeenAt ?? "").trim(),
       lastSeenAt: typeof row.lastSeenAt === "string" ? row.lastSeenAt.trim() : "",
       location: (v.location ?? "").trim(),
@@ -306,11 +317,17 @@ export function irissOrderRoomOfferMatchesHit(
   return false;
 }
 
-export function irissOrderRoomHitBucket(flags: { dismissed: boolean; saved: boolean; offered: boolean }): IrissOrderRoomHitBucket {
-  if (flags.dismissed) return "reject";
-  if (flags.offered) return "offered";
-  if (flags.saved) return "saved";
-  return "new";
+/** Atzīme (☆, ✕, piedāvājums) un statuss vienā vietā: «Jauni» ir tikai tas, ko neviens vēl nav šķirojis. */
+export function irissOrderRoomHitBucket(flags: {
+  dismissed: boolean;
+  saved: boolean;
+  offered: boolean;
+  status?: IrissListingHitStatus;
+}): IrissOrderRoomHitBucket {
+  if (flags.dismissed || flags.status === "noraidits") return "reject";
+  if (flags.offered || flags.status === "piedavats") return "offered";
+  if (flags.saved || flags.status === "interesants") return "saved";
+  return flags.status === "skatits" ? "seen" : "new";
 }
 
 export function irissOrderRoomVisibleHits(
@@ -319,14 +336,6 @@ export function irissOrderRoomVisibleHits(
   offered: ReadonlySet<string>,
 ): IrissOrderRoomHit[] {
   return hits.filter((h) => h.change !== "gone" || dismissed.has(h.id) || offered.has(h.id));
-}
-
-function driveHit(orderDrive: string, hay: string): boolean | null {
-  const raw = orderDrive.trim();
-  if (!raw || !hay.trim()) return null;
-  const listing = normalizeDrive(hay);
-  if (!acceptedNormalization(listing.confidence, listing.group)) return null;
-  return drivesMatchGroups(hay, [raw]);
 }
 
 /** Pasūtījuma lauki, pēc kuriem auto salīdzina ar prasībām (pasūtījuma telpa un Sludinājumu kartīte). */
@@ -342,62 +351,49 @@ export type IrissOrderRoomMatchCriteria = Pick<
   | "nonPreferredColors"
   | "engineType"
   | "modelExtension"
->;
+> &
+  Partial<Pick<IrissPasutijumsRecord, "brandModel" | "powerKw" | "criteria">>;
 
-export function irissOrderRoomCriteriaChecks(rec: IrissOrderRoomMatchCriteria, hit: IrissOrderRoomHit): IrissOrderRoomCheck[] {
+/** Zināmie lauki ✓/✕ no viena vērtējuma (`irissListingFit`). Nezināms un pielaidē esošs šeit nav: tiem ir savs teksts. */
+export function irissOrderRoomCriteriaChecks(
+  rec: IrissOrderRoomMatchCriteria,
+  hit: IrissOrderRoomHit,
+  fit: IrissFitResult = irissOrderRoomFit(irissOrderFit(rec), hit),
+): IrissOrderRoomCheck[] {
   const checks: IrissOrderRoomCheck[] = [];
-  const budget = parseLooseNumber(rec.totalBudget);
-  if (budget != null) {
-    if (hit.price == null) checks.push({ id: "budget", label: "nav cenas", pass: false });
-    else checks.push({ id: "budget", label: "budžets", pass: hit.price <= budget });
-  }
-  const span = parseIrissYearSpan(rec.productionYears);
-  const year = listingYear(hit);
-  if (span.from != null || span.to != null) {
-    const pass =
-      year != null && (span.from == null || year >= span.from) && (span.to == null || year <= span.to);
-    checks.push({ id: "year", label: "gadi", pass });
-  }
-  const maxKm = parseLooseNumber(rec.maxMileage);
-  if (maxKm != null && hit.mileageKm != null) {
-    checks.push({ id: "km", label: "km", pass: hit.mileageKm <= maxKm });
-  }
-  if (rec.transmission.trim() && hit.transmission.trim()) {
-    checks.push({
-      id: "gear",
-      label: humanDash(rec.transmission),
-      pass: gearboxesMatchGroups(hit.transmission, [rec.transmission], hit.platform),
-    });
-  }
-  if (rec.bodyType.trim() && (hit.bodyType.trim() || hit.title.trim())) {
-    checks.push({
-      id: "body",
-      label: humanDash(rec.bodyType),
-      pass: bodiesMatchGroups(`${hit.bodyType} ${hit.title}`, [rec.bodyType], hit.platform),
-    });
-  }
-  const drive = driveHit(rec.driveType, `${hit.title} ${hit.bodyType}`);
-  if (drive != null) checks.push({ id: "drive", label: humanDash(rec.driveType), pass: drive });
+  const push = (id: IrissFitField, label: string) => {
+    const state = fit.states[id];
+    if (state === "ok" || state === "bad") checks.push({ id, label, pass: state === "ok" });
+  };
+  if (fit.states.budget === "unknown") checks.push({ id: "budget", label: "nav cenas", pass: false });
+  push("budget", "budžets");
+  push("year", "gadi");
+  push("km", "km");
+  push("gear", humanDash(rec.transmission) || "kārba");
+  push("body", humanDash(rec.bodyType) || "virsbūve");
+  push("drive", humanDash(rec.driveType) || "piedziņa");
   const colorHay = hit.color.trim();
   const wanted = irissOrderRoomExcludeTokens(rec.preferredColors);
   const banned = irissOrderRoomExcludeTokens(rec.nonPreferredColors);
   if (colorHay && (wanted.length > 0 || banned.length > 0)) {
     checks.push({ id: "color", label: "krāsa", pass: colorsMatchGroups(colorHay, wanted, banned) });
   }
-  const engine = rec.engineType.trim();
-  if (engine && hit.fuel.trim()) {
-    checks.push({
-      id: "engine",
-      label: "dzinējs",
-      pass: fuelsMatchGroups(hit.fuel, [engine], hit.platform),
-    });
-  }
-
+  push("engine", "dzinējs");
+  push("kw", "jauda");
+  push("cc", "tilpums");
+  // Valsts čips tikai, ja neder: «✓ valsts» katrā kartītē būtu troksnis.
+  if (fit.states.country === "bad") push("country", "valsts");
   return checks;
 }
 
-export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: IrissOrderRoomHit): IrissOrderRoomMatch {
-  const checks = irissOrderRoomCriteriaChecks(rec, hit);
+/** Vērtējums pasūtījuma istabā; tirgus auto cenai ir savi griesti. */
+export function irissOrderRoomFit(fit: IrissOrderFit, hit: IrissOrderRoomHit, costs?: Partial<ListingCostParts>): IrissFitResult {
+  return irissListingFit(fit, hit, { marketplacePriceTo: orderMarketplacePriceTo(fit.budgetTo), costs });
+}
+
+export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: IrissOrderRoomHit, given?: IrissFitResult): IrissOrderRoomMatch {
+  const fit = given ?? irissOrderRoomFit(irissOrderFit(rec), hit);
+  const checks = irissOrderRoomCriteriaChecks(rec, hit, fit);
   const equipmentBadges: IrissOrderRoomCheck[] = [];
   const trimHay = `${hit.title} ${hit.bodyType}`;
   if (rec.modelExtension.trim() && titleHasAnyModelExtension(trimHay, splitModelExtensions(rec.modelExtension))) {
@@ -412,9 +408,10 @@ export function irissOrderRoomMatch(rec: IrissOrderRoomMatchCriteria, hit: Iriss
     ...checks.filter((c) => c.pass && identity.has(c.id)),
     ...checks.filter((c) => c.pass && !identity.has(c.id)),
   ].slice(0, 4);
-  return { percent, badges };
+  return { percent, badges, missing: irissFitUnknownLabel(fit) };
 }
 
+/** Poga «Filtrs ieslēgts»: stingri pēc pasūtījuma teksta, bez pielaides (arī krāsa un komplektācija). Budžets ir kopsumma Latvijā. */
 export function irissOrderRoomHitPassesCriteria(rec: IrissPasutijumsRecord, hit: IrissOrderRoomHit): boolean {
   const span = parseIrissYearSpan(rec.productionYears);
   const year = listingYear(hit);
@@ -426,7 +423,7 @@ export function irissOrderRoomHitPassesCriteria(rec: IrissPasutijumsRecord, hit:
   const budget = parseLooseNumber(rec.totalBudget);
   if (budget != null) {
     if (hit.price == null) return false;
-    if (hit.price > budget) return false;
+    if (irissFitTotal(hit, hit.price) > budget) return false;
   }
   const maxKm = parseLooseNumber(rec.maxMileage);
   if (maxKm != null && hit.mileageKm != null && hit.mileageKm > maxKm) return false;
@@ -436,6 +433,76 @@ export function irissOrderRoomHitPassesCriteria(rec: IrissPasutijumsRecord, hit:
     return false;
   }
   return true;
+}
+
+export type IrissOrderRoomFitSplit = { shown: IrissOrderRoomHit[]; hidden: IrissOrderRoomHit[]; fits: Map<string, IrissFitResult> };
+
+/**
+ * Precīzie vispirms, tad pielaidē, tad ar nezināmiem laukiem; neatbilstošie - `hidden`. `protectedHit`: ar roku statusots,
+ * saglabāts, ar piezīmi, piedāvāts vai atlikts auto nekad nav paslēpts.
+ */
+export function splitIrissOrderRoomHits(
+  fit: IrissOrderFit,
+  hits: readonly IrissOrderRoomHit[],
+  protectedHit: (hit: IrissOrderRoomHit) => boolean,
+  costs?: Partial<ListingCostParts>,
+): IrissOrderRoomFitSplit {
+  const fits = new Map(hits.map((hit) => [hit.id, irissOrderRoomFit(fit, hit, costs)]));
+  const hidden = hits.filter((hit) => fits.get(hit.id)!.kind === "hidden" && !hit.manualLink && !protectedHit(hit));
+  const gone = new Set(hidden.map((hit) => hit.id));
+  const rank = (hit: IrissOrderRoomHit) => irissFitRank(fits.get(hit.id)!.kind);
+  const shown = hits.filter((hit) => !gone.has(hit.id)).sort((a, b) => rank(a) - rank(b));
+  return { shown, hidden, fits };
+}
+
+/** Viss, ko cilvēks ar auto jau izdarījis. */
+export type IrissOrderRoomMarks = {
+  dismissed: ReadonlySet<string>;
+  fav: ReadonlySet<string>;
+  noted: ReadonlySet<string>;
+  offered: ReadonlySet<string>;
+  status: Readonly<Record<string, IrissListingHitStatus>>;
+};
+
+export type IrissOrderRoomView = IrissOrderRoomFitSplit & {
+  visible: IrissOrderRoomHit[];
+  bucketOf: (hit: IrissOrderRoomHit) => IrissOrderRoomHitBucket;
+  /** Cilne «Jauni» un pasūtījumu saraksta «N jauni sludinājumi»: viens un tas pats skaitlis. */
+  newCount: number;
+};
+
+/** VIENĪGAIS aprēķins, ko rāda pasūtījuma meklētājs; pasūtījumu saraksts no tā ņem `newCount`. */
+export function irissOrderRoomView(
+  fit: IrissOrderFit,
+  hits: readonly IrissOrderRoomHit[],
+  marks: IrissOrderRoomMarks,
+  costs?: Partial<ListingCostParts>,
+): IrissOrderRoomView {
+  const statusOf = (hit: IrissOrderRoomHit) => (Object.prototype.hasOwnProperty.call(marks.status, hit.id) ? marks.status[hit.id] : undefined);
+  const visible = irissOrderRoomVisibleHits(hits, marks.dismissed, marks.offered);
+  const split = splitIrissOrderRoomHits(
+    fit,
+    visible,
+    (hit) =>
+      marks.dismissed.has(hit.id) || marks.fav.has(hit.id) || marks.noted.has(hit.id) || marks.offered.has(hit.id) || irissHitStatusIsManual(statusOf(hit)),
+    costs,
+  );
+  const bucketOf = (hit: IrissOrderRoomHit) =>
+    irissOrderRoomHitBucket({ dismissed: marks.dismissed.has(hit.id), saved: marks.fav.has(hit.id), offered: marks.offered.has(hit.id), status: statusOf(hit) });
+  return { ...split, visible, bucketOf, newCount: split.shown.filter((hit) => bucketOf(hit) === "new").length };
+}
+
+/** Auto, kam jau ir piedāvājums (VIN vai nosaukums). */
+export function irissOrderRoomOfferedIds(hits: readonly IrissOrderRoomHit[], offers: readonly Pick<IrissOfferRecord, "vin" | "brandModel">[]): Set<string> {
+  const ids = new Set<string>();
+  for (const hit of hits) {
+    try {
+      if (offers.some((offer) => offer && irissOrderRoomOfferMatchesHit(offer, hit))) ids.add(hit.id);
+    } catch {
+      /* bojāts trāpījums nepaliek visai istabai */
+    }
+  }
+  return ids;
 }
 
 export function irissOrderRoomCriteriaChips(rec: IrissPasutijumsRecord): IrissOrderRoomChip[] {

@@ -3,7 +3,7 @@ import { IrissPasutijumiListClient } from "@/components/admin/IrissPasutijumiLis
 import { AdminIrissOrdersExportButton } from "@/components/admin/AdminIrissOrdersExportButton";
 import { loadIrissListingMatchState } from "@/lib/iriss-listing-match-store";
 import { readIrissOfferLinkSummary } from "@/lib/iriss-offer-client-link-store";
-import { countIrissNewHitsByOrder } from "@/lib/iriss-pasutijumi-list-view";
+import { readIrissNewHitsByOrder } from "@/lib/iriss-order-new-hits";
 import {
   getIrissPasutijumiStorageState,
   listIrissPasutijumi,
@@ -28,10 +28,13 @@ export default async function IrissPasutijumiListPage() {
   let offerSummary: Awaited<ReturnType<typeof readIrissOfferLinkSummary>> = {};
   if (storeEnabled) {
     try {
-      const [listed, order, match, summary, pdRows, autoparks] = await Promise.all([
-        listIrissPasutijumi({ includeDeleted: true }),
+      const listing = listIrissPasutijumi({ includeDeleted: true });
+      const newHits = Promise.all([listing, loadIrissListingMatchState()])
+        .then(([all, match]) => readIrissNewHitsByOrder(all, match))
+        .catch(() => ({}));
+      const [listed, order, summary, pdRows, autoparks] = await Promise.all([
+        listing,
         readIrissListOrder(),
-        loadIrissListingMatchState().catch(() => null),
         readIrissOfferLinkSummary().catch(() => ({})),
         // P5: posmi «Piedāvāts»/«Ceļā»/«Pārdots» no PD un Autoparka (viens nolasījums katram).
         listIrissPdRows().catch(() => []),
@@ -40,7 +43,7 @@ export default async function IrissPasutijumiListPage() {
       offerSummary = summary;
       rows = attachIrissOrderStageSignals(listed, pdRows, autoparks?.cars ?? [], Date.now());
       initialListOrder = order;
-      if (match) newHitsByOrder = countIrissNewHitsByOrder(match.entries);
+      newHitsByOrder = await newHits;
     } catch (e) {
       loadError = e instanceof Error ? e.message : "Neizdevās ielādēt pasūtījumus.";
       rows = [];

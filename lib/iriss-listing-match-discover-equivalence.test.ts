@@ -3,6 +3,7 @@ import * as searchFilter from "@/lib/iriss-listings-search-filter";
 import {
   discoverListingOrderMatches,
   irissListingMatchKey,
+  listingHiddenForOrder,
   type IrissListingMatchOrder,
   type IrissListingMatchVehicle,
 } from "@/lib/iriss-listing-match";
@@ -17,14 +18,14 @@ vi.mock("@/lib/iriss-listings-search-filter", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/iriss-listings-search-filter")>();
   return {
     ...actual,
-    ingestFilterForListingSource: (...args: Parameters<typeof actual.ingestFilterForListingSource>) => {
+    ingestFilterForOrderSource: (...args: Parameters<typeof actual.ingestFilterForOrderSource>) => {
       ingestCalls.n += 1;
-      return actual.ingestFilterForListingSource(...args);
+      return actual.ingestFilterForOrderSource(...args);
     },
   };
 });
 
-/** Iepriekšējā (pirms optimizācijas) implementācija, burtiski. */
+/** Tā pati loģika bez kešiem: avota filtrs katram pārim no jauna, tad pasūtījuma kritēriji ar pielaidi. */
 function referenceDiscover(
   vehicles: readonly IrissListingMatchVehicle[],
   orders: readonly IrissListingMatchOrder[],
@@ -64,11 +65,12 @@ function referenceDiscover(
       const already = linked.has(orderId);
       const criteria = orderSources.some((src) => {
         if (src.platform !== vehicle.platform) return false;
-        const filter = searchFilter.ingestFilterForListingSource(src.platform, src.sourceUrl, src.orderBrandModel);
-        if (!searchFilter.listingSearchFilterHasBounds(filter)) return false;
+        if (!searchFilter.listingSearchFilterHasBounds(searchFilter.filterForListingSource(src.sourceUrl, src.orderBrandModel))) return false;
+        const filter = searchFilter.ingestFilterForOrderSource(src.platform, src.sourceUrl, src.orderBrandModel);
         return searchFilter.vehicleMatchesSearchFilter(vehicle, filter);
       });
       if (!already && !criteria) continue;
+      if (listingHiddenForOrder(vehicle, { ...active.find((o) => o.id === orderId)! })) continue;
       const key = irissListingMatchKey(orderId, listingId);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -117,6 +119,7 @@ function makeOrders(n: number): IrissListingMatchOrder[] {
     id: i % 41 === 40 ? "" : orderId(i),
     brandModel: i % 9 === 0 ? "" : `${MAKES[i % MAKES.length]} Model ${i % 40}`,
     listStatus: STATUSES[i % STATUSES.length],
+    ...(i % 2 ? { productionYears: "2015-2019", maxMileage: "150000", totalBudget: "30000" } : {}),
     deletedAt: i % 43 === 42 ? "2026-01-01T00:00:00.000Z" : "",
     listingLinkEcarstrade: i % 4 === 3 ? [] : [ECAR[i % ECAR.length]!, ...(i % 6 === 0 ? [ECAR[(i + 1) % ECAR.length]!] : [])],
     listingLinkAutobid: i % 2 ? ["https://autobid.de/en/search-results?q=1"] : [],
@@ -138,7 +141,7 @@ describe("discoverListingOrderMatches equivalence", () => {
     [50, 7],
     [300, 25],
     [600, 30],
-  ])("same result as the previous implementation (%i vehicles, %i orders)", (nv, no) => {
+  ])("same result as the uncached reference (%i vehicles, %i orders)", (nv, no) => {
     const vehicles = makeVehicles(nv, Math.max(no, 1));
     const orders = makeOrders(no);
     const brandById = new Map(orders.map((o) => [o.id, o.brandModel]));

@@ -16,27 +16,30 @@ export const LENGTH_RULES_V2_TECHNICAL_RISKS = {
   sectionsMax: 7,
 } as const;
 
-/** 17.12 (Nils, Golf etalons): 600-1 000 zīmes, 4-5 rindkopas, secinājums pirmais; pārģenerē tikai skaidri par garu. */
+/**
+ * 29.12 (Nils): audita kopsavilkums ~1 500-2 000 zīmes, bez cietas griešanas; secinājums pirmais.
+ * (17.12 600-1 000 + 1 200 cietie griesti aizstāti - Nila paša teksts bija 1 950 zīmes.) B2B paliek 900 (summary-postprocess).
+ */
 export const LENGTH_RULES_V2_SUMMARY = {
-  targetMin: 600,
-  targetMax: 1000,
-  /** Pirms-PDF karogs (privātajā variantā ir arī risku rindkopa). */
-  lintMax: 1200,
-  /** 17.12 (5. kārta): saskaņots ar pirms-PDF karogu - virs 1 200 pārģenerē; pēcapstrāde griež līdz 1 200 (cietie). */
-  regenMax: 1200,
+  targetMin: 1500,
+  targetMax: 2000,
+  /** Pirms-PDF brīdinājums adminam (tikai brīdinājums, teksts netiek griezts). */
+  lintMax: 2500,
+  /** Pārģenerē tikai skaidri par garu (virs brīdinājuma sliekšņa). */
+  regenMax: 2500,
 } as const;
 
 export const AI_LENGTH_WORDING_RULES_V2 = `GARUMS UN FORMULĒJUMI (LENGTH_RULES_V2)
 GARUMS
 - Tehniskie riski: 1 200-2 500 rakstzīmes, 4-7 sadaļas. Katra sadaļa: virsraksts + 2-3 teikumi. Ja kāds mezgls neattiecas uz šo km posmu, to neraksti.
-- Kopsavilkums: 600-1 000 rakstzīmes, 4-5 rindkopas bez virsrakstiem; secinājuma teikums pirmais (sk. KOPSAVILKUMA FORMA).
+- Kopsavilkums: ~1 500-2 000 rakstzīmes (bez mākslīgas īsināšanas, vienojošs stāsts), 4-6 rindkopas bez virsrakstiem; secinājuma teikums pirmais (sk. KOPSAVILKUMA FORMA).
 - Cilvēki nelasa memuārus: katrs teikums dod jaunu faktu vai darbību.
 
 SATURS (tehniskie riski)
 1. Visas galvenās problēmas PAŠREIZĒJĀ nobraukumā: mezgli, kuru tipiskā km josla jau ir sasniegta vai pārsniegta un darbs datos nav fiksēts.
 2. Šajā nobraukuma posmā: 2-3 tipiskākās šī dzinēja/kārbas problēmas, kas var parādīties tuvākajā laikā (no KB next_100k_focus). Viena sadaļa "Šajā nobraukuma posmā" - bez km skaitļiem un diapazoniem (Nils 17.12).
 3. Ja darbs jau fiksēts servisā, to pasaki vienā teikumā, neliec kā risku.
-4. Atsaukumi: viena rinda, ja atrasti vai "nav atrasti publiskajos avotos".
+4. Atsaukumus riskos NERAKSTI (Nils 29.12) - tikai klātienes ieteikumos viens koda teikums par pārbaudi pie oficiālā dīlera.
 
 FORMULĒJUMI (konsultatīvi, mēs auto neesam redzējuši)
 - Lieto: "iesakām", "ir vērts pārbaudīt", "pēc datiem", "šim dzinējam raksturīga", "var norādīt", "pirms darījuma ieteicams".
@@ -117,7 +120,7 @@ export function evaluateLengthRulesV2(
     if (withoutSummaryAlerts(t).length > LENGTH_RULES_V2_SUMMARY.regenMax) {
       issues.push({
         code: "g2_summary_length_regen",
-        message: `G2: kopsavilkums ir ${t.length} rakstzīmes (> ${LENGTH_RULES_V2_SUMMARY.regenMax}). Saīsini līdz 600-1 000: secinājums pirmais, bez virsrakstiem, katrs skaitlis vienreiz.`,
+        message: `G2: kopsavilkums ir ${t.length} rakstzīmes (> ${LENGTH_RULES_V2_SUMMARY.regenMax}). Mērķis ~1 500-2 000: secinājums pirmais, bez virsrakstiem, katrs skaitlis vienreiz.`,
       });
     }
   }

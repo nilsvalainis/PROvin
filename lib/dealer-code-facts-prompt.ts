@@ -8,7 +8,6 @@ import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import {
   dealerInfoKindName,
   isDealerInfoOnlyWorks,
-  isUnspecifiedServiceWorks,
   tagServiceScheduleOilRowsForBlock,
 } from "@/lib/service-term-meanings";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
@@ -17,6 +16,8 @@ import { formatServiceWorkOdometer, type AutoRecordsServiceWorkRow } from "@/lib
 import { findDealerOdometerDrops, findDealerOdometerOutliers } from "@/lib/dealer-odometer-checks";
 import { isGearboxOilChangeWork } from "@/lib/dealer-major-works";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
+import { unspecifiedVisitsFactLine } from "@/lib/engine-oil-prompt-list";
+import { odometerEntryErrors, serviceStandstills, standstillDate } from "@/lib/service-standstill";
 import { formatOilStepRangeFactLine, oilFlexibleIntervalPromptLine } from "@/lib/oil-change-intervals";
 import { printableDealerServiceWorks } from "@/lib/pdf-dealer-service-visits";
 import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
@@ -154,14 +155,8 @@ export function buildDealerCodeFactsForPrompt(
         : "- Dzinēja eļļas maiņas: kods dīlera datos neatrada nevienu. Neizdomā maiņas.",
     );
     // Ražotāja plānotā apkope (Toyota «Mazā apkope», Mercedes A/B) jau ir eļļas maiņa - to nesauc par neskaidru.
-    const unspecified = tagServiceScheduleOilRowsForBlock(rows, blocks.auto_records).filter((r) =>
-      isUnspecifiedServiceWorks(r.works),
-    );
-    if (unspecified.length > 0) {
-      lines.push(
-        `- Apkopes bez darbu saraksta: ${unspecified.length} (${unspecified.slice(0, 12).map((r) => `${r.date || "datums nav"} ${kmLabel(r.odometer)}`).join("; ")}) - apkopes saturs nav norādīts, eļļas maiņa iespējama. NErakstī, ka eļļas maiņa nav veikta.`,
-      );
-    }
+    const unspecified = unspecifiedVisitsFactLine(blocks.auto_records, tagServiceScheduleOilRowsForBlock(rows, blocks.auto_records));
+    if (unspecified) lines.push(`- ${unspecified}`);
     const flexLine = oilFlexibleIntervalPromptLine(oilSeries);
     if (flexLine) lines.push(`- ${flexLine}`);
     const oilSteps = formatOilStepRangeFactLine(oilSeries);
@@ -189,7 +184,18 @@ export function buildDealerCodeFactsForPrompt(
     lines.push(`- Kampaņas / profilaktiskie pasākumi dīlera datos: ${campaigns.map((c) => `${c.date} ${c.odometerKm != null ? `${groupDigits(c.odometerKm)} km` : "km nav"}`).join("; ")}.`);
   }
 
+  // 29.12: šos divus faktus «Komentāros» ieraksta kods (`dealer-comment-code-facts`) - vienā saprotamā teikumā.
+  const entryErrors = odometerEntryErrors(rows);
+  const isEntryError = (date: string, km: number) => entryErrors.some((e) => e.km === km && standstillDate(date) === e.date);
+  const codeWritten = [
+    ...entryErrors.map((e) => `nobraukuma ievades kļūda ${e.date} ${groupDigits(e.km)} km`),
+    ...serviceStandstills(rows).map((s) => `nobraukums nav mainījies no ${s.fromDate} līdz ${s.toDate}`),
+  ];
+  if (codeWritten.length > 0) {
+    lines.push(`- Par šo teikumus pievieno kods, pats par to NEraksti: ${codeWritten.join("; ")}.`);
+  }
   for (const d of findDealerOdometerDrops(rows)) {
+    if (isEntryError(d.row.date, d.km)) continue;
     const what =
       d.severity === "significant"
         ? "nobraukums mazāks nekā iepriekšējā ierakstā"
@@ -198,7 +204,7 @@ export function buildDealerCodeFactsForPrompt(
       `- Odometrs: ${d.row.date} ${groupDigits(d.km)} km pēc ${d.previous.date} ${groupDigits(d.previousKm)} km - ${what}.`,
     );
   }
-  const outliers = [...findDealerOdometerOutliers(rows)];
+  const outliers = [...findDealerOdometerOutliers(rows)].filter((r) => !isEntryError(r.date, Number(r.odometer.replace(/\D/g, ""))));
   if (outliers.length > 0) {
     lines.push(
       `- Rādījumi ārpus secības (periodu bez ierakstiem aprēķinā neizmantoti): ${outliers.map((r) => `${r.date} ${kmLabel(r.odometer)}`).join("; ")}.`,

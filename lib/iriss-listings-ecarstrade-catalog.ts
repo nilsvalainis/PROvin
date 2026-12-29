@@ -510,3 +510,9 @@ export function stripKnownSuffixes(model: string): string {
   }
   return tokens.join(" ");
 }
+
+/** «Vivaro» -> «Opel Vivaro»: tikai modeļi, kas viennozīmīgi pieder vienam ražotājam. */
+export function impliedModelBrand(word: string): string | null {
+  const implied = impliedMakeFromModelToken(word);
+  return implied ? `${implied.make.name} ${implied.modelText}` : null;
+}

@@ -18,7 +18,7 @@ import { buildSituationMap } from "@/lib/ai-situation-map";
 import { rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
 import { enforceOdometerLowReadingText } from "@/lib/odometer-isolated-low";
-import { enforceSmallOdometerDropText } from "@/lib/odometer-small-drop";
+import { enforceSmallOdometerDropText, rewriteSmallDifferenceCorrectionClaims } from "@/lib/odometer-small-drop";
 import { enforceIsolatedEntryTypoText } from "@/lib/odometer-isolated-entry-typo";
 import { enforceMileageRateAnomalyText } from "@/lib/mileage-rate-anomalies";
 
@@ -38,7 +38,8 @@ export function applyIsolatedEntryTypoGuard(text: string, input: Pick<AiOrderCon
     const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
     // 23.12 (Nils): kritums līdz 1 000 km - viens neitrāls teikums, ne «iespējama korekcija».
     const small = enforceSmallOdometerDropText(text, facts.smallOdometerDrops ?? [], { insert: true });
-    return enforceIsolatedEntryTypoText(small, facts.entryTypos ?? [], { insert: true });
+    // 29.12 (Nils): jebkura starpība līdz 1 000 km nav «iespējama korekcija» (arī starp avotiem).
+    return rewriteSmallDifferenceCorrectionClaims(enforceIsolatedEntryTypoText(small, facts.entryTypos ?? [], { insert: true }));
   } catch {
     return text;
   }
