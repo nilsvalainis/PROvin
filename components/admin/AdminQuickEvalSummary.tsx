@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Eye, Mail, RefreshCw } from "lucide-react";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
 import { SOURCE_BLOCK_EXTERNAL_URL } from "@/lib/admin-source-blocks";
@@ -11,6 +11,7 @@ import {
   QuickEvalMileageMarker,
   quickEvalChartRange,
 } from "@/components/admin/AdminQuickEvalMileageChart";
+import { formatDraftSavedLabel, LISTING_PEEK_DRAFT_DEBOUNCE_MS } from "@/lib/listing-peek-draft";
 import { LISTING_PEEK_COMMENT_MIN_LEN } from "@/lib/listing-peek-send-comment-input";
 import {
   LISTING_PEEK_TOPICS,
@@ -390,6 +391,28 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
   const [preview, setPreview] = useState<"off" | "view" | "send">("off");
   const [sending, setSending] = useState(false);
   const issues = useMemo(() => quickEvalCommentIssues(text), [text]);
+  // Melnraksts klientam sūtāmajam komentāram: automātiska saglabāšana (~1,5 s) bez sūtīšanas. Tikai pēc paša lietotāja rakstīšanas.
+  const [draftLabel, setDraftLabel] = useState("");
+  const draftBase = useRef(props.comment.text);
+  const draftStopped = useRef(false);
+  useEffect(() => {
+    if (text === draftBase.current || draftStopped.current) return;
+    const t = setTimeout(() => {
+      void fetch("/api/admin/listing-peek-comment/draft", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: peekId, text, by: "admins" }),
+      })
+        .then(async (res) => {
+          if (!res.ok || draftStopped.current) return;
+          const j = (await res.json().catch(() => null)) as { cleared?: boolean; at?: string | null } | null;
+          setDraftLabel(j?.cleared ? "" : formatDraftSavedLabel(j?.at ?? new Date().toISOString()));
+        })
+        .catch(() => undefined);
+    }, LISTING_PEEK_DRAFT_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [text, peekId]);
 
   async function saveComment(nextText: string, nextOffer: QuickEvalOffer = offer) {
     const r = await post(peekId, { action: "summary_save", comment: nextText, offer: nextOffer });
@@ -424,6 +447,7 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
   async function send() {
     const comment = text.trim();
     if (!props.smtpOk || sending || comment.length < LISTING_PEEK_COMMENT_MIN_LEN || issues.length) return;
+    draftStopped.current = true;
     setSending(true);
     setMsg("");
     try {
@@ -434,12 +458,14 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         body: JSON.stringify({ id: peekId, comment, offer }),
       });
       if (!res.ok) {
+        draftStopped.current = false;
         setMsg("E-pastu neizdevās nosūtīt. Mēģini vēlreiz.");
         return;
       }
       router.replace("/admin/atras-vertesanas?mail=sent");
       router.refresh();
     } catch {
+      draftStopped.current = false;
       setMsg("E-pastu neizdevās nosūtīt. Mēģini vēlreiz.");
     } finally {
       setSending(false);
@@ -510,7 +536,7 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
             </div>
           ) : null}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--color-provin-muted)]">
-            <span>{at ? `${source === "ai" ? "Ģenerēts" : source === "sent" ? "Nosūtīts" : "Saglabāts"} ${fmtAt(at)}` : ""}</span>
+            <span>{draftLabel || (at ? `${source === "ai" ? "Ģenerēts" : source === "sent" ? "Nosūtīts" : "Saglabāts"} ${fmtAt(at)}` : "")}</span>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setText(draftCommentFromSignals(signals, offer))} className={btnSm} title="Melnraksts no esošajiem šabloniem pēc atzīmētajiem signāliem">
                 Melnraksts
