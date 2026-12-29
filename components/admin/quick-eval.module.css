@@ -1,0 +1,446 @@
+/* Ātrie vērtējumi: tikai tas, kā nav kopīgajās iOS komponentēs. Krāsas no tokens.css. */
+.page {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+.listPage {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+.tools {
+  display: contents;
+}
+.desk {
+  display: none;
+}
+.vin {
+  display: none;
+}
+.cols,
+.col {
+  display: contents;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+.stack > * {
+  min-width: 0;
+}
+.oBuy { order: 1; }
+.oSent { order: 2; }
+.oKm { order: 3; }
+.oSig { order: 4; }
+.oAns { order: 5; }
+.oMore { order: 6; }
+.act {
+  display: none;
+}
+.ghBtn {
+  min-height: 44px;
+  margin: -14px -8px -10px 0;
+  padding: 0 8px !important;
+  color: var(--ios-tx) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+/* nobraukums */
+.km {
+  display: block;
+  width: 100%;
+  padding: 10px 16px 8px !important;
+}
+.kmHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kmHead b {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kmHead span {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+  text-align: right;
+}
+.chart {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  overflow: visible;
+}
+.chart text {
+  font: 500 12px var(--ios-f);
+  fill: var(--ios-tx);
+}
+.chart text.mu {
+  font-weight: 400;
+  fill: var(--ios-tx2);
+}
+.band {
+  fill: var(--ios-fill);
+  opacity: 0.65;
+}
+.line {
+  fill: none;
+  stroke: var(--ios-tx);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.drop {
+  stroke: var(--ios-red);
+  stroke-width: 2.2;
+}
+.event {
+  stroke: var(--ios-red);
+  stroke-dasharray: 2 3;
+}
+.dot {
+  fill: var(--ios-card);
+  stroke: var(--ios-tx);
+  stroke-width: 1.5;
+}
+.dotBad {
+  fill: var(--ios-red);
+  stroke: var(--ios-red);
+}
+/* signāli */
+.sig {
+  position: relative;
+  display: flex;
+}
+.sig + .sig::before,
+.line2::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50px;
+  right: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  transform: scaleY(0.5);
+}
+.sigOn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0 8px 16px !important;
+}
+.sigOn > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sigEdit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 48px;
+  min-height: 44px;
+  max-width: 50%;
+  padding: 6px 16px 6px 10px !important;
+  color: var(--ios-tx2) !important;
+  font-size: 15px !important;
+  line-height: 19px !important;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--ios-chv);
+  border-radius: 11px;
+}
+.box svg {
+  display: none;
+  stroke: var(--ios-prit);
+}
+.sigOn[aria-checked="true"] .box {
+  background: var(--ios-pri);
+  border-color: var(--ios-pri);
+  color: var(--ios-prit);
+}
+.sigOn[aria-checked="true"] .box svg {
+  display: block;
+}
+.off {
+  color: var(--ios-tx2);
+}
+/* atbilde */
+.answer {
+  position: relative;
+}
+.answer.answer textarea {
+  display: block;
+  width: 100%;
+  min-height: 112px !important;
+  padding: 12px 16px !important;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  resize: none;
+  overflow: hidden;
+}
+.answer:has(textarea:focus) {
+  box-shadow: 0 0 0 2px var(--ios-tx);
+}
+.issue {
+  display: flex;
+  align-items: center;
+  padding: 0 16px 12px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.line2 {
+  position: relative;
+}
+.line2::before {
+  left: 16px;
+}
+.quote {
+  white-space: pre-line;
+}
+/* apakšējā josla: divas pogas */
+.bar {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--ios-card);
+  box-shadow: 0 0 0 0.5px var(--ios-sep), 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+.btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 !important;
+}
+.bar .btn {
+  min-height: 52px;
+  padding: 8px;
+  border-radius: 14px;
+}
+.bar .plain:not([disabled]) {
+  background: none !important;
+}
+/* gaida datus */
+.wait {
+  padding: 4px 16px 18px;
+}
+.bone {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--ios-fill);
+}
+.bone + .bone {
+  margin-top: 12px;
+}
+/* lapās no apakšas */
+.area {
+  position: relative;
+  display: block;
+  padding: 8px 16px;
+}
+.area span {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+.area textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  resize: vertical;
+}
+.phrase {
+  position: relative;
+  display: flex;
+}
+.phrase + .phrase::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  transform: scaleY(0.5);
+}
+.phrase > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.phraseEdit {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  color: var(--ios-tx2) !important;
+}
+.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.err {
+  padding: 0 16px 14px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px 16px;
+}
+.photo {
+  position: relative;
+  min-width: 0;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.photo button {
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px !important;
+  text-align: center !important;
+}
+.dropOn {
+  box-shadow: 0 0 0 2px var(--ios-tx);
+}
+.toast {
+  z-index: 80;
+}
+@media (max-width: 359px) {
+  .km,
+  .answer textarea {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .sigOn {
+    padding-left: 12px !important;
+    gap: 8px;
+    font-size: 15px !important;
+  }
+  .sigEdit {
+    padding: 6px 12px 6px 6px !important;
+    font-size: 13px !important;
+  }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .page,
+  .listPage {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+}
+@media (min-width: 1024px) {
+  .page,
+  .listPage {
+    max-width: 1100px;
+    min-height: 0;
+    padding: 4px 8px 40px;
+    margin: 0;
+  }
+  .phone {
+    display: none;
+  }
+  .desk {
+    display: block;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+    gap: 16px;
+  }
+  .tools > :first-child {
+    order: 2;
+  }
+  .vin {
+    display: inline;
+    margin-left: 10px;
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--ios-tx2);
+  }
+  .rowMain {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 14px;
+  }
+  .rowMain > span:last-child {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .rowMain + span {
+    width: 64px;
+    text-align: right;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0 20px;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .act {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    order: 7;
+    margin-bottom: 16px;
+  }
+  .barWrap {
+    display: none;
+  }
+  .answer textarea {
+    min-height: 156px !important;
+  }
+  .cols a:hover,
+  .cols button:not([disabled]):hover {
+    filter: none;
+  }
+}

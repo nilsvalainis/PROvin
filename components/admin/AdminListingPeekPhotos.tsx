@@ -1,8 +1,9 @@
 "use client";
 
-import { Camera, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Grp, Row } from "@/components/admin/ios/ui";
 import { LISTING_PEEK_MAX_PHOTOS, type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
+import q from "./quick-eval.module.css";
 
 const ERROR_LABEL: Record<string, string> = {
   file_too_large: "Foto ir par lielu.",
@@ -20,9 +21,11 @@ function photoSrc(peekId: string, photoId: string): string {
 export function AdminListingPeekPhotos({
   peekId,
   photos: initialPhotos,
+  onCount,
 }: {
   peekId: string;
   photos: ListingPeekPhotoRef[];
+  onCount?: (n: number) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dropDepth = useRef(0);
@@ -35,6 +38,11 @@ export function AdminListingPeekPhotos({
   useEffect(() => {
     setPhotos(incoming ? incoming.split(",").map((id) => ({ id })) : []);
   }, [incoming]);
+  const count = useRef(onCount);
+  count.current = onCount;
+  useEffect(() => {
+    count.current?.(photos.length);
+  }, [photos.length]);
 
   async function uploadFiles(list: FileList | File[] | null) {
     if (!list || list.length === 0 || busy) return;
@@ -109,7 +117,7 @@ export function AdminListingPeekPhotos({
   const locked = busy || full;
 
   return (
-    <div className="mt-2">
+    <Grp className={dropActive ? q.dropOn : undefined}>
       <input
         ref={inputRef}
         type="file"
@@ -117,84 +125,58 @@ export function AdminListingPeekPhotos({
         multiple
         disabled={locked}
         className="sr-only"
+        tabIndex={-1}
         aria-label="Pievienot fotogrāfijas klientam"
         onChange={(e) => void uploadFiles(e.target.files)}
       />
       <div
-        title="Fotogrāfijas aiziet klientam kopā ar e-pastu"
-        onClick={() => {
-          if (!locked) inputRef.current?.click();
-        }}
         onDragEnter={(e) => {
           e.preventDefault();
-          e.stopPropagation();
           dropDepth.current += 1;
           if (!locked) setDropActive(true);
         }}
         onDragOver={(e) => {
           e.preventDefault();
-          e.stopPropagation();
           e.dataTransfer.dropEffect = locked ? "none" : "copy";
         }}
         onDragLeave={(e) => {
           e.preventDefault();
-          e.stopPropagation();
           dropDepth.current = Math.max(0, dropDepth.current - 1);
           if (dropDepth.current === 0) setDropActive(false);
         }}
         onDrop={(e) => {
           e.preventDefault();
-          e.stopPropagation();
           dropDepth.current = 0;
           setDropActive(false);
-          if (locked) return;
-          void uploadFiles(e.dataTransfer.files);
+          if (!locked) void uploadFiles(e.dataTransfer.files);
         }}
-        className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-1.5 rounded-lg border border-dashed px-2 py-1.5 transition ${
-          dropActive
-            ? "border-[var(--color-provin-accent)] bg-[var(--color-provin-accent)]/10"
-            : "border-slate-300 bg-slate-50/80 hover:border-[var(--color-provin-accent)]/50"
-        } ${locked ? "cursor-not-allowed opacity-60" : ""}`}
       >
-        <button
-          type="button"
+        {photos.length ? (
+          <div className={q.photos}>
+            {photos.map((photo, i) => (
+              <div key={photo.id} className={q.photo}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoSrc(peekId, photo.id)} alt={`Foto ${i + 1}`} />
+                <button type="button" aria-label={`Noņemt foto ${i + 1}`} disabled={busy} onClick={() => void removePhoto(photo.id)}>
+                  Noņemt
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <Row
+          tt={busy ? "Saglabā…" : "Pievienot foto"}
+          val={`${photos.length} no ${LISTING_PEEK_MAX_PHOTOS}`}
           disabled={locked}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!locked) inputRef.current?.click();
-          }}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-apple-text)] disabled:cursor-not-allowed"
-        >
-          {busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Camera size={13} aria-hidden />}
-          {full ? "Pilns" : "Ievilc vai izvēlies"}
-        </button>
-        <span className="text-[10px] uppercase tracking-[0.06em] text-[var(--color-provin-muted)]">
-          klientam {photos.length}/{LISTING_PEEK_MAX_PHOTOS}
-        </span>
-        {photos.map((photo) => (
-          <span key={photo.id} className="relative inline-flex">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photoSrc(peekId, photo.id)}
-              alt=""
-              className="h-11 w-11 rounded-lg border border-slate-200 object-cover"
-            />
-            <button
-              type="button"
-              aria-label="Noņemt foto"
-              disabled={busy}
-              onClick={(e) => {
-                e.stopPropagation();
-                void removePhoto(photo.id);
-              }}
-              className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-40"
-            >
-              <X size={10} aria-hidden />
-            </button>
-          </span>
-        ))}
+          onClick={() => inputRef.current?.click()}
+          data="pievienot-foto"
+        />
       </div>
-      {error ? <p className="mt-1 text-[11px] text-amber-800">{error}</p> : null}
-    </div>
+      {error ? (
+        <p className={q.err} role="alert">
+          {error}
+        </p>
+      ) : null}
+    </Grp>
   );
 }

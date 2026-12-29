@@ -14,6 +14,7 @@ import {
   orderDraftWorkspaceToPersistBody,
   persistBodyToOrderDraftWorkspace,
 } from "@/lib/admin-order-draft-workspace-merge";
+import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import {
   collectSourceBlockPhotoIdsFromWorkspace,
@@ -292,7 +293,7 @@ export async function autoImportQuickEvalForPaidOrder(
   return { peekId: hit.id, result };
 }
 
-export type QuickEvalCandidateView = ExportCandidate & { email: string | null; vin: string | null; name: string | null };
+export type QuickEvalCandidateView = ExportCandidate & { email: string | null; vin: string | null; name: string | null; product: string };
 
 export async function listQuickEvalExportCandidates(peekId: string): Promise<QuickEvalCandidateView[]> {
   const peek = await getListingPeekById(peekId);
@@ -314,7 +315,7 @@ export async function listQuickEvalExportCandidates(peekId: string): Promise<Qui
   return ranked.map((c) => {
     const row = paid.find((r) => r.id === c.id);
     const d = drafts.get(c.id);
-    return { ...c, email: row?.customerEmail ?? null, vin: d?.vin ?? row?.vin ?? null, name: d?.customerName ?? null };
+    return { ...c, email: row?.customerEmail ?? null, vin: d?.vin ?? row?.vin ?? null, name: d?.customerName ?? null, product: paidProductLabel({ checkoutLine: row?.checkoutLine, amountTotalCents: row?.amountTotal }) };
   });
 }
 

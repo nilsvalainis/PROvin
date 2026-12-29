@@ -1,0 +1,311 @@
+import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
+import type { ListingPeekEntry } from "@/lib/listing-peek-store";
+import { quickEvalAutoView, type QuickEvalAutoStatus, type QuickEvalAutoView } from "@/lib/quick-eval-auto-core";
+import { buildSourceCards, csddCardFacts, type CardTone, type QuickEvalCardInput, type SourceCardModel } from "@/lib/quick-eval-cards";
+import type { QuickEvalDoc } from "@/lib/quick-eval-store";
+import {
+  buildQuickEvalMileagePoints,
+  type QuickEvalMileageDrop,
+  type QuickEvalMileagePoint,
+  type QuickEvalLtabView,
+  type QuickEvalProblemLine,
+  type QuickEvalSignal,
+} from "@/lib/quick-eval-summary";
+import { buildQuickEvalV4View, quickEvalMileageReadings, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
+import { buildVinScanV4Layout, vinScanV4Notice } from "@/lib/vin-scan/v4-view";
+
+/** Ātro vērtējumu saraksta un lapas skats no saglabātajiem datiem (tīra loģika, bez tīkla). */
+
+export type QuickEvalDataState = "loading" | "removed" | "ready" | "empty";
+
+export const QUICK_EVAL_DATA_LABEL: Record<QuickEvalDataState, string> = {
+  loading: "Dati ielasās",
+  removed: "Sludinājums izņemts",
+  ready: "Dati gatavi",
+  empty: "Nav datu",
+};
+
+type PeekLike = Pick<ListingPeekEntry, "vin">;
+type VinScanView = { at: string; indicators: NonNullable<QuickEvalDoc["vinScan"]>["indicators"] } | null;
+
+export type QuickEvalBasics = {
+  title: string;
+  year: string;
+  vin: string;
+  plate: string;
+  input: QuickEvalCardInput | null;
+  cards: SourceCardModel[];
+  v4: QuickEvalV4View;
+  points: QuickEvalMileagePoint[];
+  autoView: QuickEvalAutoView;
+  state: QuickEvalDataState;
+};
+
+export function quickEvalBasics(args: {
+  peek: PeekLike;
+  doc: QuickEvalDoc | null;
+  listingUrl: string;
+  /** Ar kopīgo VIN SCAN kešu papildinātais skats; sarakstā - tikai paša vērtējuma. */
+  vinScan?: VinScanView;
+  now: number;
+}): QuickEvalBasics {
+  const { peek, doc, listingUrl, now } = args;
+  const blocks = doc?.sourceBlocks ?? null;
+  const parts = (doc?.seed?.parts ?? {}) as Record<string, string | undefined>;
+  const vin = doc?.vin || peek.vin || "";
+  const input: QuickEvalCardInput | null = blocks
+    ? {
+        blocks,
+        parts,
+        sourceAt: doc?.sourceAt ?? {},
+        seedAt: doc?.seed?.at ?? null,
+        peekVin: peek.vin ?? "",
+        listingUrl,
+        ltab: doc?.ltab ?? null,
+        ccVinCount: doc?.ccVin?.count ?? null,
+        now,
+      }
+    : null;
+  const cards = input ? buildSourceCards(input) : [];
+  const v4 = buildQuickEvalV4View({
+    blocks,
+    parts,
+    sourceAt: doc?.sourceAt ?? {},
+    seedAt: doc?.seed?.at ?? null,
+    listingUrl,
+    vinScan: args.vinScan === undefined ? (doc?.vinScan ?? null) : args.vinScan,
+    ccVin: doc?.ccVin ?? null,
+    ccVinUrl: buildCheckcarVinReportUrl(normalizeVinForServiceUrls(vin)) ?? CHECKCAR_VIN_HOME_URL,
+  });
+  const csdd = blocks ? csddCardFacts(blocks.csdd, peek.vin ?? "", now) : [];
+  const fact = (label: string) => csdd.find((f) => f.label === label)?.value ?? "";
+  const plateVin = fact("Reģ. nr. · VIN").replace(/ \(VIN.*$/, "").split(" · ")[0]?.trim() ?? "";
+  const autoView = quickEvalAutoView(doc?.auto ?? null, now);
+  const sources = quickEvalSources(cards, v4.rows);
+  return {
+    title: fact("Marka, modelis") || v4.title || hostOf(listingUrl) || "Auto",
+    year: fact("Izlaiduma gads") || v4.year,
+    vin,
+    plate: plateVin.length === 17 ? "" : plateVin,
+    input,
+    cards,
+    v4,
+    points: buildQuickEvalMileagePoints(quickEvalMileageReadings(v4.rows, blocks?.csdd.mileageHistory ?? [])),
+    autoView,
+    state: doc?.summary?.listingRemoved ? "removed" : autoView === "running" ? "loading" : sources.data.some((d) => !NOT_HISTORY.has(d.key)) ? "ready" : "empty",
+  };
+}
+
+/** VIN dekodēšana un markas atsaukumi atbild vienmēr - tie vēl nav dati par šo auto. */
+const NOT_HISTORY = new Set(["vin_decode", "eu_safety_gate"]);
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+// ── Avoti ─────────────────────────────────────────────────────────────
+
+export type QuickEvalSourceItem = {
+  key: string;
+  title: string;
+  /** Viena rinda: galvenais atradums vai kāpēc datu nav. */
+  sub: string;
+  at: string | null;
+  tone: CardTone;
+  link: string | null;
+  facts: SourceCardModel["facts"];
+  more: string;
+  /** Seed daļa «Ielasīt vēlreiz». */
+  retry: string | null;
+  /** Pilnā VIN SCAN rinda (izsoles, foto, apskates). */
+  row: QuickEvalV4Row | null;
+};
+
+/** Ātrā vērtējuma kartītes un v4 rindas, kas ir viens un tas pats avots. */
+const CARD_ROW: Record<string, string> = { listing: "listing_history", csdd: "csdd" };
+
+/** Visi avoti vienā sarakstā: vispirms ar datiem, atsevišķi bez datiem. Avots abās vietās neparādās. */
+export function quickEvalSources(cards: readonly SourceCardModel[], rows: readonly QuickEvalV4Row[]): { data: QuickEvalSourceItem[]; empty: QuickEvalSourceItem[] } {
+  const data: QuickEvalSourceItem[] = [];
+  const empty: QuickEvalSourceItem[] = [];
+  const layout = buildVinScanV4Layout(rows);
+  const found = [...(layout.csdd ? [layout.csdd] : []), ...layout.groups.flatMap((g) => g.items)];
+  const used = new Set<string>();
+  for (const c of cards) {
+    const rowId = CARD_ROW[c.id] ?? c.id;
+    const row = found.find((r) => r.id === rowId) ?? null;
+    used.add(rowId);
+    const item: QuickEvalSourceItem = {
+      key: c.id,
+      title: c.title,
+      sub: c.facts.length ? c.facts.slice(0, 2).map((f) => `${f.label}: ${f.value}`).join(" · ") : row ? row.summary : c.message || "Nav datu",
+      at: c.fetchedAt,
+      tone: c.facts.length ? c.tone : row ? "ok" : c.tone,
+      link: c.link,
+      facts: c.facts,
+      more: c.message ?? "",
+      retry: c.retryPart,
+      row,
+    };
+    (c.facts.length || row ? data : empty).push(item);
+  }
+  const fromRow = (r: QuickEvalV4Row, sub: string, tone: CardTone): QuickEvalSourceItem => ({
+    key: r.id,
+    title: r.label,
+    sub,
+    at: r.scannedAt ?? null,
+    tone,
+    link: r.openUrl || null,
+    facts: [],
+    more: "",
+    retry: "vin_scan",
+    row: r,
+  });
+  for (const r of found) if (!used.has(r.id)) data.push(fromRow(r, r.summary, "ok"));
+  for (const r of [...layout.errors, ...layout.pending, ...layout.empty]) {
+    if (used.has(r.id)) continue;
+    const n = vinScanV4Notice(r);
+    empty.push(fromRow(r, [n.status, n.detail].filter(Boolean).join(" · "), n.error ? "bad" : "none"));
+  }
+  return { data, empty };
+}
+
+// ── Signālu rindas ────────────────────────────────────────────────────
+
+const SHORT_TITLE: Record<string, string> = {
+  mileage_drop: "Nobraukums nesakrīt",
+  ltab_claims: "Negadījums",
+  model_problems: "Modeļa vājās vietas",
+};
+
+const km = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
+
+/** Rindas nosaukums un vērtība labajā pusē. Km un datumus redz tikai operators; ar roku labotu nosaukumu nemaina. */
+export function quickEvalSignalRow(
+  sig: QuickEvalSignal,
+  ctx: { drops: readonly QuickEvalMileageDrop[]; ltab: QuickEvalLtabView; problems: readonly QuickEvalProblemLine[] },
+): { title: string; value: string } {
+  const title = sig.edited ? sig.title : (SHORT_TITLE[sig.id] ?? sig.title);
+  if (sig.id === "mileage_drop") {
+    const worst = Math.max(0, ...ctx.drops.map((d) => d.km));
+    return { title, value: worst ? `-${km(worst)}` : "" };
+  }
+  if (sig.id === "ltab_claims") {
+    const n = ctx.ltab.events.length;
+    return { title: !sig.edited && n > 1 ? "Negadījumi" : title, value: n > 1 ? `${n}` : (ctx.ltab.events[0]?.date ?? "") };
+  }
+  if (sig.id === "model_problems") {
+    const nodes = [...new Set(ctx.problems.filter((p) => p.node === "engine" || p.node === "gearbox").map((p) => (p.node === "engine" ? "dzinējs" : "kārba")))].join(", ");
+    return { title, value: nodes.charAt(0).toUpperCase() + nodes.slice(1) };
+  }
+  if (sig.id === "no_data") return { title, value: "0 rādījumu" };
+  return { title, value: "" };
+}
+
+// ── Saraksts ──────────────────────────────────────────────────────────
+
+/** Cik ilgi klients gaida: «4 min», «31 h», «3 d». */
+export function quickEvalWaiting(createdAt: string, now: number): string {
+  const ms = now - Date.parse(createdAt);
+  if (!Number.isFinite(ms)) return "";
+  const min = Math.max(0, Math.floor(ms / 60_000));
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  return h < 72 ? `${h} h` : `${Math.floor(h / 24)} d`;
+}
+
+const BOUGHT: Record<string, string> = {
+  "PROVIN AUDITS": "Nopirka AUDITU",
+  "PROVIN MINI": "Nopirka MINI",
+  "Dīlera dati": "Nopirka dīlera datus",
+};
+
+export function quickEvalBoughtLabel(product: string | null | undefined): string {
+  return (product && BOUGHT[product]) || "Pārnests uz pasūtījumu";
+}
+
+export type QuickEvalListRow = {
+  id: string;
+  title: string;
+  vin: string;
+  sub: string;
+  end: string;
+  dot: "ok" | "warn" | "muted";
+  group: "answer" | "loading" | "";
+  status: ListingPeekEntry["status"];
+  phone: string;
+  listingUrl: string;
+};
+
+export function quickEvalListRow(args: {
+  peek: ListingPeekEntry;
+  basics: Pick<QuickEvalBasics, "title" | "vin" | "plate" | "state">;
+  listingUrl: string;
+  /** Pasūtījuma produkts, ja vērtējums pārnests uz apmaksātu pasūtījumu. */
+  bought: string | null;
+  exported: boolean;
+  now: number;
+}): QuickEvalListRow {
+  const { peek, basics } = args;
+  const open = peek.status === "new" || peek.status === "in_progress";
+  const via = peek.commentSentAt ? (peek.commentVia === "whatsapp" ? "WhatsApp" : "E-pasts") : "Bez atbildes";
+  const channel = peek.phone ? "E-pasts, WhatsApp" : "E-pasts";
+  const sub = args.exported
+    ? quickEvalBoughtLabel(args.bought) + (peek.commentSentAt ? ` · ${via}` : "")
+    : open
+      ? `${QUICK_EVAL_DATA_LABEL[basics.state]} · ${channel}`
+      : peek.status === "rejected"
+        ? "Noraidīts"
+        : `Atbildēts · ${via}`;
+  return {
+    id: peek.id,
+    title: basics.title,
+    vin: basics.vin,
+    sub,
+    end: open ? quickEvalWaiting(peek.createdAt, args.now) : dayLv(peek.commentSentAt || peek.createdAt),
+    dot: args.exported ? "ok" : !open || basics.state === "loading" ? "muted" : basics.state === "ready" ? "ok" : "warn",
+    group: open ? (basics.state === "loading" ? "loading" : "answer") : "",
+    status: peek.status,
+    phone: peek.phone,
+    listingUrl: args.listingUrl,
+  };
+}
+
+function dayLv(iso: string): string {
+  const d = new Date(iso);
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit" }) : "";
+}
+
+/** Gaidošie: vecākais augšā; pārējie: jaunākais augšā. */
+export function sortQuickEvalPeeks<T extends Pick<ListingPeekEntry, "status" | "createdAt">>(rows: readonly T[]): T[] {
+  const open = (r: T) => r.status === "new" || r.status === "in_progress";
+  return [...rows].sort((a, b) => {
+    if (open(a) !== open(b)) return open(a) ? -1 : 1;
+    const d = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    return open(a) ? d : -d;
+  });
+}
+
+// ── Automātika ────────────────────────────────────────────────────────
+
+export const QUICK_EVAL_STEPS = [
+  ["plate_vin", "Numurs un VIN"],
+  ["free_sources", "Bezmaksas avoti"],
+  ["vin_scan", "VIN SCAN"],
+  ["auctions", "Izsoles"],
+  ["previews", "Priekšskati"],
+  ["ecsdd", "e.csdd"],
+  ["ltab", "LTAB"],
+  ["analysis", "Analīze"],
+] as const;
+
+export function quickEvalStepsDone(status: QuickEvalAutoStatus | null | undefined): number {
+  return QUICK_EVAL_STEPS.filter(([id]) => {
+    const st = status?.steps[id]?.state;
+    return st && st !== "running";
+  }).length;
+}
