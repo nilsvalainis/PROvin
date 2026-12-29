@@ -40,7 +40,7 @@ function humanWithClock(ttlMs = HUMAN_VNC_TTL_MS) {
   let t = Date.parse("2026-12-29T10:00:00Z");
   const procs = fakeProcs();
   const logs: string[] = [];
-  const human = createHumanVnc({ procs, ttlMs, now: () => t, log: (m: string) => logs.push(m), setTimer: () => null, clearTimer: () => undefined });
+  const human = createHumanVnc({ procs, ttlMs, now: () => t, log: (m: string) => logs.push(m), setTimer: () => null, clearTimer: () => undefined } as never);
   return { human, procs, logs, advance: (ms: number) => (t += ms) };
 }
 
@@ -101,7 +101,7 @@ describe("AutoDNA cilvēka solis: noVNC tokens", () => {
     expect(clipAround(null)).toBeNull();
     expect(clipAround({ x: 1, y: 1, width: 0, height: 10 })).toBeNull();
     const { human, procs } = humanWithClock();
-    await human.open({ box: { x: 400, y: 300, width: 300, height: 65 } });
+    await human.open({ box: { x: 400, y: 300, width: 300, height: 65 } } as never);
     expect(procs.calls[0]).toBe("start:560x420+270+123");
   });
 });
@@ -180,7 +180,7 @@ function makeCore(b: ReturnType<typeof fakeBrowser>) {
       h.advance(ms);
     },
     reportWaitMs: 0,
-    human: h.human,
+    human: h.human as never,
     humanWaitMs: 10 * 60_000,
     humanPollMs: 3000,
   });
