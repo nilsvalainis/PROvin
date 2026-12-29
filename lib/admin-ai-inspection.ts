@@ -29,14 +29,19 @@ import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
 import { dropRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
+import { ensureRecallDealerCheckSentence } from "@/lib/law-29-12-guards";
 
 /**
  * 27.11 (S-AI1/S-AI2): pēc AI - EUR, remonta minējumi, bezavota kalibrēšana un kārbai pretrunīgi
  * teikumi ārā PIRMS statiskā krāsas biezuma bloka (tas ir fiksēts teksts, to neaiztiek).
  */
 function finalizeInspectionComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
+  // 29.12 (Nils): atsaukumu analīzes nav - klātienes ieteikumos viens teikums par pārbaudi pie oficiālā dīlera (pēc VIN).
   return applyPaintGaugeStaticBlock(
-    applyExpertFieldGuards(stripUnauthorizedEuroAmounts(normalizeProvinExpertAiComment(text)), guards),
+    ensureRecallDealerCheckSentence(
+      applyExpertFieldGuards(stripUnauthorizedEuroAmounts(normalizeProvinExpertAiComment(text)), guards),
+      guards.manualPlain ?? "",
+    ),
   );
 }
 

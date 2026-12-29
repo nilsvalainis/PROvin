@@ -11,6 +11,7 @@ import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { findProvinKbEntry, type ProvinKbEntry } from "@/lib/provin-kb";
 import type { CanonicalGearbox } from "@/lib/gearbox-kind-guard";
 import { buildTechRiskChecklist, type ChecklistDrive, type TechRiskChecklistInput } from "@/lib/tech-risk-checklist";
+import { resolveServiceIntervals, type ServiceIntervalEntry } from "@/lib/kb-service-intervals";
 import type { TimingDriveFact } from "@/lib/unit-facts/timing-drive";
 
 function driveOf(v: unknown): ChecklistDrive | null {
@@ -59,4 +60,38 @@ export function techRiskChecklistInputFromOrder(args: {
 
 export function buildTechRiskChecklistForOrder(args: Parameters<typeof techRiskChecklistInputFromOrder>[0]) {
   return buildTechRiskChecklist(techRiskChecklistInputFromOrder(args));
+}
+
+/** KB diapazons `[min, max]` (piem. `timing_recommend_km: [180000, 210000]`). */
+function kbRange(v: unknown): readonly [number, number] | null {
+  if (!Array.isArray(v) || v.length < 1) return null;
+  const a = Number(v[0]);
+  const b = Number(v[v.length - 1]);
+  return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b >= a ? [a, b] : null;
+}
+
+/**
+ * 29.12 (Nils): «ieteikumu intervāli» šim auto - kārba no identifikācijas / kanoniskās kārbas, zobsiksna un eļļas sūkņa
+ * siksna no KB pēc dzinēja koda, DPF dīzelim. Skaitļi tikai no `kb-service-intervals.ts` tabulas un KB.
+ */
+export function serviceIntervalsForOrder(args: {
+  engineCode: string;
+  gearboxText: string;
+  gearbox: CanonicalGearbox | null;
+  fuelRaw: string;
+}): ServiceIntervalEntry[] {
+  const kb = args.engineCode.trim() ? findProvinKbEntry(args.engineCode) : null;
+  const secondary = kb?.raw.timing_secondary;
+  const inOil =
+    Boolean(secondary) && typeof secondary === "object" && !Array.isArray(secondary)
+      ? String((secondary as Record<string, unknown>).location ?? "") === "in_oil"
+      : false;
+  const timingDrive = resolveChecklistDrive(null, kb);
+  return resolveServiceIntervals({
+    gearboxText: [args.gearboxText, args.gearbox?.labelLv ?? "", ...(args.gearbox?.evidence ?? []).map((e) => e.raw)].join(" "),
+    gearboxKind: args.gearbox?.conflict ? "unknown" : (args.gearbox?.kind ?? null),
+    kbTimingRecommendKm: timingDrive === "belt" ? kbRange(kb?.raw.timing_recommend_km) : null,
+    kbOilPumpBeltInOil: inOil,
+    dieselDpf: classifyFuelKind(args.fuelRaw) === "diesel",
+  });
 }

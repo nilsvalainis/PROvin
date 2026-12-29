@@ -42,7 +42,7 @@ const FEATURE_LV: Record<EquipmentFeatureId, string> = {
   climate: "klimata kontrole",
   camera: "atpakaļskata kamera",
   parking: "parkošanās sensori",
-  gearbox: "automātiskā pārnesumkārba",
+  gearbox: "automātiskā ātrumkārba",
   keyless: "bezatslēgas piekļuve",
   seatHeat: "apsildāmi sēdekļi",
   alloys: "vieglmetāla diski",

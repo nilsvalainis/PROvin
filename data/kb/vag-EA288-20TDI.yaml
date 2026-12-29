@@ -4,6 +4,8 @@ alias_note: "DFHA (140 kW, Passat B8 u.c.) un DTPA (150 kW) - EA288 2.0 TDI."
 fuel: diesel
 years: [2012, 2026]
 timing: {type: belt, interval_km: 210000}
+timing_recommend_km: [180000, 210000]
+timing_recommend_source: "Nila teksti 29.12 (2.0 TDI: 180 000-210 000 km, kopā ar ūdenssūkni un spriegotājiem)"
 timing_secondary: {type: belt, location: in_oil, component: eļļas sūkņa piedziņas zobsiksna (darbojas eļļā)}
 timing_secondary_status: unconfirmed
 timing_secondary_note: "Otrā zobsiksna darbojas eļļas vannā un dzen eļļas sūkni; garie eļļas intervāli to nolieto ātrāk. Kuros EA288 variantos un gados tā ir - nav pārbaudīts, tāpēc tekstā jāraksta kā iespējamais risks, ne kā apgalvojums par konkrēto dzinēju."
