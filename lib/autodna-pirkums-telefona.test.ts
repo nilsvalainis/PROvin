@@ -175,7 +175,7 @@ describe("AutoDNA pirkums telefonā: relejs", () => {
     expect(jobStates(events)).toEqual(["checking", "waiting_phone", "waiting_report", "downloading", "result"]);
     expect(events.find((e) => e.state === "result")).toMatchObject({ existing: false });
     expect(b.calls).not.toContain("purchase");
-    expect(core.purchasedVins()[VIN]).toMatchObject({ via: "phone" });
+    expect((core.purchasedVins() as Record<string, unknown>)[VIN]).toMatchObject({ via: "phone" });
     // Jauns pirkuma pieprasījums tam pašam VIN: konts to rāda kā nopirktu -> tikai lejupielāde.
     core.enqueue({ ref: "sess_123456", vin: VIN, kind: "purchase", requestId: "otrs" });
     await core.tick();
