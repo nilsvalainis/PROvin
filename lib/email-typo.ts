@@ -1,6 +1,6 @@
 /**
  * Maigs e-pasta drukas kļūdu ieteikums (nebloķē iesniegšanu).
- * Atgriež pilnu ieteikto adresi (piem. `vards@inbox.lv`) vai null, ja domēns izskatās kārtībā.
+ * Atgriež pilnu ieteikto adresi (piem. `vards (at) inbox.lv`) vai null, ja domēns izskatās kārtībā.
  */
 
 const KNOWN_DOMAINS = [
