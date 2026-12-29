@@ -117,3 +117,17 @@ describe("quickEvalDraft", () => {
     expect(quickEvalDraft({ ...base, commentSentAt: "2026-12-22T10:00:00Z" }, { text: "veca", source: "manual", at: "2026-12-20T10:00:00Z" })).toBeNull();
   });
 });
+
+describe("quickEvalListRow: pabeigts bez atbildes", () => {
+  it("rāda iemeslu, nevis «Bez atbildes»", () => {
+    const row = quickEvalListRow({
+      peek: peek({ status: "completed", closedReason: "duplicate" }),
+      basics: { title: "Auto", vin: "", plate: "", state: "ready" },
+      listingUrl: "",
+      bought: null,
+      exported: false,
+      now: NOW,
+    });
+    expect(row.sub).toContain("Dublikāts");
+  });
+});

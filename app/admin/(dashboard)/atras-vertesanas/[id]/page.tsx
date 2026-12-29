@@ -148,6 +148,7 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
       listingUrl,
       createdAt: peek.createdAt,
       status: peek.status,
+      closedReason: peek.closedReason ?? null,
       sent: peek.comment && peek.commentSentAt ? { text: peek.comment, at: peek.commentSentAt, via: peek.commentVia ?? "email" } : null,
     },
     state: b.state,

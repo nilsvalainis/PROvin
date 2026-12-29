@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LISTING_PEEK_CLOSED_REASONS, type ListingPeekClosedReason } from "@/lib/listing-peek-closed-reason";
 import path from "path";
 import { randomUUID } from "crypto";
 import {
@@ -55,6 +56,8 @@ export type ListingPeekEntry = {
   commentSentAt?: string;
   /** Nav lauka = e-pasts (kā visiem agrākajiem ierakstiem). */
   commentVia?: "whatsapp";
+  /** «Pabeigts» bez nosūtītas atbildes: iemesls, lai nekas nepazūd. */
+  closedReason?: ListingPeekClosedReason;
   /** Nesūtīts komentāra melnraksts (asistents vai admins); nosūtot tiek notīrīts. */
   commentDraft?: string;
   commentDraftAt?: string;
@@ -155,6 +158,7 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
     ...(comment ? { comment } : {}),
     ...(commentSentAt ? { commentSentAt } : {}),
     ...(commentSentAt && o.commentVia === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+    ...(LISTING_PEEK_CLOSED_REASONS.includes(o.closedReason as ListingPeekClosedReason) ? { closedReason: o.closedReason as ListingPeekClosedReason } : {}),
     ...(commentDraft ? { commentDraft } : {}),
     ...(commentDraftAt ? { commentDraftAt } : {}),
     ...(commentDraftBy ? { commentDraftBy } : {}),
@@ -450,10 +454,15 @@ export async function setListingPeekCommentDraft(
 export async function updateListingPeekStatus(
   id: string,
   status: ListingPeekStatus,
+  closedReason?: ListingPeekClosedReason,
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   if (!trimmed || !isStatus(status)) return null;
-  return updateEntry(trimmed, (e) => ({ ...e, status }));
+  // Iemesls dzīvo, kamēr vērtējums nav atkal atvērts («Atjaunot»), lai «Atsaukt» pēc «Noraidīt» to neatņemtu.
+  return updateEntry(trimmed, ({ closedReason: old, ...e }) => {
+    const keep = status === "completed" ? (closedReason ?? old) : status === "rejected" ? old : undefined;
+    return { ...e, status, ...(keep && !e.commentSentAt ? { closedReason: keep } : {}) };
+  });
 }
 
 export type AddListingPeekPhotoResult =

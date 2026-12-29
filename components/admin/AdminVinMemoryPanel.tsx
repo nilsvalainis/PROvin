@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Grp, Row, Sheet } from "@/components/admin/ios/ui";
 import type { VinObservation } from "@/lib/vin-memory";
 
 const SOURCE_LV: Record<string, string> = {
@@ -29,9 +30,10 @@ function km(v: number | null): string {
 }
 
 /** VIN SCAN lapā: ko mūsu VIN atmiņā zinām par šo VIN (datums + km + avots). Tikai admin. */
-export function AdminVinMemoryPanel({ vin }: { vin: string }) {
+export function AdminVinMemoryPanel({ vin, ios = false }: { vin: string; /** Telefonā: viena rinda, ieraksti lapā no apakšas. */ ios?: boolean }) {
   const [data, setData] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setData(null);
@@ -48,6 +50,44 @@ export function AdminVinMemoryPanel({ vin }: { vin: string }) {
   }, [vin]);
 
   if (vin.length !== 17 || failed) return null;
+  if (ios) {
+    const n = data?.observations.length ?? 0;
+    const rb = data?.rollback;
+    return (
+      <>
+        <Grp>
+          <Row
+            dot={rb ? "err" : undefined}
+            tt="Mūsu arhīvs"
+            sb={
+              rb
+                ? `Nobraukuma pretruna: ${km(rb.earlier.km)} ${lvDate(rb.earlier.date)}, tad ${km(rb.later.km)} ${lvDate(rb.later.date)}`
+                : data?.latest
+                  ? `${km(data.latest.km)} · ${lvDate(data.latest.date)} · ${SOURCE_LV[data.latest.source] ?? data.latest.source}`
+                  : undefined
+            }
+            val={data ? n || "Nav" : "Ielādē…"}
+            chv={n > 0}
+            onClick={n > 0 ? () => setOpen(true) : undefined}
+            data="musu-arhivs"
+          />
+        </Grp>
+        <Sheet open={open && n > 0} title="Mūsu arhīvs" onClose={() => setOpen(false)}>
+          <Grp>
+            {[...(data?.observations ?? [])].reverse().map((o) => (
+              <Row
+                key={`${o.date}-${o.source}`}
+                tt={km(o.km)}
+                sb={[SOURCE_LV[o.source] ?? o.source, o.model, o.country].filter(Boolean).join(" · ")}
+                val={lvDate(o.date)}
+                data="kv"
+              />
+            ))}
+          </Grp>
+        </Sheet>
+      </>
+    );
+  }
   if (!data) return <p className="text-[12px] text-[var(--color-provin-muted)]">Mūsu arhīvs: ielādē…</p>;
   if (!data.observations.length) return <p className="text-[12px] text-[var(--color-provin-muted)]">Mūsu arhīvā par šo VIN ierakstu vēl nav.</p>;
 

@@ -19,8 +19,8 @@ export async function postQuickEval(peekId: string, body: Record<string, unknown
   }
 }
 
-export async function changeQuickEvalStatus(peekId: string, status: ListingPeekStatus): Promise<boolean> {
-  return Boolean(await postQuickEval(peekId, { action: "set_status", status }));
+export async function changeQuickEvalStatus(peekId: string, status: ListingPeekStatus, reason?: string): Promise<boolean> {
+  return Boolean(await postQuickEval(peekId, { action: "set_status", status, ...(reason ? { reason } : {}) }));
 }
 
 /**

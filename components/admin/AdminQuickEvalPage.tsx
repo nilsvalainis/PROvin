@@ -19,6 +19,7 @@ import { answerBody, composeAnswer, insertAnswerSentence, removeAnswerSentence }
 import { LISTING_PEEK_REMOVED_TEXT } from "@/lib/listing-peek-comment-presets";
 import { libraryApprovedTexts, libraryPhraseText, type ListingPeekLibrary } from "@/lib/listing-peek-library";
 import { LISTING_PEEK_COMMENT_MIN_LEN } from "@/lib/listing-peek-send-comment-input";
+import { LISTING_PEEK_CLOSED_REASONS, LISTING_PEEK_CLOSED_REASON_LABEL as CLOSED_REASON_LABEL, type ListingPeekClosedReason } from "@/lib/listing-peek-closed-reason";
 import type { ListingPeekStatus } from "@/lib/listing-peek-store";
 import { fmtLv } from "@/lib/quick-eval-cards";
 import {
@@ -53,6 +54,8 @@ export type QuickEvalPageProps = {
     status: ListingPeekStatus;
     /** Pēdējā klientam aizsūtītā atbilde. */
     sent: { text: string; at: string; via: "email" | "whatsapp" } | null;
+    /** «Pabeigts» bez atbildes: iemesls. */
+    closedReason: ListingPeekClosedReason | null;
   };
   state: QuickEvalDataState;
   /** Avots vēl atbild, lai gan automātika beigusies - lapa pati pārlādējas. */
@@ -78,7 +81,7 @@ export type QuickEvalPageProps = {
 };
 
 type Own = { text: string; source: "ai" | "manual" };
-type SheetId = QuickEvalSheetId | "vairak" | "teikumi" | "norades" | "piedavajums" | "nobraukums" | "sutit" | `signals:${string}`;
+type SheetId = QuickEvalSheetId | "vairak" | "teikumi" | "norades" | "piedavajums" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
 
 const evalHref = (id: string | null) => (id ? `/admin/atras-vertesanas/${encodeURIComponent(id)}` : "/admin/atras-vertesanas");
 const kmLv = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
@@ -303,10 +306,10 @@ function Evaluation(p: QuickEvalPageProps) {
     return () => window.clearInterval(t);
   }, [p.state, p.sourcesPending, router]);
 
-  async function setStatus(status: ListingPeekStatus, msg: string) {
+  async function setStatus(status: ListingPeekStatus, msg: string, reason?: ListingPeekClosedReason) {
     close();
     const before = peek.status;
-    if (!(await changeQuickEvalStatus(peek.id, status))) return show("Neizdevās saglabāt. Mēģini vēlreiz.");
+    if (!(await changeQuickEvalStatus(peek.id, status, reason))) return show("Neizdevās saglabāt. Mēģini vēlreiz.");
     setStatusNow({ from: p.peek.status, to: status });
     setSentNow(null);
     setAgain(false);
@@ -315,7 +318,7 @@ function Evaluation(p: QuickEvalPageProps) {
       label: "Atsaukt",
       run: () => {
         setStatusNow({ from: status, to: before });
-        void changeQuickEvalStatus(peek.id, before).then((ok) => (ok ? refreshAfterChange(router) : show("Neizdevās atsaukt.")));
+        void changeQuickEvalStatus(peek.id, before, peek.closedReason ?? undefined).then((ok) => (ok ? refreshAfterChange(router) : show("Neizdevās atsaukt.")));
       },
     });
   }
@@ -578,7 +581,14 @@ function Evaluation(p: QuickEvalPageProps) {
           </Grp>
         ) : null}
         <Grp>
-          {peek.status !== "completed" ? <Row tt="Pabeigt bez atbildes" onClick={() => void setStatus("completed", "Pabeigts bez atbildes")} data="pabeigt" /> : null}
+          {peek.status !== "completed" ? (
+            <Row
+              tt="Pabeigt bez atbildes"
+              chv
+              onClick={() => (p.peek.sent || sentNow ? void setStatus("completed", "Pabeigts") : setSheet("pabeigt"))}
+              data="pabeigt"
+            />
+          ) : null}
           {peek.status !== "rejected" ? <Row tt="Noraidīt" onClick={() => void setStatus("rejected", "Noraidīts")} data="noraidit" /> : null}
           {peek.status === "rejected" || peek.status === "completed" ? <Row tt="Atjaunot" onClick={() => void setStatus("in_progress", "Atjaunots")} data="atjaunot" /> : null}
         </Grp>
@@ -600,6 +610,13 @@ function Evaluation(p: QuickEvalPageProps) {
           }}
         />
       ) : null}
+      <Sheet open={sheet === "pabeigt"} title="Kāpēc bez atbildes" onClose={close}>
+        <Grp>
+          {LISTING_PEEK_CLOSED_REASONS.map((r) => (
+            <Row key={r} tt={CLOSED_REASON_LABEL[r]} onClick={() => void setStatus("completed", "Pabeigts", r)} data={`pabeigt-${r}`} />
+          ))}
+        </Grp>
+      </Sheet>
       <Sheet open={sheet === "piedavajums"} title="Piedāvājums" onClose={close}>
         <Grp>
           {p.offers.map((o) => (

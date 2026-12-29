@@ -6,6 +6,7 @@ import { NextResponse, after } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { renderListingPeekCustomerEmail } from "@/lib/email/send-transactional";
+import { LISTING_PEEK_CLOSED_REASONS } from "@/lib/listing-peek-closed-reason";
 import { getListingPeekById, markListingPeekCommentSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
 import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
 import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
@@ -82,7 +83,10 @@ export async function POST(req: Request) {
   if (action === "set_status") {
     const status = STATUSES.find((s) => s === b.status);
     if (!status) return NextResponse.json({ error: "invalid" }, { status: 400 });
-    const saved = await updateListingPeekStatus(peek.id, status);
+    // «Pabeigts» tikai ar nosūtītu atbildi (e-pasts vai WhatsApp) vai ar iemeslu - lai nekas nepazūd.
+    const reason = LISTING_PEEK_CLOSED_REASONS.find((r) => r === b.reason);
+    if (status === "completed" && !peek.commentSentAt && !reason && !peek.closedReason) return NextResponse.json({ error: "reason_required" }, { status: 400 });
+    const saved = await updateListingPeekStatus(peek.id, status, reason);
     return NextResponse.json({ ok: Boolean(saved) }, { status: saved ? 200 : 502 });
   }
   if (action === "save_contact") {

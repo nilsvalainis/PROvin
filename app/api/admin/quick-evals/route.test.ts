@@ -119,6 +119,27 @@ describe("statuss un kontakti", () => {
   });
 });
 
+describe("pabeigts tikai ar atbildi vai iemeslu", () => {
+  it("bez atbildes un bez iemesla nepabeidz; ar iemeslu pabeidz, atjaunojot iemesls pazūd", async () => {
+    const { createListingPeek } = await import("@/lib/listing-peek-store");
+    const r = await createListingPeek({ email: "cits-klients@example.test", phone: "", listingUrl: `${URL_LV}?b=1`, vin: "TMBPARAUGS0000002", heardAbout: "google" });
+    if (!r.ok) throw new Error("seed");
+    const id = r.entry.id;
+    const call = async (body: Record<string, unknown>) => {
+      const { POST } = await import("@/app/api/admin/quick-evals/route");
+      return (await POST(new Request("http://x/api/admin/quick-evals", { method: "POST", body: JSON.stringify({ peekId: id, ...body }) }))).status;
+    };
+    const get = async () => (await import("@/lib/listing-peek-store")).getListingPeekById(id);
+    expect(await call({ action: "set_status", status: "completed" })).toBe(400);
+    expect(await call({ action: "set_status", status: "completed", reason: "izdomats" })).toBe(400);
+    expect((await get())?.status).not.toBe("completed");
+    expect(await call({ action: "set_status", status: "completed", reason: "duplicate" })).toBe(200);
+    expect(await get()).toMatchObject({ status: "completed", closedReason: "duplicate" });
+    expect(await call({ action: "set_status", status: "in_progress" })).toBe(200);
+    expect((await get())?.closedReason).toBeUndefined();
+  });
+});
+
 describe("melnraksts", () => {
   const summary = async () => (await (await import("@/lib/quick-eval-store")).readQuickEval(peekId))?.summary;
   it("saglabā, vai tekstu rakstījis cilvēks; pārējie lauki paliek", async () => {

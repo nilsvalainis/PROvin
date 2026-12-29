@@ -1,4 +1,5 @@
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
+import { LISTING_PEEK_CLOSED_REASON_LABEL } from "@/lib/listing-peek-closed-reason";
 import type { ListingPeekEntry } from "@/lib/listing-peek-store";
 import { quickEvalAutoView, type QuickEvalAutoStatus, type QuickEvalAutoView } from "@/lib/quick-eval-auto-core";
 import { buildSourceCards, csddCardFacts, type CardTone, type QuickEvalCardInput, type SourceCardModel } from "@/lib/quick-eval-cards";
@@ -254,7 +255,7 @@ export function quickEvalListRow(args: {
 }): QuickEvalListRow {
   const { peek, basics } = args;
   const open = peek.status === "new" || peek.status === "in_progress";
-  const via = peek.commentSentAt ? (peek.commentVia === "whatsapp" ? "WhatsApp" : "E-pasts") : "Bez atbildes";
+  const via = peek.commentSentAt ? (peek.commentVia === "whatsapp" ? "WhatsApp" : "E-pasts") : peek.closedReason ? LISTING_PEEK_CLOSED_REASON_LABEL[peek.closedReason] : "Bez atbildes";
   const channel = peek.phone ? "E-pasts, WhatsApp" : "E-pasts";
   const sub = args.exported
     ? quickEvalBoughtLabel(args.bought) + (peek.commentSentAt ? ` · ${via}` : "")
