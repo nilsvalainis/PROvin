@@ -88,15 +88,15 @@ describe("CSDD izdrukas piemēri (anonimizēti)", () => {
     expect(r.abroad?.country).toBe("");
     expect(r.abroadLastCountry).toBe("Vācija");
     expect(rowsOf(r)).toEqual([
-      "2000-02.2007 | ~7 g. | ~117 340 km",
-      "02.2007 | 13 d. | ~630 km",
+      "2000-02.2007 | ap 7 g. | ap 117 340 km",
+      "02.2007 | 13 d. | ap 630 km",
       "02.2007-12.2012 | 5 g. 10 mēn. | 70 364 km",
-      "12.2012-01.2015 | 2 g. 1 mēn. | ~21 230 km",
-      "01.2015-07.2015 | 6 mēn. | ~6 370 km",
+      "12.2012-01.2015 | 2 g. 1 mēn. | ap 21 230 km",
+      "01.2015-07.2015 | 6 mēn. | ap 6 370 km",
       "07.2015-03.2021 | 5 g. 8 mēn. | -",
-      "03.2021-12.2025 | 4 g. 9 mēn. | ~13 940 km",
-      "12.2025 | 7 d. | ~50 km",
-      "12.2025-07.2026 | 7 mēn. | ~1 430 km",
+      "03.2021-12.2025 | 4 g. 9 mēn. | ap 13 940 km",
+      "12.2025 | 7 d. | ap 50 km",
+      "12.2025-07.2026 | 7 mēn. | ap 1 430 km",
       "kopš 07.2026 | 4 mēn. | -",
     ]);
     expect(r.owners[4]!.drop).toEqual({ fromT: d("15.06.2016"), fromKm: 235342, toT: d("11.09.2018"), toKm: 228276 });
@@ -108,10 +108,10 @@ describe("CSDD izdrukas piemēri (anonimizēti)", () => {
     expect(r.abroad?.country).toBe("");
     expect(r.abroadLastCountry).toBe("Itālija");
     expect(rowsOf(r)).toEqual([
-      "2006-05.2017 | ~11 g. | 254 471 km",
-      "05.2017 | 9 d. | ~550 km",
-      "05.2017-07.2024 | 7 g. 2 mēn. | ~107 540 km",
-      "07.2024-08.2026 | 2 g. 1 mēn. | ~42 670 km",
+      "2006-05.2017 | ap 11 g. | 254 471 km",
+      "05.2017 | 9 d. | ap 550 km",
+      "05.2017-07.2024 | 7 g. 2 mēn. | ap 107 540 km",
+      "07.2024-08.2026 | 2 g. 1 mēn. | ap 42 670 km",
       "kopš 08.2026 | 3 mēn. | -",
     ]);
     expect(r.owners.map((o) => [o.start?.method, o.end?.method])).toEqual([
@@ -130,7 +130,7 @@ describe("CSDD izdrukas piemēri (anonimizēti)", () => {
 
   it("2 īpašnieki: pašreizējam km līdz pēdējam rādījumam («~»)", () => {
     const { r } = fromFixture(OWNER_MILEAGE_FIXTURE_RO);
-    expect(rowsOf(r)).toEqual(["2014-05.2025 | ~11 g. | 163 981 km", "05.2025-01.2026 | 8 mēn. | ~4 760 km", "kopš 01.2026 | 10 mēn. | ~2 840 km"]);
+    expect(rowsOf(r)).toEqual(["2014-05.2025 | ap 11 g. | 163 981 km", "05.2025-01.2026 | 8 mēn. | ap 4 760 km", "kopš 01.2026 | 10 mēn. | ap 2 840 km"]);
   });
 });
 
@@ -161,7 +161,7 @@ describe("aprēķina noteikumi", () => {
     )!;
     // 2. īpašnieks: 01.01.2022 interpolēts (~140 000), 01.06.2025 ekstrapolēts ar 10 000 km gadā (~174 130).
     expect(r.owners[1]!.end?.method).toBe("extrapolated");
-    expect(ownerMileageKmLabel(r.owners[1]!)).toBe("~34 130 km");
+    expect(ownerMileageKmLabel(r.owners[1]!)).toBe("ap 34 130 km");
     expect(r.owners[2]!.km).toBeNull();
     expect(collectOwnerMileageFacts(r).currentWithoutReading).toBe(true);
   });
@@ -173,7 +173,7 @@ describe("aprēķina noteikumi", () => {
     )!;
     expect(r.owners[0]!.start?.method).toBe("reading");
     expect(r.owners[0]!.end?.method).toBe("interpolated");
-    expect(ownerMileageKmLabel(r.owners[0]!)).toBe("~250 km");
+    expect(ownerMileageKmLabel(r.owners[0]!)).toBe("ap 250 km");
     expect(r.owners[1]!.km).not.toBeNull();
   });
 
@@ -186,7 +186,7 @@ describe("aprēķina noteikumi", () => {
     expect(r.abroad).toBeNull();
     expect(r.owners[0]!.km).toBeNull();
     expect(r.owners[1]!.start?.method).toBe("firstReading");
-    expect(ownerMileageKmLabel(r.owners[1]!)).toBe("~15 880 km");
+    expect(ownerMileageKmLabel(r.owners[1]!)).toBe("ap 15 880 km");
   });
 
   it("interpolē starp tuvākajiem rādījumiem un liek «~»", () => {
@@ -197,8 +197,8 @@ describe("aprēķina noteikumi", () => {
     expect(r.abroad).toBeNull();
     // 1. īpašnieks: jauns auto (0 km) līdz 01.01.2011 (interpolēts ~15 000).
     expect(r.owners[0]!.kmApprox).toBe(true);
-    expect(ownerMileageKmLabel(r.owners[0]!)).toBe("~15 080 km");
-    expect(ownerMileageKmLabel(r.owners[1]!)).toBe("~74 920 km");
+    expect(ownerMileageKmLabel(r.owners[0]!)).toBe("ap 15 080 km");
+    expect(ownerMileageKmLabel(r.owners[1]!)).toBe("ap 74 920 km");
   });
 
   it("odometra samazinājums periodā → «-» un fakts AI lapai", () => {
@@ -296,9 +296,12 @@ describe("HTML un valodas", () => {
     expect(html).not.toContain("pdf-own-cap");
     expect(html).not.toContain("9 īpašnieki");
     expect(html).not.toContain("Ievests Latvijā");
-    expect(html).toContain("~7 g.");
+    expect(html).toContain("ap 7 g.");
     expect(html).toContain("<h3>Īpašnieki un nobraukums</h3>");
-    expect(html).toContain("Zīme «~» nozīmē");
+    // 29.12 (Nils): zemsvītras skaidrojumi izņemti - kartītei jābūt saprotamai bez tiem.
+    expect(html).not.toContain("Zīme «~»");
+    expect(html).not.toContain("viss auto mūžs");
+    expect(html).not.toContain("pdf-own-foot\"");
   });
 
   it("bez īpašnieku kolonnām «ievests» datums nepazūd - paliek viens fakts (makets #p5)", () => {

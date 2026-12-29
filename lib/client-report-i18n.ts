@@ -1165,8 +1165,7 @@ export type OwnerMileageTextKey =
   | "since"
   | "today"
   | "mileage"
-  | "footApprox"
-  | "footBar";
+  | "approx";
 
 const OWNER_MILEAGE_TEXT: Record<OwnerMileageTextKey, Record<ClientReportLang, string>> = {
   title: { lv: "Īpašnieki un nobraukums", en: "Owners and mileage", ru: "Владельцы и пробег", de: "Halter und Laufleistung" },
@@ -1189,18 +1188,7 @@ const OWNER_MILEAGE_TEXT: Record<OwnerMileageTextKey, Record<ClientReportLang, s
   since: { lv: "kopš", en: "since", ru: "с", de: "seit" },
   today: { lv: "šodien", en: "today", ru: "сегодня", de: "heute" },
   mileage: { lv: "Nobraukums", en: "Mileage", ru: "Пробег", de: "Laufleistung" },
-  footApprox: {
-    lv: "Zīme «~» nozīmē, ka nobraukums ir aptuvens: tas aprēķināts pēc tuvākajiem odometra rādījumiem.",
-    en: "The sign «~» means the mileage is approximate: it is calculated from the nearest odometer readings.",
-    ru: "Знак «~» означает, что пробег приблизительный: он рассчитан по ближайшим показаниям одометра.",
-    de: "Das Zeichen «~» bedeutet, dass die Laufleistung ungefähr ist: Sie wurde aus den nächstgelegenen Kilometerständen berechnet.",
-  },
-  footBar: {
-    lv: "Josla katrā kolonnā ir viss auto mūžs; iekrāsotā daļa - šī īpašnieka laiks.",
-    en: "The bar in each column is the car's whole life; the coloured part is this owner's time.",
-    ru: "Полоса в каждой колонке - вся жизнь автомобиля; закрашенная часть - время этого владельца.",
-    de: "Der Balken in jeder Spalte zeigt das gesamte Fahrzeugleben; der farbige Teil ist die Zeit dieses Halters.",
-  },
+  approx: { lv: "ap", en: "approx.", ru: "около", de: "ca." },
 };
 
 export function ownerMileageT(key: OwnerMileageTextKey, lang: ClientReportLang): string {

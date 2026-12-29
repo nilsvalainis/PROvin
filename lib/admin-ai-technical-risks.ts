@@ -16,6 +16,8 @@ import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { enforceSmallOdometerDropText } from "@/lib/odometer-small-drop";
 import { ensureParticulateRiskSection } from "@/lib/csdd-inspection-emissions";
 import { ensureDpfForeignInspectionRisk } from "@/lib/dpf-foreign-inspection-law";
+import { lintTechRiskChecklist, techRiskChecklistPromptBlock, type TechRiskChecklistItem } from "@/lib/tech-risk-checklist";
+import { buildTechRiskChecklistForOrder } from "@/lib/tech-risk-checklist-facts";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { ADMIN_TECHNICAL_RISKS_LABEL } from "@/lib/admin-workspace-field-labels";
 import {
@@ -424,6 +426,10 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
   const vehicleLabel = [blocks.csdd.makeModel.trim(), String(blocks.csdd.modelYear ?? "").trim()].filter(Boolean).join(" ");
   const timing = await resolveTimingDriveSafe(engineCode, vehicleLabel);
   const timingBrief = timingDrivePromptBlock(timing, engineCode);
+  // 29.12 (Nils: riski «pārāk maigi»): obligātais kontrolsaraksts no datiem - pirms AI (fakti promptam) un pēc AI (brīdinājums).
+  const checklist = buildChecklistSafe(input, { engineCode, timing, gearbox });
+  const checklistBrief = techRiskChecklistPromptBlock(checklist);
+  const factsBrief = [sourceFactsBrief, checklistBrief].filter((x) => x.trim()).join("\n\n");
   const b2b = isB2bOrderNotes(input.notes);
   // 29.12: zināšanu meklēšana pēc koda -> ģimenes -> tilpuma/jaudas; ja koda bāzē nav - IDENTIFIKĀCIJAS LAPA kartei.
   const latestKm = buildCanonicalFacts(input).latestKm;
@@ -448,7 +454,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
         identification,
         identificationBrief: [identificationBrief, knowledgeBrief].filter((x) => x.trim()).join("\n\n"),
         dealerFactsBrief,
-        unitFactsBrief: verifiedFacts,
+        unitFactsBrief: [verifiedFacts, checklistBrief].filter((x) => x.trim()).join("\n\n"),
         tiers,
         anthropicComponents,
         gearboxBrief,
@@ -472,11 +478,11 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     // 17.12 (2. kārta): DF1 pēc aizpildes - dīlera darbs ir kartes datu atradums, karogs tikai, ja to neizdevās piesaistīt.
     const dealerMapIssues = checkMapAgainstDealerFacts(filledMap, dealerFacts);
     const foreignBefore = collectForeignDealerLanguageFlags(null, filledMap, {
-      briefs: [dealerFactsBrief, sourceFactsBrief],
+      briefs: [dealerFactsBrief, factsBrief],
       facts: dealerFacts,
     });
     const map = replaceForeignAlreadyDoneEvidenceFromDealer(filledMap, dealerFacts);
-    let text = await generateTextFromMap(input, map, sourceFactsBrief, tiers, undefined, dealerFactsBrief, gearbox, timingBrief, b2b);
+    let text = await generateTextFromMap(input, map, factsBrief, tiers, undefined, dealerFactsBrief, gearbox, timingBrief, b2b);
     const qa = await qaTechnicalRiskText({ text, map, dealerFactsBrief, timingDriveBrief: timingBrief, modelTier: tiers.qa });
     if (qa.flagged.length > 0 && qa.rewritten_text.trim()) {
       text = finalizeText(qa.rewritten_text, keepVerifiedEur(map));
@@ -492,13 +498,14 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
       dealerFacts,
       gearbox,
       sourceText: orderContext,
+      checklist,
     });
     const extraErrors = timingAndKnownIssueErrors(text, map, timing, engineCode, b2b);
     if (first.errors.length > 0 || extraErrors) {
       text = await generateTextFromMap(
         input,
         map,
-        sourceFactsBrief,
+        factsBrief,
         tiers,
         [first.errors.length > 0 ? formatTechnicalRiskLintErrors(first.errors) : "", extraErrors].filter(Boolean).join("\n"),
         dealerFactsBrief,
@@ -514,17 +521,18 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
         dealerFacts,
         gearbox,
         sourceText: orderContext,
+        checklist,
       });
       if (second.errors.length > 0) {
         return applyTechRiskFinalGuards({
           text,
           technicalRiskMap: map,
           lintWarning: `Tehnisko risku validators joprojām redz kļūdas pēc vienas pārģenerēšanas: ${formatTechnicalRiskLintErrors(second.errors)}`,
-          operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text), [
+          operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text, checklist), [
             ...dealerMapIssues,
             ...foreignBefore,
             ...collectForeignDealerLanguageFlags(text, map, {
-              briefs: [dealerFactsBrief, sourceFactsBrief],
+              briefs: [dealerFactsBrief, factsBrief],
               facts: dealerFacts,
             }),
           ]),
@@ -534,11 +542,11 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     return applyTechRiskFinalGuards({
       text,
       technicalRiskMap: map,
-      operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text), [
+      operatorFlags: withDealerFlags(techRiskV2Flags(map, timing, engineCode, b2b, text, checklist), [
         ...dealerMapIssues,
         ...foreignBefore,
         ...collectForeignDealerLanguageFlags(text, map, {
-          briefs: [dealerFactsBrief, sourceFactsBrief],
+          briefs: [dealerFactsBrief, factsBrief],
           facts: dealerFacts,
         }),
       ]),
@@ -602,6 +610,27 @@ export function timingAndKnownIssueErrors(
   return out.join("\n");
 }
 
+/** Kontrolsaraksts no pasūtījuma datiem; kļūda datu savākšanā nedrīkst nogāzt ģenerēšanu. */
+function buildChecklistSafe(
+  input: AiOrderContextInput,
+  ctx: { engineCode: string; timing: TimingDriveFact | null; gearbox: CanonicalGearbox },
+): TechRiskChecklistItem[] {
+  try {
+    const identity = extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin });
+    return buildTechRiskChecklistForOrder({
+      sourceBlocks: input.sourceBlocks,
+      engineCode: ctx.engineCode || identity.engineCode || "",
+      timing: ctx.timing,
+      gearbox: ctx.gearbox,
+      latestKm: buildCanonicalFacts(input).latestKm,
+      fuelRaw: identity.fuelRaw,
+    });
+  } catch (e) {
+    console.warn("[tech-risk-v2] checklist_failed", e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
 /** Operatora karogi: esošie + sadales piedziņa + koda kaišu verifikācija. */
 export function techRiskV2Flags(
   map: TechnicalRiskMap,
@@ -609,6 +638,7 @@ export function techRiskV2Flags(
   engineCode: string,
   b2b: boolean,
   text?: string,
+  checklist?: readonly TechRiskChecklistItem[],
 ): string[] {
   const flags = buildTechRiskOperatorFlags(map);
   const t = timingDriveOperatorFlag(timing, engineCode);
@@ -619,6 +649,9 @@ export function techRiskV2Flags(
     } else if (k.verification === "unchecked") {
       flags.push(`OPERATORA KAROG: koda kaite «${k.component_lv}» nav pārbaudīta ar otru modeli - pārbaudi.`);
     }
+  }
+  if (text != null && checklist && checklist.length > 0) {
+    for (const i of lintTechRiskChecklist(text, checklist)) flags.push(`OPERATORA KAROG: ${i.message}`);
   }
   if (text != null && !b2b) {
     for (const m of missingConfirmedKnownIssues(text, map.code_known_issues)) {
