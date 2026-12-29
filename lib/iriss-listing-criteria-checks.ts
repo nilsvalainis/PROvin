@@ -16,6 +16,7 @@ const LABEL: Record<string, string> = {
   engine: "Dzinējs",
   kw: "Jauda",
   cc: "Tilpums",
+  country: "Valsts",
 };
 
 const NBSP = " ";
@@ -45,6 +46,7 @@ export function listingCriteriaMarks(v: IrissOrderRoomHitSource, order: IrissLis
       }
       if (c.id === "gear" && hit.transmission) label = `${base}: ${lvTerm(hit.transmission).toLowerCase()}`;
       if (c.id === "engine" && hit.fuel) label = `${base}: ${lvTerm(hit.fuel).toLowerCase()}`;
+      if (c.id === "country" && hit.countryCode) label = `${base}: ${hit.countryCode.toUpperCase()}`;
       if (c.id === "kw" && hit.powerKw) label = `${base} ${hit.powerKw}${NBSP}kW`;
       if (c.id === "color" && hit.color) label = `${base}: ${lvTerm(hit.color).toLowerCase()}`;
     }

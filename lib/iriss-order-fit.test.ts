@@ -21,6 +21,7 @@ const ORDER = {
 const FIT = irissOrderFit(ORDER);
 const CAR: IrissFitVehicle = {
   platform: "auto1",
+  countryCode: "DE",
   title: "Volvo XC60 2.0 D4 AWD",
   firstRegistration: "2015-05-01",
   mileageKm: 150_000,
@@ -46,7 +47,7 @@ describe("cenas griesti izsolē", () => {
     expect(irissAuctionPriceCeiling({ from: null, to: budget })).toBe(ceiling);
     expect(orderAuctionLinkPriceBounds(order)).toEqual({ from: null, to: max });
     expect(new URL(listingPlatformSearchUrl("auto1", order)!).searchParams.get("priceMax")).toBe(String(max));
-    const at = (price: number) => irissListingFit(irissOrderFit(order), { platform: "auto1", title: "Volvo XC60", isMargin: true, priceMinimal: price }).kind;
+    const at = (price: number) => irissListingFit(irissOrderFit(order), { platform: "auto1", countryCode: "NL", title: "Volvo XC60", isMargin: true, priceMinimal: price }).kind;
     expect([at(ceiling), at(ceiling + 2), at(max), at(max + 1)]).toEqual(["exact", "near", "near", "hidden"]);
   });
   it("LIST izmaksu iestatījumi maina griestus", () => {
@@ -56,7 +57,7 @@ describe("cenas griesti izsolē", () => {
     const order = irissOrderFit({ totalBudget: "15000" });
     const car = { platform: "auto1", priceMinimal: 11_000, isMargin: false, taxDeduction: true };
     const r = irissListingFit(order, car);
-    expect(r).toMatchObject({ kind: "near", states: { budget: "near" } });
+    expect(r.states.budget).toBe("near");
     expect(irissFitTotal(car, 11_000)).toBeGreaterThan(15_000);
   });
   it("bez budžeta griestu nav", () => {
@@ -107,12 +108,42 @@ describe("irissListingFit", () => {
   it("nezināms lauks neizmet, bet nav «der»", () => {
     const empty = irissListingFit(FIT, { platform: "ecarstrade", title: "Volvo XC60" });
     expect(empty.kind).toBe("unknown");
-    expect(irissFitUnknownLabel(empty)).toBe("nav datu: gads, nobraukums, jauda, degviela, virsbūve, kārba, piedziņa");
+    expect(irissFitUnknownLabel(empty)).toBe("nav datu: gads, nobraukums, jauda, degviela, virsbūve, kārba, piedziņa, valsts");
     expect(irissFitUnknownLabel(fit({}))).toBe("");
     expect(fit({ bodyType: "" })).toMatchObject({ kind: "unknown", states: { body: "unknown" } });
     // Arī pielaidē esošs auto ar nezināmu lauku ir «nezināms», novirze paliek redzama.
     expect(fit({ bodyType: "", firstRegistration: "2013-02-01" })).toMatchObject({ kind: "unknown", notes: ["2013"] });
     expect(irissListingFit(FIT, { ...CAR, title: 5 as never, fuel: null as never }).kind).toBe("unknown");
+  });
+
+  it("tilpuma trūkums redzams, bet secību neietekmē; citi nezināmie - aiz precīzajiem", () => {
+    const f = { ...FIT, cc: [1900, 2100] as [number, number] };
+    const noCc = irissListingFit(f, { ...CAR, title: "Volvo XC60 D4 AWD" });
+    expect(noCc).toMatchObject({ kind: "exact", states: { cc: "unknown" } });
+    expect(irissFitUnknownLabel(noCc)).toBe("nav datu: tilpums");
+    expect(irissListingFit(f, { ...CAR, title: "Volvo XC60 D4 AWD", bodyType: "" }).kind).toBe("unknown");
+  });
+
+  it("viens jaudas skaitlis ir tieši tik kW (±1), diapazons un «no» paliek", () => {
+    const one = irissOrderFit({ ...ORDER, powerKw: "150" });
+    expect(one.kw).toEqual([150, 150]);
+    const kw = (f: typeof one, powerKw: string) => irissListingFit(f, { ...CAR, powerKw }).states.kw;
+    expect(["149", "151", "148", "120"].map((p) => kw(one, p))).toEqual(["ok", "ok", "bad", "bad"]);
+    expect(irissOrderFit({ ...ORDER, powerKw: "no 150" }).kw).toEqual([150, null]);
+    expect(irissOrderFit({ ...ORDER, powerKw: "110-140" }).kw).toEqual([110, 140]);
+  });
+
+  it("izsolēs tikai BE, DE, NL, LU, ja pasūtījumā valstis nav; tirgum ne", () => {
+    expect(fit({ countryCode: "FR" })).toMatchObject({ kind: "hidden", reasons: ["valsts"] });
+    expect(fit({ countryCode: "lu" }).states.country).toBe("ok");
+    expect(fit({ countryCode: "", location: "Überherrn, DE" }).states.country).toBe("ok");
+    expect(fit({ countryCode: "" }).states.country).toBe("unknown");
+    expect(irissListingFit({ ...FIT, countries: ["fr"] }, { ...CAR, countryCode: "FR" }).states.country).toBe("ok");
+    expect(irissListingFit(FIT, { ...CAR, platform: "mobilede", countryCode: "FR" }, { marketplacePriceTo: 20_000 }).states.country).toBeUndefined();
+  });
+
+  it("vecs indeksa ieraksts bez versijas tiek pārbūvēts", () => {
+    expect(parseIrissOrderFit({ ...JSON.parse(JSON.stringify(FIT)), v: undefined })).toBeUndefined();
   });
 
   it("zems solījums un mazāks nobraukums der", () => {

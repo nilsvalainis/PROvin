@@ -381,6 +381,8 @@ export function irissOrderRoomCriteriaChecks(
   push("engine", "dzinējs");
   push("kw", "jauda");
   push("cc", "tilpums");
+  // Valsts čips tikai, ja neder: «✓ valsts» katrā kartītē būtu troksnis.
+  if (fit.states.country === "bad") push("country", "valsts");
   return checks;
 }
 

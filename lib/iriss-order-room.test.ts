@@ -255,7 +255,7 @@ describe("criteria", () => {
 
   it("nezināms lauks nav zaļš «der», bet «nav datu»", () => {
     const match = irissOrderRoomMatch(order({ driveType: "Quattro", bodyType: "Sedans" }), hit({ id: "n", title: "Audi A6", bodyType: "" }));
-    expect(match.missing).toBe("nav datu: virsbūve, piedziņa");
+    expect(match.missing).toBe("nav datu: virsbūve, piedziņa, valsts");
     expect(match.badges.some((b) => b.id === "body" || b.id === "drive")).toBe(false);
   });
 

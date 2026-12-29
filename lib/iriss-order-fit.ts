@@ -9,7 +9,7 @@ import { migrateIrissCriteria, type IrissCriteriaMigrationInput } from "@/lib/ir
 import { acceptedNormalization, normalizeBody, normalizeDrive, normalizeFuel, normalizeGearbox } from "@/lib/iriss-criteria-taxonomy";
 import { parseIrissCriteriaV1, type IrissCriteriaFilter } from "@/lib/iriss-criteria-types";
 import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
-import { listingPlatformOf } from "@/lib/iriss-criteria-listing-match";
+import { listingPlatformOf, normalizeCountry } from "@/lib/iriss-criteria-listing-match";
 import { listingComparisonPrice, listingExtrasI, listingFinalPrice, resolveListingCosts, type ListingCostParts } from "@/lib/iriss-listings-cost";
 import { currentListingSearchCosts } from "@/lib/iriss-listings-search-costs";
 import { resolveListingPowerKw } from "@/lib/iriss-listings-exclude-rules";
@@ -19,7 +19,11 @@ import { mapEngineCc } from "@/lib/iriss-listings-ecarstrade-criteria";
 type Range = [number | null, number | null];
 
 /** Kompakts un klientam drošs (bez personas datiem) - glabājas pasūtījumu saraksta indeksā. */
+/** Maina, kad mainās lauku nozīme: vecā versija indeksā liek to pārbūvēt (pasūtījumi netiek rakstīti). */
+export const IRISS_ORDER_FIT_VERSION = 2;
+
 export type IrissOrderFit = {
+  v: typeof IRISS_ORDER_FIT_VERSION;
   brandModel: string;
   years: Range;
   km: Range;
@@ -30,6 +34,8 @@ export type IrissOrderFit = {
   gears: string[];
   bodies: string[];
   drives: string[];
+  /** Izsoļu valstis (ISO-2, mazie burti); tukšs pasūtījumā = `IRISS_AUCTION_DEFAULT_COUNTRIES`. */
+  countries: string[];
 };
 
 export type IrissFitKind = "exact" | "near" | "unknown" | "hidden";
@@ -44,6 +50,7 @@ export const IRISS_FIT_FIELD_LV = {
   body: "virsbūve",
   gear: "kārba",
   drive: "piedziņa",
+  country: "valsts",
 } as const;
 export type IrissFitField = keyof typeof IRISS_FIT_FIELD_LV;
 export type IrissFitResult = {
@@ -81,6 +88,7 @@ export type IrissFitVehicle = {
   sourceCountry?: string | null;
   owningCountry?: string | null;
   lastSeenAt?: string;
+  location?: string;
 };
 
 export function irissOrderFit(order: IrissCriteriaMigrationInput & { modelExtension?: string }): IrissOrderFit {
@@ -98,10 +106,11 @@ export function irissOrderFit(order: IrissCriteriaMigrationInput & { modelExtens
   const list = <T>(own: T[] | undefined, fallback: T[]): T[] => (own?.length ? own : fallback);
   const budget = pair("budgetFrom", "budgetTo");
   return {
+    v: IRISS_ORDER_FIT_VERSION,
     brandModel: irissOrderSearchBrandModel(order.brandModel ?? "", order.modelExtension),
     years: pair("yearFrom", "yearTo"),
     km: pair("mileageFrom", "mileageTo"),
-    kw: pair("kwFrom", "kwTo"),
+    kw: exactPower(order.powerKw, pair("kwFrom", "kwTo")),
     cc: pair("ccFrom", "ccTo"),
     budgetTo: budget[1] ?? budget[0],
     fuels: list(stored?.fuel.value, text.fuel.value).map((f) => f.group),
@@ -114,17 +123,19 @@ export function irissOrderFit(order: IrissCriteriaMigrationInput & { modelExtens
     ],
     bodies: list(stored?.bodyTypes.value, text.bodyTypes.value),
     drives: list(stored?.drive.value, text.drive.value),
+    countries: [...new Set((stored?.countries.value ?? []).flatMap((c) => normalizeCountry(c) ?? []))],
   };
 }
 
 export function parseIrissOrderFit(raw: unknown): IrissOrderFit | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const o = raw as Record<string, unknown>;
-  if (typeof o.brandModel !== "string") return undefined;
+  if (typeof o.brandModel !== "string" || o.v !== IRISS_ORDER_FIT_VERSION) return undefined;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const range = (v: unknown): Range => (Array.isArray(v) ? [num(v[0]), num(v[1])] : [null, null]);
   const words = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 12) : []);
   return {
+    v: IRISS_ORDER_FIT_VERSION,
     brandModel: o.brandModel.slice(0, 600),
     years: range(o.years),
     km: range(o.km),
@@ -135,6 +146,7 @@ export function parseIrissOrderFit(raw: unknown): IrissOrderFit | undefined {
     gears: words(o.gears),
     bodies: words(o.bodies),
     drives: words(o.drives),
+    countries: words(o.countries),
   };
 }
 
@@ -184,6 +196,21 @@ const VAGUE_SEDAN: Record<string, readonly string[]> = { auto1: ["hatchback"], a
 
 /** «2WD» neliecina, kura ass velk, bet pilnpiedziņa tā nav. */
 const TWO_WHEEL_RE = /\b(?:2wd|4x2)\b/i;
+
+/** Nils 29.12.2026: izsolēs tikai Beļģija, Vācija, Nīderlande, Luksemburga, ja pasūtījumā valstis nav norādītas. */
+export const IRISS_AUCTION_DEFAULT_COUNTRIES: readonly string[] = ["be", "de", "nl", "lu"];
+
+/** Auto atrašanās valsts: `countryCode`, citādi «Pilsēta, DE». */
+function vehicleCountry(v: IrissFitVehicle): string | null {
+  const code = text(v.countryCode).trim() || (text(v.location).match(/,\s*([A-Za-z]{2})\s*$/)?.[1] ?? "");
+  return code ? normalizeCountry(code) : null;
+}
+
+/** Viens skaitlis pasūtījumā («150») ir tieši tik kW (Nils 29.12), ne «līdz». Diapazons un «no 150» paliek kā ir. */
+function exactPower(raw: string | undefined, range: Range): Range {
+  const n = (raw ?? "").trim().match(/^(\d{2,4})\s*(?:kw)?$/i);
+  return n && range[0] == null && range[1] === Number(n[1]) ? [range[1], range[1]] : range;
+}
 
 const isMarketplace = (platform: string | undefined) => platform === "mobilede" || platform === "autoscout24";
 
@@ -275,8 +302,14 @@ export function irissListingFit(fit: IrissOrderFit, vehicle: IrissFitVehicle, op
   const driveText = `${v.title ?? ""} ${v.bodyType ?? ""}`;
   const drive = known(normalizeDrive(driveText, platform)) ?? (TWO_WHEEL_RE.test(driveText) && fit.drives.every((d) => d === "awd") ? "2wd" : null);
   group("drive", fit.drives.length > 0, drive, fit.drives.includes(drive ?? ""));
+  if (!isMarketplace(v.platform)) {
+    const country = vehicleCountry(v);
+    const wanted = fit.countries.length > 0 ? fit.countries : IRISS_AUCTION_DEFAULT_COUNTRIES;
+    group("country", true, country, wanted.includes(country ?? ""));
+  }
 
-  const has = (state: IrissFitState) => Object.values(states).includes(state);
+  // Tilpumu avoti gandrīz nekad nedod: «nav datu» paliek redzams, bet secību neietekmē (Nils 29.12).
+  const has = (state: IrissFitState) => Object.entries(states).some(([id, s]) => s === state && (state !== "unknown" || id !== "cc"));
   return { kind: has("bad") ? "hidden" : has("unknown") ? "unknown" : has("near") ? "near" : "exact", states, notes, reasons };
 }
 
