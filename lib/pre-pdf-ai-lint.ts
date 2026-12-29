@@ -55,6 +55,7 @@ import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
+import { findInPersonAdvice, findRecallAnalysisSentences, findUnprovenCategoricalClaims } from "@/lib/law-29-12-guards";
 import { SUMMARY_STANDSTILL_MAX } from "@/lib/summary-alerts";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
@@ -163,6 +164,19 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
     }
     if (SYNTHESIS_LABELS.has(f.label)) {
       push("law_repair_eur", "EUR summa - remonta / detaļu summas atskaitē neraksta (4.2).", first(findEurAmountSentences(text)));
+    }
+    // 29.12 (Nils): atsaukumu analīzes nav nekur (klātienē tikai koda teikums par pārbaudi pie oficiālā dīlera).
+    push(
+      "law_recall_analysis",
+      "atsaukumu analīze - neraksta; klātienes ieteikumos tikai koda teikums par pārbaudi pie oficiālā dīlera pēc VIN (Nils 29.12).",
+      first(findRecallAnalysisSentences(text, SYNTHESIS_LABELS.has(f.label) ? "synthesis" : "source")),
+    );
+    if (SYNTHESIS_LABELS.has(f.label)) {
+      push(
+        "law_unproven_claim",
+        "kategorisks apgalvojums bez fakta - «var būt sagaidāms», «iespējams» vai pieliec faktu (Nils 29.12).",
+        first(findUnprovenCategoricalClaims(text)),
+      );
     }
     if (KM_RANGE_LABELS.has(f.label)) {
       push(
@@ -330,6 +344,12 @@ export function checkOrderLawLint(
     if (order.printed.risks) b2b(ADMIN_SUMMARY_SECTION_RISK_HEADING, textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING));
     if (order.printed.inspection) b2b(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, textOf(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING));
     if (order.printed.listing) b2b(LISTING_LABEL, order.listingText);
+    // 29.12 (Nils): Business atskaitē klātienes sadaļas nav - klātienes teikumi citos laukos arī ne.
+    for (const f of fields ?? []) {
+      if (SYNTHESIS_LABELS.has(f.label) || f.label === ADMIN_SOURCES_COMPARISON_LABEL) continue;
+      const hit = findInPersonAdvice(f.text ?? "")[0];
+      if (hit) push(f.label, "law_b2b_in_person", "Business atskaitē klātienes nav - klātienes ieteikumu izņem.", hit);
+    }
   } else if (order.printed.risks && order.printed.summary) {
     const summary = textOf(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING);
     if (summary && summaryMissesRiskParagraph(summary, textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING))) {

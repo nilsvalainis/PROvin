@@ -17,7 +17,9 @@ import { enforceSmallOdometerDropText } from "@/lib/odometer-small-drop";
 import { ensureParticulateRiskSection } from "@/lib/csdd-inspection-emissions";
 import { ensureDpfForeignInspectionRisk } from "@/lib/dpf-foreign-inspection-law";
 import { lintTechRiskChecklist, techRiskChecklistPromptBlock, type TechRiskChecklistItem } from "@/lib/tech-risk-checklist";
-import { buildTechRiskChecklistForOrder } from "@/lib/tech-risk-checklist-facts";
+import { buildTechRiskChecklistForOrder, serviceIntervalsForOrder } from "@/lib/tech-risk-checklist-facts";
+import { applyServiceIntervalGuards, serviceIntervalsPromptBlock, type ServiceIntervalEntry } from "@/lib/kb-service-intervals";
+import { stripRecallAnalysis } from "@/lib/law-29-12-guards";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { ADMIN_TECHNICAL_RISKS_LABEL } from "@/lib/admin-workspace-field-labels";
 import {
@@ -429,7 +431,9 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
   // 29.12 (Nils: riski «pārāk maigi»): obligātais kontrolsaraksts no datiem - pirms AI (fakti promptam) un pēc AI (brīdinājums).
   const checklist = buildChecklistSafe(input, { engineCode, timing, gearbox });
   const checklistBrief = techRiskChecklistPromptBlock(checklist);
-  const factsBrief = [sourceFactsBrief, checklistBrief].filter((x) => x.trim()).join("\n\n");
+  // 29.12 (Nils): ieteikumu intervāli ar skaitli TIKAI no tabulas / KB.
+  const intervalsBrief = serviceIntervalsPromptBlock(serviceIntervalsSafe(input, { engineCode, gearbox, gearboxText: identification.gearbox.value }));
+  const factsBrief = [sourceFactsBrief, checklistBrief, intervalsBrief].filter((x) => x.trim()).join("\n\n");
   const b2b = isB2bOrderNotes(input.notes);
   // 29.12: zināšanu meklēšana pēc koda -> ģimenes -> tilpuma/jaudas; ja koda bāzē nav - IDENTIFIKĀCIJAS LAPA kartei.
   const latestKm = buildCanonicalFacts(input).latestKm;
@@ -610,6 +614,26 @@ export function timingAndKnownIssueErrors(
   return out.join("\n");
 }
 
+/** 29.12: «ieteikumu intervāli» šim auto (tabula + KB); kļūda nedrīkst nogāzt ģenerēšanu. */
+function serviceIntervalsSafe(
+  input: AiOrderContextInput,
+  ctx: { engineCode?: string; gearbox?: CanonicalGearbox | null; gearboxText?: string },
+): ServiceIntervalEntry[] {
+  try {
+    const identity = extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin });
+    const id = ctx.engineCode == null || ctx.gearboxText == null ? identifyEngineGearboxPlatform({ sourceBlocks: input.sourceBlocks, vin: input.vin }) : null;
+    return serviceIntervalsForOrder({
+      engineCode: ctx.engineCode || (id && id.engine.confidence !== "C" ? id.engine.value : "") || identity.engineCode || "",
+      gearboxText: ctx.gearboxText ?? id?.gearbox.value ?? "",
+      gearbox: ctx.gearbox ?? resolveCanonicalGearbox({ sourceBlocks: input.sourceBlocks, vin: input.vin }),
+      fuelRaw: identity.fuelRaw,
+    });
+  } catch (e) {
+    console.warn("[tech-risk] service_intervals_failed", e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
 /** Kontrolsaraksts no pasūtījuma datiem; kļūda datu savākšanā nedrīkst nogāzt ģenerēšanu. */
 function buildChecklistSafe(
   input: AiOrderContextInput,
@@ -740,7 +764,11 @@ export async function generateTechnicalRiskAnalysisWithAi(
       insert: false,
       keep: input.manualBasePlain ?? "",
     });
-    const withOilNote = ensureOilNotSkippedNote(noSmallDrop, input.manualBasePlain ?? "");
+    const manual = input.manualBasePlain ?? "";
+    // 29.12 (Nils): atsaukumu analīzi riskos neraksta; intervālu skaitļi tikai no tabulas / KB, ieteikums pēc servisa fakta.
+    const noRecalls = stripRecallAnalysis(noSmallDrop, "synthesis", manual) || noSmallDrop;
+    const withIntervals = applyServiceIntervalGuards(noRecalls, serviceIntervalsSafe(input, {}), manual);
+    const withOilNote = ensureOilNotSkippedNote(withIntervals, manual);
     // 23.12 (BMW 530d): CSDD fiksēts cieto daļiņu pārsniegums - daļiņu filtrs risku sadaļā obligāti (ar roku labotam laukam - tikai brīdinājums).
     const csdd = mergeSourceBlocksWithDefaults(input.sourceBlocks).csdd;
     return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureDpfForeignInspectionRisk(ensureParticulateRiskSection(withOilNote, csdd), csdd) };

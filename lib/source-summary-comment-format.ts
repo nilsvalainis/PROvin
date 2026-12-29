@@ -916,7 +916,7 @@ Pēdējais dīlera fiksējums (198 420 km, 2023. gada augusts) sakrīt ar pārē
 
 Example 7 (NOBRAUKUMA VĒSTURES KOMENTĀRS - vienīgā vieta pilnai apkopošanai):
 "Hronoloģija un lineārums
-Pieejamajos avotos nobraukuma līkne ir lineāra ar vidēji 22 000-24 000 km gadā pēc pirmās reģistrācijas Vācijā 2014. gadā; izteikti kritumi nav fiksēti. Ieraksti atbilst drīzāk šosejas režīmam ar zemāku motorstundu slodzi nekā tipiskam pilsētas auto.
+Pieejamajos avotos nobraukums pieaug vienmērīgi, vidēji 22 000-24 000 km gadā pēc pirmās reģistrācijas Vācijā 2014. gadā; izteikti kritumi nav fiksēti.
 
 Datu blīvums un iztrūkstošie periodi
 Ieraksti ir regulāri (reizi 6-12 mēnešos), tomēr pirms ievešanas Latvijā ir astoņu gadu periods bez datiem (2007-2015). Kopā ar dīlera kodu 937 tas pieļauj, ka faktiskais Eiropas nobraukums bijis augstāks, taču pieejamie ieraksti to neapstiprina."`;

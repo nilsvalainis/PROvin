@@ -74,6 +74,8 @@ import { dropUnseenPhotoClaims, withoutUnreviewedPhotoText } from "@/lib/listing
 import { readPhotoTextReviewed } from "@/lib/listing-photo-review-server";
 import { isPhotoApproveCommand, parsePhotoVisionCommand } from "@/lib/listing-photo-vision";
 import { applyClientWordingReplacements, findClientWordingHits, findRepeatedClientPhrases } from "@/lib/provin-client-wording";
+import { BUSINESS_SKIPPED_FLASHMAX_FIELDS, findUnprovenCategoricalClaims, stripInPersonAdvice } from "@/lib/law-29-12-guards";
+import { isB2bClientPdfVisibilityOrder } from "@/lib/pdf-visibility";
 
 type WriteFail = { ok: false; error: string; attempts: number };
 
@@ -327,6 +329,11 @@ const aiFieldWriter: BgJobHandler = {
     const input = job.input as unknown as AiFieldJobInput;
     const field = input?.field;
     if (!field || !(AI_FIELD_LABEL as Record<string, string>)[field]) throw new BgJobPermanentError("Nederīgs lauks.");
+    // 29.12 (Nils, b2b-flashmax-saturs): PROVIN Business - bez kopsavilkuma (Nils to dzēš) un bez klātienes sadaļas.
+    const business = isB2bClientPdfVisibilityOrder({ checkoutLine: input.checkoutLine ?? null, notes: input.notes ?? null });
+    if (business && BUSINESS_SKIPPED_FLASHMAX_FIELDS.has(field)) {
+      throw new BgJobPermanentError("PROVIN Business atskaitē šīs sadaļas nav - FLASH MAX to neģenerē (Nils 29.12).");
+    }
     const { hasAnyAdminAiProviderKey } = await import("@/lib/admin-ai-dispatch");
     const { assertAiAllowedForSession } = await import("@/lib/admin-ai-demo-guard");
     const { parseAiOrderContextFromBody } = await import("@/lib/admin-ai-api-body");
@@ -543,6 +550,8 @@ const aiFieldWriter: BgJobHandler = {
     }
     // 25.12 (Nils): viena vārdnīca visiem laukiem - arī koda ieliktajiem teikumiem; operatora bāzes vārdi paliek.
     text = applyClientWordingReplacements(text, { keep: augmentManual || photoApproved ? existing : "" });
+    // 29.12 (Nils): Business atskaitē klātienes nav - klātienes teikumi (nobraukums, bojājumi, avoti) ārā.
+    if (business) text = stripInPersonAdvice(text, augmentManual ? existing : "") || text;
     const humanPhotoText = [input.operatorNotes ?? "", augmentManual ? existing : ""].join("\n");
     if (!photoReviewed && field !== "listing_photo") {
       text = dropUnseenPhotoClaims(text, { humanText: humanPhotoText, listingText: sourceBlocks.listing_analysis.listingPasteRaw });
@@ -676,6 +685,8 @@ const aiFieldWriter: BgJobHandler = {
     }
     const wordingNotes = [
       ...findClientWordingHits(text).map((h) => `Vārds «${h.match}» (${h.kind}) - labāk: ${h.good}.`),
+      // 29.12 (Nils «B»): kategoriski tikai ar faktu - tikai piezīme, teksts netiek mainīts.
+      ...findUnprovenCategoricalClaims(text).slice(0, 2).map((s) => `Apgalvojums bez fakta («${s.slice(0, 90)}») - lieto «var būt», «iespējams» vai pieliec faktu.`),
       ...findRepeatedClientPhrases(text).map((h) => `«${h.label}» laukā ${h.count} reizes - pietiek ar vienu.`),
     ];
     criticNotes = [...marketWarnings, ...wordingNotes, ...criticNotes].slice(0, 8);
