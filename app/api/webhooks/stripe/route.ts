@@ -124,9 +124,17 @@ async function fulfillPaidCheckoutSession(
     }
 
     const clientLinkHash = clientLinkHashFromStripeMetadata(session.metadata);
+    /** Klienta saite (`/s/<token>`) satur adresāta e-pastu un sludinājumu - pēc tiem ātro vērtējumu saista ar pasūtījumu. */
+    let linkHint: { email: string; listingUrl: string } = { email: "", listingUrl: "" };
     if (clientLinkHash) {
       try {
         const consumed = await consumeClientLinkByHash(clientLinkHash, session.id);
+        if (consumed.ok) {
+          linkHint = {
+            email: consumed.record.recipientChannel === "email" ? consumed.record.recipient : "",
+            listingUrl: consumed.record.prefillListingUrl,
+          };
+        }
         if (consumed.ok && consumed.record.siblingHash) {
           const closed = await closeClientLinkByHash(consumed.record.siblingHash);
           if (closed.ok && closed.openSessionId) {
@@ -497,6 +505,8 @@ async function startPaidOrderDownstream(
         const qe = await autoImportQuickEvalForPaidOrder(session.id, {
           vin: effectiveVin || order.vin,
           email,
+          linkEmail: linkHint.email,
+          listingUrl: order.listingUrl || linkHint.listingUrl,
         });
         if (qe) console.info("[stripe webhook] quick eval auto import", { sessionId: session.id, ...qe });
       } catch (err) {

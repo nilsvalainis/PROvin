@@ -4,6 +4,7 @@ import { requireAdminPage } from "@/lib/admin-auth";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { loadListingPeekConversionStats } from "@/lib/listing-peek-conversion-load";
+import { listingPeekReminderDue } from "@/lib/listing-peek-reminder";
 import { listListingPeeks, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 import { readQuickEval } from "@/lib/quick-eval-store";
@@ -73,6 +74,7 @@ export default async function AdminListingPeeksPage({
       basics: quickEvalBasics({ peek, doc, listingUrl, now }),
       listingUrl,
       exported: exports.length > 0,
+      remind: listingPeekReminderDue(peek, { bought: exports.length > 0 }, now),
       hasDraft: Boolean(quickEvalDraft(peek, doc?.summary?.comment)),
       bought: exports.map((x) => product.get(x.sessionId)).find(Boolean) ?? null,
       now,

@@ -58,6 +58,8 @@ export type ListingPeekEntry = {
   commentVia?: "whatsapp";
   /** «Pabeigts» bez nosūtītas atbildes: iemesls, lai nekas nepazūd. */
   closedReason?: ListingPeekClosedReason;
+  /** Vienreizējs atgādinājums klientam (tikai ar admina apstiprinājumu) - kad nosūtīts. */
+  reminderSentAt?: string;
   /** Nesūtīts komentāra melnraksts (asistents vai admins); nosūtot tiek notīrīts. */
   commentDraft?: string;
   commentDraftAt?: string;
@@ -158,6 +160,7 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
     ...(comment ? { comment } : {}),
     ...(commentSentAt ? { commentSentAt } : {}),
     ...(commentSentAt && o.commentVia === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+    ...(typeof o.reminderSentAt === "string" && Number.isFinite(Date.parse(o.reminderSentAt)) ? { reminderSentAt: o.reminderSentAt } : {}),
     ...(LISTING_PEEK_CLOSED_REASONS.includes(o.closedReason as ListingPeekClosedReason) ? { closedReason: o.closedReason as ListingPeekClosedReason } : {}),
     ...(commentDraft ? { commentDraft } : {}),
     ...(commentDraftAt ? { commentDraftAt } : {}),
@@ -451,6 +454,26 @@ export async function setListingPeekCommentDraft(
   });
 }
 
+/** Atzīmē atgādinājumu kā nosūtītu; atgriež `null`, ja ieraksta nav vai atgādinājums jau bijis (vienreiz). */
+export async function markListingPeekReminderSent(id: string): Promise<ListingPeekEntry | null> {
+  const trimmed = id.trim();
+  if (!trimmed) return null;
+  let already = false;
+  const saved = await updateEntry(trimmed, (e) => {
+    if (e.reminderSentAt) {
+      already = true;
+      return e;
+    }
+    return { ...e, reminderSentAt: new Date().toISOString() };
+  });
+  return already ? null : saved;
+}
+
+/** Atcel atzīmi, ja e-pasts tomēr neaizgāja (lai atgādinājumu var mēģināt vēlreiz). */
+export async function clearListingPeekReminderSent(id: string): Promise<void> {
+  await updateEntry(id.trim(), ({ reminderSentAt: _r, ...e }) => e);
+}
+
 export async function updateListingPeekStatus(
   id: string,
   status: ListingPeekStatus,
@@ -458,9 +481,9 @@ export async function updateListingPeekStatus(
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   if (!trimmed || !isStatus(status)) return null;
-  // Iemesls dzīvo, kamēr vērtējums nav atkal atvērts («Atjaunot»), lai «Atsaukt» pēc «Noraidīt» to neatņemtu.
+  // Iemesls paliek ierakstā, lai «Atsaukt» pēc «Noraidīt» / «Atjaunot» to neatņemtu (parādās tikai pabeigtam bez atbildes).
   return updateEntry(trimmed, ({ closedReason: old, ...e }) => {
-    const keep = status === "completed" ? (closedReason ?? old) : status === "rejected" ? old : undefined;
+    const keep = status === "new" ? undefined : status === "completed" ? (closedReason ?? old) : old;
     return { ...e, status, ...(keep && !e.commentSentAt ? { closedReason: keep } : {}) };
   });
 }

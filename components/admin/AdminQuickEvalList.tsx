@@ -15,6 +15,8 @@ import q from "./quick-eval.module.css";
 
 export type QuickEvalTab = "pending" | "completed" | "rejected" | "all";
 
+const evalHref = (id: string) => `/admin/atras-vertesanas/${encodeURIComponent(id)}`;
+
 const TABS: readonly { id: QuickEvalTab; label: string }[] = [
   { id: "pending", label: "Gaida" },
   { id: "completed", label: "Atbildēti" },
@@ -181,7 +183,14 @@ export function AdminQuickEvalList({
               {digits ? <Row tt="Atvērt WhatsApp" chv href={whatsAppChatUrl(digits)} newTab data="whatsapp" /> : null}
             </Grp>
             <Grp>
-              {menu.status !== "completed" ? <Row tt="Pabeigt bez atbildes" onClick={() => void setStatus(menu, "completed", "Pabeigts bez atbildes")} data="pabeigt" /> : null}
+              {menu.remind ? <Row tt="Atgādināt" chv href={`${evalHref(menu.id)}?atgadinat=1`} data="atgadinat" /> : null}
+              {menu.status !== "completed" ? (
+                menu.answered ? (
+                  <Row tt="Pabeigt" onClick={() => void setStatus(menu, "completed", "Pabeigts")} data="pabeigt" />
+                ) : (
+                  <Row tt="Pabeigt bez atbildes" chv href={`${evalHref(menu.id)}?pabeigt=1`} data="pabeigt" />
+                )
+              ) : null}
               {menu.status !== "rejected" ? <Row tt="Noraidīt" onClick={() => void setStatus(menu, "rejected", "Noraidīts")} data="noraidit" /> : null}
               {menu.status === "rejected" || menu.status === "completed" ? <Row tt="Atjaunot" onClick={() => void setStatus(menu, "in_progress", "Atjaunots")} data="atjaunot" /> : null}
             </Grp>

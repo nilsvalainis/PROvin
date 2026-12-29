@@ -10,6 +10,7 @@ import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
 import { isSmtpConfigured } from "@/lib/email/send-transactional";
+import { listingPeekReminderDue } from "@/lib/listing-peek-reminder";
 import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
 import { getListingPeekById, listListingPeeks, updateListingPeekStatus, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
@@ -44,7 +45,7 @@ export const dynamic = "force-dynamic";
 
 const AUTO_LABEL = { none: "Nav palaista", running: "Ielasa", ready: "Gatava", error: "Kļūda" } as const;
 
-export default async function QuickEvalDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function QuickEvalDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ atgadinat?: string; pabeigt?: string }> }) {
   await requireAdminPage();
   const { id } = await params;
   let peek = await getListingPeekById(decodeURIComponent(id));
@@ -137,6 +138,7 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     vinHistory: findVinHistory([peek.vin, doc?.vin, blocks?.csdd.registrationNumber, blocks?.csdd.vin], { peekId: peek.id }).catch(() => []),
   };
 
+  const bought = await boughtOrder(doc);
   const stored = summary?.comment;
   const props: QuickEvalPageProps = {
     now,
@@ -166,12 +168,19 @@ export default async function QuickEvalDetailPage({ params }: { params: Promise<
     offers: offerOptions(autoStatus),
     library: buildListingPeekLibrary(templates),
     smtpOk: isSmtpConfigured(),
+    remindable: listingPeekReminderDue(peek, { bought: Boolean(bought) }, now),
+    openSheet: await openSheetOf(searchParams),
     nav: { ...nav, nextWaitingId: waiting[0]?.id ?? null },
-    bought: await boughtOrder(doc),
+    bought,
     more,
     scan: { rows: b.v4.rows as unknown as VinScanV4Row[], csdd: b.v4.csdd, csddNotLv: b.v4.csddNotLv, title: b.title, year: b.year, at: vinScan?.at ?? "" },
   };
   return <AdminQuickEvalPage key={peek.id} {...props} />;
+}
+
+async function openSheetOf(searchParams: Promise<{ atgadinat?: string; pabeigt?: string }> | undefined): Promise<"atgadinat" | "pabeigt" | undefined> {
+  const sp = searchParams ? await searchParams : undefined;
+  return sp?.atgadinat === "1" ? "atgadinat" : sp?.pabeigt === "1" ? "pabeigt" : undefined;
 }
 
 function engineText(fp: ReturnType<typeof quickEvalVehicleFacts>["fp"] | undefined): string {

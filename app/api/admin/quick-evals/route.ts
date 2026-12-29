@@ -5,9 +5,10 @@
 import { NextResponse, after } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
-import { renderListingPeekCustomerEmail } from "@/lib/email/send-transactional";
+import { isSmtpConfigured, renderListingPeekCustomerEmail, sendListingPeekReminderEmail } from "@/lib/email/send-transactional";
+import { listingPeekReminderDue, listingPeekReminderIssues } from "@/lib/listing-peek-reminder";
 import { LISTING_PEEK_CLOSED_REASONS } from "@/lib/listing-peek-closed-reason";
-import { getListingPeekById, markListingPeekCommentSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
+import { clearListingPeekReminderSent, getListingPeekById, markListingPeekCommentSent, markListingPeekReminderSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
 import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
 import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
 import { warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
@@ -175,6 +176,29 @@ export async function POST(req: Request) {
     });
     const whatsapp = renderWhatsappPrefillText({ templateId: "wa.listing_peek", comment }, await warmMessageTemplatesCache());
     return NextResponse.json({ ok: true, email: { subject: email.subject, text: email.text }, whatsapp: whatsapp ?? "" });
+  }
+  if (action === "reminder_preview" || action === "reminder_send") {
+    // Atgādinājums klientam: tikai pēc 3 dienām, nopirkušam nē, vienreiz un tikai ar admina klikšķi (nekādas automātikas).
+    const reminderDoc = await readQuickEval(peek.id).catch(() => null);
+    if (!listingPeekReminderDue(peek, { bought: (reminderDoc?.exports?.length ?? 0) > 0 })) return NextResponse.json({ error: "not_due" }, { status: 409 });
+    const text = String(b.comment ?? "").trim();
+    const issues = listingPeekReminderIssues(text);
+    if (issues.length) return NextResponse.json({ error: "invalid", issues }, { status: 400 });
+    if (action === "reminder_preview") {
+      const mail = await renderListingPeekCustomerEmail({ comment: text, listingUrl: peek.listingUrl, offer: "none" });
+      return NextResponse.json({ ok: true, email: { subject: mail.subject, text: mail.text } });
+    }
+    if (!isSmtpConfigured()) return NextResponse.json({ error: "smtp" }, { status: 503 });
+    if (!isValidOrderEmail(peek.email)) return NextResponse.json({ error: "missing_email" }, { status: 400 });
+    if (!(await markListingPeekReminderSent(peek.id))) return NextResponse.json({ error: "already" }, { status: 409 });
+    try {
+      await sendListingPeekReminderEmail({ to: peek.email, comment: text, listingUrl: peek.listingUrl });
+    } catch (err) {
+      console.error("[quick-evals] reminder send failed", err instanceof Error ? err.message : "unknown");
+      await clearListingPeekReminderSent(peek.id).catch(() => undefined);
+      return NextResponse.json({ error: "send_failed" }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true });
   }
   if (action === "mark_sent") {
     // WhatsApp ziņu nosūta operators savā lietotnē; te tikai atzīme, teksts un kanāls.

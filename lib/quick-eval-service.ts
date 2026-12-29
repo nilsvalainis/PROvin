@@ -2,13 +2,14 @@ import "server-only";
 
 import { copyQuickEvalCheckcarPhotosToOrder } from "@/lib/checkcar-import-server";
 import { computeFreeSourceSeed } from "@/lib/admin-free-source-seed";
-import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { canonicalizeListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { quickEvalVinScanInput } from "@/lib/quick-eval-vin-scan";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
 import { runSharedVinScan } from "@/lib/vin-scan/shared-scan";
 import { vinScanSourceHealthOutcomes } from "@/lib/vin-scan/source-health-outcomes";
 import { readOrderDraft, patchOrderDraft } from "@/lib/admin-order-draft-store";
-import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
+import type { OrderDraftOrderEdits, OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
+import { orderEditsEtag } from "@/lib/admin-order-edits-merge";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import {
   orderDraftWorkspaceToPersistBody,
@@ -32,6 +33,10 @@ import {
   type SourceBlockKey,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
+import { ltabBlockHasOnlyNoClaimTemplate } from "@/lib/ltab-auto-logic";
+import { csddWithParsedRaw, ltabAutoTemplateAsEmpty, orderEditsFromQuickEval, quickEvalVehicleConflict } from "@/lib/quick-eval-transfer";
+import { readVinScanSnapshot, writeVinScanSnapshot } from "@/lib/vin-scan/store";
+import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import { getListingPeekById, listListingPeeks, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import {
   pickAutoImportPeek,
@@ -192,30 +197,58 @@ async function copyPhotos(fromSessionIds: string[], toSessionId: string, blocks:
   }
 }
 
-/** Ieliek avotu blokus pasūtījuma darba zonā (tikai transportlīdzekļa dati, ne klienta). */
+/**
+ * Ieliek avotu blokus (un, ja vajag, tukšos `orderEdits` laukus) pasūtījumā. Neko neaizvieto: aizpildīts bloks/lauks paliek.
+ * Raksta ar revīzijas sargu (nevis `force`): ja pa to laiku kāds saglabājis, lasa vēlreiz un mēģina vēlreiz (1 reizi).
+ */
 export async function importBlocksIntoOrder(
   sessionId: string,
   incoming: WorkspaceSourceBlocks,
-  opts: { keys?: readonly SourceBlockKey[]; photoSessions?: string[] } = {},
-): Promise<QuickEvalExportResult> {
-  const prev = await readOrderDraft(sessionId);
-  const baseline = prev?.workspace ?? emptyWorkspaceBody();
-  const result = importSourceBlocks(baseline.sourceBlocks, incoming, {
-    keys: opts.keys,
-    wipes: parseSourceBlockWipes(baseline.sourceBlockWipes),
-  });
-  const conflicts = result.conflicts.map((c) => c.key);
-  if (!result.changed) return { ok: true, copied: [], conflicts };
-  await copyPhotos(opts.photoSessions ?? [], sessionId, result.blocks, result.copied);
-  const workspace = persistBodyToOrderDraftWorkspace(
-    { ...orderDraftWorkspaceToPersistBody(baseline), sourceBlocks: result.blocks },
-    baseline.pdfVisibility,
-    baseline.pdfBannerInclude,
-    baseline.manualBanners,
-  );
-  const patched = await patchOrderDraft(sessionId, { workspace }, { force: true });
-  if (!patched.ok) return { ok: false, error: patched.error ?? "patch_failed" };
-  return { ok: true, copied: result.copied, conflicts };
+  opts: {
+    keys?: readonly SourceBlockKey[];
+    photoSessions?: string[];
+    /** Atgriež `orderEdits` laukus, ko pievienot (pēc pašreizējām vērtībām). */
+    orderEdits?: (prev: OrderDraftOrderEdits) => OrderDraftOrderEdits;
+  } = {},
+): Promise<QuickEvalExportResult & { orderEdits?: string[] }> {
+  let lastError = "patch_failed";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const prev = await readOrderDraft(sessionId);
+    const baseline = prev?.workspace ?? emptyWorkspaceBody();
+    // Automātikas LTAB šablons «nav atlīdzību» nav rokas teksts: īstu izziņu drīkst likt tā vietā.
+    const target = mergeSourceBlocksWithDefaults(baseline.sourceBlocks);
+    const targetBlocks = sourceBlockHasContent(incoming, "ltab") && !ltabBlockHasOnlyNoClaimTemplate(incoming.ltab) ? ltabAutoTemplateAsEmpty(target) : target;
+    const result = importSourceBlocks(targetBlocks, incoming, {
+      keys: opts.keys,
+      wipes: parseSourceBlockWipes(baseline.sourceBlockWipes),
+    });
+    const conflicts = result.conflicts.map((c) => c.key);
+    const edits = opts.orderEdits?.(prev?.orderEdits ?? {}) ?? {};
+    const editKeys = Object.keys(edits);
+    if (!result.changed && editKeys.length === 0) return { ok: true, copied: [], conflicts };
+    if (result.changed) await copyPhotos(opts.photoSessions ?? [], sessionId, result.blocks, result.copied);
+    const workspace = result.changed
+      ? persistBodyToOrderDraftWorkspace(
+          { ...orderDraftWorkspaceToPersistBody(baseline), sourceBlocks: result.blocks },
+          baseline.pdfVisibility,
+          baseline.pdfBannerInclude,
+          baseline.manualBanners,
+        )
+      : undefined;
+    const rev = prev?.workspaceRevision ?? 0;
+    const patched = await patchOrderDraft(
+      sessionId,
+      { ...(workspace ? { workspace } : {}), ...(editKeys.length ? { orderEdits: edits } : {}) },
+      {
+        ...(workspace && rev > 0 ? { expectedWorkspaceRevision: rev } : {}),
+        ...(editKeys.length && prev ? { expectedOrderEditsEtag: orderEditsEtag(prev.orderEdits ?? {}) } : {}),
+      },
+    );
+    if (patched.ok) return { ok: true, copied: result.copied, conflicts, ...(editKeys.length ? { orderEdits: editKeys } : {}) };
+    lastError = patched.error ?? "patch_failed";
+    if (lastError !== "stale_revision" && lastError !== "stale_order_edits") break;
+  }
+  return { ok: false, error: lastError };
 }
 
 function photoSessionsOf(doc: QuickEvalDoc): string[] {
@@ -224,23 +257,45 @@ function photoSessionsOf(doc: QuickEvalDoc): string[] {
 
 /** LTAB atzīme no ātrā vērtējuma → LTAB bloka komentārs pasūtījumā (tikai, ja tur tukšs). */
 function withLtabMark(doc: QuickEvalDoc): WorkspaceSourceBlocks {
-  if (!doc.ltab || doc.sourceBlocks.ltab.comments.trim()) return doc.sourceBlocks;
+  // Tikai automātikas šablons «nav atlīdzību» nav rokas teksts (23.12: iepriekš tas bloķēja jauno izziņu).
+  if (!doc.ltab || (doc.sourceBlocks.ltab.comments.trim() && !ltabBlockHasOnlyNoClaimTemplate(doc.sourceBlocks.ltab))) return doc.sourceBlocks;
+  const base = ltabAutoTemplateAsEmpty(doc.sourceBlocks);
   const d = new Date(doc.ltab.at);
   const when = Number.isFinite(d.getTime()) ? d.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga" }) : "";
   const text = `LTAB pārbaudīts ātrajā vērtējumā${when ? ` (${when})` : ""}: ${doc.ltab.mark === "clean" ? "zaudējumu nav" : "ir zaudējumi"}.`;
-  return { ...doc.sourceBlocks, ltab: { ...doc.sourceBlocks.ltab, comments: text } };
+  return { ...base, ltab: { ...base.ltab, comments: text } };
+}
+
+export type QuickEvalOrderContext = { vin?: string | null; listingUrl?: string | null; licensePlate?: string | null };
+
+/** Pasūtījuma VIN un sludinājuma saite, ja izsaucējs tos nezina (manuālais eksports). Kļūda = nav zināms. */
+async function orderContextOf(sessionId: string): Promise<QuickEvalOrderContext> {
+  const row = (await listPaidCheckoutSessions().catch(() => [])).find((r) => r.id === sessionId);
+  return { vin: row?.vin ?? null, listingUrl: row?.listingUrl ?? null };
 }
 
 export async function exportQuickEvalToOrder(
   peekId: string,
   sessionId: string,
   mode: "auto" | "manual",
+  ctx?: QuickEvalOrderContext,
 ): Promise<QuickEvalExportResult> {
   const doc = await readQuickEval(peekId);
   if (!doc) return { ok: false, error: "no_quick_eval_data" };
-  const blocks = withLtabMark(doc);
-  const r = await importBlocksIntoOrder(sessionId, blocks, { photoSessions: photoSessionsOf(doc) });
+  const peek = await getListingPeekById(peekId);
+  const order = ctx ?? (await orderContextOf(sessionId));
+  const existing = await readOrderDraft(sessionId).catch(() => null);
+  // Cits auto (VIN/numurs nesakrīt) - nekad nesaista (bijusi kļūda: pasūtījumam piesaistīts cits auto).
+  if (peek && quickEvalVehicleConflict([order.vin, order.licensePlate, existing?.orderEdits?.vin, existing?.orderEdits?.licensePlate], { vin: peek.vin, doc })) {
+    return { ok: false, error: "vin_mismatch" };
+  }
+  const blocks = withLtabMark({ ...doc, sourceBlocks: { ...doc.sourceBlocks, csdd: csddWithParsedRaw(doc.sourceBlocks.csdd) } });
+  const r = await importBlocksIntoOrder(sessionId, blocks, {
+    photoSessions: photoSessionsOf(doc),
+    orderEdits: (prev) => (peek ? orderEditsFromQuickEval({ prev, paid: order, peek, doc }) : {}),
+  });
   if (!r.ok) return r;
+  await carryVinScan(doc, order).catch((err) => console.warn("[quick-eval] vin scan carry failed", { sessionId, err }));
   // CheckCar.vin foto (pārlūka imports) glabājas ātrā vērtējuma cc_vin krātuvē - līdzi uz pasūtījumu.
   if (r.copied.includes("cc_vin")) {
     await copyQuickEvalCheckcarPhotosToOrder(doc.peekId, sessionId, blocks.cc_vin).catch((err) => {
@@ -257,6 +312,14 @@ export async function exportQuickEvalToOrder(
   return r;
 }
 
+/** VIN SCAN momentuzņēmums pāriet uz pasūtījumu (kopīgā krātuve pēc VIN); esošu, jaunāku nepārraksta. */
+async function carryVinScan(doc: QuickEvalDoc, order: QuickEvalOrderContext): Promise<void> {
+  const vin = [doc.vin, order.vin].map((v) => normalizeVin(String(v ?? ""))).find((v) => isValidVin(v));
+  if (!vin || !doc.vinScan?.indicators.length) return;
+  if (await readVinScanSnapshot(vin)) return;
+  await writeVinScanSnapshot({ vin, plates: emptyVinScanPlates(), scannedAt: doc.vinScan.at, indicators: doc.vinScan.indicators });
+}
+
 async function matchPeek(peek: ListingPeekEntry, doc: QuickEvalDoc | null): Promise<QuickEvalMatchPeek> {
   return {
     id: peek.id,
@@ -265,6 +328,7 @@ async function matchPeek(peek: ListingPeekEntry, doc: QuickEvalDoc | null): Prom
     createdAt: peek.createdAt,
     vehicle: vehicleKeys(peek.vin, doc?.vin, doc?.sourceBlocks.csdd.registrationNumber, doc?.sourceBlocks.csdd.vin),
     exportedTo: (doc?.exports ?? []).map((e) => e.sessionId),
+    listingUrl: canonicalizeListingUrl(peek.listingUrl),
   };
 }
 
@@ -274,22 +338,25 @@ async function matchPeek(peek: ListingPeekEntry, doc: QuickEvalDoc | null): Prom
  */
 export async function autoImportQuickEvalForPaidOrder(
   sessionId: string,
-  order: { vin?: string | null; email?: string | null },
+  order: { vin?: string | null; email?: string | null; listingUrl?: string | null; licensePlate?: string | null; linkEmail?: string | null },
 ): Promise<{ peekId: string; result: QuickEvalExportResult } | null> {
-  const orderVehicle = vehicleKeys(order.vin);
-  if (!order.email || orderVehicle.size === 0) return null;
-  const peeks = (await listListingPeeks(500)).filter((p) => p.email === order.email!.trim().toLowerCase());
+  const orderVehicle = vehicleKeys(order.vin, order.licensePlate);
+  const emails = [order.email, order.linkEmail].map((e) => String(e ?? "").trim().toLowerCase()).filter(Boolean);
+  const listing = canonicalizeListingUrl(order.listingUrl ?? "");
+  // Bez VIN pietiek ar to pašu sludinājuma saiti (+ e-pastu); VIN, ja zināms, nedrīkst nesakrist.
+  if (emails.length === 0 || (orderVehicle.size === 0 && !listing)) return null;
+  const peeks = (await listListingPeeks(500)).filter((p) => emails.includes(p.email.trim().toLowerCase()));
   const candidates: QuickEvalMatchPeek[] = [];
   for (const p of peeks) {
     const doc = await readQuickEval(p.id);
     if (doc) candidates.push(await matchPeek(p, doc));
   }
   const hit = pickAutoImportPeek(
-    { id: sessionId, createdMs: Date.now(), emails: [order.email], phones: [], vehicle: orderVehicle },
+    { id: sessionId, createdMs: Date.now(), emails, phones: [], vehicle: orderVehicle, listingUrls: listing ? [listing] : [] },
     candidates,
   );
   if (!hit) return null;
-  const result = await exportQuickEvalToOrder(hit.id, sessionId, "auto");
+  const result = await exportQuickEvalToOrder(hit.id, sessionId, "auto", { vin: order.vin, listingUrl: order.listingUrl, licensePlate: order.licensePlate });
   return { peekId: hit.id, result };
 }
 

@@ -240,6 +240,10 @@ export type QuickEvalListRow = {
   status: ListingPeekEntry["status"];
   phone: string;
   listingUrl: string;
+  /** Atbilde nosūtīta (pabeigt drīkst uzreiz; citādi vajag iemeslu). */
+  answered: boolean;
+  /** Pēc 3 dienām bez pirkuma: sarakstā un vērtējumā parādās «Atgādināt». */
+  remind: boolean;
 };
 
 export function quickEvalListRow(args: {
@@ -251,6 +255,8 @@ export function quickEvalListRow(args: {
   exported: boolean;
   /** Ir nenosūtīts komentāra melnraksts (sk. `quickEvalDraft`). */
   hasDraft?: boolean;
+  /** Pagājušas 3 dienas pēc atbildes, nekas nav nopirkts, atgādinājums vēl nebija. */
+  remind?: boolean;
   now: number;
 }): QuickEvalListRow {
   const { peek, basics } = args;
@@ -263,7 +269,7 @@ export function quickEvalListRow(args: {
       ? `${args.hasDraft ? "Melnraksts · " : ""}${QUICK_EVAL_DATA_LABEL[basics.state]} · ${channel}`
       : peek.status === "rejected"
         ? "Noraidīts"
-        : `Atbildēts · ${via}`;
+        : `Atbildēts · ${via}${args.remind ? " · Var atgādināt" : ""}`;
   return {
     id: peek.id,
     title: basics.title,
@@ -275,6 +281,8 @@ export function quickEvalListRow(args: {
     status: peek.status,
     phone: peek.phone,
     listingUrl: args.listingUrl,
+    answered: Boolean(peek.commentSentAt),
+    remind: Boolean(args.remind),
   };
 }
 

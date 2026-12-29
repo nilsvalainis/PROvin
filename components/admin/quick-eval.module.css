@@ -444,3 +444,21 @@
     filter: none;
   }
 }
+
+/* Atgādinājuma teksts (lapa no apakšas): ievade 16+ px, plakans lauks */
+.reminderText {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  margin: 8px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--ios-sep, rgb(60 60 67 / 0.29));
+  border-radius: 12px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 22px;
+  resize: vertical;
+}

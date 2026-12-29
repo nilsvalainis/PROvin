@@ -31,6 +31,8 @@ export type QuickEvalMatchPeek = {
   createdAt: string;
   vehicle: Set<string>;
   exportedTo: string[];
+  /** Sludinājuma saite (kanoniska), pēc kuras var saistīt, ja kādai pusei nav VIN. */
+  listingUrl?: string;
 };
 
 export type QuickEvalMatchOrder = {
@@ -39,21 +41,32 @@ export type QuickEvalMatchOrder = {
   emails: Array<string | null | undefined>;
   phones: Array<string | null | undefined>;
   vehicle: Set<string>;
+  /** Pasūtījuma / klienta saites sludinājuma saites (kanoniskas). */
+  listingUrls?: string[];
 };
 
-/** Automātiskais imports: tas pats VIN UN tas pats e-pasts. Jaunākais vērtējums uzvar. */
+/** Abām pusēm VIN ir zināms, bet tie nesakrīt - tas ir cits auto, nekādas saistīšanas. */
+export function vehiclesConflict(a: Set<string>, b: Set<string>): boolean {
+  return a.size > 0 && b.size > 0 && !vehicleKeysOverlap(a, b);
+}
+
+/**
+ * Automātiskais imports: tas pats e-pasts UN (tas pats VIN VAI tā pati sludinājuma saite, ja kādai pusei VIN nav).
+ * Ja VIN abās pusēs ir un nesakrīt - nekad. Jaunākais vērtējums uzvar.
+ */
 export function pickAutoImportPeek(
   order: QuickEvalMatchOrder,
   peeks: QuickEvalMatchPeek[],
 ): QuickEvalMatchPeek | null {
   const emails = new Set(order.emails.map((e) => normalizeCustomerEmail(String(e ?? ""))).filter(Boolean));
-  if (emails.size === 0 || order.vehicle.size === 0) return null;
-  const hits = peeks.filter(
-    (p) =>
-      emails.has(normalizeCustomerEmail(p.email)) &&
-      vehicleKeysOverlap(p.vehicle, order.vehicle) &&
-      !p.exportedTo.includes(order.id),
-  );
+  if (emails.size === 0) return null;
+  const urls = new Set((order.listingUrls ?? []).map((u) => u.trim().toLowerCase()).filter(Boolean));
+  const hits = peeks.filter((p) => {
+    if (!emails.has(normalizeCustomerEmail(p.email)) || p.exportedTo.includes(order.id)) return false;
+    if (vehiclesConflict(p.vehicle, order.vehicle)) return false;
+    if (vehicleKeysOverlap(p.vehicle, order.vehicle)) return true;
+    return Boolean(p.listingUrl) && urls.has(p.listingUrl!.trim().toLowerCase());
+  });
   hits.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   return hits[0] ?? null;
 }

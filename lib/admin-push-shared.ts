@@ -69,6 +69,19 @@ export function adminPushSlaMessage(p: { sessionId: string; vin: string | null; 
   };
 }
 
+/** Ātrais vērtējums gaida atbildi, līdz 24 h termiņam atlicis ≤ 3 h (brīdinājums Nilam, ne klientam). */
+export function adminPushPeekSlaMessage(p: { id: string; remainingMs: number }): AdminPushMessage {
+  const min = Math.max(1, Math.round(p.remainingMs / 60_000));
+  const label = min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+  return {
+    title: "Ātrais vērtējums gaida atbildi",
+    body: `${label} līdz termiņam`,
+    url: `/admin/atras-vertesanas/${encodeURIComponent(p.id)}`,
+    tag: `peek-sla-${p.id}`,
+    audience: "pro",
+  };
+}
+
 export function adminPushMorningMessage(c: { open: number; urgent: number; overdue: number; newPeeksLast24h: number }): AdminPushMessage {
   const parts = [`${c.open} atvērti`];
   if (c.urgent) parts.push(`${c.urgent} steidzami`);
