@@ -19,7 +19,7 @@ import { DNA_PRECHECK_MESSAGE_LV } from "./dna-precheck.mjs";
 /** Īslaicīgi iemesli, kuru dēļ pirkumu atkārto (poga nav spiesta). */
 export const DNA_TRANSIENT_PURCHASE_CODES = new Set(["turnstile", "pending", "no_credit_option", "credit_not_selected", "precheck_unavailable"]);
 
-const ACTIVE = new Set(["queued", "running", "awaiting_login", "checking", "purchasing", "waiting_report", "downloading"]);
+const ACTIVE = new Set(["queued", "running", "awaiting_login", "checking", "needs_human", "purchasing", "waiting_report", "downloading"]);
 
 /** PDF glabātuve atmiņā (testiem); serveris lieto failus `DATA_DIR/pdf/`. */
 export function memoryPdfStore() {
@@ -95,6 +95,13 @@ export function createRelayCore({
   retryMax: RETRY_MAX = 8,
   retryDelayMs: RETRY_DELAY_MS = 4 * 60_000,
   pdfStore = memoryPdfStore(),
+  /**
+   * Cilvēka solis (29.12): `createHumanVnc()` no `human-vnc.mjs`. Ja Turnstile - atver noVNC skatu, PROVIN sūta Nilam
+   * vienu push, relejs ik `humanPollMs` nolasa lapu (bez pārlādes, bez klikšķiem), līdz `humanWaitMs`. null = izslēgts.
+   */
+  human = null,
+  humanWaitMs = 10 * 60_000,
+  humanPollMs = 3_000,
 }) {
   /** @type {Map<string, any>} */
   const jobs = new Map();
@@ -106,9 +113,9 @@ export function createRelayCore({
   let lastActivity = now().getTime();
   let lastHumanCode = "";
 
-  async function readBrowserPrecheck(vin) {
+  async function readBrowserPrecheck(vin, opts) {
     try {
-      return await browser.precheck(vin);
+      return opts ? await browser.precheck(vin, opts) : await browser.precheck(vin);
     } catch (e) {
       log(`priekšpārbaude neizdevās: ${e instanceof Error ? e.message : "?"}`);
       return null;
@@ -197,6 +204,44 @@ export function createRelayCore({
     job.updatedAt = now().toISOString();
     log(`${job.jobId.slice(0, 8)} atlikts (${why}), ${n}. mēģinājums no ${RETRY_MAX} pēc ${Math.round(RETRY_DELAY_MS / 60_000)} min`);
     return true;
+  }
+
+  /**
+   * Turnstile -> Nils ieliek ķeksi pats (noVNC, īsti X notikumi). Relejs rūtiņu NESPIEŽ: tikai atver skatu, ziņo un
+   * gaida, nolasot lapu. Vienreiz uz uzdevumu (viens push); pēc tam - parastā klusā atkārtošana.
+   * Atgriež "cleared" (lapa gatava - turpina tos pašus aizsargus), "timeout" vai "unavailable".
+   */
+  async function humanStep(job, where) {
+    if (!human || job.humanAsked) return "unavailable";
+    job.humanAsked = true;
+    const focus = await browser.humanFocus(job.vin).catch(() => null);
+    const opened = await human.open({ vin: job.vin, ref: job.ref, box: focus?.box ?? null });
+    if (!opened?.ok) {
+      log(`${job.jobId.slice(0, 8)} cilvēka skats neatvērās (${opened?.error ?? "?"})`);
+      return "unavailable";
+    }
+    job.humanOpen = true;
+    // Notikumā tikai termiņš - skata saiti PROVIN paņem ar Bearer (GET /autodna/human), tā nenonāk push / žurnālos.
+    await jobEvent(job, "needs_human", { code: "turnstile", where, expiresAt: opened.expiresAt });
+    const deadline = now().getTime() + humanWaitMs;
+    while (now().getTime() < deadline) {
+      await sleep(humanPollMs);
+      lastActivity = now().getTime();
+      const st = await browser.humanCheckState(job.vin).catch(() => null);
+      if (st?.gone) break;
+      if (st?.ready) {
+        log(`${job.jobId.slice(0, 8)} cilvēka solis izdarīts - turpinu`);
+        return "cleared";
+      }
+    }
+    closeHuman(job, "neviens neielika ķeksi");
+    return "timeout";
+  }
+
+  function closeHuman(job, reason) {
+    if (!job?.humanOpen) return;
+    job.humanOpen = false;
+    human?.close(reason);
   }
 
   async function ensureSession() {
@@ -293,7 +338,15 @@ export function createRelayCore({
     }
 
     // Nila likums 25.11: bezmaksas priekšpārbaude PIRMS jebkuras pirkuma darbības.
-    const pre = precheckVerdict(await readBrowserPrecheck(job.vin));
+    let pre = precheckVerdict(await readBrowserPrecheck(job.vin));
+    let reuse = false;
+    if (!pre.allowed && pre.reason === "turnstile") {
+      if ((await humanStep(job, "precheck")) === "cleared") {
+        // Tā pati lapa (bez pārlādes) - priekšpārbaude nolasīta no jauna ar to pašu aizsargu.
+        pre = precheckVerdict(await readBrowserPrecheck(job.vin, { reuse: true }));
+        reuse = true;
+      }
+    }
     const precheck = { photos: pre.photos, history: pre.history };
     log(`${job.jobId.slice(0, 8)} priekšpārbaude: ${pre.allowed ? "drīkst" : pre.code} (foto ${pre.photos ?? "?"}, vēsture ${pre.history ?? "?"})`);
     if (!pre.allowed) {
@@ -312,7 +365,11 @@ export function createRelayCore({
     purchased[job.vin] = { jobId: job.jobId, startedAt: now().toISOString() };
     await persist();
     await jobEvent(job, "purchasing", { credits: acct.credits, precheck });
-    const bought = await browser.purchase(job.vin, { creditsBefore: acct.credits });
+    let bought = await browser.purchase(job.vin, { creditsBefore: acct.credits, reuse });
+    if (!bought.ok && bought.clicked !== true && bought.code === "turnstile" && (await humanStep(job, "purchase")) === "cleared") {
+      // Tie paši aizsargi: purchase() vēlreiz nolasa priekšpārbaudi, kredītu izvēli, kopsummu un pogu.
+      bought = await browser.purchase(job.vin, { creditsBefore: acct.credits, reuse: true });
+    }
     if (!bought.ok) {
       if (bought.clicked !== true) {
         delete purchased[job.vin];
@@ -342,6 +399,7 @@ export function createRelayCore({
       log(`uzdevums ${job.jobId.slice(0, 8)} kļūda: ${e instanceof Error ? e.message : "?"}`);
       await jobEvent(job, "error", { code: e?.code || "internal", message: "Releja kļūda" });
     } finally {
+      closeHuman(job, "darbs beidzies");
       busy = false;
       lastActivity = now().getTime();
     }
@@ -411,6 +469,11 @@ export function createRelayCore({
     }, { status: "busy" });
   }
 
+  /** Diagnostika (tikai lasīšana): autodna.lv lapas teksts, saites un formas. */
+  async function explore(pathname) {
+    return exclusive(async () => ({ status: "ok", ...(await browser.explore(pathname)) }), { status: "busy" });
+  }
+
   /** Tikai lasīšana: priekšpārbaude ielogotajā pārlūkā (bez pirkuma). */
   async function precheck(vin) {
     const v = normalizeVin(vin);
@@ -450,6 +513,7 @@ export function createRelayCore({
     refreshBalance,
     listReports,
     probe,
+    explore,
     session: () => session,
     balance: () => balance,
     getJob: (id) => jobs.get(id) ?? null,

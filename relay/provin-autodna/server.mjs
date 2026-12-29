@@ -34,6 +34,8 @@
  *   GET  /autodna/jobs/:id        uzdevuma stāvoklis
  *   GET  /autodna/jobs/:id/pdf    saņemtais PDF (glabājas 48 h; PROVIN to paņem pēc "result" notikuma)
  *   POST /autodna/logout          kill switch: aizver pārlūku + izdzēš profilu
+ *   GET  /autodna/human           Bearer: aktīvais cilvēka skats {active, viewerPath, expiresAt, vin, ref} (PROVIN admin lapai)
+ *   GET  /autodna/vnc/<tokens>/…  noVNC (tokens ceļā, bez Bearer; tikai kamēr Turnstile skats atvērts, <= 10 min)
  */
 import { createServer } from "node:http";
 import fs from "node:fs/promises";
@@ -43,6 +45,7 @@ import { chromium } from "playwright";
 import { createAutodnaBrowser } from "./lib/dna-flow.mjs";
 import { isAllowedHost, isForbiddenPath, isPaymentPath, isValidVin, normalizeVin, redact } from "./lib/dna-page.mjs";
 import { createRelayCore, filePdfStore } from "./lib/relay-core.mjs";
+import { createHumanVnc, parseVncRequestPath, proxyVncHttp, proxyVncUpgrade } from "./lib/human-vnc.mjs";
 
 const HOST = process.env.AUTODNA_RELAY_HOST || "127.0.0.1";
 const PORT = Number(process.env.AUTODNA_RELAY_PORT || 8793);
@@ -198,7 +201,10 @@ async function closeContext() {
 await fs.mkdir(DATA_DIR, { recursive: true, mode: 0o750 }).catch(() => undefined);
 
 browser = createAutodnaBrowser({ getContext, email: EMAIL, password: PASSWORD, log, debugDir: DEBUG_DIR, secrets: [TOKEN], purchaseLive: PURCHASE_LIVE });
+// Cilvēka solis: x11vnc + websockify tikai 127.0.0.1 (5994 / 6094), ārā tikai caur /autodna/vnc/<tokens>/ (sk. human-vnc.mjs).
+const human = (process.env.AUTODNA_HUMAN_STEP ?? "1").trim() === "0" ? null : createHumanVnc({ log });
 const core = createRelayCore({
+  human,
   browser,
   notify,
   stateFile: path.join(DATA_DIR, "state.json"),
@@ -239,6 +245,12 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const p = url.pathname.replace(/^\/autodna(?=\/|$)/, "") || "/";
   try {
+    // noVNC: tokens ceļā (bez Bearer - Nila telefona pārlūks), derīgs tikai kamēr skats atvērts; citādi 404.
+    const vncReq = parseVncRequestPath(p);
+    if (vncReq) {
+      if (!human || (req.method !== "GET" && req.method !== "HEAD") || !human.valid(vncReq.token)) return sendJson(res, 404, { error: "not_found" });
+      return proxyVncHttp(req, res, vncReq.rest, url.search, human.httpPort);
+    }
     if (req.method === "GET" && p === "/health") {
       return sendJson(res, 200, { ok: true, credentialsSet: credentialsSet(), purchaseLive: PURCHASE_LIVE, session: core.session().state, browserOpen: Boolean(context), ...core.stats() });
     }
@@ -247,6 +259,9 @@ const server = createServer(async (req, res) => {
 
     if (req.method === "GET" && p === "/session") {
       return sendJson(res, 200, { session: core.session(), balance: core.balance(), purchaseLive: PURCHASE_LIVE, ...core.stats() });
+    }
+    if (req.method === "GET" && p === "/human") {
+      return sendJson(res, 200, human ? human.view() : { active: false });
     }
     if (req.method === "POST" && p === "/login") {
       const out = await core.login();
@@ -269,6 +284,10 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && p === "/probe") {
       const body = await readJson(req);
       return sendJson(res, 200, await core.probe(body.vin));
+    }
+    if (req.method === "POST" && p === "/explore") {
+      const body = await readJson(req);
+      return sendJson(res, 200, await core.explore(String(body.path ?? "/").slice(0, 300)));
     }
     if (req.method === "POST" && p === "/report-photos") {
       const body = await readJson(req);
@@ -315,6 +334,19 @@ const server = createServer(async (req, res) => {
     log(`kļūda: ${e instanceof Error ? e.message : "?"}`);
     return sendJson(res, 500, { error: e?.code || "internal" });
   }
+});
+
+// noVNC WebSocket (tas pats tokens; pēc termiņa / aizvēršanas - 404).
+server.on("upgrade", (req, socket, head) => {
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const p = url.pathname.replace(/^\/autodna(?=\/|$)/, "") || "/";
+  const vncReq = parseVncRequestPath(p);
+  if (!human || !vncReq || !human.valid(vncReq.token)) {
+    socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+    socket.destroy();
+    return;
+  }
+  proxyVncUpgrade(req, socket, head, vncReq.rest, url.search, human.httpPort);
 });
 
 server.listen(PORT, HOST, () => {

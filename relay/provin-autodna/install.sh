@@ -31,7 +31,7 @@ cp /etc/systemd/system/provin-autodna*.service "$BACKUP/" 2>/dev/null || true
 echo "== Pakotnes (Xvfb, Chrome atkarības)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq xvfb fonts-liberation ca-certificates curl >/dev/null
+apt-get install -y -qq xvfb x11vnc websockify novnc fonts-liberation ca-certificates curl >/dev/null
 if ! command -v node >/dev/null 2>&1 || [[ "$(node -v | sed 's/v\([0-9]*\).*/\1/')" -lt 20 ]]; then
   curl -fsSL https://deb.nodesource.com/setup_20.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null

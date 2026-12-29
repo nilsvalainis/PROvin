@@ -15,6 +15,7 @@ const JOB_STATES: readonly AutodnaRelayJobState[] = [
   "running",
   "awaiting_login",
   "checking",
+  "needs_human",
   "purchasing",
   "waiting_report",
   "downloading",

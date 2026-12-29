@@ -8,6 +8,8 @@ import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import {
   AUTODNA_PUSH_ERRORS,
   applyBalanceUpdate,
+  autodnaHumanViewerUrl,
+  autodnaNeedsHumanPush,
   autodnaPdfFileName,
   autodnaVinPageUrl,
   balanceIsStale,
@@ -26,7 +28,7 @@ import {
 } from "@/lib/autodna-auto-store";
 import type { AutodnaAutoStatus, AutodnaBalance, AutodnaSessionState } from "@/lib/autodna-auto-types";
 import { authorizeAutodnaBackgroundPurchase, type AutodnaBackgroundPurchaseRequest } from "@/lib/autodna-background-purchase";
-import { AUTODNA_PRECHECK_BLOCK_LV, autodnaPrecheckCountsLabel, type AutodnaPrecheckGuard } from "@/lib/autodna-purchase-guard";
+import { AUTODNA_PRECHECK_BLOCK_LV, autodnaGuardAwaitsHuman, autodnaPrecheckCountsLabel, type AutodnaPrecheckGuard } from "@/lib/autodna-purchase-guard";
 import { resolveAutodnaPurchaseGuard } from "@/lib/autodna-purchase-precheck";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { extractBearerToken } from "@/lib/iriss-aivars-api-token";
@@ -127,7 +129,7 @@ async function startJob(
     precheck = await guard(config).catch(
       (): AutodnaPrecheckGuard => ({ allowed: false, code: "precheck_unavailable", photos: null, history: null }),
     );
-    if (!precheck.allowed) {
+    if (!precheck.allowed && !autodnaGuardAwaitsHuman(precheck, opts.kind)) {
       const code = precheck.code ?? "precheck_unavailable";
       const status = await saveStatus(sessionId, {
         state: "error",
@@ -426,6 +428,11 @@ export async function handleAutodnaRelayEvent(
   if (typeof ev.credits === "number") await storeBalance(ev.credits);
   if (ev.state !== "result") {
     const status = await saveStatus(sessionId, reduceAutodnaProgress(prev, ev, nowIso()));
+    // Cilvēka solis: viens push ar saiti uz admina lapu (bez tokena); relejs šo notikumu sūta vienreiz uz uzdevumu.
+    if (ev.state === "needs_human") {
+      await sendAdminPush(autodnaNeedsHumanPush(sessionId, ev.vin));
+      return { ok: true, state: status.state };
+    }
     if (status.state === "error" && (status.code === "turnstile" || status.code === "precheck_unavailable")) {
       await sendAdminPush({
         title: "AutoDNA: apstiprini, ka esi cilvēks",
@@ -447,6 +454,21 @@ export async function handleAutodnaRelayEvent(
   }
   const status = await saveResult(sessionId, prev, ev);
   return { ok: true, state: status.state };
+}
+
+/**
+ * Admin lapa «ieliec ķeksi»: aktīvā noVNC skata saite no releja (Bearer). Saite (ar īslaicīgu tokenu) netiek ne
+ * saglabāta, ne logota - tikai atdota ielogotajam adminam pāradresācijai.
+ */
+export async function getAutodnaHumanViewerUrl(): Promise<string | null> {
+  const config = readAutodnaRelayConfig();
+  if (!config) return null;
+  try {
+    const { res, json } = await relayFetch(config, "/human", { timeoutMs: 5000 });
+    return res.ok ? autodnaHumanViewerUrl(config.baseUrl, json) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Pēc ievietošanas blokā - lai neievietotu otrreiz. */

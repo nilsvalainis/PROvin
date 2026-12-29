@@ -76,6 +76,25 @@ relejs -> PROVIN /api/autodna/relay-callback:
 PROVIN: PDF -> Blob + Dropbox `/_PROv/<auto>/AutoDNA - VIN.pdf`; admin panelis vienreiz ievieto blokā (esošais parseris).
 ```
 
+### Cilvēka solis: Turnstile ķeksi liek Nils (29.12.2026)
+
+Ja `/vin/<VIN>` (priekšpārbaude vai pirkuma solis) rāda Cloudflare Turnstile «Verificējiet, ka esat cilvēks»:
+
+1. Relejs ritina lapu līdz rūtiņai (rūtiņu **nespiež**, peli / tastatūru nelieto, lapu nepārlādē), palaiž `x11vnc`
+   (displejs :94, `-localhost`, ports 5994, `-clip` ap rūtiņu) + `websockify` (127.0.0.1:6094) un izveido vienreizēju
+   64 hex tokenu (tikai atmiņā, derīgs ≤ 10 min, pēc tam procesi apturēti, ceļš 404). Žurnālā tokena nav.
+2. Atzvans `{kind:"job", state:"needs_human", code:"turnstile", expiresAt}` (bez tokena). PROVIN sūta **vienu** push
+   «AutoDNA: ieliec ķeksi» ar saiti `/admin/autodna/cilveks` (tikai ielogotam adminam). Lapa ar Bearer pajautā relejam
+   `GET /autodna/human` un pāradresē uz `https://csdd-relay.provin.lv/autodna/vnc/<tokens>/vnc.html?...&resize=scale`.
+3. Nils telefonā ieliek ķeksi pats (īsti X notikumi no noVNC). Relejs ik 3 s nolasa lapu; kad tā gatava - tajā pašā
+   cilnē no jauna nolasa priekšpārbaudi un turpina parasto pirkumu ar visiem aizsargiem (tikai ar >0 foto / vēsturi,
+   tikai kredīts, nekad divreiz). Pēc darba skats aizvērts.
+4. 10 min bez ķekša - skats aizvērts, uzdevums atpakaļ klusajā atkārtošanā (8x ik 4 min), otrs push netiek sūtīts.
+
+Ja PROVIN priekšpārbaudi relejā aizsedz Turnstile, PROVIN pirkuma uzdevumu tomēr nodod relejam (tas pārbauda pats pēc
+ķekša); «nav ierakstu» PROVIN aptur kā līdz šim. Izslēgt: `AUTODNA_HUMAN_STEP=0`. Caddy nav jāmaina (`/autodna/*`
+jau iet uz 8793, WebSocket arī). Pakotnes: `x11vnc`, `websockify`, `novnc` (serverī jau ir listings relejam).
+
 ### Arhīva foto pilnā kvalitātē (`POST /autodna/report-photos`)
 
 Tikai jau nopirktai atskaitei (nekad nepērk). Katrai bildei sadaļā «Transportlīdzekļa arhīva fotogrāfijas» kandidāti no
