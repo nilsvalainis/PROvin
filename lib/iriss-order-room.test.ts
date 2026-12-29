@@ -11,6 +11,7 @@ import {
   irissOrderRoomDocumentCount,
   irissOrderRoomHitBucket,
   irissOrderRoomHitPassesCriteria,
+  splitIrissOrderRoomHits,
   irissOrderRoomHitShareText,
   irissOrderRoomMatch,
   irissOrderRoomOfferMatchesHit,
@@ -24,6 +25,7 @@ import {
   type IrissOrderRoomHit,
   type IrissOrderRoomHitSource,
 } from "@/lib/iriss-order-room";
+import { irissOrderFit } from "@/lib/iriss-order-fit";
 
 function source(partial: Partial<IrissOrderRoomHitSource> & Pick<IrissOrderRoomHitSource, "id">): IrissOrderRoomHitSource {
   return {
@@ -168,7 +170,10 @@ describe("hit buckets", () => {
     expect(irissOrderRoomHitBucket({ dismissed: true, saved: true, offered: true })).toBe("reject");
     expect(irissOrderRoomHitBucket({ dismissed: false, saved: true, offered: true })).toBe("offered");
     expect(irissOrderRoomHitBucket({ dismissed: false, saved: true, offered: false })).toBe("saved");
-    expect(irissOrderRoomHitBucket({ dismissed: false, saved: false, offered: false })).toBe("new");
+    const none = { dismissed: false, saved: false, offered: false };
+    expect(irissOrderRoomHitBucket(none)).toBe("new");
+    const statuses = ["jauns", "skatits", "interesants", "piedavats", "noraidits"] as const;
+    expect(statuses.map((status) => irissOrderRoomHitBucket({ ...none, status }))).toEqual(["new", "seen", "saved", "offered", "reject"]);
   });
 
   it("hides gone cars unless they are rejected or already offered", () => {
@@ -210,7 +215,7 @@ describe("criteria", () => {
     expect(labels).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it("scores a fitting car and drops one that is over budget or the wrong color", () => {
+  it("scores a fitting car and hides one that is over budget", () => {
     const rec = order({
       totalBudget: "16000",
       productionYears: "2012-2015",
@@ -221,18 +226,37 @@ describe("criteria", () => {
       engineType: "3.0 TDI 230kw",
       transmission: "automatic",
     });
-    const good = hit({ id: "g", title: "Audi A6 quattro", price: 14900, color: "melna" });
+    const good = hit({ id: "g", title: "Audi A6 quattro", price: 11900, priceCurrent: 11900, color: "melna" });
     const match = irissOrderRoomMatch(rec, good);
     expect(match.percent).toBe(100);
     expect(match.badges.some((b) => b.label.toLowerCase().includes("quattro") && b.pass)).toBe(true);
+    // Dārgs ir paslēpts; bez cenas un ar citu krāsu paliek (nezināms un krāsa neizmet), nezināmie ir pēdējie.
+    const split = splitIrissOrderRoomHits(
+      irissOrderFit(rec),
+      [good, hit({ id: "over", priceCurrent: 19000 }), hit({ id: "blank", price: null }), hit({ id: "grey", color: "pelēks" })],
+      () => false,
+    );
+    expect(split.hidden.map((h) => h.id)).toEqual(["over"]);
+    expect(split.shown.map((h) => h.id)[0]).toBe("g");
+    // Kopsumma Latvijā, ne plika sludinājuma cena: 14 900 € + izmaksas ir virs 16 000 €.
+    const net = hit({ id: "net", price: 14900, priceCurrent: 14900 });
+    expect(irissOrderRoomHitPassesCriteria(rec, net)).toBe(false);
+    expect(irissOrderRoomMatch(rec, net).badges.find((b) => b.id === "budget")).toMatchObject({ pass: false });
+    // «Filtrs ieslēgts» ir stingrs kā agrāk: bez cenas un nevēlama krāsa neiziet.
     expect(irissOrderRoomHitPassesCriteria(rec, good)).toBe(true);
     expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "over", price: 19000 }))).toBe(false);
     expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "blank", price: null }))).toBe(false);
+    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "grey", color: "pelēks" }))).toBe(false);
     expect(irissOrderRoomMatch(rec, hit({ id: "blank", price: null })).badges.find((b) => b.id === "budget")).toMatchObject({
       label: "nav cenas",
       pass: false,
     });
-    expect(irissOrderRoomHitPassesCriteria(rec, hit({ id: "grey", color: "pelēks" }))).toBe(false);
+  });
+
+  it("nezināms lauks nav zaļš «der», bet «nav datu»", () => {
+    const match = irissOrderRoomMatch(order({ driveType: "Quattro", bodyType: "Sedans" }), hit({ id: "n", title: "Audi A6", bodyType: "" }));
+    expect(match.missing).toBe("nav datu: virsbūve, piedziņa, valsts");
+    expect(match.badges.some((b) => b.id === "body" || b.id === "drive")).toBe(false);
   });
 
   it("does not fail drive when the listing never names a drivetrain", () => {

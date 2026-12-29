@@ -4,6 +4,7 @@
  */
 
 import { parseEnginePowerKwFromText } from "@/lib/engine-power-kw";
+import { formatIrissPowerKwSpec, parseIrissPowerKwFieldSpec, parseIrissPowerKwSpec } from "@/lib/iriss-power-kw-spec";
 import { migrateIrissCriteria, readIrissCriteria } from "@/lib/iriss-criteria-migrate";
 import {
   emptyIrissCriteria,
@@ -92,8 +93,9 @@ export function irissOrderRangeView(rec: Pick<IrissPasutijumsRecord, "criteria">
     mileageTo: slotText(filter?.mileageTo),
     ccFrom: slotText(filter?.ccFrom),
     ccTo: slotText(filter?.ccTo),
-    kwFrom: slotText(filter?.kwFrom),
-    kwTo: slotText(filter?.kwTo),
+    // Saraksts vienā laukā nosaka abas robežas: otrā laukā aprēķināto skaitli nerāda.
+    kwFrom: parseIrissPowerKwFieldSpec(filter?.kwTo.manual) ? "" : slotText(filter?.kwFrom),
+    kwTo: parseIrissPowerKwFieldSpec(filter?.kwFrom.manual) ? "" : slotText(filter?.kwTo),
   };
 }
 
@@ -149,6 +151,13 @@ function parseRangeInput(field: IrissOrderRangeField, raw: string): { value: num
   if (field === "mileageFrom" || field === "mileageTo") return parseKm(raw);
   if (field === "ccFrom" || field === "ccTo") return parseDisplacementCc(raw);
   return parsePowerKwInput(raw);
+}
+
+/** Saraksts paliek tekstā, kamēr strukturētais lauks ir tā aptverošais diapazons. */
+function keepPowerList(filter: IrissCriteriaFilter, powerKw: string): string | null {
+  const spec = parseIrissPowerKwSpec(powerKw);
+  if (!spec || spec.ranges.length < 2) return null;
+  return spec.bounds[0] === filter.kwFrom.value && spec.bounds[1] === filter.kwTo.value ? powerKw : null;
 }
 
 export function formatIrissRangePair(from: number | null, to: number | null): string {
@@ -211,7 +220,7 @@ function legacyFromFilter(filter: IrissCriteriaFilter, prev: IrissPasutijumsReco
     productionYears: formatIrissRangePair(filter.yearFrom.value, filter.yearTo.value) || prev.productionYears,
     totalBudget: formatIrissRangePair(filter.budgetFrom.value, filter.budgetTo.value) || prev.totalBudget,
     maxMileage: formatIrissRangePair(filter.mileageFrom.value, filter.mileageTo.value) || prev.maxMileage,
-    powerKw: formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value) || prev.powerKw,
+    powerKw: keepPowerList(filter, prev.powerKw) ?? (formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value) || prev.powerKw),
   };
 }
 
@@ -225,8 +234,19 @@ export function applyIrissOrderRangeEdit(
   const filter = firstFilter(criteria);
   filter.enabled = true;
   filter.useForm = true;
-  const parsed = parseRangeInput(field, raw);
-  filter[field] = irissCriteriaValue(parsed.value, "form", parsed.manual);
+  const powerPair = field === "kwFrom" ? (["kwFrom", "kwTo"] as const) : field === "kwTo" ? (["kwTo", "kwFrom"] as const) : null;
+  // Jaudas saraksts «120, 129, 147-149» vienā laukā: robežas ir aptverošais diapazons, laukā paliek rakstītais.
+  const power = powerPair ? parseIrissPowerKwFieldSpec(raw) : null;
+  if (powerPair && power) {
+    filter.kwFrom = irissCriteriaValue(power.bounds[0], "form");
+    filter.kwTo = irissCriteriaValue(power.bounds[1], "form");
+    filter[powerPair[0]].manual = raw;
+  } else {
+    // Saraksta vietā parasts skaitlis: no saraksta aprēķinātā otra robeža vairs neder.
+    if (powerPair && powerPair.some((key) => parseIrissPowerKwFieldSpec(filter[key].manual))) filter[powerPair[1]] = irissCriteriaValue(null, "form");
+    const parsed = parseRangeInput(field, raw);
+    filter[field] = irissCriteriaValue(parsed.value, "form", parsed.manual);
+  }
   stampMakeModel(filter, prev.brandModel);
   const legacy = legacyFromFilter(filter, prev);
   if (field === "yearFrom" || field === "yearTo") {
@@ -239,7 +259,7 @@ export function applyIrissOrderRangeEdit(
     legacy.maxMileage = formatIrissRangePair(filter.mileageFrom.value, filter.mileageTo.value);
   }
   if (field === "kwFrom" || field === "kwTo") {
-    legacy.powerKw = formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value);
+    legacy.powerKw = power ? formatIrissPowerKwSpec(power) : formatIrissRangePair(filter.kwFrom.value, filter.kwTo.value);
   }
   return applyIrissFieldEdit(prev, { ...legacy, criteria }, nowMs);
 }

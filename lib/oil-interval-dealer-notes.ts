@@ -887,6 +887,11 @@ const NOT_SKIPPED_THOUGHT_RE = new RegExp(
 const VISITS_NO_LIST_THOUGHT_RE =
   /(?:apkop|ierakst|apmeklējum|vizīt)\p{L}*[^\n<]{0,70}?(?<!\p{L})(?:bez|nav\s+norādīts)\s+(?:\p{L}+\s+){0,2}?(?:darbu\s+(?:aprakst|atšifr|sarakst|satur|uzskait)|atšifrēt\p{L}*\s+darb)\p{L}*|(?:visit|record|service|entr)\p{L}*[^\n<]{0,40}?without\s+(?:a\s+)?(?:list\s+of\s+work|detailed\s+(?:description\s+of\s+work|work\s+description))|(?:визит|запис|обслуживани)\p{L}*[^\n<]{0,40}?без\s+(?:перечня|(?:подробного|детального)\s+описания)\s+работ|(?:besuch|eintr[aä]g|wartung)\p{L}*[^\n<]{0,40}?ohne\s+(?:Arbeitsliste|(?:detaillierte|genaue)\s+Arbeitsbeschreibung)/iu;
 
+/** Citas maiņas (kārbas eļļa, siksna, šķidrumi) ir cits fakts - tās ar dzinēja eļļu nejauc. */
+const OTHER_CHANGE_RE = /kārb|transmisij|haldex|reduktor|diferenciāl|siksn|ķēd|šķidrum|svec|gearbox|transmission|belt|chain|fluid|короб|ремн|цеп|жидкост|Getriebe|riemen|kette|flüssigkeit/iu;
+const isNotSkippedThought = (s: string) => NOT_SKIPPED_THOUGHT_RE.test(s) && !OTHER_CHANGE_RE.test(s);
+const isVisitsThought = (s: string) => VISITS_NO_LIST_THOUGHT_RE.test(s) && !OTHER_CHANGE_RE.test(s);
+
 type ThoughtSpan = { start: number; end: number; text: string; heading: boolean };
 
 const BLOCK_TOKEN_RE = /<br\s*\/?>|<\/?(?:p|div|li|ul|ol)(?:\s[^>]*)?>|\n/giu;
@@ -947,9 +952,9 @@ export type OilThoughtScan = {
 
 export function scanOilThoughts(text: string): OilThoughtScan {
   const spans = oilSentenceSpans(text ?? "");
-  const visits = spans.filter((s) => VISITS_NO_LIST_THOUGHT_RE.test(s.text)).map((s) => s.text);
+  const visits = spans.filter((s) => isVisitsThought(s.text)).map((s) => s.text);
   return {
-    notSkipped: spans.filter((s) => NOT_SKIPPED_THOUGHT_RE.test(s.text)).map((s) => s.text),
+    notSkipped: spans.filter((s) => isNotSkippedThought(s.text)).map((s) => s.text),
     visits,
     visitCounts: visits.map(visitCountOf).filter((n): n is number => n != null),
   };
@@ -985,8 +990,8 @@ function factTokens(s: string): string[] {
 export function dedupeOilThoughts(text: string, keep = ""): string {
   if (!text) return text;
   const spans = oilSentenceSpans(text);
-  const a = spans.filter((s) => NOT_SKIPPED_THOUGHT_RE.test(s.text));
-  const b = spans.filter((s) => VISITS_NO_LIST_THOUGHT_RE.test(s.text));
+  const a = spans.filter((s) => isNotSkippedThought(s.text));
+  const b = spans.filter((s) => isVisitsThought(s.text));
   if (a.length < 2 && b.length < 2) return text;
   const canon = canonicalNotSkippedNotes();
   const isCanonA = (s: ThoughtSpan) => canon.includes(normalizeForNoteCompare(s.text));

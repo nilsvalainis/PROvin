@@ -235,6 +235,8 @@ describe("vecais teksts: vārti krīt, drošības tīkls salabo", () => {
     expect(findOilThoughtProblem(out)).toBeNull();
     expect(out).toContain("Turbokompresors\nTurbīna nolietojas.");
     expect(dedupeOilThoughts(risk, risk)).toBe(risk);
+    const gearbox = `${OIL_NOT_SKIPPED_NOTE.lv} Tas nenozīmē, ka kārbas eļļas maiņa nav veikta.`;
+    expect(dedupeOilThoughts(gearbox)).toBe(gearbox);
     const facts = "Ir 9 ieraksti bez darbu saraksta. Ieraksts 05.05.2020 ar 91 234 km ir bez darbu apraksta.";
     expect(dedupeOilThoughts(facts)).toBe(facts);
     expect(findOilThoughtProblem(facts)?.reason).toContain("2 reizes");
