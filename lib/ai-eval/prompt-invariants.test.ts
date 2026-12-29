@@ -194,7 +194,9 @@ describe("PROVIN AI prompt invariants", () => {
 
   it("mileage-band rules calibrate risk without exaggeration", () => {
     expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/Nepārspīlē/);
-    expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/maksimāli 1–2|tikai 1–2/);
+    // 29.12 (Nils: riski nedrīkst būt maigi): skaita griestu «galvenais risks max 1-2» vairs nav.
+    expect(AI_MILEAGE_BAND_RISK_RULES).not.toMatch(/maksimāli 1[–-]2|tikai 1[–-]2/);
+    expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/risku skaitu neierobežo/);
     expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/20 000–40 000 km/);
     expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/nepierādītu/);
     expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/Vecums nav tas pats/);
@@ -256,7 +258,8 @@ describe("PROVIN AI prompt invariants", () => {
     expect(block).toMatch(/NAV risks/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/iekšēja/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/Pirmā rindkopa/);
-    expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/maksimāli 1–2/);
+    expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).not.toMatch(/maksimāli 1[–-]2/);
+    expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/bez skaita griestiem/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/NOSACĪTA/);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/aprīkojums \+ šī mezgla risks/i);
     expect(AI_TECHNICAL_RISKS_FLAGSHIP_RULES).toMatch(/veiksmīgākā konstrukcija/);
@@ -592,7 +595,7 @@ describe("PROVIN AI prompt invariants", () => {
     );
   });
 
-  it("service records stay literal and high-km outlook is mandatory", () => {
+  it("service records stay literal; no 150-200 km outlook block (29.12)", () => {
     expect(AI_SERVICE_RECORD_LITERAL_RULES).toMatch(/SERVICE RECORD LITERAL READING/);
     expect(AI_SERVICE_RECORD_LITERAL_RULES).toMatch(/Transmisijas apkope/);
     expect(AI_SERVICE_RECORD_LITERAL_RULES).toMatch(/Akumulators/);
@@ -600,8 +603,8 @@ describe("PROVIN AI prompt invariants", () => {
     expect(AI_SERVICE_RECORD_LITERAL_RULES).toMatch(/NO SOURCE URLS|http/);
     expect(AI_SERVICE_RECORD_LITERAL_RULES).toMatch(/persona noun|FORBIDDEN PERSONA/);
     expect(AI_SERVICE_RECORD_LITERAL_RULES).toMatch(/km nav|Nav ierakstu/);
-    expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/150–200 tūkst|150-200/);
-    expect(AI_MILEAGE_BAND_RISK_RULES).toMatch(/GPF|DPF/);
+    // 29.12 (likums 17.12 «bez km diapazoniem»): «150-200 tūkst. km outlook (mandatory)» izņemts.
+    expect(AI_MILEAGE_BAND_RISK_RULES).not.toMatch(/150[–-]200 tūkst|outlook/);
     expect(readRepo("lib/provin-aggregate-case-rules.ts")).toMatch(/renault_h5h_tce/);
     expect(readRepo("lib/provin-aggregate-case-rules.ts")).toMatch(/RN17/);
   });

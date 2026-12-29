@@ -321,5 +321,10 @@
  *   (lib/manual-field-polish.ts), pazudušie operatora fakti ielikti atpakaļ, nevis lauks izlaists.
  * - 2026-12-27.4 - Kopsavilkums (Multivan): kods neatstāj pārgrieztus teikumus; beigušos apskati, cenas kritumu no 10 %
  *   un rūsas pazīmes fotogrāfijās ieliek kods (lib/summary-alerts.ts); rindkopas saistītas ar pārejām.
+ * - 2026-12-29.1 - Riski «pārāk maigi» (Nils 29.12): pamatojuma sargs patur sadaļas ar KB / kontrolsaraksta / datu /
+ *   identificēta agregāta pamatu, izmet tikai pretrunīgo un dublikātus ar iemeslu karogos (lib/tech-risk-grounding.ts);
+ *   KB meklēšana kods -> ģimene -> tilpums/jauda, citādi IDENTIFIKĀCIJAS LAPA (lib/powertrain-knowledge-lookup.ts);
+ *   atsaukumi tikai ar attiecināmību šim auto; bez «150-200 outlook», «max 1-2», «sadaļu izlaiž»; valodas etalons
+ *   (varbūtība, «ātrumkārba», skaitlis tikai no KB / datiem).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-27.4";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-29.1";
