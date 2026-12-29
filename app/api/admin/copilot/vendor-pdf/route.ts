@@ -9,9 +9,10 @@
 import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
-import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { parseSourcePdfBlobRefs } from "@/lib/admin-source-pdf-blob-constants";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
+import { resolveApplySourceBlocks } from "@/lib/apply-source-blocks-server";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
 import { parseVendorPdfTarget, runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
 
@@ -68,7 +69,8 @@ export async function POST(req: Request) {
   let sourceBlocks: WorkspaceSourceBlocks;
   try {
     const raw = JSON.parse(str(form.get("sourceBlocks")) || "{}") as Partial<WorkspaceSourceBlocks>;
-    sourceBlocks = mergeSourceBlocksWithDefaults(raw);
+    // Bloks, kura pieprasījumā nav, nāk no saglabātā melnraksta - netiek iztukšots.
+    sourceBlocks = await resolveApplySourceBlocks(sessionId, raw);
   } catch {
     return NextResponse.json({ error: "missing_source_blocks" }, { status: 400 });
   }

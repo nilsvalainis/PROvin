@@ -12,7 +12,7 @@ import {
   type AutoRecordsServiceRow,
 } from "@/lib/auto-records-paste-parse";
 import {
-  mergeAutoRecordsServiceWorkRow,
+  mergeAutoRecordsServiceWorkRows,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
 import { overlayNonemptyVehicleInfo, sanitizeDealerVehicleInfo } from "@/lib/dealer-vehicle-info-en";
@@ -671,10 +671,10 @@ export function applyOneautoToAutoRecords<T extends AutoRecordsOneautoTarget>(
   const equipment =
     incomingEquip.length === 0 ? reportEquip : fillEmptyOnly ? appendMissingEquipment(reportEquip, incomingEquip) : incomingEquip;
 
-  let serviceWorks = dropFutureDatedRows(current.serviceWorks ?? []);
-  for (const row of dropFutureDatedRows(oneautoDisplayToServiceWorks(input.display))) {
-    serviceWorks = mergeAutoRecordsServiceWorkRow(serviceWorks, row);
-  }
+  const serviceWorks = mergeAutoRecordsServiceWorkRows(
+    dropFutureDatedRows(current.serviceWorks ?? []),
+    dropFutureDatedRows(oneautoDisplayToServiceWorks(input.display)),
+  );
 
   const serviceHistory = mergeMileageRows(
     current.serviceHistory ?? [],

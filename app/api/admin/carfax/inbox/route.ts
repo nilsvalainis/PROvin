@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
-import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { resolveApplySourceBlocks } from "@/lib/apply-source-blocks-server";
 import { attachUnmatchedCarfaxPdf, listCarfaxUnmatched, readServerCarfaxPdfMeta } from "@/lib/carfax-inbox";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 
@@ -40,7 +41,13 @@ export async function POST(req: Request) {
   const md5 = typeof body.md5 === "string" ? body.md5.trim().toLowerCase() : "";
   if (!isSafeOrderDraftSessionId(sessionId)) return NextResponse.json({ error: "invalid_session" }, { status: 400 });
   if (!/^[a-f0-9]{32}$/.test(md5)) return NextResponse.json({ error: "invalid_md5" }, { status: 400 });
-  const blocks = mergeSourceBlocksWithDefaults((body.sourceBlocks ?? {}) as Partial<WorkspaceSourceBlocks>);
+  // Bloks, kura pieprasījumā nav (carfax / csdd / auto_records), nāk no saglabātā melnraksta.
+  let blocks: WorkspaceSourceBlocks;
+  try {
+    blocks = await resolveApplySourceBlocks(sessionId, body.sourceBlocks, ["carfax", "csdd", "auto_records"]);
+  } catch {
+    return NextResponse.json({ error: "missing_source_blocks" }, { status: 503 });
+  }
   const res = await attachUnmatchedCarfaxPdf({
     sessionId,
     md5,

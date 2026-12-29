@@ -15,7 +15,7 @@
 
 import {
   autoRecordsServiceWorkRowHasData,
-  mergeAutoRecordsServiceWorkRow,
+  mergeAutoRecordsServiceWorkRows,
   sortAutoRecordsServiceWorkRows,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
@@ -566,7 +566,7 @@ export function mergeCarfaxUsServiceWorks(
 ): { rows: AutoRecordsServiceWorkRow[]; added: number } {
   let rows = existing.filter(autoRecordsServiceWorkRowHasData);
   const before = rows.length;
-  for (const row of carfaxUsServiceWorks(records)) rows = mergeAutoRecordsServiceWorkRow(rows, row);
+  rows = mergeAutoRecordsServiceWorkRows(rows, carfaxUsServiceWorks(records));
   rows = sortAutoRecordsServiceWorkRows(rows);
   return { rows, added: Math.max(0, rows.length - before) };
 }
