@@ -738,7 +738,13 @@ export function auctionArchiveLotFacts(r: ThecarapiAdminRecord, opts: { showPric
     if (logBook === true) parts.push("servisa grāmata ir");
     condition.push({ k: "Servisa vēsture izsolē", v: cap(parts.join(", ")) });
   }
-  if (svcDate || svcKm) condition.push({ k: "Pēdējais serviss", v: [svcDate, svcKm ? `${fmtInt(svcKm)} km` : ""].filter(Boolean).join(", ") });
+  // Servisa nobraukums līdz 1000 km ir piegādes / sagatavošanas atzīme, nevis serviss - viens pats («84 km») klientam nesaprotams (29.12).
+  const svcKmShown = svcKm != null && svcKm >= 1000 ? svcKm : null;
+  if (svcDate || svcKmShown) {
+    // Tikai km bez datuma: skaidri, ka tas ir auto nobraukums servisa brīdī.
+    const kmText = svcKmShown ? (svcDate ? `${fmtInt(svcKmShown)} km` : `pie ${fmtInt(svcKmShown)} km`) : "";
+    condition.push({ k: "Pēdējais serviss", v: [svcDate, kmText].filter(Boolean).join(", ") });
+  }
   const mot = archiveDay(g.tail("motdate", "nextinspection", "inspectiondue"));
   if (mot) condition.push({ k: "Tehniskās apskates termiņš", v: mot });
   const odo = yesNo(g.tail("odometerwarranty"));
@@ -825,10 +831,10 @@ export function auctionArchiveLotFacts(r: ThecarapiAdminRecord, opts: { showPric
       prices: keep("prices", prices),
       keys,
       damagesDeclared,
-      lastServiceKm: svcKm,
+      lastServiceKm: svcKmShown,
     };
   }
-  return { country, location, lotNo, sale, condition, prices, keys, damagesDeclared, lastServiceKm: svcKm };
+  return { country, location, lotNo, sale, condition, prices, keys, damagesDeclared, lastServiceKm: svcKmShown };
 }
 
 /* ---------- galvenie fakti (salīdzinājums starp izsolēm) ---------- */

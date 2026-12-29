@@ -89,6 +89,7 @@ const NOUNS: Record<string, Noun> = {
   door: { lv: "durvis", g: "pl" },
   doors: { lv: "durvis", g: "pl" },
   mirror: { lv: "spogulis", g: "m" },
+  "mirror-housing": { lv: "spoguļa korpuss", g: "m" },
   wheel: { lv: "ritenis", g: "m" },
   rim: { lv: "disks", g: "m" },
   tire: { lv: "riepa", g: "f" },
@@ -854,7 +855,8 @@ function sizeText(rest: string): string {
   const unit = (u: string) => (/^(µm|um|μm)$/i.test(u) ? "µm" : u);
   const between = /gte-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)-lt-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
   if (between) return `${between[1]}-${between[3]} ${unit(between[4]!)}`;
-  const lt = /(?:^|\.|-)lt-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
+  // «lte-3mm» (≤ 3 mm) un «lt-3mm» - abi «līdz 3 mm» (29.12: «Lte 3mm» palika angliski).
+  const lt = /(?:^|\.|-)lte?-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
   if (lt) return `līdz ${lt[1]} ${unit(lt[2]!)}`;
   const gte = /(?:^|\.|-)gte?-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
   if (gte) return `no ${gte[1]} ${unit(gte[2]!)}`;
@@ -864,6 +866,8 @@ function sizeText(rest: string): string {
 function thicknessText(last: string): string {
   const gte = /^gte?-(\d+(?:\.\d+)?)(mm)$/.exec(last);
   if (gte) return `≥${gte[1]} mm`;
+  const lte = /^lte-(\d+(?:\.\d+)?)(mm)$/.exec(last);
+  if (lte) return `≤${lte[1]} mm`;
   const lt = /^lt-(\d+(?:\.\d+)?)(mm)$/.exec(last);
   if (lt) return `<${lt[1]} mm`;
   const between = /^gte-(\d+)mm-lt-(\d+)mm$/.exec(last);
@@ -885,8 +889,20 @@ const PART_OVERRIDES: Record<string, string> = {
   seat: "Sēdeklis",
 };
 
+/**
+ * Lakas biezuma mērījumu nosaukumi («Paint door driver», «Paint hood»): priedēklis «paint» nav detaļa; «driver» /
+ * «passenger» pie durvīm - priekšējās kreisās / labās durvis (avots tās pašas durvis dod arī kā `front-left-door`,
+ * tāpēc LV tulkojums sakrīt un dublikāts tiek apvienots).
+ */
+function normalizePartKey(key: string): string {
+  let k = key.replace(/^paint-/, "");
+  const m = /^(?:(door)-(driver|passenger)|(driver|passenger)-(door))$/.exec(k);
+  if (m) k = `front-${(m[2] ?? m[3]) === "driver" ? "left" : "right"}-door`;
+  return k;
+}
+
 export function translatePart(raw: string): string {
-  const key = raw.trim().toLowerCase().replace(/[_\s]+/g, "-");
+  const key = normalizePartKey(raw.trim().toLowerCase().replace(/[_\s]+/g, "-"));
   if (!key) return "";
   if (PART_OVERRIDES[key]) return PART_OVERRIDES[key]!;
   if (NOUNS[key]) return capitalize(NOUNS[key].lv);
@@ -951,6 +967,19 @@ export function translateDamageDescription(raw: string): string {
   return DAMAGE_DESCRIPTIONS[key] ?? "";
 }
 
+/**
+ * «Skrāpējums līdz gruntij, krāsa nav bojāta» -> veids («Skrāpējums») + piebilde («līdz gruntij, krāsa nav bojāta»).
+ * Modelis veidu un dziļumu saliek ar atstarpi; klienta sarakstā vajag «veids, dziļums».
+ */
+export function splitDamageType(type: string): { head: string; rest: string } {
+  const t = type.trim();
+  const low = t.toLowerCase();
+  const heads = [...new Set(Object.values(DAMAGE_TYPES))].sort((a, b) => b.length - a.length);
+  const head = heads.find((h) => low === h.toLowerCase() || low.startsWith(`${h.toLowerCase()} `) || low.startsWith(`${h.toLowerCase()},`));
+  if (!head) return { head: t, rest: "" };
+  return { head: t.slice(0, head.length), rest: t.slice(head.length).replace(/^[\s,]+/, "") };
+}
+
 /** Tikai vārdnīcas trāpījums (bez rezerves). */
 export function knownDamageType(raw: string): string {
   return DAMAGE_TYPES[enumKey(raw)] ?? "";
@@ -991,6 +1020,11 @@ export function auto1QuickHighlightKind(raw: string): "part" | "description" | n
 /** Netulkota avota atslēga bez atstarpēm («damage-type-quick-highlight-description») - klientam nav teksts. */
 export function isUntranslatedSlug(raw: string): boolean {
   return /^[a-z0-9]+(?:[-_][a-z0-9]+){2,}$/.test(raw.trim());
+}
+
+/** `global.damages-v3.*` atslēga - bojājumu vārdnīcas ieraksts (dziļums, krāsas stāvoklis), nevis izsoles brīvs apraksts. */
+export function isDamageVocabularyKey(raw: string): boolean {
+  return Boolean(i18nFamily(raw)?.domain.startsWith("damages"));
 }
 
 export function isI18nKey(raw: string): boolean {

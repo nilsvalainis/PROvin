@@ -65,13 +65,12 @@ describe("izsoles kartīte: AUTO1 pilnā forma (detail-auto1-full-anon.json)", (
     expect(parts.equipment).toContain("Seat heating front");
   });
 
-  it("apraksts bez i18n atslēgām: deep-to-primer -> «Dziļš, līdz gruntij»", () => {
-    expect(auctionArchiveDescriptions(record)).toEqual(["Dziļš, līdz gruntij"]);
+  it("bojājumu vārdnīcas atslēgas (deep-to-primer u.c.) nav «Izsoles apraksts» (29.12)", () => {
+    expect(auctionArchiveDescriptions(record)).toEqual([]);
     const html = parts.lots.join("");
-    expect(html).toContain("Dziļš, līdz gruntij");
+    expect(html).not.toContain("Izsoles apraksts");
     expect(html).not.toContain("global.");
     expect(html).not.toContain("damages-v3");
-    // Jau LV teksts - AI tulkošanai nesūta.
     expect(auctionArchiveTextsToTranslate([record])).not.toContain("Dziļš, līdz gruntij");
   });
 });
