@@ -58,7 +58,7 @@ describe("sūtīšana", () => {
       if (sub.endpoint.endsWith("gone")) throw Object.assign(new Error("gone"), { statusCode: 410 });
     });
     const r = await sendAdminPush(adminPushQuickEvalMessage({ id: "p", vin: null }));
-    expect(r).toEqual({ sent: 1, removed: 1 });
+    expect(r).toEqual({ sent: 1, removed: 1, devices: 2, failed: [] });
     expect(sendNotification.mock.calls.map((c) => c[0].endpoint).sort()).toEqual(["https://push/admin-gone", "https://push/admin-ok"]);
     expect((await store.listAdminPushSubscriptions()).map((s) => s.endpoint).sort()).toEqual(["https://push/admin-ok", "https://push/staff"]);
   });
