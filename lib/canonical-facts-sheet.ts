@@ -5,6 +5,7 @@
  */
 import { SMALL_ODOMETER_DROP_MAX_KM, smallOdometerDropSentenceLv, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { CSDD_EMISSIONS_FACTS_TITLE, csddEmissionFactLines } from "@/lib/csdd-inspection-emissions";
+import { dpfLawFactLine } from "@/lib/dpf-foreign-inspection-law";
 import { listingHistoryFactLines } from "@/lib/listing-history-facts";
 import { isolatedEntryTypoSentenceLv, type IsolatedEntryTypo } from "@/lib/odometer-isolated-entry-typo";
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
@@ -929,7 +930,8 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     }),
   });
 
-  const emissionLines = input.omitCsddRegistrySignals ? [] : csddEmissionFactLines(csdd);
+  const dpfLine = input.omitCsddRegistrySignals ? null : dpfLawFactLine(csdd);
+  const emissionLines = input.omitCsddRegistrySignals ? [] : [...csddEmissionFactLines(csdd), ...(dpfLine ? [dpfLine] : [])];
   const facts: CanonicalFacts = {
     vin: input.vin?.trim() ?? "",
     makeModel: csdd.makeModel.trim(),

@@ -15,6 +15,7 @@ import {
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { enforceSmallOdometerDropText } from "@/lib/odometer-small-drop";
 import { ensureParticulateRiskSection } from "@/lib/csdd-inspection-emissions";
+import { ensureDpfForeignInspectionRisk } from "@/lib/dpf-foreign-inspection-law";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { ADMIN_TECHNICAL_RISKS_LABEL } from "@/lib/admin-workspace-field-labels";
 import {
@@ -619,7 +620,7 @@ export async function generateTechnicalRiskAnalysisWithAi(
     const withOilNote = ensureOilNotSkippedNote(noSmallDrop, input.manualBasePlain ?? "");
     // 23.12 (BMW 530d): CSDD fiksēts cieto daļiņu pārsniegums - daļiņu filtrs risku sadaļā obligāti (ar roku labotam laukam - tikai brīdinājums).
     const csdd = mergeSourceBlocksWithDefaults(input.sourceBlocks).csdd;
-    return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureParticulateRiskSection(withOilNote, csdd) };
+    return { ...result, text: input.manualBasePlain?.trim() ? withOilNote : ensureDpfForeignInspectionRisk(ensureParticulateRiskSection(withOilNote, csdd), csdd) };
   }
   throw new Error("powertrain_contradiction");
 }

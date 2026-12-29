@@ -6,6 +6,7 @@
 import { applyClientReportStaticTranslations, type ClientReportLang } from "@/lib/client-report-i18n";
 import { htmlTextStillLatvian } from "@/lib/client-report-html-residue";
 import { countryIsoFromLvLocative, ISO2_TO_LV_NAME } from "@/lib/country-names-lv";
+import { DPF_LAW_SENTENCES } from "@/lib/dpf-foreign-inspection-law";
 import { translateClientReportLvTermExact, translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
 
 type Target = Exclude<ClientReportLang, "lv">;
@@ -36,7 +37,18 @@ function countryNameFromLocative(word: string, lang: Target): string | null {
   return iso ? (COUNTRY_NAME_I18N[iso]?.[lang] ?? null) : null;
 }
 
+function escapeRe(t: string): string {
+  return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** 29.12: DPF pie ārvalsts apskates - koda teikumi ar gataviem tulkojumiem (nevis AI atlieku gājienam). */
+const DPF_LAW_RULES: Rule[] = Object.values(DPF_LAW_SENTENCES).map((s) => ({
+  re: new RegExp(escapeRe(s.lv), "g"),
+  to: { en: () => s.en, ru: () => s.ru, de: () => s.de },
+}));
+
 const RULES: Rule[] = [
+  ...DPF_LAW_RULES,
   {
     re: /(\d+) (?:ieraksts|ieraksti|ierakstu) bez pretrunām/g,
     to: {
