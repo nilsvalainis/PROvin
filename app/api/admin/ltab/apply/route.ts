@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
-import { mergeSourceBlocksWithDefaults, type LtabBlockState } from "@/lib/admin-source-blocks";
+import type { LtabBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { resolveApplySourceBlocks } from "@/lib/apply-source-blocks-server";
 import { markLtabAutoApplied } from "@/lib/ltab-auto";
 import { applyLtabStatusToBlock } from "@/lib/ltab-apply";
 import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
@@ -29,7 +30,13 @@ export async function POST(req: Request) {
   if (!status || (status.state !== "claims" && status.state !== "no_claims")) {
     return NextResponse.json({ error: "no_result" }, { status: 409 });
   }
-  const blocks = mergeSourceBlocksWithDefaults({ ltab: body.ltab as LtabBlockState });
+  // Bez `ltab` pieprasījumā - saglabātais LTAB bloks (ar roku rakstītais komentārs u.c. nepazūd).
+  let blocks: WorkspaceSourceBlocks;
+  try {
+    blocks = await resolveApplySourceBlocks(sessionId, { ltab: body.ltab as LtabBlockState | undefined }, ["ltab"]);
+  } catch {
+    return NextResponse.json({ error: "missing_source_blocks" }, { status: 503 });
+  }
   if (status.state === "claims" && !status.certificate) return NextResponse.json({ error: "no_certificate" }, { status: 409 });
   const ltab = applyLtabStatusToBlock(blocks.ltab, status) ?? blocks.ltab;
   const next = await markLtabAutoApplied(sessionId);

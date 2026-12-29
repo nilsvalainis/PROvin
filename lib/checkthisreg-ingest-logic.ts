@@ -12,7 +12,7 @@ import { OUTVIN_VEHICLE_INFO_ROWS, type OutvinDealerReport, type OutvinVehicleIn
 import { normalizeAutoRecordsOdometer, sortAutoRecordsDescending, type AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import {
   autoRecordsServiceWorkRowHasData,
-  mergeAutoRecordsServiceWorkRow,
+  mergeAutoRecordsServiceWorkRows,
   sortAutoRecordsServiceWorkRows,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
@@ -229,7 +229,7 @@ export function mergeCtrSpec(
 
 export function applyCtrToAutoRecords(ar: AutoRecordsBlockState, patch: CtrAutoRecordsPatch): AutoRecordsBlockState {
   let works = (ar.serviceWorks ?? []).filter(autoRecordsServiceWorkRowHasData);
-  for (const row of patch.serviceWorks) works = mergeAutoRecordsServiceWorkRow(works, row);
+  works = mergeAutoRecordsServiceWorkRows(works, patch.serviceWorks);
   works = sortAutoRecordsServiceWorkRows(works);
 
   const history = (ar.serviceHistory ?? []).filter((r) => r.date.trim() || r.odometer.trim());

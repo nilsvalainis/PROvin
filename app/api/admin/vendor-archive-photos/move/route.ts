@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
-import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { resolveApplySourceBlocks } from "@/lib/apply-source-blocks-server";
 import { moveVendorArchiveGroup } from "@/lib/vendor-archive-photos-import";
 
 export const runtime = "nodejs";
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
   if (!groupId || !to) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   let sourceBlocks: WorkspaceSourceBlocks;
   try {
-    sourceBlocks = mergeSourceBlocksWithDefaults((body.sourceBlocks ?? {}) as Partial<WorkspaceSourceBlocks>);
+    // Bloks, kura pieprasījumā nav, nāk no saglabātā melnraksta - netiek iztukšots (sk. `resolveApplySourceBlocks`).
+    sourceBlocks = await resolveApplySourceBlocks(sessionId, body.sourceBlocks);
   } catch {
     return NextResponse.json({ error: "missing_source_blocks" }, { status: 400 });
   }

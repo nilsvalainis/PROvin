@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
-import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { resolveApplySourceBlocks } from "@/lib/apply-source-blocks-server";
 import { readAutodnaAutoStatus, readAutodnaPdf } from "@/lib/autodna-auto-store";
 import { readCarverticalAutoStatus, readCarverticalPdf } from "@/lib/carvertical-auto-store";
 import { getDropboxClient } from "@/lib/dropbox-client";
@@ -60,7 +61,8 @@ export async function POST(req: Request) {
   const source = body.source;
   let sourceBlocks: WorkspaceSourceBlocks;
   try {
-    sourceBlocks = mergeSourceBlocksWithDefaults((body.sourceBlocks ?? {}) as Partial<WorkspaceSourceBlocks>);
+    // Bloks, kura pieprasījumā nav, nāk no saglabātā melnraksta - netiek iztukšots (sk. `resolveApplySourceBlocks`).
+    sourceBlocks = await resolveApplySourceBlocks(sessionId, body.sourceBlocks);
   } catch {
     return NextResponse.json({ error: "missing_source_blocks" }, { status: 400 });
   }

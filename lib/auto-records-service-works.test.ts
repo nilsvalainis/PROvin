@@ -6,6 +6,7 @@ import {
   autoRecordsServiceWorkRowsToPlainText,
   formatServiceWorkOdometer,
   mergeAutoRecordsServiceWorkRow,
+  mergeAutoRecordsServiceWorkRows,
   normalizeAutoRecordsServiceWorkRows,
   parseAutoRecordsServiceWorkLines,
   parseDealerNarrativeServiceWorks,
@@ -348,6 +349,32 @@ describe("servisa darbu rindas", () => {
     );
     expect(rows[0]!.works.split("\n")).toEqual(["Eļļas maiņa", "Gaisa filtra elements"]);
     expect(rows[0]!.works).not.toMatch(/underwent scheduled/i);
+  });
+
+  it("27.12: vienā ielādē divi notikumi ar vienu datumu + km + vietu - otrā notikuma darbi netiek izmesti", () => {
+    const visit = { date: "29.11.2019", odometer: "120 345", location: "Autohaus Musterstadt" };
+    const rows = mergeAutoRecordsServiceWorkRows(
+      [],
+      [
+        { ...visit, works: "Eļļas maiņa\nEļļas filtrs" },
+        { ...visit, works: "Servisa piezīme: pārbaudīts akumulators" },
+      ],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.works).toMatch(/Eļļas maiņa/);
+    expect(rows[0]!.works).toMatch(/Servisa piezīme: pārbaudīts akumulators/);
+  });
+
+  it("atkārtota ielāde neaiztiek operatora labotu rindu un nepievieno jau esošu vizīti otrreiz", () => {
+    const visit = { date: "29.11.2019", odometer: "120 345", location: "Autohaus Musterstadt" };
+    const edited = [{ ...visit, works: "Operatora teksts" }];
+    const rows = mergeAutoRecordsServiceWorkRows(edited, [
+      { ...visit, works: "Eļļas maiņa" },
+      { ...visit, works: "Servisa piezīme" },
+      { date: "02.03.2021", odometer: "150 000", location: "", works: "Bremžu šķidrums" },
+    ]);
+    expect(rows.find((r) => r.date === "29.11.2019")?.works).toBe("Operatora teksts");
+    expect(rows.map((r) => r.date)).toEqual(["02.03.2021", "29.11.2019"]);
   });
 
   it("ingestā vienāds nobraukums ar citu datumu paliek vienā rindā", () => {

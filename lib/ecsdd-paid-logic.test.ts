@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { emptyCsddFields, type CsddFormFields } from "@/lib/admin-source-blocks";
+import { emptyCsddPreviousInspectionBlock, type CsddPreviousInspectionBlock } from "@/lib/csdd-extended-parse";
 import { buildCsddLocalParseFromText } from "@/lib/csdd-pdf-ingest";
 import {
   applyCsddPaidReportToForm,
@@ -10,6 +11,7 @@ import {
   autoSmsTakeable,
   buildSmsHref,
   isValidAutoSms,
+  mergePaidPrevInspectionBlock,
   paidAutoCommandStale,
   paidAutoResendId,
   paidPendingExpired,
@@ -79,6 +81,46 @@ describe("CSDD maksas izziņa: ievietošana CSDD blokā", () => {
     expect(out.comments).toBe("mans komentārs");
     expect(out.mileageHistory.length).toBe(12);
     expect(out.ownerCountLatvia).toBe("4");
+  });
+
+  it("28.12: izziņa neizdzēš e.csdd apskates veidu un daļiņu skaitu tai pašai apskatei", () => {
+    const fromPaid = applyCsddPaidReportToForm(emptyCsddFields(), parsed.fields, parsed.rawUnprocessedData).prevInspectionBlock;
+    const current: CsddFormFields = {
+      ...emptyCsddFields(),
+      prevInspectionBlock: {
+        ...fromPaid,
+        inspectionType: "Atļauja piedalīties ceļu satiksmē bez kontroles veikšanas",
+        particleNumber: "12500",
+      },
+    };
+    const out = applyCsddPaidReportToForm(current, parsed.fields, parsed.rawUnprocessedData);
+    expect(out.prevInspectionBlock.inspectionType).toBe("Atļauja piedalīties ceļu satiksmē bez kontroles veikšanas");
+    expect(out.prevInspectionBlock.particleNumber).toBe("12500");
+    expect(out.prevInspectionBlock.inspectionDateText).toBe(fromPaid.inspectionDateText);
+  });
+});
+
+describe("mergePaidPrevInspectionBlock", () => {
+  const block = (over: Partial<CsddPreviousInspectionBlock>): CsddPreviousInspectionBlock => ({
+    ...emptyCsddPreviousInspectionBlock(),
+    ...over,
+  });
+
+  it("tukša vērtība neizdzēš; jauna vērtība papildina vai aizstāj", () => {
+    const cur = block({ inspectionDateText: "10.05.2026", inspectionType: "Atļauja bez kontroles", particleNumber: "9000", odometer: "" });
+    const inc = block({ inspectionDateText: "10.05.2026", odometer: "201 063", ratingLabel: "0" });
+    const out = mergePaidPrevInspectionBlock(cur, inc);
+    expect(out).toMatchObject({ inspectionType: "Atļauja bez kontroles", particleNumber: "9000", odometer: "201 063", ratingLabel: "0" });
+    expect(mergePaidPrevInspectionBlock(cur, block({ inspectionDateText: "10.05.2026", inspectionType: "Ikgadējā" })).inspectionType).toBe("Ikgadējā");
+  });
+
+  it("tukšs izziņas bloks atstāj esošo; cita datuma apskate aizstāj veselu (lauki netiek jaukti)", () => {
+    const cur = block({ inspectionDateText: "10.05.2026", inspectionType: "Atļauja bez kontroles", particleNumber: "9000" });
+    expect(mergePaidPrevInspectionBlock(cur, emptyCsddPreviousInspectionBlock())).toEqual(cur);
+    expect(mergePaidPrevInspectionBlock(cur, undefined)).toEqual(cur);
+    const newer = block({ inspectionDateText: "02.12.2026", inspectionType: "Ikgadējā", ratingLabel: "0" });
+    expect(mergePaidPrevInspectionBlock(cur, newer)).toEqual(newer);
+    expect(mergePaidPrevInspectionBlock(emptyCsddPreviousInspectionBlock(), newer)).toEqual(newer);
   });
 });
 

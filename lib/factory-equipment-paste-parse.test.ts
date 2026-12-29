@@ -90,6 +90,86 @@ Nov\u0113rt\u0113jums`;
   });
 });
 
+describe("parseCarverticalFunctionList: 28.12 salīmētās VW/Audi kolonnas (Passat 177/196, A3 167/174, Multivan 186/202)", () => {
+  /** pdf-parse izvades forma: pirms kodiem latviskā grupu sadaļa ar to pašu virsrakstu; VIN izdomāts. */
+  const text = [
+    "Funkciju saraksts",
+    "Drošība",
+    "ESPImobilaizers",
+    "Vadītāja drošības spilvensPriekšējā pasažiera drošības spilvens",
+    "Citi",
+    "Start-stop sistēma",
+    "Funkciju saraksts",
+    "Mēs pievienojām īsus mākslīgā intelekta (MI) ģenerētus aprakstus, lai vienkāršiem vārdiem izskaidrotu katru ražotāja funkciju.",
+    "0A25 doors0ADFront stabilizer bar",
+    "5-durvju versija ērtākai iekāpšanaiAprīkots ar priekšējo stabilizatoru",
+    "VIN numurs:WVWZZZ00ZZZ000001Ģenerēšanas datums:01.12.2026Derīguma termiņšbeidzas31.12.2026",
+    "1KDDisc brakes in rear1N3servotronic",
+    "D384-cyl. turbo dies. eng. 1.6 l/77 kW (4V), TDI, common rail",
+    "NY0Standard battery/alternator capacityPNBNavigation system plus (RNS-E) with MMI operating logic",
+    "TF34-cylinder diesel engine 1.6 l unit 03L.1U2AInstrument cluster with km/h display, radio-controlled",
+    "UG3ESP with electronic limited slip differentialV0ATires without specification of tire brand",
+    "VG6Without special tire fittingWFKPro Line for the Netherlands",
+    "4A0Without seat heater4C22 swivel seats with armrests, movable, in 2nd row of",
+    "8GVAlternator 180 A8ITLED headlamps with LED separate daytime running light",
+    "8Q3Automatic headlight range control8QJ2 remote control folding keys",
+    "7B312-V outlet(s)",
+    "7RESD card (Western Europe)",
+    "3A0ISOFIX anchorage points for mounting 2 child seats on",
+    "PA5Ambient lightingPI4\"Nivelles\" 7J x 17, Black, diamond-turned surface,",
+    "QV3Digital radio reception DAB+RCBLarge navigation system M&I (Media & Internet package)",
+    "DE54-cylinder diesel engine 2.0 l TDI, 140 kWE0ANo special edition",
+    "SA0Model update, week 45TR14-cylinder diesel engine 2.0 l",
+    "PXFLED headlamps for vehicles with rear wing doorsQA11 child seat (integrated into the seat and folding), in 2nd",
+    "X4CEquipment options subset for ItalyYOSPreparation for We Connect and We Connect Plus",
+    "Odometra rādījumu ieraksti",
+  ].join("\n");
+  const rows = parseCarverticalFunctionList(text);
+  const by = Object.fromEntries(rows.map((r) => [r.code, r.description]));
+
+  it("nolasa visus kodus, arī ar aprakstu no cipara, mazā burta, pēdiņām, akronīma un kodus bez cipara", () => {
+    expect(rows.map((r) => r.code)).toEqual([
+      "0A2", "0AD", "1KD", "1N3", "D38", "NY0", "PNB", "TF3", "U2A", "UG3", "V0A", "VG6", "WFK", "4A0", "4C2",
+      "8GV", "8IT", "8Q3", "8QJ", "7B3", "7RE", "3A0", "PA5", "PI4", "QV3", "RCB", "DE5", "E0A", "SA0", "TR1",
+      "PXF", "QA1", "X4C", "YOS",
+    ]);
+  });
+
+  it("apraksti nav nobīdīti par zīmi un nesatur blakus kolonnu", () => {
+    expect(by["0A2"]).toBe("5 doors");
+    expect(by["1N3"]).toBe("servotronic");
+    expect(by["D38"]).toBe("4-cyl. turbo dies. eng. 1.6 l/77 kW (4V), TDI, common rail");
+    expect(by["PNB"]).toBe("Navigation system plus (RNS-E) with MMI operating logic");
+    expect(by["TF3"]).toBe("4-cylinder diesel engine 1.6 l unit 03L.1");
+    expect(by["U2A"]).toBe("Instrument cluster with km/h display, radio-controlled");
+    expect(by["UG3"]).toBe("ESP with electronic limited slip differential");
+    expect(by["WFK"]).toBe("Pro Line for the Netherlands");
+    expect(by["4C2"]).toBe("2 swivel seats with armrests, movable, in 2nd row of");
+    expect(by["8GV"]).toBe("Alternator 180 A");
+    expect(by["8IT"]).toBe("LED headlamps with LED separate daytime running light");
+    expect(by["8QJ"]).toBe("2 remote control folding keys");
+    expect(by["7B3"]).toBe("12-V outlet(s)");
+    expect(by["7RE"]).toBe("SD card (Western Europe)");
+    expect(by["PI4"]).toBe('"Nivelles" 7J x 17, Black, diamond-turned surface,');
+    expect(by["RCB"]).toBe("Large navigation system M&I (Media & Internet package)");
+    expect(by["DE5"]).toBe("4-cylinder diesel engine 2.0 l TDI, 140 kW");
+    expect(by["E0A"]).toBe("No special edition");
+    expect(by["SA0"]).toBe("Model update, week 45");
+    expect(by["TR1"]).toBe("4-cylinder diesel engine 2.0 l");
+    expect(by["PXF"]).toBe("LED headlamps for vehicles with rear wing doors");
+    expect(by["QA1"]).toBe("1 child seat (integrated into the seat and folding), in 2nd");
+    expect(by["YOS"]).toBe("Preparation for We Connect and We Connect Plus");
+  });
+
+  it("latviskās grupu sadaļas rindas («ESPImobilaizers») nekļūst par kodiem", () => {
+    expect(by["ESP"]).toBeUndefined();
+    expect(by["WE0"]).toBeUndefined();
+    const quattro = parseCarverticalFunctionList(["Funkciju saraksts", "1X2Audi A4QUATTRO drive"].join("\n"));
+    expect(quattro.map((r) => `${r.code} ${r.description}`)).toEqual(["1X2 Audi A4QUATTRO drive"]);
+    expect(rows.some((r) => /[āēīūčģķļņšž]/i.test(r.description))).toBe(false);
+  });
+});
+
 describe("parseFactoryEquipmentPaste", () => {
   it("reads VW PR codes with English then Latvian lines", () => {
     const text = `Funkciju saraksts
