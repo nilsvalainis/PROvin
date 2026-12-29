@@ -9,6 +9,7 @@ import {
   AUTODNA_PUSH_ERRORS,
   applyBalanceUpdate,
   autodnaHumanRelayInfo,
+  autodnaBuyOnPhonePush,
   autodnaHumanViewerUrl,
   autodnaNeedsHumanPush,
   autodnaPdfFileName,
@@ -430,6 +431,11 @@ export async function handleAutodnaRelayEvent(
   if (typeof ev.credits === "number") await storeBalance(ev.credits);
   if (ev.state !== "result") {
     const status = await saveStatus(sessionId, reduceAutodnaProgress(prev, ev, nowIso()));
+    // Pirkums telefonā: viens push uz uzdevumu (atkārtots tas pats notikums nesūta otru).
+    if (ev.state === "waiting_phone") {
+      if (prev?.state !== "waiting_phone" || prev.jobId !== ev.jobId) await sendAdminPush(autodnaBuyOnPhonePush(sessionId, ev.vin));
+      return { ok: true, state: status.state };
+    }
     // Cilvēka solis: viens push ar saiti uz admina lapu (bez tokena); relejs šo notikumu sūta vienreiz uz uzdevumu.
     if (ev.state === "needs_human") {
       // Viens push uz uzdevumu: atkārtoti atvērtam skatam (repeat) vai Cloudflare stāvokļa maiņai push nesūta.

@@ -294,7 +294,7 @@ describe("AutoDNA cilvēka solis: stāvokļu mašīna", () => {
     expect(h.procs.calls).toEqual(["start:1366x700+0+0", "stop", "start:1366x700+0+0", "stop"]);
   });
 
-  it("bez cilvēka skata (izslēgts) - tā pati vecā uzvedība (atliek, neko negaida)", async () => {
+  it("bez cilvēka skata (noklusējums): Turnstile -> gaida pirkumu telefonā, skats netiek atvērts", async () => {
     const b = fakeBrowser({ prechecks: [TURNSTILE] });
     const events: Record<string, unknown>[] = [];
     const core = createRelayCore({ browser: b, notify: async (e: Record<string, unknown>) => void events.push(e), stateFile: "", sleep: async () => undefined, reportWaitMs: 0 });
@@ -302,6 +302,7 @@ describe("AutoDNA cilvēka solis: stāvokļu mašīna", () => {
     await core.tick();
     expect(b.calls).not.toContain("humanFocus");
     expect(states(events)).not.toContain("needs_human");
+    expect(states(events)).toContain("waiting_phone");
   });
 });
 

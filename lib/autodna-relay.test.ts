@@ -408,7 +408,13 @@ describe("AutoDNA relejs: pirkuma rinda", () => {
       core.enqueue({ ref: "sess_123456", vin: VIN, kind: "purchase" });
       await core.tick();
       expect((core.purchasedVins() as Record<string, unknown>)[VIN]).toBeUndefined();
-      expect(events.find((e) => e.state === "error")).toMatchObject({ code });
+      // Cloudflare rūtiņa (29.12): nevis kļūda, bet «gaida pirkumu telefonā»; sausais režīms - kā līdz šim kļūda.
+      if (code === "turnstile") {
+        expect(events.find((e) => e.state === "error")).toBeUndefined();
+        expect(events.find((e) => e.state === "waiting_phone")).toMatchObject({ code: "turnstile" });
+      } else {
+        expect(events.find((e) => e.state === "error")).toMatchObject({ code });
+      }
     }
   });
 
@@ -470,7 +476,9 @@ describe("AutoDNA relejs: priekšpārbaudes aizsargs (Nila likums 25.11)", () =>
   it("Turnstile / pending -> precheck_unavailable, nepērk", async () => {
     const out = await run({ allowed: false, code: "precheck_unavailable", photos: null, history: null, turnstile: true });
     expect(out.bought).toBe(false);
-    expect(out.events.find((e) => e.state === "error")).toMatchObject({ code: "precheck_unavailable", reason: "turnstile" });
+    // 29.12: rūtiņa -> gaida pirkumu telefonā (nevis kļūda); relejs nepērk.
+    expect(out.events.find((e) => e.state === "waiting_phone")).toMatchObject({ code: "turnstile" });
+    expect(out.events.find((e) => e.state === "error")).toBeUndefined();
   });
 
   it("nezināms formāts / pārlūka kļūda / pretrunīga atbilde -> precheck_unavailable, nepērk", async () => {

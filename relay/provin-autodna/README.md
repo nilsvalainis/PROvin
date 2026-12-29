@@ -78,6 +78,17 @@ PROVIN: PDF -> Blob + Dropbox `/_PROv/<auto>/AutoDNA - VIN.pdf`; admin panelis v
 
 ### Cilvēka solis: Turnstile ķeksi liek Nils (29.12.2026)
 
+### Pirkums telefonā (noklusējums, `AUTODNA_HUMAN_STEP` nav 1)
+
+Ja `/vin/<VIN>` rāda Cloudflare rūtiņu un cilvēka skata nav, uzdevums pāriet stāvoklī `waiting_phone` (viens atzvans, PROVIN sūta vienu push
+«AutoDNA: nopērc atskaiti»). Nils atver AutoDNA savā telefonā un nopērk. Relejs `/vin` lapu **vairs neatver**, tikai lasa konta
+atskaišu sarakstu (`/profile/history?search=VIN`, `boughtInHistory`) ik 60 s pirmās 15 min, tad ik 3 min, kopā 60 min; starp
+pārbaudēm relejs ir brīvs. VIN sarakstā -> `waiting_report` -> esošā PDF lejupielāde (`result`), relejs nepērk. 60 min bez
+pirkuma -> `not_bought` (nav kļūda; "Ielādēt nopirkto" = `report` uzdevums turpina darboties bez /vin). Releja restarts uzdevumu
+aizmirst (PROVIN stāvoklis kļūst atkārtojams pēc ~65 min).
+
+### Cilvēka skats (noVNC, izslēgts pēc noklusējuma)
+
 Ja `/vin/<VIN>` (priekšpārbaude vai pirkuma solis) rāda Cloudflare Turnstile «Verificējiet, ka esat cilvēks»:
 
 1. Relejs ritina lapu līdz rūtiņai (rūtiņu **nespiež**, peli / tastatūru nelieto, lapu nepārlādē), palaiž `x11vnc`
@@ -97,7 +108,7 @@ Ja `/vin/<VIN>` (priekšpārbaude vai pirkuma solis) rāda Cloudflare Turnstile 
    ir, skats atveras no jauna (push netiek sūtīts - notikumā `repeat:true`); `GET /autodna/human` dod `nextAttemptAt`.
 
 Ja PROVIN priekšpārbaudi relejā aizsedz Turnstile, PROVIN pirkuma uzdevumu tomēr nodod relejam (tas pārbauda pats pēc
-ķekša); «nav ierakstu» PROVIN aptur kā līdz šim. Izslēgt: `AUTODNA_HUMAN_STEP=0`. Caddy nav jāmaina (`/autodna/*`
+ķekša); «nav ierakstu» PROVIN aptur kā līdz šim. Ieslēgt: `AUTODNA_HUMAN_STEP=1` (noklusējums kopš 29.12 IZSLĒGTS - Cloudflare noraida mūsu pārlūku arī pēc cilvēka ķekša). Caddy nav jāmaina (`/autodna/*`
 jau iet uz 8793, WebSocket arī). Pakotnes: `x11vnc`, `websockify`, `novnc` (serverī jau ir listings relejam).
 
 ### Arhīva foto pilnā kvalitātē (`POST /autodna/report-photos`)
