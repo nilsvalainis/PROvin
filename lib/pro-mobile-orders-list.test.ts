@@ -38,7 +38,8 @@ describe("PRO order list chrome on phones", () => {
   const table = read("components/admin/AdminOrdersTable.tsx");
 
   it("has one chip row with Neapmaksāti instead of a second switch row", () => {
-    expect(table).toContain('[{ id: "unpaid", label: "Neapmaksāti" }, { id: "fast", label: "Ātrie", count: fastCount ?? undefined }]');
+    expect(table).toContain('...(showUnpaidViewSwitch ? [{ id: "unpaid", label: "Neapmaksāti" }] : [])');
+    expect(table).toContain('{ id: "fast", label: "Ātrie", count: fastCount ?? undefined }');
     expect(table).toContain('router.push("/admin/atras-vertesanas")');
     expect(table).toContain("router.push(`${pathname}?view=unpaid`)");
   });
