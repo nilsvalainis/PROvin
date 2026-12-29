@@ -244,6 +244,13 @@
 .bar .plain:not([disabled]) {
   background: none !important;
 }
+/* Trīs darbības (ar «Atgādināt»): divas otršķirīgās ar pogas fonu blakus, galvenā zem tām visā platumā. */
+.bar:has(> :nth-child(3)) .plain:not([disabled]) {
+  background: var(--ios-fill) !important;
+}
+.bar > .btn:nth-child(3) {
+  grid-column: 1 / -1;
+}
 /* gaida datus */
 .wait {
   padding: 4px 16px 18px;
