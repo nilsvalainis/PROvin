@@ -1,5 +1,6 @@
 "use client";
 
+import { EmailTypoHint } from "@/components/EmailTypoHint";
 import { ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useLenis } from "lenis/react";
@@ -581,6 +582,7 @@ export function OrderForm({
                     />
                   </>
                 )}
+                <EmailTypoHint email={email} className={hintClass} />
                 <p className={hintClass}>{t("emailHint")}</p>
               </div>
               <div>

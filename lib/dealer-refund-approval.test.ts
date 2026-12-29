@@ -141,7 +141,8 @@ describe("atmaksas logs sūta Nila rediģēto tekstu", () => {
     const html = dealerDataOperatorMessageEmailHtml({ text: "Labdien!\n\nAr cieņu,\nPROVIN.LV", lang: "en", humanSent: true, context: { situation: "no_data", productKind: "dealer" } });
     expect(html).not.toContain("sent automatically");
     const auto = dealerDataOperatorMessageEmailHtml({ text: "Labdien!", lang: "en" });
-    expect(auto).toContain("This email was sent automatically.");
+    // 29.12: klientu vēstuļu kājenē vairs nav «nosūtīts automātiski» - ir aicinājums atbildēt.
+    expect(auto).toContain("You can reply to this email - we read every reply.");
   });
 
   it("dialogs pēc veiksmes atgriežas uz pasūtījumu sarakstu", () => {
