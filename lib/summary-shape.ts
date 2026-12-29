@@ -6,7 +6,7 @@
  * 3. - nākamais solis, tikai ja valstu tabulā ir (lib/report-next-step-by-country.ts);
  * 4. - bojājumi vienā svērtā teikumā;
  * 5. - svarīgākais tehniskais risks - TIKAI privātpircēja variantā (B2B bez tā).
- * Beigu «Kopsavilkums: …» nav. Bez virsrakstiem, bez avotu nosaukumiem. 600-1 000 zīmes.
+ * Beigu «Kopsavilkums: …» nav. Bez virsrakstiem, bez avotu nosaukumiem. ~1 500-2 000 zīmes (29.12, bez cietiem griestiem).
  *
  * Tīrs fails: palīgi uzvednei + deterministiska formas pārbaude (testi, pirms-PDF lint).
  */
@@ -15,8 +15,10 @@ export type SummaryVariant = "B2B" | "PRIVĀTS";
 
 export const SUMMARY_VARIANT_HEADER = "VARIANTS";
 export const SUMMARY_TOP_RISK_HEADER = "SVARĪGĀKAIS TEHNISKAIS RISKS";
-export const SUMMARY_TARGET_MIN_CHARS = 600;
-export const SUMMARY_TARGET_MAX_CHARS = 1000;
+export const SUMMARY_TARGET_MIN_CHARS = 1500;
+export const SUMMARY_TARGET_MAX_CHARS = 2000;
+/** 29.12: «too_long» tikai virs šī (brīdinājums adminam), mērķis paliek 1 500-2 000. */
+export const SUMMARY_WARN_MAX_CHARS = 2500;
 const TOP_RISK_MAX_CHARS = 420;
 
 export function summaryVariantFromClientKind(clientKind: "b2b" | "private"): SummaryVariant {
@@ -26,7 +28,7 @@ export function summaryVariantFromClientKind(clientKind: "b2b" | "private"): Sum
 export function formatSummaryVariantBlock(variant: SummaryVariant): string {
   return variant === "B2B"
     ? `${SUMMARY_VARIANT_HEADER}: B2B (auto tirgotājs) - 1.-4. rindkopa, līdz 900 zīmēm; rindkopas par tehnisko risku NAV; bez pirkuma ietvara („iegāde”, „pirkums”); 2. rindkopā OBLIGĀTI nobraukuma temps (ap N km gadā) pa valstīm no NOBRAUKUMA TEMPI.`
-    : `${SUMMARY_VARIANT_HEADER}: PRIVĀTS (privātpircējs) - 1.-5. rindkopa, līdz 1 000 zīmēm; 5. rindkopa par svarīgāko tehnisko risku OBLIGĀTA, ja zemāk ir „${SUMMARY_TOP_RISK_HEADER}” - bez kategoriska „ir beidzies / jānomaina”, ja datos nav maiņas: „ja nav dokumentu par maiņu, nomaiņa ir ieteicama”.`;
+    : `${SUMMARY_VARIANT_HEADER}: PRIVĀTS (privātpircējs) - 1.-6. rindkopa, ~1 500-2 000 zīmes (vienojošs stāsts, nesaīsini mākslīgi); 5. rindkopa par svarīgāko tehnisko risku OBLIGĀTA, ja zemāk ir „${SUMMARY_TOP_RISK_HEADER}” - bez kategoriska „ir beidzies / jānomaina”, ja datos nav maiņas: „ja nav dokumentu par maiņu, nomaiņa ir ieteicama”.`;
 }
 
 function firstSentences(text: string, max: number): string {
@@ -121,6 +123,6 @@ export function checkSummaryShape(
   if (opts.variant === "PRIVĀTS" && opts.expectRiskParagraph && riskParas.length === 0) {
     issues.push("private_missing_risk_paragraph");
   }
-  if (t.length > (opts.maxChars ?? SUMMARY_TARGET_MAX_CHARS)) issues.push("too_long");
+  if (t.length > (opts.maxChars ?? SUMMARY_WARN_MAX_CHARS)) issues.push("too_long");
   return issues;
 }

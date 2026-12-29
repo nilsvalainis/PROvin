@@ -27,7 +27,7 @@ import type { LawOrderContext } from "@/lib/law-order-context";
 import { findUnseenPhotoClaims } from "@/lib/listing-photo-review";
 import { findSmokeDateMismatches, missesParticulateRisk } from "@/lib/csdd-inspection-emissions";
 import { dpfForeignInspectionLaw, missesDpfForeignInspectionDiagnostics } from "@/lib/dpf-foreign-inspection-law";
-import { findSmallDropCalledCorrection, sentenceIsAboutSmallDrop } from "@/lib/odometer-small-drop";
+import { SMALL_ODOMETER_DROP_MAX_KM, findSmallDifferenceCorrectionClaims, findSmallDropCalledCorrection, sentenceIsAboutSmallDrop } from "@/lib/odometer-small-drop";
 import { findListingStartKmMismatches } from "@/lib/listing-history-facts";
 import { fixLastDealerRecordWording, fixRepairEstimateWording } from "@/lib/source-comment-fact-guards";
 import { riskParagraphUnfinished } from "@/lib/summary-postprocess";
@@ -49,12 +49,14 @@ import { findMarketNumberMismatches } from "@/lib/market-facts";
 import { findNewCarPowertrainFocus } from "@/lib/new-car-formula";
 import { findRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { findStandstillReasonGuess, standstillSentenceLv, textMentionsStandstill } from "@/lib/service-standstill";
-import { oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { findMisplacedOilNotSkippedNote, findOilThoughtProblem, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { findClientWordingHits } from "@/lib/provin-client-wording";
-import { LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
+import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
+import { findInPersonAdvice, findRecallAnalysisSentences, findUnprovenCategoricalClaims } from "@/lib/law-29-12-guards";
+import { SUMMARY_STANDSTILL_MAX } from "@/lib/summary-alerts";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
 
@@ -77,10 +79,9 @@ const TOTAL_LOSS_MENTION_RE =
   /noraksti?t\p{L}*|norakstīšan\p{L}*|pilnīg\p{L}*\s+zaudējum\p{L}*|total\s+loss|bojāej\p{L}*|ekonomiski\s+(?:neizdevīg|iznīcin)\p{L}*/iu;
 
 /**
- * AI tekstu kods saīsina jau ģenerējot (1 200); garāks ir tikai Nila paša rakstīts. Brīdina tikai par acīmredzami
- * nesamērīgu tekstu (27.12.2026, Multivan: 1 950 zīmes bija apzināti).
+ * 29.12 (Nils): kopsavilkumu kods vairs negriež (mērķis ~1 500-2 000); brīdinājums adminam tikai virs ~2 500.
  */
-const SUMMARY_REVIEW_MAX_CHARS = 4000;
+const SUMMARY_REVIEW_MAX_CHARS = LENGTH_RULES_V2_SUMMARY.lintMax;
 
 function lintFlag(id: string, message: string, label: string, quote: string): FactCheckFlag {
   return { id, kind: "contradiction", level: "E", message, sentence: `${label}: ${quote}` };
@@ -127,6 +128,11 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
       push("law_purchase_verdict", "pirkuma verdikts - PROVIN dod ieteikumus, lēmumu pieņem klients (Nils 25.11).", verdictSentence.slice(0, 160));
     }
     push("law_source_count", "avotu skaits - klienta tekstā neraksta (Nils 25.11).", first(findSourceCountClaims(text)));
+    push(
+      "law_small_difference_correction",
+      `starpība līdz ${SMALL_ODOMETER_DROP_MAX_KM} km nosaukta par korekciju - visticamāk neprecīzi, noapaļoti vai novēloti dati (Nils 29.12).`,
+      first(findSmallDifferenceCorrectionClaims(text)),
+    );
     // 25.12 (Nils): vārdnīcas vārdi arī ar roku labotos laukos - tikai brīdinājums, teksts nemainās.
     for (const h of findClientWordingHits(text).slice(0, 2)) {
       push(`law_wording_${h.id}`, `vārds «${h.match}» (${h.kind}) - labāk: ${h.good} (Nils 25.12).`, firstMatchQuote(text, new RegExp(h.match.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u")));
@@ -147,8 +153,33 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
         "pārsniegts intervāls",
       );
     }
+    // 29.12 (Nils): atruna tieši aiz teikuma ar pārsniegto intervālu, ne atsevišķā rindā / lauka beigās.
+    const misplacedNote = findMisplacedOilNotSkippedNote(text);
+    if (misplacedNote) {
+      push(
+        "law_oil_note_placement",
+        "atruna «Tas nenozīmē, ka eļļas maiņa nav veikta …» nav tieši aiz teikuma ar pārsniegto intervālu - pārliec to aiz tā teikuma (Nils 29.12).",
+        misplacedNote,
+      );
+    }
+    // 29.12 (Nils): viena doma par eļļu laukā tikai vienreiz un ar vienu skaitli.
+    const oilRepeat = findOilThoughtProblem(text);
+    if (oilRepeat) push("law_oil_thought_repeat", `${oilRepeat.reason} - atstāj vienu teikumu ar vienu skaitli (Nils 29.12).`, oilRepeat.sentence);
     if (SYNTHESIS_LABELS.has(f.label)) {
       push("law_repair_eur", "EUR summa - remonta / detaļu summas atskaitē neraksta (4.2).", first(findEurAmountSentences(text)));
+    }
+    // 29.12 (Nils): atsaukumu analīzes nav nekur (klātienē tikai koda teikums par pārbaudi pie oficiālā dīlera).
+    push(
+      "law_recall_analysis",
+      "atsaukumu analīze - neraksta; klātienes ieteikumos tikai koda teikums par pārbaudi pie oficiālā dīlera pēc VIN (Nils 29.12).",
+      first(findRecallAnalysisSentences(text, SYNTHESIS_LABELS.has(f.label) ? "synthesis" : "source")),
+    );
+    if (SYNTHESIS_LABELS.has(f.label)) {
+      push(
+        "law_unproven_claim",
+        "kategorisks apgalvojums bez fakta - «var būt sagaidāms», «iespējams» vai pieliec faktu (Nils 29.12).",
+        first(findUnprovenCategoricalClaims(text)),
+      );
     }
     if (KM_RANGE_LABELS.has(f.label)) {
       push(
@@ -301,6 +332,12 @@ export function checkOrderLawLint(
     if (order.clientKind !== "b2b" && riskParagraphUnfinished(summaryText)) {
       push(at, "law_summary_risk_unfinished", "risku rindkopa nosauc mezglu, bet nepasaka, kāpēc tas svarīgi.", summaryText.split(/\n\s*\n/).pop() ?? "");
     }
+    // 29.12 (Nils, 27.12 likums): dīkstāves kopsavilkumā obligāti (privātpircējam), ne tikai nobraukuma laukā.
+    const standstillMissing =
+      order.clientKind !== "b2b" ? (order.situation.standstills ?? []).slice(0, SUMMARY_STANDSTILL_MAX).find((s) => !textMentionsStandstill(summaryText, s)) : undefined;
+    if (standstillMissing) {
+      push(at, "law_summary_standstill", `nav dīkstāves brīdinājuma: «${standstillSentenceLv(standstillMissing)}»`, standstillSentenceLv(standstillMissing));
+    }
   }
 
   if (order.clientKind === "b2b") {
@@ -310,6 +347,12 @@ export function checkOrderLawLint(
     if (order.printed.risks) b2b(ADMIN_SUMMARY_SECTION_RISK_HEADING, textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING));
     if (order.printed.inspection) b2b(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, textOf(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING));
     if (order.printed.listing) b2b(LISTING_LABEL, order.listingText);
+    // 29.12 (Nils): Business atskaitē klātienes sadaļas nav - klātienes teikumi citos laukos arī ne.
+    for (const f of fields ?? []) {
+      if (SYNTHESIS_LABELS.has(f.label) || f.label === ADMIN_SOURCES_COMPARISON_LABEL) continue;
+      const hit = findInPersonAdvice(f.text ?? "")[0];
+      if (hit) push(f.label, "law_b2b_in_person", "Business atskaitē klātienes nav - klātienes ieteikumu izņem.", hit);
+    }
   } else if (order.printed.risks && order.printed.summary) {
     const summary = textOf(ADMIN_SUMMARY_SECTION_SUMMARY_HEADING);
     if (summary && summaryMissesRiskParagraph(summary, textOf(ADMIN_SUMMARY_SECTION_RISK_HEADING))) {
@@ -355,7 +398,7 @@ export function checkAiCommentLint(
     if (f.label === ADMIN_SUMMARY_SECTION_SUMMARY_HEADING) {
       const issues: string[] = [];
       if (text.length > SUMMARY_REVIEW_MAX_CHARS) {
-        issues.push(`${text.length} rakstzīmes - neparasti garš`);
+        issues.push(`${text.length} rakstzīmes - garāks par ~${LENGTH_RULES_V2_SUMMARY.lintMax} (mērķis ${LENGTH_RULES_V2_SUMMARY.targetMin}-${LENGTH_RULES_V2_SUMMARY.targetMax})`);
       }
       // 17.12 (Nils, Golf etalons): secinājums pirmais, bez virsrakstiem un beigu «Kopsavilkums: …».
       const shape = checkSummaryShape(text);

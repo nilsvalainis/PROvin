@@ -5,6 +5,7 @@ import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib
 import {
   buildOilIntervalSeriesForBlock,
   OIL_OEM_SOURCE_LABEL_LV,
+  oilTailSpanForBlock,
   resolveOilIntervalOemWithSource,
 } from "@/lib/oil-change-interval-chart";
 import { formatOemOilCaption } from "@/lib/oem-oil-interval";
@@ -45,6 +46,25 @@ function dateMs(d: string): number {
 
 function groupKm(n: number): string {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/**
+ * Apmeklējumi bez darbu saraksta - unikāli datumi (29.12). Agrāk divas faktu lapas skaitīja RINDAS par visu vēsturi (12),
+ * AI no tā paša saraksta saskaitīja 10, bet koda piebilde - 9 datumus. Tagad visur viens: periods pēc pēdējās maiņas.
+ */
+export function unspecifiedVisitsFactLine(
+  block: WorkspaceSourceBlocks["auto_records"],
+  rows: readonly { date: string; works: string }[],
+): string {
+  const all = new Set(rows.filter((r) => isUnspecifiedServiceWorks(r.works)).map((r) => r.date.trim() || "datums nav"));
+  if (all.size === 0) return "";
+  const tail = oilTailSpanForBlock(block);
+  const after = tail?.hasOilChange ? tail.genericDates.length : 0;
+  const count =
+    after > 0
+      ? `${after} pēc pēdējās fiksētās eļļas maiņas (${tail!.fromDate}); ja min skaitu, raksti tieši ${after} un tikai par šo periodu`
+      : `${all.size}`;
+  return `Dīlera apmeklējumi bez darbu saraksta: ${count} - apkopes saturs nav norādīts, eļļas maiņa iespējama. Piemini ne vairāk kā vienreiz. NEraksti, ka eļļas maiņa nav veikta vai ka eļļas maiņu nav.`;
 }
 
 export const OIL_FACTS_SHEET_TITLE =
@@ -148,13 +168,9 @@ export function buildEngineOilFactsLines(
       "Ražotāja plānotā apkope (Toyota/Lexus «Mazā/Lielā apkope», Mercedes «Apkope A/B» u.c.), kas šeit atzīmēta «pēc ražotāja apkopes programmas», IR dzinēja eļļas un filtra maiņa. NEraksti, ka eļļas maiņa «nav izdalīta», «nav fiksēta» vai ka intervālu nevar aprēķināt.",
     );
   }
-  const unspecified = dealerRows.filter((r) => isUnspecifiedServiceWorks(r.works)).length;
   // 03.12: apkope bez darbu saraksta - eļļas maiņa «nezināma», nevis «nav».
-  if (unspecified > 0) {
-    lines.push(
-      `Apkopes bez darbu saraksta: ${unspecified} - apkopes saturs nav norādīts, eļļas maiņa iespējama. NEraksti, ka eļļas maiņa nav veikta vai ka eļļas maiņu nav.`,
-    );
-  }
+  const unspecified = unspecifiedVisitsFactLine(blocks.auto_records, dealerRows);
+  if (unspecified) lines.push(unspecified);
   const flexLine = oilFlexibleIntervalPromptLine(series);
   if (flexLine) lines.push(flexLine);
   const possible = possibleOilPromptLines(series.possiblePoints ?? []).trim();

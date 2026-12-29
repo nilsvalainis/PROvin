@@ -39,6 +39,7 @@ import {
   pickIrissPasutijumsAuditFields,
   restoreIrissRecord,
 } from "@/lib/iriss-pasutijumi-audit-fields";
+import { irissOrderFit, parseIrissOrderFit } from "@/lib/iriss-order-fit";
 import { irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
 import {
   irissWorkspaceRevision,
@@ -613,7 +614,11 @@ function normalizeRecord(raw: unknown, id: string): IrissPasutijumsRecord | null
 }
 
 function rowFromRecord(rec: IrissPasutijumsRecord): IrissPasutijumsListRow {
-  return irissPasutijumsToListRow(rec);
+  return {
+    ...irissPasutijumsToListRow(rec),
+    fit: irissOrderFit(rec),
+    offerRefs: (rec.offers ?? []).slice(0, 60).map((o) => ({ vin: (o.vin ?? "").trim(), brandModel: (o.brandModel ?? "").trim() })),
+  };
 }
 
 function sortRowsByUpdatedDesc(rows: IrissPasutijumsListRow[]): IrissPasutijumsListRow[] {
@@ -686,6 +691,18 @@ function parseListRows(raw: unknown): IrissPasutijumsListRow[] | null {
       hasExpiredOffer: Boolean(o.hasExpiredOffer),
       // P5: trūkstošs lauks (vecs indekss) paliek undefined - `listIrissPasutijumi` indeksu pārbūvē.
       ...(typeof o.dealWorkflowStatus === "string" ? { dealWorkflowStatus: sanitizeDraftTextForStorage(o.dealWorkflowStatus, 32) } : {}),
+      ...(parseIrissOrderFit(o.fit) ? { fit: parseIrissOrderFit(o.fit) } : {}),
+      ...(Array.isArray(o.offerRefs)
+        ? {
+            offerRefs: (o.offerRefs as unknown[])
+              .slice(0, 60)
+              .filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
+              .map((x) => ({
+                vin: sanitizeDraftTextForStorage(typeof x.vin === "string" ? x.vin : "", 32),
+                brandModel: sanitizeDraftTextForStorage(typeof x.brandModel === "string" ? x.brandModel : "", 400),
+              })),
+          }
+        : {}),
       ...(typeof o.advancePaidAt === "string" ? { advancePaidAt: sanitizeDraftTextForStorage(o.advancePaidAt, 16) } : {}),
     });
   }
@@ -804,7 +821,7 @@ export async function listIrissPasutijumi(opts?: { includeDeleted?: boolean }): 
 
   let rows = await readListRowsIndex(r);
   // P5: indekss pirms posmu laukiem (nav `dealWorkflowStatus`) - vienreiz pārbūvē no ierakstiem (ieraksti netiek rakstīti).
-  if (rows && rows.some((row) => row.dealWorkflowStatus === undefined)) rows = null;
+  if (rows && rows.some((row) => row.dealWorkflowStatus === undefined || row.fit === undefined || row.offerRefs === undefined)) rows = null;
   if (!rows) {
     rows = await rebuildListRowsFromRecords(r);
     try {

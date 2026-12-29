@@ -38,6 +38,7 @@ const volvo = {
   fuel: "Petrol",
   transmission: "Automaat",
   priceCurrent: 18000,
+  countryCode: "BE",
 };
 
 describe("listingCriteriaMarks", () => {

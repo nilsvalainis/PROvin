@@ -276,9 +276,9 @@ describe("3) Golf tempi tikai no faktu lapas, katrs skaitlis vienreiz, «intensi
     expect(out).not.toMatch(/3 000-4 000/);
   });
 
-  it("visa pēcapstrāde: ≤ 1 000 zīmes, nosacīta nomaiņa", () => {
+  it("visa pēcapstrāde (29.12: bez griestiem, ≤ 2 500): nosacīta nomaiņa", () => {
     const out = postprocessSummaryText(GOLF_SUMMARY_K2, { variant: "PRIVĀTS", nextStep: COUNTRY_NEXT_STEP_TABLE.BE, rateSentence: sentence });
-    expect(out.length).toBeLessThanOrEqual(1000);
+    expect(out.length).toBeLessThanOrEqual(2500);
     expect(out).toContain("Ja nav dokumentu par nesenu maiņu, abu siksnu un rullīšu komplekta nomaiņa ir ieteicama.");
     expect(postprocessSummaryText(out, { variant: "PRIVĀTS", nextStep: COUNTRY_NEXT_STEP_TABLE.BE, rateSentence: sentence })).toBe(out);
   });

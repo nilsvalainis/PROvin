@@ -53,7 +53,7 @@ const BMW_NOTES_SCREENSHOT =
   "Ražotāja intervāls: līdz 30 000 km / 24 mēn. (M57 D30).<br><br><strong>Eļļas maiņu regularitāte</strong><br>Dīlera vēsturē fiksētas 3 dzinēja eļļas maiņas. Pirmais fiksētais intervāls (18 553 km un aptuveni 12 mēneši) iekļaujas ražotāja maksimālajā intervālā. Otrais fiksētais intervāls dīlera datubāzē, starp 2007. gada februāri un 2011. gada februāri, ir 82 952 km un 48 mēneši, kas pārsniedz ražotāja pieļauto robežu.&nbsp;<br><br><strong>Pēdējā fiksētā eļļas maiņa</strong><br>Pēdējā dzinēja eļļas maiņa pie oficiālā dīlera reģistrēta 02.02.2011 ar nobraukumu 134 643 km.";
 
 const GENERIC_LV =
-  "Šajā periodā ir arī dīlera ieraksti bez detalizēta darbu apraksta (27.02.2007, 13.02.2008, 16.07.2010) - tie teorētiski var liecināt par eļļas maiņu, taču ierakstos tas nav apstiprināts.";
+  "Turklāt šajā periodā ir 3 dīlera apmeklējumi bez darbu saraksta (27.02.2007, 13.02.2008, 16.07.2010), un arī tajos eļļa varēja būt mainīta.";
 
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 
@@ -93,13 +93,13 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     ]);
   });
 
-  it("viens periods: abas piebildes vienreiz, atsevišķā rindkopā pēc rindkopas par pārsniegumu", () => {
+  it("viens periods: abas piebildes vienreiz, tieši aiz pārsnieguma teikuma tajā pašā rindkopā (29.12)", () => {
     const out = oilIntervalNotesWithRequiredNotes(bmwBlock(BMW_NOTES_SCREENSHOT), BMW_NOTES_SCREENSHOT, "lv");
     expect(out).toContain(
-      `kas pārsniedz ražotāja pieļauto robežu.<br><br>${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_LV}<br><br><strong>Pēdējā fiksētā eļļas maiņa</strong>`,
+      `kas pārsniedz ražotāja pieļauto robežu. ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_LV}<br><br><strong>Pēdējā fiksētā eļļas maiņa</strong>`,
     );
     expect(count(out, OIL_NOT_SKIPPED_NOTE.lv)).toBe(1);
-    expect(count(out, "bez detalizēta darbu apraksta")).toBe(1);
+    expect(count(out, "bez darbu saraksta")).toBe(1);
     expect(out).not.toMatch(/eksperts|pirkt|nepirkt|slēdzien|verdikt/i);
   });
 
@@ -109,13 +109,13 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     expect(iv.filter((x) => x.genericDates.length > 0).length).toBe(2);
     const out = oilIntervalNotesWithRequiredNotes(block, EIGHT_NOTES, "lv");
     expect(count(out, OIL_NOT_SKIPPED_NOTE.lv)).toBe(1);
-    expect(count(out, "bez detalizēta darbu apraksta")).toBe(1);
+    expect(count(out, "bez darbu saraksta")).toBe(1);
     expect(out).toContain(
-      "Šajos periodos ir arī dīlera ieraksti bez detalizēta darbu apraksta (24.10.2012, 04.04.2014) - tie teorētiski var liecināt par eļļas maiņu, taču ierakstos tas nav apstiprināts.",
+      "Turklāt šajos periodos ir 2 dīlera apmeklējumi bez darbu saraksta (24.10.2012, 04.04.2014), un arī tajos eļļa varēja būt mainīta.",
     );
     // Pēc pēdējās rindkopas par pārsniegumu, pirms „Pēdējā fiksētā eļļas maiņa”.
     expect(out).toContain(
-      `2014-2016 pārsniedz ražotāja intervālu.<br><br>${NOTES_PARA("lv", ["24.10.2012", "04.04.2014"], 2)}<br><br><strong>Pēdējā`,
+      `2014-2016 pārsniedz ražotāja intervālu. ${NOTES_PARA("lv", ["24.10.2012", "04.04.2014"], 2)}<br><br><strong>Pēdējā`,
     );
     expect(out).not.toMatch(/(?<!\p{L})(?:sol(?:is|a|im|i|ī)|soļ(?:i|u|iem|us|os))(?!\p{L})/iu);
     expect(oilIntervalNotesWithRequiredNotes(block, out, "lv")).toBe(out);
@@ -136,15 +136,20 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     expect(out).not.toContain("Periodā ");
   });
 
-  it("27.11: vecais «bet to nevaram apliecināt» -> jaunais bezpersoniskais, bez dublikāta", () => {
+  it("27.11 / 29.12: vecie formulējumi («bet to nevaram apliecināt», «teorētiski var liecināt») -> jaunais, bez dublikāta", () => {
     const block = eightChangesBlock(EIGHT_NOTES);
     const fresh = oilIntervalNotesWithRequiredNotes(block, EIGHT_NOTES, "lv");
-    const old = fresh.replace("taču ierakstos tas nav apstiprināts.", "bet to nevaram apliecināt.");
-    expect(old).toContain("bet to nevaram apliecināt.");
-    const out = oilIntervalNotesWithRequiredNotes(block, old, "lv");
-    expect(out).toBe(fresh);
+    for (const end of ["bet to nevaram apliecināt.", "taču ierakstos tas nav apstiprināts."]) {
+      const old = fresh.replace(
+        oilGenericRecordsNote("lv", ["24.10.2012", "04.04.2014"], 2),
+        `Šajos periodos ir arī dīlera ieraksti bez detalizēta darbu apraksta (24.10.2012, 04.04.2014) - tie teorētiski var liecināt par eļļas maiņu, ${end}`,
+      );
+      expect(old).toContain(end);
+      expect(oilIntervalNotesWithRequiredNotes(block, old, "lv")).toBe(fresh);
+    }
+    const out = fresh;
     expect(out).not.toMatch(/nevaram|mēs|mums/iu);
-    expect(count(out, "bez detalizēta darbu apraksta")).toBe(1);
+    expect(count(out, "bez darbu saraksta")).toBe(1);
   });
 
   it("27.11: piebildes bez «mēs» visās valodās", () => {
@@ -155,20 +160,20 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
       expect(oilGenericRecordsNote("ru", d, n)).not.toMatch(/\bмы\b|\bнам\b|не можем/iu);
       expect(oilGenericRecordsNote("de", d, n)).not.toMatch(/\bwir\b|\buns\b|können wir/iu);
     }
-    expect(oilGenericRecordsNote("en", ["a", "b"], 2)).toContain("may theoretically indicate an oil change, but the records do not confirm it.");
+    expect(oilGenericRecordsNote("en", ["a", "b"], 2)).toContain("the oil may have been changed during those visits as well.");
   });
 
   it("vienskaitlis: viens periods, viens ieraksts", () => {
     expect(oilGenericRecordsNote("lv", ["24.10.2012"], 1)).toBe(
-      "Šajā periodā ir arī dīlera ieraksts bez detalizēta darbu apraksta (24.10.2012) - tas teorētiski var liecināt par eļļas maiņu, taču ierakstā tas nav apstiprināts.",
+      "Turklāt šajā periodā ir viens dīlera apmeklējums bez darbu saraksta (24.10.2012), un arī tajā eļļa varēja būt mainīta.",
     );
   });
 
-  it("vairāk par 4 datumiem -> skaits ar vārdu + datumi kompakti (17.12, 5. kārta)", () => {
+  it("vairāk par 4 datumiem -> tikai skaits, bez datumu saraksta (29.12)", () => {
     const d = ["01.01.2010", "01.02.2010", "01.03.2010", "01.04.2010", "01.05.2010"];
-    // Nils 27.11: skaits ar vārdu, ne «(5)»; 17.12: datumi kompakti (mēnesis.gads), ne tikai skaits.
-    expect(oilGenericRecordsNote("lv", d, 2)).toContain(
-      "ir arī 5 dīlera ieraksti bez detalizēta darbu apraksta (01.2010, 02.2010, 03.2010, 04.2010, 05.2010) - tie",
+    // Nils 27.11: skaits ar vārdu, ne «(5)»; 29.12: garu datumu sarakstu (17.12) vairs nedrukā - datumi ir PDF tabulā.
+    expect(oilGenericRecordsNote("lv", d, 2)).toBe(
+      "Turklāt šajos periodos ir 5 dīlera apmeklējumi bez darbu saraksta, un arī tajos eļļa varēja būt mainīta.",
     );
   });
 
@@ -179,7 +184,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     );
     const out = oilIntervalNotesWithRequiredNotes(bmwBlock(own), own, "lv");
     expect(out).not.toContain(OIL_NOT_SKIPPED_NOTE.lv);
-    expect(out).toContain(`neatkarīgā servisā.<br><br>${GENERIC_LV}<br><br>`);
+    expect(out).toContain(`neatkarīgā servisā. ${GENERIC_LV}<br><br>`);
   });
 
   it("AI teikums bez neatkarīgā servisa («nepierāda, ka … netika veikta vispār») -> kanoniskā 1. piebilde tomēr ir", () => {
@@ -188,7 +193,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
       "pieļauto robežu, bet nepierāda, ka eļļas maiņa netika veikta vispār.",
     );
     const out = oilIntervalNotesWithRequiredNotes(bmwBlock(own), own, "lv");
-    expect(out).toContain(`veikta vispār.<br><br>${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_LV}<br><br>`);
+    expect(out).toContain(`veikta vispār. ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_LV}<br><br>`);
   });
 
   it("bez pārsnieguma -> nav piebildes", () => {
@@ -205,7 +210,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     expect(oilIntervalNotesWithRequiredNotes(block, text, "lv")).toBe(text);
   });
 
-  it("pārsniegums bez vispārīgiem ierakstiem -> tikai 1. piebilde, atsevišķā rindkopā (vienkāršs teksts)", () => {
+  it("pārsniegums bez vispārīgiem ierakstiem -> tikai 1. piebilde, tieši aiz pārsnieguma teikuma (vienkāršs teksts)", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
       serviceWorks: [
@@ -216,16 +221,16 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     const text = "Ražotāja intervāls: 30 000 km / 24 mēn.\n\nIntervāls 35 000 km un 29 mēn. pārsniedz ražotāja intervālu.\n\nPēdējā maiņa 10.06.2020.";
     const out = oilIntervalNotesWithRequiredNotes(block, text, "lv");
     expect(out).toBe(
-      `Ražotāja intervāls: 30 000 km / 24 mēn.\n\nIntervāls 35 000 km un 29 mēn. pārsniedz ražotāja intervālu.\n\n${OIL_NOT_SKIPPED_NOTE.lv}\n\nPēdējā maiņa 10.06.2020.`,
+      `Ražotāja intervāls: 30 000 km / 24 mēn.\n\nIntervāls 35 000 km un 29 mēn. pārsniedz ražotāja intervālu. ${OIL_NOT_SKIPPED_NOTE.lv}\n\nPēdējā maiņa 10.06.2020.`,
     );
-    expect(out).not.toContain("bez detalizēta darbu apraksta");
+    expect(out).not.toContain("bez darbu saraksta");
   });
 
-  it("bez rindkopas par pārsniegumu -> sadaļas „Eļļas maiņu regularitāte” beigās, atsevišķi", () => {
+  it("bez teikuma par pārsniegumu -> sadaļas „Eļļas maiņu regularitāte” rindkopas beigās (tajā pašā rindkopā)", () => {
     const iv = [{ fromDate: "01.01.2010", toDate: "01.01.2014", genericDates: [] }];
     const text = "Ražotāja intervāls: 15 000 km / 12 mēn.<br><br><strong>Eļļas maiņu regularitāte</strong><br>Fiksētas 2 maiņas.<br><br><strong>Pēdējā</strong><br>01.01.2014.";
     expect(ensureOilIntervalNotes(text, iv, "lv")).toBe(
-      `Ražotāja intervāls: 15 000 km / 12 mēn.<br><br><strong>Eļļas maiņu regularitāte</strong><br>Fiksētas 2 maiņas.<br><br>${OIL_NOT_SKIPPED_NOTE.lv}<br><br><strong>Pēdējā</strong><br>01.01.2014.`,
+      `Ražotāja intervāls: 15 000 km / 12 mēn.<br><br><strong>Eļļas maiņu regularitāte</strong><br>Fiksētas 2 maiņas. ${OIL_NOT_SKIPPED_NOTE.lv}<br><br><strong>Pēdējā</strong><br>01.01.2014.`,
     );
   });
 
@@ -240,17 +245,17 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
       { fromDate: "02.02.2011", toDate: "02.02.2015", genericDates: ["13.02.2013"] },
     ];
     const out = ensureOilIntervalNotes(text, iv, lang);
-    expect(out).toBe(`${text}\n\n${NOTES_PARA(lang, ["27.02.2007", "13.02.2013"], 2)}`);
+    expect(out).toBe(`${text} ${NOTES_PARA(lang, ["27.02.2007", "13.02.2013"], 2)}`);
     expect(out).toContain("(27.02.2007, 13.02.2013)");
     expect(ensureOilIntervalNotes(out, iv, lang)).toBe(out);
   });
 
   it("tulkojumi: vienskaitlis/daudzskaitlis un nozīme", () => {
     expect(oilGenericRecordsNote("en", ["24.10.2012"], 1)).toBe(
-      "In this period there is also a dealer record without a detailed description of work (24.10.2012) - it may theoretically indicate an oil change, but the record does not confirm it.",
+      "In addition, there is one dealer visit without a list of work (24.10.2012) in this period, and the oil may have been changed during that visit as well.",
     );
-    expect(oilGenericRecordsNote("ru", ["24.10.2012", "04.04.2014"], 2)).toContain("В эти периоды есть также записи дилера");
-    expect(oilGenericRecordsNote("de", ["24.10.2012"], 1)).toContain("In diesem Zeitraum gibt es auch einen Händlereintrag");
+    expect(oilGenericRecordsNote("ru", ["24.10.2012", "04.04.2014"], 2)).toContain("за эти периоды есть 2 визита к дилеру без перечня работ");
+    expect(oilGenericRecordsNote("de", ["24.10.2012"], 1)).toContain("Außerdem gibt es in diesem Zeitraum einen Händlerbesuch ohne Arbeitsliste");
     expect(OIL_NOT_SKIPPED_NOTE.lv).toBe(
       "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.",
     );
@@ -323,7 +328,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
       "Ražotāja intervāls: 30 000 km / 24 mēn. (N57 D30 B)<br><br><strong>Intervālu dinamika</strong><br>Vienīgais intervāls, kas nobraukuma ziņā minimāli pārsniedz ražotāja intervālu, fiksēts 07.04.2021, kad nobraukums kopš iepriekšējās maiņas sasniedza 30 405 km (17 mēneši).<br><br><strong>Pēdējā</strong><br>29.08.2022.";
     const out = oilIntervalNotesWithRequiredNotes(block, claim, "lv");
     expect(count(out, OIL_NOT_SKIPPED_NOTE.lv)).toBe(1);
-    expect(out).toContain("(17 mēneši).<br><br>Tas nenozīmē");
+    expect(out).toContain("(17 mēneši). Tas nenozīmē");
     expect(out).toContain("(27.04.2020, 05.03.2021)");
     expect(oilIntervalNotesWithRequiredNotes(block, out, "lv")).toBe(out);
     // Tas pats fakts bez apgalvojuma tekstā - pielaide paliek (30 405 km nav «virs»).
@@ -336,7 +341,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
   it("(1) teksts apgalvo pārsniegumu, bet kods eļļas rindas neatpazīst - 1. piebilde tomēr", () => {
     const block: AutoRecordsBlockState = { ...emptyAutoRecordsBlock(), serviceWorks: [row("10.01.2020", "50000", "Bremžu kluči")] };
     const text = "Ražotāja intervāls: 15 000 km / 12 mēn.\n\nIntervāls starp apkopēm pārsniedz ražotāja intervālu.";
-    expect(oilIntervalNotesWithRequiredNotes(block, text, "lv")).toBe(`${text}\n\n${OIL_NOT_SKIPPED_NOTE.lv}`);
+    expect(oilIntervalNotesWithRequiredNotes(block, text, "lv")).toBe(`${text} ${OIL_NOT_SKIPPED_NOTE.lv}`);
   });
 
   it("pārsnieguma apgalvojums pret noliegumu (LV/EN/RU/DE)", () => {
@@ -469,7 +474,7 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
   const TAIL_LV =
     "Kopš pēdējās fiksētās eļļas maiņas (06.05.2021, 78 095 km) līdz pēdējam dīlera ierakstam (15.07.2026, 197 857 km) nobraukti 119 762 km un pagājuši 62 mēneši - tas pārsniedz ražotāja intervālu.";
   const GENERIC_13 =
-    "Šajā periodā ir arī 13 dīlera ieraksti bez detalizēta darbu apraksta (2021-2026) - tie teorētiski var liecināt par eļļas maiņu, taču ierakstos tas nav apstiprināts.";
+    "Turklāt šajā periodā ir 13 dīlera apmeklējumi bez darbu saraksta, un arī tajos eļļa varēja būt mainīta.";
 
   it("periods pēc pēdējās maiņas: skaitļi no datiem, tikai šī perioda ieraksti", () => {
     const iv = oilExceededIntervalsForBlock(block(AI));
@@ -483,9 +488,9 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
     ]);
   });
 
-  it("piebildes pēc rindkopas par pēdējo ierakstu, ar pārsnieguma teikumu; nekas pēc «neviens nepārsniedz»", () => {
+  it("piebildes rindkopas par pēdējo ierakstu beigās (tajā pašā rindkopā), ar pārsnieguma teikumu; nekas pēc «neviens nepārsniedz»", () => {
     const out = oilIntervalNotesWithRequiredNotes(block(AI), AI, "lv");
-    expect(out).toBe(`${AI}<br><br>${TAIL_LV} ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_13}`);
+    expect(out).toBe(`${AI} ${TAIL_LV} ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_13}`);
     expect(out).toContain(`slieksni.<br><br><strong>Pēdējais fiksētais ieraksts</strong>`);
     expect(out).not.toContain("(13)");
     // Idempotenti (pārģenerēšana / saglabāšana).
@@ -498,20 +503,22 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
     expect(oilIntervalNotesWithRequiredNotes(block(AI), old, "lv")).toBe(out);
   });
 
-  it("ja AI pats nosauc pārsniegumu rindkopā par pēdējo ierakstu - teikumu nedublē, piebildes pēc tā", () => {
+  it("ja AI pats nosauc pārsniegumu rindkopā par pēdējo ierakstu - teikumu nedublē, piebildes TIEŠI aiz tā teikuma", () => {
     const named = AI.replace(
       "Kopš pēdējā dīlera ieraksta pagājuši 4 mēneši.",
       "Šis periods (119 762 km, 62 mēneši) pārsniedz ražotāja intervālu. Kopš pēdējā dīlera ieraksta pagājuši 4 mēneši.",
     );
     const out = oilIntervalNotesWithRequiredNotes(block(named), named, "lv");
-    expect(out).toBe(`${named}<br><br>${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_13}`);
+    expect(out).toBe(
+      named.replace("pārsniedz ražotāja intervālu. Kopš", `pārsniedz ražotāja intervālu. ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_13} Kopš`),
+    );
     expect(out).not.toContain("Kopš pēdējās fiksētās eļļas maiņas (");
   });
 
-  it("ja pēc «Pēdējais ieraksts» ir vēl rindkopa - piebildes tieši pēc rindkopas par pēdējo ierakstu", () => {
+  it("ja pēc «Pēdējais ieraksts» ir vēl rindkopa - piebildes rindkopas par pēdējo ierakstu beigās, ne lauka beigās", () => {
     const more = `${AI}<br><br><strong>Piezīme</strong><br>Cits teksts.`;
     const out = oilIntervalNotesWithRequiredNotes(block(more), more, "lv");
-    expect(out).toContain(`4 mēneši.<br><br>${TAIL_LV} ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_13}<br><br><strong>Piezīme</strong>`);
+    expect(out).toContain(`4 mēneši. ${TAIL_LV} ${OIL_NOT_SKIPPED_NOTE.lv} ${GENERIC_13}<br><br><strong>Piezīme</strong>`);
   });
 
   it("pārsnieguma teikums un skaits ar vārdu - EN/RU/DE, vienskaitlis/daudzskaitlis", () => {
@@ -533,12 +540,12 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
       "(15.07.2026, 197 857 km) pagājis 31 mēnesis - tas pārsniedz",
     );
     const d = (n: number) => Array.from({ length: n }, (_, i) => `0${(i % 9) + 1}.01.20${10 + i}`);
-    expect(oilGenericRecordsNote("lv", d(21))).toMatch(/ir arī 21 dīlera ieraksts bez detalizēta darbu apraksta \([^)]+\) - tas teorētiski/);
-    expect(oilGenericRecordsNote("lv", d(13))).toMatch(/ir arī 13 dīlera ieraksti bez detalizēta darbu apraksta \([^)]+\) - tie teorētiski/);
-    expect(oilGenericRecordsNote("en", d(13))).toMatch(/there are also 13 dealer records without a detailed description of work \([^)]+\) - they/);
-    expect(oilGenericRecordsNote("ru", d(13))).toMatch(/есть также 13 записей дилера без подробного описания работ \([^)]+\) - теоретически они могут/);
-    expect(oilGenericRecordsNote("ru", d(21))).toMatch(/есть также 21 запись дилера без подробного описания работ \([^)]+\) - теоретически она может/);
-    expect(oilGenericRecordsNote("de", d(13))).toMatch(/gibt es auch 13 Händlereinträge ohne detaillierte Arbeitsbeschreibung \([^)]+\) - theoretisch können sie/);
+    expect(oilGenericRecordsNote("lv", d(21))).toContain("ir 21 dīlera apmeklējums bez darbu saraksta, un arī tajos");
+    expect(oilGenericRecordsNote("lv", d(13))).toContain("ir 13 dīlera apmeklējumi bez darbu saraksta, un arī tajos");
+    expect(oilGenericRecordsNote("en", d(13))).toContain("there are 13 dealer visits without a list of work in this period");
+    expect(oilGenericRecordsNote("ru", d(13))).toContain("есть 13 визитов к дилеру без перечня работ");
+    expect(oilGenericRecordsNote("ru", d(21))).toContain("есть 21 визит к дилеру без перечня работ");
+    expect(oilGenericRecordsNote("de", d(13))).toContain("13 Händlerbesuche ohne Arbeitsliste");
     expect(oilPossibleChangeNote("lv", d(5))).toMatch(/ir arī 5 eļļas filtra korpusa maiņas \([^)]+\) - iespējams/);
   });
 
@@ -587,7 +594,7 @@ describe("01.12 A1: garš periods bez dīlera ierakstiem līdz šodienai (N52 B3
   });
 });
 
-describe("25.12: eļļas piebilde vienreiz, atsevišķā rindkopā", () => {
+describe("25.12 / 29.12: eļļas piebilde vienreiz, tieši aiz pārsnieguma teikuma", () => {
   const count = (t: string, re: RegExp) => (t.match(re) ?? []).length;
   const IV = [{ fromDate: "10.01.2018", toDate: "10.06.2020", genericDates: [] }];
   const NOT_SKIPPED_RE = /nenozīmē, ka eļļas maiņa nav veikta|neapliecina, ka eļļas maiņa nav veikta/giu;
@@ -601,7 +608,7 @@ describe("25.12: eļļas piebilde vienreiz, atsevišķā rindkopā", () => {
     ].join("\n\n");
     const out = ensureOilIntervalNotes(text, IV, "lv");
     expect(count(out, NOT_SKIPPED_RE)).toBe(1);
-    expect(out).toContain(`\n\n${OIL_NOT_SKIPPED_NOTE.lv}\n\n`);
+    expect(out).toContain(`Intervāls 35 000 km pārsniedz ražotāja intervālu. ${OIL_NOT_SKIPPED_NOTE.lv}\n\n`);
   });
 
   it("(b) AI pārfrāzējums («tas nenozīmē, ka eļļa nav mainīta») + kanoniskā -> viena", () => {
@@ -620,7 +627,7 @@ describe("25.12: eļļas piebilde vienreiz, atsevišķā rindkopā", () => {
     const text = "Intervāls 35 000 km pārsniedz ražotāja intervālu.\n\nPēdējā maiņa 10.06.2020.";
     const out = ensureOilIntervalNotes(text, IV, "lv");
     expect(out).toBe(
-      `Intervāls 35 000 km pārsniedz ražotāja intervālu.\n\n${OIL_NOT_SKIPPED_NOTE.lv}\n\nPēdējā maiņa 10.06.2020.`,
+      `Intervāls 35 000 km pārsniedz ražotāja intervālu. ${OIL_NOT_SKIPPED_NOTE.lv}\n\nPēdējā maiņa 10.06.2020.`,
     );
   });
 

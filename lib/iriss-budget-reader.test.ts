@@ -139,7 +139,8 @@ describe("meklēšana no pasūtījuma lieto budžetu mīnus izmaksas", () => {
     expect(single.priceFrom).toBeNull();
     expect(single.priceTo).toBe(B(15000));
     const range = filterFromOrderFields({ brandModel: "Volvo XC60", totalBudget: "12k-15k" });
-    expect(range.priceFrom).toBe(B(12000));
+    // Budžeta «no» izsolēs neņem vērā.
+    expect(range.priceFrom).toBeNull();
     expect(range.priceTo).toBe(B(15000));
   });
 });

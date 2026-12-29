@@ -90,8 +90,11 @@ describe("Nila likumi pirms PDF - arī ar roku labotos laukos (18.12, tikai brī
   it("pārsniegts eļļas intervāls bez piebildes (ar roku pārrakstīts eļļas lauks) - karogs; ar piebildi - nē", () => {
     const bad = "Intervāls 2019-2021 pārsniedz ražotāja normu 30 000 km.";
     expect(law([{ label: "Eļļas maiņas intervāli", text: bad }])).toEqual(["law_oil_note_missing"]);
-    const good = `${bad}\n\nTas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.`;
+    const note = "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.";
+    const good = `${bad} ${note}`;
     expect(law([{ label: "Eļļas maiņas intervāli", text: good }])).toEqual([]);
+    // 29.12 (Nils): atsevišķā rindkopā - nepareiza vieta (tikai brīdinājums).
+    expect(law([{ label: "Eļļas maiņas intervāli", text: `${bad}\n\n${note}` }])).toEqual(["law_oil_note_placement"]);
   });
 
   it("remonta EUR summa riskos / kopsavilkumā - karogs; negadījumu / avota laukā (apdrošināšana) nē", () => {

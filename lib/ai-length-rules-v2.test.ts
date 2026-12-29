@@ -17,14 +17,15 @@ describe("length rules v2", () => {
   it("keeps default budgets when the flag is off", () => {
     expect(COMMENT_LENGTH_BUDGET.technical_risks.maxChars).toBe(16_000);
     expect(commentLengthBudgetForField("technical_risks").maxChars).toBe(16_000);
-    expect(commentLengthBudgetForField("summary").maxChars).toBe(1200);
+    expect(commentLengthBudgetForField("summary").maxChars).toBe(2500);
   });
 
   it("tightens TR and summary budgets when LENGTH_RULES_V2=1", () => {
     process.env.LENGTH_RULES_V2 = "1";
     expect(commentLengthBudgetForField("technical_risks").maxChars).toBe(3200);
     expect(commentLengthBudgetForField("technical_risks").targetChars).toMatch(/1200-2500/);
-    expect(commentLengthBudgetForField("summary").maxChars).toBe(1200);
+    expect(commentLengthBudgetForField("summary").maxChars).toBe(2500);
+    expect(commentLengthBudgetForField("summary").targetChars).toBe("1500-2000");
     expect(COMMENT_LENGTH_BUDGET.technical_risks.maxChars).toBe(16_000);
   });
 
@@ -40,9 +41,11 @@ describe("length rules v2", () => {
     );
   });
 
-  it("G2 regenerates a summary over 1200 chars (17.12: mērķis 600-1 000)", () => {
+  it("G2 (29.12): kopsavilkums līdz 2 500 nav par garu (mērķis 1 500-2 000); virs 2 500 - pārģenerē", () => {
     process.env.LENGTH_RULES_V2 = "1";
-    const text = "Fakti. ".repeat(200);
+    const ok = "Fakti. ".repeat(280); // ~1 960
+    expect(evaluateLengthRulesV2(ok, "summary").some((i) => i.code === "g2_summary_length_regen")).toBe(false);
+    const text = "Fakti. ".repeat(400);
     expect(evaluateLengthRulesV2(text, "summary").some((i) => i.code === "g2_summary_length_regen")).toBe(true);
   });
 
@@ -111,7 +114,7 @@ describe("length rules v2", () => {
     expect(AI_LENGTH_WORDING_RULES_V2).not.toMatch(/Nākamajos 100 000 km/);
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Šajā nobraukuma posmā/);
     // 17.12 (Golf etalons): kopsavilkums bez „Fakti / Mūsu ieteikums” blokiem, secinājums pirmais.
-    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/600-1 000/);
+    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/1 500-2 000/);
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/secinājuma teikums pirmais/);
     expect(AI_LENGTH_WORDING_RULES_V2).not.toMatch(/Mūsu ieteikums/);
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/iesakām/);

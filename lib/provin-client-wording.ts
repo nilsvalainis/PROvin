@@ -31,6 +31,14 @@ export type ClientWordingEntry = {
    * Nav - vārds tikai brīdinājumam (nozīme atkarīga no konteksta, cilvēks / AI pārraksta).
    */
   replace?: (match: string) => string | null;
+  /**
+   * 29.12: citāti no avotiem («…», „…”, "…", rinda ar «(oriģināls)») netiek aiztikti - tie ir avota vārdi.
+   */
+  skipQuoted?: boolean;
+  /**
+   * 29.12 (Nils): nepamatota frāze - pēc AI izmet palīgteikumu ar to (ja teikums paliek pilns), citādi visu teikumu.
+   */
+  drop?: boolean;
 };
 
 const L = "\\p{L}";
@@ -85,6 +93,19 @@ function tunelisToMezgls(m: string): string | null {
 const KERSANA_ENDINGS: Record<string, string> = { a: "e", as: "es", ai: "ei", u: "i", ā: "ē" };
 
 export const CLIENT_WORDING: readonly ClientWordingEntry[] = [
+  {
+    // 29.12 (Nils «A»): vienmēr «ātrumkārba» (arī DSG: «divsajūgu ātrumkārba»); abi vārdi 4. deklinācijā - galotne paliek.
+    id: "parnesumkarba",
+    bad: "pārnesumkārba / pārnesumu kārba",
+    good: "ātrumkārba",
+    kind: "burtisks tulkojums",
+    pattern: new RegExp(`(?<!${L})[Pp]ārnesum(?:u\\s+)?kārb(?:a|as|ai|u|ā|ām|ās|u)(?!${L})`, "u"),
+    replace: (m) => {
+      const end = /kārb(\p{L}*)$/u.exec(m)?.[1] ?? "";
+      return keepCase(m, `ātrumkārb${end}`);
+    },
+    skipQuoted: true,
+  },
   {
     id: "kaite",
     bad: "kaite / kaites / kaišu",
@@ -225,6 +246,16 @@ export const CLIENT_WORDING: readonly ClientWordingEntry[] = [
     pattern: /(?<!\p{L})(?:lineār\p{L}*|nobraukuma\s+līkn\p{L}*)/iu,
   },
   {
+    // 29.12 (Nils): «šosejas režīms» nobraukumā / riskos - nepamatots secinājums no tempa; visiem produktiem.
+    id: "sosejas_rezims",
+    bad: "šosejas režīms / ekspluatēts pa šoseju",
+    good: "(neraksti - temps vien to nepierāda)",
+    kind: "liekvārdība",
+    pattern:
+      /(?<!\p{L})šosej\p{L}*\s+(?:režīm\p{L}*|braukšan\p{L}*|ekspluatācij\p{L}*|lietošan\p{L}*|darba\s+auto\p{L}*)|(?<!\p{L})(?:ekspluatēt\p{L}*|lietot\p{L}*|braukt\p{L}*)\s+(?:galvenokārt\s+|pamatā\s+|pārsvarā\s+|lielākoties\s+)(?:pa\s+)?šosej(?:u|ām|ā|as)(?!\p{L})|(?<!\p{L})(?:galvenokārt|pamatā|pārsvarā|lielākoties)\s+(?:ekspluatēt\p{L}*|lietot\p{L}*|braukt\p{L}*)\s+(?:pa\s+)?šosej(?:u|ām|ā|as)(?!\p{L})/iu,
+    drop: true,
+  },
+  {
     id: "wholesale",
     bad: "wholesale segments",
     good: "vairumtirdzniecība",
@@ -251,12 +282,61 @@ export function applyClientWordingReplacements(text: string, opts: { keep?: stri
   for (const e of CLIENT_WORDING) {
     if (!e.replace) continue;
     const rep = e.replace;
-    out = out.replace(globalOf(e.pattern), (m) => {
+    out = out.replace(globalOf(e.pattern), (m: string, ...rest: unknown[]) => {
       if (keep && keep.includes(m.toLowerCase())) return m;
+      const at = rest.find((x): x is number => typeof x === "number") ?? -1;
+      if (e.skipQuoted && at >= 0 && isInsideSourceQuote(out, at)) return m;
       return rep(m) ?? m;
     });
   }
+  for (const e of CLIENT_WORDING) {
+    if (e.drop) out = dropPhraseClauses(out, e.pattern, keep);
+  }
   return out;
+}
+
+/** Pozīcija ir avota citātā: neaizvērtas pēdiņas pirms tās tajā pašā rindā vai rinda ar «(oriģināls)». */
+export function isInsideSourceQuote(text: string, at: number): boolean {
+  const lineStart = text.lastIndexOf("\n", at - 1) + 1;
+  const lineEndRaw = text.indexOf("\n", at);
+  const line = text.slice(lineStart, lineEndRaw < 0 ? text.length : lineEndRaw);
+  if (/\(oriģināls\)|\(original\)/iu.test(line)) return true;
+  const head = text.slice(lineStart, at);
+  const opens = (head.match(/[«„]/gu) ?? []).length;
+  const closes = (head.match(/[»”]/gu) ?? []).length;
+  if (opens > closes) return true;
+  return ((head.match(/"/g) ?? []).length % 2) === 1;
+}
+
+/**
+ * Teikumi ar nepamatotu frāzi: ja frāze ir palīgteikumā aiz komata / defises un pārējais teikums ir pilns (≥ 4 vārdi) -
+ * izmet palīgteikumu; citādi visu teikumu. `keep` (mazie burti) - operatora teksts, to neaiztiek.
+ */
+function dropPhraseClauses(text: string, pattern: RegExp, keep: string): string {
+  const re = new RegExp(pattern.source, pattern.flags.replace("g", ""));
+  return text
+    .split("\n")
+    .map((line) => {
+      if (!re.test(line)) return line;
+      const sentences = line.split(/(?<=[.!?])\s+(?=[\p{Lu}„"«(])/u);
+      const kept = sentences
+        .map((s) => {
+          if (!re.test(s) || (keep && keep.includes(s.toLowerCase().trim()))) return s;
+          const parts = s.split(/(,\s+|\s+-\s+)/u);
+          for (let i = 2; i < parts.length; i += 2) {
+            if (!re.test(parts[i]!)) continue;
+            // Palīgteikums līdz nākamajam komatam / teikuma beigām.
+            const rest = [...parts.slice(0, i - 1), ...parts.slice(i + 1)].join("").replace(/\s*[.!?]?$/u, "");
+            const words = rest.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+            if (words >= 4 && !re.test(rest)) return `${rest.replace(/[,\s-]+$/u, "")}${/[!?]$/.test(s) ? s.slice(-1) : "."}`;
+          }
+          return "";
+        })
+        .filter((s) => s.trim());
+      return kept.join(" ");
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
 }
 
 /** Vārdnīcas trāpījumi (tikai brīdinājumam - tekstu nemaina). */
@@ -309,6 +389,8 @@ export const CLIENT_STYLE_RULES_LV = [
   "Nepārspīlē sekas (bez «vai pat dzinēja iestrēgšanas»), neizdomā aprīkojumu un vietas, ko dati nesaka.",
   "Foto analīzē tikai redzamais, 1-2 teikumi; neatkārto nobraukuma un bojājumu stāstu.",
   "Kritums ievešanas brīdī ir «odometra manipulācija» (Nils 18.11) - to nemīkstini uz «samazinājums».",
+  "Apgalvo tikai to, ko var pierādīt ar faktiem (Nils 29.12): kategoriski («ir nolietots», «ir sagaidāms», «ir bojāts») tikai, ja teikumā ir fakts no datiem (ieraksts, datums, mērījums); citādi varbūtības formā («var būt sagaidāms», «iespējams», «var liecināt»).",
+  "Termins «ātrumkārba» (arī «divsajūgu ātrumkārba»), nekad «pārnesumkārba»; avotu citātus nemaini.",
 ].join(" ");
 
 /** Viens bloks promptā: vārdnīca + stils. */
