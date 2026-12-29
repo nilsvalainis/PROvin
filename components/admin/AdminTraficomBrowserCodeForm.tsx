@@ -46,7 +46,7 @@ export function AdminTraficomBrowserCodeForm({
 
   const send = async (renew: boolean) => {
     if (!renew && !valid) {
-      setError("Kods: 4-8 burti vai cipari");
+      setError("Kods: 3-8 burti vai cipari");
       return;
     }
     setBusy(true);
@@ -62,7 +62,7 @@ export function AdminTraficomBrowserCodeForm({
       if (res.ok) {
         setCode("");
         setNote(renew ? "Lapa pārlādēta - lietotnē būs jauns kods" : "Kods nosūtīts");
-      } else if (data.error === "invalid_code") setError("Kods: 4-8 burti vai cipari");
+      } else if (data.error === "invalid_code") setError("Kods: 3-8 burti vai cipari");
       else if (data.error === "not_waiting") setError("Relejs kodu vairs negaida");
       else setError("Traficom relejs nav sasniedzams");
       onSent?.();

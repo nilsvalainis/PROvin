@@ -27,7 +27,7 @@
  *   POST /traficom/lookup        {vin, ref, trigger, force?, vehicleType?} -> {jobId, state: queued|running|cached}
  *   GET  /traficom/jobs/:id      uzdevuma stāvoklis
  *   GET  /traficom/session       sesijas stāvoklis (tikai nolasa, bez pieteikšanās)
- *   POST /traficom/session/browser-code  {code} - eParaksts pārlūka apstiprināšanas kods no lietotnes (4-8 burti/cipari),
+ *   POST /traficom/session/browser-code  {code} - eParaksts pārlūka apstiprināšanas kods no lietotnes (3-8 burti/cipari),
  *                                kad sesija ir `awaiting_browser_code`; {renew:true} - pārlādēt lapu (jauns kods lietotnē).
  *                                "Send code via SMS" relejs nekad nespiež. Kods netiek logots.
  *   POST /traficom/logout        "Atbrīvot sesiju": aizver pārlūku, izdzēš Traficom / Suomi.fi / VISS sīkdatnes, bet

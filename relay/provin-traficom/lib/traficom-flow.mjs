@@ -18,6 +18,7 @@ import {
   extractCodeValidSeconds,
   extractVerificationCode,
   isEparakstsHost,
+  isEparakstsRequestWait,
   isFeeSectionTitle,
   isFeeText,
   isSuomiFiHost,
@@ -548,6 +549,7 @@ export async function runTraficomLookup({
   let browserCodeSent = false;
   let numberResentAfterCode = false;
   let numberSent = false;
+  let fiContinues = 0;
   let approved = false;
   let searched = false;
   let instructionsDone = 0;
@@ -661,8 +663,12 @@ export async function runTraficomLookup({
     }
     if (kind === "ep_wait") {
       if (!numberSent && !approved && !browserCodeSent) {
-        await saveDebug(debugDir, `ep-wait-unexpected-${step}`, snap, secrets);
-        throw new TraficomFlowError("page_changed", "eParaksts: gaidīšanas lapa bez pieprasījuma");
+        // 29.12: jau apstiprinātā pārlūkā eParaksts numuru atceras un pieprasījumu telefonam nosūta uzreiz.
+        if (!isEparakstsRequestWait(snap)) {
+          await saveDebug(debugDir, `ep-wait-unexpected-${step}`, snap, secrets);
+          throw new TraficomFlowError("page_changed", "eParaksts: gaidīšanas lapa bez pieprasījuma");
+        }
+        numberSent = true;
       }
       const res = await waitForEparaksts(page, {
         secrets,
@@ -687,6 +693,14 @@ export async function runTraficomLookup({
       throw new TraficomFlowError(numberSent ? "eparaksts_refused" : "page_changed", "eParaksts atteica");
     }
     if (kind === "fi_continue") {
+      const heli = page.locator("#heli-continue-button").first();
+      if (await heli.isVisible().catch(() => false)) {
+        if (++fiContinues > 3) throw new TraficomFlowError("page_changed", "Suomi.fi: turpināšanas lapa atkārtojas");
+        await heli.click();
+        await page.waitForLoadState("domcontentloaded", { timeout: 30_000 }).catch(() => undefined);
+        await sleep(2500);
+        continue;
+      }
       await clickByText(page, /continue\s+to\s+(the\s+)?service|jatka\s+palveluun|siirry\s+palveluun|forts[aä]tt/i);
       continue;
     }
