@@ -5,6 +5,7 @@ import {
   AI_RISK_SECTION_ONLY_RISK_RULES,
   AI_TIMING_DRIVE_RULES,
 } from "@/lib/provin-style-canon";
+import { RECALL_DEALER_CHECK_SENTENCE_LV } from "@/lib/law-29-12-guards";
 
 /**
  * 29.12 (Nils, valodas etalons risku laukam): varbūtība, ne spriedums; «ātrumkārba»; servisa fakts -> nozīme +
@@ -15,7 +16,18 @@ export const AI_RISK_LANGUAGE_ETALON_RULES = `VALODAS ETALONS RISKIEM (Nils 29.1
 - Termins «ātrumkārba», nevis «pārnesumkārba».
 - Servisa fakts -> ko tas nozīmē -> konkrēts ieteikums. Intervālu vai citu skaitli raksti TIKAI, ja tas ir zināšanu bāzē vai pasūtījuma datos; ja nav - ieteikums bez skaitļa. Intervālus neizdomā.
 - Pilni, īsi teikumi. Nekādu telegrammas stila uzskaitījumu ar semikoliem.
+- Sarunvalodā nelietoti termini - NE: «gāzu sadali piedzen zobsiksna»; JĀ: «šim dzinējam ir zobsiksna».
+- Divmasu spararats: NE «grabēšana»; JĀ: «neritmiski trokšņi tukšgaitā».
+- Gari eļļas maiņas intervāli: konkrētus mezglus (turbīna, eļļas sūkņa siksna) NENOSAUC - vispārīgi «šādi intervāli paātrina dzinēja mezglu nolietošanos».
 Piemērs (Nila labots): «Pie 166 000 km var būt sagaidāms spararata nolietojums. Ātrumkārbas eļļa pēc dīlera ierakstiem mainīta vienu reizi, rekomendējam šādu eļļas maiņu veikt ik pēc [intervāls no zināšanu bāzes].»`;
+
+/**
+ * 29.12 (Nils): klātienes ieteikumu vispārīgā bloka etalons (few-shot). Pēdējais teikums ir tas pats atsaukumu teikums,
+ * ko kods ieliek klātienes laukā (`RECALL_DEALER_CHECK_SENTENCE_LV`).
+ */
+export const AI_INSPECTION_GENERAL_ETALON_RULES = `KLĀTIENES VISPĀRĪGĀ BLOKA ETALONS (Nils 29.12, stils - pilni, konkrēti teikumi):
+«Salīdziniet VIN uz virsbūves ar dokumentiem un pārbaudiet abu atslēgu darbību. Izmēriet krāsas biezumu visām virsbūves detaļām. Diagnostikā nolasiet visu bloku kļūdu atmiņu. ${RECALL_DEALER_CHECK_SENTENCE_LV}»
+Valoda: sarunvalodā nelietotus terminus nelieto («šim dzinējam ir zobsiksna», ne «gāzu sadali piedzen zobsiksna»); divmasu spararatam - «neritmiski trokšņi tukšgaitā», ne «grabēšana». Atsaukumu teikumu raksti tikai vienreiz (to ieliek arī kods).`;
 
 export const AI_TECH_RISK_V2_MAP_SYSTEM = `Tu esi PROVIN tehniskais analītiķis. Uzdevums: sastādīt šī konkrētā auto agregātu RISKA KARTI JSON formātā. Tu neraksti klientam tekstu.
 

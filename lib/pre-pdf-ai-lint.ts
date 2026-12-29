@@ -168,7 +168,7 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
     // 29.12 (Nils): atsaukumu analīzes nav nekur (klātienē tikai koda teikums par pārbaudi pie oficiālā dīlera).
     push(
       "law_recall_analysis",
-      "atsaukumu analīze - neraksta; klātienes ieteikumos tikai «Rekomendējam atsaukumu kampaņu pārbaudi veikt, vēršoties pie oficiālā dīlera (pēc VIN).» (Nils 29.12).",
+      "atsaukumu analīze - neraksta; klātienes ieteikumos tikai koda teikums par pārbaudi pie oficiālā dīlera pēc VIN (Nils 29.12).",
       first(findRecallAnalysisSentences(text, SYNTHESIS_LABELS.has(f.label) ? "synthesis" : "source")),
     );
     if (SYNTHESIS_LABELS.has(f.label)) {

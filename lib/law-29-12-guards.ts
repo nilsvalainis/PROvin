@@ -17,7 +17,7 @@ import { lawSentencesOf } from "@/lib/law-text-guards";
 
 /** Nila formulējums (29.12): vienīgais teikums par atsaukumiem klienta tekstā - klātienes ieteikumos. */
 export const RECALL_DEALER_CHECK_SENTENCE_LV =
-  "Rekomendējam atsaukumu kampaņu pārbaudi veikt, vēršoties pie oficiālā dīlera (pēc VIN).";
+  "Rekomendējam pie oficiālā dīlera pēc VIN pārbaudīt, vai automašīnai nav neizpildītu atsaukumu kampaņu.";
 
 /** Atsaukumu tēma (ne «atsauksme» - Google atsauksmes). */
 export const RECALL_TOPIC_RE =

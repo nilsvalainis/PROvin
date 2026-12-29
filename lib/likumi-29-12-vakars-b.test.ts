@@ -18,6 +18,7 @@ import {
   serviceIntervalsPromptBlock,
 } from "@/lib/kb-service-intervals";
 import { buildLawOrderContext } from "@/lib/law-order-context";
+import { AI_INSPECTION_GENERAL_ETALON_RULES, AI_RISK_LANGUAGE_ETALON_RULES, AI_TECH_RISK_V2_TEXT_SYSTEM } from "@/lib/admin-ai-tech-risk-v2-prompts";
 import {
   BUSINESS_SKIPPED_FLASHMAX_FIELDS,
   RECALL_DEALER_CHECK_SENTENCE_LV,
@@ -62,11 +63,12 @@ describe("1) atsaukumi: analīzes nav nekur, klātienē viens teikums", () => {
     expect(ensureRecallDealerCheckSentence("")).toBe(RECALL_DEALER_CHECK_SENTENCE_LV);
   });
 
-  it("avota / dīlera komentārs: konkrēts ieraksts par šo auto paliek kā fakts, analīze ārā", () => {
+  it("avota / dīlera režīms (tikai pirms PDF brīdinājumam; ģenerēšanu neaiztiek): konkrēts ieraksts paliek, analīze ārā", () => {
     const src =
       "Dīlera datos 02.08.2017 (13 659 km) fiksēta ražotāja kampaņa 23V-456 (degvielas sūkņa programmatūra). Šim modelim EU Safety Gate reģistrēti 3 atsaukumi. Atsaukumi netika konstatēti.";
-    const out = applySourceCommentFactGuards(src, { blockKey: "auto_records", sourceBlocks: createDefaultSourceBlocks() });
-    expect(out).toBe("Dīlera datos 02.08.2017 (13 659 km) fiksēta ražotāja kampaņa 23V-456 (degvielas sūkņa programmatūra).");
+    expect(stripRecallAnalysis(src, "source")).toBe("Dīlera datos 02.08.2017 (13 659 km) fiksēta ražotāja kampaņa 23V-456 (degvielas sūkņa programmatūra).");
+    // Avotu komentāru ģenerēšanas sargs nemaina tekstu (Nils 29.12: strādājošos likumus nepazaudēt).
+    expect(applySourceCommentFactGuards(src, { blockKey: "auto_records", sourceBlocks: createDefaultSourceBlocks() })).toBe(src);
   });
 
   it("pirms PDF: atsaukumu analīze riskos - brīdinājums; Nila teikums klātienē - nav brīdinājuma", () => {
@@ -103,6 +105,17 @@ describe("4) «ātrumkārba» visur: aizstāj ar pareizu locījumu, citātus un 
     expect(applyClientWordingReplacements(manual, { keep: manual })).toBe(manual);
     // Pārnesumi (gears) nav kārba.
     expect(applyClientWordingReplacements("Raustīšanās 2-3 pārnesumos.")).toBe("Raustīšanās 2-3 pārnesumos.");
+  });
+
+  it("Nila atsaukumu teikums un valodas etalons (zobsiksna, DMF trokšņi, gari eļļas intervāli) ir promptos", () => {
+    expect(RECALL_DEALER_CHECK_SENTENCE_LV).toBe("Rekomendējam pie oficiālā dīlera pēc VIN pārbaudīt, vai automašīnai nav neizpildītu atsaukumu kampaņu.");
+    expect(AI_RISK_LANGUAGE_ETALON_RULES).toContain("«šim dzinējam ir zobsiksna»");
+    expect(AI_RISK_LANGUAGE_ETALON_RULES).toContain("«neritmiski trokšņi tukšgaitā»");
+    expect(AI_RISK_LANGUAGE_ETALON_RULES).toContain("«šādi intervāli paātrina dzinēja mezglu nolietošanos»");
+    expect(AI_TECH_RISK_V2_TEXT_SYSTEM).toContain(AI_RISK_LANGUAGE_ETALON_RULES);
+    expect(AI_INSPECTION_GENERAL_ETALON_RULES).toContain(
+      "«Salīdziniet VIN uz virsbūves ar dokumentiem un pārbaudiet abu atslēgu darbību. Izmēriet krāsas biezumu visām virsbūves detaļām. Diagnostikā nolasiet visu bloku kļūdu atmiņu. Rekomendējam pie oficiālā dīlera pēc VIN pārbaudīt, vai automašīnai nav neizpildītu atsaukumu kampaņu.»",
+    );
   });
 
   it("prompts un KB paraugi saka «ātrumkārba»", () => {
