@@ -13,11 +13,14 @@ import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/vi
 import { emptyIrissListingsDismissed, listingIsDismissed } from "@/lib/iriss-listings-dismiss";
 import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
 import { coerceIrissDuplicatesByListing, coerceIrissHitStatusMap } from "@/lib/iriss-order-room-match-props";
-import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
+import { emptyIrissListingMarks } from "@/lib/iriss-listing-marks";
+import { currentListingSearchCosts } from "@/lib/iriss-listings-search-costs";
+import { irissOrderFit } from "@/lib/iriss-order-fit";
+import { irissOrderServerView } from "@/lib/iriss-order-new-hits";
 import { isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
 import { irissOfferDeadlinesByOfferId } from "@/lib/iriss-offer-client-link";
 import { readIrissOfferClientLinksForOrder } from "@/lib/iriss-offer-client-link-store";
-import { isIrissPasutijumiStoreEnabled, isSafeIrissPasutijumsId, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
+import { isIrissPasutijumiStoreEnabled, isSafeIrissPasutijumsId, readIrissListingMarks, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
 import { stripIrissOfferImageDataUrls } from "@/lib/iriss-pasutijums-offer-images";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
@@ -54,10 +57,11 @@ export default async function IrissPasutijumsDetailPage({
   // latest, dismissed un match darbavieta ir 45 s atmiņas kešs (IRISS_LISTINGS_READ_CACHE_TTL_MS).
   // Šis lasījums neraksta latest.json: ne pilnā atvēršanā, ne prefetch.
   const storage = getIrissListingsStorageState();
-  const [latest, dismissedView, orderOv, offerLinks, pdRows, allPdRows, autoparks] = await Promise.all([
+  const [latest, dismissedView, orderOv, marks, offerLinks, pdRows, allPdRows, autoparks] = await Promise.all([
     storage.enabled ? readIrissListingsLatestViewWithMarketplace() : Promise.resolve(null),
     storage.enabled ? readIrissListingsDismissed() : Promise.resolve(emptyIrissListingsDismissed()),
     readIrissListingOrderOv().catch(() => ({})),
+    readIrissListingMarks().catch(() => emptyIrissListingMarks()),
     readIrissOfferClientLinksForOrder(id, { deadlines: irissOfferDeadlinesByOfferId(rec.offers) }).catch(() => []),
     // j70: šī klienta piedāvājumi no sadaļas «Piedāvājumi». P4: arī darbiniekam (bez avota).
     listIrissPdRowsForOrder(id)
@@ -82,7 +86,15 @@ export default async function IrissPasutijumsDetailPage({
     ? await prepareIrissListingMatchWorkspace(listable, []).catch(() => null)
     : null;
   const roomMatch = match ? orderRoomMatchProps(match.state, id, match.duplicatesByListing) : null;
-  const roomHits = buildIrissOrderRoomHits(listable, id, orderOv, roomMatch ? new Set(roomMatch.extraListingIds) : undefined, rec.brandModel ?? "");
+  // Tas pats aprēķins, no kura pasūtījumu saraksts ņem «N jauni sludinājumi».
+  const listingCosts = currentListingSearchCosts();
+  const { hits: roomHits, view: roomView } = irissOrderServerView(
+    { id, fit: irissOrderFit(rec), offers: rec.offers },
+    { vehicles: listable, orderOv, entries: match?.state.entries ?? [], dismissed: dismissedView.entries, marks, costs: listingCosts },
+  );
+  // Ārpus kritērijiem esošos redaktors ielādē fonā (`room-hits`), lai lapa paliek tikpat maza.
+  const hiddenHitIds = new Set(roomView.hidden.map((hit) => hit.id));
+  const roomHitIds = new Set(roomHits.map((hit) => hit.id));
   const dismissedHitIds = roomHits.filter((hit) => listingIsDismissed(hit, dismissedView.entries)).map((hit) => hit.id);
   return (
     <>
@@ -93,8 +105,12 @@ export default async function IrissPasutijumsDetailPage({
         autoOpenOfferId={autoOpenOfferId}
         forceNoClientPdf={forceNoClientPdf}
         seedFrom={parseOfferSourceRef(sp.from) ? sp.from : ""}
-        roomHits={roomHits}
+        roomHits={roomHits.filter((hit) => !hiddenHitIds.has(hit.id))}
+        roomHitsPending={hiddenHitIds.size > 0}
         dismissedHitIds={dismissedHitIds}
+        favHitIds={marks.fav.filter((x) => roomHitIds.has(x))}
+        notedHitIds={Object.keys(marks.notes).filter((x) => roomHitIds.has(x))}
+        listingCosts={listingCosts}
         listingsCache={storage.enabled ? "on" : "off"}
         initialOfferLinks={offerLinks}
         initialHitStatus={coerceIrissHitStatusMap(roomMatch?.hitStatus)}

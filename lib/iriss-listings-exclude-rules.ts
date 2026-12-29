@@ -8,6 +8,7 @@
  */
 
 import { parseEnginePowerKwFromText, parseEnginePowerKwFromTexts } from "@/lib/engine-power-kw";
+import { IRISS_POWER_ROUNDING_KW } from "@/lib/iriss-criteria-tolerance";
 
 export type IrissListingExcludeRule = {
   make: string;
@@ -18,7 +19,7 @@ export type IrissListingExcludeRule = {
 export const IRISS_LISTING_EXCLUDE_RULES: readonly IrissListingExcludeRule[] = [{ make: "volvo", powerKw: [110, 133, 140] }];
 
 /** Avotu kW noapaļojums pret noteikuma mērķi (150 PS = 110 kW, 181 PS = 133 kW, 190 PS = 140 kW). */
-export const IRISS_LISTING_EXCLUDE_POWER_TOLERANCE_KW = 1;
+export const IRISS_LISTING_EXCLUDE_POWER_TOLERANCE_KW = IRISS_POWER_ROUNDING_KW;
 
 export type IrissListingExcludeFields = {
   manufacturer?: string | null;

@@ -5,7 +5,9 @@ import { isSingleVehicleListingUrl } from "@/lib/iriss-listings-ecarstrade-crite
 import { cleanHttpUrl, detectIrissListingPlatform } from "@/lib/iriss-listings-platform";
 import { enrichListingSearchUrl } from "@/lib/iriss-listings-search-filter";
 import { listingUrlWithSearchPriceBounds } from "@/lib/iriss-listings-fresh-price";
-import { orderSearchPriceBounds, type MarketplaceOrderCriteria } from "@/lib/marketplace/query-from-order";
+import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
+import type { IrissOrderFit } from "@/lib/iriss-order-fit";
+import { orderAuctionLinkPriceBounds, type MarketplaceOrderCriteria } from "@/lib/marketplace/query-from-order";
 import { isIrissMarketplaceListingPlatform, type IrissListingPlatform } from "@/lib/iriss-listings-types";
 import { isIrissPasutijumsSearchOn, type IrissPasutijumsListRow } from "@/lib/iriss-pasutijumi-types";
 
@@ -13,6 +15,8 @@ export type IrissListingSource = {
   id: string;
   orderId: string;
   orderBrandModel: string;
+  /** Marka/modelis ar papildu modeļiem no «Komplektācijas»; piesaistes vārtiem. Nav = `orderBrandModel`. */
+  matchBrandModel?: string;
   platform: IrissListingPlatform;
   sourceUrl: string;
 };
@@ -91,13 +95,15 @@ type SourceRow = Pick<IrissPasutijumsListRow, "id" | "brandModel" | "listStatus"
   /** Budžets / kritēriji: saites cenas robežas rēķina no jauna (glabātās saites cenas neņem). */
   totalBudget?: string;
   criteria?: MarketplaceOrderCriteria["criteria"];
+  modelExtension?: string;
+  fit?: IrissOrderFit;
 };
 
 /**
  * Avoti tikai pasūtījumiem ar ieslēgtu meklēšanu (`isIrissPasutijumsSearchOn`: slēdzis, citādi statusa noklusējums). Ņem visas Autobid / Openlane / Auto1 / eCarsTrade
  * (un „Citi”, ja hosts ir izsole) saites. Identisks URL starp pasūtījumiem paliek viena nolasīšana.
  * mobile.de / AutoScout24 šeit neiekļaujam: maksas avoti tikai ar pogu Ielādēt.
- * Cenas parametrus saitē aizstāj ar svaigām robežām no budžeta (`orderSearchPriceBounds`).
+ * Cenas parametrus saitē aizstāj ar svaigām robežām no budžeta (`orderAuctionLinkPriceBounds`).
  */
 export function buildIrissListingSources(rows: SourceRow[]): IrissListingSource[] {
   const out: IrissListingSource[] = [];
@@ -106,7 +112,7 @@ export function buildIrissListingSources(rows: SourceRow[]): IrissListingSource[
   const boundsFor = (row: SourceRow) => {
     const hit = boundsCache.get(row.id);
     if (hit) return hit;
-    const bounds = orderSearchPriceBounds({ brandModel: row.brandModel, totalBudget: row.totalBudget ?? "", criteria: row.criteria ?? null });
+    const bounds = orderAuctionLinkPriceBounds({ brandModel: row.brandModel, totalBudget: row.totalBudget ?? "", criteria: row.criteria ?? null });
     boundsCache.set(row.id, bounds);
     return bounds;
   };
@@ -120,6 +126,7 @@ export function buildIrissListingSources(rows: SourceRow[]): IrissListingSource[
     /** Saite nepareizajā laukā (piem. Autobid URL Openlane laukā): uzticamies hostam. */
     const effective = detected ?? platform;
     const brand = row.brandModel.trim();
+    const matchBrand = row.fit?.brandModel || irissOrderSearchBrandModel(brand, row.modelExtension);
     const enriched = enrichListingSearchUrl(effective, cleaned, brand);
     const sourceUrl = listingUrlWithSearchPriceBounds(enriched, boundsFor(row));
     const key = `${row.id}|${sourceUrl}`;
@@ -129,6 +136,7 @@ export function buildIrissListingSources(rows: SourceRow[]): IrissListingSource[
       id: irissListingSourceId(row.id, sourceUrl),
       orderId: row.id,
       orderBrandModel: brand,
+      ...(matchBrand !== brand ? { matchBrandModel: matchBrand } : {}),
       platform: effective,
       sourceUrl,
     });

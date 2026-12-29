@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
 import { irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
 import {
-  countIrissNewHitsByOrder,
   formatIrissExpiredOfferLabel,
   formatIrissListKm,
   formatIrissListLinksLabel,
@@ -82,18 +81,6 @@ describe("IRISS 01 pasūtījumu saraksta skats", () => {
     withVin.hasExpiredOffer = true;
     withVin.latestOfferValidUntil = "2026-08-10";
     expect(formatIrissListNextStep(withVin, 0)).toBe("Sazināties ar klientu");
-  });
-
-  it("counts jauns matches per order like Jaunas atbilstības", () => {
-    expect(
-      countIrissNewHitsByOrder([
-        { orderId: "a", status: "jauns" },
-        { orderId: "a", status: "jauns" },
-        { orderId: "a", status: "skatits" },
-        { orderId: "b", status: "jauns" },
-        { orderId: "", status: "jauns" },
-      ]),
-    ).toEqual({ a: 2, b: 1 });
   });
 
   it("labels expired offers with a date and uses ASCII dash for empty budget", () => {

@@ -325,7 +325,7 @@ function hasPetrolWord(s: string): boolean {
 }
 
 function hasElectricWord(s: string): boolean {
-  return /\belectric\b|\belektro\b|\belektrisch\b|\belectrique\b|\belektrisk\b|\bbatter/.test(s);
+  return /\belectric\b|\belektro\b|\belectro\b|\belektrisch\b|\belectrique\b|\belektrisk\b|\bbatter/.test(s);
 }
 
 export function normalizeFuel(raw: string, platform?: AuctionPlatform | string): NormalizedFuel {
@@ -446,6 +446,10 @@ export function normalizeGearbox(raw: string, platform?: AuctionPlatform | strin
     if (fromId === "Manual") return gearHit(raw, "manual", "high");
     if (fromId === "Automatic") return gearHit(raw, "automatic", "high", { note: AUTO_NO_SUB });
     if (digitsOnly(trimmed)) return gearTodo(raw, `TODO: Autobid e70 ${trimmed} nav kartēts`);
+    // Latviskajā Autobid lapā automāts vienmēr ir «Automātiskā transmisija»; «6 pakāpju pārnesumkārba» ir tas pats, kas angliskajā «6-gear manual transmission».
+    if (/^[4-7]\s*pakapju parnesumkarba$/.test(foldCriterion(trimmed))) {
+      return gearHit(raw, "manual", "medium", { note: "Autobid latviskais nosaukums bez vārda «manuālā»." });
+    }
   }
   if (resolved === "mobile_de") {
     const key = foldCriterion(trimmed).replace(/\s+/g, "_");
@@ -467,7 +471,7 @@ export function normalizeGearbox(raw: string, platform?: AuctionPlatform | strin
   if (/\be cvt\b|\becvt\b|\bmultitronic\b|\bxtronic\b|\blineartronic\b|\bcvt\b|\bivt\b/.test(s)) {
     return gearHit(raw, "automatic", "high", { sub: "cvt" });
   }
-  if (/\bdsg\b|\bdct\b|\bpdk\b|\bs tronic\b|\bstronic\b|\bedc\b|\bpowershift\b|\bdoppelkupplung\b|\bdual clutch\b|\bdkg\b|\b7g dct\b/.test(s)) {
+  if (/\bdsg\b|\bdct\b|\bpdk\b|\bs tronic\b|\bstronic\b|\bedc\b|\bpowershift\b|\bdoppelkupplung\b|\bdual clutch\b|\bduplex\b|\bdubultsajug|\bdivsajug|\bdkg\b|\b7g dct\b/.test(s)) {
     return gearHit(raw, "automatic", "high", { sub: "dsg_dct" });
   }
   if (/\bsteptronic\b|\btiptronic\b|\bgeartronic\b|\d\s*g\s*tronic\b|\btorque converter\b|\bwandler\b/.test(s)) {
@@ -570,7 +574,7 @@ export function normalizeDrive(raw: string, platform?: AuctionPlatform | string)
   const fwd = /\bfwd\b|\bfront wheel\b|\bfront drive\b|\bfront\b|\bprieksej|\bvoorwiel\b|\bfrontantrieb\b|\bvorderrad\b/.test(s);
   const rwd = /\brwd\b|\brear wheel\b|\brear drive\b|\brear\b|\baizmugur|\bheckantrieb\b|\bachterwiel\b|\bhinterrad\b/.test(s);
   const awd =
-    /\bawd\b|\b4x4\b|\b4wd\b|\bfour wheel\b|\ball wheel\b|\ballrad\b|\ballradantrieb\b|\bquattro\b|\bxdrive\b|\b4matic\b|\b4motion\b|\ball4\b|\ball 4\b|\bsyncro\b|\bhaldex\b|\bpilnpiedzin/.test(
+    /\bawd\b|\b4x4\b|\b4wd\b|\bfour wheel\b|\ball wheel\b|\ballrad\b|\ballradantrieb\b|\bquattro\b|\bxdrive\b|\b4 ?matic\b|\b4 ?motion\b|\b4 ?drive\b|\be four\b|\ball4\b|\ball 4\b|\bsyncro\b|\bhaldex\b|\bpilnpiedzin/.test(
       s,
     ) || s === "all wheel" || s === "integral";
   const hits = [fwd ? "fwd" : "", rwd ? "rwd" : "", awd ? "awd" : ""].filter(Boolean);
