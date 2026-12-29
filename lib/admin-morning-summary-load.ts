@@ -18,6 +18,8 @@ import { upsellListOverlay, type UpsellOfferSnapshot } from "@/lib/order-upsell"
 import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
 import { resolveCostMonth } from "@/lib/admin-costs";
 import { loadCostAlerts } from "@/lib/admin-costs-load";
+import { marketplaceFailingSourceRow } from "@/lib/marketplace/types";
+import { readMarketplaceAutoCronState } from "@/lib/marketplace/store";
 import { sourcesFailingInARow } from "@/lib/source-health";
 import { readSourceHealth } from "@/lib/source-health-store";
 import { listDealerShadowJobs } from "@/lib/dealer-data-job-store";
@@ -56,9 +58,15 @@ export type MorningSummaryLoad = {
 export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSummaryLoad> {
   // Avotu veselība un izmaksu brīdinājumi nav atkarīgi no pasūtījumiem - lasa paralēli (agrāk 3. secīgais posms).
   const sideLoads = Promise.all([
-    readSourceHealth()
-      .then((doc) => sourcesFailingInARow(doc, 3))
-      .catch(() => []),
+    Promise.all([
+      readSourceHealth()
+        .then((doc) => sourcesFailingInARow(doc, 3))
+        .catch(() => []),
+      // mobile.de ielāde (Apify): ja kļūme turpinās, rinda tajā pašā sarakstā.
+      readMarketplaceAutoCronState()
+        .then((state) => marketplaceFailingSourceRow(state))
+        .catch(() => null),
+    ]).then(([sources, mobile]) => (mobile ? [...sources, mobile] : sources)),
     loadCostAlerts(resolveCostMonth(null, nowMs), nowMs).catch(() => []),
     listDealerShadowJobs()
       .then((jobs) => dealerShadowStatsLine(buildDealerShadowStats(jobs)))

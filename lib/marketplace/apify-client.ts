@@ -214,6 +214,16 @@ export function marketplaceApifyErrorLv(error?: string): string {
   return code;
 }
 
+/**
+ * Apify atbilde 401 / 402 / 403 = konta vai atslēgas problēma (nevis īslaicīga kļūme): atkārtot citiem pasūtījumiem
+ * tajā pašā reizē nav jēgas. Atpazīst gan kodu `apify_http_401`, gan gatavo tekstu «Apify HTTP 401».
+ */
+export function marketplaceApifyAuthStatus(error?: string): 401 | 402 | 403 | null {
+  const m = /apify_http_(401|402|403)\b|Apify HTTP (401|402|403)\b/.exec(error ?? "");
+  const code = Number(m?.[1] ?? m?.[2]);
+  return code === 401 || code === 402 || code === 403 ? code : null;
+}
+
 export function marketplaceSourceErrorNote(label: string, error?: string): string {
   return `Avota kļūda: ${label}: ${marketplaceApifyErrorLv(error)}`;
 }
