@@ -11,6 +11,7 @@ export const IRISS_SEARCH_SEND_CLIENT = "Nosūtīt klientam";
 
 export const IRISS_SEARCH_BUCKETS: ReadonlyArray<{ id: IrissOrderRoomHitBucket; label: string }> = [
   { id: "new", label: "Jauni" },
+  { id: "seen", label: "Skatīti" },
   { id: "saved", label: "Saglabāti" },
   { id: "offered", label: "Piedāvāti" },
   { id: "reject", label: "Neder" },

@@ -93,6 +93,8 @@ export function IrissSpecDiapazoniBlock({
           onFrom={(value) => onPatchRange("kwFrom", value)}
           onTo={(value) => onPatchRange("kwTo", value)}
           error={rangeError("kw")}
+          // Sarakstam «120, 129, 147-149» vajag komatu un defisi, kuru ciparu tastatūrā nav.
+          inputMode="text"
           inputClassName={inputClassName}
         />
       ) : null}

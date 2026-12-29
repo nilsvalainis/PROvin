@@ -2,7 +2,9 @@ import type { CSSProperties } from "react";
 import type { IrissAuctionLogoKey } from "@/lib/iriss-auction-logos";
 import { coerceIrissListingLinkList } from "@/lib/iriss-listing-link-lists";
 import { listingUrlWithSearchPriceBounds } from "@/lib/iriss-listings-fresh-price";
-import { orderSearchPriceBounds, type MarketplaceOrderCriteria } from "@/lib/marketplace/query-from-order";
+import { detectIrissListingPlatform } from "@/lib/iriss-listings-platform";
+import { isIrissMarketplaceListingPlatform } from "@/lib/iriss-listings-types";
+import { orderAuctionLinkPriceBounds, orderMarketplaceLinkPriceBounds, type MarketplaceOrderCriteria } from "@/lib/marketplace/query-from-order";
 
 /** Droša saite — atvērt tikai http(s). */
 export function isHttpUrlForOpen(s: string): boolean {
@@ -74,15 +76,18 @@ export function buildListingPlatformChips(
   max = IRISS_LISTING_PLATFORM_CHIPS_MAX,
 ): ListingPlatformChipDisplay[] {
   const out: ListingPlatformChipDisplay[] = [];
-  const bounds =
-    src.totalBudget || src.criteria
-      ? orderSearchPriceBounds({ brandModel: src.brandModel ?? "", totalBudget: src.totalBudget ?? "", criteria: src.criteria ?? null })
-      : { from: null, to: null };
+  const order = { brandModel: src.brandModel ?? "", totalBudget: src.totalBudget ?? "", criteria: src.criteria ?? null };
+  const known = Boolean(src.totalBudget || src.criteria);
+  const none = { from: null, to: null };
+  const auctionBounds = known ? orderAuctionLinkPriceBounds(order) : none;
+  const marketplaceBounds = known ? orderMarketplaceLinkPriceBounds(order) : none;
   const push = (href: string, key: ListingPlatformChipKey) => {
     if (out.length >= max) return;
     const raw = href.trim();
     if (!raw || !isHttpUrlForOpen(raw)) return;
-    const t = listingUrlWithSearchPriceBounds(raw, bounds);
+    const platform = detectIrissListingPlatform(raw);
+    const marketplace = platform != null && isIrissMarketplaceListingPlatform(platform);
+    const t = listingUrlWithSearchPriceBounds(raw, marketplace ? marketplaceBounds : auctionBounds);
     const c = LISTING_PLATFORM_CHIPS[key];
     out.push({
       href: t,
