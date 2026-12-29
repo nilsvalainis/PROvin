@@ -50,6 +50,15 @@ export type AutodnaStartDecision =
   | { start: true }
   | { start: false; reason: "active" | "already_ready" | "same_request"; status: AutodnaAutoStatus };
 
+/** Cik ilgi "aktīvs" stāvoklis drīkst stāvēt bez neviena releja notikuma (relejs pārstartēts -> uzdevums pazudis). */
+export const AUTODNA_STUCK_AFTER_MS = 20 * 60_000;
+
+/** Iestrēdzis: aktīvs stāvoklis, bet relejs sen neko nav ziņojis - drīkst sākt no jauna (relejs pats nepērk divreiz). */
+export function autodnaStatusIsStuck(s: AutodnaAutoStatus, nowMs: number): boolean {
+  const at = Date.parse(s.updatedAt ?? "");
+  return Number.isFinite(at) && nowMs - at > AUTODNA_STUCK_AFTER_MS;
+}
+
 /**
  * Idempotence: viens pirkums uz pasūtījumu / VIN.
  *  - tas pats `requestId` (dubultklikšķis / atkārtots POST) -> nekas jauns;
@@ -59,10 +68,11 @@ export type AutodnaStartDecision =
 export function decideAutodnaStart(
   prev: AutodnaAutoStatus | null,
   req: { vin: string; kind: "purchase" | "report"; requestId: string },
+  nowMs: number = Date.now(),
 ): AutodnaStartDecision {
   if (!prev) return { start: true };
   if (req.requestId && prev.requestId === req.requestId) return { start: false, reason: "same_request", status: prev };
-  if (isAutodnaAutoActive(prev)) return { start: false, reason: "active", status: prev };
+  if (isAutodnaAutoActive(prev) && !autodnaStatusIsStuck(prev, nowMs)) return { start: false, reason: "active", status: prev };
   if (req.kind === "purchase" && prev.state === "ready" && prev.vin === req.vin) return { start: false, reason: "already_ready", status: prev };
   return { start: true };
 }
