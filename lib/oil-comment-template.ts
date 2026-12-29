@@ -210,7 +210,7 @@ const WORDS: Record<OilNoteLang, Words> = {
 export type OilCommentOptions = {
   /** `null` / nav dots - valoda no dīlera darbu teksta (RAW produkts). */
   lang?: OilNoteLang | null;
-  /** Ražotāja intervāls, ja kods to nezina, bet tas ir zināms citādi (AI pirmā rinda, kā līdz šim). */
+  /** Ražotāja intervāls, ja kods to nezina, bet tas ir zināms citādi (divu modeļu meklēšana Eiropas avotos, `oem-oil-lookup.ts`). */
   oemFallback?: OemOilInterval | null;
   engineCode?: string | null;
   bev?: boolean;

@@ -651,6 +651,11 @@ export const OEM_UNKNOWN_CAPTION_LV = "Ražotāja intervāls: nav droši zināms
 const OEM_CAPTION_ANY_RE =
   /Ražotāja intervāls(?:\s+mainīgs)?:\s*[\d\s\u00a0]+(?:\s*(?:-|līdz)\s*[\d\s\u00a0]+)?\s*km(?:\s*(?:\/|,|un|vai)\s*\d+\s*mēn\.?)?\.?/i;
 
+/** Pirmo rindu «Ražotāja intervāls: …» (skaitlis vai «nav droši zināms») aizvieto ar pārbaudīto. */
+export function replaceOemOilCaption(text: string, caption: string): string {
+  return text.replace(OEM_UNKNOWN_LINE_RE.test(text) ? OEM_UNKNOWN_LINE_RE : OEM_CAPTION_ANY_RE, caption);
+}
+
 /**
  * Eļļas komentārs ar obligātajām piebildēm (Nils 26.11.2026).
  * BEV (Nils 27.11.2026): eļļas maiņas rindkopas izmet, piebildes nepievieno, pirmā rinda

@@ -3,11 +3,17 @@
  * eļļas komentāra autors, kanoniskā faktu lapa (FLASH MAX gala pārbaude, «Pārbaude» / «Fakti», AI labojums)
  * un PDF tabula lieto VIENU eļļas faktu lapu. Viltoti VIN (repo publisks).
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const searched: string[] = [];
+let webAnswers: [string, string] = ["{}", "{}"];
 const captured: { system: string; user: string }[] = [];
 vi.mock("@/lib/admin-ai-dispatch", async (orig) => ({
   ...(await orig<object>()),
+  adminGenerateRawTextWithWebSearch: async (o: { userPrompt: string; modelTier?: string }) => {
+    searched.push(o.userPrompt);
+    return webAnswers[o.modelTier === "gemini-flash" ? 0 : 1];
+  },
   adminGenerateExpertText: async (o: { systemInstruction: string; userPrompt: string }) => {
     captured.push({ system: o.systemInstruction, user: o.userPrompt });
     return "Ražotāja intervāls: 15 000 km / 12 mēn.";
@@ -119,17 +125,60 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
     expect(captured).toHaveLength(1);
   });
 
-  it("29.12: ja kods ražotāja intervālu nezina, no AI ņem tikai pirmo rindu", async () => {
-    captured.length = 0;
-    const sb = toyotaBlocks();
-    sb.auto_records.outvinReport!.vehicleInfo = { ...sb.auto_records.outvinReport!.vehicleInfo, model: "Volvo XC60", vinCode: "YV1TEST0000000001", engineCode: "D4204T5" };
-    sb.auto_records.serviceWorks = [
-      { date: "04.09.2020", odometer: "40000", location: "", works: "Motoreļļa" },
-      { date: "04.09.2021", odometer: "52000", location: "", works: "Motoreļļa" },
-    ];
-    const text = await generateSourceCommentWithAi({ sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: sb });
-    expect(captured).toHaveLength(1);
-    expect(text).toContain("Ražotāja intervāls: 15 000 km / 12 mēn. (D4204T5)\n\nEļļas maiņu regularitāte\nOficiālā dīlera datos ir divas");
+  describe("29.12 (3B): kods ražotāja intervālu nezina - divu modeļu meklēšana Eiropas avotos", () => {
+    const answer = (km: number | null, months: number | null = 12, sources = [{ title: "Manual", url: "https://example.eu/manual" }]) =>
+      JSON.stringify({ km, km_min: null, months, sources });
+    const volvo = () => {
+      const sb = toyotaBlocks();
+      sb.auto_records.outvinReport!.vehicleInfo = { ...sb.auto_records.outvinReport!.vehicleInfo, model: "Volvo XC60", vinCode: "YV1TEST0000000001", engineCode: "D4204T5", fuel: "Diesel" };
+      sb.auto_records.serviceWorks = [
+        { date: "04.09.2020", odometer: "40000", location: "", works: "Motoreļļa" },
+        { date: "04.09.2021", odometer: "52000", location: "", works: "Motoreļļa" },
+      ];
+      sb.csdd.makeModel = "Volvo XC60";
+      sb.csdd.firstRegistration = "04.09.2018";
+      return sb;
+    };
+    // Bez keša: katrs gadījums meklē no jauna un neko neraksta diskā.
+    beforeEach(() => void vi.stubEnv("ADMIN_ORDER_DRAFT_DIR", "off"));
+    afterEach(() => void vi.unstubAllEnvs());
+    const run = async (answers: [string, string], extra: object = {}) => {
+      captured.length = 0;
+      searched.length = 0;
+      webAnswers = answers;
+      return generateSourceCommentWithAi({ sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: volvo(), ...extra });
+    };
+
+    it("abi atrod vienu un to pašu ar avotu - skaitlis komentārā, VIN ārā neaiziet", async () => {
+      const text = await run([answer(30_000), answer(30_000)]);
+      expect(text).toContain("Ražotāja intervāls: 30 000 km / 12 mēn. (D4204T5)");
+      expect(searched).toHaveLength(2);
+      expect(searched[0]).toContain("D4204T5");
+      expect(searched.join()).not.toContain("YV1TEST0000000001");
+      expect(captured).toHaveLength(0);
+    });
+
+    it("nesakrīt, nav avota vai nav atrasts - «nav droši zināms», nevis viena modeļa skaitlis", async () => {
+      for (const pair of [
+        [answer(30_000), answer(20_000)],
+        [answer(30_000), answer(30_000, 12, [])],
+        [answer(30_000), answer(null)],
+        ["nav json", answer(30_000)],
+      ] as [string, string][]) {
+        const text = await run(pair);
+        expect(text).toContain("Ražotāja intervāls: nav droši zināms.");
+        expect(text).not.toMatch(/Ražotāja intervāls: \d/);
+      }
+    });
+
+    it("AI slīpē roku tekstu bez intervāla - AI izdomāts skaitlis tiek aizvietots; Nila skaitlis paliek un nemeklē", async () => {
+      const text = await run([answer(null), answer(null)], { manualBasePlain: "Nila teksts par eļļu.", operatorNotes: "auto" });
+      expect(captured[0]!.user).toContain("PĀRBAUDĪTS RAŽOTĀJA INTERVĀLS");
+      expect(text).toContain("Ražotāja intervāls: nav droši zināms.");
+      expect(text).not.toContain("15 000 km / 12 mēn.");
+      await run([answer(30_000), answer(30_000)], { manualBasePlain: "Ražotāja intervāls: 15 000 km / 12 mēn.\n\nTeksts.", operatorNotes: "auto" });
+      expect(searched).toHaveLength(0);
+    });
   });
 
   it("sistēmas prompts: plānotā apkope ir izņēmums no «kategorijas nosaukums nav darbs»", async () => {
