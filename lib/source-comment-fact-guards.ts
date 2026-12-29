@@ -8,7 +8,7 @@
  *
  * `keep` - ar roku rakstīts teksts: tā teikumus kods nemaina. Tīrs fails.
  */
-import { rewriteSmallDifferenceCorrectionClaims, stripSmallDropCorrectionClaims, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
+import { stripSmallDropCorrectionClaims, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { collectUnifiedMileageRows, findSmallOdometerDropsInRows, type UnifiedMileageSourcePayload } from "@/lib/unified-mileage";
 import { mergeSourceBlocksWithDefaults, toPdfManualVendorBlocks, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
@@ -77,9 +77,7 @@ export function applySourceCommentFactGuards(
 ): string {
   if (!text?.trim()) return text;
   const keep = input.keep ?? "";
-  // 29.12 (Nils): starpība līdz 1 000 km nekad nav «iespējama korekcija» - arī starp avotiem (bez rādījumu tabulas).
-  const noSmallDiff = rewriteSmallDifferenceCorrectionClaims(text, keep);
-  return fixByBlock(stripSmallDropCorrectionClaims(noSmallDiff, smallDropsOf(input.sourceBlocks), keep), input, keep);
+  return fixByBlock(stripSmallDropCorrectionClaims(text, smallDropsOf(input.sourceBlocks), keep), input, keep);
 }
 
 function smallDropsOf(sourceBlocks: WorkspaceSourceBlocks): SmallOdometerDrop[] {

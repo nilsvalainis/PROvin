@@ -18,7 +18,6 @@ import {
   rewriteSmallDifferenceCorrectionClaims,
 } from "@/lib/odometer-small-drop";
 import { ENTRY_ERROR_CONFIRM_KM } from "@/lib/admin-ai-mileage-forensics";
-import { applySourceCommentFactGuards } from "@/lib/source-comment-fact-guards";
 import {
   OIL_NOT_SKIPPED_NOTE,
   ensureOilIntervalNotes,
@@ -131,9 +130,9 @@ describe("3) odometrs: kritums / starpība līdz 1 000 km nekad nav «iespējama
   ])("pēc AI pārraksta: %s", (bad, good) => {
     expect(isSmallDifferenceCorrectionClaim(bad)).toBe(true);
     expect(rewriteSmallDifferenceCorrectionClaims(bad)).toBe(good);
-    // Visos ceļos: ekspertlauki (kopsavilkums, riski, apskate) un avotu komentāri.
+    // Ekspertlauki (kopsavilkums, riski, apskate) un nobraukums. Avotu komentāru ģenerēšana netiek aiztikta (Nils 29.12:
+    // «nepazaudēt likumus, kas strādā labi») - tur tikai brīdinājums pirms PDF.
     expect(applyExpertFieldGuards(bad)).toBe(good);
-    expect(applySourceCommentFactGuards(bad, { blockKey: "csdd", sourceBlocks: createDefaultSourceBlocks() })).toBe(good);
   });
 
   it("virs 1 000 km - esošā loģika (neaiztiek); noliegums un operatora teksts - neaiztiek", () => {
