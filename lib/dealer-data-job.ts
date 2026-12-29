@@ -148,6 +148,39 @@ function richIsEmpty(html: string | null | undefined): boolean {
  * piemēroti automātiski; lielie mezgli treknrakstā.
  * Ģenerē tikai tukšus laukus - operatora teksts vienmēr uzvar; atkārtota palaišana neko nepārraksta.
  */
+/** Dīlera lauks -> nosūtītā snapshot lauka id (`collectAiCommentFinalTexts`). */
+const DEALER_PAIR_FIELD: Record<string, string> = {
+  comments: "source:auto_records",
+  oilChangeIntervalNotes: "source:auto_records:oilChangeIntervalNotes",
+};
+
+async function recordDealerGeneratedTexts(
+  sessionId: string,
+  generated: readonly { id: string; text: string }[],
+  final: Record<string, string>,
+  reviewed: Record<string, string> | null,
+): Promise<void> {
+  try {
+    const { buildGeneratedRecord } = await import("@/lib/ai-text-pairs");
+    const { writeAiTextPairRecord } = await import("@/lib/ai-text-pairs-store");
+    const now = new Date();
+    const rows = [
+      ...generated.map((f) => ({ field: f.id, text: f.text, stage: "ai" as const })),
+      ...(reviewed ? Object.entries(reviewed).map(([field, text]) => ({ field, text, stage: "review" as const })) : []),
+      ...Object.entries(final).map(([field, text]) => ({ field, text, stage: "final" as const })),
+    ];
+    await Promise.all(
+      rows.map((r) =>
+        writeAiTextPairRecord(
+          buildGeneratedRecord({ sessionId, field: DEALER_PAIR_FIELD[r.field] ?? r.field, source: "dealer_job", stage: r.stage, text: r.text, now }),
+        ),
+      ),
+    );
+  } catch {
+    /* izmērāmība nedrīkst apturēt dīlera darbu */
+  }
+}
+
 async function generateDealerNotes(
   sessionId: string,
   vin: string,
@@ -213,6 +246,7 @@ async function generateDealerNotes(
 
   // Opus pārbaude: ieteikumi latviski, tāpēc tikai LV komentāriem (PRO EN/DE/RU un RAW - bez tās).
   let texts: Record<string, string> = Object.fromEntries(fields.map((f) => [f.id, f.text]));
+  let reviewed: Record<string, string> | null = null;
   if (commentLang === "lv") {
     try {
       const review = await reviewDealerCommentsWithOpus({ vin, sourceBlocks: blocks, fields });
@@ -227,6 +261,7 @@ async function generateDealerNotes(
           return [f.id, broke ? f.text : next];
         }),
       );
+      reviewed = texts;
       if (review.applied > 0) {
         console.info("[dealer-data-job] Opus review applied", { sessionId, applied: review.applied });
       }
@@ -265,6 +300,8 @@ async function generateDealerNotes(
       ),
     };
   }
+  // 29.12 (Nils, izmērāmība): dīlera komentāri - AI teksts, pēc Opus pārskata un gala (pārim ar nosūtīto).
+  await recordDealerGeneratedTexts(sessionId, fields, texts, reviewed);
   const toHtml = (text: string | undefined): string =>
     text?.trim() ? stripInlineBoldFromRichHtml(aiExpertSourceCommentToRichHtml(dealerCommentPlainCleanup(text))) : "";
   const oilHtml = toHtml(texts.oilChangeIntervalNotes);
