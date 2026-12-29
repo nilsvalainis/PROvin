@@ -3,11 +3,11 @@ import { getAdminSession } from "@/lib/admin-auth";
 import {
   appendMessageTemplateHistory,
   readMessageTemplateHistoryEntry,
-  readMessageTemplatesDoc,
-  writeMessageTemplatesDoc,
+  updateMessageTemplatesDoc,
 } from "@/lib/messages/message-templates-store";
 import { getMessageTemplateDef } from "@/lib/messages/registry";
 import { snapshotOverrideFromDraft, validateMessageOverride } from "@/lib/messages/resolve-message";
+import type { MessageTemplateOverride } from "@/lib/messages/types";
 
 type Ctx = { params: Promise<{ id: string; ts: string }> };
 
@@ -30,13 +30,12 @@ export async function POST(_req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "validation", details: validation.errors }, { status: 400 });
   }
 
-  const doc = await readMessageTemplatesDoc();
-  const prev = doc.overrides[id];
+  const override = snapshotOverrideFromDraft({ subject: historical.subject, body: historical.body }, adminActor());
+  let prev: MessageTemplateOverride | undefined;
+  await updateMessageTemplatesDoc((doc) => {
+    prev = doc.overrides[id];
+    return { ...doc, overrides: { ...doc.overrides, [id]: override } };
+  });
   if (prev) await appendMessageTemplateHistory(id, prev);
-  doc.overrides[id] = snapshotOverrideFromDraft(
-    { subject: historical.subject, body: historical.body },
-    adminActor(),
-  );
-  await writeMessageTemplatesDoc(doc);
-  return NextResponse.json({ ok: true, override: doc.overrides[id] });
+  return NextResponse.json({ ok: true, override });
 }

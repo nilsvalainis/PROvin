@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LISTING_PEEK_CLOSED_REASONS, type ListingPeekClosedReason } from "@/lib/listing-peek-closed-reason";
 import path from "path";
 import { randomUUID } from "crypto";
 import {
@@ -53,6 +54,10 @@ export type ListingPeekEntry = {
   /** Pēdējā nosūtītā klienta vēstule — lai var nolasīt un papildināt. */
   comment?: string;
   commentSentAt?: string;
+  /** Nav lauka = e-pasts (kā visiem agrākajiem ierakstiem). */
+  commentVia?: "whatsapp";
+  /** «Pabeigts» bez nosūtītas atbildes: iemesls, lai nekas nepazūd. */
+  closedReason?: ListingPeekClosedReason;
   /** Nesūtīts komentāra melnraksts (asistents vai admins); nosūtot tiek notīrīts. */
   commentDraft?: string;
   commentDraftAt?: string;
@@ -152,6 +157,8 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
     source,
     ...(comment ? { comment } : {}),
     ...(commentSentAt ? { commentSentAt } : {}),
+    ...(commentSentAt && o.commentVia === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+    ...(LISTING_PEEK_CLOSED_REASONS.includes(o.closedReason as ListingPeekClosedReason) ? { closedReason: o.closedReason as ListingPeekClosedReason } : {}),
     ...(commentDraft ? { commentDraft } : {}),
     ...(commentDraftAt ? { commentDraftAt } : {}),
     ...(commentDraftBy ? { commentDraftBy } : {}),
@@ -195,31 +202,45 @@ async function readDoc(): Promise<ListingPeekDoc> {
  * Rakstīšanas ceļi vienmēr lasa svaigi (`updateDoc`).
  */
 const READ_CACHE_TTL_MS = 3000;
-let readCache: { at: number; doc: ListingPeekDoc } | null = null;
-let readInflight: Promise<ListingPeekDoc> | null = null;
+type ReadCache = { at: number; doc: ListingPeekDoc } | null;
+/**
+ * `globalThis`: Next servera darbības un lapas renderē atsevišķos moduļu slāņos. Ar moduļa mainīgo lapa pēc «Noraidīt»
+ * vēl 3 s rādīja veco statusu, jo darbība notīrīja tikai savu kešu.
+ */
+const shared = globalThis as unknown as { __provinPeekCache?: { read: ReadCache; inflight: Promise<ListingPeekDoc> | null; writes: number } };
+const cache = (shared.__provinPeekCache ??= { read: null, inflight: null, writes: 0 });
 
 async function readDocCached(): Promise<ListingPeekDoc> {
-  if (readCache && Date.now() - readCache.at < READ_CACHE_TTL_MS) return readCache.doc;
-  if (readInflight) return readInflight;
-  readInflight = readDoc()
+  if (cache.read && Date.now() - cache.read.at < READ_CACHE_TTL_MS) return cache.read.doc;
+  if (cache.inflight) return cache.inflight;
+  // Lasīšana, kas sākta pirms raksta, drīkst atbildēt tikai saviem gaidītājiem - kešā vecais saraksts nenonāk.
+  const writes = cache.writes;
+  const run: Promise<ListingPeekDoc> = readDoc()
     .then((doc) => {
-      readCache = { at: Date.now(), doc };
+      if (cache.writes === writes) cache.read = { at: Date.now(), doc };
       return doc;
     })
     .finally(() => {
-      readInflight = null;
+      if (cache.inflight === run) cache.inflight = null;
     });
-  return readInflight;
+  cache.inflight = run;
+  return run;
+}
+
+function dropReadCache(): void {
+  cache.writes += 1;
+  cache.read = null;
+  cache.inflight = null;
 }
 
 async function updateDoc<R>(
   mutate: (doc: ListingPeekDoc) => { result: R; next?: ListingPeekDoc },
 ): Promise<R> {
-  readCache = null;
+  dropReadCache();
   try {
     return await updateJsonDoc(docTarget(), (raw) => mutate(parseDoc(raw)));
   } finally {
-    readCache = null;
+    dropReadCache();
   }
 }
 
@@ -387,14 +408,21 @@ function withoutDraft(e: ListingPeekEntry): ListingPeekEntry {
 export async function markListingPeekCommentSent(
   id: string,
   comment: string,
+  via: "email" | "whatsapp" = "email",
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   const text = comment.trim();
   if (!trimmed || text.length < 8) return null;
   const commentSentAt = new Date().toISOString();
   return updateEntry(trimmed, (e) => {
-    const rest = withoutDraft(e);
-    return { ...rest, status: "completed", comment: text, commentSentAt };
+    const { commentVia: _prev, ...rest } = withoutDraft(e);
+    return {
+      ...rest,
+      status: "completed",
+      comment: text,
+      commentSentAt,
+      ...(via === "whatsapp" ? { commentVia: "whatsapp" as const } : {}),
+    };
   });
 }
 
@@ -426,10 +454,15 @@ export async function setListingPeekCommentDraft(
 export async function updateListingPeekStatus(
   id: string,
   status: ListingPeekStatus,
+  closedReason?: ListingPeekClosedReason,
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   if (!trimmed || !isStatus(status)) return null;
-  return updateEntry(trimmed, (e) => ({ ...e, status }));
+  // Iemesls dzīvo, kamēr vērtējums nav atkal atvērts («Atjaunot»), lai «Atsaukt» pēc «Noraidīt» to neatņemtu.
+  return updateEntry(trimmed, ({ closedReason: old, ...e }) => {
+    const keep = status === "completed" ? (closedReason ?? old) : status === "rejected" ? old : undefined;
+    return { ...e, status, ...(keep && !e.commentSentAt ? { closedReason: keep } : {}) };
+  });
 }
 
 export type AddListingPeekPhotoResult =

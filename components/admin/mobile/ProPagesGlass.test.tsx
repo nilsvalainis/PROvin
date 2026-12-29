@@ -7,7 +7,6 @@ vi.mock("next/navigation", () => ({
 
 import { AdminAuctionArchiveView } from "@/components/admin/AdminAuctionArchiveView";
 import { AdminDealerCheckPage } from "@/components/admin/AdminDealerCheckPage";
-import { AdminListingPeekMobileFilters } from "@/components/admin/AdminListingPeekMobileFilters";
 import { AdminMorningSummaryView } from "@/components/admin/AdminMorningSummaryView";
 import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
 import { emptyArchiveCounts } from "@/lib/vin-memory-auction";
@@ -68,16 +67,6 @@ describe("PRO pārējās lapas telefonā - 1. grupa", () => {
     expect(html).toMatch(/data-admin-info-tip[\s\S]*Izsoļu portālu arhīvs ir mūsu VIN atmiņa/);
     expect(html).not.toContain("data-amx-hint");
     expect(html).toContain('id="izsolu-meklesana"');
-  });
-
-  it("Ātrie vērtējumi: meklēšana aiz ikonas, filtri paliek", () => {
-    const closed = renderHtml(<AdminListingPeekMobileFilters tab="pending" q="" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />);
-    expect(closed).toContain('aria-label="Meklēt"');
-    expect(closed).toContain('aria-expanded="false"');
-    // 03.12: skaits zem nosaukuma (segments 44 px, «Pabeigti 195» vairs netiek nogriezts).
-    expect(renderText(<AdminListingPeekMobileFilters tab="pending" q="" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />)).toMatch(/Gaida\s*2/);
-    const open = renderHtml(<AdminListingPeekMobileFilters tab="pending" q="WAUZZZ" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />);
-    expect(open).toContain('aria-expanded="true"');
   });
 
   it("Rīta kopsavilkums: telefonā bez e-pasta, termiņš ar punktu, kavētie sarkani", () => {

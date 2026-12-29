@@ -1,8 +1,9 @@
 import { MESSAGE_TEMPLATE_DEFS, MESSAGE_TEMPLATE_IDS } from "@/lib/messages/registry-data";
+import { LISTING_PEEK_TEMPLATE_DEFS } from "@/lib/messages/listing-peek-template-defs";
 import { canonicalTemplateId } from "@/lib/messages/template-aliases";
 import type { MessageChannel, MessageTemplateDef } from "@/lib/messages/types";
 
-const BY_ID = new Map<string, MessageTemplateDef>(MESSAGE_TEMPLATE_DEFS.map((d) => [d.id, d]));
+const BY_ID = new Map<string, MessageTemplateDef>([...MESSAGE_TEMPLATE_DEFS, ...LISTING_PEEK_TEMPLATE_DEFS].map((d) => [d.id, d]));
 
 export { MESSAGE_TEMPLATE_DEFS, MESSAGE_TEMPLATE_IDS };
 
@@ -11,7 +12,8 @@ export function getMessageTemplateDef(id: string): MessageTemplateDef | undefine
 }
 
 export function listMessageTemplates(channel?: MessageChannel): MessageTemplateDef[] {
-  if (!channel) return MESSAGE_TEMPLATE_DEFS;
+  if (!channel) return [...MESSAGE_TEMPLATE_DEFS, ...LISTING_PEEK_TEMPLATE_DEFS];
+  if (channel === "peek") return [...LISTING_PEEK_TEMPLATE_DEFS];
   return MESSAGE_TEMPLATE_DEFS.filter((d) => d.channel === channel);
 }
 

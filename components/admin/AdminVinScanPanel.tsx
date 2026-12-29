@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import { AdminUserscriptUpdateHint } from "@/components/admin/AdminUserscriptUpdateHint";
 import { AdminVinScanBrowserFetchHandoff } from "@/components/admin/AdminVinScanBrowserFetchHandoff";
 import { AdminVinScanSourceTable, type SourceTableItem } from "@/components/admin/AdminVinScanSourceTable";
+import { Gh, Grp, LegacyBody, Row, Sheet, StateBox, Toast } from "@/components/admin/ios/ui";
 import { AdminVinScanV4, VIN_SCAN_V4_BTN, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 
 // Rezultātu kartītes vajag tikai pēc pārbaudes — atsevišķs gabals, nav sākuma JS.
@@ -329,6 +330,7 @@ export function AdminVinScanPanel({
   paidSourceIds,
   layout = "tiles",
   v4,
+  ios,
 }: {
   vin: string;
   plates: VinScanPlates;
@@ -351,6 +353,8 @@ export function AdminVinScanPanel({
   layout?: "tiles" | "table" | "v4";
   /** v4 papildu dati un sloti (CSDD API, Smart-ID, SMS izziņa, maksas pakalpojumi). */
   v4?: Omit<React.ComponentProps<typeof AdminVinScanV4>, "vin" | "rows" | "busy" | "scannedAt" | "onRetry" | "links">;
+  /** Telefona skats (`layout="v4"`): galvenā poga, «···» lapa ar šī paneļa darbībām un visu skenējumu lapa. */
+  ios?: { main?: React.ReactNode; menuOpen: boolean; onMenuClose: () => void; menuTop?: React.ReactNode; menuEnd?: React.ReactNode; onHistoryClose: () => void };
 }) {
   const clean = normalizeVin(vin);
   const valid = isValidVin(clean);
@@ -599,6 +603,12 @@ export function AdminVinScanPanel({
     }
   }
 
+  useEffect(() => {
+    if (!ios || !copyNote) return;
+    const t = setTimeout(() => setCopyNote(""), 2200);
+    return () => clearTimeout(t);
+  }, [ios, copyNote]);
+
   async function copyExport(kind: "text" | "json") {
     const payload =
       kind === "json"
@@ -737,6 +747,81 @@ export function AdminVinScanPanel({
       } as VinScanV4Row;
     });
     const started = busy || rows.length > 0 || Boolean(v4?.csdd);
+    if (ios) {
+      const act = (fn: () => void) => () => {
+        ios.onMenuClose();
+        fn();
+      };
+      const traficomDone = traficom.status?.state === "found" || traficom.status?.state === "not_found";
+      return (
+        <>
+          {!busy && scannedAt ? <AdminVinScanBrowserFetchHandoff vin={clean} at={scannedAt} rows={Object.values(byId)} /> : null}
+          <Sheet open={ios.menuOpen} title="Vairāk" onClose={ios.onMenuClose}>
+            {ios.menuTop}
+            {canRetry || (traficom.configured && v4?.smartId) ? (
+              <Grp>
+                {canRetry ? <Row tt="Atkārtot neizdevušos" val={unknownIds.length} onClick={act(() => void retryUnknown())} data="atkartot" /> : null}
+                {traficom.configured && v4?.smartId ? (
+                  <Row
+                    tt={traficomDone ? "Traficom (FI) vēlreiz" : "Traficom (FI)"}
+                    sb="Pieteikšanos apstiprini eParaksts mobile"
+                    disabled={traficom.busy || isTraficomFiAutoActive(traficom.status)}
+                    onClick={act(() => traficom.start(true))}
+                    data="traficom"
+                  />
+                ) : null}
+              </Grp>
+            ) : null}
+            <Gh>Kopēt</Gh>
+            <Grp>
+              <Row tt="Kopēt tekstu" disabled={rows.length === 0} onClick={act(() => void copyExport("text"))} data="kopet-tekstu" />
+              <Row tt="Kopēt JSON" disabled={rows.length === 0} onClick={act(() => void copyExport("json"))} data="kopet-json" />
+            </Grp>
+            {ios.menuEnd}
+          </Sheet>
+          <Sheet open={historyOpen} title="Visi skenējumi" onClose={ios.onHistoryClose}>
+            {history.length === 0 ? (
+              <StateBox kind="empty" title="Nav ko rādīt" text="Vēsture tukša vai ielādējas…" />
+            ) : (
+              <Grp>
+                {history.map((entry) => (
+                  <Row
+                    key={`${entry.vin}-${entry.scannedAt}`}
+                    tt={entry.vin}
+                    sb={formatVinScanScannedAt(entry.scannedAt)}
+                    val={`${entry.found} ar datiem`}
+                    chv
+                    href={`/admin/vin-scan?vin=${encodeURIComponent(entry.vin)}`}
+                    data="skenejums"
+                  />
+                ))}
+              </Grp>
+            )}
+          </Sheet>
+          {copyNote ? <Toast text={copyNote} /> : null}
+          {error ? <StateBox kind="error" title="Pārbaude neizdevās" text={error} action={canScan ? { label: "Mēģināt vēlreiz", onClick: () => void scan(true) } : undefined} /> : null}
+          {traficom.status?.state === "awaiting_browser_code" ? (
+            <LegacyBody>
+              <AdminTraficomBrowserCodeForm source={traficom.status} />
+            </LegacyBody>
+          ) : null}
+          {started ? (
+            <AdminVinScanV4
+              {...v4}
+              vin={clean}
+              rows={v4Rows}
+              busy={busy}
+              scannedAt={scannedAt}
+              onRetry={(ids) => void retryIds(ids)}
+              links={nordicLinks}
+              ios={{ main: ios.main }}
+            />
+          ) : (
+            ios.main
+          )}
+        </>
+      );
+    }
     return (
       <>
         {!busy && scannedAt ? <AdminVinScanBrowserFetchHandoff vin={clean} at={scannedAt} rows={Object.values(byId)} /> : null}

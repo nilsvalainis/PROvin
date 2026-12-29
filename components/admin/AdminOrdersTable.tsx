@@ -1,5 +1,6 @@
 "use client";
 
+import { useFastOpenCount } from "@/components/admin/useFastOpenCount";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -597,6 +598,7 @@ function AdminOrdersMobileChrome({
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [pending, startTransition] = useTransition();
   const [moreOpen, setMoreOpen] = useState(false);
+  const fastCount = useFastOpenCount(Boolean(showUnpaidViewSwitch));
   const sort = sp.get("sort") === "oldest" ? "oldest" : "newest";
   const first = useRef(true);
 
@@ -656,6 +658,10 @@ function AdminOrdersMobileChrome({
               router.push(`${pathname}?view=unpaid`);
               return;
             }
+            if (id === "fast") {
+              router.push("/admin/atras-vertesanas");
+              return;
+            }
             if (id.startsWith("ing:")) {
               onIngestFilter?.(id.slice(4) as AdminIngestFilter);
               return;
@@ -664,6 +670,8 @@ function AdminOrdersMobileChrome({
           }}
           items={[
             { id: "all", label: adminMobileAuditFilterLabel("all"), count: filterCounts.all },
+            // «Ātrie» ir atsevišķa sadaļa (cits saraksts, cits skaitlis); chips tuvu sākumam, lai telefonā to redz bez ritināšanas.
+            ...(showUnpaidViewSwitch ? [{ id: "fast", label: "Ātrie", count: fastCount ?? undefined }] : []),
             // Ielases filtri - tikai, ja sarakstā tādi ir (vai filtrs jau ieslēgts).
             ...ADMIN_INGEST_CHIPS.filter((c) => (ingestCounts?.[c.id] ?? 0) > 0 || ingestFilter === c.id).map((c) => ({
               id: `ing:${c.id}`,
