@@ -1116,9 +1116,9 @@ export function AdminEstoniaVinRegistryPair({
 
   return (
     <div className="space-y-2">
-      <h2 className="text-[11px] font-semibold uppercase tracking-wide text-cyan-700">EST</h2>
+      <h2 className="text-[11px] font-semibold uppercase tracking-wide text-cyan-700 max-md:px-3 max-md:pt-3">EST</h2>
       {!readOnly ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2 py-1.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2 py-1.5 max-md:mx-3">
           <button
             type="button"
             disabled={disabled || busy}

@@ -1,29 +1,17 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-
+import { AdminAutodnaHumanView } from "@/components/admin/AdminAutodnaHumanView";
 import { requireAdminPage } from "@/lib/admin-auth";
-import { getAutodnaHumanViewerUrl } from "@/lib/autodna-auto";
+import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 
 export const metadata = { title: "AutoDNA" };
 export const dynamic = "force-dynamic";
 
 /**
- * AutoDNA «ieliec ķeksi» (push saite): tikai ielogotam adminam. Ja relejs gaida Turnstile ķeksi - uzreiz uz releja
- * noVNC skatu (īslaicīgs tokens, <= 10 min). Ķeksi liek tikai cilvēks; pirkumu relejs turpina pats.
+ * AutoDNA «ieliec ķeksi» (push saite un pogas pasūtījumā): tikai ielogotam adminam. Releja noVNC skats ir iegults
+ * šajā lapā (iframe), nevis pāradresācija uz citu domēnu (sākuma ekrāna lietotne to neatvēra). Ķeksi liek tikai cilvēks.
  */
-export default async function AutodnaHumanStepPage() {
+export default async function AutodnaHumanStepPage({ searchParams }: { searchParams?: Promise<{ ref?: string | string[] }> }) {
   await requireAdminPage();
-  const url = await getAutodnaHumanViewerUrl();
-  if (url) redirect(url);
-  return (
-    <div className="amx amx-pg" style={{ fontFamily: "Inter, system-ui, sans-serif", padding: "24px 16px" }}>
-      <p style={{ margin: "0 0 16px" }}>AutoDNA šobrīd ķeksi negaida.</p>
-      <Link
-        href="/admin"
-        style={{ display: "inline-block", padding: "10px 18px", border: "1px solid currentColor", borderRadius: 8, textDecoration: "none", color: "inherit" }}
-      >
-        Uz adminu
-      </Link>
-    </div>
-  );
+  const raw = (await searchParams)?.ref;
+  const ref = typeof raw === "string" && isSafeOrderDraftSessionId(raw) ? raw : "";
+  return <AdminAutodnaHumanView initialRef={ref} />;
 }

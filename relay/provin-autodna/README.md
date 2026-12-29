@@ -85,11 +85,16 @@ Ja `/vin/<VIN>` (priekšpārbaude vai pirkuma solis) rāda Cloudflare Turnstile 
    64 hex tokenu (tikai atmiņā, derīgs ≤ 10 min, pēc tam procesi apturēti, ceļš 404). Žurnālā tokena nav.
 2. Atzvans `{kind:"job", state:"needs_human", code:"turnstile", expiresAt}` (bez tokena). PROVIN sūta **vienu** push
    «AutoDNA: ieliec ķeksi» ar saiti `/admin/autodna/cilveks` (tikai ielogotam adminam). Lapa ar Bearer pajautā relejam
-   `GET /autodna/human` un pāradresē uz `https://csdd-relay.provin.lv/autodna/vnc/<tokens>/vnc.html?...&resize=scale`.
+   `GET /autodna/human` un rāda skatu **iegultu pašā adminā** (iframe uz `.../vnc/<tokens>/vnc.html?...&resize=scale`,
+   telefonā ~4:5) + rezerves poga «Atvērt atsevišķi»; ik ~5 s pārbauda stāvokli. Pasūtījuma AutoDNA blokā: «Ielikt ķeksi»
+   (kad gaida) un «AutoDNA skats». Releja noVNC atbilde iegulšanu atļauj TIKAI no `https://www.provin.lv`
+   (`frame-ancestors`, `AUTODNA_EMBED_ORIGIN`). Pirms skata lapa tiek pārlādēta, ja Cloudflare rāda «Verifikācija neizdevās» /
+   «Problēmu novēršana»; stāvoklis `cf: failed` redzams admina lapā. Skata apgabals ~560x700 (4:5), rūtiņa augšējā trešdaļā.
 3. Nils telefonā ieliek ķeksi pats (īsti X notikumi no noVNC). Relejs ik 3 s nolasa lapu; kad tā gatava - tajā pašā
    cilnē no jauna nolasa priekšpārbaudi un turpina parasto pirkumu ar visiem aizsargiem (tikai ar >0 foto / vēsturi,
    tikai kredīts, nekad divreiz). Pēc darba skats aizvērts.
-4. 10 min bez ķekša - skats aizvērts, uzdevums atpakaļ klusajā atkārtošanā (8x ik 4 min), otrs push netiek sūtīts.
+4. 10 min bez ķekša - skats aizvērts, uzdevums atpakaļ klusajā atkārtošanā (8x ik 4 min); katrā atkārtojumā, ja rūtiņa atkal
+   ir, skats atveras no jauna (push netiek sūtīts - notikumā `repeat:true`); `GET /autodna/human` dod `nextAttemptAt`.
 
 Ja PROVIN priekšpārbaudi relejā aizsedz Turnstile, PROVIN pirkuma uzdevumu tomēr nodod relejam (tas pārbauda pats pēc
 ķekša); «nav ierakstu» PROVIN aptur kā līdz šim. Izslēgt: `AUTODNA_HUMAN_STEP=0`. Caddy nav jāmaina (`/autodna/*`
