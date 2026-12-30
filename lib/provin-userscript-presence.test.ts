@@ -340,7 +340,7 @@ describe("PROVIN skripta klātbūtne admin lapā", () => {
     await flushMany(10);
     expect(dom.attrMutations).toBeLessThan(8);
     expect(dom.observerFires).toBeLessThan(12);
-    expect(vinScanUserscriptUpdateNeeded("1.27.0")).toBe(false);
+    expect(vinScanUserscriptUpdateNeeded("1.30.0")).toBe(false);
   });
 
   it("1.26.1 + aizsargs + watch atjauno atribūtu pēc React noņemšanas un nestormo", async () => {
@@ -355,7 +355,7 @@ describe("PROVIN skripta klātbūtne admin lapā", () => {
     await flushMany(10);
     expect(versions.filter(Boolean).at(-1)).toBe("1.30.0");
     expect(dom.attrs.get(PROVIN_USERSCRIPT_ATTR)).toBe("1.30.0");
-    expect(vinScanUserscriptUpdateNeeded("1.27.0")).toBe(false);
+    expect(vinScanUserscriptUpdateNeeded("1.30.0")).toBe(false);
     expect(dom.attrMutations).toBeLessThan(20);
     stop();
   });
@@ -369,7 +369,7 @@ describe("PROVIN skripta klātbūtne admin lapā", () => {
     await flushMany(10);
     expect(dom.attrs.get(PROVIN_USERSCRIPT_ATTR)).toBe("1.30.0");
     expect(dom.attrMutations).toBeLessThan(8);
-    expect(vinScanUserscriptUpdateNeeded("1.27.0")).toBe(false);
+    expect(vinScanUserscriptUpdateNeeded("1.30.0")).toBe(false);
   });
   it("25.11: divas skripta kopijas (1.26.3 + 1.27.0) - agrāk watch šūpojās un brīdinājums mirgoja", async () => {
     const dom = installFakeDom({ maxAttrMutations: 100000 });
