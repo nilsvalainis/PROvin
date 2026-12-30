@@ -14,10 +14,10 @@ export const CLIENT_EMAIL_CONTACT_VARIANT: ClientEmailContactVariant = "A";
 
 /** Vienīgā jautājumu rinda klientu e-pastos (visas valodas). */
 export const CLIENT_EMAIL_QUESTION_LINE: Record<ClientReportLang, string> = {
-  lv: "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
-  en: "If you have questions or notice a mistake, write to us - just reply to this email.",
-  ru: "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
-  de: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
+  lv: "Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.",
+  en: "If you have questions or notice a mistake, just reply to this email.",
+  ru: "Если у Вас есть вопросы или Вы заметили ошибку, просто ответьте на это письмо.",
+  de: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, antworten Sie einfach auf diese E-Mail.",
 };
 
 /**
@@ -25,6 +25,10 @@ export const CLIENT_EMAIL_QUESTION_LINE: Record<ClientReportLang, string> = {
  * (konsultācijas bloks to neatkārto). Jaunajos tekstos neliek.
  */
 export const CLIENT_EMAIL_QUESTION_LINE_LEGACY: readonly string[] = [
+  "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+  "If you have questions or notice a mistake, write to us - just reply to this email.",
+  "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
+  "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
   "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
   "If you have any questions, simply reply to this email.",
   "Если у Вас есть вопросы, просто ответьте на это письмо.",

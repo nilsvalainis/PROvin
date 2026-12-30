@@ -78,7 +78,7 @@ export function buildDealerNoDataEmailDraft(
     "",
     DEALER_DATA_SOURCE_NOTE.lv,
     "",
-    "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+    "Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.",
     "",
     clientMessageSignOff(),
   ].join("\n");
@@ -143,7 +143,7 @@ const B2B_DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.lv,
     "",
-    "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+    "Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.",
   ],
   en: [
     "Hello!",
@@ -152,7 +152,7 @@ const B2B_DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.en,
     "",
-    "If you have questions or notice a mistake, write to us - just reply to this email.",
+    "If you have questions or notice a mistake, just reply to this email.",
   ],
   de: [
     "Guten Tag!",
@@ -161,7 +161,7 @@ const B2B_DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.de,
     "",
-    "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
+    "Bei Fragen oder wenn Ihnen ein Fehler auffällt, antworten Sie einfach auf diese E-Mail.",
   ],
   ru: [
     "Здравствуйте!",
@@ -170,7 +170,7 @@ const B2B_DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.ru,
     "",
-    "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
+    "Если у Вас есть вопросы или Вы заметили ошибку, просто ответьте на это письмо.",
   ],
 };
 
@@ -185,7 +185,7 @@ const DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.lv,
     "",
-    "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+    "Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.",
   ],
   en: [
     "Hello!",
@@ -194,7 +194,7 @@ const DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.en,
     "",
-    "If you have questions or notice a mistake, write to us - just reply to this email.",
+    "If you have questions or notice a mistake, just reply to this email.",
   ],
   de: [
     "Guten Tag!",
@@ -203,7 +203,7 @@ const DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.de,
     "",
-    "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
+    "Bei Fragen oder wenn Ihnen ein Fehler auffällt, antworten Sie einfach auf diese E-Mail.",
   ],
   ru: [
     "Здравствуйте!",
@@ -212,7 +212,7 @@ const DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     DEALER_DATA_SOURCE_NOTE.ru,
     "",
-    "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
+    "Если у Вас есть вопросы или Вы заметили ошибку, просто ответьте на это письмо.",
   ],
 };
 
@@ -289,7 +289,7 @@ export function buildDealerReadyEmailDraft(
       "",
       DEALER_DATA_SOURCE_NOTE.lv,
       "",
-      "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+      "Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.",
       "",
       clientMessageSignOff(),
     ].join("\n"),

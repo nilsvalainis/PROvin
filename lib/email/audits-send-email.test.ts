@@ -47,14 +47,14 @@ describe("AUDITS forma - B2C e-pasts", () => {
     expect(html).toContain("PROVIN AUDITS");
     expect(html).toContain("Vajag konsultāciju par šo auto?");
     expect(html.indexOf("Vajag konsultāciju")).toBeLessThan(html.indexOf("Ar cieņu,"));
-    expect(html.split("Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.").length - 1).toBe(1);
+    expect(html.split("Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.").length - 1).toBe(1);
     expect(html).not.toMatch(/Rēķins|PRV-20/);
   });
 
   it("26.12: ar roku pārfrāzēta jautājumu rinda virs konsultācijas bloka neatkārtojas", () => {
     const html = (line: string, consult = true) =>
       dealerDataOperatorMessageEmailHtml({ text: `Labdien!\n\nAtskaite ir gatava.\n\n${line}\n\nAr cieņu,\nPROVIN.LV`, lang: "lv", context: ctx({ consult }) });
-    for (const line of ["Ja ir jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.", "Ja rodas jautājumi, atbildiet uz šo e-pastu.", "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu."]) {
+    for (const line of ["Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.", "Ja ir jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.", "Ja rodas jautājumi, atbildiet uz šo e-pastu.", "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu."]) {
       expect(html(line)).not.toContain(line);
       expect(html(line)).toContain("Vajag konsultāciju par šo auto?");
       expect(html(line, false)).toContain(line);
@@ -69,6 +69,6 @@ describe("AUDITS forma - B2C e-pasts", () => {
     const msg = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, lang: "en" });
     const html = dealerDataOperatorMessageEmailHtml({ text: msg.text, lang: "en", context: ctx() });
     expect(html).not.toContain("Need advice on this car?");
-    expect(html).toContain("If you have questions or notice a mistake, write to us - just reply to this email.");
+    expect(html).toContain("If you have questions or notice a mistake, just reply to this email.");
   });
 });
