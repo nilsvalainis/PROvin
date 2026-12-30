@@ -1,6 +1,6 @@
 import { b2bServiceLabel } from "@/lib/b2b-order-notify-shared";
 import { NextResponse } from "next/server";
-import { dealerDataUnavailableForVin } from "@/lib/dealer-data-availability";
+import { dealerDataPartnerUnavailableForVin } from "@/lib/dealer-data-availability";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
 import { partnerOrderRateLimitResponse } from "@/lib/b2b-partner-order-rate-limit";
 import {
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "dealer_disabled" }, { status: 403 });
   }
   /** Nils 02.12: markas bez dīlera datiem (Volvo) - dīlera kredītu netērē. */
-  const unavailableMake = planRaw === "dealer" ? dealerDataUnavailableForVin(vin) : null;
+  const unavailableMake = planRaw === "dealer" ? dealerDataPartnerUnavailableForVin(vin) : null;
   if (unavailableMake) {
     return NextResponse.json({ error: "dealer_unavailable_make", make: unavailableMake.make }, { status: 409 });
   }
