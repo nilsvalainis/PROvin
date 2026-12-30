@@ -1,5 +1,7 @@
 import "server-only";
-import { parseUrgentMetadata } from "@/lib/urgent-order";
+import type { UrgentAddonDoc } from "@/lib/urgent-addon-core";
+import { readUrgentAddonDoc } from "@/lib/urgent-addon-store";
+import { parseUrgentMetadata, type UrgentOrderInfo } from "@/lib/urgent-order";
 import { hasWithdrawalWaiverAck } from "@/lib/email/client-email-contact";
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, type ClientLangStoredSignals } from "@/lib/client-lang-detect";
@@ -89,8 +91,21 @@ export type AdminOrderRow = {
   /** Stripe atmaksa vai strīds (webhook `charge.refunded` / `charge.dispute.*`). */
   paymentAdjustment?: AdminPaymentAdjustment | null;
   /** «Steidzami» piepirkums (Stripe metadata): solītais termiņš un piemaksa, fiksēti pasūtījuma brīdī. */
-  urgent?: { deadlineIso: string; priceCents: number } | null;
+  urgent?: AdminOrderUrgent | null;
 };
+
+/** `autoRefund` - pasūtījums pēc jaunajiem noteikumiem, nokavētu piemaksu drīkst atmaksāt automātiski. */
+export type AdminOrderUrgent = {
+  deadlineIso: string;
+  priceCents: number;
+  autoRefund?: true;
+  /** Piemaksa samaksāta pēc pasūtījuma (pateicības lapā): savs Stripe maksājums, `amountTotal` to neietver. */
+  addon?: { sessionId: string; netCents: number };
+};
+
+function adminOrderUrgent(u: UrgentOrderInfo): AdminOrderUrgent {
+  return { deadlineIso: u.deadlineIso, priceCents: u.priceCents, ...(u.autoRefund ? { autoRefund: true as const } : {}) };
+}
 
 export type AdminPaymentAdjustment = {
   label: string;
@@ -120,10 +135,10 @@ export function toAdminPaymentAdjustment(adj: StripePaymentAdjustment | null | u
   };
 }
 
-/** Statistikai: summa mīnus Stripe atmaksa / zaudēts strīds. */
-export function adminOrderNetAmountCents(row: Pick<AdminOrderRow, "amountTotal" | "paymentAdjustment">): number | null {
+/** Statistikai: summa (ar atsevišķi maksātu «Steidzami» piemaksu) mīnus Stripe atmaksa / zaudēts strīds. */
+export function adminOrderNetAmountCents(row: Pick<AdminOrderRow, "amountTotal" | "paymentAdjustment" | "urgent">): number | null {
   if (row.amountTotal == null) return null;
-  return Math.max(0, row.amountTotal - (row.paymentAdjustment?.clawbackCents ?? 0));
+  return Math.max(0, row.amountTotal - (row.paymentAdjustment?.clawbackCents ?? 0)) + (row.urgent?.addon?.netCents ?? 0);
 }
 
 type PaymentAdjustmentsDoc = Awaited<ReturnType<typeof readStripePaymentAdjustments>>;
@@ -137,17 +152,45 @@ async function readPaymentAdjustmentsSafe(): Promise<PaymentAdjustmentsDoc | nul
   }
 }
 
-/** Pievieno atmaksu/strīdu atzīmes. Lasīšanas kļūda nebloķē sarakstu. */
-async function withPaymentAdjustments<T extends AdminOrderRow>(
+type PaymentOverlays = [PaymentAdjustmentsDoc | null, UrgentAddonDoc | null];
+
+function readPaymentOverlays(): Promise<PaymentOverlays> {
+  return Promise.all([
+    readPaymentAdjustmentsSafe(),
+    readUrgentAddonDoc().catch((err) => {
+      console.warn("[admin-orders] urgent addons read failed", err instanceof Error ? err.message : err);
+      return null;
+    }),
+  ]);
+}
+
+/** Pievieno atmaksu/strīdu atzīmes un pēc apmaksas piemaksāto «Steidzami». Lasīšanas kļūda nebloķē sarakstu. */
+async function withPaymentOverlays<T extends AdminOrderRow>(
   rows: T[],
-  docPromise: Promise<PaymentAdjustmentsDoc | null> = readPaymentAdjustmentsSafe(),
+  overlays: Promise<PaymentOverlays> = readPaymentOverlays(),
 ): Promise<T[]> {
-  const doc = await docPromise;
-  if (!doc) return rows;
-  if (Object.keys(doc.bySession).length === 0) return rows;
+  const [adjustments, addons] = await overlays;
   return rows.map((r) => {
-    const adj = toAdminPaymentAdjustment(doc.bySession[r.id]);
-    return adj ? { ...r, paymentAdjustment: adj } : r;
+    const adj = toAdminPaymentAdjustment(adjustments?.bySession[r.id]);
+    const paid = addons?.orders[r.id]?.paid;
+    if (!adj && !paid) return r;
+    return {
+      ...r,
+      ...(adj ? { paymentAdjustment: adj } : {}),
+      ...(paid
+        ? {
+            urgent: {
+              deadlineIso: paid.deadlineIso,
+              priceCents: paid.priceCents,
+              autoRefund: true as const,
+              addon: {
+                sessionId: paid.sessionId,
+                netCents: Math.max(0, paid.priceCents - stripeClawbackCents(adjustments?.bySession[paid.sessionId])),
+              },
+            },
+          }
+        : {}),
+    };
   });
 }
 
@@ -242,7 +285,7 @@ function sessionToAdminOrderRow(s: Stripe.Checkout.Session): AdminOrderRow | nul
     companyName: order.companyName,
     ...(() => {
       const u = parseUrgentMetadata(s.metadata);
-      return u ? { urgent: { deadlineIso: u.deadlineIso, priceCents: u.priceCents } } : {};
+      return u ? { urgent: adminOrderUrgent(u) } : {};
     })(),
   };
 }
@@ -369,7 +412,7 @@ export async function listAdminOrders(): Promise<{
     manualFailed = true;
     return [] as ManualOrderRecord[];
   });
-  const adjustmentsP = readPaymentAdjustmentsSafe();
+  const overlaysP = readPaymentOverlays();
   try {
     real = await listPaidCheckoutSessions();
   } catch {
@@ -385,7 +428,7 @@ export async function listAdminOrders(): Promise<{
   if (manualFailed && !stripeError) stripeError = "Neizdevās nolasīt manuālos pasūtījumus - saraksts ir nepilnīgs. Pārlādē lapu.";
   const demo = includeDemo ? (getDemoOrderRows() as AdminOrderRow[]) : [];
   /** Visi apmaksātie Checkout (`audit`, `consultation`, `provin_select`) — PROVIN SELECT arī `/admin/konsultacijas`, bet šeit kopējā plūsma. Paraugi (isDemo) nav piesprausti augšā — tieši starp pārējiem pēc datuma. B2B paka paliek kā informatīva rinda. */
-  const rows = [...demo, ...manual, ...(await withPaymentAdjustments(real, adjustmentsP))].sort((a, b) => b.created - a.created);
+  const rows = [...demo, ...manual, ...(await withPaymentOverlays(real, overlaysP))].sort((a, b) => b.created - a.created);
   return { rows, stripeError };
 }
 
@@ -505,7 +548,7 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     withdrawalWaiverAck: hasWithdrawalWaiverAck(session.metadata),
     ...(() => {
       const u = parseUrgentMetadata(session.metadata);
-      return u ? { urgent: { deadlineIso: u.deadlineIso, priceCents: u.priceCents } } : {};
+      return u ? { urgent: adminOrderUrgent(u) } : {};
     })(),
     clientLangSignals: clientLangSignalsFromSession(session),
     ...(select
@@ -528,8 +571,8 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
 export async function getCheckoutSessionDetail(sessionId: string): Promise<AdminOrderDetail | null> {
   const order = await getCachedCheckoutSessionDetail(sessionId, () => fetchCheckoutSessionDetailUncached(sessionId));
   if (!order || order.isDemo || order.isManual) return order;
-  const [withAdjustment] = await withPaymentAdjustments([order]);
-  return withAdjustment ?? order;
+  const [withOverlays] = await withPaymentOverlays([order]);
+  return withOverlays ?? order;
 }
 
 /** Tikai PROVIN SELECT konsultācijas (apmaksātas); citiem session ID — `null`. */

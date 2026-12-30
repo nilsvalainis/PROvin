@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
+import { planDealerRefund } from "@/lib/dealer-refund-surcharge";
 import {
-  decideStripeExistingRefund,
   dealerRefundAlreadyDoneLabel,
   dealerSendRefundButtonLabel,
   dealerSendSituationNeedsRefund,
@@ -83,10 +83,11 @@ describe("planDealerSendRefund", () => {
 
 describe("Atmaksa ārpus sistēmas (Stripe)", () => {
   it("pilna / daļēja / nav", () => {
-    expect(decideStripeExistingRefund(null, 1749)).toEqual({ kind: "none" });
-    expect(decideStripeExistingRefund({ amountRefundedCents: 0, refundId: null, at: null }, 1749)).toEqual({ kind: "none" });
-    expect(decideStripeExistingRefund({ amountRefundedCents: 1749, refundId: "re_1", at: null }, 1749)).toEqual({ kind: "full", amountCents: 1749 });
-    expect(decideStripeExistingRefund({ amountRefundedCents: 500, refundId: "re_1", at: null }, 1749)).toEqual({ kind: "partial", amountCents: 500 });
+    const plan = (parentRefundedCents: number) =>
+      planDealerRefund({ parentCents: 1749, parentRefundedCents, autoSurchargeCents: 0, addon: null });
+    expect(plan(0)).toMatchObject({ kind: "refund", parentCents: 1749 });
+    expect(plan(1749)).toEqual({ kind: "full", totalCents: 1749 });
+    expect(plan(500)).toEqual({ kind: "partial", refundedCents: 500 });
   });
 
   it("job ieraksts saglabājas nolasot (atmaksa vairs netiek piedāvāta)", () => {

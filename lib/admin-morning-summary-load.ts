@@ -101,6 +101,7 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       deadlineFromUnix: overlay?.paidAtUnix ?? null,
       auditComplete: Boolean(done.get(o.id)?.complete),
       isB2bPack: isB2bPackAdminOrder(o),
+      partnerId: o.partnerId ?? null,
       urgentDeadlineIso: o.urgent?.deadlineIso ?? null,
       fullyReversed: adminOrderFullyReversed(o),
       reopened: Boolean(done.get(o.id)?.reopened),

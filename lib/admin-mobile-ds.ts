@@ -96,7 +96,7 @@ export type AdminMobileDeadlineTag = { label: string; tone: "overdue" | "urgent"
 /**
  * Pasūtījuma kartītes termiņa birka telefonā: "Atlikušas 12 h", "Nokavēts 5 h", "Nokavēts 6 d", "Gatavs".
  * Negatīvas stundas ("-3625 h") nav saprotamas, tāpēc kavējumu rāda vārdiski, no 48 h dienās.
- * `windowMs` - termiņa garums (audits 48 h, dīlera dati 24 h; `orderPreparationWindowMs`).
+ * `windowMs` - termiņa garums (audits 48 h, dīlera dati 36 h; `orderPreparationWindowMs`).
  */
 export function formatAdminMobileDeadlineTag(
   createdUnixSec: number,

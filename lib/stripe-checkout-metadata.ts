@@ -66,6 +66,7 @@ export const STRIPE_SERVER_METADATA_KEYS = [
   "urgentDeadlineIso",
   "urgentPriceCents",
   "urgentPhase",
+  "urgentTerms",
 ] as const;
 
 export type StripeServerMetadataKey = (typeof STRIPE_SERVER_METADATA_KEYS)[number];

@@ -323,24 +323,6 @@ export type StripeExistingRefund = {
   at: string | null;
 };
 
-export type StripeExistingRefundDecision =
-  | { kind: "none" }
-  | { kind: "full"; amountCents: number }
-  | { kind: "partial"; amountCents: number };
-
-/**
- * Nils 29.11: atmaksa ārpus sistēmas jāatpazīst, nevis jāatmaksā vēlreiz.
- * Pilna (>= pasūtījuma summa) - ierakstām job un sūtām tikai ziņu; daļēja - nekā nesūtām.
- */
-export function decideStripeExistingRefund(
-  existing: StripeExistingRefund | null | undefined,
-  orderAmountCents: number,
-): StripeExistingRefundDecision {
-  const cents = existing?.amountRefundedCents ?? 0;
-  if (!(cents > 0)) return { kind: "none" };
-  return cents >= orderAmountCents ? { kind: "full", amountCents: cents } : { kind: "partial", amountCents: cents };
-}
-
 /** Job ieraksts Stripe pārvaldē (ārpus sistēmas) veiktai atmaksai. */
 export function externalStripeRefundRecord(
   existing: StripeExistingRefund,

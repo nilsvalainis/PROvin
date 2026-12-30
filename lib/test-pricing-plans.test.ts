@@ -55,7 +55,7 @@ describe("test-pricing plans", () => {
     expect(dealer.amountCents).toBe(2499);
     expect(dealer.productName).toBe("Oficiālā dīlera servisa vēstures dati");
     expect(dealer.productDesc).toContain("100%");
-    expect(dealer.turnaround).toContain("24h");
+    expect(dealer.turnaround).toContain("36h");
     expect(dealer.turnaround).not.toContain("24-72h");
   });
 

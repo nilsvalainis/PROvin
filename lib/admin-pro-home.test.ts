@@ -12,8 +12,8 @@ describe("PRO sākuma paziņojumi", () => {
         { created: nowS - 30 * h, checkoutLine: "mini", amountTotalCents: 3999 },
         { created: nowS - 10 * h, checkoutLine: "audit", amountTotalCents: 9999 },
         { created: nowS - 5 * h, checkoutLine: "dealer", amountTotalCents: 1500 },
-        // Dīlera dati: 24 h termiņš (Nils 01.12) - 30 h vecs jau kavē.
-        { created: nowS - 30 * h, checkoutLine: "dealer", amountTotalCents: 2499 },
+        // Dīlera dati: 36 h termiņš (Nils 30.12) - 40 h vecs jau kavē.
+        { created: nowS - 40 * h, checkoutLine: "dealer", amountTotalCents: 2499 },
         { created: nowS - 1 * h, checkoutLine: "audit", amountTotalCents: 9999, auditComplete: true },
         { created: nowS - 1 * h, checkoutLine: "business", isB2bPack: true },
       ],
@@ -30,8 +30,8 @@ describe("PRO sākuma paziņojumi", () => {
       count: 2,
       overdue: 1,
       nextDeadlineFromUnix: nowS - 5 * h,
-      oldestOverdueFromUnix: nowS - 30 * h,
-      windowMs: 24 * h * 1000,
+      oldestOverdueFromUnix: nowS - 40 * h,
+      windowMs: 36 * h * 1000,
     });
   });
 });

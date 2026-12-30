@@ -27,6 +27,21 @@
       }
     ],
     "unpaidTitle": "Hier ist keine Zahlung zu sehen.",
-    "unpaidBody": "Prüfen Sie Ihr E-Mail-Postfach oder schreiben Sie uns."
+    "unpaidBody": "Prüfen Sie Ihr E-Mail-Postfach oder schreiben Sie uns.",
+    "dealerBody": "Ihre Bestellung ist registriert. Die Bestätigung kommt in Kürze per E-Mail.",
+    "dealerSteps": [
+      {
+        "title": "Zahlung erhalten",
+        "note": "jetzt"
+      },
+      {
+        "title": "Händlerdaten werden abgerufen",
+        "note": "bis 36 Std."
+      },
+      {
+        "title": "Daten in Ihrem Postfach",
+        "note": ""
+      }
+    ]
   }
 }

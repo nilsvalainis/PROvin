@@ -20,10 +20,12 @@ export type MorningSummaryOrderInput = {
   id: string;
   created: number;
   deadlineFromUnix?: number | null;
-  /** «Steidzami»: solītais termiņš (48 h / 24 h vietā). */
+  /** «Steidzami»: solītais termiņš (48 h / 36 h vietā). */
   urgentDeadlineIso?: string | null;
   auditComplete?: boolean;
   isB2bPack?: boolean;
+  /** B2B partnera pasūtījumam dīlera datu termiņš ir 24 h. */
+  partnerId?: string | null;
   /** Audits 20.11: pilnībā atmaksāts vai zaudēts strīds - nav aktīvs. */
   fullyReversed?: boolean;
   reopened?: boolean;

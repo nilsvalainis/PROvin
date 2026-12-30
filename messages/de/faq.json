@@ -32,12 +32,12 @@
       {
         "id": "dealer-data",
         "q": "Was sind die Servicedaten des offiziellen Händlers?",
-        "a": "Ein eigenständiges Produkt (24,99 €): die Serviceeinträge des offiziellen Händlers bzw. Herstellers. Dieser Bericht enthält ausschließlich Daten aus offiziellen Händlerdatenbanken. Bearbeitungszeit: 24 Stunden. Liegen in der offiziellen Händlerdatenbank keine Einträge vor, erstatten wir 100 % des Betrags.\n\nDie Daten stammen aus den Systemen offizieller Händler, die über internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde."
+        "a": "Ein eigenständiges Produkt (24,99 €): die Serviceeinträge des offiziellen Händlers bzw. Herstellers. Dieser Bericht enthält ausschließlich Daten aus offiziellen Händlerdatenbanken. Bearbeitungszeit: 36 Stunden. Liegen in der offiziellen Händlerdatenbank keine Einträge vor, erstatten wir 100 % des Betrags.\n\nDie Daten stammen aus den Systemen offizieller Händler, die über internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde."
       },
       {
         "id": "delivery-time",
         "q": "Wie lange muss ich auf den Bericht warten?",
-        "a": "Die übliche Bearbeitungszeit für AUDITS beträgt 24-72 Stunden nach Zahlungseingang, für Händlerdaten 24 Stunden. Da wir jedes Auto manuell prüfen und auswerten, nehmen wir uns Zeit für jedes Detail. Sobald das Audit fertig ist, senden wir es an Ihre E-Mail-Adresse und vereinbaren eine kurze telefonische Beratung."
+        "a": "Die übliche Bearbeitungszeit für AUDITS beträgt 24-72 Stunden nach Zahlungseingang, für Händlerdaten 36 Stunden. Da wir jedes Auto manuell prüfen und auswerten, nehmen wir uns Zeit für jedes Detail. Sobald das Audit fertig ist, senden wir es an Ihre E-Mail-Adresse und vereinbaren eine kurze telefonische Beratung."
       },
       {
         "id": "what-to-provide",

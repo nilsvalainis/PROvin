@@ -1,57 +1,69 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { isUrgentPhase, type UrgentPhase, type UrgentProduct } from "@/lib/urgent-order";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { urgentQuote, type UrgentOpen, type UrgentProduct, type UrgentQuote } from "@/lib/urgent-order";
 
-export type UrgentClientQuote = { phase: UrgentPhase; priceCents: number };
-export type UrgentClientAvailability = Record<UrgentProduct, UrgentClientQuote | null>;
+export type UrgentClientAvailability = Record<UrgentProduct, UrgentQuote | null>;
+
+export type UrgentServerState = { open: UrgentOpen; cutoff: string; clockOffsetMs: number };
 
 const REFRESH_MS = 5 * 60 * 1000;
+/** Termiņš kartītē (HH:MM) seko pulkstenim, kamēr lapa atvērta. */
+const TICK_MS = 15 * 1000;
 
-function parseQuote(raw: unknown): UrgentClientQuote | null {
-  if (!raw || typeof raw !== "object") return null;
-  const o = raw as { phase?: unknown; priceCents?: unknown };
-  if (!isUrgentPhase(o.phase) || typeof o.priceCents !== "number" || o.priceCents <= 0) return null;
-  return { phase: o.phase, priceCents: o.priceCents };
+export function parseUrgentServerState(raw: unknown, clientNowMs: number): UrgentServerState | null {
+  const o = raw as { nowMs?: unknown; cutoff?: unknown; open?: { audits?: unknown; dealer?: unknown } } | null;
+  if (typeof o?.nowMs !== "number" || typeof o.cutoff !== "string" || !o.open) return null;
+  return {
+    open: { audits: o.open.audits === true, dealer: o.open.dealer === true },
+    cutoff: o.cutoff,
+    clockOffsetMs: o.nowMs - clientNowMs,
+  };
 }
 
-/**
- * «Steidzami» pieejamība no servera (`/api/urgent`). Kamēr nav ielādēts vai kļūda - null (opciju nerāda).
- * Atsvaidzina ik 5 min un atgriežoties cilnē (robežlaiks 18:00 var pāriet).
- */
-export function useUrgentAvailability(): { availability: UrgentClientAvailability | null; refresh: () => Promise<void> } {
-  const [availability, setAvailability] = useState<UrgentClientAvailability | null>(null);
+/** Ko kartīte rāda šajā brīdī - tas pats aprēķins, ko checkout veic serverī. */
+export function urgentClientAvailability(state: UrgentServerState, clientNowMs: number): UrgentClientAvailability {
+  const now = clientNowMs + state.clockOffsetMs;
+  const pick = (p: UrgentProduct) => (state.open[p] ? urgentQuote(p, now, state) : null);
+  return { audits: pick("audits"), dealer: pick("dealer") };
+}
+
+/** «Steidzami» pieejamība (`/api/urgent`). Kamēr nav ielādēts - null (opciju nerāda). `nowMs` - servera pulkstenis. */
+export function useUrgentAvailability(): {
+  availability: UrgentClientAvailability | null;
+  nowMs: number;
+  refresh: () => Promise<void>;
+} {
+  const [state, setState] = useState<UrgentServerState | null>(null);
+  const [tick, setTick] = useState(0);
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/urgent", { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json().catch(() => null)) as { audits?: unknown; dealer?: unknown } | null;
-      if (!data) return;
-      const next = { audits: parseQuote(data.audits), dealer: parseQuote(data.dealer) };
-      setAvailability((prev) =>
-        prev &&
-        prev.audits?.phase === next.audits?.phase &&
-        prev.audits?.priceCents === next.audits?.priceCents &&
-        prev.dealer?.phase === next.dealer?.phase &&
-        prev.dealer?.priceCents === next.dealer?.priceCents
-          ? prev
-          : next,
-      );
+      const next = parseUrgentServerState(await res.json().catch(() => null), Date.now());
+      if (!next) return;
+      setState(next);
+      setTick(Date.now());
     } catch {
       /* tīkls - paliek iepriekšējais */
     }
   }, []);
   useEffect(() => {
     void refresh();
-    const t = window.setInterval(() => void refresh(), REFRESH_MS);
+    const poll = window.setInterval(() => void refresh(), REFRESH_MS);
+    const clock = window.setInterval(() => setTick(Date.now()), TICK_MS);
     const onVis = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState !== "visible") return;
+      setTick(Date.now());
+      void refresh();
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {
-      window.clearInterval(t);
+      window.clearInterval(poll);
+      window.clearInterval(clock);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [refresh]);
-  return { availability, refresh };
+  const availability = useMemo(() => (state ? urgentClientAvailability(state, tick) : null), [state, tick]);
+  return { availability, nowMs: tick + (state?.clockOffsetMs ?? 0), refresh };
 }

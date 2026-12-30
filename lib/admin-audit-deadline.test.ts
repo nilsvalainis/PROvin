@@ -69,8 +69,8 @@ describe("collectAuditSlaWarningCandidates", () => {
   });
 });
 
-describe("dīlera datu termiņš 24 h (Nils 01.12)", () => {
-  it("dīleris 24 h, audits / MINI / Business 48 h", async () => {
+describe("dīlera datu termiņš 36 h (Nils 30.12), B2B partneriem 24 h", () => {
+  it("dīleris 36 h, audits / MINI / Business 48 h", async () => {
     const { orderPreparationWindowMs, orderPreparationWindowLabel, DEALER_PREPARATION_DEADLINE_MS, AUDIT_PREPARATION_DEADLINE_MS } =
       await import("@/lib/admin-audit-deadline");
     expect(orderPreparationWindowMs({ checkoutLine: "dealer", amountTotalCents: 2499 })).toBe(DEALER_PREPARATION_DEADLINE_MS);
@@ -82,23 +82,24 @@ describe("dīlera datu termiņš 24 h (Nils 01.12)", () => {
     expect(orderPreparationWindowMs({ checkoutLine: "mini", amountTotalCents: 2999 })).toBe(AUDIT_PREPARATION_DEADLINE_MS);
     expect(orderPreparationWindowMs({ checkoutLine: "business", amountTotalCents: 2000 })).toBe(AUDIT_PREPARATION_DEADLINE_MS);
     expect(orderPreparationWindowMs(null)).toBe(AUDIT_PREPARATION_DEADLINE_MS);
-    expect(orderPreparationWindowLabel({ checkoutLine: "dealer" })).toBe("24 h");
+    expect(orderPreparationWindowLabel({ checkoutLine: "dealer" })).toBe("36 h");
+    expect(orderPreparationWindowLabel({ checkoutLine: "dealer", partnerId: "ptr_0123456789abcdef" })).toBe("24 h");
     expect(orderPreparationWindowLabel({ checkoutLine: "premium" })).toBe("48 h");
   });
 
-  it("dīlera pasūtījums kavē pēc 24 h, audits ne", async () => {
+  it("dīlera pasūtījums kavē pēc 36 h, audits ne", async () => {
     const { formatAuditDeadlineRemaining, collectAuditSlaWarningCandidates, DEALER_PREPARATION_DEADLINE_MS } = await import(
       "@/lib/admin-audit-deadline"
     );
     const now = Date.parse("2026-12-01T12:00:00Z");
-    const created = now / 1000 - 30 * 3600;
+    const created = now / 1000 - 40 * 3600;
     expect(formatAuditDeadlineRemaining(created, now, DEALER_PREPARATION_DEADLINE_MS).status).toBe("overdue");
     expect(formatAuditDeadlineRemaining(created, now).status).toBe("ok");
-    // 22 h vecs: dīlerim atlikušas 2 h (steidzams), auditam 26 h.
-    const c22 = now / 1000 - 22 * 3600;
+    // 34 h vecs: dīlerim atlikušas 2 h (steidzams), auditam 14 h.
+    const c34 = now / 1000 - 34 * 3600;
     const rows = [
-      { id: "d", created: c22, checkoutLine: "dealer", amountTotalCents: 2499 },
-      { id: "a", created: c22, checkoutLine: "premium", amountTotalCents: 9999 },
+      { id: "d", created: c34, checkoutLine: "dealer", amountTotalCents: 2499 },
+      { id: "a", created: c34, checkoutLine: "premium", amountTotalCents: 9999 },
     ];
     expect(collectAuditSlaWarningCandidates(rows, now).map((r) => r.id)).toEqual(["d"]);
   });

@@ -27,6 +27,21 @@
       }
     ],
     "unpaidTitle": "Maksājumu šeit neredzam.",
-    "unpaidBody": "Pārbaudi e-pastu vai raksti mums."
+    "unpaidBody": "Pārbaudi e-pastu vai raksti mums.",
+    "dealerBody": "Tavs pasūtījums ir reģistrēts. Drīz saņemsi apstiprinājumu e-pastā.",
+    "dealerSteps": [
+      {
+        "title": "Maksājums saņemts",
+        "note": "tagad"
+      },
+      {
+        "title": "Dīlera datu ielase",
+        "note": "līdz 36 h"
+      },
+      {
+        "title": "Dati tavā e-pastā",
+        "note": ""
+      }
+    ]
   }
 }

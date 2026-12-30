@@ -5,19 +5,17 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Mājas lapas kartīte: vai «Steidzami» pieejams un kurā fāzē (pirms/pēc robežlaika).
- * null - opciju nerāda (izslēgts adminā vai dienas limits pilns). Limita skaitu nerāda.
+ * Mājas lapas kartīte: vai «Steidzami» šodien atvērts, servera laiks un robežlaiks. Termiņu kartīte rēķina ar to pašu
+ * `urgentQuote`, tāpēc 18:00, 22:00 un pusnakts pāriet arī atvērtā lapā. Limita skaitu nerāda.
  */
 export async function GET() {
+  const headers = { "Cache-Control": "no-store" };
   try {
-    const { quotes } = await getUrgentAvailability();
-    const pick = (q: (typeof quotes)["audits"]) => (q ? { phase: q.phase, priceCents: q.priceCents } : null);
-    return NextResponse.json(
-      { audits: pick(quotes.audits), dealer: pick(quotes.dealer) },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    const nowMs = Date.now();
+    const { settings, open } = await getUrgentAvailability({ nowMs });
+    return NextResponse.json({ nowMs, cutoff: settings.cutoff, open }, { headers });
   } catch (e) {
     console.warn("[api/urgent] failed", e instanceof Error ? e.message.slice(0, 200) : e);
-    return NextResponse.json({ audits: null, dealer: null }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ error: "unavailable" }, { status: 503, headers });
   }
 }

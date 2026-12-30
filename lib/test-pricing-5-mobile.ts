@@ -246,7 +246,7 @@ export const TP5_MOBILE_SERVICES: Tp5MobileService[] = [
     description: "",
     features: DEALER_FEATURES_LV,
     brands: TP5_DEALER_BRANDS,
-    turnaround: "⏱️ Izpilde: 24h",
+    turnaround: "⏱️ Izpilde: 36h",
   },
   {
     id: "koreaUsa",
@@ -294,7 +294,7 @@ const TP5_MOBILE_SERVICES_EN: Tp5MobileService[] = [
     description: "",
     features: DEALER_FEATURES_EN,
     brands: TP5_DEALER_BRANDS,
-    turnaround: "⏱️ Delivery: 24h",
+    turnaround: "⏱️ Delivery: 36h",
   },
   {
     id: "koreaUsa",
@@ -342,7 +342,7 @@ const TP5_MOBILE_SERVICES_DE: Tp5MobileService[] = [
     description: "",
     features: DEALER_FEATURES_DE,
     brands: TP5_DEALER_BRANDS,
-    turnaround: "⏱️ Bearbeitung: 24h",
+    turnaround: "⏱️ Bearbeitung: 36h",
   },
   {
     id: "koreaUsa",
@@ -390,7 +390,7 @@ const TP5_MOBILE_SERVICES_RU: Tp5MobileService[] = [
     description: "",
     features: DEALER_FEATURES_RU,
     brands: TP5_DEALER_BRANDS,
-    turnaround: "⏱️ Срок: 24 ч",
+    turnaround: "⏱️ Срок: 36 ч",
   },
   {
     id: "koreaUsa",

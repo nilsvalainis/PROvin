@@ -14,7 +14,7 @@ export function AdminAuditSlaOrderBanner({
 }: {
   /** 03.12: «pill» - viena rinda pasūtījuma augšas 1. rindas labajā pusē (datorā); «block» - pilna platuma josla. */
   variant?: "block" | "pill";
-  /** Termiņa garums (ms): audits 48 h, dīlera dati 24 h. */
+  /** Termiņa garums (ms): audits 48 h, dīlera dati 36 h (B2B 24 h). */
   windowMs?: number;
   createdUnixSec: number;
   hidden?: boolean;

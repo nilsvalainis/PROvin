@@ -6,7 +6,7 @@ import {
 } from "@/lib/admin-audit-deadline";
 
 /**
- * Sānjoslas „Pasūtījumi” žetons: aktīvo (neizpildīto) skaits un vai kāds kavē termiņu (48 h, dīlera dati 24 h).
+ * Sānjoslas „Pasūtījumi” žetons: aktīvo (neizpildīto) skaits un vai kāds kavē termiņu (48 h, dīlera dati 36 h).
  * Tas pats aktīvā definīcija kā sarakstā (partitionAdminOrdersActiveFirst): nav „Izpildīts”, nav B2B paka
  * un nav pilnībā atmaksāts / zaudēts strīds (isAdminOrderInactive).
  */

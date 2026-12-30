@@ -1,0 +1,70 @@
+.card {
+  max-width: 420px;
+  margin: 32px auto 0;
+  padding: 24px 20px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: #121317;
+  font-family: Inter, system-ui, sans-serif;
+  text-align: center;
+}
+.title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.line {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #a1a1aa;
+}
+.error {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f4f4f5;
+}
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font: 700 15px/1.25 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.cta:hover {
+  background: #1d4ed8;
+}
+.cta:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.decline {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: #a1a1aa;
+  font: 500 14px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.decline:hover {
+  color: #fff;
+}
+.cta:focus-visible,
+.decline:focus-visible {
+  outline: 2px solid #5c9dff;
+  outline-offset: 2px;
+}

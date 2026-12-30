@@ -51,7 +51,7 @@ import { AdminCheckThisRegTaskCard } from "@/components/admin/AdminCheckThisRegT
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 import { AdminAuditSlaOrderBanner } from "@/components/admin/AdminAuditSlaWarningBanner";
-import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
+import { orderDeadlineAnchor } from "@/lib/admin-audit-deadline";
 import { AdminOrderVinPlateResolutionBanner } from "@/components/admin/AdminOrderVinPlateResolutionBanner";
 import { orderVinPlateResolutionIsFailed } from "@/lib/order-vin-plate-resolution";
 import { AD_CHANNEL_LABELS_LV, isAdChannel } from "@/lib/ad-attribution";
@@ -142,6 +142,8 @@ export type AdminOrderDetailClientModel = {
   urgentDeadlineIso?: string;
   /** Piemaksa atmaksāta automātiski. */
   urgentRefunded?: boolean;
+  /** «Steidzami» piemaksāts pēc pasūtījuma: tā maksājuma sesija (savs rēķins). */
+  urgentAddonSessionId?: string;
   /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
   locale?: string | null;
   /** Latvijas signāli klienta valodai (valstu kodi, numurzīme). */
@@ -234,6 +236,13 @@ export function AdminOrderDetailView({
   customerHistory: CustomerHistory | null;
   auditResultColor?: AuditResultColor | null;
 }) {
+  const deadline = orderDeadlineAnchor({
+    created: order.created,
+    urgentDeadlineIso: order.urgentDeadlineIso,
+    checkoutLine: order.checkoutLine,
+    amountTotalCents: order.amountTotal,
+    partnerId: order.partnerId,
+  });
   const [edits, setEdits] = useState<OrderEdits>(() => orderEditsFromServerDraft(serverOrderDraft));
   /** Iekšēja piezīme (makets B 27.11) - saglabājas atsevišķi, nav `edits` (nekad PDF / klientam). */
   const [adminNote, setAdminNote, adminNoteStatus] = useAdminOrderNote(
@@ -661,6 +670,16 @@ export function AdminOrderDetailView({
                       >
                         Rēķins PDF ↗
                       </a>
+                      {order.urgentAddonSessionId ? (
+                        <a
+                          href={`/api/admin/invoice/${encodeURIComponent(order.urgentAddonSessionId)}/pdf`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="admin-nav-link font-medium text-[var(--color-apple-text)] underline decoration-[#d1d1d6] underline-offset-2"
+                        >
+                          Piemaksas rēķins ↗
+                        </a>
+                      ) : null}
                       {order.invoiceNeedsCreditNote ? (
                         <span className="text-[12px] text-[#c62828]">Vajag kredītrēķinu</span>
                       ) : null}
@@ -911,8 +930,8 @@ export function AdminOrderDetailView({
         <div className="ml-auto min-w-0">
           <AdminAuditSlaOrderBanner
             variant="pill"
-            createdUnixSec={order.created}
-            windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+            createdUnixSec={deadline.startUnix}
+            windowMs={deadline.windowMs}
             inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
           />
         </div>
@@ -978,8 +997,8 @@ export function AdminOrderDetailView({
 
       <div className="md:hidden">
         <AdminAuditSlaOrderBanner
-          createdUnixSec={order.created}
-          windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+          createdUnixSec={deadline.startUnix}
+          windowMs={deadline.windowMs}
           inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
         />
       </div>

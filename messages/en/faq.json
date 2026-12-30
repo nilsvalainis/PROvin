@@ -32,12 +32,12 @@
       {
         "id": "dealer-data",
         "q": "What is official dealer service history data?",
-        "a": "It is a standalone product (€24.99): official dealer or manufacturer service history records. This report contains only data from official dealer databases. Delivery within 24 hours. If the official dealer database holds no records, you get a 100% refund.\n\nThe data comes from official dealer systems accessible through international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out."
+        "a": "It is a standalone product (€24.99): official dealer or manufacturer service history records. This report contains only data from official dealer databases. Delivery within 36 hours. If the official dealer database holds no records, you get a 100% refund.\n\nThe data comes from official dealer systems accessible through international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out."
       },
       {
         "id": "delivery-time",
         "q": "How long does it take to get the report?",
-        "a": "Standard turnaround for AUDITS is 24-72 hours after payment is received; for dealer data it is 24 hours. Because we check and analyse every car by hand, we take the time to examine every detail thoroughly. As soon as the audit is ready, we email it to you and arrange a short phone consultation."
+        "a": "Standard turnaround for AUDITS is 24-72 hours after payment is received; for dealer data it is 36 hours. Because we check and analyse every car by hand, we take the time to examine every detail thoroughly. As soon as the audit is ready, we email it to you and arrange a short phone consultation."
       },
       {
         "id": "what-to-provide",

@@ -1,5 +1,5 @@
 /**
- * 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 24 h).
+ * 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 36 h).
  * + «Steidzami» piemaksas automātiskā atmaksa (`lib/urgent-refund-run.ts`).
  * Nav IRISS LIST izsoļu atgādinājums (tos Nils noraidīja).
  *
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
   try {
     const result = await runAdminAuditSlaWarnings();
-    // «Steidzami» (Nils 05.12): piemaksas automātiskā atmaksa pēc nokavēta termiņa (karogs adminā, noklusējums izslēgts).
+    // «Steidzami» (Nils 05.12): piemaksas automātiskā atmaksa pēc nokavēta termiņa (slēdzis adminā, noklusējums ieslēgts).
     let urgentRefund: Awaited<ReturnType<typeof runUrgentRefunds>> | { error: string };
     try {
       urgentRefund = await runUrgentRefunds();

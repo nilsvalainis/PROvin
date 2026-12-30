@@ -1,11 +1,9 @@
 import "server-only";
 
-import { readAuditCompletedAtStrict } from "@/lib/admin-audit-complete-store";
-import { adminOrderFullyReversed, listAdminOrders, type AdminOrderRow } from "@/lib/admin-orders";
+import { adminOrderFullyReversed, listAdminOrders, type AdminOrderRow, type AdminOrderUrgent } from "@/lib/admin-orders";
 import { sendAdminPush } from "@/lib/admin-push";
-import { readClientReportSends } from "@/lib/client-report-sends";
 import { mapWithConcurrency } from "@/lib/map-with-concurrency";
-import { readOrderClientMarksStrict } from "@/lib/order-client-marks-store";
+import { isDealerOrderWithoutData, readOrderDeliveredAts } from "@/lib/order-delivered-at";
 import { getStripe } from "@/lib/stripe";
 import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
 import {
@@ -19,21 +17,22 @@ import {
   decideUrgentRefund,
   URGENT_REFUND_LOOKBACK_MS,
   urgentRefundIdempotencyKey,
-  type UrgentOrderInfo,
 } from "@/lib/urgent-order";
 import { formatUrgentEur } from "@/lib/urgent-order-copy";
 
 /**
- * «Steidzami» automātiskā piemaksas atmaksa (Nils 05.12). Palaiž esošais cron `admin-audit-sla-warning` (ik 15 min).
+ * «Steidzami» automātiskā piemaksas atmaksa. Palaiž esošais cron `admin-audit-sla-warning` (ik 15 min).
  *
- * Ja pasūtījums līdz solītajam termiņam nav nosūtīts klientam (atskaites sūtījums, dīlera/audita sūtījuma atzīme
- * vai «Izpildīts»), atmaksā TIKAI piemaksu (19,99 € / 4,99 €). Dubultatmaksas aizsardzība:
- * 1) žurnāls `urgent_refund/{id}.json` (status «refunded» - vairs neaiztiek);
+ * Ja pasūtījums līdz klientam rādītajam termiņam nav nosūtīts (atskaites sūtījums, dīlera/audita sūtījuma atzīme
+ * vai «Izpildīts»), atmaksā TIKAI piemaksu. Neatmaksā: pasūtījumus bez `urgentTerms` atzīmes (pirms 30.12.2026
+ * noteikumiem), jau atmaksātus, ar strīdu, un dīlera «datu nav» (tur Nils atmaksā visu summu).
+ *
+ * Dubultatmaksas aizsardzība:
+ * 1) žurnāls `urgent_refund/{id}.json`: bez izdevušās «claimed» rindas naudu nekustina, «refunded» vairs neaiztiek;
  * 2) Stripe pārbaude - ja maksājumam jau ir jebkāda atmaksa, neko nedara;
- * 3) Stripe idempotences atslēga `provin-urgent-refund-{id}`.
+ * 3) Stripe idempotences atslēga `provin-urgent-refund-{maksājuma sesija}`.
  *
- * IESLĒGŠANA: admin «Pasūtījumi» -> «Steidzami» -> «Automātiskā atmaksa» (noklusējums izslēgts).
- * Izslēgtā stāvoklī tikai saskaita kandidātus (`wouldRefund`), naudu neaiztiek.
+ * Slēdzis: admin «Pasūtījumi» -> «Steidzami» -> «Automātiskā atmaksa». Izslēgtā stāvoklī tikai saskaita kandidātus.
  */
 
 export type UrgentRefundDeps = {
@@ -41,6 +40,8 @@ export type UrgentRefundDeps = {
   autoRefundEnabled: () => Promise<boolean>;
   durable: () => boolean;
   deliveredAt: (sessionId: string) => Promise<string[]>;
+  /** Dīlera ielase atbildēja «datu nav» / «nav VIN» - to atmaksā Nils pilnā apmērā. */
+  dealerWithoutData: (sessionId: string) => Promise<boolean>;
   readRecord: (sessionId: string) => Promise<UrgentRefundRecord | null>;
   writeRecord: (sessionId: string, rec: UrgentRefundRecord) => Promise<boolean>;
   paymentIntentId: (sessionId: string) => Promise<string | null>;
@@ -64,20 +65,9 @@ function defaultDeps(): UrgentRefundDeps {
     listOrders: async () => (await listAdminOrders()).rows,
     autoRefundEnabled: async () => (await readUrgentSettings({ fresh: true })).autoRefund,
     durable: isUrgentStoreDurable,
-    deliveredAt: async (sessionId) => {
-      // Lasīšanas kļūda nedrīkst izskatīties pēc «nav nosūtīts» - tad pasūtījums šajā reizē tiek izlaists (errors).
-      const [completed, sends, marks] = await Promise.all([
-        readAuditCompletedAtStrict(sessionId),
-        readClientReportSends(sessionId),
-        readOrderClientMarksStrict(sessionId),
-      ]);
-      return [
-        ...(completed ? [completed] : []),
-        ...sends.map((s) => s.sentAt),
-        ...(marks.dealerSends ?? []).map((s) => s.at),
-        ...(marks.auditSends ?? []).map((s) => s.at),
-      ];
-    },
+    // Lasīšanas kļūda tiek mesta - tad pasūtījums šajā reizē tiek izlaists (errors).
+    deliveredAt: readOrderDeliveredAts,
+    dealerWithoutData: isDealerOrderWithoutData,
     readRecord: readUrgentRefundRecord,
     writeRecord: writeUrgentRefundRecord,
     paymentIntentId: async (sessionId) => {
@@ -113,13 +103,15 @@ function defaultDeps(): UrgentRefundDeps {
 export async function runUrgentRefunds(nowMs = Date.now(), deps: UrgentRefundDeps = defaultDeps()): Promise<UrgentRefundRunResult> {
   const enabled = await deps.autoRefundEnabled();
   const rows = (await deps.listOrders()).filter(
-    (r): r is AdminOrderRow & { urgent: UrgentOrderInfo } =>
-      Boolean(r.urgent) && !r.isDemo && r.paymentStatus === "paid" && Date.parse(r.urgent!.deadlineIso) < nowMs,
+    (r): r is AdminOrderRow & { urgent: AdminOrderUrgent } =>
+      r.urgent?.autoRefund === true && !r.isDemo && r.paymentStatus === "paid" && Date.parse(r.urgent!.deadlineIso) < nowMs,
   );
   const out: UrgentRefundRunResult = { ok: true, enabled, checked: rows.length, refunded: [], wouldRefund: [], skipped: 0, errors: 0 };
 
   for (const row of rows) {
-    const urgent: UrgentOrderInfo = { deadlineIso: row.urgent.deadlineIso, priceCents: row.urgent.priceCents, phase: null };
+    const { urgent } = row;
+    /** Piemaksa pēc pasūtījuma ir savs maksājums - atmaksā to, nevis pamata pasūtījumu. */
+    const payingSessionId = urgent.addon?.sessionId ?? row.id;
     try {
       const rec = await deps.readRecord(row.id);
       const decision = decideUrgentRefund({
@@ -127,9 +119,9 @@ export async function runUrgentRefunds(nowMs = Date.now(), deps: UrgentRefundDep
         nowMs,
         deliveredAtIsos: rec?.status === "refunded" ? [] : await deps.deliveredAt(row.id),
         alreadyRecorded: rec?.status === "refunded",
-        fullyReversed: adminOrderFullyReversed(row),
+        fullyReversed: adminOrderFullyReversed(row) || row.paymentAdjustment?.tone === "dispute",
       });
-      if (decision.kind !== "refund") {
+      if (decision.kind !== "refund" || (await deps.dealerWithoutData(row.id))) {
         out.skipped++;
         continue;
       }
@@ -142,25 +134,33 @@ export async function runUrgentRefunds(nowMs = Date.now(), deps: UrgentRefundDep
         out.skipped++;
         continue;
       }
-      const pi = await deps.paymentIntentId(row.id);
+      const pi = await deps.paymentIntentId(payingSessionId);
       if (!pi) {
         out.errors++;
         continue;
       }
-      if ((await deps.existingRefundCents(pi)) > 0) {
+      const base = { amountCents: decision.amountCents, deadlineIso: urgent.deadlineIso };
+      const existingCents = await deps.existingRefundCents(pi);
+      if (existingCents > 0) {
+        if (rec && existingCents === decision.amountCents) {
+          // Iepriekšējā reizē nauda aizgāja, bet «refunded» neierakstījās - tikai pabeidz ierakstu.
+          await deps.writeRecord(row.id, { ...base, status: "refunded", at: new Date(nowMs).toISOString() });
+        }
         // Jau ir atmaksa (piem. dīlera «nav datu» pilna atmaksa vai manuāla) - otrreiz neaiztiek.
         console.warn("[urgent-refund] existing refund on payment, skip", { sessionId: row.id });
         out.skipped++;
         continue;
       }
-      const base = { amountCents: decision.amountCents, deadlineIso: urgent.deadlineIso };
-      await deps.writeRecord(row.id, { ...base, status: "claimed", at: new Date(nowMs).toISOString() });
+      if (!(await deps.writeRecord(row.id, { ...base, status: "claimed", at: new Date(nowMs).toISOString() }))) {
+        out.errors++;
+        continue;
+      }
       try {
         const refund = await deps.createRefund({
           paymentIntentId: pi,
           amountCents: decision.amountCents,
           sessionId: row.id,
-          idempotencyKey: urgentRefundIdempotencyKey(row.id),
+          idempotencyKey: urgentRefundIdempotencyKey(payingSessionId),
         });
         await deps.writeRecord(row.id, { ...base, status: "refunded", at: new Date().toISOString(), stripeRefundId: refund.id });
         console.info("[urgent-refund] refunded", { sessionId: row.id, amountCents: decision.amountCents, refundId: refund.id });
@@ -203,14 +203,14 @@ export async function findMissedUrgentRefunds(
     if ((row.paymentAdjustment?.clawbackCents ?? 0) >= row.urgent.priceCents) return false;
     const alreadyRecorded = (await deps.readRecord(row.id))?.status === "refunded";
     const decision = decideUrgentRefund({
-      urgent: { ...row.urgent, phase: null },
+      urgent: row.urgent,
       // Automātikas 7 dienu robeža uz pārskatu neattiecas.
       nowMs: Math.min(nowMs, deadline + URGENT_REFUND_LOOKBACK_MS),
       deliveredAtIsos: alreadyRecorded ? [] : await deps.deliveredAt(row.id),
       alreadyRecorded,
     });
     if (decision.kind !== "refund") return false;
-    const pi = await deps.paymentIntentId(row.id);
+    const pi = await deps.paymentIntentId(row.urgent.addon?.sessionId ?? row.id);
     return !(pi && (await deps.existingRefundCents(pi)) >= row.urgent.priceCents);
   });
   return rows.filter((_, i) => missed[i]).map((r) => r.id);

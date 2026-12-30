@@ -8,6 +8,7 @@ import {
 import { getCompanyLegal, getCompanyPublicBrand, getCompanyVatNo } from "@/lib/company";
 import { formatMoneyEur } from "@/lib/format-money";
 import { provincLogoSvg } from "@/lib/client-report-pdf-layout-draft";
+import { isUrgentAddonFulfillment } from "@/lib/urgent-addon-fulfillment";
 import { escapeHtml as esc } from "@/lib/html-escape";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { invoiceBuyerLines, invoiceReplacesNoteLine, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
@@ -33,6 +34,8 @@ export type InvoiceOrderPayload = {
   invoiceNumber: string;
   /** Stripe `metadata.checkout_line` (mini / premium / audit / dealer / business ...); nezināms = vispārīgs nosaukums. */
   checkoutLine?: string | null;
+  /** Stripe `metadata.fulfillment`: «Steidzami» piemaksai pēc pasūtījuma rēķina rinda ir piemaksa, ne produkts. */
+  fulfillment?: string | null;
   /** IRISS maka papildināšana: bez VIN, bez PVN rindām. */
   variant?: "b2b_topup";
   /**
@@ -70,6 +73,7 @@ export function toInvoiceOrderPayload(
     companyAddress?: string | null;
     companyVat?: string | null;
     checkoutLine?: string | null;
+    fulfillment?: string | null;
   },
   invoiceNumber: string,
   variant?: "b2b_topup",
@@ -92,6 +96,7 @@ export function toInvoiceOrderPayload(
     companyAddress: order.companyAddress ?? null,
     companyVat: order.companyVat ?? null,
     checkoutLine: order.checkoutLine ?? null,
+    ...(isUrgentAddonFulfillment(order.fulfillment) ? { fulfillment: order.fulfillment } : {}),
     invoiceNumber,
     ...(variant ? { variant } : {}),
   };
@@ -159,13 +164,14 @@ export function invoiceProductName(order: Pick<InvoiceOrderPayload, "checkoutLin
 
 /** Rindas nosaukums un apakšvirsraksts (VIN, klients) - maketā sadalīts divās rindās. */
 export function buildInvoiceServiceLineParts(
-  order: Pick<InvoiceOrderPayload, "customerEmail" | "customerDetailsEmail" | "vin" | "checkoutLine" | "amountTotal">,
+  order: Pick<InvoiceOrderPayload, "customerEmail" | "customerDetailsEmail" | "vin" | "checkoutLine" | "amountTotal" | "fulfillment">,
 ): { title: string; sub: string } {
   const email = order.customerEmail ?? order.customerDetailsEmail ?? "-";
   const vin = order.vin?.trim() || "-";
-  const product = invoiceProductName(order);
+  const addon = isUrgentAddonFulfillment(order.fulfillment);
+  const product = addon ? (order.checkoutLine === "dealer" ? "Oficiālie dīlera dati" : "PROVIN AUDITS") : invoiceProductName(order);
   return {
-    title: product ? `${INVOICE_SERVICE_TITLE} - ${product}` : INVOICE_SERVICE_TITLE,
+    title: addon ? `Steidzama izpilde - ${product}` : product ? `${INVOICE_SERVICE_TITLE} - ${product}` : INVOICE_SERVICE_TITLE,
     sub: `VIN: ${vin}  ·  Klients: ${email}`,
   };
 }

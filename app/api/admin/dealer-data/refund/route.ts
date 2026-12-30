@@ -7,6 +7,8 @@
  *   Nils 29.11: arī sūtīšanas logs «Datu nav (atmaksa)» / «Atcelts» iet caur šo maršrutu - atmaksa
  *   un ziņa vienā darbībā. Ja atmaksa jau ir (job ieraksts vai Stripe pārvaldē veikta) - otrreiz
  *   neatmaksā: ārējo atmaksu pieraksta job, un ar `sendIfAlreadyRefunded` sūta tikai ziņu.
+ *   «Steidzami» piemaksa (arī atsevišķi samaksāta pēc pasūtījuma) tiek atgriezta kopā ar pasūtījumu; ja tā jau
+ *   automātiski atmaksāta nokavēta termiņa dēļ, atmaksā tikai atlikumu (`planDealerRefund`).
  * B2B manuālais VIN (manual_order_*): 1 kredīts atpakaļ partnera kontā.
  * B2B maka pirkums (wallet_txn=): summa atpakaļ partnera atlikumā + IRISS e-pasts.
  */
@@ -14,7 +16,6 @@ import { NextResponse } from "next/server";
 
 import {
   dealerRefundEmailFacts,
-  decideStripeExistingRefund,
   externalStripeRefundRecord,
   parseDealerStripeRefundMessage,
   resolveDealerRefundClientEmail,
@@ -49,8 +50,11 @@ import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, decideClientLangForOrder } from "@/lib/client-lang-detect";
 import { getStripe } from "@/lib/stripe";
+import { planDealerRefund, type DealerRefundPlan } from "@/lib/dealer-refund-surcharge";
 import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
 import { getCheckoutLineFromSession } from "@/lib/stripe-session";
+import { readUrgentAddonEntry } from "@/lib/urgent-addon-store";
+import { readUrgentRefundRecord } from "@/lib/urgent-order-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,6 +69,45 @@ function partnerIdFromNotes(notes: string | undefined): string | null {
 
 function paymentIntentIdOf(session: { payment_intent?: string | { id?: string } | null }): string {
   return typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? "");
+}
+
+type LoadedRefundPlan = {
+  plan: DealerRefundPlan;
+  existing: Awaited<ReturnType<typeof readStripeExistingRefund>>;
+  addon: { sessionId: string; paymentIntentId: string } | null;
+};
+
+/** Kas šim pasūtījumam jau atmaksāts un kas vēl jāatmaksā. Tikai lasa; lasīšanas kļūda tiek mesta. */
+async function loadRefundPlan(
+  stripe: ReturnType<typeof getStripe>,
+  sessionId: string,
+  paymentIntentId: string,
+  parentCents: number,
+): Promise<LoadedRefundPlan> {
+  const [existing, surcharge, addonEntry] = await Promise.all([
+    readStripeExistingRefund(stripe, paymentIntentId),
+    readUrgentRefundRecord(sessionId),
+    readUrgentAddonEntry(sessionId),
+  ]);
+  let addon: LoadedRefundPlan["addon"] = null;
+  let addonAmounts: { priceCents: number; refundedCents: number } | null = null;
+  if (addonEntry.paid) {
+    const addonSession = await stripe.checkout.sessions.retrieve(addonEntry.paid.sessionId);
+    const pi = paymentIntentIdOf(addonSession);
+    if (!pi) throw new Error("addon_payment_intent_missing");
+    addon = { sessionId: addonEntry.paid.sessionId, paymentIntentId: pi };
+    addonAmounts = {
+      priceCents: addonEntry.paid.priceCents,
+      refundedCents: (await readStripeExistingRefund(stripe, pi))?.amountRefundedCents ?? 0,
+    };
+  }
+  const plan = planDealerRefund({
+    parentCents,
+    parentRefundedCents: existing?.amountRefundedCents ?? 0,
+    autoSurchargeCents: surcharge?.status === "refunded" ? surcharge.amountCents : 0,
+    addon: addonAmounts,
+  });
+  return { plan, existing, addon };
 }
 
 function lotIdFromNotes(notes: string | undefined): string | null {
@@ -112,12 +155,19 @@ export async function GET(req: Request) {
     ? { at: job.refund.at, amountCents: job.refund.amountCents, source: "job" }
     : null;
   let partialRefundCents: number | null = null;
+  let totalCents: number | null = null;
   const piId = paymentIntentIdOf(session);
   if (!refunded && piId && session.payment_status === "paid") {
-    const existing = await readStripeExistingRefund(stripe, piId).catch(() => null);
-    const ext = decideStripeExistingRefund(existing, session.amount_total ?? 0);
-    if (ext.kind === "full") refunded = { at: existing?.at ?? null, amountCents: ext.amountCents, source: "stripe" };
-    if (ext.kind === "partial") partialRefundCents = ext.amountCents;
+    let loaded: LoadedRefundPlan;
+    try {
+      loaded = await loadRefundPlan(stripe, sessionId, piId, session.amount_total ?? 0);
+    } catch {
+      return NextResponse.json({ error: "stripe_check_failed" }, { status: 502 });
+    }
+    const { plan, existing } = loaded;
+    if (plan.kind === "full") refunded = { at: existing?.at ?? null, amountCents: plan.totalCents, source: "stripe" };
+    if (plan.kind === "partial") partialRefundCents = plan.refundedCents;
+    if (plan.kind === "refund") totalCents = plan.totalCents;
   }
   return NextResponse.json({
     ok: true,
@@ -127,7 +177,7 @@ export async function GET(req: Request) {
     ...(partialRefundCents ? { reason: "partially_refunded" } : {}),
     ...(decision.allowed ? {} : { reason: decision.reason }),
     ...(lock.ok ? {} : { reason: lock.reason }),
-    amountCents: decision.allowed ? decision.amountCents : (session.amount_total ?? null),
+    amountCents: totalCents ?? session.amount_total ?? null,
     // Klienta valoda: admina izvēle / vietnes lapa, kurā pasūtīja (#1274) / EN-DE + Latvijas signāli -> LV.
     lang: decideClientLangForOrder(
       {
@@ -402,26 +452,26 @@ export async function POST(req: Request) {
   }
 
   // Atmaksa jau veikta Stripe pārvaldē (ārpus sistēmas)? Tad otrreiz neatmaksā - pieraksta job.
-  let existing: Awaited<ReturnType<typeof readStripeExistingRefund>>;
+  let loaded: LoadedRefundPlan;
   try {
-    existing = await readStripeExistingRefund(stripe, paymentIntentId);
+    loaded = await loadRefundPlan(stripe, sessionId, paymentIntentId, decision.amountCents);
   } catch (e) {
     await releaseDealerRefundLock(sessionId);
     const detail = e instanceof Error ? e.message.slice(0, 300) : "unknown";
     console.error("[admin/dealer-data/refund] stripe refund check failed", { sessionId, detail });
     return NextResponse.json({ error: "stripe_check_failed", detail, emailSent: false }, { status: 502 });
   }
-  const ext = decideStripeExistingRefund(existing, decision.amountCents);
-  if (ext.kind === "partial") {
+  const { plan, existing, addon } = loaded;
+  if (plan.kind === "partial") {
     // Daļēja atmaksa: ziņa «atmaksājām pilnā apmērā» būtu nepatiesa - neko nesūta, neko neatmaksā.
     await releaseDealerRefundLock(sessionId);
     return NextResponse.json(
-      { error: "partially_refunded", refundedCents: ext.amountCents, emailSent: false, job: await readDealerDataJob(sessionId) },
+      { error: "partially_refunded", refundedCents: plan.refundedCents, emailSent: false, job: await readDealerDataJob(sessionId) },
       { status: 409 },
     );
   }
-  if (ext.kind === "full" && existing) {
-    const record = externalStripeRefundRecord(existing, { paymentIntentId, nowIso: new Date().toISOString() });
+  if (plan.kind === "full" && existing) {
+    const record = externalStripeRefundRecord({ ...existing, amountRefundedCents: plan.totalCents }, { paymentIntentId, nowIso: new Date().toISOString() });
     const base = (await readDealerDataJob(sessionId)) ?? lock.job;
     const { refundPendingAt: _l, ...rest } = base;
     void _l;
@@ -440,17 +490,34 @@ export async function POST(req: Request) {
     return deliver(record, { statePersisted: persisted, alreadyRefunded: "stripe" });
   }
 
-  let refund: Awaited<ReturnType<typeof stripe.refunds.create>>;
+  if (plan.kind !== "refund") {
+    await releaseDealerRefundLock(sessionId);
+    return NextResponse.json({ error: "stripe_check_failed", emailSent: false }, { status: 502 });
+  }
+
+  let refundId = existing?.refundId ?? "";
   try {
-    refund = await stripe.refunds.create(
-      {
-        payment_intent: paymentIntentId,
-        amount: decision.amountCents,
-        reason: "requested_by_customer",
-        metadata: { provin_reason: "dealer_data_no_data", provin_session: sessionId, provin_approved: "admin_dialog" },
-      },
-      { idempotencyKey: `provin-dealer-refund-${sessionId}` },
-    );
+    const metadata = { provin_reason: "dealer_data_no_data", provin_session: sessionId, provin_approved: "admin_dialog" };
+    // Vispirms piemaksa: ja pēc tās pamata atmaksa neizdodas, atkārtojums redz piemaksu kā atgrieztu un turpina.
+    if (addon && plan.addonCents > 0) {
+      const r = await stripe.refunds.create(
+        { payment_intent: addon.paymentIntentId, amount: plan.addonCents, reason: "requested_by_customer", metadata },
+        { idempotencyKey: `provin-dealer-refund-addon-${addon.sessionId}` },
+      );
+      refundId = r.id;
+    }
+    if (plan.parentCents > 0) {
+      const r = await stripe.refunds.create(
+        { payment_intent: paymentIntentId, amount: plan.parentCents, reason: "requested_by_customer", metadata },
+        {
+          idempotencyKey:
+            plan.parentCents === decision.amountCents
+              ? `provin-dealer-refund-${sessionId}`
+              : `provin-dealer-refund-${sessionId}-${plan.parentCents}`,
+        },
+      );
+      refundId = r.id;
+    }
   } catch (e) {
     await releaseDealerRefundLock(sessionId);
     const detail = e instanceof Error ? e.message.slice(0, 300) : "unknown";
@@ -461,8 +528,8 @@ export async function POST(req: Request) {
 
   const record: DealerRefundRecord = {
     at: new Date().toISOString(),
-    amountCents: decision.amountCents,
-    stripeRefundId: refund.id,
+    amountCents: plan.totalCents,
+    stripeRefundId: refundId,
     by: "admin",
     reason: String(o.reason ?? "dealer_data_no_data").slice(0, REFUND_REASON_MAX),
     kind: "stripe",
@@ -483,7 +550,7 @@ export async function POST(req: Request) {
   if (!persisted) {
     console.error("[admin/dealer-data/refund] refund succeeded but state write failed", {
       sessionId,
-      stripeRefundId: refund.id,
+      stripeRefundId: refundId,
     });
   }
 

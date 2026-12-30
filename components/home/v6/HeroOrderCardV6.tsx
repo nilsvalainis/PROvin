@@ -37,8 +37,9 @@ import {
   TP5_MINI_SAMPLE_REPORT_HREF,
   getTp5UiCopy,
 } from "@/lib/test-pricing-5-ui-copy";
-import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
-import { ctaLabelWithUrgent, formatUrgentEur, getUrgentCopy } from "@/lib/urgent-order-copy";
+import type { UrgentProduct, UrgentQuote } from "@/lib/urgent-order";
+import { ctaLabelWithUrgent } from "@/lib/urgent-order-copy";
+import { UrgentAddonRow } from "./UrgentAddonRow";
 import styles from "./hero-v6.module.css";
 import consentStyles from "@/components/dealer-consent/dealer-consent.module.css";
 import { DealerConsentField } from "@/components/dealer-consent/DealerConsentField";
@@ -121,12 +122,14 @@ type Props = {
    */
   dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void; errorTick?: number } | null;
   /**
-   * «Steidzami» piepirkums (Nils 05.12; 17.12 makets M1: divas radio rindas virs pogas, «Standarta» iepriekš izvēlēta).
-   * `quote` null - opciju nerāda (izslēgts / limits pilns / MINI). Nekas netiek pievienots bez klienta klikšķa.
+   * «Steidzami» piemaksa auditam un dīlera datiem. `quote` null - opciju nerāda (izslēgts / limits pilns / nakts).
+   * Nekas netiek pievienots bez klienta klikšķa. Izskats - `UrgentAddonRow`.
    */
   urgent?: {
     product: UrgentProduct;
-    quote: { phase: UrgentPhase; priceCents: number } | null;
+    quote: Pick<UrgentQuote, "priceCents" | "deadlineIso"> | null;
+    /** Servera pulkstenis - «šodien» / «rītdienas» tekstam. */
+    nowMs: number;
     selected: boolean;
     onSelect: (selected: boolean) => void;
   } | null;
@@ -186,22 +189,11 @@ export function HeroOrderCardV6({
   const bfDealer = useBlackFridayBrandedPrice("dealer");
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
   const ctaBaseLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
-  const fast = activeId === "dealer" || activeId === "mini";
-  const urgentCopy = getUrgentCopy(locale);
-  /** «Steidzami» tikai izvēlētajam produktam un tikai, ja serveris to atļauj. */
-  const urgentQuote = urgent && urgent.product === activeId ? urgent.quote : null;
-  const urgentOn = Boolean(urgentQuote && urgent?.selected);
-  const urgentProduct = urgentQuote ? (activeId as UrgentProduct) : null;
-  const ctaLabel = urgentOn && urgentQuote ? ctaLabelWithUrgent(ctaBaseLabel, urgentQuote.priceCents) : ctaBaseLabel;
-  const turnValue =
-    activeId === "audits" || activeId === "dealer"
-      ? urgentOn && urgentQuote
-        ? urgentCopy.turnaround[activeId][urgentQuote.phase]
-        : urgentCopy.standardTurnaround[activeId]
-      : fast
-        ? copy.turnaroundFast
-        : "24-72 h";
   const dealerBlocked = activeId === "dealer" && dealerNotice?.kind === "blocked";
+  const urgentProduct: UrgentProduct | null = activeId === "audits" || activeId === "dealer" ? activeId : null;
+  /** «Steidzami» tikai izvēlētajam produktam, ja serveris to atļauj un pasūtīt vispār var. */
+  const urgentQuote = urgent && urgent.product === activeId && !dealerBlocked ? urgent.quote : null;
+  const ctaLabel = urgentQuote && urgent?.selected ? ctaLabelWithUrgent(ctaBaseLabel, urgentQuote.priceCents) : ctaBaseLabel;
   /** Ķeksis tikai dīlera datiem (ne bloķētai markai). */
   const consentShown = activeId === "dealer" && !dealerBlocked && dealerConsent != null;
   const uid = useId();
@@ -389,10 +381,10 @@ export function HeroOrderCardV6({
         </div>
       </div>
 
-      {urgentQuote ? null : (
-        <div className={styles.turn} data-urgent-turn>
+      {urgentProduct ? null : (
+        <div className={styles.turn}>
           <span>
-            ⏱ {copy.turnaround} <b>{turnValue}</b>
+            ⏱ {copy.turnaround} <b>{activeId === "mini" ? copy.turnaroundFast : "24-72 h"}</b>
           </span>
         </div>
       )}
@@ -415,45 +407,16 @@ export function HeroOrderCardV6({
               onChange={dealerConsent.onChange}
             />
           ) : null}
-          {urgentQuote && urgentProduct ? (
-            <div className={styles.uBox} data-urgent-panel="open">
-              <div className={styles.uChoices} role="radiogroup" aria-label={urgentCopy.toggle}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!urgentOn}
-                  className={styles.uChoice}
-                  onClick={() => urgent?.onSelect(false)}
-                  data-urgent-choice="standard"
-                >
-                  <span className={styles.uDot} aria-hidden />
-                  <span className={styles.uText}>
-                    <b>{urgentCopy.standard}</b>
-                    <small>{urgentCopy.standardTurnaround[urgentProduct]}</small>
-                  </span>
-                  <span className={styles.uPrice}>{urgentCopy.free}</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={urgentOn}
-                  className={styles.uChoice}
-                  onClick={() => urgent?.onSelect(true)}
-                  data-urgent-choice="urgent"
-                >
-                  <span className={styles.uDot} aria-hidden />
-                  <span className={styles.uText}>
-                    <b>{urgentCopy.urgentSub}</b>
-                    <small>{urgentCopy.head[urgentProduct][urgentQuote.phase]}</small>
-                    <span className={styles.uRef}>
-                      <ShieldIcon />
-                      {urgentCopy.refundNote}
-                    </span>
-                  </span>
-                  <span className={styles.uPrice}>+{formatUrgentEur(urgentQuote.priceCents, locale)}</span>
-                </button>
-              </div>
-            </div>
+          {urgentProduct ? (
+            <UrgentAddonRow
+              key={urgentProduct}
+              product={urgentProduct}
+              quote={urgentQuote}
+              nowMs={urgent?.nowMs ?? 0}
+              selected={Boolean(urgent?.selected)}
+              onSelect={(v) => urgent?.onSelect(v)}
+              locale={locale}
+            />
           ) : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button

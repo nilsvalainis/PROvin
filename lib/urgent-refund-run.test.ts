@@ -27,7 +27,7 @@ function row(id: string, deadlineIso: string, extra: Partial<AdminOrderRow> = {}
     customerEmail: null,
     vin: "WBAFF41000L090020",
     checkoutLine: "premium",
-    urgent: { deadlineIso, priceCents: 1999 },
+    urgent: { deadlineIso, priceCents: 1999, autoRefund: true },
     ...extra,
   };
 }
@@ -38,6 +38,7 @@ function makeDeps(opts: {
   delivered?: Record<string, string[]>;
   existingRefund?: number;
   failRefund?: boolean;
+  noData?: boolean;
 }) {
   const records = new Map<string, UrgentRefundRecord>();
   const refunds: { paymentIntentId: string; amountCents: number; idempotencyKey: string }[] = [];
@@ -46,6 +47,7 @@ function makeDeps(opts: {
     autoRefundEnabled: async () => opts.enabled ?? true,
     durable: () => true,
     deliveredAt: async (id) => opts.delivered?.[id] ?? [],
+    dealerWithoutData: async () => opts.noData ?? false,
     readRecord: async (id) => records.get(id) ?? null,
     writeRecord: async (id, rec) => {
       records.set(id, rec);
@@ -66,7 +68,7 @@ function makeDeps(opts: {
 describe("runUrgentRefunds", () => {
   const late = row("cs_late", "2026-12-05T22:00:00.000Z");
 
-  it("karogs izslēgts (noklusējums) - neko neatmaksā, tikai saskaita", async () => {
+  it("karogs izslēgts - neko neatmaksā, tikai saskaita", async () => {
     const { deps, refunds, records } = makeDeps({ rows: [late], enabled: false });
     const r = await runUrgentRefunds(NOW, deps);
     expect(r.enabled).toBe(false);
@@ -114,5 +116,48 @@ describe("runUrgentRefunds", () => {
   it("demo un neapmaksāti netiek skatīti", async () => {
     const { deps } = makeDeps({ rows: [row("cs_demo", "2026-12-05T22:00:00.000Z", { isDemo: true }), row("cs_x", "2026-12-05T22:00:00.000Z", { paymentStatus: "unpaid" })] });
     expect((await runUrgentRefunds(NOW, deps)).checked).toBe(0);
+  });
+
+  it("vecs pasūtījums (bez jauno noteikumu atzīmes) - nekad neatmaksā", async () => {
+    const old = row("cs_old", "2026-12-05T22:00:00.000Z", { urgent: { deadlineIso: "2026-12-05T22:00:00.000Z", priceCents: 1999 } });
+    const { deps, refunds } = makeDeps({ rows: [old] });
+    expect((await runUrgentRefunds(NOW, deps)).checked).toBe(0);
+    expect(refunds).toHaveLength(0);
+  });
+
+  it("dīlera «datu nav», strīds vai pilna atmaksa - neaiztiek", async () => {
+    const noData = makeDeps({ rows: [late], noData: true });
+    await runUrgentRefunds(NOW, noData.deps);
+    expect(noData.refunds).toHaveLength(0);
+    const adj = { tone: "dispute", clawbackCents: 11998, fullyReversed: false } as unknown as AdminOrderRow["paymentAdjustment"];
+    const dispute = makeDeps({ rows: [row("cs_d", "2026-12-05T22:00:00.000Z", { paymentAdjustment: adj })] });
+    await runUrgentRefunds(NOW, dispute.deps);
+    expect(dispute.refunds).toHaveLength(0);
+  });
+
+  it("piemaksa samaksāta atsevišķi - atmaksā piemaksas maksājumu, ne pasūtījumu", async () => {
+    const withAddon = row("cs_main", "2026-12-05T22:00:00.000Z", {
+      amountTotal: 9999,
+      urgent: { deadlineIso: "2026-12-05T22:00:00.000Z", priceCents: 1999, autoRefund: true, addon: { sessionId: "cs_addon", netCents: 1999 } },
+    });
+    const { deps, refunds, records } = makeDeps({ rows: [withAddon] });
+    await runUrgentRefunds(NOW, deps);
+    expect(refunds).toEqual([{ paymentIntentId: "pi_cs_addon", amountCents: 1999, sessionId: "cs_main", idempotencyKey: "provin-urgent-refund-cs_addon" }]);
+    expect(records.get("cs_main")?.status).toBe("refunded");
+    await runUrgentRefunds(NOW + 60_000, deps);
+    expect(refunds).toHaveLength(1);
+  });
+
+  it("žurnālu nevar ierakstīt - naudu nekustina; iepriekš pārtrūkusi atmaksa tiek tikai pabeigta", async () => {
+    const broken = makeDeps({ rows: [late] });
+    broken.deps.writeRecord = async () => false;
+    expect((await runUrgentRefunds(NOW, broken.deps)).errors).toBe(1);
+    expect(broken.refunds).toHaveLength(0);
+
+    const half = makeDeps({ rows: [late], existingRefund: 1999 });
+    half.records.set("cs_late", { status: "claimed", at: "2026-12-05T22:15:00Z", amountCents: 1999, deadlineIso: "2026-12-05T22:00:00.000Z" });
+    await runUrgentRefunds(NOW, half.deps);
+    expect(half.refunds).toHaveLength(0);
+    expect(half.records.get("cs_late")?.status).toBe("refunded");
   });
 });

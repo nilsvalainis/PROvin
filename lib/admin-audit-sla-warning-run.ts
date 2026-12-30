@@ -4,7 +4,7 @@ import {
   auditDeadlineUnix,
   collectAuditSlaWarningCandidates,
   formatAuditDeadlineRemaining,
-  orderPreparationWindowMs,
+  orderDeadlineAnchor,
   shouldSendAuditSlaWarning,
 } from "@/lib/admin-audit-deadline";
 import {
@@ -24,7 +24,7 @@ import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 
 /**
- * Cron: 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 24 h).
+ * Cron: 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 36 h; «Steidzami» - solītais brīdis).
  * Nav IRISS LIST izsoļu atgādinājums.
  * Auth un kanāli: esošie CRON_SECRET / ADMIN_NOTIFY_EMAIL / SMTP / Telegram. Nav jaunu atslēgu.
  */
@@ -84,6 +84,8 @@ export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<Audi
       created: o.created,
       vin: o.vin ?? null,
       deadlineFromUnix: overlay?.paidAtUnix ?? null,
+      urgentDeadlineIso: o.urgent?.deadlineIso ?? null,
+      partnerId: o.partnerId ?? null,
       auditComplete: Boolean(done.get(o.id)?.complete),
       isB2bPack: isB2bPackAdminOrder(o),
       fullyReversed: adminOrderFullyReversed(o),
@@ -106,8 +108,7 @@ export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<Audi
   const origin = getPublicSiteOrigin();
 
   for (const row of candidates) {
-    const startUnix = row.deadlineFromUnix ?? row.created;
-    const windowMs = orderPreparationWindowMs(row);
+    const { startUnix, windowMs } = orderDeadlineAnchor(row);
     const deadlineUnix = auditDeadlineUnix(startUnix, windowMs);
     if (!shouldSendAuditSlaWarning(warned.get(row.id)?.deadlineUnix, deadlineUnix)) {
       skippedAlready++;
