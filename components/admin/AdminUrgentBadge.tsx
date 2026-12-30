@@ -9,25 +9,28 @@ const PILL = "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.
 /**
  * «STEIDZAMI 03:12:40» - atpakaļskaitīšana līdz solītajam termiņam (Nils 05.12, makets 3c).
  * Pēc termiņa - «STEIDZAMI · nokavēts»; ja piemaksa atmaksāta - pelēka atzīme.
+ * Pilnībā atmaksāts pasūtījums (`closed`) - nekā: darba vairs nav, nekas nav nokavēts (Nils 30.12).
  */
 export function AdminUrgentBadge({
   deadlineIso,
   refunded = false,
   complete = false,
+  closed = false,
 }: {
   deadlineIso?: string | null;
   refunded?: boolean;
   complete?: boolean;
+  closed?: boolean;
 }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    if (!deadlineIso || complete || refunded) return;
+    if (!deadlineIso || complete || refunded || closed) return;
     setNow(Date.now());
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
-  }, [deadlineIso, complete, refunded]);
+  }, [deadlineIso, complete, refunded, closed]);
 
-  if (!deadlineIso) return null;
+  if (!deadlineIso || closed) return null;
   if (refunded) {
     return (
       <span className={`${PILL} bg-[#f2f2f7] text-[#3a3a3c] ring-[#e5e5ea] normal-case tracking-normal`} data-urgent-badge="refunded">

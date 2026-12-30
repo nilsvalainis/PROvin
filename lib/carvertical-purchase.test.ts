@@ -405,7 +405,7 @@ type CvPage = {
   hasNewCardField?: boolean;
 };
 
-const CV_FLAG = { provin_cv_purchase: "1", provin_cv_purchase_vin: VIN, provin_pending_vin: VIN };
+const CV_FLAG = { provin_cv_purchase: "1", provin_cv_purchase_vin: VIN, provin_pending_vin: VIN, provin_pending_vin_at: Date.parse("2026-11-17T10:00:00.000Z") };
 
 /** Palaiž skriptu CarVertical lapā ar dotajām pogām un izpilda vienu checkout soli. */
 function userscriptOnCarVertical(page: CvPage, gm: Record<string, unknown>) {
@@ -487,7 +487,7 @@ const CV_PAGES: CvPage[] = [
 
 describe("userscript stays aligned with no auto-buy", () => {
   it.each(CV_PAGES)("bez operatora pirkuma karoga neko nespiež: $pageText", (page) => {
-    const { clicked, run } = userscriptOnCarVertical(page, { provin_pending_vin: VIN });
+    const { clicked, run } = userscriptOnCarVertical(page, { provin_pending_vin: VIN, provin_pending_vin_at: Date.parse("2026-11-17T10:00:00.000Z") });
     expect(clicked).toEqual([]);
     expect(run.gm.set.has("provin_cv_purchase_result")).toBe(false);
   });

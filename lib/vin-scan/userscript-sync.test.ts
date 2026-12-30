@@ -486,20 +486,20 @@ describe("Zviedrijas reģistra imports: avota cilne -> pasūtījuma lapa", () =>
 });
 
 describe("minimālā paneļa versija", () => {
-  it("minimālā paneļa versija ir 1.27 (kfzgutachten.at saraksts pasūtījumam)", () => {
-    expect(vinScanUserscriptMinLabel()).toBe("1.27");
-    expect(VIN_SCAN_USERSCRIPT_MIN).toEqual({ major: 1, minor: 27 });
+  it("minimālā paneļa versija ir 1.30 (checkcar.vin bez atkārtotas pāradresācijas)", () => {
+    expect(vinScanUserscriptMinLabel()).toBe("1.30");
+    expect(VIN_SCAN_USERSCRIPT_MIN).toEqual({ major: 1, minor: 30 });
     expect(vinScanUserscriptMeetsMin("1.25.0")).toBe(false);
     expect(vinScanUserscriptMeetsMin("1.26.3")).toBe(false);
-    expect(vinScanUserscriptMeetsMin("1.27.0")).toBe(true);
-    expect(vinScanUserscriptMeetsMin("1.27")).toBe(true);
-    expect(vinScanUserscriptMeetsMin("1.28.1")).toBe(true);
+    expect(vinScanUserscriptMeetsMin("1.29.0")).toBe(false);
+    expect(vinScanUserscriptMeetsMin("1.30")).toBe(true);
+    expect(vinScanUserscriptMeetsMin("1.31.1")).toBe(true);
     expect(vinScanUserscriptMeetsMin("2.0.0")).toBe(true);
     expect(vinScanUserscriptUpdateNeeded("")).toBe(false);
     expect(vinScanUserscriptUpdateNeeded("1.24.2")).toBe(true);
     expect(vinScanUserscriptUpdateNeeded("1.26.3")).toBe(true);
-    expect(vinScanUserscriptUpdateNeeded("1.27.0")).toBe(false);
-    expect(vinScanUserscriptUpdateNeeded("1.27.1")).toBe(false);
+    expect(vinScanUserscriptUpdateNeeded("1.29.0")).toBe(true);
+    expect(vinScanUserscriptUpdateNeeded("1.30.0")).toBe(false);
   });
 
   it("importa kļūda 'lapa nav gatava' operatoram ir saprotama", () => {
