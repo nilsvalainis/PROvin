@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getTp5CheckoutSubmitMessage,
+  reconcileTp5Errors,
   getTp5MiniCheckoutNote,
   getTp5StripeCheckoutProduct,
   isTp5CheckoutSource,
@@ -30,7 +31,7 @@ describe("test-pricing-5 inline checkout", () => {
     const truncated = validateTp5InlineFields("", "W0VZCYHZXN684325");
     expect(truncated.ok).toBe(false);
     if (!truncated.ok) {
-      expect(truncated.errors.vin).toBe("VIN jābūt 17 zīmēm, pārbaudiet VIN numuru");
+      expect(truncated.errors.vin).toBe("Ievadītas 16 no 17 zīmēm");
     }
     /** Numurzīme ārpus 3–6 zīmēm vai nepilns VIN — kļūda. */
     expect(validateTp5InlineFields("", "AB").ok).toBe(false);
@@ -43,12 +44,12 @@ describe("test-pricing-5 inline checkout", () => {
     const lv = validateTp5InlineFields("", "");
     expect(lv.ok).toBe(false);
     if (!lv.ok) {
-      expect(lv.errors.vin).toContain("Ievadi derīgu VIN kodu");
+      expect(lv.errors.vin).toBe("Ievadi VIN kodu vai valsts numurzīmi.");
     }
     const en = validateTp5InlineFields("https://www.ss.lv", "", "en");
     expect(en.ok).toBe(false);
     if (!en.ok) {
-      expect(en.errors.vin).toContain("Enter a valid VIN");
+      expect(en.errors.vin).toBe("Enter the VIN or licence plate number.");
       expect(en.errors.listingUrl).toContain("full link");
     }
   });
@@ -104,3 +105,69 @@ describe("test-pricing-5 inline checkout", () => {
     expect(getTp5CheckoutSubmitMessage("dealer")).not.toMatch(/[\u2013\u2014]/);
   });
 });
+
+describe("VIN kļūda pasaka, cik zīmju ievadīts", () => {
+  const vinError = (vin: string, locale: string) => {
+    const r = validateTp5InlineFields("", vin, locale);
+    return r.ok ? null : (r.errors.vin ?? null);
+  };
+
+  it("9 zīmes: skaits visās četrās valodās", () => {
+    expect(vinError("WVWZZZ3CZ", "lv")).toBe("Ievadītas 9 no 17 zīmēm");
+    expect(vinError("WVWZZZ3CZ", "en")).toBe("9 of 17 characters entered");
+    expect(vinError("WVWZZZ3CZ", "de")).toBe("9 von 17 Zeichen eingegeben");
+    expect(vinError("WVWZZZ3CZ", "ru")).toBe("Введено 9 из 17 символов");
+  });
+
+  it("skaita normalizētās zīmes (atstarpes neskaita)", () => {
+    expect(vinError("WVW ZZZ 3CZ", "lv")).toBe("Ievadītas 9 no 17 zīmēm");
+  });
+
+  it("tukšam laukam savs teksts visās valodās, atšķirīgs no skaita", () => {
+    for (const locale of ["lv", "en", "de", "ru"]) {
+      const empty = vinError("", locale);
+      expect(empty, locale).toBeTruthy();
+      expect(empty).not.toMatch(/\d/);
+      expect(empty).not.toBe(vinError("WVWZZZ3CZ", locale));
+    }
+  });
+
+  it("īss ievads (iespējama numurzīme) skaitu nerāda, burti I/O/Q - esošais teksts", () => {
+    expect(vinError("AB", "lv")).toContain("3-6");
+    expect(vinError("WVWZZZ3CZJE12345O", "en")).toBe("A VIN never contains the letters I, O or Q.");
+  });
+
+  it("derīgs VIN un numurzīme kļūdu nedod", () => {
+    expect(vinError("1HGCM82633A004352", "lv")).toBeNull();
+    expect(vinError("AB-1234", "lv")).toBeNull();
+  });
+});
+
+describe("kļūda pazūd, tiklīdz lauks izlabots", () => {
+  const bad = { listingUrl: "Saitei jābūt pilnai adresei uz konkrētu sludinājumu.", vin: "Ievadītas 9 no 17 zīmēm" };
+  const url = "https://www.ss.lv/msg/lv/transport/cars/example.html";
+
+  it("izlabota saite noņem tikai saites kļūdu", () => {
+    const next = reconcileTp5Errors(bad, url, "WVWZZZ3CZ", "lv");
+    expect(next.listingUrl).toBeUndefined();
+    expect(next.vin).toBeTruthy();
+  });
+
+  it("izlabots VIN noņem VIN kļūdu, saites kļūda paliek", () => {
+    const next = reconcileTp5Errors(bad, "https://www.ss.lv", "1HGCM82633A004352", "lv");
+    expect(next.vin).toBeUndefined();
+    expect(next.listingUrl).toBe(bad.listingUrl);
+  });
+
+  it("nekas nav izlabots: atgriež to pašu objektu (nav liekas pārzīmēšanas)", () => {
+    const same = { listingUrl: bad.listingUrl };
+    expect(reconcileTp5Errors(same, "https://www.ss.lv", "", "lv")).toBe(same);
+    const none = {};
+    expect(reconcileTp5Errors(none, url, "", "lv")).toBe(none);
+  });
+
+  it("saite izlabota un lauks tukšs (nav obligāts): kļūda pazūd", () => {
+    expect(reconcileTp5Errors({ listingUrl: bad.listingUrl }, "", "", "lv")).toEqual({});
+  });
+});
+

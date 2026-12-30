@@ -8,6 +8,8 @@ export type Tp5UiCopy = {
   cancelNote: string;
   /** Fallback when the checkout API call fails without a message. */
   checkoutErrorFallback: string;
+  /** Network failure (fetch rejected) - instead of the browser's «Failed to fetch». */
+  checkoutNetworkError: string;
   /** Tier switcher `role="tablist"` aria-label. */
   packageTabsAria: string;
   /** Suffix appended to the tier title in the tab aria-label. */
@@ -94,6 +96,7 @@ export const TP5_TURNAROUND_INFO_PHONE_TEL = "+37129502039";
 const TP5_UI_COPY_LV: Tp5UiCopy = {
   cancelNote: "Maksājums tika atcelts. Vari mēģināt vēlreiz.",
   checkoutErrorFallback: "Neizdevās sākt maksājumu.",
+  checkoutNetworkError: "Neizdevās atvērt apmaksu. Dati saglabāti - mēģini vēlreiz.",
   packageTabsAria: "Izvēlies paketi",
   packageAriaSuffix: " pakete",
   vinPlaceholder: "Ievadi VIN kodu",
@@ -140,6 +143,7 @@ const TP5_UI_COPY_LV: Tp5UiCopy = {
 const TP5_UI_COPY_EN: Tp5UiCopy = {
   cancelNote: "The payment was cancelled. You can try again.",
   checkoutErrorFallback: "Could not start the payment.",
+  checkoutNetworkError: "Could not open the payment page. Your details are saved - please try again.",
   packageTabsAria: "Choose a package",
   packageAriaSuffix: " package",
   vinPlaceholder: "Enter the VIN",
@@ -186,6 +190,7 @@ const TP5_UI_COPY_EN: Tp5UiCopy = {
 const TP5_UI_COPY_DE: Tp5UiCopy = {
   cancelNote: "Die Zahlung wurde abgebrochen. Sie können es erneut versuchen.",
   checkoutErrorFallback: "Die Zahlung konnte nicht gestartet werden.",
+  checkoutNetworkError: "Die Zahlung konnte nicht geöffnet werden. Ihre Daten sind gespeichert - bitte versuchen Sie es erneut.",
   packageTabsAria: "Paket wählen",
   packageAriaSuffix: "-Paket",
   vinPlaceholder: "VIN eingeben",
@@ -231,6 +236,7 @@ const TP5_UI_COPY_DE: Tp5UiCopy = {
 const TP5_UI_COPY_RU: Tp5UiCopy = {
   cancelNote: "Оплата отменена. Можно попробовать ещё раз.",
   checkoutErrorFallback: "Не удалось начать оплату.",
+  checkoutNetworkError: "Не удалось открыть оплату. Данные сохранены - попробуйте ещё раз.",
   packageTabsAria: "Выберите пакет",
   packageAriaSuffix: ", пакет",
   vinPlaceholder: "Введите VIN",

@@ -1,8 +1,9 @@
 import { DEALER_DATA_SOURCE_NOTE_SHORT } from "@/lib/dealer-data-source-note";
 import { DEALER_CONSENT_STRIPE_REMINDER } from "@/lib/dealer-data-consent";
 import {
+  getVinOrPlateErrorKind,
   isPlausibleListingUrl,
-  vinOrPlateErrorMessage,
+  normalizeVin,
 } from "@/lib/order-field-validation";
 import { HOME_PRICING_CHECKOUT_SOURCE } from "@/lib/home-pricing-checkout";
 import { TP5_CHECKOUT_SOURCE } from "@/lib/test-pricing-5-checkout-routing";
@@ -197,28 +198,69 @@ const TP5_INLINE_FIELD_MESSAGES = {
   lv: {
     listingUrl: "Saitei jābūt pilnai adresei uz konkrētu sludinājumu.",
     vin: "Ievadi derīgu VIN kodu vai valsts numurzīmi (3-6 zīmes).",
-    vinLength: "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru",
+    vinEmpty: "Ievadi VIN kodu vai valsts numurzīmi.",
+    vinCount: (n: number) => `Ievadītas ${n} no 17 zīmēm`,
     vinLetters: "VIN kodā nav burtu I, O un Q.",
   },
   en: {
     listingUrl: "Please enter the full link to a specific listing.",
     vin: "Enter a valid VIN or licence plate number (3-6 characters).",
-    vinLength: "VIN must be 17 characters, check the VIN number",
+    vinEmpty: "Enter the VIN or licence plate number.",
+    vinCount: (n: number) => `${n} of 17 characters entered`,
     vinLetters: "A VIN never contains the letters I, O or Q.",
   },
   de: {
     listingUrl: "Bitte den vollständigen Link zu einem konkreten Inserat eingeben.",
     vin: "Bitte eine gültige VIN oder ein Kennzeichen eingeben (3-6 Zeichen).",
-    vinLength: "Die VIN muss 17 Zeichen haben, prüfen Sie die VIN-Nummer",
+    vinEmpty: "Bitte die VIN oder das Kennzeichen eingeben.",
+    vinCount: (n: number) => `${n} von 17 Zeichen eingegeben`,
     vinLetters: "Eine VIN enthält nie die Buchstaben I, O oder Q.",
   },
   ru: {
     listingUrl: "Введите полную ссылку на конкретное объявление.",
     vin: "Введите корректный VIN или госномер (3-6 символов).",
-    vinLength: "VIN должен содержать 17 символов. Проверьте VIN.",
+    vinEmpty: "Введите VIN или госномер.",
+    vinCount: (n: number) => `Введено ${n} из 17 символов`,
     vinLetters: "В VIN не бывает букв I, O и Q.",
   },
 } as const;
+
+/**
+ * VIN lauka kļūda: tukšam laukam savs teksts; nepilnam VIN (7-16 zīmes) - cik zīmju ievadīts;
+ * I/O/Q burtiem un pārējam - esošie teksti. Līdz 6 zīmēm tā var būt numurzīme, tāpēc skaitu nerāda.
+ */
+export function vinErrorText(
+  vin: string,
+  messages: (typeof TP5_INLINE_FIELD_MESSAGES)[keyof typeof TP5_INLINE_FIELD_MESSAGES],
+): string | null {
+  const kind = getVinOrPlateErrorKind(vin);
+  if (kind === null) return null;
+  if (kind === "empty") return messages.vinEmpty;
+  if (kind === "vinLetters") return messages.vinLetters;
+  const n = normalizeVin(vin).length;
+  if (n >= 7 && n <= 16) return messages.vinCount(n);
+  return messages.vin;
+}
+
+/**
+ * Kad klients labo lauku, tā kļūda pazūd uzreiz (nav jāgaida nākamā pogas nospiešana).
+ * Atgriež to pašu objektu, ja nekas nemainās.
+ */
+export function reconcileTp5Errors(
+  errors: Tp5InlineFieldErrors,
+  listingUrl: string,
+  vin: string,
+  locale?: string,
+): Tp5InlineFieldErrors {
+  if (!errors.listingUrl && !errors.vin) return errors;
+  const check = validateTp5InlineFields(listingUrl, vin, locale);
+  const still = check.ok ? {} : check.errors;
+  const next: Tp5InlineFieldErrors = {};
+  if (errors.listingUrl && still.listingUrl) next.listingUrl = still.listingUrl;
+  if (errors.vin && still.vin) next.vin = still.vin;
+  if (next.listingUrl === errors.listingUrl && next.vin === errors.vin) return errors;
+  return next;
+}
 
 export function validateTp5InlineFields(
   listingUrl: string,
@@ -234,11 +276,7 @@ export function validateTp5InlineFields(
     errors.listingUrl = messages.listingUrl;
   }
 
-  const vinMsg = vinOrPlateErrorMessage(vin, {
-    vin: messages.vin,
-    vinLength: messages.vinLength,
-    vinLetters: messages.vinLetters,
-  });
+  const vinMsg = vinErrorText(vin, messages);
   if (vinMsg) errors.vin = vinMsg;
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
