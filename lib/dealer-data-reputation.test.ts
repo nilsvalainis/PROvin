@@ -79,7 +79,7 @@ describe("«Sūtīt klientam» ziņas", () => {
     });
   }
   it("LV jautājumu rinda - Nila formulējums, bez personas datiem", () => {
-    expect(CLIENT_EMAIL_QUESTION_LINE.lv).toBe("Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.");
+    expect(CLIENT_EMAIL_QUESTION_LINE.lv).toBe("Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.");
     const m = buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN });
     expect(m.text).not.toMatch(/Valainis|09118711109/);
   });

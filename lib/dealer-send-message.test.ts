@@ -68,7 +68,7 @@ describe("dealer send texts", () => {
         "",
         DEALER_DATA_SOURCE_NOTE.lv,
         "",
-        "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+        "Ja rodas jautājumi vai pamanāt kļūdu, atbildiet uz šo e-pastu.",
         "",
         "Ar cieņu,",
         "PROVIN.LV",
