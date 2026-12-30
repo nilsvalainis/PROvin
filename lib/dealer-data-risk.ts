@@ -20,7 +20,7 @@ import {
 } from "@/lib/admin-ai-dealer-facts";
 import { classifyDealerVisitKinds } from "@/lib/dealer-visit-kind";
 import {
-  dealerDataUnavailableForMake,
+  dealerDataUnstableForMake,
   dealerUnavailableAdminText,
   isDealerCampaignOftenMake,
   isDealerCampaignOnlyMake,
@@ -207,7 +207,7 @@ export function dealerDataRisk(args: {
   const records = dealerRecordsRisk(args.autoRecords ?? null, args.csdd, now);
   const recordsWeak = Boolean(records && (records.few || records.sparse));
   const campaignOnly = dealerRecordsCampaignOnly(args.autoRecords ?? null);
-  const unavailableMake = dealerDataUnavailableForMake(args.make ?? null);
+  const unavailableMake = dealerDataUnstableForMake(args.make ?? null);
   const notices: DealerRiskNotice[] = [];
   let suggestNoData = false;
 
@@ -261,8 +261,8 @@ export type DealerCoverageBadge = { level: DealerForecastLevel; text: string };
 export function dealerCoverageBadge(fc: DealerForecast): DealerCoverageBadge | null {
   if (!fc.make) return null;
   const statsMake = fc.statsMake ?? fc.make;
-  const unavailable = dealerDataUnavailableForMake(fc.make) ?? dealerDataUnavailableForMake(statsMake);
-  if (unavailable) return { level: "zema", text: `${unavailable.make} dati pašlaik nav pieejami` };
+  const unavailable = dealerDataUnstableForMake(fc.make) ?? dealerDataUnstableForMake(statsMake);
+  if (unavailable) return { level: "zema", text: `${unavailable.make} datu avots ir nestabils` };
   if (isDealerCampaignOnlyMake(fc.make) || isDealerCampaignOnlyMake(statsMake)) {
     return { level: "zema", text: `Pārklājums: parasti tikai kampaņas - ${fc.make}` };
   }

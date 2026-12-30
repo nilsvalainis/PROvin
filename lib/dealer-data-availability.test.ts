@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   DEALER_DATA_UNAVAILABLE_MAKES,
+  DEALER_DATA_UNSTABLE_MAKES,
   dealerCheckoutPrecheck,
+  dealerDataPartnerUnavailableForVin,
   dealerDataUnavailableForVin,
   dealerUnavailableClientText,
   dealerWeakCoverageClientText,
@@ -11,19 +13,20 @@ const NOW = new Date("2026-12-02T10:00:00Z");
 
 describe("dīlera datu pieejamība (Nils 02.12)", () => {
   it("Volvo konfigurācija vienā vietā ar datumu un piezīmi", () => {
-    expect(DEALER_DATA_UNAVAILABLE_MAKES.map((m) => m.make)).toEqual(["Volvo"]);
-    expect(DEALER_DATA_UNAVAILABLE_MAKES[0]!.since).toBe("2026-10-29");
+    expect(DEALER_DATA_UNAVAILABLE_MAKES).toEqual([]);
+    expect(DEALER_DATA_UNSTABLE_MAKES.map((m) => [m.make, m.since])).toEqual([["Volvo", "2026-10-29"]]);
   });
 
-  it("Volvo VIN (visi WMI) -> nav pieejams; numurzīme / nepilns VIN -> neko nebloķē", () => {
+  it("Volvo VIN (visi WMI): privāti pērkams ar piezīmi (Nils 30.12), B2B slēgts; numurzīme / nepilns VIN -> neko", () => {
     for (const vin of ["YV1LCA4BCG1067242", "YV4A22PK3H1000000", "LVYZZZ00000000000", "LYVUZZZZZZZZZZZZZ", "YV2XZZZ0000000000", "7JRZZZ00000000000"]) {
-      expect(dealerDataUnavailableForVin(vin)?.make).toBe("Volvo");
-      expect(dealerCheckoutPrecheck(vin, NOW)?.kind).toBe("unavailable");
+      expect(dealerDataUnavailableForVin(vin)).toBeNull();
+      expect(dealerCheckoutPrecheck(vin, NOW)).toMatchObject({ kind: "weak", make: "Volvo" });
+      expect(dealerDataPartnerUnavailableForVin(vin)?.make).toBe("Volvo");
     }
-    expect(dealerDataUnavailableForVin("AB1234")).toBeNull();
+    expect(dealerDataPartnerUnavailableForVin("AB1234")).toBeNull();
     expect(dealerCheckoutPrecheck("AB1234", NOW)).toBeNull();
     expect(dealerCheckoutPrecheck("YV1LCA4BCG10672", NOW)).toBeNull();
-    expect(dealerDataUnavailableForVin("WBA8A71070K000000")).toBeNull();
+    expect(dealerDataPartnerUnavailableForVin("WBA8A71070K000000")).toBeNull();
   });
 
   it("vājas markas/gadi -> «weak» (Audi/VW ≤2016, Tesla, Ford, Kia u.c.)", () => {

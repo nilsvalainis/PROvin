@@ -73,11 +73,11 @@ describe("dealerDataRisk", () => {
     expect(r.notices.map((n) => n.kind)).toEqual(["few_records", "new_in_latvia"]);
     expect(r.tone).toBe("red");
   });
-  it("Volvo (marka nav pieejama), ierakstu nav -> sarkans + «Datu nav (atmaksa)»", () => {
+  it("Volvo (avots nestabils), ierakstu nav -> sarkans + «Datu nav (atmaksa)»", () => {
     const r = dealerDataRisk({ csdd: null, make: "Volvo", now: NOW });
     expect(r.unavailableMake?.make).toBe("Volvo");
     expect(r.tone).toBe("red");
-    expect(r.message).toMatch(/^Volvo dati pašlaik nav pieejami \(kopš 29\.10\.2026\)/);
+    expect(r.message).toMatch(/^Volvo datu avots ir nestabils \(kopš 29\.10\.2026\)/);
     expect(dealerSendDefaultWithRisk("ready", r)).toBe("no_data");
   });
   it("Volvo ar pilnu servisa vēsturi -> brīdinājums paliek, noklusējumu nosaka ieraksti", () => {
@@ -174,8 +174,8 @@ describe("dealerCoverageBadge", () => {
   it("BMW -> augsts", () => {
     expect(dealerCoverageBadge(forecast("BMW", 2015))?.text).toMatch(/^Pārklājums: augsts - BMW/);
   });
-  it("Volvo -> «dati pašlaik nav pieejami»; Kia -> «parasti tikai kampaņas»; Renault -> «bieži tikai kampaņas»", () => {
-    expect(dealerCoverageBadge(forecast("Volvo", 2018))).toEqual({ level: "zema", text: "Volvo dati pašlaik nav pieejami" });
+  it("Volvo -> «datu avots ir nestabils»; Kia -> «parasti tikai kampaņas»; Renault -> «bieži tikai kampaņas»", () => {
+    expect(dealerCoverageBadge(forecast("Volvo", 2018))).toEqual({ level: "zema", text: "Volvo datu avots ir nestabils" });
     expect(dealerCoverageBadge(forecast("Kia", 2020))).toEqual({ level: "zema", text: "Pārklājums: parasti tikai kampaņas - Kia" });
     expect(dealerCoverageBadge(forecast("Peugeot", null))?.text).toBe("Pārklājums: parasti tikai kampaņas - Peugeot");
     expect(dealerCoverageBadge(forecast("Renault", 2016))?.text).toMatch(/· bieži tikai kampaņas$/);
