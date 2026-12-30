@@ -122,7 +122,7 @@ describe("kam piedāvā", () => {
       { checkout_line: "premium", fulfillment: "b2b_wallet_topup" },
       { checkout_line: "premium", fulfillment: "manual_order" },
       { checkout_line: "premium", upgrade_of: "cs_x" },
-    ]) {
+    ] as Record<string, string>[]) {
       expect(urgentAddonProduct({ ...base, amount_total: 1999, metadata: m }), JSON.stringify(m)).toBeNull();
     }
   });
