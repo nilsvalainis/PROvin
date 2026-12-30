@@ -23,6 +23,9 @@ vi.mock("@/lib/admin-order-draft-store", () => ({
   isSafeOrderDraftSessionId: (s: string) => /^[A-Za-z0-9_-]{4,200}$/.test(s),
   readOrderDraft: async () => ({ orderEdits: { customerEmail: "klients@example.com", vin: "WAUZZZ4F87N058349" } }),
 }));
+// «Steidzami» piemaksas šiem pasūtījumiem nav (piemaksas ceļi - lib/dealer-refund-route-surcharge.test.ts).
+vi.mock("@/lib/urgent-addon-store", () => ({ readUrgentAddonEntry: async () => ({}) }));
+vi.mock("@/lib/urgent-order-store", () => ({ readUrgentRefundRecord: async () => null }));
 vi.mock("@/lib/dealer-data-job-store", async () => {
   const t = await import("@/lib/dealer-data-job-types");
   const read = async (sid: string) => (h.jobs.has(sid) ? (t.normalizeDealerDataJob(h.jobs.get(sid), sid) as DealerDataJob) : null);
