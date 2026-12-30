@@ -753,8 +753,8 @@ export const VIN_SCAN_BROWSER_CATALOG: readonly VinScanCatalogItem[] = VIN_SCAN_
   isVinScanBrowserId(item.id),
 );
 
-/** Minimālā Tampermonkey versija VIN SCAN dziļajām saitēm, aizpildei, pārlūka HTML ielādei un kfzgutachten.at sarakstam (1.27). */
-export const VIN_SCAN_USERSCRIPT_MIN = { major: 1, minor: 27 } as const;
+/** Minimālā Tampermonkey versija. 1.30: vecākas checkcar.vin lapās atkārtoti pāradresēja, un Cloudflare bloķēja kontu (30.12). */
+export const VIN_SCAN_USERSCRIPT_MIN = { major: 1, minor: 30 } as const;
 
 /** Skripts, kas prot atvērt avotus pēc kārtas un nodot «ir / nav / ar roku» (pasūtījuma «Pārbaudīt pārlūkā»). */
 export const VIN_SCAN_CHAIN_SCRIPT_MIN = "1.29.0";

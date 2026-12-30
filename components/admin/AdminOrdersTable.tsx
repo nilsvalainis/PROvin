@@ -1338,7 +1338,7 @@ export function AdminOrdersTable({
                 ) : null}
                 {o.urgentDeadlineIso ? (
                   <div className="mt-1.5">
-                    <AdminUrgentBadge deadlineIso={o.urgentDeadlineIso} refunded={o.urgentRefunded} complete={Boolean(o.auditComplete)} />
+                    <AdminUrgentBadge deadlineIso={o.urgentDeadlineIso} refunded={o.urgentRefunded} complete={Boolean(o.auditComplete)} closed={isReversedAndClosed(o)} />
                   </div>
                 ) : null}
                 <p className="amx-row-sub mt-1 min-w-0 truncate tabular-nums">
@@ -1448,7 +1448,7 @@ export function AdminOrdersTable({
                 {row.repeatVin ? <span className={CALM_TAG}>Atkārtots VIN</span> : null}
                 {row.upsellBadge ? <span className={CALM_TAG}>{row.upsellBadge}</span> : null}
                 {row.urgentDeadlineIso ? (
-                  <AdminUrgentBadge deadlineIso={row.urgentDeadlineIso} refunded={row.urgentRefunded} complete={Boolean(row.auditComplete)} />
+                  <AdminUrgentBadge deadlineIso={row.urgentDeadlineIso} refunded={row.urgentRefunded} complete={Boolean(row.auditComplete)} closed={isReversedAndClosed(row)} />
                 ) : null}
               </div>
               {view.isPack ? null : (
@@ -1707,7 +1707,7 @@ export function AdminOrdersTable({
                       {reportLangLabel ? <span className={CALM_TAG}>{reportLangLabel}</span> : null}
                       {o.upsellBadge ? <span className={CALM_TAG}>{o.upsellBadge}</span> : null}
                       {o.urgentDeadlineIso ? (
-                        <AdminUrgentBadge deadlineIso={o.urgentDeadlineIso} refunded={o.urgentRefunded} complete={Boolean(o.auditComplete)} />
+                        <AdminUrgentBadge deadlineIso={o.urgentDeadlineIso} refunded={o.urgentRefunded} complete={Boolean(o.auditComplete)} closed={isReversedAndClosed(o)} />
                       ) : null}
                     </span>
                   </td>

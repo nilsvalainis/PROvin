@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PROVIN VIN un Tirgus dati auto-fill
 // @namespace    https://github.com/nilsvalainis/PROvin
-// @version      1.29.0
+// @version      1.30.0
 // @description  Admin MENU VIN auto-fill. VIN SCAN cilnes atver jau aizpildītu meklēšanu. Izsoļu arhīva HTML (stat.vin, bid.cars, bidfax, poctra, checkcar.vin, plc.auction, CARFAX.eu) un Zviedrijas reģistrs (biluppgifter, Transportstyrelsen, car.info) nosūta adminam. stat.vin, bid.cars, BidFax, checkcar.vin, plc.auction, CARFAX.eu, Poctra, biluppgifter.se un NICB ielādē no jūsu pārlūka (GM_xmlhttpRequest), jo servera IP ir bloķēti. kfzgutachten.at (Austrijas §57a) sarakstu pēc «Suchen» nosūta pasūtījumam (atzinumus nepērk, neko nespiež). checkcar.vin atvērtajā atskaitē poga «Nosūtīt uz PROVIN» nosūta vēsturi un foto pasūtījumam vai ātrajam vērtējumam (neko nepērk). Pēc apstiprināta CarVertical pirkuma iziet checkout soļus; 3-D Secure paliek operatoram.
 // @updateURL    https://www.provin.lv/userscripts/provin-vin-autofill.user.js
 // @downloadURL  https://www.provin.lv/userscripts/provin-vin-autofill.user.js
@@ -115,7 +115,7 @@
 (function () {
   "use strict";
 
-  const SCRIPT_VERSION = "1.29.0";
+  const SCRIPT_VERSION = "1.30.0";
   const host = window.location.hostname.replace(/^www\./, "");
   const params = new URLSearchParams(window.location.search);
   const path = window.location.pathname || "";
@@ -216,12 +216,20 @@
   }
 
   const GM_PENDING_VIN = "provin_pending_vin";
+  /* Kad admins VIN ielika (1.30.0): vecu VIN neviena lapa vairs neizmanto. */
+  const GM_PENDING_VIN_AT = "provin_pending_vin_at";
+  const PENDING_VIN_TTL_MS = 600000;
   const GM_PENDING_URL = "provin_pending_url";
   const GM_CC_PROBE = "provin_cc_photo_probe";
   const GM_CC_RESULT = "provin_cc_photo_result";
+  /* checkcar.vin (1.30.0): viena pāradresācija uz vienu admin darbību; pēc bloķējuma pieprasījumus neatkārto. */
+  const GM_CC_REDIRECTED = "provin_cc_redirected";
+  const GM_CC_BLOCKED_AT = "provin_cc_blocked_at";
+  const CC_HANDOFF_TTL_MS = 120000;
+  const CC_BLOCK_PAUSE_MS = 12 * 3600000;
   const GM_SCAN_JOB = "provin_scan_job";
   const GM_SCAN_RESULT = "provin_scan_result";
-  /* Viena klikšķa pārbaude (1.29.0): rezultāts katram avotam atsevišķā atslēgā, lai lēna admin cilne neko nepazaudē. */
+  /* Viena klikšķa pārbaude (1.30.0): rezultāts katram avotam atsevišķā atslēgā, lai lēna admin cilne neko nepazaudē. */
   const GM_SCAN_CHAIN = "provin_scan_chain_";
   const GM_SCAN_SEEN = "provin_scan_seen";
   const SCAN_CHAIN_MAX = 20;
@@ -234,6 +242,44 @@
   const GM_CV_PURCHASE = "provin_cv_purchase";
   const GM_CV_PURCHASE_VIN = "provin_cv_purchase_vin";
   const GM_CV_PURCHASE_RESULT = "provin_cv_purchase_result";
+
+  function setPendingVin(value) {
+    GM_setValue(GM_PENDING_VIN, value);
+    GM_setValue(GM_PENDING_VIN_AT, Date.now());
+  }
+
+  function ccMarkBlocked() {
+    try {
+      GM_setValue(GM_CC_BLOCKED_AT, Date.now());
+      GM_deleteValue(GM_CC_PROBE);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function ccClearBlocked() {
+    try {
+      GM_deleteValue(GM_CC_BLOCKED_AT);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function ccBlocked() {
+    try {
+      const at = Number(GM_getValue(GM_CC_BLOCKED_AT, 0) || 0);
+      return at > 0 && Date.now() - at < CC_BLOCK_PAUSE_MS;
+    } catch {
+      return false;
+    }
+  }
+
+  /* Cloudflare / 403 atteikums (nevis «Just a moment» pārbaude, ko cilvēks var iziet). */
+  function ccLooksBlocked(text) {
+    return /you have been blocked|you are unable to access|error\s*10(?:06|07|08|09|10|12|15|20)\b|403 forbidden|access denied/i.test(
+      String(text || "").slice(0, 4000),
+    );
+  }
 
   /* ---------- CheckCar.vin pilnā atskaite: admin cilne pārsūta uz PROVIN serveri ----------
      checkcar.vin cilne (Nila nopirktā/atvērtā atskaite) ieliek GM krātuvē darbu (teksts, HTML, foto
@@ -1064,8 +1110,8 @@
           const probeVin = (probeEl.dataset.provinHandoffVin || "").trim();
           console.log("PROVIN admin: CC foto poga nospiesta, VIN =", probeVin);
           try {
-            if (probeVin) GM_setValue(GM_PENDING_VIN, probeVin);
-            GM_setValue(GM_CC_PROBE, probeVin);
+            if (probeVin) setPendingVin(probeVin);
+            GM_setValue(GM_CC_PROBE, JSON.stringify({ vin: probeVin, at: Date.now() }));
             GM_deleteValue(GM_CC_RESULT);
           } catch (e) {
             console.warn("PROVIN admin: CC foto", e);
@@ -1102,7 +1148,7 @@
         const vin = (a.dataset.provinHandoffVin || "").trim();
         if (vin) {
           try {
-            GM_setValue(GM_PENDING_VIN, vin);
+            setPendingVin(vin);
           } catch (e) {
             console.warn("PROVIN admin: GM_setValue VIN", e);
           }
@@ -1304,7 +1350,7 @@
       stopVinScanPoll();
       const chain = detail.chain === true;
       try {
-        GM_setValue(GM_PENDING_VIN, vin);
+        setPendingVin(vin);
         GM_deleteValue(GM_SCAN_RESULT);
         clearScanChain();
         GM_setValue(
@@ -1428,6 +1474,12 @@
       if (!/^[A-HJ-NPR-Z0-9]{11,17}$/.test(vin)) return;
       const xhr = gmXhr();
       if (!xhr) return;
+      const isCc = id === "checkcar_vin";
+      if (isCc && ccBlocked()) {
+        browserFetched[key] = 1;
+        publishBrowserHtml(id, vin, specUrl(vin), 403, "", "checkcar.vin bloķē pieprasījumus - neatkārtoju");
+        return;
+      }
       const tries = browserFetchTries[key] || 0;
       if (tries >= BROWSER_FETCH_MAX_TRIES) return;
       browserFetchTries[key] = tries + 1;
@@ -1458,7 +1510,10 @@
             res.status === 429 ||
             (/too many requests|rate limit(?:ed)?|try again later/i.test(text) && !hasVin);
           const challenge = (htmlLooksLikeChallenge(html) || (res.status === 403 && !hasVin)) && !limited;
-          if (challenge && browserFetchTries[key] < BROWSER_FETCH_MAX_TRIES) {
+          if (isCc && (res.status === 403 || (challenge && res.status !== 200) || (!hasVin && ccLooksBlocked(text)))) {
+            ccMarkBlocked();
+          }
+          if (challenge && !isCc && browserFetchTries[key] < BROWSER_FETCH_MAX_TRIES) {
             retryLater();
             return;
           }
@@ -1766,6 +1821,77 @@
     return m ? String(m[1]).toUpperCase() : "";
   }
 
+  /* Pieslēgšanās, reģistrācija, /google-callback u.tml. - tur skripts neko nedara. */
+  function ccAuthPage() {
+    const p = String(location.pathname || "");
+    if (/callback|oauth|google|log-?in|sign-?(?:in|up)|regist|password|\/auth|verify|log-?out/i.test(p)) return true;
+    if (/[?&](?:code|state|id_token|access_token)=/i.test(String(location.search || ""))) return true;
+    return Boolean(document.querySelector('input[type="password"]'));
+  }
+
+  function ccMarkRedirected(vin, at) {
+    try {
+      GM_setValue(GM_CC_REDIRECTED, vin + ":" + at);
+      GM_deleteValue(GM_CC_PROBE);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /* Uz atskaiti pāriet tikai vienreiz un tikai uzreiz pēc darbības PROVIN adminā (`at` = tās laiks). */
+  function ccRedirectOnce(vin, at) {
+    const age = Date.now() - Number(at || 0);
+    let used = "";
+    try {
+      used = String(GM_getValue(GM_CC_REDIRECTED, "") || "");
+    } catch {
+      return false;
+    }
+    if (vin.length < 11 || !(age >= 0 && age <= CC_HANDOFF_TTL_MS) || used === vin + ":" + at || ccBlocked()) return false;
+    ccMarkRedirected(vin, at);
+    console.log("PROVIN checkcar: atveru atskaiti", vin);
+    location.assign("https://checkcar.vin/report/check/" + encodeURIComponent(vin));
+    return true;
+  }
+
+  /* Admin darbība (foto poga); vecs formāts un vecs ieraksts tiek dzēsts. */
+  function ccTakeProbe() {
+    let probe = null;
+    try {
+      probe = JSON.parse(String(GM_getValue(GM_CC_PROBE, "") || "null"));
+    } catch {
+      probe = null;
+    }
+    try {
+      GM_deleteValue(GM_CC_PROBE);
+    } catch {
+      /* ignore */
+    }
+    if (!probe || !probe.vin) return null;
+    return { vin: String(probe.vin).replace(/[\s-]/g, "").toUpperCase(), at: Number(probe.at || 0) };
+  }
+
+  function runCheckcarPage() {
+    clearPendingVin();
+    const timer = window.setInterval(function () {
+      window.clearInterval(timer);
+      const probe = ccTakeProbe();
+      if (ccAuthPage()) return;
+      const pathVin = vinFromCheckcarPath();
+      if (pathVin) {
+        watchCheckcarPhotos(pathVin);
+        return;
+      }
+      if (ccLooksBlocked(document.body && document.body.innerText)) {
+        ccMarkBlocked();
+        return;
+      }
+      /* Atvērta pilnā atskaite citā ceļā: nepāradresē, tur ir poga „Nosūtīt uz PROVIN”. */
+      if (!probe || isCheckcarReportPage()) return;
+      ccRedirectOnce(probe.vin, probe.at);
+    }, 250);
+  }
+
   function vinFromDeepPath() {
     const patterns = [
       /\/cars\/([A-HJ-NPR-Z0-9]{11,17})/i,
@@ -1784,21 +1910,16 @@
     let vin = "";
     try {
       const g = GM_getValue(GM_PENDING_VIN, "");
-      if (g && String(g).trim()) {
+      const age = Date.now() - Number(GM_getValue(GM_PENDING_VIN_AT, 0) || 0);
+      if (g && !(age >= 0 && age <= PENDING_VIN_TTL_MS)) {
+        clearPendingVin();
+      } else if (g && String(g).trim()) {
         vin = String(g)
           .replace(/[\s-]/g, "")
           .toUpperCase();
       }
     } catch {
       /* ignore */
-    }
-    if (!vin) {
-      const ls = localStorage.getItem("provin_pending_vin");
-      if (ls && ls.trim()) {
-        vin = String(ls)
-          .replace(/[\s-]/g, "")
-          .toUpperCase();
-      }
     }
     if (!vin) {
       const vinRaw =
@@ -1847,6 +1968,7 @@
   function clearPendingVin() {
     try {
       GM_deleteValue(GM_PENDING_VIN);
+      GM_deleteValue(GM_PENDING_VIN_AT);
     } catch {
       /* ignore */
     }
@@ -1977,7 +2099,7 @@
   function activeScanOnThisHost() {
     const job = readScanJob();
     if (!job) return false;
-    if (job.chain && scanChainQuietMs(job) > SCAN_CHAIN_STALE_MS) return false;
+    if (scanChainQuietMs(job) > SCAN_CHAIN_STALE_MS) return false;
     return job.sources[job.index] === scanIdForHost(host);
   }
 
@@ -2661,7 +2783,9 @@
     }
     if (id === "checkcar_vin") {
       if (!vinFromCheckcarPath()) {
-        location.assign("https://checkcar.vin/report/check/" + encodeURIComponent(probeVin));
+        /* Pieslēgšanās lapa: šī darbība vairs nepāradresē arī pēc pieslēgšanās. */
+        if (ccAuthPage()) ccMarkRedirected(probeVin, job.startedAt);
+        else ccRedirectOnce(probeVin, job.startedAt);
         return;
       }
       watchCheckcarPhotos(probeVin);
@@ -2768,6 +2892,11 @@
         publishScan({ id: id, vin: probeVin, status: timedOut.status, summary: timedOut.summary, detail: "" });
       }
     }, 500);
+  }
+
+  if (host.endsWith("checkcar.vin") && !activeScanOnThisHost()) {
+    runCheckcarPage();
+    return;
   }
 
   let vin = peekPendingVin();
@@ -3610,6 +3739,12 @@
       ticks += 1;
       const text = document.body.innerText || "";
       const challenge = /security verification|just a moment/i.test(text);
+      if (!text.toUpperCase().includes(probeVin) && ccLooksBlocked(text)) {
+        window.clearInterval(timer);
+        ccMarkBlocked();
+        publishCheckcarPhotos(probeVin, 0, "checkcar.vin bloķē pieprasījumus");
+        return;
+      }
       if (chainJob) {
         if (!chainStillHere(chainJob)) {
           window.clearInterval(timer);
@@ -3627,6 +3762,7 @@
       const ready = !challenge && text.toUpperCase().includes(probeVin);
       const count = ready ? countCheckcarPhotos() : 0;
       if (ready) {
+        ccClearBlocked();
         if (count === last) stable += 1;
         else {
           last = count;
@@ -3724,10 +3860,9 @@
   const isDNA = host.endsWith("autodna.lv") || host.endsWith("autodna.com");
   const isCTR = host.endsWith("checkthisreg.com");
   const isInfo = host.endsWith("car.info");
-  const isCheckcar = host.endsWith("checkcar.vin");
   const isScanHost = Boolean(scanIdForHost(host));
 
-  if (!isCV && !isAR && !isDNA && !isCTR && !isInfo && !isCheckcar && !isScanHost) return;
+  if (!isCV && !isAR && !isDNA && !isCTR && !isInfo && !isScanHost) return;
 
   let tries = 0;
   const maxTries = 220;
@@ -3840,37 +3975,6 @@
         }
       }
       if (!infoReadMore && clickCarinfoReadMore()) infoReadMore = true;
-      return;
-    }
-
-    if (isCheckcar) {
-      if (done) return;
-      const pathVin = vinFromCheckcarPath();
-      let probeStored = "";
-      try {
-        probeStored = String(GM_getValue(GM_CC_PROBE, "") || "");
-      } catch {
-        probeStored = "";
-      }
-      const probeVin = (pathVin || probeStored || vin || "").replace(/[\s-]/g, "").toUpperCase();
-      if (!pathVin) {
-        if (probeVin.length < 11) return;
-        /* Atvērta pilnā atskaite citā ceļā: nepāradresē, tur ir poga „Nosūtīt uz PROVIN”. */
-        if (isCheckcarReportPage()) {
-          done = true;
-          window.clearInterval(interval);
-          return;
-        }
-        done = true;
-        window.clearInterval(interval);
-        console.log("PROVIN checkcar: atveru atskaiti", probeVin);
-        location.assign("https://checkcar.vin/report/check/" + encodeURIComponent(probeVin));
-        return;
-      }
-      done = true;
-      window.clearInterval(interval);
-      console.log("PROVIN checkcar: skaitu fotogrāfijas", probeVin);
-      watchCheckcarPhotos(probeVin);
       return;
     }
 

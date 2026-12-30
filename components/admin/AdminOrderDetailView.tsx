@@ -648,7 +648,7 @@ export function AdminOrderDetailView({
                     <span className="font-semibold text-[#c62828]">{order.paymentAdjustmentLabel}</span>
                   ) : null}
                   {order.urgentDeadlineIso ? (
-                    <AdminUrgentBadge deadlineIso={order.urgentDeadlineIso} refunded={order.urgentRefunded} />
+                    <AdminUrgentBadge deadlineIso={order.urgentDeadlineIso} refunded={order.urgentRefunded} closed={order.fullyReversed} />
                   ) : null}
                   {order.paymentStatus === "paid" && order.amountTotal != null && !isPartnerVin ? (
                     <>
