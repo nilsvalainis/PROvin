@@ -22,6 +22,7 @@ import {
   problemsMissing,
   problemsNeedAi,
   quickEvalCommentIssues,
+  quickEvalForbiddenWords,
   sanitizeQuickEvalClientComment,
   shortenProblemText,
   listingSpecsFromOptions,
@@ -229,6 +230,14 @@ describe("klienta komentāra aizsargi", () => {
     expect(quickEvalCommentIssues("Iesakām nepirkt šo auto.")).toContain("verdict");
     expect(quickEvalCommentIssues("Mūsu eksperts iesaka padomāt.")).toContain("forbidden_word");
     expect(quickEvalCommentIssues("Nobraukuma vēsturē ir neatbilstības, kuras vērts noskaidrot.")).toEqual([]);
+  });
+
+  it("kopīgā vārdnīca: saime, injektori un kaite ir aizliegti arī šeit, ar pašu vārdu", () => {
+    const t = "Šai dzinēju saimei var būt sagaidāmas eļļas noplūdes.";
+    expect(quickEvalCommentIssues(t)).toEqual(["forbidden_word"]);
+    expect(quickEvalForbiddenWords(t)).toEqual(["saime"]);
+    expect(quickEvalCommentIssues("Injektori jāpārbauda.")).toContain("forbidden_word");
+    expect(sanitizeQuickEvalClientComment(`Vēsturē ir ieraksti. ${t}`)).toBe("Vēsturē ir ieraksti.");
   });
 
   it("esošās (apstiprinātās) sagataves aizsargs neaizskar", () => {

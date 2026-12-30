@@ -15,6 +15,7 @@ import { changeQuickEvalStatus, postQuickEval, refreshAfterChange } from "@/comp
 import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { parseAdminAiResponse, readGeneratedAdminAiText } from "@/lib/admin-ai-client-errors";
 import { normalizeWhatsAppPhoneDigits, whatsAppChatUrl } from "@/lib/admin-whatsapp-phone";
+import { ADMIN_RAIL_ASIDE, ADMIN_RAIL_BOX, ADMIN_RAIL_BTN } from "@/lib/admin-rail-styles";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import { answerBody, composeAnswer, insertAnswerSentence, removeAnswerSentence } from "@/lib/listing-peek-answer";
 import { LISTING_PEEK_REMOVED_TEXT } from "@/lib/listing-peek-comment-presets";
@@ -28,7 +29,9 @@ import {
   draftCommentBody,
   mergeSignals,
   newManualSignalId,
+  QUICK_EVAL_COMMENT_SOFT_MAX,
   quickEvalCommentIssues,
+  quickEvalForbiddenWords,
   type QuickEvalCountrySegment,
   type QuickEvalLtabView,
   type QuickEvalMileageDrop,
@@ -362,6 +365,7 @@ function Evaluation(p: QuickEvalPageProps) {
   const offerNow = p.offers.find((o) => o.id === offer) ?? p.offers[0]!;
   const last = p.points[p.points.length - 1] ?? null;
   const digits = normalizeWhatsAppPhoneDigits(peek.phone);
+  const copyRail = (value: string) => void copyTextToClipboard(value).then((ok) => show(ok ? `Nokopēts ${value}` : "Neizdevās nokopēt"));
 
   // Nopirka, vēl negaidot atbildi: atbildēt joprojām var.
   const actions: ReactNode = p.bought && done ? (
@@ -536,7 +540,13 @@ function Evaluation(p: QuickEvalPageProps) {
                     {issues.length ? (
                       <p className={q.issue} role="alert">
                         <Dot tone="err" />
-                        Tekstā: {issues.map((k) => QUICK_EVAL_COMMENT_ISSUE_LABEL[k]).join(", ")}
+                        Tekstā: {issues.map((k) => (k === "forbidden_word" ? `aizliegts vārds «${quickEvalForbiddenWords(body, approved).join("», «")}»` : QUICK_EVAL_COMMENT_ISSUE_LABEL[k])).join(", ")}
+                      </p>
+                    ) : null}
+                    {body.trim().length > QUICK_EVAL_COMMENT_SOFT_MAX ? (
+                      <p className={q.issue} data-qe="garums">
+                        <Dot tone="warn" />
+                        Garš teksts: {body.trim().length} zīmes, ieteicams līdz {QUICK_EVAL_COMMENT_SOFT_MAX}
                       </p>
                     ) : null}
                     <div className={q.line2}>
@@ -572,6 +582,38 @@ function Evaluation(p: QuickEvalPageProps) {
         </div>
         <ScanView peekId={peek.id} vin={p.car.vin} scan={p.scan} hasListing={Boolean(peek.listingUrl)} show={show} />
       </IosSub>
+
+      {/* Labā mala datorā: tās pašas ātrās pogas, kas līdz 30.12 (kopēt VIN un numuru, WhatsApp, sludinājums). */}
+      <aside className={ADMIN_RAIL_ASIDE} aria-label="Ātrās darbības" data-qe="atras-pogas">
+        <div className={ADMIN_RAIL_BOX}>
+          {p.car.vin ? (
+            <button type="button" className={ADMIN_RAIL_BTN} title={`Kopēt VIN ${p.car.vin}`} onClick={() => copyRail(p.car.vin)}>
+              VIN
+            </button>
+          ) : null}
+          {p.car.plate ? (
+            <button type="button" className={ADMIN_RAIL_BTN} title={`Kopēt numuru ${p.car.plate}`} onClick={() => copyRail(p.car.plate)}>
+              {p.car.plate}
+            </button>
+          ) : null}
+          {peek.listingUrl ? (
+            <a href={peek.listingUrl} target="_blank" rel="noopener noreferrer" className={ADMIN_RAIL_BTN} title={peek.listingUrl}>
+              Sludinājums
+            </a>
+          ) : null}
+          {digits ? (
+            <a href={whatsAppChatUrl(digits)} target="_blank" rel="noopener noreferrer" className={ADMIN_RAIL_BTN}>
+              WhatsApp
+            </a>
+          ) : null}
+          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => setSheet("foto")}>
+            Foto {p.more.photos.length || ""}
+          </button>
+          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => setSheet("vesture")}>
+            Vēsture
+          </button>
+        </div>
+      </aside>
 
       <QuickEvalSheets {...sheetProps} id={isMoreSheet(sheet) ? sheet : null} />
       <Sheet open={sheet === "vairak"} title="Vairāk" onClose={close}>

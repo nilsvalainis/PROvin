@@ -390,6 +390,10 @@
     padding: 4px 8px 40px;
     margin: 0;
   }
+  /* vieta ātrajām pogām labajā malā */
+  .page {
+    padding-right: 84px;
+  }
   .phone {
     display: none;
   }

@@ -7,6 +7,8 @@
  * summām, avotu nosaukumiem, bez «pirkt / nepirkt» verdikta un bez vārda «eksperts»; mudina pasūtīt AUDITU
  * vai dīlera datus.
  */
+import { applyBannedVocabularyReplacements, PROVIN_BANNED_VOCABULARY } from "@/lib/provin-banned-vocabulary";
+import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
 import {
   LISTING_PEEK_COMMENT_CLOSER,
@@ -688,6 +690,24 @@ const ISSUE_RES: Array<{ kind: QuickEvalCommentIssueKind; re: RegExp }> = [
   { kind: "forbidden_word", re: /ekspert|čom/i },
 ];
 
+/** Klienta tekstā parasti pietiek ar tik zīmēm (4-6 teikumi); garāku adminā tikai parāda, sūtīšanu nebloķē. */
+export const QUICK_EVAL_COMMENT_SOFT_MAX = 600;
+
+/** Aizliegtie vārdi tekstā, kā tie uzrakstīti: kopīgā PROVIN vārdnīca (saime, injektori, kaite u.c.) + šīs lapas vārdi. */
+function forbiddenWords(text: string): string[] {
+  const own = ISSUE_RES.find((r) => r.kind === "forbidden_word")!.re.exec(text)?.[0];
+  const hits = [
+    ...(own ? [own] : []),
+    ...PROVIN_BANNED_VOCABULARY.map((e) => e.pattern.exec(text)?.[0] ?? ""),
+    ...findClientWordingHits(text).map((h) => h.match),
+  ];
+  return [...new Set(hits.map((h) => h.trim().toLowerCase()).filter(Boolean))];
+}
+
+export function quickEvalForbiddenWords(text: string, approved: readonly string[] = []): string[] {
+  return forbiddenWords(withoutApprovedPhrases(text, approved));
+}
+
 /** Nila apstiprinātās sagataves (esošie šabloni) - aizsargs tās nevērtē, tikai pārējo tekstu. */
 const APPROVED_PHRASES: readonly string[] = [
   LISTING_PEEK_COMMENT_CLOSER,
@@ -703,7 +723,7 @@ function withoutApprovedPhrases(text: string, extra: readonly string[]): string 
 
 /** Pārbaude bez izņēmumiem - šablona teikumam, pirms to saglabā. */
 export function quickEvalRawCommentIssues(text: string): QuickEvalCommentIssueKind[] {
-  return ISSUE_RES.filter((r) => r.re.test(text)).map((r) => r.kind);
+  return ISSUE_RES.filter((r) => (r.kind === "forbidden_word" ? forbiddenWords(text).length > 0 : r.re.test(text))).map((r) => r.kind);
 }
 
 /** Kas klienta komentārā pārkāpj principu (rāda adminam; nosūtīšanu bloķē). Esošās sagataves netiek vērtētas. */
@@ -723,7 +743,8 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
   const keep = new Set([quickEvalOfferSentence("audits"), quickEvalOfferSentence("dealer")].filter(Boolean));
   const phrases = [...approved, ...APPROVED_PHRASES];
   // AI drīkst lietot sagataves vārds vārdā: tās paliek, vērtē tikai AI pašas teikumus.
-  const paragraphs = text.replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
+  // Vārdus, kam ir drošs aizstājējs, vispirms nomaina, lai nepazūd viss teikums.
+  const paragraphs = applyBannedVocabularyReplacements(text).replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
   const out: string[] = [];
   for (const p of paragraphs) {
     const trimmed = p.trim();

@@ -15,6 +15,7 @@ import {
   vinScanSourceCategory,
   vinScanSourceLinkOnly,
 } from "@/lib/vin-scan/catalog";
+import { isVinScanHealthFailure } from "@/lib/vin-scan/source-health-outcomes";
 import { czPoliceSearchUrl, parseCzPoliceDetail, parseCzPoliceHits, parseCzPoliceSearch } from "@/lib/vin-scan/cz-police";
 import { freeVinScanSourceIds, isPaidVinScanSourceId } from "@/lib/vin-scan/free-sources";
 import { vinScanManualLinks } from "@/lib/vin-scan/manual-links";
@@ -111,6 +112,13 @@ describe("CZ policija (Pátrání po vozidlech)", () => {
       expect(buildVinScanFacts([row], CZ_VIN).wanted).toEqual([]);
     }
     expect(parseCzPoliceSearch(403, "", CZ_VIN).summary).toContain("piekļuve atteikta");
+  });
+
+  it("policijas lapa atslēgta pēc kiberuzbrukuma: skaidrs teksts, nav mūsu kļūda, nav «nav meklēšanā»", () => {
+    const html = "<p>Z důvodu kybernetického útoku proběhlo dočasné odpojení systémů Policie ČR.</p>";
+    const row = parseCzPoliceSearch(503, html, CZ_VIN);
+    expect(row).toMatchObject({ status: "unknown", summary: "Čehijas policija savu lapu ir atslēgusi, nav pārbaudīts" });
+    expect(isVinScanHealthFailure(row.status, row.summary)).toBe(false);
   });
 
   it("zonde: viens GET bez trāpījuma; ar trāpījumu vēl detaļu lapa", async () => {
