@@ -39,8 +39,14 @@ import {
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
 import { getUrgentAvailability } from "@/lib/urgent-availability";
-import { isUrgentPhase, urgentProductForPlanId, urgentStripeMetadata, type UrgentQuote } from "@/lib/urgent-order";
-import { getUrgentCopy, urgentStripeLineName } from "@/lib/urgent-order-copy";
+import {
+  acceptShownUrgentQuote,
+  urgentCheckoutExpiresAt,
+  urgentProductForPlanId,
+  urgentStripeMetadata,
+  type UrgentQuote,
+} from "@/lib/urgent-order";
+import { getUrgentCopy, urgentStripeLineName, urgentWhen } from "@/lib/urgent-order-copy";
 
 export const runtime = "nodejs";
 
@@ -79,8 +85,8 @@ export async function POST(req: Request) {
     dealerConsent?: unknown;
     /** «Steidzami» piepirkums (tikai AUDITS un dīlera dati). Pieejamību un cenu nosaka serveris. */
     urgent?: unknown;
-    /** Fāze, ko klients redzēja kartītē («early»/«late») - ja mainījusies, lūdz apstiprināt vēlreiz. */
-    urgentPhase?: unknown;
+    /** Termiņš (ISO), ko klients redzēja kartītē - ja tas vairs nav spēkā, rāda jauno un lūdz apstiprināt vēlreiz. */
+    urgentDeadline?: unknown;
     sourcePage?: unknown;
     companyName?: unknown;
     companyReg?: unknown;
@@ -159,10 +165,11 @@ export async function POST(req: Request) {
     }
   }
   /**
-   * «Steidzami» (Nils 05.12): serveris pārbauda slēdzi, dienas limitu un fāzi checkout brīdī -
-   * klients to nevar apiet. Termiņš fiksēts metadata (`urgentDeadlineIso`).
+   * «Steidzami» (Nils 05.12): serveris pārbauda slēdzi, dienas limitu un diennakts laiku checkout brīdī -
+   * klients to nevar apiet. Termiņš fiksēts metadata (`urgentDeadlineIso`) un ir tas pats, ko klients redzēja.
    */
   let urgent: UrgentQuote | null = null;
+  const orderedAtMs = Date.now();
   if (raw.urgent === true) {
     const product = urgentProductForPlanId(plan.id);
     if (!product) {
@@ -170,24 +177,25 @@ export async function POST(req: Request) {
     }
     let quote: UrgentQuote | null = null;
     try {
-      quote = (await getUrgentAvailability({ fresh: true })).quotes[product];
+      quote = (await getUrgentAvailability({ fresh: true, nowMs: orderedAtMs })).quotes[product];
     } catch {
       quote = null;
     }
     if (!quote) {
       return NextResponse.json({ error: getUrgentCopy(locale).unavailable, code: "urgent_unavailable" }, { status: 409 });
     }
-    if (isUrgentPhase(raw.urgentPhase) && raw.urgentPhase !== quote.phase) {
-      return NextResponse.json({ error: getUrgentCopy(locale).changed, code: "urgent_changed" }, { status: 409 });
+    urgent = acceptShownUrgentQuote(quote, raw.urgentDeadline);
+    if (!urgent) {
+      const when = urgentWhen(quote.deadlineIso, orderedAtMs, locale);
+      return NextResponse.json({ error: getUrgentCopy(locale).changed(when), code: "urgent_changed" }, { status: 409 });
     }
-    urgent = quote;
   }
   const urgentLineItems = urgent
     ? [
         {
           price_data: {
             currency: "eur",
-            product_data: { name: urgentStripeLineName(urgent.product, urgent.phase, locale) },
+            product_data: { name: urgentStripeLineName(urgent.deadlineIso, orderedAtMs, locale) },
             unit_amount: urgent.priceCents,
           },
           quantity: 1,
@@ -257,6 +265,8 @@ export async function POST(req: Request) {
     line_items: [lineItem, ...urgentLineItems],
     success_url: `${origin}${thanksPath}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}${cancelPath}`,
+    // Solītais termiņš nedrīkst novecot atvērtā Stripe lapā.
+    ...(urgent ? { expires_at: urgentCheckoutExpiresAt(Date.now()) } : {}),
     customer_creation: "always",
     phone_number_collection: { enabled: true },
     billing_address_collection: "auto",

@@ -27,6 +27,21 @@
       }
     ],
     "unpaidTitle": "We don't see a payment here.",
-    "unpaidBody": "Check your email or write to us."
+    "unpaidBody": "Check your email or write to us.",
+    "dealerBody": "Your order is registered. You will get a confirmation by email shortly.",
+    "dealerSteps": [
+      {
+        "title": "Payment received",
+        "note": "now"
+      },
+      {
+        "title": "Collecting dealer data",
+        "note": "up to 36 h"
+      },
+      {
+        "title": "Data in your inbox",
+        "note": ""
+      }
+    ]
   }
 }

@@ -1,14 +1,23 @@
 import "server-only";
 import { checkoutAmountCentsToEur } from "@/lib/google-ads";
+import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { getStripe } from "@/lib/stripe";
 import { resolveCheckoutSessionAmountTotalCents } from "@/lib/stripe-session";
+import { parseUrgentMetadata } from "@/lib/urgent-order";
 
 /**
  * Stripe Checkout sesija pateicības lapai.
  * `missing` - Stripe skaidri pasaka, ka apmaksas (vai sesijas) nav; `unknown` - Stripe neatbildēja, tad klientam
  * nedrīkst rakstīt «maksājumu neredzam». `valueEur` - konversijai, tikai apmaksātai sesijai ar summu.
  */
-export type CheckoutPaidState = { status: "paid" | "missing" | "unknown"; valueEur: number | null };
+export type CheckoutPaidState = {
+  status: "paid" | "missing" | "unknown";
+  valueEur: number | null;
+  /** Privāts dīlera datu pasūtījums - pateicības lapā citi soļi un termiņš. */
+  dealer?: true;
+  /** Pasūtīts ar «Steidzami»: klientam apsolītais termiņš. */
+  urgentDeadlineIso?: string;
+};
 
 export async function getCheckoutPaidState(sessionId: string): Promise<CheckoutPaidState> {
   const id = sessionId.trim();
@@ -22,7 +31,16 @@ export async function getCheckoutPaidState(sessionId: string): Promise<CheckoutP
       return { status: session.status === "complete" ? "unknown" : "missing", valueEur: null };
     }
     const cents = resolveCheckoutSessionAmountTotalCents(session) ?? session.amount_total;
-    return { status: "paid", valueEur: typeof cents === "number" && cents > 0 ? checkoutAmountCentsToEur(cents) : null };
+    const meta = session.metadata ?? {};
+    const urgent = parseUrgentMetadata(meta);
+    const dealer =
+      !meta.partner_id && isDealerDataAutoFetchOrder({ checkoutLine: meta.checkout_line ?? null, amountTotalCents: cents ?? null });
+    return {
+      status: "paid",
+      valueEur: typeof cents === "number" && cents > 0 ? checkoutAmountCentsToEur(cents) : null,
+      ...(dealer ? { dealer: true as const } : {}),
+      ...(urgent ? { urgentDeadlineIso: urgent.deadlineIso } : {}),
+    };
   } catch (e) {
     const code = (e as { code?: unknown } | null)?.code;
     return { status: code === "resource_missing" ? "missing" : "unknown", valueEur: null };

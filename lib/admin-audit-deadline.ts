@@ -1,6 +1,6 @@
 /**
  * Sagatavošanas SLA no pasūtījuma laika (Stripe `created`, piepirkumam - apmaksas brīdis):
- * PROVIN AUDITS / MINI / Business 48 h, OFICIĀLĀ DĪLERA DATI 24 h (Nils 01.12).
+ * PROVIN AUDITS / MINI / Business 48 h, OFICIĀLĀ DĪLERA DATI 36 h (Nils 30.12), B2B dīlera dati 24 h (bez izmaiņām).
  */
 import { isDealerHighlightAdminOrder } from "@/lib/admin-customer-identity";
 
@@ -27,8 +27,10 @@ export function isAdminOrderInactive(r: {
 }
 
 export const AUDIT_PREPARATION_DEADLINE_MS = 48 * 60 * 60 * 1000;
-/** Dīlera datu atskaite: līdz 24 h (Nils 01.12). */
-export const DEALER_PREPARATION_DEADLINE_MS = 24 * 60 * 60 * 1000;
+/** Dīlera datu atskaite privātam klientam: līdz 36 h (Nils 30.12). */
+export const DEALER_PREPARATION_DEADLINE_MS = 36 * 60 * 60 * 1000;
+/** B2B partnera dīlera dati: līdz 24 h, kā solīts partneru platformā. */
+export const DEALER_B2B_PREPARATION_DEADLINE_MS = 24 * 60 * 60 * 1000;
 /** Pill + proaktīvais brīdinājums: atlikušas ≤ 3 h. */
 export const AUDIT_PREPARATION_URGENT_MS = 3 * 60 * 60 * 1000;
 
@@ -38,17 +40,20 @@ export type AuditDeadlineStatus = "ok" | "urgent" | "overdue";
 export type OrderDeadlineProduct = {
   checkoutLine?: string | null;
   amountTotalCents?: number | null;
+  /** B2B partnera pasūtījums (`ptr_...`). */
+  partnerId?: string | null;
 };
 
-/** Termiņa garums (ms): dīlera dati 24 h, pārējie 48 h. */
+/** Termiņa garums (ms): dīlera dati 36 h (B2B 24 h), pārējie 48 h. */
 export function orderPreparationWindowMs(product?: OrderDeadlineProduct | null): number {
   if (!product) return AUDIT_PREPARATION_DEADLINE_MS;
   const line = (product.checkoutLine ?? "").trim().toLowerCase();
-  if (line === "dealer") return DEALER_PREPARATION_DEADLINE_MS;
+  const dealerMs = product.partnerId?.trim() ? DEALER_B2B_PREPARATION_DEADLINE_MS : DEALER_PREPARATION_DEADLINE_MS;
+  if (line === "dealer") return dealerMs;
   // Skaidri cits produkts - cenai nav nozīmes (piem. akcijas cena zem dīlera griestiem).
   if (NON_DEALER_DEADLINE_LINES.has(line)) return AUDIT_PREPARATION_DEADLINE_MS;
   // Veci / «audit» līnijas pasūtījumi bez skaidra produkta: tāpat kā sarakstā - pēc summas.
-  return isDealerHighlightAdminOrder(product) ? DEALER_PREPARATION_DEADLINE_MS : AUDIT_PREPARATION_DEADLINE_MS;
+  return isDealerHighlightAdminOrder(product) ? dealerMs : AUDIT_PREPARATION_DEADLINE_MS;
 }
 
 const NON_DEALER_DEADLINE_LINES = new Set([
@@ -63,7 +68,7 @@ const NON_DEALER_DEADLINE_LINES = new Set([
   "koreausa",
 ]);
 
-/** Kolonnas virsraksts / žetoni: «24 h» vai «48 h». */
+/** Kolonnas virsraksts / žetoni: «24 h», «36 h» vai «48 h». */
 export function orderPreparationWindowLabel(product?: OrderDeadlineProduct | null): string {
   return `${Math.round(orderPreparationWindowMs(product) / (60 * 60 * 1000))} h`;
 }
@@ -126,6 +131,7 @@ export function collectAuditSlaWarningCandidates<
     id: string;
     created: number;
     deadlineFromUnix?: number | null;
+    urgentDeadlineIso?: string | null;
     auditComplete?: boolean;
     isB2bPack?: boolean;
     fullyReversed?: boolean;
@@ -135,7 +141,8 @@ export function collectAuditSlaWarningCandidates<
   const out: T[] = [];
   for (const r of rows) {
     if (isAdminOrderInactive(r)) continue;
-    const { status } = formatAuditDeadlineRemaining(r.deadlineFromUnix ?? r.created, nowMs, orderPreparationWindowMs(r));
+    const { startUnix, windowMs } = orderDeadlineAnchor(r);
+    const { status } = formatAuditDeadlineRemaining(startUnix, nowMs, windowMs);
     if (status === "urgent") out.push(r);
   }
   return out;

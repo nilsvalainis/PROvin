@@ -1,8 +1,8 @@
 /**
- * «Steidzami» teksti (makets 3c, 05.12): mājas lapas kartīte, Stripe rinda, apstiprinājuma e-pasts.
- * LV teksti tieši no maketa; EN/RU/DE - tulkojumi. Tikai īsā defise.
+ * «Steidzami» teksti (makets v7, 30.12): kartīte, Stripe rinda, pateicības lapa, apstiprinājuma e-pasts.
+ * LV teksti tieši no maketa; EN/RU/DE - tulkojumi. Tikai īsā defise. Termiņa teksts vienmēr no `deadlineIso`.
  */
-import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
+import { urgentDeadlineView, type UrgentDeadlineView, type UrgentProduct } from "@/lib/urgent-order";
 
 export type UrgentLang = "lv" | "en" | "ru" | "de";
 
@@ -11,117 +11,155 @@ export function urgentLang(locale: string | null | undefined): UrgentLang {
   return l === "en" || l === "ru" || l === "de" ? l : "lv";
 }
 
-type PhaseText = Record<UrgentPhase, string>;
-
 export type UrgentCopy = {
-  /** «Steidzami ⌄» poga Izpilde rindā. */
-  toggle: string;
-  /** Pirmā izvēle. */
-  standard: string;
-  /** Otrās izvēles virsraksts («Steidzami»); termiņš zem tā. */
-  urgentSub: string;
-  free: string;
-  refundNote: string;
-  /** Standarta termiņš radio rindā un Izpilde rindā. */
-  standardTurnaround: Record<UrgentProduct, string>;
-  /** Otrās izvēles termiņš zem virsraksta («Šodien līdz 24:00»). */
-  head: Record<UrgentProduct, PhaseText>;
-  /** Izpilde rindas vērtība, kad izvēlēts «Steidzami». */
-  turnaround: Record<UrgentProduct, PhaseText>;
-  /** Stripe rindas prefikss: «Steidzami - <termiņš>». */
-  stripeLine: string;
-  emailUrgentLabel: string;
-  emailReadyLabel: string;
+  /** Rindas nosaukums kartītē, Stripe un e-pastā. */
+  name: string;
+  infoAria: string;
+  /** Skaidrojums zem «i». */
+  info: Record<UrgentProduct, string>;
+  /** «Saņemsi 24-72 stundu laikā». */
+  standard: Record<UrgentProduct, string>;
+  /** «Saņemsi šodien līdz 24:00». */
+  receive: (when: string) => string;
+  /** «šodien līdz 24:00» / «līdz rītdienas 19:30» / «līdz 30.03. plkst. 00:30». */
+  when: (v: UrgentDeadlineView) => string;
+  emailBody: Record<UrgentProduct, (when: string) => string>;
+  emailTotal: string;
   unavailable: string;
-  changed: string;
+  changed: (when: string) => string;
+  /** Pateicības lapas piedāvājums. */
+  addon: {
+    title: string;
+    line: Record<UrgentProduct, (when: string) => string>;
+    button: (price: string) => string;
+    decline: string;
+    doneTitle: string;
+    /** Atgriezās no Stripe, bet apmaksa vēl nav apstiprināta. */
+    pending: string;
+    error: string;
+  };
 };
 
 const LV: UrgentCopy = {
-  toggle: "Steidzami",
-  standard: "Standarta",
-  urgentSub: "Steidzami",
-  free: "Iekļauts",
-  refundNote: "Ja nepaspēsim, piemaksu atmaksāsim automātiski.",
-  standardTurnaround: { audits: "24-72 h", dealer: "līdz 24 h" },
-  head: {
-    audits: { early: "Šodien līdz 24:00", late: "24 h laikā", lateNoon: "Rīt līdz 12:00" },
-    dealer: { early: "1-6 h laikā", late: "Rīt līdz 12:00", lateNoon: "Rīt līdz 12:00" },
+  name: "Steidzami",
+  infoAria: "Vairāk par steidzamu pasūtījumu",
+  info: {
+    audits: "Ja nepaspēsim, piemaksu atgriezīsim kontā automātiski.",
+    dealer: "Parasti dati ir gatavi jau 1-2 stundu laikā. Ja nepaspēsim, piemaksu atgriezīsim kontā automātiski.",
   },
-  turnaround: {
-    audits: { early: "šodien", late: "24 h", lateNoon: "rīt līdz 12:00" },
-    dealer: { early: "1-6 h", late: "rīt līdz 12:00", lateNoon: "rīt līdz 12:00" },
+  standard: { audits: "Saņemsi 24-72 stundu laikā", dealer: "Saņemsi 36 stundu laikā" },
+  receive: (w) => `Saņemsi ${w}`,
+  when: (v) =>
+    v.day === "today" ? `šodien līdz ${v.time}` : v.day === "tomorrow" ? `līdz rītdienas ${v.time}` : `līdz ${v.date} plkst. ${v.time}`,
+  emailBody: {
+    audits: (w) => `Atskaiti plānojam sagatavot ${w}. Ja nepaspēsim, piemaksu atgriezīsim kontā automātiski.`,
+    dealer: (w) => `Datus plānojam sagatavot ${w}. Ja nepaspēsim, piemaksu atgriezīsim kontā automātiski.`,
   },
-  stripeLine: "Steidzami",
-  emailUrgentLabel: "Steidzami",
-  emailReadyLabel: "Gatavs",
-  unavailable: "Steidzamā izpilde šobrīd nav pieejama. Vari pasūtīt standarta termiņā.",
-  changed: "Steidzamās izpildes termiņš tikko mainījās. Pārbaudi un spied vēlreiz.",
+  emailTotal: "Kopā",
+  unavailable: "Steidzamu pasūtījumu šobrīd nepieņemam. Vari pasūtīt parastajā termiņā.",
+  changed: (w) => `Steidzamā pasūtījuma termiņš tikko mainījās - tagad saņemsi ${w}. Ja der, spied vēlreiz.`,
+  addon: {
+    title: "Vari saņemt ātrāk",
+    line: { audits: (w) => `Atskaiti saņemsi ${w}.`, dealer: (w) => `Datus saņemsi ${w}.` },
+    button: (p) => `Pasūtīt steidzami - ${p}`,
+    decline: "Nē, paldies",
+    doneTitle: "Piemaksa saņemta",
+    pending: "Maksājumu vēl apstiprina. Apstiprinājumu saņemsi e-pastā.",
+    error: "Neizdevās atvērt apmaksu. Mēģini vēlreiz.",
+  },
 };
 
 const EN: UrgentCopy = {
-  toggle: "Urgent",
-  standard: "Standard",
-  urgentSub: "Urgent",
-  free: "Included",
-  refundNote: "If we miss it, we will refund the surcharge automatically.",
-  standardTurnaround: { audits: "24-72 h", dealer: "within 24 h" },
-  head: {
-    audits: { early: "Today by midnight", late: "Within 24 h", lateNoon: "Tomorrow by 12:00" },
-    dealer: { early: "Within 1-6 h", late: "Tomorrow by 12:00", lateNoon: "Tomorrow by 12:00" },
+  name: "Urgent",
+  infoAria: "More about urgent orders",
+  info: {
+    audits: "If we don't make it, we will return the surcharge to your account automatically.",
+    dealer:
+      "The data is usually ready within 1-2 hours. If we don't make it, we will return the surcharge to your account automatically.",
   },
-  turnaround: {
-    audits: { early: "today", late: "24 h", lateNoon: "tomorrow by 12:00" },
-    dealer: { early: "1-6 h", late: "tomorrow by 12:00", lateNoon: "tomorrow by 12:00" },
+  standard: { audits: "Get it within 24-72 hours", dealer: "Get it within 36 hours" },
+  receive: (w) => `Get it ${w}`,
+  when: (v) =>
+    v.day === "today"
+      ? v.time === "24:00" ? "today by midnight" : `today by ${v.time}`
+      : v.day === "tomorrow"
+        ? v.time === "24:00" ? "by midnight tomorrow" : `by ${v.time} tomorrow`
+        : `by ${v.time} on ${v.date.slice(0, -1)}`,
+  emailBody: {
+    audits: (w) => `We plan to have your report ready ${w}. If we don't make it, we will return the surcharge to your account automatically.`,
+    dealer: (w) => `We plan to have your data ready ${w}. If we don't make it, we will return the surcharge to your account automatically.`,
   },
-  stripeLine: "Urgent",
-  emailUrgentLabel: "Urgent",
-  emailReadyLabel: "Ready",
-  unavailable: "Urgent delivery is not available right now. You can order with the standard turnaround.",
-  changed: "The urgent delivery time has just changed. Please check and press again.",
+  emailTotal: "Total",
+  unavailable: "We are not taking urgent orders right now. You can order with the standard delivery time.",
+  changed: (w) => `The urgent delivery time has just changed - you will now get it ${w}. If that works, press again.`,
+  addon: {
+    title: "You can get it sooner",
+    line: { audits: (w) => `You will have the report ${w}.`, dealer: (w) => `You will have the data ${w}.` },
+    button: (p) => `Order as urgent - ${p}`,
+    decline: "No, thanks",
+    doneTitle: "Surcharge received",
+    pending: "The payment is still being confirmed. You will get a confirmation by email.",
+    error: "The payment page could not be opened. Please try again.",
+  },
 };
 
 const RU: UrgentCopy = {
-  toggle: "Срочно",
-  standard: "Стандарт",
-  urgentSub: "Срочно",
-  free: "Включено",
-  refundNote: "Если не успеем, доплату вернём автоматически.",
-  standardTurnaround: { audits: "24-72 ч", dealer: "до 24 ч" },
-  head: {
-    audits: { early: "Сегодня до 24:00", late: "В течение 24 ч", lateNoon: "Завтра до 12:00" },
-    dealer: { early: "В течение 1-6 ч", late: "Завтра до 12:00", lateNoon: "Завтра до 12:00" },
+  name: "Срочно",
+  infoAria: "Подробнее о срочном заказе",
+  info: {
+    audits: "Если не успеем, доплату автоматически вернём на счёт.",
+    dealer: "Обычно данные готовы уже через 1-2 часа. Если не успеем, доплату автоматически вернём на счёт.",
   },
-  turnaround: {
-    audits: { early: "сегодня", late: "24 ч", lateNoon: "завтра до 12:00" },
-    dealer: { early: "1-6 ч", late: "завтра до 12:00", lateNoon: "завтра до 12:00" },
+  standard: { audits: "Получите в течение 24-72 часов", dealer: "Получите в течение 36 часов" },
+  receive: (w) => `Получите ${w}`,
+  when: (v) =>
+    v.day === "today" ? `сегодня до ${v.time}` : v.day === "tomorrow" ? `завтра до ${v.time}` : `${v.date.slice(0, -1)} до ${v.time}`,
+  emailBody: {
+    audits: (w) => `Отчёт планируем подготовить ${w}. Если не успеем, доплату автоматически вернём на счёт.`,
+    dealer: (w) => `Данные планируем подготовить ${w}. Если не успеем, доплату автоматически вернём на счёт.`,
   },
-  stripeLine: "Срочно",
-  emailUrgentLabel: "Срочно",
-  emailReadyLabel: "Готово",
-  unavailable: "Срочное выполнение сейчас недоступно. Можно заказать в стандартный срок.",
-  changed: "Срок срочного выполнения только что изменился. Проверьте и нажмите ещё раз.",
+  emailTotal: "Итого",
+  unavailable: "Срочные заказы сейчас не принимаем. Можно заказать в обычный срок.",
+  changed: (w) => `Срок срочного заказа только что изменился - теперь получите ${w}. Если подходит, нажмите ещё раз.`,
+  addon: {
+    title: "Можно получить быстрее",
+    line: { audits: (w) => `Отчёт получите ${w}.`, dealer: (w) => `Данные получите ${w}.` },
+    button: (p) => `Заказать срочно - ${p}`,
+    decline: "Нет, спасибо",
+    doneTitle: "Доплата получена",
+    pending: "Платёж ещё подтверждается. Подтверждение придёт на e-mail.",
+    error: "Не удалось открыть оплату. Попробуйте ещё раз.",
+  },
 };
 
 const DE: UrgentCopy = {
-  toggle: "Express",
-  standard: "Standard",
-  urgentSub: "Express",
-  free: "Inklusive",
-  refundNote: "Schaffen wir es nicht, erstatten wir den Aufpreis automatisch.",
-  standardTurnaround: { audits: "24-72 h", dealer: "bis 24 h" },
-  head: {
-    audits: { early: "Heute bis 24:00", late: "Innerhalb von 24 h", lateNoon: "Morgen bis 12:00" },
-    dealer: { early: "Innerhalb von 1-6 h", late: "Morgen bis 12:00", lateNoon: "Morgen bis 12:00" },
+  name: "Express",
+  infoAria: "Mehr zur Express-Bestellung",
+  info: {
+    audits: "Schaffen wir es nicht, erstatten wir den Aufpreis automatisch auf Ihr Konto.",
+    dealer:
+      "Meist sind die Daten schon nach 1-2 Stunden fertig. Schaffen wir es nicht, erstatten wir den Aufpreis automatisch auf Ihr Konto.",
   },
-  turnaround: {
-    audits: { early: "heute", late: "24 h", lateNoon: "morgen bis 12:00" },
-    dealer: { early: "1-6 h", late: "morgen bis 12:00", lateNoon: "morgen bis 12:00" },
+  standard: { audits: "Lieferung in 24-72 Stunden", dealer: "Lieferung in 36 Stunden" },
+  receive: (w) => `Lieferung ${w}`,
+  when: (v) =>
+    v.day === "today" ? `heute bis ${v.time} Uhr` : v.day === "tomorrow" ? `bis morgen, ${v.time} Uhr` : `bis ${v.date}, ${v.time} Uhr`,
+  emailBody: {
+    audits: (w) => `Ihr Bericht soll ${w} fertig sein. Schaffen wir es nicht, erstatten wir den Aufpreis automatisch auf Ihr Konto.`,
+    dealer: (w) => `Ihre Daten sollen ${w} fertig sein. Schaffen wir es nicht, erstatten wir den Aufpreis automatisch auf Ihr Konto.`,
   },
-  stripeLine: "Express",
-  emailUrgentLabel: "Express",
-  emailReadyLabel: "Fertig",
-  unavailable: "Express ist gerade nicht verfügbar. Sie können mit der Standardfrist bestellen.",
-  changed: "Die Express-Frist hat sich gerade geändert. Bitte prüfen und erneut drücken.",
+  emailTotal: "Gesamt",
+  unavailable: "Express-Bestellungen nehmen wir gerade nicht an. Sie können mit der üblichen Lieferzeit bestellen.",
+  changed: (w) => `Die Express-Lieferzeit hat sich gerade geändert - jetzt ${w}. Wenn das passt, bitte erneut drücken.`,
+  addon: {
+    title: "Es geht auch schneller",
+    line: { audits: (w) => `Sie erhalten den Bericht ${w}.`, dealer: (w) => `Sie erhalten die Daten ${w}.` },
+    button: (p) => `Express bestellen - ${p}`,
+    decline: "Nein, danke",
+    doneTitle: "Aufpreis erhalten",
+    pending: "Die Zahlung wird noch bestätigt. Sie erhalten eine Bestätigung per E-Mail.",
+    error: "Die Zahlungsseite konnte nicht geöffnet werden. Bitte erneut versuchen.",
+  },
 };
 
 const BY_LANG: Record<UrgentLang, UrgentCopy> = { lv: LV, en: EN, ru: RU, de: DE };
@@ -136,16 +174,15 @@ export function formatUrgentEur(cents: number, locale: string | null | undefined
   return urgentLang(locale) === "en" ? `€${v}` : `${v.replace(".", ",")} €`;
 }
 
-/** «Steidzami - Šodien līdz 24:00» (Stripe rinda). */
-export function urgentStripeLineName(product: UrgentProduct, phase: UrgentPhase, locale: string | null | undefined): string {
-  const c = getUrgentCopy(locale);
-  return `${c.stripeLine} - ${c.head[product][phase]}`;
+/** «šodien līdz 24:00» attiecībā pret brīdi `refMs`. */
+export function urgentWhen(deadlineIso: string, refMs: number, locale: string | null | undefined): string {
+  const v = urgentDeadlineView(deadlineIso, refMs);
+  return v ? getUrgentCopy(locale).when(v) : "";
 }
 
-/** E-pasta «Gatavs» vērtība: «šodien līdz 24:00» (mazais sākuma burts, ja nav angliski). */
-export function urgentReadyLabel(product: UrgentProduct, phase: UrgentPhase, locale: string | null | undefined): string {
-  const head = getUrgentCopy(locale).head[product][phase];
-  return urgentLang(locale) === "en" ? head : head.charAt(0).toLocaleLowerCase() + head.slice(1);
+/** «Steidzami - šodien līdz 24:00» (Stripe rinda). */
+export function urgentStripeLineName(deadlineIso: string, refMs: number, locale: string | null | undefined): string {
+  return `${getUrgentCopy(locale).name} - ${urgentWhen(deadlineIso, refMs, locale)}`;
 }
 
 const PRICE_RE = /€\s?(\d+)[.,](\d{2})|(\d+)[.,](\d{2})\s?€/;

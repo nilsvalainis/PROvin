@@ -36,7 +36,7 @@ describe("nav automātiskas atmaksas", () => {
       .filter((f) => /refunds\.create\(/.test(readFileSync(f, "utf8")))
       .map((f) => f.slice(root.length + 1));
     // Izņēmums (Nils 05.12): «Steidzami» piemaksas atmaksa nokavētam termiņam - tikai piemaksa, aiz admin karoga
-    // «Automātiskā atmaksa» (noklusējums izslēgts), ar idempotences atslēgu.
+    // «Automātiskā atmaksa», ar idempotences atslēgu.
     expect(hits.sort()).toEqual(["app/api/admin/dealer-data/refund/route.ts", "lib/urgent-refund-run.ts"]);
     const urgentSrc = readFileSync(join(root, "lib/urgent-refund-run.ts"), "utf8");
     expect(urgentSrc).toContain("autoRefundEnabled");

@@ -43,7 +43,7 @@ test.describe("Sākumlapa: pasūtījums līdz Stripe pāradresācijai", () => {
     await dismissCookies(page);
     await page.getByRole("radio", { name: /PROVIN audit/ }).click();
     await page.getByPlaceholder(/WVWZZZ/).first().fill(VIN);
-    await page.getByRole("radio", { name: /^Urgent/ }).click();
+    await page.getByRole("checkbox", { name: /^Urgent/ }).check();
     await expect(page.getByRole("button", { name: /ORDER PROVIN AUDIT/i })).toBeVisible();
     await page.getByRole("button", { name: /ORDER PROVIN AUDIT/i }).click();
 
@@ -62,20 +62,25 @@ test.describe("Sākumlapa: pasūtījums līdz Stripe pāradresācijai", () => {
     expect(p["success_url"]).toContain("/en/paldies");
   });
 
-  test("dators 1280: dīlera dati prasa piekrišanu, tad 24,99 € + «Steidzami» 4,99 €", async ({ page }) => {
+  test("dators 1280: dīlera dati prasa piekrišanu, tad 24,99 € + «Steidzami» 3,49 € (22:00-09:00 piemaksas nav)", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/lv");
     await dismissCookies(page);
     await page.getByRole("radio", { name: /Dīlera dati/ }).click();
     await page.getByPlaceholder(/WVWZZZ/).first().fill(VIN);
-    await page.getByRole("radio", { name: /^Steidzami/ }).click();
+    const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Riga", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+    const open = hour >= 9 && hour < 22;
+    await expect(page.getByText("Saņemsi 36 stundu laikā")).toBeVisible();
+    const urgent = page.getByRole("checkbox", { name: /^Steidzami/ });
+    if (open) await urgent.check();
+    else await expect(urgent).toHaveCount(0);
     const order = page.getByRole("button", { name: /PASŪTĪT DĪLERA DATUS/ });
 
     await order.click(); // bez piekrišanas
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await fake.sessions(), "bez piekrišanas Stripe sesiju neveido").toHaveLength(0);
 
-    await page.locator("[data-hero-order-card] input[type=checkbox]").check();
+    await page.locator("[data-dealer-consent] input").check();
     await order.click();
     const dialog = page.getByRole("dialog");
     await dialog.locator("input[type=email]").fill(EMAIL);
@@ -84,9 +89,9 @@ test.describe("Sākumlapa: pasūtījums līdz Stripe pāradresācijai", () => {
     await page.waitForURL(/\/pay\/cs_test_fake_/);
     const p = await onlySession();
     expect(p["line_items[0][price_data][unit_amount]"]).toBe("2499");
-    expect(p["line_items[1][price_data][unit_amount]"]).toBe("499");
+    expect(p["line_items[1][price_data][unit_amount]"]).toBe(open ? "349" : undefined);
     expect(p["metadata[dealer_consent]"]).toBeTruthy();
-    expect(p["metadata[urgent]"]).toBe("1");
+    expect(p["metadata[urgent]"]).toBe(open ? "1" : undefined);
   });
 
   test("VIN kļūdas: tukšs, par īsu un nederīgs VIN nenoved līdz Stripe", async ({ page }) => {
@@ -108,6 +113,34 @@ test.describe("Sākumlapa: pasūtījums līdz Stripe pāradresācijai", () => {
     expect(await fake.sessions()).toHaveLength(0);
     expect(new URL(page.url()).pathname).toBe("/lv");
   });
+});
+
+/** Kartītes «Steidzami» rinda: «i» skaidrojums, kopsumma, 390 px bez horizontālas ritināšanas. Attēli - `e2e-shots/`. */
+test.describe("«Steidzami» rinda kartītē", () => {
+  for (const [name, width, height] of [["390", 390, 844], ["1280", 1280, 900]] as const) {
+    test(`${name}: «i» atver skaidrojumu, poga rāda kopsummu`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/lv");
+      await dismissCookies(page);
+      await page.getByRole("radio", { name: /PROVIN audits/ }).click();
+      const row = page.locator("[data-urgent-row]");
+      const info = row.getByRole("button", { name: "Vairāk par steidzamu pasūtījumu" });
+      const note = row.getByText("Ja nepaspēsim, piemaksu atgriezīsim kontā automātiski.");
+      await expect(note).toBeHidden();
+      await info.click();
+      await expect(info).toHaveAttribute("aria-expanded", "true");
+      await expect(note).toBeVisible();
+      const box = (await info.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      await row.getByRole("checkbox", { name: "Steidzami" }).check();
+      await expect(page.getByRole("button", { name: /PASŪTĪT PROVIN AUDITU 119,98 €/ })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await page.locator("[data-hero-order-card]").first().screenshot({ path: `e2e-shots/steidzami-kartite-audits-${name}.png` });
+      await page.getByRole("radio", { name: /Dīlera dati/ }).click();
+      await expect(page.getByText("Saņemsi 36 stundu laikā")).toBeVisible();
+      await page.locator("[data-hero-order-card]").first().screenshot({ path: `e2e-shots/steidzami-kartite-dileris-${name}.png` });
+    });
+  }
 });
 
 /** CSDD atbildi pārlūkā aizstāj (serverim ārējie izsaukumi e2e vidē ir bloķēti). */

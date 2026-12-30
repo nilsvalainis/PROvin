@@ -3,6 +3,7 @@ import {
   DEALER_PREPARATION_DEADLINE_MS,
   formatAuditDeadlineRemaining,
   isAdminOrderInactive,
+  orderDeadlineAnchor,
 } from "@/lib/admin-audit-deadline";
 import { isDealerHighlightAdminOrder } from "@/lib/admin-customer-identity";
 
@@ -13,7 +14,7 @@ export type ProHomeTile = {
   nextDeadlineFromUnix: number | null;
   /** Vecākā kavētā termiņa sākums (unix s) - telefona «Šodien»: «vecākais 24 d». Tikai, ja ir kavētie. */
   oldestOverdueFromUnix?: number;
-  /** Termiņa garums (ms): pasūtījumi 48 h, dīleri 24 h (Nils 01.12). Nav = 48 h. */
+  /** Termiņa garums (ms): pasūtījumi 48 h, dīleri 36 h (Nils 30.12). Nav = 48 h. */
   windowMs?: number;
 };
 
@@ -35,6 +36,8 @@ export function rigaDayKey(ms: number): string {
 type Row = {
   created: number;
   deadlineFromUnix?: number | null;
+  urgentDeadlineIso?: string | null;
+  partnerId?: string | null;
   auditComplete?: boolean;
   isB2bPack?: boolean;
   fullyReversed?: boolean;
@@ -66,7 +69,9 @@ export function summarizeProHome(rows: readonly Row[], nowMs: number): ProHomeSu
     }
     if (isAdminOrderInactive(r)) continue;
     const tile = isDealerHighlightAdminOrder({ checkoutLine: r.checkoutLine, amountTotalCents: r.amountTotalCents }) ? out.dealers : out.orders;
-    const from = r.deadlineFromUnix ?? r.created;
+    // Flīzei viens termiņa garums; «Steidzami» un B2B sākumu pārbīda tā, lai beigas sakristu ar īsto termiņu.
+    const anchor = orderDeadlineAnchor(r);
+    const from = anchor.startUnix + Math.round((anchor.windowMs - (tile.windowMs ?? 0)) / 1000);
     tile.count += 1;
     if (formatAuditDeadlineRemaining(from, nowMs, tile.windowMs).status === "overdue") {
       tile.overdue += 1;

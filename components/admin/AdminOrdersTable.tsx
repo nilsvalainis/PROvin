@@ -152,11 +152,11 @@ export function adminOrderDayLabel(dayKey: string, nowMs: number): string {
   return `${d}. ${LV_MONTHS[m - 1]}${thisYear ? "" : ` ${y}`}`;
 }
 
-/** Termiņa garums rindai: dīlera dati 24 h, pārējie 48 h (Nils 01.12). Piepirkumam rinda jau ir mērķa produkts. */
-function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null; urgentDeadlineIso?: string }): number {
+/** Termiņa garums rindai: dīlera dati 36 h (B2B 24 h), pārējie 48 h. Piepirkumam rinda jau ir mērķa produkts. */
+function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null; partnerId?: string | null; urgentDeadlineIso?: string }): number {
   // «Steidzami»: termiņš ir solītais brīdis (sākums = termiņš, logs 0).
   if (urgentDeadlineUnix(o) != null) return 0;
-  return orderPreparationWindowMs({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal });
+  return orderPreparationWindowMs({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal, partnerId: o.partnerId });
 }
 
 function urgentDeadlineUnix(o: { urgentDeadlineIso?: string }): number | null {
@@ -1051,7 +1051,7 @@ export function AdminOrdersTable({
 
   return (
     <>
-      {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
+      {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 36 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
       {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
       <div className="mt-2 hidden flex-col gap-2 md:flex" data-orders-toolbar>
@@ -1489,7 +1489,7 @@ export function AdminOrdersTable({
         <table className="w-full min-w-[960px] text-left text-sm">
           <thead>
             <tr className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
-              <th className={`${hug} py-2.5 pl-4 pr-4`} title="Audits 48 h, dīlera dati 24 h">Termiņš (48 / 24 h)</th>
+              <th className={`${hug} py-2.5 pl-4 pr-4`} title="Audits 48 h, dīlera dati 36 h, B2B dīlera dati 24 h">Termiņš (48 / 36 h)</th>
               <th className="py-2.5 pr-4">Marka, modelis, VIN</th>
               <th className={`${hug} py-2.5 pr-2 text-right`}>Summa</th>
               <th className="py-2.5 pr-4">Klients</th>

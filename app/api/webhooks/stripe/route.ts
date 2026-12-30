@@ -54,6 +54,8 @@ import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { fulfillManualOrderPayment } from "@/lib/manual-order-fulfill";
 import { isManualOrderPaymentFulfillment } from "@/lib/manual-order-payment";
 import { fulfillOrderUpsellPayment } from "@/lib/order-upsell-fulfill";
+import { fulfillUrgentAddonPayment } from "@/lib/urgent-addon-fulfill";
+import { isUrgentAddonFulfillment } from "@/lib/urgent-addon-fulfillment";
 import { businessLinkHashFromStripeMetadata, businessLinkPaidVinMismatch } from "@/lib/business-link";
 import { clientLinkHashFromStripeMetadata } from "@/lib/client-link";
 import { consumeBusinessLinkByHash } from "@/lib/business-link-store";
@@ -100,11 +102,19 @@ async function fulfillPaidCheckoutSession(
     return "done";
   }
 
-  if (stripeShouldSendMetaPurchase({ paymentStatus: ps, sessionDedupeAcquired: true })) {
+  /** Piemaksa par jau ieskaitītu pasūtījumu - otra pirkuma konversija nav vajadzīga. */
+  const urgentAddon = isUrgentAddonFulfillment(session.metadata?.fulfillment);
+  if (!urgentAddon && stripeShouldSendMetaPurchase({ paymentStatus: ps, sessionDedupeAcquired: true })) {
     void notifyMetaPurchaseFromStripeSession(session);
   }
 
   try {
+    if (urgentAddon) {
+      await fulfillUrgentAddonPayment(session);
+      await completeStripeEvent(fulfillDedupeKey(thinSession.id));
+      return "done";
+    }
+
     if ((session.metadata?.fulfillment ?? "").trim() === "order_upsell") {
       await fulfillOrderUpsellPayment(session);
       await completeStripeEvent(fulfillDedupeKey(thinSession.id));
@@ -276,7 +286,7 @@ async function fulfillPaidCheckoutSession(
                   const u = parseUrgentMetadata(session.metadata);
                   if (!u) return null;
                   const product = (session.metadata?.checkout_line ?? "").trim() === "dealer" ? "dealer" : "audits";
-                  return { product, phase: u.phase, priceCents: u.priceCents, deadlineIso: u.deadlineIso } as const;
+                  return { product, priceCents: u.priceCents, deadlineIso: u.deadlineIso } as const;
                 })(),
               });
               console.info("[stripe webhook] payment confirmation email sent", { sessionId: session.id });

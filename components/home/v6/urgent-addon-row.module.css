@@ -1,0 +1,67 @@
+.box {
+  margin-top: 14px;
+  font-family: Inter, system-ui, sans-serif;
+  color: #a1a1aa;
+}
+.term {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.row {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+.input:focus-visible,
+.info:focus-visible {
+  outline: 2px solid #5c9dff;
+  outline-offset: 2px;
+}
+.name,
+.price {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+.info {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #a1a1aa;
+  cursor: pointer;
+}
+.info svg {
+  width: 18px;
+  height: 18px;
+}
+.price {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.when {
+  margin: 0 0 6px 32px;
+  font-size: 14px;
+  line-height: 1.4;
+}

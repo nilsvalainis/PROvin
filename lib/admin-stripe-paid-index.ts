@@ -68,10 +68,10 @@ function normalizeRow(raw: unknown): AdminOrderRow | null {
 }
 
 function normalizeUrgent(raw: unknown): AdminOrderRow["urgent"] {
-  const u = raw as { deadlineIso?: unknown; priceCents?: unknown } | null | undefined;
+  const u = raw as { deadlineIso?: unknown; priceCents?: unknown; autoRefund?: unknown } | null | undefined;
   if (typeof u?.deadlineIso !== "string" || !Number.isFinite(Date.parse(u.deadlineIso))) return null;
   if (typeof u.priceCents !== "number" || !Number.isInteger(u.priceCents) || u.priceCents <= 0) return null;
-  return { deadlineIso: u.deadlineIso, priceCents: u.priceCents };
+  return { deadlineIso: u.deadlineIso, priceCents: u.priceCents, ...(u.autoRefund === true ? { autoRefund: true as const } : {}) };
 }
 
 function normalizeDoc(raw: unknown): StripePaidIndexDoc | null {

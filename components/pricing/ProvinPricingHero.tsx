@@ -199,23 +199,31 @@ export function ProvinPricingHero({
   );
 
   /**
-   * «Steidzami» piepirkums (Nils 05.12, makets 3c): pieejamību nosaka serveris; izvēle tikai pēc klikšķa
-   * un atiestatās, mainot produktu.
+   * «Steidzami» piemaksa: pieejamību un termiņu nosaka serveris; izvēle tikai pēc klikšķa un atiestatās,
+   * mainot produktu vai kad opcija vairs nav pieejama.
    */
-  const { availability: urgentAvailability, refresh: refreshUrgent } = useUrgentAvailability();
+  const { availability: urgentAvailability, nowMs: urgentNowMs, refresh: refreshUrgent } = useUrgentAvailability();
   const [urgentSelected, setUrgentSelected] = useState(false);
   useEffect(() => {
     setUrgentSelected(false);
   }, [activeId]);
   const urgentProductNow: UrgentProduct | null = activeId === "audits" || activeId === "dealer" ? activeId : null;
   const urgentQuoteNow = urgentProductNow && urgentAvailability ? urgentAvailability[urgentProductNow] : null;
-  const urgentActive = Boolean(urgentSelected && urgentQuoteNow);
+  const urgentLoaded = urgentAvailability != null;
+  useEffect(() => {
+    if (urgentLoaded && !urgentQuoteNow) setUrgentSelected(false);
+  }, [urgentLoaded, urgentQuoteNow]);
+  /**
+   * Termiņš, ko klients redzēja, spiežot «Pasūtīt». Kamēr atvērts e-pasta logs, pulkstenis var pāriet 18:00 vai 22:00 -
+   * serverim sūta redzēto, un tas atbild ar jauno termiņu, nevis klusi to nomaina.
+   */
+  const urgentShown = useRef<{ product: UrgentProduct; deadlineIso: string } | null>(null);
   const urgentProp = useMemo(
     () =>
       urgentProductNow
-        ? { product: urgentProductNow, quote: urgentQuoteNow, selected: urgentSelected, onSelect: setUrgentSelected }
+        ? { product: urgentProductNow, quote: urgentQuoteNow, nowMs: urgentNowMs, selected: urgentSelected, onSelect: setUrgentSelected }
         : null,
-    [urgentProductNow, urgentQuoteNow, urgentSelected],
+    [urgentProductNow, urgentQuoteNow, urgentNowMs, urgentSelected],
   );
 
   const cancelled = searchParams.get("atcelts") === "1";
@@ -278,8 +286,8 @@ export function ProvinPricingHero({
             customerEmail: customerEmail?.trim() || undefined,
             withdrawalConsent: true,
             ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && dealerConsentChecked ? { dealerConsent: 1 } : {}),
-            ...(urgentActive && urgentQuoteNow && urgentProductForPlanId(planId) === urgentProductNow
-              ? { urgent: true, urgentPhase: urgentQuoteNow.phase }
+            ...(urgentShown.current && urgentProductForPlanId(planId) === urgentShown.current.product
+              ? { urgent: true, urgentDeadline: urgentShown.current.deadlineIso }
               : {}),
             sourcePage: checkoutSource,
           }),
@@ -313,9 +321,6 @@ export function ProvinPricingHero({
       locale,
       refreshUrgent,
       uiCopy.checkoutErrorFallback,
-      urgentActive,
-      urgentProductNow,
-      urgentQuoteNow,
       vin,
     ],
   );
@@ -323,6 +328,8 @@ export function ProvinPricingHero({
   const requestServiceCheckout = useCallback(
     async (serviceId: Tp5MobileServiceId) => {
       setGlobalError(null);
+      urgentShown.current =
+        urgentSelected && urgentQuoteNow ? { product: urgentQuoteNow.product, deadlineIso: urgentQuoteNow.deadlineIso } : null;
       const validation = validateTp5InlineFields(listingUrl, vin, locale);
       if (!validation.ok) {
         setErrors(validation.errors);
@@ -349,7 +356,7 @@ export function ProvinPricingHero({
       setLoading(false);
       setMiniConfirm(variant);
     },
-    [dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniVariant, vin],
+    [dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniVariant, urgentQuoteNow, urgentSelected, vin],
   );
 
   const submitCheckoutForActive = useCallback(() => {

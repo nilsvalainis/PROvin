@@ -1,5 +1,6 @@
 "use client";
 
+import { b2bDealerTurnaround } from "@/lib/b2b-dealer-turnaround";
 import { useState, type SyntheticEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/b2b-partner-copy";
 import { isIncompleteVinLength, isValidVin, normalizeVin, sanitizeVinInput } from "@/lib/order-field-validation";
 import { trackMetaLead } from "@/lib/meta-pixel";
-import { TP5_DEALER_BRANDS, getTp5MobileService, getTp5MobileTurnaround } from "@/lib/test-pricing-5-mobile";
+import { TP5_DEALER_BRANDS, getTp5MobileTurnaround } from "@/lib/test-pricing-5-mobile";
 import {
   getTp5UiCopy,
 } from "@/lib/test-pricing-5-ui-copy";
@@ -273,7 +274,7 @@ export function B2bPartnerPricingCard({
       <p className={styles.turnaround}>
         <span>
           {isDealer
-            ? getTp5MobileService("dealer", locale).turnaround
+            ? b2bDealerTurnaround(locale)
             : getTp5MobileTurnaround(locale)}
         </span>
         <span className={styles.turnaroundDivider} aria-hidden>

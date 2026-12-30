@@ -99,7 +99,7 @@ export function proTodayRows(input: ProTodayInput): ProTodayRow[] {
   if (proHome) {
     // Tas pats, ko rāda saraksts ar `?termins=nokavets` (MINI, auditi un dīleri).
     const overdue = proHome.orders.overdue + proHome.dealers.overdue;
-    // Kavējums skaitās no termiņa beigām (audits 48 h, dīleris 24 h pēc sākuma).
+    // Kavējums skaitās no termiņa beigām (audits 48 h, dīleris 36 h pēc sākuma).
     const oldestEnds = [proHome.orders, proHome.dealers]
       .filter((t) => typeof t.oldestOverdueFromUnix === "number" && Number.isFinite(t.oldestOverdueFromUnix))
       .map((t) => (t.oldestOverdueFromUnix as number) * 1000 + (t.windowMs ?? 48 * 3_600_000));

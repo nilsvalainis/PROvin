@@ -24,7 +24,7 @@ export function AdminAuditDeadlineCell({
   calm = false,
   windowMs,
 }: {
-  /** Termiņa garums (ms): audits 48 h, dīlera dati 24 h (`orderPreparationWindowMs`). Nav = 48 h. */
+  /** Termiņa garums (ms): audits 48 h, dīlera dati 36 h (`orderPreparationWindowMs`). Nav = 48 h. */
   windowMs?: number;
   /** H2 mierīgais stils: teksts bez burbuļa; krāsa tikai kavējumam. */
   calm?: boolean;

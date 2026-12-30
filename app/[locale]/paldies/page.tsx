@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Footer } from "@/components/Footer";
 import { GoogleAdsPurchaseConversion } from "@/components/GoogleAdsPurchaseConversion";
 import { MetaPurchaseConversion } from "@/components/MetaPurchaseConversion";
+import { UrgentAddonOffer } from "@/components/thanks/UrgentAddonOffer";
 import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
 import { getCheckoutPaidState } from "@/lib/google-ads-purchase-value";
@@ -16,12 +18,14 @@ import {
   signThanksSessionToken,
   thanksSessionCookieOptions,
 } from "@/lib/thanks-session";
+import { readUrgentAddonEntry } from "@/lib/urgent-addon-store";
+import { urgentWhen } from "@/lib/urgent-order-copy";
 import productHeroStyles from "@/app/[locale]/demo/page.module.css";
 import tp5Styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import styles from "./paldies.module.css";
 
 type Props = {
-  searchParams: Promise<{ session_id?: string }>;
+  searchParams: Promise<{ session_id?: string; steidzami?: string }>;
   params: Promise<{ locale: string }>;
 };
 
@@ -39,7 +43,6 @@ export default async function ThanksPage({ searchParams, params }: Props) {
   const sp = await searchParams;
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Thanks" });
-  const steps = t.raw("steps") as { title: string; note: string }[];
   const cookieStore = await cookies();
   const fromQuery = parseThanksCheckoutSessionId(sp.session_id);
   if (fromQuery) {
@@ -49,13 +52,22 @@ export default async function ThanksPage({ searchParams, params }: Props) {
   const sid =
     fromQuery ?? (await readThanksSessionIdFromToken(cookieStore.get(THANKS_SESSION_COOKIE_NAME)?.value));
   // Konversija tikai apmaksātai Stripe sesijai (neapmaksāta / viltota / Stripe kļūda = nekā).
-  const checkout = sid ? await getCheckoutPaidState(sid) : null;
+  const [checkout, addon] = sid
+    ? await Promise.all([getCheckoutPaidState(sid), readUrgentAddonEntry(sid).catch(() => null)])
+    : [null, null];
+  const urgentDeadlineIso = checkout?.urgentDeadlineIso ?? addon?.paid?.deadlineIso ?? null;
   const paidValue = checkout?.valueEur ?? null;
   const conversion = await resolveThanksPageConversion({
     sessionId: sid,
     label: getGoogleAdsPurchaseLabel(),
     getPaidValueEur: async () => paidValue,
   });
+
+  /** Atgriezies no «Steidzami» piemaksas apmaksas: pirkuma konversija par šo pasūtījumu jau ir nosūtīta. */
+  const fromUrgentAddon = sp.steidzami === "1";
+  const steps = (t.raw(checkout?.dealer ? "dealerSteps" : "steps") as { title: string; note: string }[]).map((step, j) =>
+    j === 1 && urgentDeadlineIso ? { ...step, note: urgentWhen(urgentDeadlineIso, Date.now(), locale) } : step,
+  );
 
   // «Maksājumu neredzam» tikai tad, ja to skaidri pasaka Stripe (vai sesijas nav) - ne tad, ja Stripe neatbild.
   const paid = checkout != null && checkout.status !== "missing";
@@ -71,8 +83,13 @@ export default async function ThanksPage({ searchParams, params }: Props) {
               <path d="M24 41l11 11 21-23" />
             </svg>
             <h1 className={styles.title}>{t("title")}</h1>
-            <p className={styles.lead}>{t("body")}</p>
-            <ol className={styles.steps}>
+            <p className={styles.lead}>{t(checkout?.dealer ? "dealerBody" : "body")}</p>
+            {sid && checkout?.status === "paid" && !checkout.urgentDeadlineIso ? (
+              <Suspense fallback={null}>
+                <UrgentAddonOffer parentSessionId={sid} returned={fromUrgentAddon} locale={locale} />
+              </Suspense>
+            ) : null}
+            <ol className={styles.steps} style={{ ["--cols" as string]: steps.length }}>
               {steps.map((step, j) => (
                 <li key={step.title} className={styles.step} style={{ ["--j" as string]: j }}>
                   <i className={styles.dot} aria-hidden>
@@ -115,14 +132,14 @@ export default async function ThanksPage({ searchParams, params }: Props) {
         <Footer />
       </div>
       <ThanksSessionUrlCleanup />
-      {conversion ? (
+      {conversion && !fromUrgentAddon ? (
         <GoogleAdsPurchaseConversion
           transactionId={conversion.transactionId}
           value={conversion.value}
           label={conversion.label}
         />
       ) : null}
-      {sid && paidValue != null ? <MetaPurchaseConversion transactionId={sid} value={paidValue} /> : null}
+      {sid && paidValue != null && !fromUrgentAddon ? <MetaPurchaseConversion transactionId={sid} value={paidValue} /> : null}
     </div>
   );
 }

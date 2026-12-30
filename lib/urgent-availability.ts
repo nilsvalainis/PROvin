@@ -5,6 +5,8 @@ import { readUrgentSettings } from "@/lib/urgent-order-store";
 import {
   rigaDayStartMs,
   urgentAvailability,
+  urgentOpenToday,
+  type UrgentOpen,
   type UrgentProduct,
   type UrgentQuote,
   type UrgentSettings,
@@ -59,6 +61,7 @@ let countMemo: { at: number; day: number; value: number } | null = null;
 export type UrgentAvailabilityResult = {
   settings: UrgentSettings;
   auditsToday: number;
+  open: UrgentOpen;
   quotes: Record<UrgentProduct, UrgentQuote | null>;
 };
 
@@ -84,5 +87,10 @@ export async function getUrgentAvailability(opts: { fresh?: boolean; nowMs?: num
       }
     }
   }
-  return { settings, auditsToday, quotes: urgentAvailability({ settings, auditsToday, nowMs }) };
+  return {
+    settings,
+    auditsToday,
+    open: urgentOpenToday({ settings, auditsToday }),
+    quotes: urgentAvailability({ settings, auditsToday, nowMs }),
+  };
 }
