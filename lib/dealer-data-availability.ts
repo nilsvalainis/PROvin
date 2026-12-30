@@ -2,8 +2,8 @@
  * Dīlera datu pieejamība pēc markas/gada (Nila lēmumi 02.12.2026 pēc pārklājuma izpētes,
  * uzdevumi/dilera-parklajums-2026-12-02.md):
  *
- * 1. Markas, kuru dīlera dati pašlaik NAV pieejami (Volvo) - dīlera produktu nepārdod (mājas lapa +
- *    serveris), adminā sarkans brīdinājums. Ieslēgt atpakaļ: izņemt rindu no DEALER_DATA_UNAVAILABLE_MAKES.
+ * 1. Markas, kuru dīlera dati pašlaik NAV pieejami - dīlera produktu nepārdod (mājas lapa + serveris),
+ *    adminā sarkans brīdinājums: DEALER_DATA_UNAVAILABLE_MAKES. B2B partneriem ir savs saraksts.
  * 2. Markas, kurām avots parasti dod tikai kampaņu/garantijas ierakstus (Kia, Peugeot, Citroen, Jeep;
  *    daļēji Renault, Opel, Volvo) - prognozes žetonā «parasti tikai kampaņas».
  * 3. Vājas markas/gadi - pirms apmaksas mierīgs brīdinājums (apmaksu nebloķē).
@@ -26,12 +26,21 @@ export type DealerDataUnavailableMake = {
   note: string;
 };
 
-/** Markas, kurām dīlera datus pašlaik nepiedāvā. Lai ieslēgtu atpakaļ - izņem rindu. */
-export const DEALER_DATA_UNAVAILABLE_MAKES: readonly DealerDataUnavailableMake[] = [
+/**
+ * Markas, kurām dīlera datus privātpersonām pašlaik nepiedāvā. Volvo izņemts 30.12.2026 (Nils: atbloķēt un
+ * pārbaudīt ar īstiem pasūtījumiem; ja datu nav - 100% atmaksa, pirms apmaksas paliek mierīgā piezīme).
+ */
+export const DEALER_DATA_UNAVAILABLE_MAKES: readonly DealerDataUnavailableMake[] = [];
+
+/**
+ * Markas, kurām avots ir nestabils: privātpersonām pārdod, B2B dīlera kredītiem paliek slēgts (B2B kārtība
+ * 30.12 nav mainīta), adminam brīdinājums, klienta pārklājuma rindu ar veco statistiku nerāda.
+ */
+export const DEALER_DATA_UNSTABLE_MAKES: readonly DealerDataUnavailableMake[] = [
   {
     make: "Volvo",
     since: "2026-10-29",
-    note: "OneAuto kopš 29.10 - 0/22; auto-records 25.11: «Volvo vēsture uz doto brīdi nav pieejama».",
+    note: "OneAuto kopš 29.10 bez datiem; 30.12 dati atgriežas daļēji (daudz avota kļūdu).",
   },
 ];
 
@@ -56,6 +65,19 @@ export function dealerDataUnavailableForVin(vinRaw: string | null | undefined): 
   const vin = normalizeVin(vinRaw ?? "");
   if (!isValidVin(vin)) return null;
   return dealerDataUnavailableForMake(dealerForecastMakeFromVin(vin));
+}
+
+/** Nav pieejama vai nestabila marka (admin, zināšanu bāze). */
+export function dealerDataUnstableForMake(make: string | null | undefined): DealerDataUnavailableMake | null {
+  if (!make) return null;
+  return dealerDataUnavailableForMake(make) ?? DEALER_DATA_UNSTABLE_MAKES.find((m) => m.make === make) ?? null;
+}
+
+/** B2B partnera pasūtījums: tikai pilns VIN; bloķē arī nestabilās markas. */
+export function dealerDataPartnerUnavailableForVin(vinRaw: string | null | undefined): DealerDataUnavailableMake | null {
+  const vin = normalizeVin(vinRaw ?? "");
+  if (!isValidVin(vin)) return null;
+  return dealerDataUnstableForMake(dealerForecastMakeFromVin(vin));
 }
 
 export function isDealerCampaignOnlyMake(make: string | null | undefined): boolean {
@@ -146,5 +168,5 @@ export function dealerWeakCoverageClientText(locale?: string | null): string {
 /** Admin sarkanā rinda Volvo u.c. */
 export function dealerUnavailableAdminText(info: DealerDataUnavailableMake): string {
   const [y, m, d] = info.since.split("-");
-  return `${info.make} dati pašlaik nav pieejami (kopš ${d}.${m}.${y}). Ieteicams «Datu nav (atmaksa)».`;
+  return `${info.make} datu avots ir nestabils (kopš ${d}.${m}.${y}). Ja ierakstu nav, vispirms «Atkārtot», tad «Datu nav (atmaksa)».`;
 }

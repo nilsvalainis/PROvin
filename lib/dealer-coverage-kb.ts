@@ -20,7 +20,7 @@ import {
   dealerForecastYearFrom,
   dealerForecastYearFromVin,
 } from "@/lib/dealer-coverage-forecast";
-import { dealerDataUnavailableForMake } from "@/lib/dealer-data-availability";
+import { dealerDataUnstableForMake } from "@/lib/dealer-data-availability";
 
 /* ---------------- Tipi ---------------- */
 
@@ -713,7 +713,7 @@ export function dealerCoverageHint(input: DealerCoverageHintInput, kb: DealerCov
   const rawMake = dealerForecastMakeFromText(input.make) ?? dealerForecastMakeFromVin(vin);
   const make = dealerKbMakeKey(rawMake);
   if (!make) return null;
-  if (!input.includeUnavailable && (dealerDataUnavailableForMake(make) || (rawMake && dealerDataUnavailableForMake(rawMake)))) return null;
+  if (!input.includeUnavailable && (dealerDataUnstableForMake(make) || (rawMake && dealerDataUnstableForMake(rawMake)))) return null;
   const year =
     dealerForecastYearFrom(input.year ?? null) ??
     (rawMake && !VIN_YEAR_SKIP.has(rawMake) ? dealerForecastYearFromVin(vin, rawMake, input.now) : null);

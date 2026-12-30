@@ -119,7 +119,7 @@ describe("dealerCoverageHint", () => {
     expect(dealerCoverageHint({ make: "Isuzu", now: NOW }, KB)?.case).toBe("few");
   });
 
-  it("Volvo (pašlaik bloķēts) - klientam nekas, adminam statistika", () => {
+  it("Volvo (avots nestabils) - klientam nekas, adminam statistika", () => {
     expect(dealerCoverageHint({ vin: "YV1LCA4BCG1000001", now: NOW })).toBeNull();
     expect(dealerCoverageHint({ vin: "YV1LCA4BCG1000001", includeUnavailable: true, now: NOW })?.make).toBe("Volvo");
   });
