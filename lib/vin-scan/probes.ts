@@ -1,6 +1,7 @@
 import "server-only";
 
 import { fetchCsddTechData } from "@/lib/csdd-tech-data";
+import { vinStickyHttpProxyUrl } from "@/lib/captcha-solver";
 import { fetchVinSource } from "@/lib/vin-sources";
 import { fetchTjekbilDmrRaw, fetchTjekbilExtras } from "@/lib/vin-sources/tjekbil";
 import type { TjekbilDmrResponse } from "@/lib/vin-sources/tjekbil-map";
@@ -61,8 +62,15 @@ function done(id: VinScanSourceId, ctx: VinScanContext, parsed: VinScanParse): V
   return buildVinScanIndicator(id, ctx.vin, parsed, ctx.plates);
 }
 
+/** Tīkla kļūdas kods žurnālam (bez URL un VIN). */
+function errorCode(e: unknown): string {
+  const cause = e instanceof Error ? (e.cause as { code?: unknown } | undefined) : undefined;
+  return typeof cause?.code === "string" ? cause.code : e instanceof Error ? e.name : "unknown";
+}
+
 function failed(id: VinScanSourceId, ctx: VinScanContext, e: unknown): VinScanIndicator {
   const timedOut = e instanceof Error && e.message === "timeout";
+  if (!timedOut) console.warn(JSON.stringify({ vinScanProbeError: id, code: errorCode(e) }));
   return done(id, ctx, {
     status: timedOut ? "timeout" : "unknown",
     summary: timedOut ? "Avots neatbildēja laikā" : "Avotu neizdevās nolasīt",
@@ -169,17 +177,23 @@ export async function probeNummerplade(ctx: VinScanContext): Promise<VinScanIndi
   }
 }
 
+/**
+ * esyn.dk no Vercel tīkla savienojumu neatver (10 s un tukšs), no mūsu servera atbild normāli,
+ * tāpēc iet caur VIN_PROXY_URL (tinyproxy sarakstā jābūt esyn.dk). Proxy kļūdā - vienreiz tieši.
+ */
 export async function probeEsyn(ctx: VinScanContext): Promise<VinScanIndicator> {
+  const proxyUrl = vinStickyHttpProxyUrl();
   try {
     const chassis = await scanFetch(`https://findsynsrapport.esyn.dk/webapi/v1/chassis/${encodeURIComponent(ctx.vin)}`, {
       headers: { accept: "application/json" },
+      proxyUrl,
     });
     const parsed = parseEsynChassis(chassis.status, chassis.text, ctx.vin);
     if (!parsed.ok) return done("esyn", ctx, parsed);
     const make = parsed.vehicle.make || "-";
     const list = await scanFetch(
       `https://findsynsrapport.esyn.dk/webapi/v1/chassismake/${encodeURIComponent(ctx.vin)}/${encodeURIComponent(make)}`,
-      { headers: { accept: "application/json" } },
+      { headers: { accept: "application/json" }, proxyUrl },
     );
     const inspections =
       list.status === 200 ? parseEsynInspections(list.text) : { status: "unknown" as const, summary: "Apskates sarakstu neizdevās nolasīt" };

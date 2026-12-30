@@ -15,6 +15,7 @@ import {
 import { buildListingPeekLibrary, type ListingPeekLibraryTopic } from "@/lib/listing-peek-library";
 import { formatListingAiSnapshotForAi } from "@/lib/listing-scrape";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
+import { QUICK_EVAL_COMMENT_SOFT_MAX } from "@/lib/quick-eval-summary";
 import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
@@ -70,6 +71,7 @@ export async function generateListingPeekCommentWithAi(input: {
       listingPeekPhraseBank(library.topics),
       "",
       "Atbildi tikai ar JSON (odometer, incidents, technical, seller, photos, dealer, recommendation, closer, letter).",
+      `letter ir īss: 3-5 teikumi, līdz ${QUICK_EVAL_COMMENT_SOFT_MAX} zīmēm. Tikai galvenie signāli - bez dzinēja vai ātrumkārbas skaidrojumiem un mezglu uzskaitījuma, ja operators to nav prasījis.`,
       "letter ir pilnā klienta vēstule — saglabā operatora specifiskos teikumus no melnraksta.",
     ].join("\n"),
     {

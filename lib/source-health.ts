@@ -53,11 +53,13 @@ export function applySourceOutcomes(doc: SourceHealthDoc, outcomes: SourceOutcom
  * sarkans — pēdējais rezultāts kļūda; pelēks — datu nav.
  */
 /** Avoti, kam pēdējie N iznākumi ir kļūdas (noklusējums 3). */
-export function sourcesFailingInARow(doc: SourceHealthDoc, min = 3): FailingSourceStreak[] {
+export function sourcesFailingInARow(doc: SourceHealthDoc, min = 3, nowMs = Date.now()): FailingSourceStreak[] {
   const out: FailingSourceStreak[] = [];
   for (const [id, entry] of Object.entries(doc.sources)) {
     const streak = entry.failStreak ?? 0;
     if (streak < min) continue;
+    // Vecu sēriju, kas vairs netiek papildināta (avots pats atslēgts), par aktīvu kļūdu neuzskata.
+    if (entry.lastErrAt && nowMs - Date.parse(entry.lastErrAt) > 3 * DAY_MS) continue;
     out.push({ id, streak, msg: entry.errors[0]?.msg ?? "" });
   }
   out.sort((a, b) => b.streak - a.streak || a.id.localeCompare(b.id));

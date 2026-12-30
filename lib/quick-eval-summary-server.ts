@@ -272,6 +272,8 @@ const COMMENT_SYSTEM = `Tu raksti PROVIN.LV īsu komentāru klientam par auto sl
 - 2-4 teikumi, viena rindkopa, bez uzrunas («Sveiki» jau ir e-pastā), bez saraksta, bez markdown.
 - AIZLIEGTS: konkrēti km, datumi, gadi, summas, cenas, avotu vai datubāzu nosaukumi, portālu nosaukumi, «pirkt / nepirkt» verdikts vai ieteikums nepirkt, vārds «eksperts».
 - Raksti netieši: «nobraukuma vēsturē ir neatbilstības», «vēsturē ir ieraksti, kas prasa uzmanību», «šim modelim ir zināmas tehniskas nianses».
+- Tikai galvenais: nekādu dzinēja vai ātrumkārbas skaidrojumu, mezglu uzskaitījuma vai apkopes padomu. Kopā ne vairāk kā 500 zīmes.
+- Nelieto vārdu «saime» (raksti «paaudze» vai «dzinējs»), «kaite», «injektori».
 - Drīksti izmantot esošās PROVIN sagataves vārds vārdā. Piedāvājuma teikumu NERAKSTI - to pievieno sistēma.
 - Tikai īsā defise «-». Atbildi tikai ar JSON: {"comment": "..."}.`;
 

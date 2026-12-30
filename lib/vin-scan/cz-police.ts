@@ -103,6 +103,11 @@ export function parseCzPoliceDetail(html: string): CzPoliceDetail {
 
 const NO_RESULTS_RE = /Nebyly nalezeny žádné výsledky/i;
 
+/** Kopš 12.2026 visa policie.gov.cz ir atslēgta: lapa pati raksta «Z důvodu kybernetického útoku ... odpojení systémů». */
+const CZ_OFFLINE_RE = /kybernetick\p{L}*\s+útok|odpojen\p{L}*\s+systém/iu;
+/** Nav mūsu kļūda: bez HTTP koda, tāpēc avotu veselībā kļūdu neskaita. */
+const CZ_OFFLINE_SUMMARY = "Čehijas policija savu lapu ir atslēgusi, nav pārbaudīts";
+
 /** 17. un 18.12 lapa atbildēja 503: tas ir «avots neatbild», nekad «nav ierakstu». */
 function czPoliceHttpText(status: number): string {
   if (status >= 500 || status === 429) return `avots neatbild (HTTP ${status}), nav pārbaudīts`;
@@ -115,6 +120,7 @@ function czPoliceHttpText(status: number): string {
  */
 export function parseCzPoliceSearch(status: number, html: string, vin: string, detail?: CzPoliceDetail | null): VinScanParse {
   const openUrl = czPoliceSearchUrl(vin);
+  if (status !== 200 && CZ_OFFLINE_RE.test(html)) return { status: "unknown", summary: CZ_OFFLINE_SUMMARY, openUrl };
   if (status !== 200) return { status: "unknown", summary: `CZ policija: ${czPoliceHttpText(status)}`, openUrl };
   const hits = parseCzPoliceHits(html, vin);
   if (hits.length > 0) {
