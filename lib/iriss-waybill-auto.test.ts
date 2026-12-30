@@ -146,6 +146,23 @@ describe("classifyWaybillForAuto", () => {
     expect(plateTakenByOtherRequest([me, oldIssued, otherPlate, req({ id: "wbr_c", status: "cancelled" })], me, NOW)).toBe(false);
   });
 
+  it("30.12 (B762-7): agrāk pārtraukta pavadzīme ar vēl nebeigušos laiku nebloķē pārrakstīšanu; jaunāka par apstiprināto bloķē", () => {
+    const until = "2026-10-23T18:00:00.000Z";
+    const active = req({ id: "wbr_a", status: "issued", waybillNo: "P02989", validUntil: until });
+    const stopped = req({ id: "wbr_b", status: "issued", waybillNo: "P02987", validUntil: until });
+    const stopRow = req({ id: "wbr_c", kind: "stop", status: "issued", waybillNo: "P02987", validUntil: until });
+    const me = req({ id: "wbr_me", plateBusyAtCreate: true, replaceWaybillNo: "P02989" });
+    const all = [me, active, stopped, stopRow];
+    expect(plateTakenByOtherRequest(all, me, NOW, true)).toBe(false);
+    expect(
+      classifyWaybillForAuto(me, { plateBusyNow: true, plateInOtherRequest: plateTakenByOtherRequest(all, me, NOW, true), nowMs: NOW, replaceEnabled: true }),
+    ).toMatchObject({ standard: true, flow: "new", replace: { waybillNo: "P02989" } });
+    expect(plateTakenByOtherRequest([...all, req({ id: "wbr_d", status: "issued", waybillNo: "P02990", validUntil: until })], me, NOW, true)).toBe(true);
+    expect(plateTakenByOtherRequest([...all, req({ id: "wbr_e", status: "issued", waybillNo: "", validUntil: until })], me, NOW, true)).toBe(true);
+    // Bez apstiprinātas pārtraukšanas - kā līdz šim.
+    expect(plateTakenByOtherRequest([me, stopped], req({ id: "wbr_me" }), NOW, true)).toBe(true);
+  });
+
   it("j16 (Audi 23.10): apstiprināta anulēšana - aizstājamā izdotā pavadzīme nebloķē; cita derīga vai darbā esoša bloķē", () => {
     const issued = req({ id: "wbr_i", status: "issued", waybillNo: "P02814", validUntil: "2026-10-23T18:00:00.000Z" });
     const replacing = req({ id: "wbr_me", plateBusyAtCreate: true, replaceWaybillNo: "P02814" });

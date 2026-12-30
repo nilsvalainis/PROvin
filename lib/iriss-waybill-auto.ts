@@ -102,6 +102,12 @@ type ClassifyRequest = Pick<
 > &
   Partial<Pick<WaybillRequest, "id" | "tradeAct" | "representative" | "validUntil" | "replaceWaybillNo" | "kind" | "stopWaybillNo" | "handoffCheckCsdd" | "address" | "office" | "csddRepresentative">>;
 
+/** Pavadzīmju numuri firmai aug secīgi: `no` ir tā pati vai agrāk izdota pavadzīme nekā `limit`. Nederīgs numurs - nē. */
+function waybillNoAtMost(no: string, limit: string): boolean {
+  const num = (v: string) => Number(/^P(\d{5,6})$/.exec(v.trim().toUpperCase())?.[1] ?? NaN);
+  return num(no) <= num(limit);
+}
+
 /**
  * Cits pieprasījums ar to pašu numuru jau ir darbā vai (ja CSDD/indekss to apstiprina) tikko izdots.
  * `plateBusyNow === false` (Numurs panelis Brīvs): izdotie spoki (FABLE testi, CSDD jau pārtraucis) nebloķē;
@@ -122,7 +128,9 @@ export function plateTakenByOtherRequest(
     if (req.kind === "stop") return false;
     // j16 (Audi 23.10): lietotājs apstiprināja anulēt tieši šo izdoto pavadzīmi - tā nav "cits darbs" (citādi darbs
     // gaida līdz tās derīguma beigām). Worker CSDD pārbauda vēlreiz, ka numuru aizņem tieši šī viena pavadzīme.
-    if (other.status === "issued" && replaceNo && (other.waybillNo ?? "").trim().toUpperCase() === replaceNo) return false;
+    // 30.12 (B762-7): vecākas šī numura pavadzīmes, kas jau pārtrauktas, bet kuru derīguma laiks vēl nav beidzies, arī nebloķē -
+    // lietotājs apstiprināja jaunāko, un worker CSDD to pārbauda vēlreiz. Jaunāka par apstiprināto joprojām bloķē.
+    if (other.status === "issued" && replaceNo && waybillNoAtMost(other.waybillNo ?? "", replaceNo)) return false;
     if (other.status === "issued") {
       const until = Date.parse(other.validUntil);
       if (!(Number.isFinite(until) && until > nowMs)) return false;
