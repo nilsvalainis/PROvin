@@ -96,7 +96,7 @@ test.describe("Sākumlapa: pasūtījums līdz Stripe pāradresācijai", () => {
     await page.getByRole("radio", { name: /PROVIN audits/ }).click();
     const vin = page.getByPlaceholder(/WVWZZZ/).first();
     const order = page.getByRole("button", { name: /PASŪTĪT PROVIN AUDITU/ });
-    const error = page.getByText(/Ievadi derīgu VIN kodu vai valsts numurzīmi/);
+    const error = page.getByText(/Ievadi (derīgu )?VIN kodu vai valsts numurzīmi|Ievadītas \d+ no 17 zīmēm/);
 
     for (const bad of ["", "12", "WVWZZZ3CZJE12345!"]) {
       // tukšs / pārāk īss / aizliegta zīme

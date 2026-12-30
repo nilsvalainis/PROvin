@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { GoogleAdsPurchaseConversion } from "@/components/GoogleAdsPurchaseConversion";
 import { MetaPurchaseConversion } from "@/components/MetaPurchaseConversion";
 import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
+import { ClearOrderDraft } from "@/components/ClearOrderDraft";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
 import { getCheckoutPaidState } from "@/lib/google-ads-purchase-value";
 import { resolveThanksPageConversion } from "@/lib/google-ads-thanks-conversion";
@@ -115,6 +116,7 @@ export default async function ThanksPage({ searchParams, params }: Props) {
         <Footer />
       </div>
       <ThanksSessionUrlCleanup />
+      {paid ? <ClearOrderDraft /> : null}
       {conversion ? (
         <GoogleAdsPurchaseConversion
           transactionId={conversion.transactionId}

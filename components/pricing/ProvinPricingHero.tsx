@@ -15,6 +15,7 @@ import { getTp5HeroCopy } from "@/lib/test-pricing-5-hero-copy";
 import { TP5_MOBILE_CHECKOUT_PLAN, type Tp5MobileServiceId } from "@/lib/test-pricing-5-mobile";
 import { getTp5UiCopy } from "@/lib/test-pricing-5-ui-copy";
 import {
+  reconcileTp5Errors,
   validateTp5InlineFields,
   type Tp5InlineFieldErrors,
 } from "@/lib/test-pricing-5-inline-checkout";
@@ -43,6 +44,7 @@ import {
   DEALER_COVERAGE_HINT_PREVIEW_PARAM,
   dealerCoverageHint,
 } from "@/lib/dealer-coverage-kb";
+import { readOrderDraft, writeOrderDraft } from "@/lib/order-draft";
 import { dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
 
 /**
@@ -204,9 +206,41 @@ export function ProvinPricingHero({
    */
   const { availability: urgentAvailability, refresh: refreshUrgent } = useUrgentAvailability();
   const [urgentSelected, setUrgentSelected] = useState(false);
+  /** Atjaunotā «Steidzami» izvēle: jāpiemēro pēc tam, kad atjaunotā pakete jau ir uzstādīta. */
+  const urgentRestore = useRef<{ plan: Tp5MobileServiceId; urgent: boolean } | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  /**
+   * Pēc atceltas apmaksas un pēc «Atpakaļ» atjauno paketi, VIN, saiti un termiņu no šīs cilnes
+   * sessionStorage. `?plan=` un dekodera nodotais VIN ir svarīgāki (tie tiek piemēroti vēlāk / pirms).
+   */
   useEffect(() => {
+    const draft = readOrderDraft();
+    if (draft) {
+      if (draft.chosen && !userChose.current) {
+        userChose.current = true;
+        setActiveId(draft.plan);
+        urgentRestore.current = { plan: draft.plan, urgent: draft.urgent };
+      }
+      if (draft.vin) setVin((cur) => cur || draft.vin);
+      if (draft.listingUrl) setListingUrl((cur) => cur || draft.listingUrl);
+      if (draft.chosen || draft.vin || draft.listingUrl) setPicked(true);
+    }
+    setDraftReady(true);
+  }, []);
+  useEffect(() => {
+    const restore = urgentRestore.current;
+    if (restore && restore.plan === activeId) {
+      urgentRestore.current = null;
+      setUrgentSelected(restore.urgent);
+      return;
+    }
     setUrgentSelected(false);
   }, [activeId]);
+  /** Saglabā izvēli cilnei un paziņo apakšējai joslai (tā seko klienta paketei). */
+  useEffect(() => {
+    if (!draftReady) return;
+    writeOrderDraft({ plan: activeId, chosen: userChose.current, vin, listingUrl, urgent: urgentSelected });
+  }, [draftReady, activeId, vin, listingUrl, urgentSelected]);
   const urgentProductNow: UrgentProduct | null = activeId === "audits" || activeId === "dealer" ? activeId : null;
   const urgentQuoteNow = urgentProductNow && urgentAvailability ? urgentAvailability[urgentProductNow] : null;
   const urgentActive = Boolean(urgentSelected && urgentQuoteNow);
@@ -219,6 +253,11 @@ export function ProvinPricingHero({
   );
 
   const cancelled = searchParams.get("atcelts") === "1";
+
+  /** Saites / VIN kļūda pazūd, tiklīdz lauks izlabots. */
+  useEffect(() => {
+    setErrors((prev) => reconcileTp5Errors(prev, listingUrl, vin, locale));
+  }, [listingUrl, vin, locale]);
 
   /** VIN / numurzīme, kas ielikta no bezmaksas pārbaudes: lauks nomirgo zaļš un paliek zaļš, līdz to maina. */
   const [prefilledVin, setPrefilledVin] = useState("");
@@ -267,6 +306,7 @@ export function ProvinPricingHero({
       trackMetaLead();
       setLoading(true);
       try {
+        /** Tīkla kļūme (fetch noraidīts): saprotams teksts pārlūka «Failed to fetch» vietā; dati paliek formā. */
         const res = await fetch("/api/checkout/test-pricing", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -283,7 +323,11 @@ export function ProvinPricingHero({
               : {}),
             sourcePage: checkoutSource,
           }),
-        });
+        }).catch(() => null);
+        if (!res) {
+          setGlobalError(uiCopy.checkoutNetworkError);
+          return;
+        }
         const data = (await res.json().catch(() => ({}))) as {
           url?: string;
           eventId?: string;
@@ -313,6 +357,7 @@ export function ProvinPricingHero({
       locale,
       refreshUrgent,
       uiCopy.checkoutErrorFallback,
+      uiCopy.checkoutNetworkError,
       urgentActive,
       urgentProductNow,
       urgentQuoteNow,

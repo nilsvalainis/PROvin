@@ -3,9 +3,11 @@
 import type { MouseEvent } from "react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useBlackFridayPlanPrice } from "@/components/promo/BlackFridayPromo";
+import { useBlackFridayBrandedPrice, useBlackFridayPlanPrice } from "@/components/promo/BlackFridayPromo";
 import { getBlackFridayCopy } from "@/lib/promo/black-friday-copy";
 import { formatPromoEur } from "@/lib/promo/black-friday";
+import { ORDER_DRAFT_EVENT, orderBarShowsDealer, readOrderDraft, type OrderDraft } from "@/lib/order-draft";
+import { TP5_STRIPE_CHECKOUT_PRODUCT } from "@/lib/test-pricing-5-inline-checkout";
 import { requestBlackFridayDealer } from "@/lib/promo/black-friday-hero";
 import { Link, usePathname } from "@/i18n/navigation";
 import { whatsappAppUrl, whatsappWebUrl } from "@/lib/contact";
@@ -39,8 +41,19 @@ export function WhatsAppFab() {
   const t = useTranslations("Misc");
   const pathname = usePathname() ?? "";
   const locale = useLocale();
-  /** Black Friday: apakšējā josla ved uz dīlera datiem (viena skaidra CTA, nevis «Pasūtīt auditu»). */
+  /** Akcijas cena dīlera datiem (ja aktīva) - rāda tikai tad, kad klients izvēlējies dīlera datus. */
   const bfDealer = useBlackFridayPlanPrice("dealer");
+  /** Hero noklusējums: tikai Black Friday zīmola akcijā izvēlēti dīlera dati, citādi audits. */
+  const heroDefaultDealer = Boolean(useBlackFridayBrandedPrice("dealer"));
+  /** Klienta izvēle hero formā (sessionStorage + notikums). Josla tai seko un to nekad nemaina. */
+  const [draft, setDraft] = useState<OrderDraft | null>(null);
+  useEffect(() => {
+    setDraft(readOrderDraft());
+    const onDraft = (e: Event) => setDraft((e as CustomEvent<OrderDraft>).detail ?? readOrderDraft());
+    window.addEventListener(ORDER_DRAFT_EVENT, onDraft);
+    return () => window.removeEventListener(ORDER_DRAFT_EVENT, onDraft);
+  }, []);
+  const barDealer = orderBarShowsDealer(draft, heroDefaultDealer);
   const path = normalizeSitePath(pathname);
   const webHref = whatsappWebUrl();
   const [on, setOn] = useState(false);
@@ -114,7 +127,7 @@ export function WhatsAppFab() {
       <div className={`provin-order-bar${visible ? " is-on" : ""}`} aria-hidden={!visible}>
         <span className="provin-order-bar__slot" aria-hidden />
         {showOrder ? (
-          bfDealer ? (
+          barDealer ? (
             <Link
               href="/?plan=dealer#home-hero"
               className="provin-order-bar__cta provin-press"
@@ -124,7 +137,9 @@ export function WhatsAppFab() {
                 if (requestBlackFridayDealer()) e.preventDefault();
               }}
             >
-              {getBlackFridayCopy(locale).orderDealer(formatPromoEur(bfDealer.promoCents, locale))}
+              {getBlackFridayCopy(locale).orderDealer(
+                formatPromoEur(bfDealer ? bfDealer.promoCents : TP5_STRIPE_CHECKOUT_PRODUCT.dealer.amountCents, locale),
+              )}
             </Link>
           ) : (
             <Link href="/#home-hero" className="provin-order-bar__cta provin-press" tabIndex={visible ? 0 : -1}>
