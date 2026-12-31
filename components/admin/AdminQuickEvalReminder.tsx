@@ -75,7 +75,7 @@ export function QuickEvalReminder({ peekId, email, smtpOk, onSent, onClose }: { 
         <div className={cx(s.quote, q.quote)} data-qe-preview="reminder">
           {preview}
         </div>
-      ) : issues.length ? null : (
+      ) : unsendable ? null : (
         <StateBox kind="loading" title="Gatavo tekstu" />
       )}
     </Sheet>

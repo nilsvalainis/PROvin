@@ -212,7 +212,7 @@ const TRADE_REGISTER_STATUS_RE = /Tirdzniecības\s+reģistra\s+statuss[ \t]*:?[ 
  * «Tirdzniecības reģistra statuss: Ir ievietots». 31.12 (Audi A3): API + e.csdd ielase šo rindu ieraksta
  * `aiContextRaw`, ne ielīmētajā tekstā - tāpēc signāls pazuda. Ielīmētais teksts ir pirmais, ja tajā rinda ir.
  */
-export function isCsddTradeRegisterListed(csdd: Pick<CsddFormFields, "rawUnprocessedData" | "aiContextRaw">): boolean {
+export function isCsddTradeRegisterListed(csdd: Pick<CsddFormFields, "rawUnprocessedData"> & Partial<Pick<CsddFormFields, "aiContextRaw">>): boolean {
   const value =
     (csdd.rawUnprocessedData ?? "").match(TRADE_REGISTER_STATUS_RE)?.[1] ??
     (csdd.aiContextRaw ?? "").match(TRADE_REGISTER_STATUS_RE)?.[1] ??
@@ -224,7 +224,7 @@ export function parseCsddRegistrySignals(
   csdd: Pick<
     CsddFormFields,
     "rawUnprocessedData" | "registrationStatus" | "insuranceValidUntil" | "prevInspectionBlock" | "technicalInspectionHistory"
-  >,
+  > & Partial<Pick<CsddFormFields, "aiContextRaw">>,
   nowMs: number = Date.now(),
 ): CsddRegistrySignals {
   const text = normalizeCsddRawText(csdd.rawUnprocessedData ?? "");
