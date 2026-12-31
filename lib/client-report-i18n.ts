@@ -267,6 +267,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   },
   "Sludinājuma vēsture": { en: "Listing history", ru: "История объявления" },
   "Pārdevēja portrets": { en: "Seller profile", ru: "Профиль продавца" },
+  "Pārdevēja iesniegtie dokumenti": { en: "Documents provided by the seller", ru: "Документы, предоставленные продавцом" },
+  "Darbi": { en: "Work done", ru: "Работы" },
   "Fotogrāfiju analīze": { en: "Photo analysis", ru: "Анализ фотографий" },
   "Pārdošanas sludinājuma konteksts": { en: "Listing context", ru: "Контекст объявления" },
   "Grafika ģenerēšanā izmantotais avotu skaits:": {
@@ -792,6 +794,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "(pēc sludinājuma, nav apstiprināts)": "(laut Inserat, nicht bestätigt)",
   "Sludinājuma vēsture": "Inseratshistorie",
   "Pārdevēja portrets": "Verkäuferprofil",
+  "Pārdevēja iesniegtie dokumenti": "Vom Verkäufer vorgelegte Dokumente",
+  "Darbi": "Arbeiten",
   "Fotogrāfiju analīze": "Fotoanalyse",
   "Pārdošanas sludinājuma konteksts": "Kontext des Verkaufsinserats",
   "Grafika ģenerēšanā izmantotais avotu skaits:": "Anzahl der Quellen für die Grafik:",

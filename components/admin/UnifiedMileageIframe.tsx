@@ -14,6 +14,7 @@ export function UnifiedMileageIframe({ blocks }: { blocks: WorkspaceSourceBlocks
       asvBlock: blocks.asv,
       manualVendorBlocks: toPdfManualVendorBlocks(blocks),
       citiAvotiBlock: blocks.citi_avoti,
+      listingAnalysis: blocks.listing_analysis,
       tirgusForm: blocks.tirgus,
     }, { showImplausibleNote: true });
     if (!html) return "";

@@ -2525,7 +2525,6 @@ export function lifecycleDatedCountryRecords(
   for (const b of input.manualVendorBlocks ?? []) for (const r of b.mileageRows ?? []) pushRow(r.date, r.country, b.title);
   const sections = input.citiAvoti?.sections ?? [];
   sections.forEach((s, i) => {
-    if (s.sellerProvided) return;
     const label = citiAvotiSectionLabel(s, i, sections.length);
     for (const r of s.serviceHistory ?? []) pushRow(r.date, r.country, label);
   });

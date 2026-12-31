@@ -9,6 +9,9 @@ import {
   csddMileageRowHasData,
   citiAvotiSectionHasContent,
   citiAvotiSectionLabel,
+  emptyCitiAvotiSection,
+  LISTING_ANALYSIS_SUBSECTIONS,
+  type ListingAnalysisBlockState,
   type AutoRecordsBlockState,
   type CitiAvotiBlockState,
   type ClientManualVendorBlockPdf,
@@ -1698,8 +1701,6 @@ export function collectUnifiedMileageRows(
     const total = citiBlock.sections.length;
     for (const [i, section] of citiBlock.sections.entries()) {
       if (!citiAvotiSectionHasContent(section)) continue;
-      // 31.12: pārdevēja iesniegtie rādījumi nav fakts - tos atsevišķi dod `collectSellerProvidedMileageRows`.
-      if (section.sellerProvided) continue;
       const sourceLabel = citiAvotiSectionLabel(section, i, total).toUpperCase();
       for (const r of (section.serviceHistory ?? []).filter(autoRecordsRowHasData)) {
         const odoOut = normalizeAutoRecordsOdometer(r.odometer) || r.odometer.replace(/\D/g, "");
@@ -1775,17 +1776,16 @@ function isUnknownMileageCountry(country: string): boolean {
  * zināmā rādījuma neaizpilda. Sludinājumu vieta nav pierādījums. Tikai nolasot - saglabātie dati netiek mainīti.
  */
 /**
- * 31.12 (Nils): pārdevēja iesniegtie rādījumi (servisa grāmatiņas foto u.c.) - tikai pelēkai attēlošanai PDF tabulā un
- * grafikā. Kopējā rindu sarakstā to nav, tāpēc tie neietekmē kritumus, vidējo, pēdējo rādījumu un AI faktus.
+ * 31.12 (Nils): pārdevēja iesniegtie rādījumi (servisa grāmatiņas foto u.c., «Sludinājuma analīze») - tikai pelēkai
+ * attēlošanai PDF tabulā un grafikā. Kopējā rindu sarakstā to nav, tāpēc tie neietekmē kritumus, vidējo, pēdējo rādījumu un AI faktus.
  */
-export function collectSellerProvidedMileageRows(block: CitiAvotiBlockState | null | undefined): UnifiedMileageDisplayRow[] {
-  const sections = block?.sections ?? [];
-  const seller = sections
-    .map((s, i) => ({ ...s, label: citiAvotiSectionLabel(s, i, sections.length) }))
-    .filter((s) => s.sellerProvided)
-    .map((s) => ({ ...s, sellerProvided: false, comments: "" }));
-  if (seller.length === 0) return [];
-  const rows = collectUnifiedMileageRows({ citiAvotiBlock: { sections: seller } });
+export function collectSellerMileageRows(block: ListingAnalysisBlockState | null | undefined): UnifiedMileageDisplayRow[] {
+  const label = LISTING_ANALYSIS_SUBSECTIONS.sellerRecords;
+  const serviceHistory = (block?.sellerRecords ?? [])
+    .filter((r) => r.date.trim() && r.odometer.trim())
+    .map((r) => ({ date: r.date, odometer: r.odometer, country: r.country }));
+  if (serviceHistory.length === 0) return [];
+  const rows = collectUnifiedMileageRows({ citiAvotiBlock: { sections: [{ ...emptyCitiAvotiSection(), label, serviceHistory }] } });
   return sortMileageChronological(rows).map((r) => ({ ...r, sourceLabels: [r.sourceLabel] }));
 }
 

@@ -236,6 +236,9 @@ function pickRicherListingAnalysisBlock(
     photoGroups: synced.photoGroups,
     photos: synced.photos,
     coverPhoto,
+    // Vecs pārlūks (bez šiem laukiem) tos nedrīkst nodzēst; tukšs masīvs = operators iztīrīja.
+    sellerRecords: incoming.sellerRecords ?? baseline.sellerRecords,
+    sellerRecordsNote: incoming.sellerRecordsNote ?? baseline.sellerRecordsNote,
   };
 }
 

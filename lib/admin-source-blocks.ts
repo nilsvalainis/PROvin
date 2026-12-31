@@ -1279,18 +1279,7 @@ export type CitiAvotiSectionState = VendorAvotuBlockState & {
    * ir sadaļas numurs; dzēšot sadaļu, atlikušajām numurs tiek iesaldēts kā id (`freezeCitiSectionPdfIds`).
    */
   pdfId?: string;
-  /**
-   * 31.12 (Nils): datus iesniedza auto pārdevējs (servisa grāmatiņas foto, rēķini) - oficiāli nepierādīti. PDF tos rāda
-   * pelēkus un tikai salīdzināšanai; nobraukuma aprēķinos, kritumos, laika joslā un «Servisa vēsture» tie neskaitās.
-   */
-  sellerProvided?: boolean;
 };
-
-/** Pārdevēja iesniegto datu atruna - viens teksts PDF, adminam un AI kontekstam. */
-export const SELLER_PROVIDED_NOTE_LV =
-  "Datus iesniedza automašīnas pārdevējs. Tie nav oficiāli apstiprināti un ir izmantoti tikai datu salīdzināšanai.";
-export const SELLER_PROVIDED_AI_NOTE =
-  "PĀRDEVĒJA IESNIEGTI DATI, oficiāli NEAPSTIPRINĀTI. Lietot tikai salīdzināšanai ar oficiālajiem avotiem. Nerakstīt kā pierādītu faktu: «pēc pārdevēja iesniegtajiem dokumentiem ...».";
 
 /** Citi avoti — vairākas identiskas avotu sekcijas. */
 export type CitiAvotiBlockState = {
@@ -1319,7 +1308,49 @@ export type ListingAnalysisBlockState = {
   listingSalesContext: string;
   /** Papildu konteksts tikai AI — nav PDF. */
   aiContextRaw: string;
+  /**
+   * 31.12 (Nils): pārdevēja iesniegtie ieraksti (servisa grāmatiņas foto, rēķini) - oficiāli nepierādīti. PDF pelēki un
+   * tikai salīdzināšanai; nobraukuma aprēķinos, kritumos, laika joslā un «Servisa vēsture» tie neskaitās.
+   * Lauka nav, ja sadaļa nav lietota (vecs pārlūks nedrīkst to klusi nodzēst - sk. pickRicherListingAnalysisBlock).
+   */
+  sellerRecords?: SellerRecordRow[];
+  /** Secinājumi par pārdevēja ierakstiem - PDF zem tabulas. */
+  sellerRecordsNote?: string;
 };
+
+export type SellerRecordRow = { date: string; odometer: string; country: string; works: string };
+
+export function emptySellerRecordRow(): SellerRecordRow {
+  return { date: "", odometer: "", country: "", works: "" };
+}
+
+export function sellerRecordRowHasData(r: SellerRecordRow | null | undefined): boolean {
+  return Boolean(r && (r.date.trim() || r.odometer.trim() || r.works.trim()));
+}
+
+function sellerRecordFields(raw: { sellerRecords?: unknown; sellerRecordsNote?: unknown } | null | undefined): Pick<
+  ListingAnalysisBlockState,
+  "sellerRecords" | "sellerRecordsNote"
+> {
+  const clip = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+  return {
+    ...(Array.isArray(raw?.sellerRecords)
+      ? {
+          sellerRecords: raw.sellerRecords.slice(0, 100).map((x) => {
+            const r = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+            return { date: clip(r.date, 40), odometer: clip(r.odometer, 40), country: clip(r.country, 80), works: clip(r.works, 1000) };
+          }),
+        }
+      : {}),
+    ...(typeof raw?.sellerRecordsNote === "string" ? { sellerRecordsNote: clip(raw.sellerRecordsNote, 50_000) } : {}),
+  };
+}
+
+/** Pārdevēja iesniegto datu atruna - PDF un adminā. */
+export const SELLER_RECORDS_NOTE_LV =
+  "Datus iesniedza automašīnas pārdevējs. Tie nav oficiāli apstiprināti un ir izmantoti tikai datu salīdzināšanai.";
+export const SELLER_RECORDS_AI_NOTE =
+  "PĀRDEVĒJA IESNIEGTI DATI, oficiāli NEAPSTIPRINĀTI. Lietot tikai salīdzināšanai ar oficiālajiem avotiem. Nerakstīt kā pierādītu faktu, bet «pēc pārdevēja iesniegtajiem dokumentiem ...».";
 
 /**
  * CARFAX - patstāvīgs avota bloks (Nila norādījums 25.11: nav AutoDNA / CarVertical daļa).
@@ -1762,7 +1793,9 @@ export function listingAnalysisHasContent(b: ListingAnalysisBlockState): boolean
     countListingAnalysisPhotos(b.photoGroups) > 0 ||
     wsStr(b.extraSellerName).trim().length > 0 ||
     wsStr(b.listingPasteRaw).trim().length > 0 ||
-    wsStr(b.listingSalesContext).trim().length > 0
+    wsStr(b.listingSalesContext).trim().length > 0 ||
+    (b.sellerRecords ?? []).some(sellerRecordRowHasData) ||
+    wsStr(b.sellerRecordsNote).trim().length > 0
   );
 }
 
@@ -1770,6 +1803,7 @@ export const LISTING_ANALYSIS_SUBSECTIONS = {
   sellerPortrait: "Pārdevēja portrets",
   photoAnalysis: "Fotogrāfiju analīze",
   listingSalesContext: "Pārdošanas sludinājuma konteksts",
+  sellerRecords: "Pārdevēja iesniegtie dokumenti",
 } as const;
 
 /** Papildus pārdevēja nosaukums — admin AI analīzei; nav PDF. */
@@ -1793,6 +1827,12 @@ export function listingAnalysisToPlainText(b: ListingAnalysisBlockState): string
   if (extra) parts.push(`${LISTING_ANALYSIS_EXTRA_SELLER_LABEL}\n${extra}`);
   if (portrait) parts.push(`${L.sellerPortrait}\nKomentāri\n${portrait}`);
   if (photos) parts.push(`${L.photoAnalysis}\nKomentāri\n${photos}`);
+  const records = (b.sellerRecords ?? []).filter(sellerRecordRowHasData);
+  const recordsNote = wsStr(b.sellerRecordsNote).trim();
+  if (records.length > 0 || recordsNote) {
+    const lines = records.map((r) => [r.date, r.odometer ? `${r.odometer} km` : "", r.country, r.works].filter(Boolean).join(" - "));
+    parts.push([L.sellerRecords, SELLER_RECORDS_AI_NOTE, ...lines, recordsNote ? `Komentāri\n${recordsNote}` : ""].filter(Boolean).join("\n"));
+  }
   return parts.join("\n\n");
 }
 
@@ -1823,6 +1863,7 @@ function parseListingAnalysisRaw(raw: Record<string, unknown>): ListingAnalysisB
     listingPasteRaw,
     listingSalesContext,
     aiContextRaw: clipAiContextRaw(raw.aiContextRaw),
+    ...sellerRecordFields(raw),
   };
 }
 
@@ -2131,7 +2172,6 @@ function citiAvotiSectionToPlainText(section: CitiAvotiSectionState): string {
   if (raw) parts.push(`RAW datu žurnāls\n${raw}`);
   const vendor = vendorAvotuBlockToPlainText(section);
   if (vendor) parts.push(vendor);
-  if (section.sellerProvided && parts.length > 0) parts.unshift(SELLER_PROVIDED_AI_NOTE);
   return appendAiContextRawSection(parts.join("\n\n"), section.aiContextRaw);
 }
 
@@ -2498,7 +2538,7 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
     if (!citiAvotiSectionHasContent(citi)) continue;
     out.push({
       title: citiAvotiSectionPdfTitle(citi, i, citiTotal),
-      mileageRows: citi.sellerProvided ? [] : (citi.serviceHistory ?? []).filter(autoRecordsRowHasData),
+      mileageRows: (citi.serviceHistory ?? []).filter(autoRecordsRowHasData),
       incidentRows: (citi.incidents ?? []).filter(ltabRowHasData),
       comments: (citi.comments ?? "").trim(),
       ...syncedSourceBlockPhotos(citi),
@@ -3266,7 +3306,6 @@ function repairCitiSection(s: CitiAvotiSectionState | undefined): CitiAvotiSecti
     rawUnprocessedData: wsStr(s?.rawUnprocessedData),
     label: wsStr(s?.label),
     ...citiPdfIdField(s?.pdfId),
-    ...(s?.sellerProvided === true ? { sellerProvided: true } : {}),
   };
 }
 
@@ -3397,6 +3436,7 @@ export function repairWorkspaceSourceBlocks(blocks: WorkspaceSourceBlocks): Work
         listingPasteRaw: wsStr(blocks.listing_analysis?.listingPasteRaw),
         listingSalesContext: wsStr(blocks.listing_analysis?.listingSalesContext),
         aiContextRaw: wsStr(blocks.listing_analysis?.aiContextRaw),
+        ...sellerRecordFields(blocks.listing_analysis),
       };
     })(),
   };
@@ -3512,7 +3552,6 @@ function parseCitiAvotiSectionRaw(raw: unknown): CitiAvotiSectionState {
       typeof o.rawUnprocessedData === "string" ? o.rawUnprocessedData.slice(0, ADMIN_RAW_UNPROCESSED_MAX_LEN) : "",
     label: typeof o.label === "string" ? o.label.slice(0, 120) : "",
     ...citiPdfIdField(o.pdfId),
-    ...(o.sellerProvided === true ? { sellerProvided: true } : {}),
   };
 }
 

@@ -572,7 +572,6 @@ const INSPECTION_ROW_RE = /apskat|inspekc|inspection|contr[oô]le technique|haup
  */
 function citiAvotiServiceRows(input: PdfSummaryInput) {
   return (input.citiAvoti?.sections ?? []).flatMap((s) => {
-    if (s.sellerProvided) return [];
     const timeline = s.vehicleHistoryTimeline ?? [];
     const text = [s.label, s.comments, ...timeline.map((t) => t.description)].filter(Boolean).join("\n");
     if (!SERVICE_SECTION_RE.test(text) && NON_SERVICE_SECTION_RE.test(text)) return [];

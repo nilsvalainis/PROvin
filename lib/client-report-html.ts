@@ -37,7 +37,8 @@ import {
   citiAvotiHasContent,
   citiAvotiSectionHasContent,
   citiAvotiSectionLabel,
-  SELLER_PROVIDED_NOTE_LV,
+  sellerRecordRowHasData,
+  SELLER_RECORDS_NOTE_LV,
   csddFormHasContent,
   LISTING_ANALYSIS_SUBSECTIONS,
   SOURCE_BLOCK_LABELS,
@@ -299,7 +300,7 @@ import {
   type MileagePdfSourceKey,
 } from "@/lib/pdf-mileage-source";
 import {
-  collectSellerProvidedMileageRows,
+  collectSellerMileageRows,
   collectUnifiedMileageRows,
   analyzeUnifiedMileageAnomalies,
   collectImplausibleMileageReadings,
@@ -313,6 +314,7 @@ import {
   type UnifiedMileageRow,
   type UnifiedMileageSourcePayload,
   formatMileageRowDateLabel,
+  parseMileageDateForSort,
 } from "@/lib/unified-mileage";
 import { countryEvidenceFromRows } from "@/lib/service-works-country";
 import {
@@ -1791,6 +1793,8 @@ export function buildUnifiedMileageTableHtml(
     /** 24.11 (Nils A): operatora atceltais „sludinājumā mazāk” karogs - rinda paliek dzeltena, grafikā nav. */
     odometerAnomalyOverrides?: OdometerAnomalyOverride[] | null;
     odometerConfirmedDrops?: import("@/lib/odometer-correction-estimate").ConfirmedOdometerDrop[] | null;
+    /** 31.12: pārdevēja iesniegtie rādījumi (pelēki) nāk no «Sludinājuma analīzes». */
+    listingAnalysis?: ListingAnalysisBlockState | null;
   },
   mileageOpts?: CollectUnifiedMileageOptions,
 ): string {
@@ -1849,7 +1853,7 @@ export function buildUnifiedMileageTableHtml(
     ? null
     : resolveCsddUndatedOdometer({ csddForm: p.csddForm, tirgusForm: p.tirgusForm ?? null });
   // 31.12 (Nils): pārdevēja iesniegtie rādījumi - pelēkas rindas starp oficiālajām, bez starpības aprēķina.
-  const sellerRows = collectSellerProvidedMileageRows(collectPayload.citiAvotiBlock);
+  const sellerRows = collectSellerMileageRows(p.listingAnalysis);
   const sellerSet = new Set<UnifiedMileageDisplayRow>(sellerRows);
   const display: PdfMileageTableRow[] = [...rows, ...sellerRows].sort((a, b) => b.sortableTime - a.sortableTime);
   if (csddUndated) {
@@ -3208,6 +3212,26 @@ function buildListingAnalysisPhotosPdfHtml(
   );
 }
 
+/** 31.12 (Nils): pārdevēja iesniegtie ieraksti - pelēka tabula ar atrunu, zem tās secinājumi. */
+function buildSellerRecordsPdfHtml(b: ListingAnalysisBlockState): string {
+  const rows = (b.sellerRecords ?? []).filter(sellerRecordRowHasData);
+  const noteBox = pdfReportCommentBox(b.sellerRecordsNote ?? "");
+  if (rows.length === 0 && !noteBox) return "";
+  const time = (d: string) => parseMileageDateForSort(d.trim());
+  const body = [...rows]
+    .sort((x, y) => time(y.date) - time(x.date))
+    .map((r) => {
+      const km = r.odometer.trim() ? `${escapeHtml(formatPdfOdometerDisplay(r.odometer))} km` : "-";
+      const country = r.country.trim() ? buildPdfCountryFlagCellHtml(r.country) : "-";
+      return `<tr><td class="tabular pdf-seller-c-date">${escapeHtml(r.date.trim() || "-")}</td><td class="tabular pdf-seller-c-km">${km}</td><td class="pdf-seller-c-flag">${country}</td><td>${escapeHtml(r.works.trim() || "-")}</td></tr>`;
+    })
+    .join("");
+  const table = rows.length
+    ? `<table class="pdf-seller-table"><thead><tr><th scope="col">Datums</th><th scope="col" class="pdf-seller-c-km">Nobraukums</th><th scope="col">Valsts</th><th scope="col">Darbi</th></tr></thead><tbody>${body}</tbody></table>`
+    : "";
+  return `<div class="pdf-seller-records"><p class="pdf-seller-note">${escapeHtml(SELLER_RECORDS_NOTE_LV)}</p>${table}</div>${noteBox}`;
+}
+
 function buildListingAnalysisPriorityHtml(
   p: ClientReportPayload,
   vis: PdfVisibilitySettings,
@@ -3239,6 +3263,11 @@ function buildListingAnalysisPriorityHtml(
       inner.push(pdfFieldLabelWithIcon(pdfListingAnalysisFieldIconHtml(L.photoAnalysis), L.photoAnalysis));
       if (photoCommentBox) inner.push(photoCommentBox);
       if (photosHtml) inner.push(photosHtml);
+    }
+    const seller = buildSellerRecordsPdfHtml(b);
+    if (seller) {
+      inner.push(pdfFieldLabelWithIcon(sectionIconPdfHtml("history"), L.sellerRecords));
+      inner.push(seller);
     }
   }
   if (inner.length === 0) return "";
@@ -3274,11 +3303,7 @@ function buildCitiAvotiAvotuSubsection(
     const subheadLabel = section.label?.trim() || (total > 1 ? `Avots ${i + 1}` : "");
     // 18.12 (Urus): sludinājuma teksts pirms tā bildēm - citādi teksts nonāca tikai aiz vairākām foto lapām.
     const body = `${comments ? pdfAvotuCommentIsland(comments) : ""}${photosHtml}`;
-    // 31.12 (Nils): pārdevēja iesniegtais - pelēks, ar atrunu uzreiz zem virsraksta.
-    const shown = section.sellerProvided
-      ? `<p class="pdf-seller-note">${escapeHtml(SELLER_PROVIDED_NOTE_LV)}</p><div class="pdf-seller-body">${body}</div>`
-      : body;
-    islands.push(subheadLabel ? `<p class="pdf-subhead">${escapeHtml(subheadLabel)}</p>${shown}` : shown);
+    islands.push(subheadLabel ? `<p class="pdf-subhead">${escapeHtml(subheadLabel)}</p>${body}` : body);
   }
   if (islands.length === 0 && !sparkHtml) return "";
   // 04.12 (lints): tikai apakšvirsraksts bez satura (tukšas bilžu grupas / komentārs) - sadaļu nedrukā.
@@ -4369,8 +4394,15 @@ ${clientReportPageChromeCss(running)}
       .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller td *{color:#94a3b8!important;font-weight:500!important;}
       .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller .pdf-country-flag{opacity:.55;}
       .pdf-mh-legend .pdf-mh-sw--seller{width:8px;height:8px;border-radius:0;background:#fff;border:1px solid #94a3b8;}
+      .pdf-seller-records{margin:0 0 10px;}
       .pdf-seller-note{margin:2px 0 8px;font-size:var(--pdf-fs-table);color:#64748b;}
-      .pdf-seller-body,.pdf-seller-body *{color:#64748b!important;}
+      .pdf-seller-table{width:100%;border-collapse:collapse;font-size:var(--pdf-fs-table);}
+      .pdf-seller-table th,.pdf-seller-table td{padding:5px 10px 5px 0;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top;color:#94a3b8!important;font-weight:500;}
+      .pdf-seller-table td *{color:#94a3b8!important;font-weight:500!important;}
+      .pdf-seller-table th{font-weight:600;color:#64748b!important;}
+      .pdf-seller-table .pdf-seller-c-date,.pdf-seller-table .pdf-seller-c-km,.pdf-seller-table .pdf-seller-c-flag{white-space:nowrap;}
+      .pdf-seller-table .pdf-country-flag{opacity:.55;}
+      .pdf-seller-table tr{break-inside:avoid;page-break-inside:avoid;}
       .pdf-mh-legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin:8px 0 0;}
       .pdf-mh-legend .pdf-src-legend{margin:0;}
       .pdf-mh-legend__status{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none;font-size:var(--pdf-fs-table);color:#475569;}

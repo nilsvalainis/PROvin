@@ -410,6 +410,9 @@ export function applyPdfFieldToggles(
       "listing_analysis",
       blankPdfFields(t, "listing_analysis", blocks.listing_analysis, ["sellerPortrait", "photoAnalysis", "listingSalesContext"]),
     );
+    if (!pdfFieldOn(t, "listing_analysis:sellerRecords")) {
+      set("listing_analysis", { ...next.listing_analysis, sellerRecords: [], sellerRecordsNote: "" });
+    }
   }
 
   if (Object.keys(t).some((k) => k.startsWith("citi_avoti."))) {

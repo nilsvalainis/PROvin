@@ -73,8 +73,6 @@ function sectionFromVendor(
     ...vendor,
     rawUnprocessedData: prev.rawUnprocessedData ?? "",
     label: prev.label ?? "",
-    ...(prev.pdfId ? { pdfId: prev.pdfId } : {}),
-    ...(prev.sellerProvided ? { sellerProvided: true } : {}),
   };
 }
 
@@ -202,15 +200,6 @@ export function AdminCitiAvotiSourceBlock({
                     ) : section.label?.trim() ? (
                       <span className="text-[10px] font-medium text-slate-600">({section.label.trim()})</span>
                     ) : null}
-                    <label className="flex min-h-[28px] items-center gap-1.5 text-[11px] text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={section.sellerProvided === true}
-                        disabled={readOnly || disabled}
-                        onChange={(e) => updateSection(index, { sellerProvided: e.target.checked || undefined })}
-                      />
-                      Iesniedza pārdevējs (nepierādīts)
-                    </label>
                   </div>
                   {!readOnly && !disabled && sections.length > 1 ? (
                     <button
