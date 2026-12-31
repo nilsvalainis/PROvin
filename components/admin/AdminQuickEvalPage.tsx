@@ -512,8 +512,6 @@ function Evaluation(p: QuickEvalPageProps) {
               )}
               <div className={q.oCar}>
                 <QuickEvalPanel d={p.more} id="problemas" show={show} />
-                <QuickEvalPanel d={p.more} id="auto-dati" show={show} />
-                {p.car.vin ? <AdminDealerForecastRow variant="ios" make={p.car.title} year={p.car.year || null} vin={p.car.vin} /> : null}
               </div>
             </div>
             <div className={q.col}>
@@ -579,9 +577,15 @@ function Evaluation(p: QuickEvalPageProps) {
                   </SheetInline>
                 </div>
               )}
+            </div>
+            <div className={cx(q.col, q.side)}>
               <div className={q.oClient}>
                 <QuickEvalPanel d={p.more} id="klients" show={show} />
                 <QuickEvalVinSeen d={p.more} show={show} />
+              </div>
+              <div className={q.oAuto}>
+                <QuickEvalPanel d={p.more} id="auto-dati" show={show} />
+                {p.car.vin ? <AdminDealerForecastRow variant="ios" make={p.car.title} year={p.car.year || null} vin={p.car.vin} /> : null}
               </div>
               <div className={q.oRest}>
                 <div id="qe-foto">

@@ -6,7 +6,7 @@ import { AdminListingPeekPhotos } from "@/components/admin/AdminListingPeekPhoto
 import { vinHistoryEntryHref, vinHistoryReusable } from "@/components/admin/AdminVinHistoryList";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
 import { postQuickEval } from "@/components/admin/quick-eval-client";
-import { Btn, Dot, Field, Gh, Grp, LegacyBody, Row, Sheet, SheetInline, StateBox, cx, iosStyles as s, type IosTone } from "@/components/admin/ios/ui";
+import { Btn, Dot, Field, Gh, Grp, LegacyBody, Row, Sheet, SheetInline, StateBox, cx, iosStyles as s, useSheetInline, type IosTone } from "@/components/admin/ios/ui";
 import { VinScanV4SourceDetail, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
@@ -57,9 +57,49 @@ const STEP_TEXT: Record<QuickEvalAutoStepState, string> = { ok: "Gatavs", none: 
 const STEP_DOT: Record<QuickEvalAutoStepState, IosTone> = { ok: "ok", none: "muted", skipped: "muted", error: "err", smartid_wait: "warn", running: "muted" };
 const day = (iso: string | null) => (iso ? fmtLv(iso, false).slice(0, 5).concat(".") : "");
 
+type Fact = { label: string; value: string; sub?: string; tone?: CardTone };
+
+/** Blīvs saraksts vienas lapas blokos: nosaukums, avots pelēki, vērtība. */
+function Facts({ rows }: { rows: ReadonlyArray<Fact> }) {
+  return (
+    <dl className={q.facts}>
+      {rows.map((f, i) => (
+        <div key={`${f.label}-${i}`}>
+          <dt>
+            {f.label}
+            {f.sub ? <small>{f.sub}</small> : null}
+          </dt>
+          <dd>
+            {f.tone && f.tone !== "ok" ? <Dot tone={DOT[f.tone]} /> : null}
+            {f.value.replace(/ [✓✕]$/, "")}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Tukšs bloks: lapā no apakšas liels paziņojums, vienā lapā - viena rinda. */
+function Empty({ title }: { title: string }) {
+  return useSheetInline() ? (
+    <Grp>
+      <Row tt={title} />
+    </Grp>
+  ) : (
+    <StateBox kind="empty" title={title} />
+  );
+}
+
 /** Nosaukums un vērtība; gara vērtība - zem nosaukuma. */
-function Kv({ rows }: { rows: ReadonlyArray<{ label: string; value: string; sub?: string; tone?: CardTone }> }) {
+function Kv({ rows }: { rows: ReadonlyArray<Fact> }) {
+  const inline = useSheetInline();
   if (!rows.length) return null;
+  if (inline)
+    return (
+      <Grp className={q.factsBox}>
+        <Facts rows={rows} />
+      </Grp>
+    );
   return (
     <Grp>
       {rows.map((r, i) => {
@@ -123,21 +163,14 @@ export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreDa
       <div className={q.masonry}>
         {d.sources.data.map((x) => (
           <Grp key={x.key}>
-            <Row dot={DOT[x.tone]} tt={x.title} sb={x.sub} val={day(x.at)} strong chv onClick={() => open(`avots:${x.key}`)} data={`avots-${x.key}`} />
-            {x.facts.length ? (
-              <dl className={q.facts}>
-                {x.facts.map((f, i) => (
-                  <div key={`${f.label}-${i}`}>
-                    <dt>{f.label}</dt>
-                    <dd>
-                      {f.tone && f.tone !== "ok" ? <Dot tone={DOT[f.tone]} /> : null}
-                      {f.value.replace(/ [✓✕]$/, "")}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
+            <Row dot={DOT[x.tone]} tt={x.title} sb={x.facts.length ? undefined : x.sub} val={day(x.at)} strong chv onClick={() => open(`avots:${x.key}`)} data={`avots-${x.key}`} />
+            {x.facts.length ? <Facts rows={x.facts} /> : null}
             {x.more ? <p className={q.factsMore}>{x.more}</p> : null}
+            {x.row ? (
+              <div className={q.detail}>
+                <VinScanV4SourceDetail row={x.row as unknown as VinScanV4Row} />
+              </div>
+            ) : null}
           </Grp>
         ))}
         {d.scanVin ? <AdminVinMemoryPanel vin={d.scanVin} ios /> : null}
@@ -371,7 +404,7 @@ function CarSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () => v
       }
     >
       <Grp>
-        <Field label={guess ? `Dzinēja kods, AI minējums ${guess}` : "Dzinēja kods"} mono value={code} onChange={(v) => setCode(v.toUpperCase())} maxLength={14} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+        <Field label={guess ? `Dzinēja kods, AI minējums ${guess}` : "Dzinēja kods"} mono value={code} onChange={(v) => setCode(v.toUpperCase())} maxLength={14} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="Ierakstīt kodu" />
       </Grp>
       <Kv
         rows={[
@@ -393,7 +426,7 @@ function ProblemsSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: ()
       onClose={onClose}
       footer={
         <Btn sec disabled={Boolean(job.busy)} onClick={() => void job.run("gen", d.peekId, { action: "summary_problems" }, "Vājās vietas atjaunotas")}>
-          {job.busy ? "Ģenerē…" : p ? "Ģenerēt vēlreiz" : "Ģenerēt"}
+          {job.busy ? "Ģenerē…" : p ? "Ģenerēt vēlreiz" : "Meklēt vājās vietas"}
         </Btn>
       }
     >
@@ -407,7 +440,7 @@ function ProblemsSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: ()
           </Grp>
         </>
       ) : (
-        <StateBox kind="empty" title={p?.error || (p ? "Ierakstu nav" : "Nav ģenerēts")} />
+        <Empty title={p?.error || (p ? "Ierakstu nav" : "Nav ģenerēts")} />
       )}
       <Kv rows={[...(p?.missing.length ? [{ label: "Trūkst", value: p.missing.map((m) => QUICK_EVAL_MISSING_LABEL[m]).join(", ") }] : []), ...(p?.at ? [{ label: "Ģenerēts", value: fmtLv(p.at) }] : [])]} />
     </Sheet>
@@ -473,7 +506,7 @@ function OrderCandidates({ d, show }: { d: QuickEvalMoreData; show: (t: string) 
   const list = use(d.candidates);
   const job = useJob(show);
   const done = new Map(d.exports.map((e) => [e.sessionId, e.at]));
-  if (!list.length) return <StateBox kind="empty" title="Nav atbilstoša pasūtījuma" />;
+  if (!list.length) return <Empty title="Nav atbilstoša pasūtījuma" />;
   const by = { vin: "VIN", email: "e-pasts", phone: "tālrunis" } as const;
   return (
     <>

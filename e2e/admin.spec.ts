@@ -91,7 +91,8 @@ test.describe("Admin: pasūtījums", () => {
     const dialog = stale.getByRole("dialog");
     await expect(dialog.getByText("Kam: buyer@example.test")).toBeVisible();
     await expect(dialog.getByRole("tab", { name: "EN" })).toHaveAttribute("aria-selected", "true");
-    await expect(dialog.getByRole("button", { name: "Sūtīt e-pastu" })).toBeDisabled();
+    // 31.12 (Nils): brīdinājumi un neatzīmēti ķekši sūtīšanu neaptur; e-pasts aiziet tikai pēc klikšķa.
+    await expect(dialog.getByRole("button", { name: "Sūtīt e-pastu" })).toBeEnabled();
     expect(await fake.mails(), "sūtīšanas loga atvēršana nenosūta e-pastu").toHaveLength(0);
   });
 });

@@ -183,7 +183,7 @@ test("WhatsApp: tas pats teksts, atzīmē tikai pēc operatora klikšķa", async
   await btn(page, "Atzīmēt kā atbildētu").click();
   await expect(page.getByText(/^Nosūtīts /)).toBeVisible();
   await page.reload();
-  await expect(page.getByText("WhatsApp", { exact: true })).toBeVisible();
+  await expect(page.getByText("WhatsApp", { exact: true }).locator("visible=true").first()).toBeVisible();
   expect(await fake.mails()).toHaveLength(0);
 });
 

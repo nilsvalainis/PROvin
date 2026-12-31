@@ -31,7 +31,8 @@
 .oSig { order: 4; }
 .oAns { order: 5; }
 .oClient { order: 7; }
-.oCar { order: 8; }
+.oCar,
+.oAuto { order: 8; }
 .oSrc { order: 9; }
 .oRest { order: 10; }
 .deskOnly {
@@ -147,6 +148,17 @@
   flex: none;
   max-width: 50%;
   color: var(--ios-tx2);
+}
+.facts dt small {
+  margin-left: 6px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.factsBox {
+  padding-top: 8px;
+}
+.detail {
+  display: none;
 }
 .facts dd {
   margin: 0;
@@ -453,10 +465,45 @@
     --ios-btn-h: 40px;
     --ios-btn-p: 8px;
   }
-  .page.page button,
-  .page.page input {
+  .page.page button:not(aside *),
+  .page.page [data-ios-row] {
     font-size: 14px;
     line-height: 19px;
+  }
+  .page.page input:not([type="file"]) {
+    height: 26px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    font-size: 14px;
+  }
+  .page [data-ios-panel="Klients"] [data-ios-list] > div:has(input),
+  .page [data-ios-panel="Auto dati"] [data-ios-list] > div:has(input) {
+    min-height: 46px;
+    padding: 5px 16px 2px;
+  }
+  .page .cols [data-ios-list] {
+    margin-bottom: 14px;
+  }
+  .page .deskOnly [role="group"] {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+  .page .deskOnly [role="group"] button {
+    min-height: 30px;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+  }
+  .page .deskOnly > section > div:has(> input[type="search"]) {
+    min-height: 34px;
+    margin-bottom: 10px;
+  }
+  .detail {
+    display: block;
+    padding: 0 16px 8px;
   }
   .page .sigOn,
   .page .sigEdit {
@@ -486,8 +533,19 @@
   .stack .deskOnly,
   .oClient,
   .oCar,
+  .oAuto,
   .oRest {
     order: 8;
+  }
+  .side {
+    display: block;
+    grid-column: 1 / -1;
+    columns: 2;
+    column-gap: 20px;
+  }
+  .side section,
+  .side [data-ios-list] {
+    break-inside: avoid;
   }
   .oSrc {
     grid-column: 1 / -1;
@@ -501,7 +559,10 @@
   }
   .empty [data-ios-list] {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  }
+  .empty [data-ios-list] > *::before {
+    display: none;
   }
   .readings {
     display: grid;
@@ -593,6 +654,17 @@
   .cols a:hover,
   .cols button:not([disabled]):hover {
     filter: none;
+  }
+}
+
+/* Platā ekrānā trīs kolonnas: dati, atbilde, klients un auto */
+@media (min-width: 1500px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
+  }
+  .side {
+    grid-column: auto;
+    columns: auto;
   }
 }
 
