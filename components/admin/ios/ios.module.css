@@ -720,6 +720,9 @@ button.row:active {
   justify-content: space-between;
   gap: 12px;
 }
+.ghEnd > span {
+  flex: none;
+}
 .ghEnd h3 {
   font: inherit;
   color: inherit;

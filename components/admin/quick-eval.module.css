@@ -637,6 +637,10 @@
     gap: 10px;
     order: 7;
     margin-bottom: 16px;
+    /* gara atbilde: «Sūtīt» paliek redzams */
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
   }
   .barWrap {
     display: none;
