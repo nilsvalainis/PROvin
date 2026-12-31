@@ -363,6 +363,33 @@ export function stripUnverifiedRecalls(
 }
 
 // -------------------------------------------------------------------------------------------
+// 31.12 (Nils, Audi A3): labs cieto daļiņu mērījums - sadaļa beidzas ar to
+// -------------------------------------------------------------------------------------------
+
+const PARTICLE_MEASUREMENT_RE = /cieto\s+daļiņu\s+(?:mērījum|rādījum|daudzum|skait)\p{L}*[^.]*?(\d{1,3}(?:[ \u00a0]\d{3})+|\d{2,7})\s*(?:uz\s+cm|cm|daļiņ|\/\s*cm)/iu;
+const PARTICLE_AFTER_GOOD_RE = /nepārsniedz\s+100[ \u00a0]?000|(?:tīrīt|mainīt|nomainīt|tīrīšan\p{L}*|nomaiņ\p{L}*)/iu;
+/** Labā stāvoklī esoša filtra robeža (tā pati, kas DPF likumā 29.12). */
+const PARTICLE_GOOD_MAX = 100_000;
+
+/**
+ * Ja rindkopā ir Latvijas mērījums ≤ 100 000, pēc tā vairs neraksta vispārīgo normu un «filtru var nākties tīrīt vai
+ * mainīt» - tas ir pretrunā labajam mērījumam. Bez mērījuma vai ar sliktu mērījumu teksts paliek.
+ */
+export function trimDpfAfterGoodMeasurement(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      const m = PARTICLE_MEASUREMENT_RE.exec(line);
+      if (!m || Number(m[1]!.replace(/\D/g, "")) > PARTICLE_GOOD_MAX) return line;
+      const sentences = splitSentences(line);
+      const at = sentences.findIndex((x) => PARTICLE_MEASUREMENT_RE.test(x));
+      if (at < 0) return line;
+      return sentences.filter((x, i) => i <= at || !PARTICLE_AFTER_GOOD_RE.test(x)).join(" ");
+    })
+    .join("\n");
+}
+
+// -------------------------------------------------------------------------------------------
 // Kopā
 // -------------------------------------------------------------------------------------------
 
@@ -385,5 +412,6 @@ export function postprocessTechnicalRiskText(text: string, ctx: RiskTextPostproc
   t = orderSectionsByKnownIssues(t, ctx.codeKnownIssues, ctx.engineCode);
   t = reconcileRecallSection(t, ctx.recalls);
   t = stripUnverifiedRecalls(t, ctx.recalls, ctx.recallEvidence);
+  t = trimDpfAfterGoodMeasurement(t);
   return t.trim() ? t : text;
 }

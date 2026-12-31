@@ -1,5 +1,6 @@
 /** Tehnisko risku v2 prompti (karte + LV teksts + QA). Skat. docs/tech-risk-v2.md */
 import {
+  AI_RISK_OWNER_EDITS_31_12_RULES,
   AI_CODE_KNOWN_ISSUES_FIRST_RULES,
   AI_RISK_NO_KM_RANGE_RULES,
   AI_RISK_SECTION_ONLY_RISK_RULES,
@@ -126,6 +127,7 @@ ${AI_RISK_SECTION_ONLY_RISK_RULES}
 ${AI_RISK_NO_KM_RANGE_RULES}
 ${AI_TIMING_DRIVE_RULES}
 ${AI_CODE_KNOWN_ISSUES_FIRST_RULES}
+${AI_RISK_OWNER_EDITS_31_12_RULES}
 NEDUBLĒ: bojājumu vēsturi, nobraukuma analīzi, eļļas intervālu matemātiku, klātienes checklistu, pirkuma verdiktu.
 
 ${AI_TECH_RISK_V2_FEW_SHOTS}`;

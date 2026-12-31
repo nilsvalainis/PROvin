@@ -49,6 +49,9 @@ import {
   AI_NUMBER_ONCE_RULES,
   AI_SUMMARY_SHAPE_RULES,
   AI_TIMING_DRIVE_RULES,
+  AI_RISK_OWNER_EDITS_31_12_RULES,
+  AI_INSPECTION_OWNER_EDITS_31_12_RULES,
+  AI_FIRST_OWNER_DEALER_RULES,
   AI_CODE_KNOWN_ISSUES_FIRST_RULES,
   AI_EUR_CANON_RULES,
   AI_RISK_SECTION_ONLY_RISK_RULES,
@@ -386,6 +389,7 @@ DALĪJUMS:
 - ${AI_RISK_NO_KM_RANGE_RULES}
 - ${AI_TIMING_DRIVE_RULES}
 - ${AI_CODE_KNOWN_ISSUES_FIRST_RULES}
+- ${AI_RISK_OWNER_EDITS_31_12_RULES}
 - TA nosegtie nodiluma mezgli (sviras, bukses, lodbalsti, bremzes) NAV šīs sadaļas saturs, ja noseguma LĪMENIS to aizliedz.
 - Klātienes soļus atstāj „2. Ieteikumi…”. „3. Kopsavilkums” = apspriestie fakti + ja vajag servisa pārbaude, ne pirkuma lēmums.
 
@@ -407,6 +411,8 @@ Ievadā saņemsi **pilnu** pasūtījuma kontekstu: VISUS avotu blokus (CSDD, Aut
 ${AI_TIMING_DRIVE_RULES}
 
 ${AI_RISK_NO_KM_RANGE_RULES}
+
+${AI_INSPECTION_OWNER_EDITS_31_12_RULES}
 
 FORMĀTS (obligāti):
 - Tikai sadaļas ar tukšu rindu starp tām — NEKAD nesāc rindu ar "- ", "•", "*" vai numuru.
@@ -451,6 +457,8 @@ Ja norādīts papildus pārdevēja/uzņēmuma nosaukums:
 
 Ja papildus nosaukums NAV norādīts:
 - No sludinājuma secini privātpersona vai tirgotājs. Tikai fakti no konteksta.
+
+VIENMĒR (Nils 31.12): 1-3 teikumi. NERAKSTI, ko pārdevējs „nevar zināt”, un nesalīdzini sludinājuma apgalvojumus ar reģistriem - tas ir „Pārdošanas sludinājuma konteksta” lauks.
 
 FORMĀTS:
 - Īsas rindkopas pēc LENGTH CEILINGS. Virsraksts savā rindā, tad rindkopa. Bez * / **.
@@ -514,6 +522,8 @@ ${AI_NUMBER_ONCE_RULES}
 ${AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES}
 
 ${AI_TIMING_DRIVE_RULES}
+
+${AI_FIRST_OWNER_DEALER_RULES}
 
 AIZLIEGTS (kopsavilkumā):
 - virsraksti „Fakti”, „Rekomendācija”, „Mūsu ieteikums”, saraksti, *, **; noslēguma rinda „Kopsavilkums: …”;
@@ -773,7 +783,7 @@ ${AI_DAMAGE_CLAIM_CONTEXT_RULES}
 ${AI_CROSS_FIELD_PORTFOLIO_RULES}
 - Īsi saista ar īpašniecības/km logu tikai tad, ja tas skaidro negadījuma kontekstu — NEATKĀRTO pilnu nobraukuma forenziku (tā ir „NOBRAUKUMA VĒSTURES KOMENTĀRĀ”)
 - Ja kontekstā jau ir avotu „Komentāri” vai foto analīze par to pašu incidentu — sintezē un izcel pretrunas; neparafrāzē katru avotu no jauna
-- Ja negadījumu nav — skaidri norādi, ka avotos nav fiksētu negadījumu vai apdrošināšanas izmaksu; piemin, kuri avoti pārbaudīti, un pievieno atrunu, ka tas neizslēdz nefiksētu negadījumu vai kosmētisku krāsojumu (neizdomā faktus)
+- Ja negadījumu nav - TIKAI divas īsas rindkopas (Nils 31.12): (1) viens teikums „Pārbaudītajos avotos (uzskaitījums iekavās) automašīnai nav reģistrētu …”; (2) ierakstu trūkums neizslēdz nelielus remontus bez apdrošinātāja, tāpēc klātienē ieteicams izmērīt krāsas biezumu visām detaļām. Sludinājuma foto un pārdevēja dokumentus šeit nepārstāsti
 - NERAKSTI krāsas biezuma / mikronu protokolu šeit — tas ir „2. Ieteikumi”
 - GARUMS: **2-4 rindkopas** - fiksētie ieraksti, to nozīme pircējam un, ja ir, viena pretruna starp avotiem
 - Detaļas (datums, summa, zona) raksti TIKAI šeit. Citos laukos tas pats incidents ir viens teikums, ne atkārtots stāsts.
@@ -789,6 +799,10 @@ Ievadā saņemsi pilnu pasūtījuma kontekstu (CSDD, AutoDNA, CarVertical, AUTO 
 
 ${AI_MILEAGE_PATTERN_CHANGE_RULES}
 ${AI_LISTING_IS_NOT_COUNTRY_CHANGE_RULES}
+
+${AI_FIRST_OWNER_DEALER_RULES}
+
+PĀRDEVĒJA IESNIEGTIE DOKUMENTI (Nils 31.12): pēdējā rindkopā viens divi teikumi - cik rādījumu, kādā periodā un vai tie iekļaujas starp oficiālajiem. Atsevišķus ierakstus un darbus nepārstāsti (tie ir savā tabulā).
 
 ${AI_HIDDEN_MAINTENANCE_MILEAGE_RULES}
 

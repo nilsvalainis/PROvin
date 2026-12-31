@@ -716,7 +716,8 @@ export function computeProvinInfoBannersFromPayloadSlice(
     out.push({
       kind: "lv_registration_tenure",
       text: tenure.sentence,
-      label: "Reģistrācija Latvijā",
+      // 31.12: tirdzniecības reģistrā esošs auto nav uzskaitē, bet ir Latvijā - «Atrodas Latvijā · 2 mēn.».
+      label: tenure.inTradeRegister ? "Atrodas Latvijā" : "Reģistrācija Latvijā",
       // 09.12: noņemts no uzskaites - ilgums līdz noņemšanas datumam («18.06.2026 - 25.06.2026»), ne «kopš … (šodien)».
       value: tenure.deregistered
         ? tenure.endDateDisplay
