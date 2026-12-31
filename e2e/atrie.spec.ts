@@ -143,7 +143,7 @@ test("sūtīšana: priekšskats, viens e-pasts tikai pēc klikšķa, tad «Nāka
   await page.goto(url(QE.ready));
   await answer(page).fill("Nobraukums 98 400 km, zvaniet 24 h laikā.");
   await expect(page.getByText("Tekstā: konkrēts nobraukums, solīts termiņš")).toBeVisible();
-  await expect(btn(page, "Sūtīt")).toBeDisabled();
+  await expect(btn(page, "Sūtīt")).toBeEnabled();
 
   await answer(page).fill("Vēsturē ir ieraksti, par kuriem vērts pajautāt pārdevējam.");
   await btn(page, "Sūtīt").click();
@@ -183,7 +183,7 @@ test("WhatsApp: tas pats teksts, atzīmē tikai pēc operatora klikšķa", async
   await btn(page, "Atzīmēt kā atbildētu").click();
   await expect(page.getByText(/^Nosūtīts /)).toBeVisible();
   await page.reload();
-  await expect(page.getByText("WhatsApp", { exact: true })).toBeVisible();
+  await expect(page.getByText("WhatsApp", { exact: true }).locator("visible=true").first()).toBeVisible();
   expect(await fake.mails()).toHaveLength(0);
 });
 
@@ -201,7 +201,7 @@ test("stāvokļi: ielasās, nav datu, izņemts, nosūtīts, nopirka", async ({ p
 
   await page.goto(url(QE.removed));
   await expect(row(page, "iznemts")).toBeVisible();
-  await expect(row(page, "piedavajums")).toContainText("Bez piedāvājuma");
+  await expect(page.getByRole("tab", { name: /^Bez/ })).toHaveAttribute("aria-selected", "true");
   await expect(btn(page, "Teikumi")).toBeEnabled();
 
   await page.goto(url(QE.sent));
@@ -215,42 +215,63 @@ test("stāvokļi: ielasās, nav datu, izņemts, nosūtīts, nopirka", async ({ p
   await expect(page).toHaveURL(new RegExp(QE_ORDER));
 });
 
-test("«Avoti un pārējais»: visas rindas atveras, telefona atpakaļ aizver pa vienai", async ({ page }) => {
+test("viss vienā lapā: bloki redzami uzreiz, avots atveras pilnā lapā, telefona atpakaļ to aizver", async ({ page }) => {
   await page.goto(url(QE.ready));
-  await row(page, "parejais").click();
-  await expect(page.getByRole("heading", { name: "Avoti un pārējais" })).toBeVisible();
+  const panel = (title: string) => page.locator(`[data-ios-panel="${title}"]`).locator("visible=true").first();
+  for (const [title, text] of [
+    ["Klients", "Uzzināja"],
+    ["Modeļa vājās vietas", "EGR vārsta"],
+    ["Auto dati", "AI minējums CRMB"],
+    ["Bez datiem", "Norvēģija"],
+    ["Izsoļu foto", "Pārbaudīt"],
+    ["Foto klientam", "0 no 6"],
+    ["Pasūtījums", "Nav atbilstoša pasūtījuma"],
+    ["Vēsture", "Pieteikums saņemts"],
+  ] as const)
+    await expect(panel(title)).toContainText(text);
   for (const [id, title, text] of [
     ["avots-csdd", "CSDD reģistrs", "Ielasīt vēlreiz"],
     ["avots-ltab", "LTAB · OCTA un zaudējumi", "Ir zaudējumi"],
     ["avots-autodna_precheck", "AutoDNA", "Atvērt avotu"],
-    ["bez-datiem", "Bez datiem", "Norvēģija"],
-    ["izsolu-foto", "Izsoļu foto", "Pārbaudīt"],
-    ["auto-dati", "Auto dati", "AI minējums CRMB"],
-    ["problemas", "Modeļa vājās vietas", "Ģenerēt vēlreiz"],
-    ["klients", "Klients", "Uzzināja"],
-    ["foto", "Foto klientam", "0 no 6"],
-    ["pasutijums", "Pasūtījums", "Nav atbilstoša pasūtījuma"],
-    ["vesture", "Vēsture", "Pieteikums saņemts"],
     ["automatika", "Automātika", "Bezmaksas avoti"],
   ] as const) {
     await row(page, id).click();
     await expect(sheet(page, title)).toContainText(text);
-    // Vēstures ieraksts tiek pievienots pēc atvēršanas; «atpakaļ» pārāk ātri aizver arī apakšlapu.
+    // Vēstures ieraksts tiek pievienots pēc atvēršanas; «atpakaļ» pārāk ātri aizver arī lapu.
     await page.waitForTimeout(350);
     await page.goBack();
     await expect(sheet(page, title)).toBeHidden();
     await page.waitForTimeout(350);
   }
-  await row(page, "klients").click();
-  await page.getByLabel("Tālrunis").fill("+371 20000009");
-  await btn(page, "Saglabāt").click();
+  await expect(panel("Klients").getByRole("button", { name: "Saglabāt" })).toBeHidden();
+  await panel("Klients").getByLabel("Tālrunis").fill("+371 20000009");
+  await panel("Klients").getByRole("button", { name: "Saglabāt" }).click();
   await expect(page.locator("[data-qe-toast]")).toContainText("Kontakti saglabāti");
   await row(page, "vinscan").click();
   await expect(page.getByRole("heading", { name: "VIN SCAN" })).toBeVisible();
   await page.goBack();
-  await page.goBack();
   await expect(answer(page)).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(url(QE.ready));
+});
+
+test.describe("dators", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+  test("teikumi, piedāvājums un pogas bez papildu logiem", async ({ page }) => {
+    await page.goto(url(QE.ready));
+    const phrases = page.locator('[data-ios-panel="Teikumi"]');
+    const first = phrases.locator("[data-qe-phrase] button").first();
+    await answer(page).fill("Mans teksts.");
+    await first.click();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    expect((await answer(page).inputValue()).length).toBeGreaterThan(20);
+    await phrases.getByRole("button", { name: /^Labot teikumu/ }).first().click();
+    await page.locator('[data-ios-panel="Labot teikumu"]').getByRole("button", { name: "Atpakaļ" }).click();
+    await expect(first).toBeVisible();
+    await page.getByRole("tab", { name: /^Dīlera dati/ }).click();
+    await expect(page.getByRole("tab", { name: /^Dīlera dati/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('[data-qe="atras-pogas"]').getByRole("button", { name: "Pabeigt" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
 });
 
 test("melnraksts un «Pabeigts» ar iemeslu", async ({ page }) => {

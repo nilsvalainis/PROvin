@@ -3,14 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
 import { AdminQuickEvalMileageChart } from "@/components/admin/AdminQuickEvalMileageChart";
-import { QuickEvalMore, QuickEvalSheets, type QuickEvalMoreData, type QuickEvalSheetId } from "@/components/admin/AdminQuickEvalMore";
+import { QuickEvalPanel, QuickEvalSheets, QuickEvalSources, QuickEvalVinSeen, type QuickEvalMoreData, type QuickEvalSheetId } from "@/components/admin/AdminQuickEvalMore";
 import { QuickEvalNotes, QuickEvalPhrases } from "@/components/admin/AdminQuickEvalPhrases";
 import { QuickEvalReminder } from "@/components/admin/AdminQuickEvalReminder";
 import { QuickEvalSend } from "@/components/admin/AdminQuickEvalSend";
 import { useQuickEvalToast } from "@/components/admin/AdminQuickEvalToast";
 import { IosSub, IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
-import { Btn, Dot, Field, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, Sheet, TopRow, cx, iosStyles as s } from "@/components/admin/ios/ui";
+import { Btn, Dot, Field, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, Segments, Sheet, SheetInline, TopRow, cx, iosStyles as s } from "@/components/admin/ios/ui";
 import { changeQuickEvalStatus, postQuickEval, refreshAfterChange } from "@/components/admin/quick-eval-client";
 import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { parseAdminAiResponse, readGeneratedAdminAiText } from "@/lib/admin-ai-client-errors";
@@ -91,7 +92,7 @@ export type QuickEvalPageProps = {
 };
 
 type Own = { text: string; source: "ai" | "manual" };
-type SheetId = QuickEvalSheetId | "atgadinat" | "vairak" | "teikumi" | "norades" | "piedavajums" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
+type SheetId = QuickEvalSheetId | "atgadinat" | "vairak" | "teikumi" | "norades" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
 
 const evalHref = (id: string | null) => (id ? `/admin/atras-vertesanas/${encodeURIComponent(id)}` : "/admin/atras-vertesanas");
 const kmLv = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
@@ -353,7 +354,6 @@ function Evaluation(p: QuickEvalPageProps) {
     setOffer(next);
     if (own) saveDraft(own, next, auto);
     else void push({ action: "summary_save", offer: next });
-    close();
   };
 
   const sent = sentNow ?? peek.sent;
@@ -366,6 +366,8 @@ function Evaluation(p: QuickEvalPageProps) {
   const offerNow = p.offers.find((o) => o.id === offer) ?? p.offers[0]!;
   const last = p.points[p.points.length - 1] ?? null;
   const digits = normalizeWhatsAppPhoneDigits(peek.phone);
+  const finish = () => (p.peek.sent || sentNow ? void setStatus("completed", "Pabeigts") : setSheet("pabeigt"));
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: "center" });
   const copyRail = (value: string) => void copyTextToClipboard(value).then((ok) => show(ok ? `Nokopēts ${value}` : "Neizdevās nokopēt"));
 
   // Nopirka, vēl negaidot atbildi: atbildēt joprojām var.
@@ -405,7 +407,6 @@ function Evaluation(p: QuickEvalPageProps) {
     </>
   );
 
-  const total = p.more.sources.data.length + p.more.sources.empty.length;
   const signalId = sheet?.startsWith("signals:") ? sheet.slice(8) : null;
   const sheetProps = { d: p.more, onClose: close, show };
 
@@ -454,6 +455,17 @@ function Evaluation(p: QuickEvalPageProps) {
                       </span>
                       <AdminQuickEvalMileageChart points={p.points} drops={p.drops} ltab={p.ltab.events} countries={p.countries} />
                     </button>
+                    <ul className={q.readings} aria-label="Nobraukuma rādījumi">
+                      {[...p.points].reverse().map((pt, i) => (
+                        <li key={i}>
+                          {p.drops.some((d) => same(d.from, pt) || same(d.to, pt)) ? <Dot tone="err" /> : null}
+                          <b>{kmLv(pt.km)}</b>
+                          <span>
+                            {KIND[pt.kind]}, {lvDay(pt)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </Grp>
                 ) : (
                   <Grp>
@@ -498,9 +510,9 @@ function Evaluation(p: QuickEvalPageProps) {
                   </Grp>
                 </div>
               )}
-              <Grp className={q.oMore}>
-                <Row tt="Avoti un pārējais" val={total && p.state !== "loading" ? `${p.more.sources.data.length} no ${total}` : undefined} chv onClick={() => sub.open("parejais")} data="parejais" />
-              </Grp>
+              <div className={q.oCar}>
+                <QuickEvalPanel d={p.more} id="problemas" show={show} />
+              </div>
             </div>
             <div className={q.col}>
               {done ? (
@@ -516,7 +528,7 @@ function Evaluation(p: QuickEvalPageProps) {
                 <div className={q.oAns}>
                   <Gh
                     end={
-                      <button type="button" className={q.ghBtn} onClick={() => setSheet("teikumi")}>
+                      <button type="button" className={cx(q.ghBtn, q.phoneOnly)} onClick={() => setSheet("teikumi")}>
                         Teikumi
                       </button>
                     }
@@ -550,13 +562,43 @@ function Evaluation(p: QuickEvalPageProps) {
                         Garš teksts: {body.trim().length} zīmes, ieteicams līdz {QUICK_EVAL_COMMENT_SOFT_MAX}
                       </p>
                     ) : null}
-                    <div className={q.line2}>
-                      <Row tt="Piedāvājums" val={[offerNow.title, offerNow.price].filter(Boolean).join(" ")} chv onClick={() => setSheet("piedavajums")} data="piedavajums" />
+                    <div className={cx(q.line2, q.offer)} data-ios-row="piedavajums">
+                      <Segments label="Piedāvājums" value={offer} onChange={chooseOffer} items={p.offers.map((o) => ({ id: o.id, label: o.id === "none" ? "Bez" : o.title, sub: o.price || "piedāvājuma" }))} />
+                      {offerNow.reasons.length ? <p>{offerNow.reasons.join(" · ")}</p> : null}
                     </div>
                   </Grp>
                 </div>
               )}
               <div className={q.act}>{actions}</div>
+              {done ? null : (
+                <div className={q.deskOnly}>
+                  <SheetInline>
+                    <QuickEvalPhrases library={lib} text={body} onToggle={toggleSentence} onChanged={() => router.refresh()} onClose={close} />
+                  </SheetInline>
+                </div>
+              )}
+            </div>
+            <div className={cx(q.col, q.side)}>
+              <div className={q.oClient}>
+                <QuickEvalPanel d={p.more} id="klients" show={show} />
+                <QuickEvalVinSeen d={p.more} show={show} />
+              </div>
+              <div className={q.oAuto}>
+                <QuickEvalPanel d={p.more} id="auto-dati" show={show} />
+                {p.car.vin ? <AdminDealerForecastRow variant="ios" make={p.car.title} year={p.car.year || null} vin={p.car.vin} /> : null}
+              </div>
+              <div className={q.oRest}>
+                <div id="qe-foto">
+                  <QuickEvalPanel d={p.more} id="foto" show={show} />
+                </div>
+                <QuickEvalPanel d={p.more} id="pasutijums" show={show} />
+                <div id="qe-vesture">
+                  <QuickEvalPanel d={p.more} id="vesture" show={show} />
+                </div>
+              </div>
+            </div>
+            <div className={q.oSrc}>
+              <QuickEvalSources d={p.more} open={setSheet} onScan={() => sub.open("vinscan")} show={show} />
             </div>
           </div>
           <div className={cx("ios-t", s.barWrap, q.barWrap)} data-ios-bar="">
@@ -565,18 +607,9 @@ function Evaluation(p: QuickEvalPageProps) {
         </div>
       </IosSub>
 
-      <IosSub sub="parejais" lazy>
-        <div data-ios-keep="">
-          <TopRow back={p.car.title} onBack={sub.back} />
-          <div className={s.subHead}>
-            <h1>Avoti un pārējais</h1>
-          </div>
-          <QuickEvalMore d={p.more} open={setSheet} onScan={() => sub.open("vinscan")} show={show} />
-        </div>
-      </IosSub>
       <IosSub sub="vinscan" lazy>
         <div data-ios-keep="">
-          <TopRow back="Avoti un pārējais" onBack={sub.back} />
+          <TopRow back={p.car.title} onBack={sub.back} />
           <div className={s.subHead}>
             <h1>VIN SCAN</h1>
           </div>
@@ -607,12 +640,29 @@ function Evaluation(p: QuickEvalPageProps) {
               WhatsApp
             </a>
           ) : null}
-          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => setSheet("foto")}>
+          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => jump("qe-foto")}>
             Foto {p.more.photos.length || ""}
           </button>
-          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => setSheet("vesture")}>
+          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => jump("qe-vesture")}>
             Vēsture
           </button>
+          <button type="button" className={ADMIN_RAIL_BTN} title="Pārvērst par pasūtījumu" onClick={() => setSheet("pasutijums")}>
+            Pasūtījums
+          </button>
+          {peek.status === "rejected" || peek.status === "completed" ? (
+            <button type="button" className={ADMIN_RAIL_BTN} onClick={() => void setStatus("in_progress", "Atjaunots")}>
+              Atjaunot
+            </button>
+          ) : (
+            <>
+              <button type="button" className={ADMIN_RAIL_BTN} onClick={finish}>
+                Pabeigt
+              </button>
+              <button type="button" className={ADMIN_RAIL_BTN} onClick={() => void setStatus("rejected", "Noraidīts")}>
+                Noraidīt
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
@@ -641,7 +691,7 @@ function Evaluation(p: QuickEvalPageProps) {
             <Row
               tt="Pabeigt bez atbildes"
               chv
-              onClick={() => (p.peek.sent || sentNow ? void setStatus("completed", "Pabeigts") : setSheet("pabeigt"))}
+              onClick={finish}
               data="pabeigt"
             />
           ) : null}
@@ -670,13 +720,6 @@ function Evaluation(p: QuickEvalPageProps) {
         <Grp>
           {LISTING_PEEK_CLOSED_REASONS.map((r) => (
             <Row key={r} tt={CLOSED_REASON_LABEL[r]} onClick={() => void setStatus("completed", "Pabeigts", r)} data={`pabeigt-${r}`} />
-          ))}
-        </Grp>
-      </Sheet>
-      <Sheet open={sheet === "piedavajums"} title="Piedāvājums" onClose={close}>
-        <Grp>
-          {p.offers.map((o) => (
-            <Row key={o.id} tt={o.title} sb={o.reasons.join(" · ") || undefined} val={o.price} ck={o.id === offer} onClick={() => chooseOffer(o.id)} data={`piedavajums-${o.id}`} />
           ))}
         </Grp>
       </Sheet>

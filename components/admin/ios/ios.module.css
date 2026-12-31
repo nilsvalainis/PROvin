@@ -136,8 +136,8 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 44px;
-  padding: 11px 16px;
+  min-height: var(--ios-row-h, 44px);
+  padding: var(--ios-row-p, 11px) 16px;
   text-decoration: none;
   color: inherit;
 }
@@ -218,9 +218,9 @@ button.row:active {
 .btn {
   display: block;
   width: 100%;
-  min-height: 50px;
+  min-height: var(--ios-btn-h, 50px);
   border-radius: 12px;
-  padding: 12px 16px;
+  padding: var(--ios-btn-p, 12px) 16px;
   text-align: center !important;
   font-weight: 600;
   background: var(--ios-pri) !important;
@@ -235,6 +235,20 @@ button.row:active {
 }
 .btn:active {
   opacity: 0.75;
+}
+/* Sheet uz vietas (SheetInline): poga zem bloka; «Saglabāt» parādās, kad ir ko saglabāt */
+.panelFoot {
+  margin: -8px 0 20px;
+}
+.panelFoot:has(> .btn[disabled]:not(.sec):only-child) {
+  display: none;
+}
+.panelBack {
+  min-height: 44px;
+  margin: -14px -8px -10px 0;
+  padding: 0 8px !important;
+  color: var(--ios-tx) !important;
+  font-weight: 600 !important;
 }
 .btn[disabled] {
   background: var(--ios-fill) !important;

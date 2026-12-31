@@ -30,7 +30,14 @@
 .oKm { order: 3; }
 .oSig { order: 4; }
 .oAns { order: 5; }
-.oMore { order: 6; }
+.oClient { order: 7; }
+.oCar,
+.oAuto { order: 8; }
+.oSrc { order: 9; }
+.oRest { order: 10; }
+.deskOnly {
+  display: none;
+}
 .act {
   display: none;
 }
@@ -107,6 +114,60 @@
 .dotBad {
   fill: var(--ios-red);
   stroke: var(--ios-red);
+}
+.readings {
+  display: none;
+}
+/* piedāvājums */
+.offer {
+  padding: 10px 12px 0;
+}
+.offer > div {
+  margin-bottom: 10px;
+}
+.offer p {
+  padding: 0 4px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ios-tx2);
+}
+/* avoti: atrastie dati uzreiz redzami */
+.facts {
+  margin: 0;
+  padding: 0 16px 10px;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 3px 0;
+  font-size: 14px;
+  line-height: 19px;
+}
+.facts dt {
+  flex: none;
+  max-width: 50%;
+  color: var(--ios-tx2);
+}
+.facts dt small {
+  margin-left: 6px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.factsBox {
+  padding-top: 8px;
+}
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.factsMore {
+  padding: 0 16px 12px !important;
+  font-size: 14px;
+  line-height: 19px;
+  white-space: pre-line;
 }
 /* signāli */
 .sig {
@@ -391,8 +452,133 @@
     margin: 0;
   }
   /* vieta ātrajām pogām labajā malā */
-  .page {
+  .page.page {
+    max-width: 1680px;
     padding-right: 84px;
+    font-size: 14px;
+    line-height: 19px;
+    --ios-row-h: 34px;
+    --ios-row-p: 7px;
+    --ios-btn-h: 40px;
+    --ios-btn-p: 8px;
+  }
+  .page.page button:not(aside *),
+  .page.page [data-ios-row] {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .page.page input:not([type="file"]) {
+    height: 26px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    font-size: 14px;
+  }
+  .page [data-ios-panel="Klients"] [data-ios-list] > div:has(input),
+  .page [data-ios-panel="Auto dati"] [data-ios-list] > div:has(input) {
+    min-height: 46px;
+    padding: 5px 16px 2px;
+  }
+  .page .cols [data-ios-list] {
+    margin-bottom: 14px;
+  }
+  .page .deskOnly [role="group"] {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+  .page .deskOnly [role="group"] button {
+    min-height: 30px;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+  }
+  .page .deskOnly > section > div:has(> input[type="search"]) {
+    min-height: 34px;
+    margin-bottom: 10px;
+  }
+  .page .sigOn,
+  .page .sigEdit {
+    min-height: 34px;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    font-size: 14px !important;
+  }
+  .page .answer.answer textarea {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .page .clamp {
+    -webkit-line-clamp: 1;
+  }
+  .page .facts > div,
+  .page .factsMore {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .phoneOnly {
+    display: none;
+  }
+  .deskOnly {
+    display: block;
+  }
+  .stack .deskOnly,
+  .oClient,
+  .oCar,
+  .oAuto,
+  .oRest {
+    order: 8;
+  }
+  .cols .side {
+    display: block;
+    grid-column: 1 / -1;
+    columns: 2;
+    column-gap: 20px;
+  }
+  .side section,
+  .side [data-ios-list] {
+    break-inside: avoid;
+  }
+  .oSrc {
+    grid-column: 1 / -1;
+  }
+  .masonry {
+    columns: 300px;
+    column-gap: 16px;
+  }
+  .masonry > * {
+    break-inside: avoid;
+  }
+  .empty [data-ios-list] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  }
+  .empty [data-ios-list] > *::before {
+    display: none;
+  }
+  .readings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 2px 20px;
+    margin: 0;
+    padding: 4px 16px 12px;
+    list-style: none;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .readings li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .readings b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .readings li > span:last-child {
+    margin-left: auto;
+    color: var(--ios-tx2);
   }
   .phone {
     display: none;
@@ -461,6 +647,17 @@
   .cols a:hover,
   .cols button:not([disabled]):hover {
     filter: none;
+  }
+}
+
+/* Platā ekrānā trīs kolonnas: dati, atbilde, klients un auto */
+@media (min-width: 1400px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
+  }
+  .cols .side {
+    grid-column: auto;
+    columns: auto;
   }
 }
 
