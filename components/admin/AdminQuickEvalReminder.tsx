@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Btn, Gh, Sheet, StateBox, cx, iosStyles as s } from "@/components/admin/ios/ui";
 import { postQuickEval } from "@/components/admin/quick-eval-client";
-import { LISTING_PEEK_REMINDER_DEFAULT_TEXT, LISTING_PEEK_REMINDER_MAX_LEN, listingPeekReminderIssues } from "@/lib/listing-peek-reminder";
+import { LISTING_PEEK_REMINDER_DEFAULT_TEXT, LISTING_PEEK_REMINDER_MAX_LEN, listingPeekReminderIssues, listingPeekReminderUnsendable } from "@/lib/listing-peek-reminder";
 import q from "./quick-eval.module.css";
 
 /**
@@ -16,10 +16,11 @@ export function QuickEvalReminder({ peekId, email, smtpOk, onSent, onClose }: { 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const sending = useRef(false);
-  const issues = listingPeekReminderIssues(text);
+  const unsendable = listingPeekReminderUnsendable(text);
+  const warn = !unsendable && listingPeekReminderIssues(text).length > 0;
 
   const load = useCallback(async (value: string) => {
-    if (listingPeekReminderIssues(value).length) return setPreview(null);
+    if (listingPeekReminderUnsendable(value)) return setPreview(null);
     const r = await postQuickEval(peekId, { action: "reminder_preview", comment: value });
     const mail = (r?.email as { text?: string } | undefined)?.text;
     setPreview(mail ? mail.replace(/\n{3,}/g, "\n\n") : null);
@@ -30,7 +31,7 @@ export function QuickEvalReminder({ peekId, email, smtpOk, onSent, onClose }: { 
   }, [text, load]);
 
   async function submit() {
-    if (sending.current || issues.length) return;
+    if (sending.current || unsendable) return;
     sending.current = true;
     setBusy(true);
     setErr("");
@@ -53,7 +54,7 @@ export function QuickEvalReminder({ peekId, email, smtpOk, onSent, onClose }: { 
               {err}
             </p>
           ) : null}
-          <Btn disabled={busy || issues.length > 0 || !smtpOk || !preview} onClick={() => void submit()}>
+          <Btn disabled={busy || unsendable || !smtpOk || !preview} onClick={() => void submit()}>
             {busy ? "Sūta…" : "Sūtīt atgādinājumu"}
           </Btn>
         </>
@@ -67,7 +68,8 @@ export function QuickEvalReminder({ peekId, email, smtpOk, onSent, onClose }: { 
         aria-label="Atgādinājuma teksts"
         onChange={(e) => setText(e.target.value)}
       />
-      {issues.length ? <p className={q.err}>Tekstā nedrīkst būt termiņi, summas, nobraukums, datumi vai avotu nosaukumi.</p> : null}
+      {unsendable ? <p className={q.err}>Teksts ir tukšs vai par garu.</p> : null}
+      {warn ? <p className={q.issue} role="status">Tekstā ir termiņš, summa, nobraukums, datums vai avota nosaukums.</p> : null}
       {!smtpOk ? <p className={q.err}>E-pasta sūtīšana nav iestatīta.</p> : null}
       {preview ? (
         <div className={cx(s.quote, q.quote)} data-qe-preview="reminder">

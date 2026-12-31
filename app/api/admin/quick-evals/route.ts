@@ -7,7 +7,7 @@ import { NextResponse, after } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { updateListingPeekListingUrl } from "@/lib/listing-peek-store";
 import { isSmtpConfigured, renderListingPeekCustomerEmail, sendListingPeekReminderEmail } from "@/lib/email/send-transactional";
-import { listingPeekReminderDue, listingPeekReminderIssues } from "@/lib/listing-peek-reminder";
+import { listingPeekReminderDue, listingPeekReminderUnsendable } from "@/lib/listing-peek-reminder";
 import { LISTING_PEEK_CLOSED_REASONS } from "@/lib/listing-peek-closed-reason";
 import { clearListingPeekReminderSent, getListingPeekById, markListingPeekCommentSent, markListingPeekReminderSent, updateListingPeekContact, updateListingPeekStatus, type ListingPeekStatus } from "@/lib/listing-peek-store";
 import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
@@ -207,8 +207,7 @@ export async function POST(req: Request) {
     const reminderDoc = await readQuickEval(peek.id).catch(() => null);
     if (!listingPeekReminderDue(peek, { bought: (reminderDoc?.exports?.length ?? 0) > 0 })) return NextResponse.json({ error: "not_due" }, { status: 409 });
     const text = String(b.comment ?? "").trim();
-    const issues = listingPeekReminderIssues(text);
-    if (issues.length) return NextResponse.json({ error: "invalid", issues }, { status: 400 });
+    if (listingPeekReminderUnsendable(text)) return NextResponse.json({ error: "invalid" }, { status: 400 });
     if (action === "reminder_preview") {
       const mail = await renderListingPeekCustomerEmail({ comment: text, listingUrl: peek.listingUrl, offer: "none" });
       return NextResponse.json({ ok: true, email: { subject: mail.subject, text: mail.text } });

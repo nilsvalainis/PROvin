@@ -123,14 +123,13 @@ export function evaluateReportRecipient(input: {
     : { ok: true, to, recipientOverride: false };
 }
 
-/** UI: "Sūtīt" poga aktīva tikai ar gatavu PDF, e-pastu un atzīmētu «Saņēmējs pārbaudīts». */
+/** UI: "Sūtīt" poga aktīva tikai ar gatavu PDF un e-pastu. Ķeksis «Saņēmējs pārbaudīts» tikai atgādina (31.12). */
 export function canSubmitSendReport(args: {
   prepared: boolean;
   email: string;
   busy: boolean;
-  recipientChecked: boolean;
 }): boolean {
-  return args.prepared && !args.busy && Boolean(args.email.trim()) && args.recipientChecked;
+  return args.prepared && !args.busy && Boolean(args.email.trim());
 }
 
 /** Klienta puse: 409 recipient_mismatch, lai dialogs var piedāvāt «Sūtīt tomēr uz šo adresi». */
