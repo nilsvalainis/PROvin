@@ -1803,8 +1803,10 @@ export const LISTING_ANALYSIS_SUBSECTIONS = {
   sellerPortrait: "Pārdevēja portrets",
   photoAnalysis: "Fotogrāfiju analīze",
   listingSalesContext: "Pārdošanas sludinājuma konteksts",
-  sellerRecords: "Pārdevēja iesniegtie dokumenti",
 } as const;
+
+/** 31.12: aizpilda ar roku no pārdevēja dokumentiem - nav ✨ lauks, tāpēc nav LISTING_ANALYSIS_SUBSECTIONS. */
+export const LISTING_SELLER_RECORDS_TITLE = "Pārdevēja iesniegtie dokumenti";
 
 /** Papildus pārdevēja nosaukums — admin AI analīzei; nav PDF. */
 export const LISTING_ANALYSIS_EXTRA_SELLER_LABEL = "Papildus Pārdevēja Nosaukums";
@@ -1831,7 +1833,7 @@ export function listingAnalysisToPlainText(b: ListingAnalysisBlockState): string
   const recordsNote = wsStr(b.sellerRecordsNote).trim();
   if (records.length > 0 || recordsNote) {
     const lines = records.map((r) => [r.date, r.odometer ? `${r.odometer} km` : "", r.country, r.works].filter(Boolean).join(" - "));
-    parts.push([L.sellerRecords, SELLER_RECORDS_AI_NOTE, ...lines, recordsNote ? `Komentāri\n${recordsNote}` : ""].filter(Boolean).join("\n"));
+    parts.push([LISTING_SELLER_RECORDS_TITLE, SELLER_RECORDS_AI_NOTE, ...lines, recordsNote ? `Komentāri\n${recordsNote}` : ""].filter(Boolean).join("\n"));
   }
   return parts.join("\n\n");
 }

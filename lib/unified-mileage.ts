@@ -10,7 +10,7 @@ import {
   citiAvotiSectionHasContent,
   citiAvotiSectionLabel,
   emptyCitiAvotiSection,
-  LISTING_ANALYSIS_SUBSECTIONS,
+  LISTING_SELLER_RECORDS_TITLE,
   type ListingAnalysisBlockState,
   type AutoRecordsBlockState,
   type CitiAvotiBlockState,
@@ -1780,7 +1780,7 @@ function isUnknownMileageCountry(country: string): boolean {
  * attēlošanai PDF tabulā un grafikā. Kopējā rindu sarakstā to nav, tāpēc tie neietekmē kritumus, vidējo, pēdējo rādījumu un AI faktus.
  */
 export function collectSellerMileageRows(block: ListingAnalysisBlockState | null | undefined): UnifiedMileageDisplayRow[] {
-  const label = LISTING_ANALYSIS_SUBSECTIONS.sellerRecords;
+  const label = LISTING_SELLER_RECORDS_TITLE;
   const serviceHistory = (block?.sellerRecords ?? [])
     .filter((r) => r.date.trim() && r.odometer.trim())
     .map((r) => ({ date: r.date, odometer: r.odometer, country: r.country }));

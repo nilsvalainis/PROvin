@@ -12,7 +12,7 @@ import { ListingAnalysisSubsectionHeading } from "@/components/admin/AdminListin
 import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
 import {
   emptySellerRecordRow,
-  LISTING_ANALYSIS_SUBSECTIONS,
+  LISTING_SELLER_RECORDS_TITLE,
   sellerRecordRowHasData,
   type SellerRecordRow,
 } from "@/lib/admin-source-blocks";
@@ -41,7 +41,7 @@ export function AdminSellerRecordsField({
   disabled?: boolean;
   compact?: boolean;
 }) {
-  const title = LISTING_ANALYSIS_SUBSECTIONS.sellerRecords;
+  const title = LISTING_SELLER_RECORDS_TITLE;
   const filled = records.filter(sellerRecordRowHasData);
   const setRow = (i: number, patch: Partial<SellerRecordRow>) =>
     onChange({ sellerRecords: records.map((r, j) => (j === i ? { ...r, ...patch } : r)) });

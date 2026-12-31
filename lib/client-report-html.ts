@@ -37,6 +37,7 @@ import {
   citiAvotiHasContent,
   citiAvotiSectionHasContent,
   citiAvotiSectionLabel,
+  LISTING_SELLER_RECORDS_TITLE,
   sellerRecordRowHasData,
   SELLER_RECORDS_NOTE_LV,
   csddFormHasContent,
@@ -3266,7 +3267,7 @@ function buildListingAnalysisPriorityHtml(
     }
     const seller = buildSellerRecordsPdfHtml(b);
     if (seller) {
-      inner.push(pdfFieldLabelWithIcon(sectionIconPdfHtml("history"), L.sellerRecords));
+      inner.push(pdfFieldLabelWithIcon(sectionIconPdfHtml("history"), LISTING_SELLER_RECORDS_TITLE));
       inner.push(seller);
     }
   }
@@ -4392,7 +4393,6 @@ ${clientReportPageChromeCss(running)}
       .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--warn td{background:#FBF4EC!important;}
       .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller td,
       .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller td *{color:#94a3b8!important;font-weight:500!important;}
-      .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller .pdf-country-flag{opacity:.55;}
       .pdf-mh-legend .pdf-mh-sw--seller{width:8px;height:8px;border-radius:0;background:#fff;border:1px solid #94a3b8;}
       .pdf-seller-records{margin:0 0 10px;}
       .pdf-seller-note{margin:2px 0 8px;font-size:var(--pdf-fs-table);color:#64748b;}
@@ -4401,7 +4401,6 @@ ${clientReportPageChromeCss(running)}
       .pdf-seller-table td *{color:#94a3b8!important;font-weight:500!important;}
       .pdf-seller-table th{font-weight:600;color:#64748b!important;}
       .pdf-seller-table .pdf-seller-c-date,.pdf-seller-table .pdf-seller-c-km,.pdf-seller-table .pdf-seller-c-flag{white-space:nowrap;}
-      .pdf-seller-table .pdf-country-flag{opacity:.55;}
       .pdf-seller-table tr{break-inside:avoid;page-break-inside:avoid;}
       .pdf-mh-legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin:8px 0 0;}
       .pdf-mh-legend .pdf-src-legend{margin:0;}
