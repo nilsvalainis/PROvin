@@ -325,7 +325,7 @@ function yearFrac(t: number): number {
 export function buildPdfMileageHistoryChartSvg(
   rows: UnifiedMileageRow[],
   model: PdfMileageHistoryModel,
-  opts?: { markerSourceOrders?: Set<number>; W?: number; H?: number },
+  opts?: { markerSourceOrders?: Set<number>; W?: number; H?: number; sellerRows?: UnifiedMileageRow[] },
 ): string {
   const W = opts?.W ?? 680;
   const H = opts?.H ?? 200;
@@ -341,7 +341,10 @@ export function buildPdfMileageHistoryChartSvg(
   const markerSet = opts?.markerSourceOrders ?? model.activeListingOrders;
   const markers = sorted.filter((r) => markerSet.has(r.sourceOrder));
 
-  const domainRows = [...line, ...drops, ...markers];
+  /** 31.12: pārdevēja iesniegtie rādījumi - pelēki tukši kvadrāti ārpus līnijas. */
+  const seller = (opts?.sellerRows ?? []).filter((r) => parseChartOdometerKm(r.odometer) != null && r.sortableTime > 0);
+
+  const domainRows = [...line, ...drops, ...markers, ...seller];
   const maxKm = Math.max(...domainRows.map(km), ...model.drops.map((d) => d.fromKm));
   const step = niceStep(maxKm);
   const yMax = Math.max(step, Math.ceil((maxKm * 1.04) / step) * step);
@@ -428,6 +431,11 @@ export function buildPdfMileageHistoryChartSvg(
   }
   for (const r of base) {
     p.push(`<circle cx="${f(X(r.sortableTime))}" cy="${f(Y(km(r)))}" r="2.6" fill="#0f172a" stroke="#fff" stroke-width="1"/>`);
+  }
+  for (const r of seller) {
+    p.push(
+      `<rect class="pdf-mh-seller-pt" x="${f(X(r.sortableTime) - 2.8)}" y="${f(Y(km(r)) - 2.8)}" width="5.6" height="5.6" fill="#fff" stroke="${MUTED}" stroke-width="1.3"/>`,
+    );
   }
   for (const r of errors) {
     const v = km(r);

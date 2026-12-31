@@ -1279,7 +1279,18 @@ export type CitiAvotiSectionState = VendorAvotuBlockState & {
    * ir sadaļas numurs; dzēšot sadaļu, atlikušajām numurs tiek iesaldēts kā id (`freezeCitiSectionPdfIds`).
    */
   pdfId?: string;
+  /**
+   * 31.12 (Nils): datus iesniedza auto pārdevējs (servisa grāmatiņas foto, rēķini) - oficiāli nepierādīti. PDF tos rāda
+   * pelēkus un tikai salīdzināšanai; nobraukuma aprēķinos, kritumos, laika joslā un «Servisa vēsture» tie neskaitās.
+   */
+  sellerProvided?: boolean;
 };
+
+/** Pārdevēja iesniegto datu atruna - viens teksts PDF, adminam un AI kontekstam. */
+export const SELLER_PROVIDED_NOTE_LV =
+  "Datus iesniedza automašīnas pārdevējs. Tie nav oficiāli apstiprināti un ir izmantoti tikai datu salīdzināšanai.";
+export const SELLER_PROVIDED_AI_NOTE =
+  "PĀRDEVĒJA IESNIEGTI DATI, oficiāli NEAPSTIPRINĀTI. Lietot tikai salīdzināšanai ar oficiālajiem avotiem. Nerakstīt kā pierādītu faktu: «pēc pārdevēja iesniegtajiem dokumentiem ...».";
 
 /** Citi avoti — vairākas identiskas avotu sekcijas. */
 export type CitiAvotiBlockState = {
@@ -2120,6 +2131,7 @@ function citiAvotiSectionToPlainText(section: CitiAvotiSectionState): string {
   if (raw) parts.push(`RAW datu žurnāls\n${raw}`);
   const vendor = vendorAvotuBlockToPlainText(section);
   if (vendor) parts.push(vendor);
+  if (section.sellerProvided && parts.length > 0) parts.unshift(SELLER_PROVIDED_AI_NOTE);
   return appendAiContextRawSection(parts.join("\n\n"), section.aiContextRaw);
 }
 
@@ -2486,7 +2498,7 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
     if (!citiAvotiSectionHasContent(citi)) continue;
     out.push({
       title: citiAvotiSectionPdfTitle(citi, i, citiTotal),
-      mileageRows: (citi.serviceHistory ?? []).filter(autoRecordsRowHasData),
+      mileageRows: citi.sellerProvided ? [] : (citi.serviceHistory ?? []).filter(autoRecordsRowHasData),
       incidentRows: (citi.incidents ?? []).filter(ltabRowHasData),
       comments: (citi.comments ?? "").trim(),
       ...syncedSourceBlockPhotos(citi),
@@ -3254,6 +3266,7 @@ function repairCitiSection(s: CitiAvotiSectionState | undefined): CitiAvotiSecti
     rawUnprocessedData: wsStr(s?.rawUnprocessedData),
     label: wsStr(s?.label),
     ...citiPdfIdField(s?.pdfId),
+    ...(s?.sellerProvided === true ? { sellerProvided: true } : {}),
   };
 }
 
@@ -3499,6 +3512,7 @@ function parseCitiAvotiSectionRaw(raw: unknown): CitiAvotiSectionState {
       typeof o.rawUnprocessedData === "string" ? o.rawUnprocessedData.slice(0, ADMIN_RAW_UNPROCESSED_MAX_LEN) : "",
     label: typeof o.label === "string" ? o.label.slice(0, 120) : "",
     ...citiPdfIdField(o.pdfId),
+    ...(o.sellerProvided === true ? { sellerProvided: true } : {}),
   };
 }
 
