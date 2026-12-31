@@ -51,7 +51,7 @@ export function seedQuickEvals(now = Date.now()) {
       sourceBlocks: { csdd: csdd("Škoda Octavia", "ZZ-0000", "2017"), tirgus: { listedForSale: "47", listingCreated: "2026-11-06", listingMileageOdometer: "168000", listingMileageDate: "2026-11-06" } },
       seed,
       ltab: { at: ago(20), mark: "claims" },
-      vinScan: { at: ago(20), indicators: [row("autodna_precheck", "AutoDNA", { mileage }), row("auctions", "Izsoļu arhīvs", { summary: "1 izsole", auctions: [{ date: "2021-10-20", venue: "Izsole", title: "Škoda Octavia", price: "7 400 €", odometer: "142 700 km", damage: "Priekšpuse" }] }), row("rdw", "Nīderlande, RDW", { status: "none", summary: "" }), row("vegvesen", "Norvēģija", { status: "timeout", summary: "" })] },
+      vinScan: { at: ago(20), indicators: [row("autodna_precheck", "AutoDNA", { mileage }), row("plc_auction", "Izsoļu arhīvs", { summary: "1 izsole", auctions: [{ date: "2021-10-20", venue: "Izsole", title: "Škoda Octavia", price: "7 400 €", odometer: "142 700 km", damage: "Priekšpuse" }] }), row("rdw", "Nīderlande, RDW", { status: "none", summary: "" }), row("vegvesen", "Norvēģija", { status: "timeout", summary: "" })] },
       auto: auto("ready", allOk, {
         finishedAt: ago(29),
         flags: [{ severity: "info", text: "Vēsture vairākās valstīs: DE, LV" }],
