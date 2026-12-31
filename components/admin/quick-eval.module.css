@@ -157,9 +157,6 @@
 .factsBox {
   padding-top: 8px;
 }
-.detail {
-  display: none;
-}
 .facts dd {
   margin: 0;
   min-width: 0;
@@ -501,10 +498,6 @@
     min-height: 34px;
     margin-bottom: 10px;
   }
-  .detail {
-    display: block;
-    padding: 0 16px 8px;
-  }
   .page .sigOn,
   .page .sigEdit {
     min-height: 34px;
@@ -537,7 +530,7 @@
   .oRest {
     order: 8;
   }
-  .side {
+  .cols .side {
     display: block;
     grid-column: 1 / -1;
     columns: 2;
@@ -658,11 +651,11 @@
 }
 
 /* Platā ekrānā trīs kolonnas: dati, atbilde, klients un auto */
-@media (min-width: 1500px) {
+@media (min-width: 1400px) {
   .cols {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
   }
-  .side {
+  .cols .side {
     grid-column: auto;
     columns: auto;
   }

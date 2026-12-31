@@ -83,7 +83,7 @@ function Facts({ rows }: { rows: ReadonlyArray<Fact> }) {
 function Empty({ title }: { title: string }) {
   return useSheetInline() ? (
     <Grp>
-      <Row tt={title} />
+      <Row tt={title} data="tukss" />
     </Grp>
   ) : (
     <StateBox kind="empty" title={title} />
@@ -135,6 +135,12 @@ function copiedText(r: Record<string, unknown>): string {
 
 const nothing = () => {};
 
+/** Avotā ir kas vairāk par nobraukumu (tas jau ir lapas augšā) un kopsavilkuma rindu. */
+function hasFindings({ row, facts }: QuickEvalSourceItem): boolean {
+  if (!row || facts.length) return false;
+  return Boolean(row.auctions?.length || row.incidents?.length || row.inspections?.length || row.recalls?.length || row.listings?.length || row.media?.photoUrl || row.detail?.trim());
+}
+
 /** Vienas lapas bloks: tas pats saturs un darbības, kas lapā no apakšas, tikai uz vietas. */
 export function QuickEvalPanel({ d, id, show }: { d: QuickEvalMoreData; id: QuickEvalPanelId; show: (text: string) => void }) {
   return (
@@ -166,9 +172,9 @@ export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreDa
             <Row dot={DOT[x.tone]} tt={x.title} sb={x.facts.length ? undefined : x.sub} val={day(x.at)} strong chv onClick={() => open(`avots:${x.key}`)} data={`avots-${x.key}`} />
             {x.facts.length ? <Facts rows={x.facts} /> : null}
             {x.more ? <p className={q.factsMore}>{x.more}</p> : null}
-            {x.row ? (
+            {hasFindings(x) ? (
               <div className={q.detail}>
-                <VinScanV4SourceDetail row={x.row as unknown as VinScanV4Row} />
+                <VinScanV4SourceDetail row={{ ...x.row, summary: "", mileage: [], openUrl: "" } as unknown as VinScanV4Row} />
               </div>
             ) : null}
           </Grp>
@@ -435,7 +441,7 @@ function ProblemsSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: ()
           <Gh end={p.lines.some((l) => l.source === "kb") ? "Zināšanu bāze" : "AI"}>{p.vehicleLabel || "Modelis"}</Gh>
           <Grp>
             {p.lines.map((l, i) => (
-              <Row key={i} tt={QUICK_EVAL_PROBLEM_NODE_LABEL[l.node]} sb={l.text} />
+              <Row key={i} tt={QUICK_EVAL_PROBLEM_NODE_LABEL[l.node]} sb={l.text} data="vaja-vieta" />
             ))}
           </Grp>
         </>

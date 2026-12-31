@@ -12,7 +12,7 @@ const OUT = path.join(__dirname, "..", "e2e-shots");
 const SIZES = [
   { w: 390, h: 844, mobile: true },
   { w: 1280, h: 900, mobile: false },
-  { w: 1728, h: 1000, mobile: false },
+  { w: 1440, h: 900, mobile: false },
 ] as const;
 
 for (const size of SIZES) {
