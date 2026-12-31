@@ -9,6 +9,9 @@ import {
   csddMileageRowHasData,
   citiAvotiSectionHasContent,
   citiAvotiSectionLabel,
+  emptyCitiAvotiSection,
+  LISTING_SELLER_RECORDS_TITLE,
+  type ListingAnalysisBlockState,
   type AutoRecordsBlockState,
   type CitiAvotiBlockState,
   type ClientManualVendorBlockPdf,
@@ -1772,6 +1775,20 @@ function isUnknownMileageCountry(country: string): boolean {
  * mēnesī ir viena valsts vai abi tuvākie kaimiņi ir vienā valstī. Pāri valsts maiņai un pirms pirmā / pēc pēdējā
  * zināmā rādījuma neaizpilda. Sludinājumu vieta nav pierādījums. Tikai nolasot - saglabātie dati netiek mainīti.
  */
+/**
+ * 31.12 (Nils): pārdevēja iesniegtie rādījumi (servisa grāmatiņas foto u.c., «Sludinājuma analīze») - tikai pelēkai
+ * attēlošanai PDF tabulā un grafikā. Kopējā rindu sarakstā to nav, tāpēc tie neietekmē kritumus, vidējo, pēdējo rādījumu un AI faktus.
+ */
+export function collectSellerMileageRows(block: ListingAnalysisBlockState | null | undefined): UnifiedMileageDisplayRow[] {
+  const label = LISTING_SELLER_RECORDS_TITLE;
+  const serviceHistory = (block?.sellerRecords ?? [])
+    .filter((r) => r.date.trim() && r.odometer.trim())
+    .map((r) => ({ date: r.date, odometer: r.odometer, country: r.country }));
+  if (serviceHistory.length === 0) return [];
+  const rows = collectUnifiedMileageRows({ citiAvotiBlock: { sections: [{ ...emptyCitiAvotiSection(), label, serviceHistory }] } });
+  return sortMileageChronological(rows).map((r) => ({ ...r, sourceLabels: [r.sourceLabel] }));
+}
+
 export function inferMissingMileageCountries<T extends UnifiedMileageRow>(rows: T[]): T[] {
   const evidence = rows.filter((r) => !r.countryUnverified && !isUnknownMileageCountry(r.country));
   if (evidence.length === 0 || evidence.length === rows.length) return rows;

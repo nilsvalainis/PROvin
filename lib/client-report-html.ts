@@ -37,6 +37,9 @@ import {
   citiAvotiHasContent,
   citiAvotiSectionHasContent,
   citiAvotiSectionLabel,
+  LISTING_SELLER_RECORDS_TITLE,
+  sellerRecordRowHasData,
+  SELLER_RECORDS_NOTE_LV,
   csddFormHasContent,
   LISTING_ANALYSIS_SUBSECTIONS,
   SOURCE_BLOCK_LABELS,
@@ -298,6 +301,7 @@ import {
   type MileagePdfSourceKey,
 } from "@/lib/pdf-mileage-source";
 import {
+  collectSellerMileageRows,
   collectUnifiedMileageRows,
   analyzeUnifiedMileageAnomalies,
   collectImplausibleMileageReadings,
@@ -311,6 +315,7 @@ import {
   type UnifiedMileageRow,
   type UnifiedMileageSourcePayload,
   formatMileageRowDateLabel,
+  parseMileageDateForSort,
 } from "@/lib/unified-mileage";
 import { countryEvidenceFromRows } from "@/lib/service-works-country";
 import {
@@ -1658,7 +1663,7 @@ function isPdfApproxMileageRow(r: PdfMileageTableRow): r is PdfApproxMileageRow 
 }
 
 /** Nobraukuma tabulas rindas statuss (maketa v4 A): kritums sarkans, ievades kļūda pārsvītrota, izslēgts dzeltenīgs. */
-type PdfMhRowStatus = "ok" | "drop" | "err" | "warn";
+type PdfMhRowStatus = "ok" | "drop" | "err" | "warn" | "seller";
 
 function formatPdfMhDiff(d: number | undefined): string {
   if (d == null) return "";
@@ -1789,6 +1794,8 @@ export function buildUnifiedMileageTableHtml(
     /** 24.11 (Nils A): operatora atceltais „sludinājumā mazāk” karogs - rinda paliek dzeltena, grafikā nav. */
     odometerAnomalyOverrides?: OdometerAnomalyOverride[] | null;
     odometerConfirmedDrops?: import("@/lib/odometer-correction-estimate").ConfirmedOdometerDrop[] | null;
+    /** 31.12: pārdevēja iesniegtie rādījumi (pelēki) nāk no «Sludinājuma analīzes». */
+    listingAnalysis?: ListingAnalysisBlockState | null;
   },
   mileageOpts?: CollectUnifiedMileageOptions,
 ): string {
@@ -1826,14 +1833,16 @@ export function buildUnifiedMileageTableHtml(
   const dismissedListingOrders = [...listingBelowRecordedSourceOrders].filter((so) => !activeListingOrders.has(so));
   // Sarkans fons TIKAI rindām, kas ir brīdinājumā (drops + activeListingBelow).
   const statusOf = (r: UnifiedMileageDisplayRow): PdfMhRowStatus =>
-    model.dropOrders.has(r.sourceOrder) || activeListingOrders.has(r.sourceOrder)
+    sellerSet.has(r)
+      ? "seller"
+      : model.dropOrders.has(r.sourceOrder) || activeListingOrders.has(r.sourceOrder)
       ? "drop"
       : model.entryErrorOrders.has(r.sourceOrder)
         ? "err"
         : model.warnOrders.has(r.sourceOrder) || dismissedListingOrders.includes(r.sourceOrder)
           ? "warn"
           : "ok";
-  const diffOf = (r: UnifiedMileageDisplayRow) => model.diffBySourceOrder.get(r.sourceOrder);
+  const diffOf = (r: UnifiedMileageDisplayRow) => sellerSet.has(r) ? undefined : model.diffBySourceOrder.get(r.sourceOrder);
   const staleOrEntryOnly = staleDocumentSourceOrders.size + model.entryErrorOrders.size > 0;
 
   const rows = [...mileageRows].sort((a, b) => {
@@ -1844,7 +1853,10 @@ export function buildUnifiedMileageTableHtml(
   const csddUndated = mileageOpts?.omitCsddMileage || mileageOpts?.omitCsddUndatedRow
     ? null
     : resolveCsddUndatedOdometer({ csddForm: p.csddForm, tirgusForm: p.tirgusForm ?? null });
-  const display: PdfMileageTableRow[] = [...rows];
+  // 31.12 (Nils): pārdevēja iesniegtie rādījumi - pelēkas rindas starp oficiālajām, bez starpības aprēķina.
+  const sellerRows = collectSellerMileageRows(p.listingAnalysis);
+  const sellerSet = new Set<UnifiedMileageDisplayRow>(sellerRows);
+  const display: PdfMileageTableRow[] = [...rows, ...sellerRows].sort((a, b) => b.sortableTime - a.sortableTime);
   if (csddUndated) {
     const approxRow: PdfApproxMileageRow = { kind: "approx", u: csddUndated };
     // Jaunākie augšā; bez mēneša - pašā augšā (pašreizējais sludinājuma rādījums).
@@ -1852,7 +1864,7 @@ export function buildUnifiedMileageTableHtml(
     const idx = t == null ? 0 : display.findIndex((r) => !isPdfApproxMileageRow(r) && r.sortableTime < t);
     display.splice(idx < 0 ? display.length : idx, 0, approxRow);
   }
-  const chartSvg = buildPdfMileageHistoryChartSvg(mileageRows, model, { markerSourceOrders: activeListingOrders });
+  const chartSvg = buildPdfMileageHistoryChartSvg(mileageRows, model, { markerSourceOrders: activeListingOrders, sellerRows });
   const chartHtml = chartSvg ? `<div class="pdf-mh-chart-wrap">${chartSvg}</div>` : "";
   // 18.12 (Nils): skaidra korekcija - bordo, neskaidra - oranžs (tā pati loģika kā vāks un ODOMETRS kartīte).
   const dropClear = resolvePdfOdometerRollback({
@@ -1879,11 +1891,12 @@ export function buildUnifiedMileageTableHtml(
         ? buildMileageHistoryTableHtml(display, statusOf, diffOf)
         : `<div class="pdf-mileage-dual"><div class="pdf-mileage-dual__cell">${buildMileageHistoryTableHtml(leftRows, statusOf, diffOf)}</div><div class="pdf-mileage-dual__cell">${buildMileageHistoryTableHtml(rightRows, statusOf, diffOf)}</div></div>`;
 
-  const statuses = new Set(mileageRows.map(statusOf));
+  const statuses = new Set<PdfMhRowStatus>(mileageRows.map(statusOf));
   const statusLegend = [
     statuses.has("drop") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--drop" aria-hidden="true"></span>nobraukuma kritums</li>` : "",
     statuses.has("err") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--err" aria-hidden="true"></span>ievades kļūda</li>` : "",
     statuses.has("warn") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--warn" aria-hidden="true"></span>nav iekļauts grafikā</li>` : "",
+    sellerRows.length > 0 ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--seller" aria-hidden="true"></span>pārdevēja iesniegts, oficiāli nav apstiprināts</li>` : "",
   ].join("");
   const legendHtml = `<div class="pdf-mh-legend">${buildPdfMileageSourceLegendHtml(mileageRows)}${statusLegend ? `<ul class="pdf-mh-legend__status">${statusLegend}</ul>` : ""}</div>`;
   const diffNoteHtml = `<p class="pdf-mileage-smart-note pdf-mh-diff-note">Starpība - pret iepriekšējo ticamo rādījumu.${
@@ -3200,6 +3213,26 @@ function buildListingAnalysisPhotosPdfHtml(
   );
 }
 
+/** 31.12 (Nils): pārdevēja iesniegtie ieraksti - pelēka tabula ar atrunu, zem tās secinājumi. */
+function buildSellerRecordsPdfHtml(b: ListingAnalysisBlockState): string {
+  const rows = (b.sellerRecords ?? []).filter(sellerRecordRowHasData);
+  const noteBox = pdfReportCommentBox(b.sellerRecordsNote ?? "");
+  if (rows.length === 0 && !noteBox) return "";
+  const time = (d: string) => parseMileageDateForSort(d.trim());
+  const body = [...rows]
+    .sort((x, y) => time(y.date) - time(x.date))
+    .map((r) => {
+      const km = r.odometer.trim() ? `${escapeHtml(formatPdfOdometerDisplay(r.odometer))} km` : "-";
+      const country = r.country.trim() ? buildPdfCountryFlagCellHtml(r.country) : "-";
+      return `<tr><td class="tabular pdf-seller-c-date">${escapeHtml(r.date.trim() || "-")}</td><td class="tabular pdf-seller-c-km">${km}</td><td class="pdf-seller-c-flag">${country}</td><td>${escapeHtml(r.works.trim() || "-")}</td></tr>`;
+    })
+    .join("");
+  const table = rows.length
+    ? `<table class="pdf-seller-table"><thead><tr><th scope="col">Datums</th><th scope="col" class="pdf-seller-c-km">Nobraukums</th><th scope="col">Valsts</th><th scope="col">Darbi</th></tr></thead><tbody>${body}</tbody></table>`
+    : "";
+  return `<div class="pdf-seller-records"><p class="pdf-seller-note">${escapeHtml(SELLER_RECORDS_NOTE_LV)}</p>${table}</div>${noteBox}`;
+}
+
 function buildListingAnalysisPriorityHtml(
   p: ClientReportPayload,
   vis: PdfVisibilitySettings,
@@ -3231,6 +3264,11 @@ function buildListingAnalysisPriorityHtml(
       inner.push(pdfFieldLabelWithIcon(pdfListingAnalysisFieldIconHtml(L.photoAnalysis), L.photoAnalysis));
       if (photoCommentBox) inner.push(photoCommentBox);
       if (photosHtml) inner.push(photosHtml);
+    }
+    const seller = buildSellerRecordsPdfHtml(b);
+    if (seller) {
+      inner.push(pdfFieldLabelWithIcon(sectionIconPdfHtml("history"), LISTING_SELLER_RECORDS_TITLE));
+      inner.push(seller);
     }
   }
   if (inner.length === 0) return "";
@@ -4353,6 +4391,17 @@ ${clientReportPageChromeCss(running)}
         font-weight:500!important;color:#64748b!important;text-decoration:line-through;text-decoration-color:#94a3b8;
       }
       .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--warn td{background:#FBF4EC!important;}
+      .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller td,
+      .pdf-mileage-history-table.pdf-mh-table tbody tr.pdf-mh-row--seller td *{color:#94a3b8!important;font-weight:500!important;}
+      .pdf-mh-legend .pdf-mh-sw--seller{width:8px;height:8px;border-radius:0;background:#fff;border:1px solid #94a3b8;}
+      .pdf-seller-records{margin:0 0 10px;}
+      .pdf-seller-note{margin:2px 0 8px;font-size:var(--pdf-fs-table);color:#64748b;}
+      .pdf-seller-table{width:100%;border-collapse:collapse;font-size:var(--pdf-fs-table);}
+      .pdf-seller-table th,.pdf-seller-table td{padding:5px 10px 5px 0;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top;color:#94a3b8!important;font-weight:500;}
+      .pdf-seller-table td *{color:#94a3b8!important;font-weight:500!important;}
+      .pdf-seller-table th{font-weight:600;color:#64748b!important;}
+      .pdf-seller-table .pdf-seller-c-date,.pdf-seller-table .pdf-seller-c-km,.pdf-seller-table .pdf-seller-c-flag{white-space:nowrap;}
+      .pdf-seller-table tr{break-inside:avoid;page-break-inside:avoid;}
       .pdf-mh-legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin:8px 0 0;}
       .pdf-mh-legend .pdf-src-legend{margin:0;}
       .pdf-mh-legend__status{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none;font-size:var(--pdf-fs-table);color:#475569;}

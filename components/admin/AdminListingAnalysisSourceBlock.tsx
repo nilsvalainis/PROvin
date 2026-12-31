@@ -16,6 +16,7 @@ import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawFiel
 import { AdminRichCommentReadonly } from "@/components/admin/AdminInternalRichCommentEditor";
 import { AdminClearSourceBlockButton } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
+import { AdminSellerRecordsField } from "@/components/admin/AdminSellerRecordsField";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
 import { ListingAnalysisSubsectionHeading } from "@/components/admin/AdminListingAnalysisSectionChrome";
 import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
@@ -523,6 +524,16 @@ export function AdminListingAnalysisSourceBlock({
           )}
         </ListingAnalysisSubsectionHeading>
         </div>
+        ) : null}
+        {showMedia ? (
+          <AdminSellerRecordsField
+            records={v.sellerRecords ?? []}
+            note={v.sellerRecordsNote ?? ""}
+            onChange={(patch) => onChange({ ...v, ...patch })}
+            readOnly={readOnly}
+            disabled={disabled}
+            compact={dense}
+          />
         ) : null}
       </div>
       {showMedia ? (

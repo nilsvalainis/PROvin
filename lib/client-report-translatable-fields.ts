@@ -65,6 +65,8 @@ export function collectClientReportTranslatableTexts(payload: ClientReportPayloa
     put(out, "listingAnalysis.sellerPortrait", payload.listingAnalysis.sellerPortrait);
     put(out, "listingAnalysis.photoAnalysis", payload.listingAnalysis.photoAnalysis);
     put(out, "listingAnalysis.listingSalesContext", payload.listingAnalysis.listingSalesContext);
+    put(out, "listingAnalysis.sellerRecordsNote", payload.listingAnalysis.sellerRecordsNote);
+    (payload.listingAnalysis.sellerRecords ?? []).forEach((r, i) => put(out, `listingAnalysis.sellerRecords.${i}.works`, r.works));
   }
 
   (payload.manualVendorBlocks ?? []).forEach((block, i) => {
@@ -163,6 +165,15 @@ export function applyClientReportTranslatedTexts(
         "listingAnalysis.listingSalesContext",
         payload.listingAnalysis.listingSalesContext,
       ),
+      sellerRecordsNote: get("listingAnalysis.sellerRecordsNote", payload.listingAnalysis.sellerRecordsNote ?? ""),
+      ...(payload.listingAnalysis.sellerRecords
+        ? {
+            sellerRecords: payload.listingAnalysis.sellerRecords.map((r, i) => ({
+              ...r,
+              works: get(`listingAnalysis.sellerRecords.${i}.works`, r.works),
+            })),
+          }
+        : {}),
     };
   }
 
