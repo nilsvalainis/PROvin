@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Btn, Chips, Field, Gh, Grp, Icon, Row, SearchBox, Segments, Sheet, StateBox, cx, iosStyles as s } from "@/components/admin/ios/ui";
+import { Btn, Chips, Field, Gh, Grp, Icon, Row, SearchBox, Segments, Sheet, StateBox, cx, iosStyles as s, useSheetInline } from "@/components/admin/ios/ui";
 import type { ListingPeekTopicId } from "@/lib/listing-peek-comment-presets";
 import {
   LISTING_PEEK_LABEL_MAX,
@@ -52,6 +52,7 @@ export function QuickEvalPhrases({
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const inline = useSheetInline();
   const searching = Boolean(query.trim());
   const shown = searching ? searchListingPeekLibrary(library, query) : library.topics.filter((t) => t.id === topic);
 
@@ -127,7 +128,7 @@ export function QuickEvalPhrases({
   }
 
   return (
-    <Sheet key="saraksts" open title="Teikumi" onClose={onClose} footer={<Btn onClick={onClose}>Gatavs</Btn>}>
+    <Sheet key="saraksts" open title="Teikumi" onClose={onClose} footer={inline ? undefined : <Btn onClick={onClose}>Gatavs</Btn>}>
       <SearchBox value={query} onChange={setQuery} placeholder="Meklēt teikumu" />
       {searching ? null : (
         <Chips

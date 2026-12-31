@@ -12,6 +12,7 @@ const OUT = path.join(__dirname, "..", "e2e-shots");
 const SIZES = [
   { w: 390, h: 844, mobile: true },
   { w: 1280, h: 900, mobile: false },
+  { w: 1728, h: 1000, mobile: false },
 ] as const;
 
 for (const size of SIZES) {
@@ -71,10 +72,12 @@ for (const size of SIZES) {
     });
 
     test("lapas no apakšas: Teikumi, Sūtīt, Pabeigts, Atgādināt, Avoti", async ({ page }) => {
-      await page.goto(page_(QE.ready));
-      await page.getByRole("button", { name: "Teikumi", exact: true }).locator("visible=true").first().click();
-      await expect(page.getByRole("dialog", { name: "Teikumi" })).toBeVisible();
-      await shot(page, "20-teikumi", false);
+      if (size.mobile) {
+        await page.goto(page_(QE.ready));
+        await page.getByRole("button", { name: "Teikumi", exact: true }).locator("visible=true").first().click();
+        await expect(page.getByRole("dialog", { name: "Teikumi" })).toBeVisible();
+        await shot(page, "20-teikumi", false);
+      }
       await page.goto(page_(QE.ready));
       await page.getByRole("button", { name: "Sūtīt", exact: true }).locator("visible=true").first().click();
       await expect(page.locator('[data-qe-preview="email"]')).toBeVisible();
@@ -90,9 +93,6 @@ for (const size of SIZES) {
       await page.getByRole("button", { name: "Atgādināt", exact: true }).locator("visible=true").first().click();
       await expect(page.locator('[data-qe-preview="reminder"]')).toBeVisible();
       await shot(page, "25-atgadinat-lapa", false);
-      await page.goto(page_(QE.ready));
-      await page.locator('[data-ios-row="parejais"]').locator("visible=true").first().click();
-      await shot(page, "26-avoti-un-parejais");
     });
   });
 }

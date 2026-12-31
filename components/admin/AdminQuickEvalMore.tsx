@@ -6,12 +6,12 @@ import { AdminListingPeekPhotos } from "@/components/admin/AdminListingPeekPhoto
 import { vinHistoryEntryHref, vinHistoryReusable } from "@/components/admin/AdminVinHistoryList";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
 import { postQuickEval } from "@/components/admin/quick-eval-client";
-import { Btn, Field, Gh, Grp, LegacyBody, Row, Sheet, StateBox, cx, iosStyles as s, type IosTone } from "@/components/admin/ios/ui";
+import { Btn, Dot, Field, Gh, Grp, LegacyBody, Row, Sheet, SheetInline, StateBox, cx, iosStyles as s, type IosTone } from "@/components/admin/ios/ui";
 import { VinScanV4SourceDetail, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { adminErrorLv } from "@/lib/admin-error-lv";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
-import { LISTING_PEEK_MAX_PHOTOS, type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
+import { type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
 import { canonicalizeListingUrl, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
 import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
 import type { QuickEvalAutoStatus, QuickEvalAutoStepState } from "@/lib/quick-eval-auto-core";
@@ -49,6 +49,7 @@ export type QuickEvalMoreData = {
   vinHistory: Promise<VinHistoryEntry[]>;
 };
 
+export type QuickEvalPanelId = "auto-dati" | "problemas" | "klients" | "foto" | "pasutijums" | "vesture" | "izsolu-foto" | "tuksie";
 export type QuickEvalSheetId = "auto-dati" | "problemas" | "klients" | "foto" | "pasutijums" | "vesture" | "automatika" | "izsolu-foto" | "tuksie" | `avots:${string}`;
 
 const DOT: Record<CardTone, IosTone> = { ok: "ok", warn: "warn", bad: "err", none: "muted", pending: "muted" };
@@ -92,43 +93,66 @@ function copiedText(r: Record<string, unknown>): string {
   return `Pārnesti bloki: ${n}.${conflicts.length ? ` Atšķiras, paliek esošais: ${conflicts.map((k) => SOURCE_BLOCK_LABELS[k as keyof typeof SOURCE_BLOCK_LABELS] ?? k).join(", ")}.` : ""}`;
 }
 
-/** Avotu un pārējo datu rindas. */
-export function QuickEvalMore({ d, open, onScan, show }: { d: QuickEvalMoreData; open: (id: QuickEvalSheetId) => void; onScan: () => void; show: (text: string) => void }) {
+const nothing = () => {};
+
+/** Vienas lapas bloks: tas pats saturs un darbības, kas lapā no apakšas, tikai uz vietas. */
+export function QuickEvalPanel({ d, id, show }: { d: QuickEvalMoreData; id: QuickEvalPanelId; show: (text: string) => void }) {
+  return (
+    <SheetInline>
+      <QuickEvalSheets d={d} id={id} onClose={nothing} show={show} />
+    </SheetInline>
+  );
+}
+
+/** Šis VIN jau bijis citā pasūtījumā vai vērtējumā. */
+export function QuickEvalVinSeen({ d, show }: { d: QuickEvalMoreData; show: (text: string) => void }) {
+  return (
+    <Suspense fallback={null}>
+      <VinSeen d={d} show={show} />
+    </Suspense>
+  );
+}
+
+/** Visi avoti ar atrastajiem datiem uzreiz redzami; nospiežot avotu - pilnā lapa ar darbībām. */
+export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreData; open: (id: QuickEvalSheetId) => void; onScan: () => void; show: (text: string) => void }) {
   const job = useJob(show);
   const total = d.sources.data.length + d.sources.empty.length;
   return (
-    <div className={q.cols}>
-      <div className={q.col}>
-        <Gh end={total ? `${d.sources.data.length} no ${total}` : undefined}>Avoti</Gh>
-        <Grp>
-          {d.sources.data.map((x) => (
-            <Row key={x.key} dot={DOT[x.tone]} tt={x.title} sb={<span className={s.clamp1}>{x.sub}</span>} val={day(x.at)} chv onClick={() => open(`avots:${x.key}`)} data={`avots-${x.key}`} />
-          ))}
-          <Row dot="muted" tt="Bez datiem" val={d.sources.empty.length} chv onClick={() => open("tuksie")} data="bez-datiem" />
-          {d.scanned ? <Row tt="VIN SCAN kopskats" chv onClick={onScan} data="vinscan" /> : null}
-          <Row tt={job.busy === "all" ? "Ielasa avotus…" : "Atjaunot visus avotus"} disabled={Boolean(job.busy)} onClick={() => void job.run("all", d.peekId, { action: "refresh" }, "Avoti atjaunoti")} data="atjaunot-avotus" />
-        </Grp>
+    <section aria-label="Avoti">
+      <Gh end={total ? `${d.sources.data.length} no ${total}` : undefined}>Avoti</Gh>
+      <div className={q.masonry}>
+        {d.sources.data.map((x) => (
+          <Grp key={x.key}>
+            <Row dot={DOT[x.tone]} tt={x.title} sb={x.sub} val={day(x.at)} strong chv onClick={() => open(`avots:${x.key}`)} data={`avots-${x.key}`} />
+            {x.facts.length ? (
+              <dl className={q.facts}>
+                {x.facts.map((f, i) => (
+                  <div key={`${f.label}-${i}`}>
+                    <dt>{f.label}</dt>
+                    <dd>
+                      {f.tone && f.tone !== "ok" ? <Dot tone={DOT[f.tone]} /> : null}
+                      {f.value.replace(/ [✓✕]$/, "")}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {x.more ? <p className={q.factsMore}>{x.more}</p> : null}
+          </Grp>
+        ))}
         {d.scanVin ? <AdminVinMemoryPanel vin={d.scanVin} ios /> : null}
         <Grp>
-          <Row tt="Izsoļu foto" val={typeof d.ccVin?.count === "number" ? d.ccVin.count : "Pārbaudīt"} chv onClick={() => open("izsolu-foto")} data="izsolu-foto" />
+          <Row tt={job.busy === "all" ? "Ielasa avotus…" : "Atjaunot visus avotus"} disabled={Boolean(job.busy)} onClick={() => void job.run("all", d.peekId, { action: "refresh" }, "Avoti atjaunoti")} data="atjaunot-avotus" />
+          {d.scanned ? <Row tt="VIN SCAN kopskats" chv onClick={onScan} data="vinscan" /> : null}
           {d.scanVin ? <Row tt="Ātrā pārbaude" chv href={`/admin/vin-scan?vin=${encodeURIComponent(d.scanVin)}`} data="atra-parbaude" /> : null}
+          <Row dot={d.auto?.error ? "err" : undefined} tt="Automātika" val={d.autoLabel} chv onClick={() => open("automatika")} data="automatika" />
         </Grp>
+        <QuickEvalPanel d={d} id="izsolu-foto" show={show} />
       </div>
-      <div className={q.col}>
-        <Suspense fallback={null}>
-          <VinSeen d={d} show={show} />
-        </Suspense>
-        <Grp>
-          <Row tt="Auto dati" val={<span className={s.clamp1}>{d.ident.find((t) => t.value)?.value || "Nav"}</span>} chv onClick={() => open("auto-dati")} data="auto-dati" />
-          <Row tt="Modeļa vājās vietas" val={d.problems?.lines.length || "Nav"} chv onClick={() => open("problemas")} data="problemas" />
-          <Row tt="Klients" sb={d.client.email} chv onClick={() => open("klients")} data="klients" />
-          <Row tt="Foto klientam" val={`${d.photos.length} no ${LISTING_PEEK_MAX_PHOTOS}`} chv onClick={() => open("foto")} data="foto" />
-          <Row tt="Pasūtījums" val={d.exports.length ? "Pārnests" : "Nav"} chv onClick={() => open("pasutijums")} data="pasutijums" />
-          <Row tt="Vēsture" chv onClick={() => open("vesture")} data="vesture" />
-          <Row tt="Automātika" val={d.autoLabel} chv onClick={() => open("automatika")} data="automatika" />
-        </Grp>
+      <div className={q.empty}>
+        <QuickEvalPanel d={d} id="tuksie" show={show} />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -167,7 +191,6 @@ function VinSeen({ d, show }: { d: QuickEvalMoreData; show: (text: string) => vo
 /** Lapas no apakšas; `id` tur vecāks, tāpēc tās pašas atver arī «···». */
 export function QuickEvalSheets({ d, id, onClose, show }: { d: QuickEvalMoreData; id: QuickEvalSheetId | null; onClose: () => void; show: (text: string) => void }) {
   const router = useRouter();
-  const cc = useAuctionPhotoCount(d, () => router.refresh());
   if (!id) return null;
   if (id.startsWith("avots:")) {
     const x = [...d.sources.data, ...d.sources.empty].find((i) => `avots:${i.key}` === id);
@@ -177,27 +200,13 @@ export function QuickEvalSheets({ d, id, onClose, show }: { d: QuickEvalMoreData
     case "tuksie":
       return <EmptySources d={d} onClose={onClose} show={show} />;
     case "izsolu-foto":
-      return (
-        <Sheet open title="Izsoļu foto" onClose={onClose}>
-          <Grp>
-            <a href={cc.href} target="_blank" rel="noopener noreferrer" className={cx("admin-nav-link", s.row)} data-provin-cc-photo-probe="1" data-provin-handoff-vin={cc.vin || undefined} data-ios-row="cc-foto" onClick={cc.onClick}>
-              <span className={s.main}>
-                <span className={s.tt}>{SOURCE_BLOCK_LABELS.cc_vin}</span>
-                {d.ccVin?.at ? <span className={s.sb}>Pārbaudīts {fmtLv(d.ccVin.at)}</span> : null}
-              </span>
-              <span className={s.val}>{cc.label}</span>
-              <span className={s.chv} aria-hidden />
-            </a>
-          </Grp>
-          {d.hasCheckcar ? <LegacyBody>{d.checkcar}</LegacyBody> : null}
-        </Sheet>
-      );
+      return <AuctionPhotoSheet d={d} onClose={onClose} />;
     case "auto-dati":
-      return <CarSheet d={d} onClose={onClose} show={show} />;
+      return <CarSheet key={d.engineCode} d={d} onClose={onClose} show={show} />;
     case "problemas":
       return <ProblemsSheet d={d} onClose={onClose} show={show} />;
     case "klients":
-      return <ClientSheet d={d} onClose={onClose} show={show} />;
+      return <ClientSheet key={`${d.client.email}|${d.client.phone}|${d.client.listingUrl}`} d={d} onClose={onClose} show={show} />;
     case "foto":
       return (
         <Sheet open title="Foto klientam" onClose={onClose}>
@@ -226,6 +235,26 @@ export function QuickEvalSheets({ d, id, onClose, show }: { d: QuickEvalMoreData
       return <AutoSheet d={d} onClose={onClose} show={show} />;
   }
   return null;
+}
+
+function AuctionPhotoSheet({ d, onClose }: { d: QuickEvalMoreData; onClose: () => void }) {
+  const router = useRouter();
+  const cc = useAuctionPhotoCount(d, () => router.refresh());
+  return (
+    <Sheet open title="Izsoļu foto" onClose={onClose}>
+      <Grp>
+        <a href={cc.href} target="_blank" rel="noopener noreferrer" className={cx("admin-nav-link", s.row)} data-provin-cc-photo-probe="1" data-provin-handoff-vin={cc.vin || undefined} data-ios-row="cc-foto" onClick={cc.onClick}>
+          <span className={s.main}>
+            <span className={s.tt}>{SOURCE_BLOCK_LABELS.cc_vin}</span>
+            {d.ccVin?.at ? <span className={s.sb}>Pārbaudīts {fmtLv(d.ccVin.at)}</span> : null}
+          </span>
+          <span className={s.val}>{cc.label}</span>
+          <span className={s.chv} aria-hidden />
+        </a>
+      </Grp>
+      {d.hasCheckcar ? <LegacyBody>{d.checkcar}</LegacyBody> : null}
+    </Sheet>
+  );
 }
 
 function SourceSheet({ d, x, onClose, show }: { d: QuickEvalMoreData; x: QuickEvalSourceItem; onClose: () => void; show: (t: string) => void }) {

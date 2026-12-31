@@ -6,7 +6,7 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { useKeyboardViewport, useVisualViewportHeight } from "@/lib/use-visual-viewport-height";
@@ -441,9 +441,35 @@ function SheetBody({ title, onClose, children, footer, left }: { title: string; 
   );
 }
 
+/** Tas pats lapas saturs bez loga: bloks uz vietas (panelis «viss vienā lapā»). */
+const SheetInlineCtx = createContext(false);
+export const useSheetInline = () => useContext(SheetInlineCtx);
+export function SheetInline({ children }: { children: ReactNode }) {
+  return <SheetInlineCtx.Provider value={true}>{children}</SheetInlineCtx.Provider>;
+}
+
 /** Gatava lapa no apakšas: virsraksts, «Aizvērt», ritināms saturs, galvenā poga apakšā. */
-export function Sheet({ open, left = "Aizvērt", ...p }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; left?: string }) {
-  return open ? <SheetBody left={left} {...p} /> : null;
+export function Sheet({ open, left, ...p }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; left?: string }) {
+  const inline = useSheetInline();
+  if (!open) return null;
+  if (!inline) return <SheetBody left={left ?? "Aizvērt"} {...p} />;
+  return (
+    <section aria-label={p.title} data-ios-panel={p.title}>
+      <Gh
+        end={
+          left ? (
+            <button type="button" className={s.panelBack} onClick={p.onClose}>
+              {left}
+            </button>
+          ) : undefined
+        }
+      >
+        {p.title}
+      </Gh>
+      {p.children}
+      {p.footer ? <div className={s.panelFoot}>{p.footer}</div> : null}
+    </section>
+  );
 }
 
 export type IosBarAction = { id: string; label: string; icon: IosIconName; onClick: () => void; disabled?: boolean; primary?: boolean };
