@@ -289,8 +289,15 @@ function Evaluation(p: QuickEvalPageProps) {
       el.style.height = `${el.scrollHeight}px`;
     };
     fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    // Platums mainās arī bez loga izmēra maiņas (sakļauta izvēlne, kolonnas) - citādi teksts būtu nogriezts.
+    let width = el.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
   }, [body, sub.active, again]);
   const toggleSentence = (sentence: string) => {
     if (body.includes(sentence)) {
