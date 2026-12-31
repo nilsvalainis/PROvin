@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   auditSendReviewDecision,
   auditSendReviewDefault,
-  AUDIT_SEND_CHECKS_EMPTY,
   AUDIT_SEND_PDF_KINDS,
   auditSendBlockedReason,
   auditSendChecksAfterPdfChange,
@@ -141,20 +140,17 @@ describe("B2B noteikšana un valoda", () => {
   });
 });
 
-describe("kontrolsaraksts (13.11 LAW) bloķē sūtīšanu", () => {
+describe("kontrolsaraksts tikai atgādina, sūtīšanu neaptur (31.12)", () => {
   const base = { busy: false, channel: "email" as const, email: "a@b.example.lv", subject: "S", text: "T" };
-  it("līdz visi 4 punkti atzīmēti - «Sūtīt» neaktīva", () => {
-    expect(auditSendBlockedReason({ ...base, checks: AUDIT_SEND_CHECKS_EMPTY })).toBe("Pārbaude 0 / 4");
-    expect(auditSendBlockedReason({ ...base, checks: [true, true, true, false] })).toBe("Pārbaude 3 / 4");
-    expect(auditSendBlockedReason({ ...base, checks: [true, true, true, true] })).toBeNull();
+  it("ar pilniem laukiem «Sūtīt» ir aktīva", () => {
+    expect(auditSendBlockedReason(base)).toBeNull();
   });
-  it("arī ar atzīmēm: bez e-pasta / temata / teksta vai darbības laikā - neaktīva", () => {
-    const all = [true, true, true, true] as const;
-    expect(auditSendBlockedReason({ ...base, checks: all, email: "" })).toMatch(/Nav klienta e-pasta/);
-    expect(auditSendBlockedReason({ ...base, checks: all, subject: " " })).toBe("Temats ir tukšs.");
-    expect(auditSendBlockedReason({ ...base, checks: all, text: "" })).toBe("Teksts ir tukšs.");
-    expect(auditSendBlockedReason({ ...base, checks: all, busy: true })).not.toBeNull();
-    expect(auditSendBlockedReason({ ...base, checks: all, channel: "whatsapp", email: "", subject: "" })).toBeNull();
+  it("bez e-pasta / temata / teksta vai darbības laikā - neaktīva", () => {
+    expect(auditSendBlockedReason({ ...base, email: "" })).toMatch(/Nav klienta e-pasta/);
+    expect(auditSendBlockedReason({ ...base, subject: " " })).toBe("Temats ir tukšs.");
+    expect(auditSendBlockedReason({ ...base, text: "" })).toBe("Teksts ir tukšs.");
+    expect(auditSendBlockedReason({ ...base, busy: true })).not.toBeNull();
+    expect(auditSendBlockedReason({ ...base, channel: "whatsapp", email: "", subject: "" })).toBeNull();
   });
   it("PDF maiņa (valoda / situācija / atjaunot) noņem «Jaunākais fails» atzīmi", () => {
     expect(auditSendChecksAfterPdfChange([true, true, true, true])).toEqual([false, true, true, true]);

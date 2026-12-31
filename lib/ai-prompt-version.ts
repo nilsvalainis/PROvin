@@ -326,5 +326,8 @@
  *   KB meklēšana kods -> ģimene -> tilpums/jauda, citādi IDENTIFIKĀCIJAS LAPA (lib/powertrain-knowledge-lookup.ts);
  *   atsaukumi tikai ar attiecināmību šim auto; bez «150-200 outlook», «max 1-2», «sadaļu izlaiž»; valodas etalons
  *   (varbūtība, «ātrumkārba», skaitlis tikai no KB / datiem).
+ * - 2026-12-31.0 - Audi A3 (FlashMax pret nosūtīto): risku rindkopu beigas, klātienes sīkumi, pirmais īpašnieks-dīleris citā
+ *   valstī kā iespēja, bojājumi «nav» divās rindkopās, portrets tikai fakti; tirdzniecības reģistra auto - bez atļaujas
+ *   termiņa un OCTA kopsavilkumā; locījumi «dzinēju iedarbināt aukstu» un labs DPF mērījums - kodā.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-29.1";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-31.0";

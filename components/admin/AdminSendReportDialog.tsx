@@ -204,7 +204,6 @@ export function AdminSendReportDialog({
 
   const doSend = async (confirmRecipientOverride = false) => {
     if (!prepared) return;
-    if (!recipientChecked) return;
     setErr(null);
     setMismatch(null);
     setPhase("sending");
@@ -432,7 +431,7 @@ export function AdminSendReportDialog({
                   <p>Sūtīšanai: {mismatch.requested || "-"}</p>
                   <button
                     type="button"
-                    disabled={busy || !recipientChecked}
+                    disabled={busy}
                     className={SECONDARY_BTN}
                     onClick={() => void doSend(true)}
                   >
@@ -465,7 +464,7 @@ export function AdminSendReportDialog({
               {prepared ? (
                 <button
                   type="button"
-                  disabled={!canSubmitSendReport({ prepared: Boolean(prepared), email, busy, recipientChecked })}
+                  disabled={!canSubmitSendReport({ prepared: Boolean(prepared), email, busy })}
                   className="rounded-lg bg-[#1d1d1f] px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
                   onClick={() => void doSend()}
                 >

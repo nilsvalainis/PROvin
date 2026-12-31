@@ -110,7 +110,10 @@ describe("operatora teksts netiek mainīts", () => {
 describe("viena vārdnīca promptos un pēc AI", () => {
   it("prompta bloks satur katru vārdnīcas ierakstu un iet kopīgajā vārdu krājumā", () => {
     const rules = buildClientWordingPromptRules();
-    for (const e of CLIENT_WORDING) expect(rules).toContain(e.bad);
+    for (const e of CLIENT_WORDING) {
+      if (e.codeOnly) expect(rules).not.toContain(e.bad);
+      else expect(rules).toContain(e.bad);
+    }
     expect(buildBannedVocabularyPromptRules()).toContain(rules);
   });
 

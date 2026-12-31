@@ -121,6 +121,16 @@ export const AI_NUMBER_ONCE_RULES = `SKAITĻI VIENREIZ: katru skaitli (km, gadu,
 /** Nils 17.12: sintēzes laukos bez avotu nosaukumiem. */
 export const AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES = `BEZ AVOTU NOSAUKUMIEM (kopsavilkums): neraksti AutoDNA, carVertical, CARFAX, dīleris / dīlera dati, izsoļu portālu nosaukumus, „neatkarīgi reģistri” - raksti faktu („2014. gadā fiksēts rādījums 7 000 km”). Car-Pass, NAP, CSDD drīkst tikai kā dokumenta vai iestādes nosaukumu nākamajā solī.`;
 
+/**
+ * Nils 31.12.2026 (Audi A3 8P, FlashMax pret nosūtīto) - ko Nils izņēma vai pārrakstīja. Katram laukam sava daļa,
+ * lai kopīgais kanons neaug.
+ */
+export const AI_RISK_OWNER_EDITS_31_12_RULES = `RISKU RINDKOPAS BEIGAS (Nils 31.12): rindkopa beidzas ar faktu vai sekām, ko var just. NERAKSTI secinājumu no trūkstoša ieraksta („sūkņa maiņa nav apliecināta, tāpēc iespējama noplūde”) un nerindo riskus vārdos („tas ir galvenais risks”). Zobsiksnai pietiek ar maiņas datumu, km un cik kopš tā pagājis. Ja CSDD cieto daļiņu mērījums ir labs, daļiņu filtra rindkopa beidzas ar šo mērījumu.`;
+
+export const AI_INSPECTION_OWNER_EDITS_31_12_RULES = `KLĀTIENES TEKSTS (Nils 31.12): bez sīkumiem, kas neko nemaina (pārnesumu skaits, sinhronizatori). Ja siksnas vai eļļas maiņa nav dokumentēta vai ir sena - raksti tieši „rēķinieties ar maiņu uzreiz pēc iegādes”. Sludinājuma foto redzamo raksti kā iespējamu („iespējami arī citi defekti, kas jāpārbauda klātienē”). Pareizs locījums: „dzinēju vēlams iedarbināt pilnībā aukstu”.`;
+
+export const AI_FIRST_OWNER_DEALER_RULES = `PIRMAIS ĪPAŠNIEKS CITĀ VALSTĪ (Nils 31.12): ja avotā pirmajā reģistrācijas dienā ir „lietots komerciāli” vai dīleris, bet vēlāk auto ir citā valstī - tas var būt oficiālais dīleris, kas auto reģistrēja juridiski un īslaicīgi, un pirmais lietotājs to nopirka jaunu. Raksti kā iespēju, ne kā komerciālu ekspluatāciju; kad auto nonāca otrā valstī, ja avotos nav - „precīzi noteikt neizdevās, to var apliecināt pārdevējs ar dokumentiem”. Posmu bez rādījumiem sauc par ticamu tikai ar nosacījumu, ka dokumenti to apstiprina.`;
+
 /** Vienreiz visos lauku promptos. Formāts (virsraksts + rindkopa) paliek lauka uzdevumā. */
 export const AI_STYLE_CANON_SHARED = [
   AI_TONE_PRINCIPLE_RULES,

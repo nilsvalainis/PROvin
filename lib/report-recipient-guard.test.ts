@@ -68,12 +68,11 @@ describe("adresāta aizsardzība", () => {
     expect(r).toMatchObject({ ok: false, status: 409, error: "partner_email_on_client_order" });
   });
 
-  it("«Sūtīt» aktīva tikai ar atzīmētu «Saņēmējs pārbaudīts»", () => {
+  it("«Sūtīt» aktīva ar gatavu PDF un e-pastu; ķeksis neierobežo (31.12)", () => {
     const a = { prepared: true, email: "klients@example.com", busy: false };
-    expect(canSubmitSendReport({ ...a, recipientChecked: false })).toBe(false);
-    expect(canSubmitSendReport({ ...a, recipientChecked: true })).toBe(true);
-    expect(canSubmitSendReport({ ...a, email: " ", recipientChecked: true })).toBe(false);
-    expect(canSubmitSendReport({ ...a, busy: true, recipientChecked: true })).toBe(false);
-    expect(canSubmitSendReport({ ...a, prepared: false, recipientChecked: true })).toBe(false);
+    expect(canSubmitSendReport(a)).toBe(true);
+    expect(canSubmitSendReport({ ...a, email: " " })).toBe(false);
+    expect(canSubmitSendReport({ ...a, busy: true })).toBe(false);
+    expect(canSubmitSendReport({ ...a, prepared: false })).toBe(false);
   });
 });

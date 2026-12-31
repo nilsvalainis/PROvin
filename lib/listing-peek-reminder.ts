@@ -22,6 +22,12 @@ export function listingPeekReminderDue(
   return Number.isFinite(sent) && nowMs - sent >= LISTING_PEEK_REMINDER_AFTER_MS;
 }
 
+/** Tehniski nesūtāms (tukšs vai par garu). Satura brīdinājumi sūtīšanu neaptur (Nils 31.12). */
+export function listingPeekReminderUnsendable(text: string): boolean {
+  const t = text.trim();
+  return t.length < 8 || t.length > LISTING_PEEK_REMINDER_MAX_LEN;
+}
+
 export function listingPeekReminderIssues(text: string): Array<QuickEvalCommentIssueKind | "empty" | "long"> {
   const t = text.trim();
   if (t.length < 8) return ["empty"];

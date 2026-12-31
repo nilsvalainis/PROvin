@@ -142,11 +142,11 @@ export function auditSendChecksDone(checks: readonly boolean[]): number {
 }
 
 /**
- * «Sūtīt» aktīva tikai, kad visi 4 punkti atzīmēti, nekas nenotiek, ir teksts (un e-pastam - temats + saņēmējs).
+ * «Sūtīt» neaktīva tikai, ja sūtīt tehniski nevar: notiek darbība, nav teksta (e-pastam - temata vai saņēmēja).
+ * Kontrolsaraksts tikai atgādina (Nils 31.12: «sistēma drīkst brīdināt, bet nedrīkst ierobežot»).
  * Atgriež `null` (drīkst) vai iemeslu latviski.
  */
 export function auditSendBlockedReason(args: {
-  checks: readonly boolean[];
   busy: boolean;
   channel: AuditSendChannel;
   email: string;
@@ -154,10 +154,6 @@ export function auditSendBlockedReason(args: {
   text: string;
 }): string | null {
   if (args.busy) return "Notiek darbība.";
-  const done = auditSendChecksDone(args.checks);
-  if (args.checks.length !== AUDIT_SEND_CHECKS.length || done < AUDIT_SEND_CHECKS.length) {
-    return `Pārbaude ${done} / ${AUDIT_SEND_CHECKS.length}`;
-  }
   if (!args.text.trim()) return "Teksts ir tukšs.";
   if (args.channel === "email") {
     if (!args.email.trim()) return "Nav klienta e-pasta (sadaļa «Klienta dati»).";

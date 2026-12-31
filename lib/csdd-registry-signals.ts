@@ -206,11 +206,25 @@ export function isCsddNumbersComparedStatus(status: string): boolean {
   return isCsddNotRegisteredStatus(status) && /salīdzin/i.test(status);
 }
 
+const TRADE_REGISTER_STATUS_RE = /Tirdzniecības\s+reģistra\s+statuss[ \t]*:?[ \t]*([^\n]+)/i;
+
+/**
+ * «Tirdzniecības reģistra statuss: Ir ievietots». 31.12 (Audi A3): API + e.csdd ielase šo rindu ieraksta
+ * `aiContextRaw`, ne ielīmētajā tekstā - tāpēc signāls pazuda. Ielīmētais teksts ir pirmais, ja tajā rinda ir.
+ */
+export function isCsddTradeRegisterListed(csdd: Pick<CsddFormFields, "rawUnprocessedData"> & Partial<Pick<CsddFormFields, "aiContextRaw">>): boolean {
+  const value =
+    (csdd.rawUnprocessedData ?? "").match(TRADE_REGISTER_STATUS_RE)?.[1] ??
+    (csdd.aiContextRaw ?? "").match(TRADE_REGISTER_STATUS_RE)?.[1] ??
+    "";
+  return /^Ir\s+ievietots/i.test(value.trim());
+}
+
 export function parseCsddRegistrySignals(
   csdd: Pick<
     CsddFormFields,
     "rawUnprocessedData" | "registrationStatus" | "insuranceValidUntil" | "prevInspectionBlock" | "technicalInspectionHistory"
-  >,
+  > & Partial<Pick<CsddFormFields, "aiContextRaw">>,
   nowMs: number = Date.now(),
 ): CsddRegistrySignals {
   const text = normalizeCsddRawText(csdd.rawUnprocessedData ?? "");
@@ -255,7 +269,7 @@ export function parseCsddRegistrySignals(
     if (paid) roadTax = { state: "paid", paidText: `${paid} EUR` };
   }
 
-  const tradeRegisterListed = /Tirdzniecības\s+reģistra\s+statuss\s*:?\s*Ir\s+ievietots/i.test(text);
+  const tradeRegisterListed = isCsddTradeRegisterListed(csdd);
 
   let powerOfAttorney = "";
   const poa = text.match(/(?:^|\n)[ \t]*Pilnvara(?![a-zāčēģīķļņšūž])[ \t]*:?[ \t]*([^\n]+)/)?.[1]?.trim() ?? "";
@@ -424,6 +438,11 @@ export function buildCsddRegistrySignalFactLines(csdd: CsddFormFields | null | u
     lines.push("- Reģistrācijas statuss: nav reģistrēts Latvijā (pirms lietošanas jāreģistrē; reģistrācijas ilgumu Latvijā nerakstīt).");
   } else if (s.status.exported) {
     lines.push("- Reģistrācijas statuss: eksports (auto izvests no Latvijas; NAV uzskaitē) - nerakstīt, ka auto ir uzskaitē vai reģistrēts Latvijā.");
+  } else if (s.status.removedFromRegister && s.tradeRegisterListed) {
+    // 31.12 (Audi A3): tirgotāja auto - atļaujas termiņš klientam nav svarīgs, īslaicīgs LV īpašnieks nav lietotājs.
+    lines.push(
+      `- Reģistrācijas statuss: noņemts no uzskaites un ievietots CSDD tirdzniecības reģistrā - auto ir Latvijā un to pārdod tirgotājs. Pietiek ar vienu šādu teikumu CSDD komentārā; ceļu satiksmes atļaujas termiņu neraksti, kopsavilkumā noņemšanu un OCTA trūkumu neatkārto. Īsa reģistrācija Latvijā pirms ievietošanas reģistrā ir pārdošanas solis - neraksti, ka auto lietojis Latvijas īpašnieks. ${CSDD_REMOVED_NOT_EXPORT_FACT_LV}`,
+    );
   } else if (s.status.removedFromRegister) {
     if (s.status.allowedUntil) {
       lines.push(

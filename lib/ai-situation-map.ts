@@ -32,7 +32,7 @@ import { NEW_CAR_MAP_LINE, isPracticallyNewCar } from "@/lib/new-car-formula";
 import { beforeSaleStandstill, serviceStandstills, standstillSentenceLv, type Standstill } from "@/lib/service-standstill";
 import { detectIntermediaryImport } from "@/lib/intermediary-import-guard";
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
-import { isCsddNumbersComparedStatus, isEcsddNotRegisteredNumbersComparedRaw } from "@/lib/csdd-registry-signals";
+import { isCsddTradeRegisterListed, isCsddNumbersComparedStatus, isEcsddNotRegisteredNumbersComparedRaw } from "@/lib/csdd-registry-signals";
 import { csddHasLatvianRegistryRecord } from "@/lib/owner-count-synthesis";
 import { lifecycleDatedCountryRecords } from "@/lib/vehicle-lifecycle-timeline";
 import { mileageRateAnomalyShortLv } from "@/lib/mileage-rate-anomalies";
@@ -162,7 +162,6 @@ function resolveSellerType(haystack: string, tradeRegisterListed: boolean): Situ
   return "unknown";
 }
 
-const TRADE_REGISTER_RE = /Tirdzniecības\s+reģistra\s+statuss\s*:?\s*Ir\s+ievietots/i;
 const DEREGISTERED_STATUS_RE = /no[nņ]emts|izvest|noraks|likvid|izsl[eē]gt|nav\s+uzskait|deregist/i;
 
 /**
@@ -513,7 +512,7 @@ export function buildSituationMapFromFacts(
   );
 
   // Tas pats signāls kā faktu lapā (lib/csdd-registry-signals.ts): auto ir tirgotāja uzskaitē.
-  const tradeRegisterListed = TRADE_REGISTER_RE.test(blocks.csdd.rawUnprocessedData ?? "");
+  const tradeRegisterListed = isCsddTradeRegisterListed(blocks.csdd);
   const hay = sellerHaystack(input, blocks);
   const sellerType = resolveSellerType(hay, tradeRegisterListed);
 

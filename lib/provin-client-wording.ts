@@ -39,6 +39,8 @@ export type ClientWordingEntry = {
    * 29.12 (Nils): nepamatota frāze - pēc AI izmet palīgteikumu ar to (ja teikums paliek pilns), citādi visu teikumu.
    */
   drop?: boolean;
+  /** 31.12: labo tikai kods - promptā neliek (lai prompti neaug). */
+  codeOnly?: boolean;
 };
 
 const L = "\\p{L}";
@@ -187,6 +189,43 @@ export const CLIENT_WORDING: readonly ClientWordingEntry[] = [
       const to = KERSANA_ENDINGS[end];
       return to == null ? null : `${m.slice(0, m.length - `ķeršan${end}`.length)}saķer${to}`;
     },
+  },
+  {
+    // 31.12 (Nils, Audi A3): «Dzinējs jāiedarbina pilnībā atdzisušam» - locījumi nesaskan.
+    id: "iedarbinat_atdzisusam",
+    codeOnly: true,
+    bad: "dzinējs jāiedarbina pilnībā atdzisušam",
+    good: "dzinēju vēlams iedarbināt pilnībā aukstu",
+    kind: "burtisks tulkojums",
+    pattern: /(?<!\p{L})(?:dzinēj|motor)(?:s|am|u)\s+(?:ir\s+)?(?:jāiedarbina|ieteicams\s+iedarbināt|vēlams\s+iedarbināt)\s+(?:pilnībā\s+|pilnīgi\s+)?atdzisuš(?:am|u|i|s)(?!\p{L})/iu,
+    replace: (m) => keepCase(m, `${/^motor/iu.test(m) ? "motoru" : "dzinēju"} vēlams iedarbināt pilnībā aukstu`),
+  },
+  {
+    id: "visu_n_parnesumu",
+    codeOnly: true,
+    bad: "jāpārbauda visu 5 pārnesumu pārslēgšanās",
+    good: "jāpārbauda visu pārnesumu pārslēgšanās",
+    kind: "liekvārdība",
+    pattern: /(?<!\p{L})visu\s+\d{1,2}\s+pārnesumu(?!\p{L})/iu,
+    replace: (m) => keepCase(m, "visu pārnesumu"),
+  },
+  {
+    id: "galvenais_risks_vertejums",
+    codeOnly: true,
+    bad: "Tas ir galvenais šī dzinēja darbības risks.",
+    good: "(neraksti - secība jau rāda svarīgumu)",
+    kind: "liekvārdība",
+    pattern: /(?<=^|[.!?]\s)(?:tas|šis)\s+ir\s+(?:galvenais|lielākais|būtiskākais)\s+(?:šī|šā)\s+(?:dzinēja|motora|auto|automašīnas)\s+(?:\p{L}+\s+)?risks(?!\p{L})/iu,
+    drop: true,
+  },
+  {
+    id: "sinhronizatori_bez_krakskiem",
+    codeOnly: true,
+    bad: "Sinhronizatoriem jādarbojas bez pretestības un krakšķiem.",
+    good: "(neraksti - pārnesumu pārslēgšanās pārbaude to jau ietver)",
+    kind: "liekvārdība",
+    pattern: /(?<=^|[.!?]\s)sinhronizator\p{L}*\s+jādarbojas(?!\p{L})/iu,
+    drop: true,
   },
   // --- Tikai brīdinājums (nozīme atkarīga no konteksta) ---
   {
@@ -395,6 +434,6 @@ export const CLIENT_STYLE_RULES_LV = [
 
 /** Viens bloks promptā: vārdnīca + stils. */
 export function buildClientWordingPromptRules(): string {
-  const words = CLIENT_WORDING.map((e) => `„${e.bad}” → ${e.good}`).join("; ");
+  const words = CLIENT_WORDING.filter((e) => !e.codeOnly).map((e) => `„${e.bad}” → ${e.good}`).join("; ");
   return `PROVIN VĀRDNĪCA (klienta tekstā nekad): ${words}. STILS: ${CLIENT_STYLE_RULES_LV}`;
 }

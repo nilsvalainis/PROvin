@@ -61,7 +61,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
     expect(html).toContain("data-dealer-send-extra-files");
   });
 
-  it("kontrolsaraksts: 4 punkti bez atzīmēm, «Sūtīt e-pastu» neaktīva līdz visi atzīmēti", () => {
+  it("kontrolsaraksts: 4 punkti bez atzīmēm, «Sūtīt e-pastu» tomēr aktīva (31.12)", () => {
     const html = renderHtml(dialog(false));
     const t = renderText(dialog(false));
     expect(t).toContain("Pārbaude pirms sūtīšanas 0 / 4");
@@ -70,7 +70,8 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
     const checklist = html.slice(html.indexOf("data-audit-send-checklist"), html.indexOf("Opcijas"));
     expect(checklist.match(/type="checkbox"/g)?.length).toBeGreaterThanOrEqual(4);
     expect(checklist).not.toMatch(/type="checkbox"[^>]*checked=""/);
-    expect(html).toMatch(/data-audit-send-submit="true"[^>]*disabled=""/);
+    expect(html).toMatch(/data-audit-send-submit="true"/);
+    expect(html).not.toMatch(/data-audit-send-submit="true"[^>]*disabled=""/);
   });
 
   it("kritiskas pretrunas - brīdinājums augšā un sarkans punkts kontrolsarakstā", () => {

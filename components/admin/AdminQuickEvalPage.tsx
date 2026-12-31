@@ -148,7 +148,8 @@ function Evaluation(p: QuickEvalPageProps) {
   const approved = useMemo(() => libraryApprovedTexts(lib), [lib]);
   const issues = useMemo(() => quickEvalCommentIssues(body, approved), [body, approved]);
   const full = composeAnswer(body, offer, lib);
-  const canSend = body.trim().length >= LISTING_PEEK_COMMENT_MIN_LEN && !issues.length && !busy;
+  // 31.12 (Nils): sistēma brīdina, bet neierobežo - `issues` tikai rāda zem teksta, «Sūtīt» paliek aktīva.
+  const canSend = body.trim().length >= LISTING_PEEK_COMMENT_MIN_LEN && !busy;
 
   // ── Saglabāšana: viens pieprasījums pēc otra, pēdējais teksts uzvar ──
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -538,8 +539,8 @@ function Evaluation(p: QuickEvalPageProps) {
                       }}
                     />
                     {issues.length ? (
-                      <p className={q.issue} role="alert">
-                        <Dot tone="err" />
+                      <p className={q.issue} role="status">
+                        <Dot tone="warn" />
                         Tekstā: {issues.map((k) => (k === "forbidden_word" ? `aizliegts vārds «${quickEvalForbiddenWords(body, approved).join("», «")}»` : QUICK_EVAL_COMMENT_ISSUE_LABEL[k])).join(", ")}
                       </p>
                     ) : null}

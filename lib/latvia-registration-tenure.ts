@@ -2,7 +2,7 @@
  * Latvijā reģistrācijas ilgums - tikai no reģistra notikumiem (CSDD, LTAB).
  */
 
-import { isCsddNotRegisteredStatus } from "@/lib/csdd-registry-signals";
+import { isCsddNotRegisteredStatus, parseCsddRegistrySignals } from "@/lib/csdd-registry-signals";
 import {
   csddMileageRowHasData,
   ltabRowHasData,
@@ -37,6 +37,11 @@ export type LatviaRegistrationTenure = {
   deregistered?: boolean;
   endDateDisplay?: string;
   endApprox?: boolean;
+  /**
+   * 31.12 (Audi A3): noņemts no uzskaites, bet ievietots CSDD tirdzniecības reģistrā - auto joprojām ir Latvijā
+   * pie tirgotāja. Skaita atrašanos Latvijā no 1. reģistrācijas līdz šodienai; atļaujas «līdz» datums nav beigas.
+   */
+  inTradeRegister?: boolean;
 };
 
 export type LatviaRegistrationTenureInput = {
@@ -175,6 +180,13 @@ function hasExactLatviaRegistrationDate(csdd: CsddFormFields | null | undefined)
   return (csdd?.ownerRegistrationEvents ?? []).some((e) => Boolean(e.date?.trim()));
 }
 
+/** Noņemts no uzskaites un «Tirdzniecības reģistra statuss: Ir ievietots» - auto Latvijā pārdod tirgotājs. */
+function isDeregisteredIntoTradeRegister(csdd: CsddFormFields | null | undefined, nowMs: number): boolean {
+  if (!csdd) return false;
+  const s = parseCsddRegistrySignals(csdd, nowMs);
+  return s.status.removedFromRegister && !s.status.exported && s.tradeRegisterListed;
+}
+
 /** Aprēķina reģistrācijas ilgumu Latvijā; `null`, ja nav datu. */
 export function computeLatviaRegistrationTenure(
   input: LatviaRegistrationTenureInput,
@@ -187,7 +199,8 @@ export function computeLatviaRegistrationTenure(
   const oldest = candidates.reduce((a, b) => (a.sortable <= b.sortable ? a : b));
   const ref = input.referenceDate ?? new Date();
   // 09.12: noņemts no uzskaites - ilgums līdz noņemšanas datumam, ne līdz šodienai.
-  const dereg = resolveLatviaDeregistration({
+  const inTradeRegister = isDeregisteredIntoTradeRegister(input.csddForm, ref.getTime());
+  const dereg = inTradeRegister ? null : resolveLatviaDeregistration({
     csddForm: input.csddForm,
     manualVendorBlocks: input.manualVendorBlocks,
     sinceMs: oldest.sortable,
@@ -200,8 +213,11 @@ export function computeLatviaRegistrationTenure(
   const usedSources = [...new Set(candidates.map((c) => c.source))];
 
   const exact = hasExactLatviaRegistrationDate(input.csddForm);
-  const durationLv = `${days} ${lvDienaLabel(days)} (${months} ${lvMenesisForm(months)})`;
-  const sentence = dereg
+  // «(0 mēnešu)» neko nepasaka - līdz mēnesim tikai dienas.
+  const durationLv = months > 0 ? `${days} ${lvDienaLabel(days)} (${months} ${lvMenesisForm(months)})` : `${days} ${lvDienaLabel(days)}`;
+  const sentence = inTradeRegister
+    ? `Automašīna Latvijā atrodas vismaz kopš ${firstDateDisplay}. Tā ir noņemta no uzskaites un ievietota CSDD tirdzniecības reģistrā, tātad to pārdod tirgotājs.`
+    : dereg
     ? dereg.t == null
       ? `Transportlīdzeklis ir noņemts no uzskaites Latvijā (reģistrēts kopš ${firstDateDisplay}); noņemšanas datums nav zināms.`
       : dereg.approx
@@ -218,6 +234,7 @@ export function computeLatviaRegistrationTenure(
     sentence,
     sourceLabels: usedSources,
     exact,
+    ...(inTradeRegister ? { inTradeRegister: true } : null),
     ...(dereg
       ? { deregistered: true, endDateDisplay: dereg.dateDisplay, endApprox: dereg.approx }
       : null),

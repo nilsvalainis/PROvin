@@ -272,7 +272,7 @@ export function AdminAuditSendDialog(props: Props) {
     return { files, bytes };
   }, [attachments, picked, extraItems]);
 
-  const blocked = auditSendBlockedReason({ checks, busy: busy !== null, channel, email: customerEmail, subject, text });
+  const blocked = auditSendBlockedReason({ busy: busy !== null, channel, email: customerEmail, subject, text });
   const done = auditSendChecksDone(checks);
 
   const changeLang = (l: ClientReportLang) => {
@@ -814,7 +814,7 @@ export function AdminAuditSendDialog(props: Props) {
         ← Atpakaļ
       </button>
       <div className="flex items-center gap-3 max-md:flex-1">
-        {blocked && done < AUDIT_SEND_CHECKS.length ? (
+        {done < AUDIT_SEND_CHECKS.length ? (
           <span className="amx-mut text-[12px] text-slate-500 max-md:hidden">
             Pārbaude {done} / {AUDIT_SEND_CHECKS.length}
           </span>

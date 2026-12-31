@@ -49,17 +49,19 @@ describe("admin system prompt sizes", () => {
  *   tieši aiz pārsnieguma teikuma, kopsavilkums ~1 500-2 000 bez griestiem + obligātie brīdinājumi (dīkstāves).
  * 29.12.2026 (2): visi +~390 zīmes (~100 tokeni) - vārdnīcā «ātrumkārba», «šosejas režīms», apgalvojumi tikai ar faktiem;
  *   riskiem + ieteikumu intervālu bloks (tikai ar kārbas / KB datiem), bez atsaukumu meklēšanas.
+ * 31.12.2026: Audi A3 mācības - riski +~400, klātiene +~400, kopsavilkums +~500, nobraukums +~750, portrets +~200 zīmes
+ *   (~50-190 tokeni); CSDD, dīlera un eļļas prompti nav auguši (locījumus labo kods).
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
   source_csdd: 40_100, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
   source_dealer: 46_150,
-  technical_risks_v1: 102_650, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
-  inspection: 94_250, // 17.12: AI_RISK_NO_KM_RANGE_RULES
-  summary: 93_800, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
-  mileage: 92_900, // 02.12: odometra korekcijas noteikums (#1413)
+  technical_risks_v1: 103_050, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
+  inspection: 94_650, // 17.12: AI_RISK_NO_KM_RANGE_RULES
+  summary: 94_300, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
+  mileage: 93_650, // 02.12: odometra korekcijas noteikums (#1413)
   incidents: 94_100,
   price: 37_250,
-  seller: 88_750,
+  seller: 88_950,
   oil_intervals: 43_650,
 };
 

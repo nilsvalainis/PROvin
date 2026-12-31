@@ -360,7 +360,16 @@ export function buildCsddWarnings(
     });
   } else if (s.status.removedFromRegister) {
     const d = s.status.allowedUntil;
-    if (d && s.status.permitExpired) {
+    if (s.tradeRegisterListed) {
+      // 31.12 (Audi A3): tirgotāja auto - beigusies ceļu atļauja nav brīdinājums, būtiskais ir tirdzniecības reģistrs.
+      out.push({
+        id: "registration",
+        tone: "neutral",
+        label: w("registration", lang),
+        value: w("removed", lang),
+        note: w("tradeValue", lang),
+      });
+    } else if (d && s.status.permitExpired) {
       out.push({
         id: "registration",
         tone: "neutral",
@@ -434,7 +443,8 @@ export function buildCsddWarnings(
     });
   }
 
-  if (s.tradeRegisterListed) {
+  // Ja reģistrācijas kartīte jau saka «Ievietots tirdzniecības reģistrā», otru kartīti par to pašu neliek.
+  if (s.tradeRegisterListed && !s.status.removedFromRegister) {
     out.push({ id: "tradeRegister", tone: "warn", label: w("trade", lang), value: w("tradeValue", lang), note: "" });
   }
   if (s.powerOfAttorney) {

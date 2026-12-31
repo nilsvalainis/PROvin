@@ -196,7 +196,7 @@ describe("teikumi kopējā šablonu krātuvē", () => {
 });
 
 describe("atgādinājums klientam", () => {
-  it("tikai pēc 3 dienām, tikai ar apstiprinātu tekstu un tikai vienreiz", async () => {
+  it("tikai pēc 3 dienām, tikai ar tekstu un tikai vienreiz; satura brīdinājums neaptur (31.12)", async () => {
     const { createListingPeek, markListingPeekCommentSent, getListingPeekById } = await import("@/lib/listing-peek-store");
     const r = await createListingPeek({ email: "atgadinat@example.test", phone: "", listingUrl: `${URL_LV}?c=1`, vin: "TMBPARAUGS0000003", heardAbout: "google" });
     if (!r.ok) throw new Error("seed");
@@ -215,7 +215,8 @@ describe("atgādinājums klientam", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now() + 4 * 24 * 3600_000);
     try {
-      expect((await call({ action: "reminder_send", comment: "Atbildēsim 24 h laikā." })).status).toBe(400);
+      expect((await call({ action: "reminder_send", comment: "" })).status).toBe(400);
+      expect((await call({ action: "reminder_preview", comment: "Atbildēsim 24 h laikā." })).status).toBe(200);
       h.mail.length = 0;
       expect((await call({ action: "reminder_send", comment: TEXT })).status).toBe(200);
       expect(h.mail).toHaveLength(1);
