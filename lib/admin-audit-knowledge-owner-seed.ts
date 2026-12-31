@@ -1,6 +1,6 @@
 /**
  * Īpašnieka apstiprinātās KB zināšanas. Nav kandidāti; AI lieto kā faktus.
- * N57 klaņu šāles: apstiprināta tipiska kaite, ne kļūdains fragments.
+ * N57 klaņu šāles: apstiprināta tipiska problēma, ne kļūdains fragments.
  */
 import { claimsConflict, claimTokenSet } from "@/lib/admin-audit-knowledge-claim-extract";
 import type { KnowledgeItem, KnowledgeItemHistoryEntry } from "@/lib/admin-audit-knowledge-items-types";
@@ -8,7 +8,7 @@ import type { KnowledgeItem, KnowledgeItemHistoryEntry } from "@/lib/admin-audit
 const OWNER_TS = "2026-10-16T00:00:00.000Z";
 
 export const OWNER_VERIFIED_N57_CONROD_CLAIM =
-  "N57: klaņu šāles nodilums ir sistēmiska kaite šim dzinējam (avots: īpašnieks).";
+  "N57: klaņu šāles nodilums ir sistēmiska problēma šim dzinējam (avots: īpašnieks).";
 
 export const OWNER_VERIFIED_KNOWLEDGE_ITEMS: KnowledgeItem[] = [
   {

@@ -558,7 +558,7 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     label: "NHTSA sūdzības",
     country: "US",
     category: "razotajs",
-    hint: "Tipiskās kaites / sūdzības: ASV īpašnieku sūdzības pēc markas, modeļa un gada (ASV auto vai ja modelis sakrīt)",
+    hint: "Tipiskās problēmas / sūdzības: ASV īpašnieku sūdzības pēc markas, modeļa un gada (ASV auto vai ja modelis sakrīt)",
     needs: ["vin"],
     // Publiskā NHTSA meklēšana pēc VIN; pēc vaicājuma rinda saņem modeļa lapu ar sūdzībām.
     openUrl: (vin) => `https://www.nhtsa.gov/recalls?vin=${vinQuery(vin)}`,

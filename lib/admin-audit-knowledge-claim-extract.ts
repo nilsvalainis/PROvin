@@ -7,6 +7,7 @@ import { dropEurSentences, redactLearningText, sentenceHasEur } from "@/lib/admi
 import { sanitizeOtherAuditSnippet } from "@/lib/admin-ai-other-audit-style";
 import type { KnowledgeHorizon, KnowledgeItem } from "@/lib/admin-audit-knowledge-items-types";
 import { newKnowledgeItemId } from "@/lib/admin-audit-knowledge-items-types";
+import { applyClientWordingReplacements } from "@/lib/provin-client-wording";
 
 const NODE_HINT_RE =
   /ķēd|zobsiksn|kārba|turbo|EGR|DPF|mehatron|injektor|iesmidzin|hidrotransform|sūkn|termostat|sadales|piekar|rūs|AdBlue|elektroplāksn|divmasu|spararat|reduktor|sajūg|bloka|dzesēt|šāl|klaņ|gultn/i;
@@ -153,7 +154,8 @@ const STOP = new Set([
 
 export function claimTokenSet(claim: string): Set<string> {
   return new Set(
-    claim
+    // «kaite» un «problēma» ir tas pats apgalvojums (vecie ieraksti pret jauno vārdnīcu).
+    applyClientWordingReplacements(claim)
       .toLowerCase()
       .replace(/[^a-zāčēģīķļņšūž0-9]+/gi, " ")
       .split(/\s+/)

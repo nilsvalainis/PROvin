@@ -23,5 +23,5 @@ faults:
   - component: klaņu/kloķvārpstas šāles
     probability: high
     impact: high
-    note: "apstiprināta tipiska kaite (Nils lēmums, Andris pārstāstīja, 2026-10-17)"
+    note: "apstiprināta tipiska problēma (Nils lēmums, Andris pārstāstīja, 2026-10-17)"
 next_100k_focus: [ķēde, EGR, turbo, DPF, šāles]

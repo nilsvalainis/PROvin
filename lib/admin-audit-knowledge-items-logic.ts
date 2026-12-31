@@ -16,6 +16,7 @@ import {
   OWNER_VERIFIED_KNOWLEDGE_ITEMS,
   restatesOwnerVerifiedClaim,
 } from "@/lib/admin-audit-knowledge-owner-seed";
+import { applyClientWordingReplacements } from "@/lib/provin-client-wording";
 
 export type KnowledgeItemsDoc = {
   version: 1;
@@ -288,14 +289,14 @@ export function formatKnowledgeItemsForAi(approved: KnowledgeItem[], rejected: K
     for (const i of approved) {
       const km = i.kmBand ? ` [${i.kmBand[0]}-${i.kmBand[1]} km]` : "";
       const hor = i.horizon === "next100k" ? " (nākamie 100 000 km)" : "";
-      parts.push(`- ${i.aggregate}${km}${hor}: ${i.claim}`);
+      parts.push(`- ${i.aggregate}${km}${hor}: ${applyClientWordingReplacements(i.claim)}`);
     }
   }
   if (rejected.length > 0) {
     parts.push("### Nepareizi apgalvojumi (AI NEDRĪKST atkārtot)");
     for (const i of rejected) {
       const why = i.rejectReason ? ` Iemesls: ${i.rejectReason}` : "";
-      parts.push(`- ${i.aggregate}: ${i.claim}.${why}`);
+      parts.push(`- ${i.aggregate}: ${applyClientWordingReplacements(`${i.claim}.${why}`)}`);
     }
   }
   return parts.join("\n");

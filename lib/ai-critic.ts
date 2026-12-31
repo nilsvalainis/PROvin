@@ -204,7 +204,7 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         fieldId: field.id,
         kind: "likums",
         reason:
-          "Kaites skaidrojumā bez konkrēta nobraukuma diapazona - «šajā nobraukuma posmā var parādīties …» (Nils 17.12).",
+          "Problēmas skaidrojumā bez konkrēta nobraukuma diapazona - «šajā nobraukuma posmā var parādīties …» (Nils 17.12).",
         find: h.sentence,
         replace: suggestKmRangeSentence(h, hits.filter((x) => x.sentence === h.sentence)),
       });

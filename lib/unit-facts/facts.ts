@@ -738,12 +738,12 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["N57", "N57D30"],
     topic: "known_issue",
     statementLv:
-      "BMW N57 dzinējiem klaņa gultņu noberze ir zināma tipiska kaite. Nav ražotāja TSB; avots ir īpašnieka apstiprinājums.",
+      "BMW N57 dzinējiem klaņa gultņu nodilums ir zināma tipiska problēma. Nav ražotāja TSB; avots ir īpašnieka apstiprinājums.",
     status: "verified",
     sources: [
       {
         kind: "nils",
-        title: "Nils 2026-10-17: N57 klaņa gultņu noberze ir apstiprināta tipiska kaite (īpašnieka apstiprinājums)",
+        title: "Nils 2026-10-17: N57 klaņa gultņu nodilums ir apstiprināta tipiska problēma (īpašnieka apstiprinājums)",
         accessed: "2026-10-17",
       },
       {
@@ -758,10 +758,10 @@ export const UNIT_FACTS: readonly UnitFact[] = [
         subject: ["klaņ", "šāl", "gultņ"],
         contradicts: ["nav tipisk", "nav sistēmisk", "neattiecas", "nav zinām"],
         unless: ["M57"],
-        message: "N57 klaņa gultņu noberze ir apstiprināta tipiska kaite.",
+        message: "N57 klaņa gultņu nodilums ir apstiprināta tipiska problēma.",
       },
     ],
-    note: "Nav oficiāla ražotāja avota. Statuss paliek verified, jo Nils to apstiprināja kā tipisku kaiti (M14).",
+    note: "Nav oficiāla ražotāja avota. Statuss paliek verified, jo Nils to apstiprināja kā tipisku problēmu (M14).",
     addedAt: "2026-10-17",
   },
   {
@@ -770,12 +770,12 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["N57", "N57D30"],
     topic: "known_issue",
     statementLv:
-      "BMW N57 dzinējiem zināma kaite ir kloķvārpstas skriemelis (demferis): tā gumijas slānis ar laiku var atslāņoties, un tad var noslīdēt piedziņas siksna. Tas ir iemesls skriemeli apskatīt klātienē, nevis konstatēts bojājums šim auto; tipiska nobraukuma avotos nav.",
+      "BMW N57 dzinējiem zināma problēma ir kloķvārpstas skriemelis (demferis): tā gumijas slānis ar laiku var atslāņoties, un tad var noslīdēt piedziņas siksna. Tas ir iemesls skriemeli apskatīt klātienē, nevis konstatēts bojājums šim auto; tipiska nobraukuma avotos nav.",
     status: "verified",
     sources: [
       {
         kind: "nils",
-        title: "Nils 2026-12-23: N57 kloķvārpstas skriemelis (demferis) ir zināma kaite tāpat kā M57 (īpašnieka lēmums)",
+        title: "Nils 2026-12-23: N57 kloķvārpstas skriemelis (demferis) ir zināma problēma tāpat kā M57 (īpašnieka lēmums)",
         accessed: "2026-12-23",
       },
       {
@@ -801,7 +801,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["M57", "M57TU", "M57TU2", "M57D30"],
     topic: "known_issue",
     statementLv:
-      "BMW M57/M57TU sadales ķēde ir dzinēja priekšpusē. Zināma kaite: ieplūdes virpuļvārstu (swirl flaps) atdalīšanās, kas var sabojāt dzinēju.",
+      "BMW M57/M57TU sadales ķēde ir dzinēja priekšpusē. Zināma problēma: ieplūdes virpuļvārstu (swirl flaps) atdalīšanās, kas var sabojāt dzinēju.",
     status: "verified",
     sources: [
       {
@@ -830,7 +830,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
       },
     ],
     appliesTo: { anyOf: ["\\bM57"] },
-    note: "ASV M57TU2 (X5 35d 2009-2013): NHTSA 18V-336 rullīša skrūve, 13V-339 degvielas filtra sildītājs. Kaites nobraukums: nav apstiprināts.",
+    note: "ASV M57TU2 (X5 35d 2009-2013): NHTSA 18V-336 rullīša skrūve, 13V-339 degvielas filtra sildītājs. Problēmas nobraukums: nav apstiprināts.",
     addedAt: "2026-10-17",
   },
   {
@@ -1178,7 +1178,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["EA189", "2.0 TDI CR", "VNT", "divmasu spararats"],
     topic: "known_issue",
     statementLv:
-      "Šīs paaudzes 2.0 TDI common rail dzinējiem mainīgās ģeometrijas turbokompresoram ar laiku nodilst vai aizkvēpst ģeometrijas mehānisms, bet pūtes šļūtenēs un starpdzesētāja savienojumos rodas noplūdes - sekas ir nepietiekama pūte un jaudas ierobežojums. Divmasu spararats ir nolietojuma mezgls: klaboņa un vibrācijas, īpaši aukstā startā un lēnā paātrinājumā.",
+      "Šīs paaudzes 2.0 TDI common rail dzinējiem mainīgās ģeometrijas turbokompresoram ar laiku nodilst vai aizkvēpst ģeometrijas mehānisms, bet pūtes šļūtenēs un starpdzesētāja savienojumos rodas noplūdes - sekas ir nepietiekama pūte un jaudas ierobežojums. Divmasu spararats ar laiku nolietojas: rodas trokšņi un vibrācijas, īpaši aukstā startā un lēnā paātrinājumā.",
     status: "verified",
     sources: [
       {
@@ -1202,7 +1202,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["DQ500", "0BH"],
     topic: "known_issue",
     statementLv:
-      "VW DQ500 (7 pakāpju DSG ar slapjo divsajūgu, lielam griezes momentam) ir jutīga pret eļļas un filtra maiņas regularitāti: novecojusi eļļa maina sajūgu berzes īpašības un piesārņo mehatroniku - raustīšanās uzsākot kustību, aizkavēta pārslēgšanās, pārnesumu zudums vai avārijas režīms. Tipiskās kaites ir mehatronikas spiediena sensori un vārsti, ilgākā laikā sajūgu paketes nodilums. Oficiāls eļļas maiņas intervāls šajā faktu bāzē nav apstiprināts.",
+      "VW DQ500 (7 pakāpju DSG ar slapjo divsajūgu, lielam griezes momentam) ir jutīga pret eļļas un filtra maiņas regularitāti: novecojusi eļļa maina sajūgu berzes īpašības un piesārņo mehatroniku - raustīšanās uzsākot kustību, aizkavēta pārslēgšanās, pārnesumu zudums vai avārijas režīms. Tipiskās problēmas ir mehatronikas spiediena sensori un vārsti, ilgākā laikā sajūgu paketes nodilums. Oficiāls eļļas maiņas intervāls šajā faktu bāzē nav apstiprināts.",
     status: "verified",
     sources: [
       {
@@ -1239,7 +1239,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["Tiguan 5N", "Haldex Gen4", "02D598574"],
     topic: "known_issue",
     statementLv:
-      "VW Tiguan I (5N) 4MOTION līdz 2013. gadam ir 4. paaudzes Haldex sajūgs. Tā tipiskā kaite ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem: aizmugurējie riteņi pārstāj saņemt piedziņu un auto faktiski brauc ar priekšpiedziņu, ko ikdienā var ilgi nepamanīt.",
+      "VW Tiguan I (5N) 4MOTION līdz 2013. gadam ir 4. paaudzes Haldex sajūgs. Tā tipiskā problēma ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem: aizmugurējie riteņi pārstāj saņemt piedziņu un auto faktiski brauc ar priekšpiedziņu, ko ikdienā var ilgi nepamanīt.",
     status: "verified",
     sources: [
       {
@@ -1282,7 +1282,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["Haldex Gen4", "Golf VI 4MOTION", "Audi A3 8P quattro", "Audi TT 8J quattro"],
     topic: "known_issue",
     statementLv:
-      "Šīs platformas pilnpiedziņas versijām 2008-2012 ir 4. paaudzes Haldex sajūgs; tā tipiskā kaite ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem, pēc kā aizmugurējie riteņi pārstāj saņemt piedziņu, ko ikdienā var ilgi nepamanīt.",
+      "Šīs platformas pilnpiedziņas versijām 2008-2012 ir 4. paaudzes Haldex sajūgs; tā tipiskā problēma ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem, pēc kā aizmugurējie riteņi pārstāj saņemt piedziņu, ko ikdienā var ilgi nepamanīt.",
     status: "verified",
     sources: [
       {
@@ -1310,7 +1310,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
       noneOf: ["\\b5G\\b", "\\bCD1\\b", "Golf\\s+(VII|7|VIII|8)\\b(?![.,]\\d)", "\\b8V\\b", "\\b8Y\\b", "\\b8S\\b", "\\bFV\\b"],
       years: [2008, 2012],
     },
-    note: "Platformu saraksts - viens avots (JCR Leeds); kaites mehānisms - 3 avoti.",
+    note: "Platformu saraksts - viens avots (JCR Leeds); problēmas mehānisms - 3 avoti.",
     addedAt: "2026-12-20",
   },
   {
@@ -1319,7 +1319,7 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     codes: ["Haldex Gen4", "Passat B7", "Passat CC", "Sharan 7N", "Alhambra 7N", "Caddy 2K", "Superb 3T", "Yeti", "Octavia 1Z 4x4", "Q3", "Altea Freetrack"],
     topic: "known_issue",
     statementLv:
-      "Šīs platformas pilnpiedziņas versijām līdz 2013. gadam ir 4. paaudzes Haldex sajūgs; tā tipiskā kaite ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem, pēc kā aizmugurējie riteņi pārstāj saņemt piedziņu, ko ikdienā var ilgi nepamanīt.",
+      "Šīs platformas pilnpiedziņas versijām līdz 2013. gadam ir 4. paaudzes Haldex sajūgs; tā tipiskā problēma ir sūkņa un filtra aizsērēšana ar nolietotas eļļas nosēdumiem, pēc kā aizmugurējie riteņi pārstāj saņemt piedziņu, ko ikdienā var ilgi nepamanīt.",
     status: "verified",
     sources: [
       {

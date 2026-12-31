@@ -3,6 +3,8 @@
  * Šī auto fakti nāk tikai no aktīvā pasūtījuma.
  */
 
+import { applyClientWordingReplacements } from "@/lib/provin-client-wording";
+
 /** Instance facts that belong to the OTHER car — drop the whole sentence. */
 const OTHER_CAR_INSTANCE_FACT_RE =
   /aplīm|aizsargplēv|\bppf\b|plēv|vinila|[A-HJ-NPR-Z0-9]{17}|\b\d{1,3}(?:[\s.]\d{3})+\s*km\b|\b\d{4,7}\s*km\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b(?:€|EUR)\b|numura zīm[eē]\s+[A-Z]{2}|īpašniek[uā].{0,12}\d|zaudējumu apjom/i;
@@ -33,7 +35,8 @@ export function sanitizeOtherAuditSnippet(text: string): string {
     .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, "[e-pasts]")
     .replace(/(\+371\s?)?2[\d\s-]{6,12}/g, "[tālrunis]")
     .replace(/\bcs_[a-zA-Z0-9]+\b/g, "[pasūtījums]");
-  return dropOtherCarInstanceSentences(redacted);
+  // 27.12: vecajās atskaitēs vēl ir vārdnīcas «sliktie» vārdi - modelis tos kopē, tāpēc aizvieto jau šeit.
+  return applyClientWordingReplacements(dropOtherCarInstanceSentences(redacted));
 }
 
 function normalizeWords(text: string): string[] {

@@ -82,7 +82,9 @@ describe("knowledge v2 claims", () => {
     const text = formatKnowledgeItemsForAi(approved, neg);
     expect(text).toMatch(/Apstiprinātās/);
     expect(text).toMatch(/Nepareizi apgalvojumi/);
-    expect(text).toMatch(/nav kaite/);
+    // 27.12: vecie ieraksti ar «kaite» promptā nonāk ar «problēma».
+    expect(text).toMatch(/nav problēma/);
+    expect(text).not.toMatch(/kaite/);
   });
 
   it("flags a conflicting candidate", () => {

@@ -7,7 +7,7 @@ status: draft
 eur_active: false
 provin_reports: 3
 faults:
-  - component: sadales ķēde (pārstrādāta, retāka kaite nekā N47)
+  - component: sadales ķēde (pārstrādāta, retāka problēma nekā N47)
     km_band: {apskatīt: 200000}
     probability: low
     impact: high

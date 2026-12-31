@@ -9,7 +9,7 @@ const PRAISE_INTRO_RE =
 const EQUIPPED_OPENER_RE = /^(?:šī automašīna|šis auto|automašīna) ir aprīkota ar/i;
 
 const RISK_FACT_RE =
-  /risks|kaite|ķēd|zobsiksn|šāl|gultn|turbo|EGR|DPF|mehatron|plais|pirkuma risks|nodil|jāpārbaud/i;
+  /risks|kaite|problēm|ķēd|zobsiksn|šāl|gultn|turbo|EGR|DPF|mehatron|plais|pirkuma risks|nodil|jāpārbaud/i;
 
 const BRAND_RE = /(bmw|audi|volkswagen|\bvw\b|mercedes|renault|volvo|škoda|toyota)/i;
 
