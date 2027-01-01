@@ -16,15 +16,12 @@ export function normalizeClientLinkLang(raw: unknown): ClientReportLang {
 }
 
 export type ClientLinkCopy = {
-  intro: string;
-  yourData: string;
   email: string;
   emailPlaceholder: string;
   vin: string;
   vinHint: (n: number) => string;
   listing: string;
   phone: string;
-  payment: string;
   total: string;
   /** Apstiprinājuma teksts: [pirms, noteikumi, starp, privātums, pēc]. */
   consent: [string, string, string, string, string];
@@ -32,7 +29,6 @@ export type ClientLinkCopy = {
   submitting: string;
   secure: string;
   validUntil: (until: string) => string;
-  afterPay: string;
   errors: Record<
     | "email"
     | "vin"
@@ -49,6 +45,10 @@ export type ClientLinkCopy = {
   >;
   invalidTitle: string;
   invalidBody: string;
+  writeUs: string;
+  callUs: string;
+  footerTerms: string;
+  footerPrivacy: string;
   waHello: string;
   waLine: (product: string, vin: string, amount: string, until: string) => string;
   waTail: string;
@@ -56,15 +56,12 @@ export type ClientLinkCopy = {
 };
 
 const LV: ClientLinkCopy = {
-  intro: "Ievadiet savus datus un auto informāciju. Pasūtījums tiks izveidots pēc apmaksas.",
-  yourData: "Jūsu dati",
   email: "E-pasts",
   emailPlaceholder: "epasts@piemers.lv",
   vin: "VIN kods",
-  vinHint: (n) => `17 zīmes · ${n}/17`,
+  vinHint: (n) => `${n}/17`,
   listing: "Sludinājuma saite",
   phone: "Tālrunis",
-  payment: "Apmaksa",
   total: "Kopā apmaksai",
   consent: [
     "Apstiprinu, ka esmu iepazinies ar ",
@@ -76,23 +73,26 @@ const LV: ClientLinkCopy = {
   submit: "Iesniegt un maksāt",
   submitting: "Sagatavo…",
   secure: "Droša apmaksa ar Stripe",
-  validUntil: (u) => `Saite ir personīga un vienreizēja un derīga līdz ${u}.`,
-  afterPay: "Pēc apmaksas tā vairs nebūs aktīva.",
+  validUntil: (u) => `Personīga, vienreizēja saite. Derīga līdz ${u}.`,
   errors: {
     email: "Lauks nav aizpildīts pareizi.",
-    vin: "Lūdzu, ievadiet derīgu VIN kodu (17 zīmes) vai valsts numurzīmi (3-6 zīmes).",
-    vin_length: "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru",
-    listing: "Lūdzu, ievadiet derīgu saiti uz sludinājumu.",
-    phone: "Lūdzu, ievadiet tālruņa numuru ar vismaz 8 cipariem.",
-    consent: "Lai turpinātu uz apmaksu, atzīmējiet apstiprinājumu (noteikumi, privātuma politika, pilnvarojums un atteikuma tiesības).",
-    rate_limited: "Pārāk daudz pieprasījumu. Uzgaidiet īsu brīdi un mēģiniet vēlreiz.",
+    vin: "Ievadi derīgu VIN kodu (17 zīmes) vai valsts numurzīmi (3-6 zīmes).",
+    vin_length: "VIN kodā jābūt 17 zīmēm. Pārbaudi VIN kodu.",
+    listing: "Ievadi derīgu saiti uz sludinājumu.",
+    phone: "Ievadi tālruņa numuru ar vismaz 8 cipariem.",
+    consent: "Lai turpinātu uz apmaksu, atzīmē apstiprinājumu (noteikumi, privātuma politika, pilnvarojums un atteikuma tiesības).",
+    rate_limited: "Pārāk daudz pieprasījumu. Uzgaidi brīdi un mēģini vēlreiz.",
     not_found: "Saite nav derīga.",
-    stripe_config: "Apmaksa šobrīd nav pieejama. Mēģiniet vēlāk.",
-    session_failed: "Neizdevās sagatavot apmaksu. Mēģiniet vēlreiz.",
-    network: "Tīkla kļūda. Mēģiniet vēlreiz.",
+    stripe_config: "Apmaksa šobrīd nav pieejama. Mēģini vēlāk.",
+    session_failed: "Neizdevās sagatavot apmaksu. Mēģini vēlreiz.",
+    network: "Tīkla kļūda. Mēģini vēlreiz.",
   },
-  invalidTitle: "Saite nav derīga",
-  invalidBody: "Šī saite nav pieejama. Ja nepieciešams jauns piedāvājums, sazinieties ar PROVIN.",
+  invalidTitle: "Saite vairs nav derīga",
+  invalidBody: "Uzraksti vai piezvani mums - nosūtīsim jaunu.",
+  writeUs: "Rakstīt mums",
+  callUs: "Zvanīt",
+  footerTerms: "Lietošanas noteikumi",
+  footerPrivacy: "Privātuma politika",
   waHello: "Sveiki!",
   waLine: (p, vin, amount, until) => `Jūsu personīgā ${p} saite${vin ? ` (VIN ${vin})` : ""} - ${amount}, derīga līdz ${until}:`,
   waTail: "Ievadiet datus un veiciet apmaksu. Pasūtījums tiks izveidots pēc apmaksas.",
@@ -100,15 +100,12 @@ const LV: ClientLinkCopy = {
 };
 
 const EN: ClientLinkCopy = {
-  intro: "Enter your details and the car information. The order is created after payment.",
-  yourData: "Your details",
   email: "Email",
   emailPlaceholder: "email@example.com",
   vin: "VIN",
-  vinHint: (n) => `17 characters · ${n}/17`,
+  vinHint: (n) => `${n}/17`,
   listing: "Listing link",
   phone: "Phone",
-  payment: "Payment",
   total: "Total to pay",
   consent: [
     "I confirm that I have read the ",
@@ -120,8 +117,7 @@ const EN: ClientLinkCopy = {
   submit: "Submit and pay",
   submitting: "Preparing…",
   secure: "Secure payment with Stripe",
-  validUntil: (u) => `This link is personal, single-use and valid until ${u}.`,
-  afterPay: "It will no longer be active after payment.",
+  validUntil: (u) => `Personal, single-use link. Valid until ${u}.`,
   errors: {
     email: "This field is not filled in correctly.",
     vin: "Please enter a valid VIN (17 characters) or licence plate number (3-6 characters).",
@@ -135,8 +131,12 @@ const EN: ClientLinkCopy = {
     session_failed: "Could not prepare the payment. Please try again.",
     network: "Network error. Please try again.",
   },
-  invalidTitle: "Link not valid",
-  invalidBody: "This link is not available. If you need a new offer, please contact PROVIN.",
+  invalidTitle: "This link is no longer valid",
+  invalidBody: "Write or call us and we will send a new one.",
+  writeUs: "Write to us",
+  callUs: "Call",
+  footerTerms: "Terms of Service",
+  footerPrivacy: "Privacy Policy",
   waHello: "Hello!",
   waLine: (p, vin, amount, until) => `Your personal ${p} link${vin ? ` (VIN ${vin})` : ""} - ${amount}, valid until ${until}:`,
   waTail: "Enter your details and pay. The order is created after payment.",
@@ -144,15 +144,12 @@ const EN: ClientLinkCopy = {
 };
 
 const RU: ClientLinkCopy = {
-  intro: "Введите свои данные и информацию об автомобиле. Заказ будет создан после оплаты.",
-  yourData: "Ваши данные",
   email: "E-mail",
   emailPlaceholder: "email@example.com",
   vin: "VIN-код",
-  vinHint: (n) => `17 символов · ${n}/17`,
+  vinHint: (n) => `${n}/17`,
   listing: "Ссылка на объявление",
   phone: "Телефон",
-  payment: "Оплата",
   total: "Итого к оплате",
   consent: [
     "Подтверждаю, что ознакомился с ",
@@ -164,8 +161,7 @@ const RU: ClientLinkCopy = {
   submit: "Отправить и оплатить",
   submitting: "Подготовка…",
   secure: "Безопасная оплата через Stripe",
-  validUntil: (u) => `Ссылка персональная, одноразовая и действительна до ${u}.`,
-  afterPay: "После оплаты она станет неактивной.",
+  validUntil: (u) => `Персональная одноразовая ссылка. Действительна до ${u}.`,
   errors: {
     email: "Поле заполнено неверно.",
     vin: "Введите корректный VIN (17 символов) или госномер (3-6 символов).",
@@ -179,8 +175,12 @@ const RU: ClientLinkCopy = {
     session_failed: "Не удалось подготовить оплату. Попробуйте снова.",
     network: "Ошибка сети. Попробуйте снова.",
   },
-  invalidTitle: "Ссылка недействительна",
-  invalidBody: "Эта ссылка недоступна. Если нужно новое предложение, свяжитесь с PROVIN.",
+  invalidTitle: "Ссылка больше не действительна",
+  invalidBody: "Напишите или позвоните нам - пришлём новую.",
+  writeUs: "Написать нам",
+  callUs: "Позвонить",
+  footerTerms: "Условия использования",
+  footerPrivacy: "Политика конфиденциальности",
   waHello: "Здравствуйте!",
   waLine: (p, vin, amount, until) => `Ваша персональная ссылка ${p}${vin ? ` (VIN ${vin})` : ""} - ${amount}, действительна до ${until}:`,
   waTail: "Введите данные и оплатите. Заказ будет создан после оплаты.",
@@ -188,15 +188,12 @@ const RU: ClientLinkCopy = {
 };
 
 const DE: ClientLinkCopy = {
-  intro: "Geben Sie Ihre Daten und die Fahrzeugangaben ein. Die Bestellung wird nach der Zahlung erstellt.",
-  yourData: "Ihre Daten",
   email: "E-Mail",
   emailPlaceholder: "email@beispiel.de",
   vin: "FIN (VIN)",
-  vinHint: (n) => `17 Zeichen · ${n}/17`,
+  vinHint: (n) => `${n}/17`,
   listing: "Link zum Inserat",
   phone: "Telefon",
-  payment: "Zahlung",
   total: "Gesamtbetrag",
   consent: [
     "Ich bestätige, dass ich die ",
@@ -208,8 +205,7 @@ const DE: ClientLinkCopy = {
   submit: "Absenden und bezahlen",
   submitting: "Wird vorbereitet…",
   secure: "Sichere Zahlung mit Stripe",
-  validUntil: (u) => `Der Link ist persönlich, einmalig und gültig bis ${u}.`,
-  afterPay: "Nach der Zahlung ist er nicht mehr aktiv.",
+  validUntil: (u) => `Persönlicher, einmaliger Link. Gültig bis ${u}.`,
   errors: {
     email: "Das Feld ist nicht korrekt ausgefüllt.",
     vin: "Bitte geben Sie eine gültige VIN (17 Zeichen) oder ein Kennzeichen (3-6 Zeichen) ein.",
@@ -223,8 +219,12 @@ const DE: ClientLinkCopy = {
     session_failed: "Die Zahlung konnte nicht vorbereitet werden. Bitte versuchen Sie es erneut.",
     network: "Netzwerkfehler. Bitte versuchen Sie es erneut.",
   },
-  invalidTitle: "Link ungültig",
-  invalidBody: "Dieser Link ist nicht verfügbar. Wenn Sie ein neues Angebot benötigen, kontaktieren Sie PROVIN.",
+  invalidTitle: "Dieser Link ist nicht mehr gültig",
+  invalidBody: "Schreiben Sie uns oder rufen Sie an - wir senden einen neuen.",
+  writeUs: "Schreiben Sie uns",
+  callUs: "Anrufen",
+  footerTerms: "Nutzungsbedingungen",
+  footerPrivacy: "Datenschutzerklärung",
   waHello: "Guten Tag!",
   waLine: (p, vin, amount, until) => `Ihr persönlicher ${p}-Link${vin ? ` (VIN ${vin})` : ""} - ${amount}, gültig bis ${until}:`,
   waTail: "Geben Sie Ihre Daten ein und bezahlen Sie. Die Bestellung wird nach der Zahlung erstellt.",

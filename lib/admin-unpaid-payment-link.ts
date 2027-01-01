@@ -39,7 +39,7 @@ export const UNPAID_PAYMENT_LINK_MESSAGES: Record<
   { rateLimited: string; invalid: string; expired: string; paid: string }
 > = {
   lv: {
-    rateLimited: "Pārāk daudz pieprasījumu. Mēģiniet vēlāk.",
+    rateLimited: "Pārāk daudz pieprasījumu. Mēģini vēlāk.",
     invalid: "Saite nav derīga.",
     expired: "Šī apmaksas saite vairs nav derīga.",
     paid: "Šis pasūtījums jau ir apmaksāts.",

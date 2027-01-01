@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getClientIpFromHeaders } from "@/lib/client-ip";
-import { CLIENT_REPORT_LINK_HEADERS } from "@/lib/client-report-link";
+import { CLIENT_REPORT_LINK_COPY, CLIENT_REPORT_LINK_HEADERS } from "@/lib/client-report-link";
+import { clientStaticPageResponse } from "@/lib/client-static-page";
 import {
   findUsableClientReportLink,
   readClientReportPdfInfo,
@@ -13,10 +14,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 function invalid(status: number): NextResponse {
-  return new NextResponse("Saite vairs nav derīga - rakstiet info@provin.lv", {
-    status,
-    headers: { ...CLIENT_REPORT_LINK_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
-  });
+  const c = CLIENT_REPORT_LINK_COPY.lv;
+  return clientStaticPageResponse(status, { title: c.invalidTitle, body: c.invalidBody }, { ...CLIENT_REPORT_LINK_HEADERS });
 }
 
 /**

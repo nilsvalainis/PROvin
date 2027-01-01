@@ -1,6 +1,9 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useState } from "react";
+import styles from "@/components/client-pages/client-pages.module.css";
+import { clientLinkCopy } from "@/lib/client-link-i18n";
 import { followStripeCheckoutUrl } from "@/lib/meta-pixel";
 import { upsellPageCopy } from "@/lib/order-upsell-i18n";
 import { dealerConsentErrorText, dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
@@ -28,10 +31,10 @@ export function OrderUpsellPayButton({
   return (
     <div>
       {requireDealerConsent ? (
-        <div className="mb-4">
+        <div>
           <DealerConsentField
-            tone="light"
-            className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm leading-relaxed text-neutral-700 ${consent ? "border-neutral-400" : "border-neutral-300"}`}
+            tone="dark"
+            className={styles.dealerConsent}
             checked={consent}
             text={dealerConsentText(lang)}
             errorText={dealerConsentErrorText(lang)}
@@ -46,7 +49,7 @@ export function OrderUpsellPayButton({
       <button
         type="button"
         disabled={busy}
-        className={`inline-flex rounded-full bg-[#0061D2] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 ${requireDealerConsent && !consent ? "opacity-80" : ""}`}
+        className={`${styles.cta}${requireDealerConsent && !consent ? " opacity-80" : ""}`}
         onClick={() => {
           const ok = guardDealerConsent({
             required: requireDealerConsent,
@@ -83,7 +86,15 @@ export function OrderUpsellPayButton({
       >
         {busy ? c.opening : label}
       </button>
-      {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+      <p className={styles.secure}>
+        <Lock aria-hidden />
+        {clientLinkCopy(lang).secure}
+      </p>
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

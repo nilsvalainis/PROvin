@@ -328,7 +328,7 @@ describe("client link klienta valodā (Nils 26.11)", () => {
       expect(mail.text).toContain(url);
       expect(mail.text).not.toMatch(/Labdien|Apmaksāt/);
       const c = clientLinkCopy(lang);
-      for (const t of [c.intro, c.submit, c.consent.join(""), c.invalidBody, ...Object.values(c.errors)]) {
+      for (const t of [c.writeUs, c.callUs, c.footerTerms, c.footerPrivacy, c.submit, c.consent.join(""), c.invalidBody, ...Object.values(c.errors)]) {
         expect(t).not.toMatch(/[āēīūčšžņļķģ]|[\u2013\u2014]/i);
         expect(t).not.toMatch(/eksperts|expert/i);
       }

@@ -20,7 +20,7 @@ const view = (lang: ClientLinkPublicView["lang"]): ClientLinkPublicView => ({
 });
 
 describe("klienta saites lapa klienta valodā", () => {
-  it("LV kā līdz šim", () => {
+  it("LV: dizains kā provin.lv, teksti uz «tu»", () => {
     const t = renderText(<ClientLinkForm token="k70mTokenValue______" view={view("lv")} />);
     expect(t).toContain("Iesniegt un maksāt");
     expect(t).toContain("Kopā apmaksai");
@@ -44,8 +44,8 @@ describe("klienta saites lapa klienta valodā", () => {
   });
 
   it("nederīgas saites lapa saites valodā", () => {
-    expect(renderText(<ClientLinkNeutralPage />)).toContain("Saite nav derīga");
-    expect(renderText(<ClientLinkNeutralPage lang="en" />)).toContain("Link not valid");
-    expect(renderText(<ClientLinkNeutralPage lang="de" />)).toContain("Link ungültig");
+    expect(renderText(<ClientLinkNeutralPage />)).toContain("Saite vairs nav derīga");
+    expect(renderText(<ClientLinkNeutralPage lang="en" />)).toContain("This link is no longer valid");
+    expect(renderText(<ClientLinkNeutralPage lang="de" />)).toContain("Dieser Link ist nicht mehr gültig");
   });
 });

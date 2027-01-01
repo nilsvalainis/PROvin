@@ -745,7 +745,6 @@ export type AuctionArchiveCopy = {
   optRefund: (amount: string) => string;
   optRefundHint: string;
   confirm: string;
-  contacts: string;
   invalidTitle: string;
   invalidBody: string;
   thanksArchiveTitle: string;
@@ -766,25 +765,24 @@ export type AuctionArchiveCopy = {
 export const AUCTION_ARCHIVE_COPY: Record<AppLocale, AuctionArchiveCopy> = {
   lv: {
     pageTitle: "PROVIN - izvēle",
-    heading: "Izvēlieties, kā turpināt",
+    heading: "Izvēlies, kā turpināt",
     optArchive: "Nomainīt uz izsoļu arhīvu",
     optArchiveHint: (a, p) => `Bez piemaksas · ${a} · ${p} · PDF 24 h laikā`,
     optRefund: () => "Atgriezt naudu",
-    optRefundHint: "uz karti, ar kuru maksājāt",
+    optRefundHint: "uz karti, ar kuru maksāji",
     confirm: "Apstiprināt",
-    contacts: "Jautājumi",
     invalidTitle: "Saite vairs nav derīga",
-    invalidBody: "Rakstiet info@provin.lv vai zvaniet +371 29 502 039 - palīdzēsim.",
+    invalidBody: "Uzraksti vai piezvani mums - palīdzēsim.",
     thanksArchiveTitle: "Paldies - izvēle saņemta",
-    thanksArchiveBody: "Izsoļu arhīvu sagatavosim un nosūtīsim uz Jūsu e-pastu 24 stundu laikā. Piemaksa nav jāveic.",
+    thanksArchiveBody: "Izsoļu arhīvu sagatavosim un nosūtīsim uz tavu e-pastu 24 stundu laikā. Piemaksa nav jāveic.",
     thanksRefundTitle: "Atmaksa pieteikta",
     thanksRefundBody: (a) => `${a} atgriezīsim uz karti 1 darba dienas laikā. Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.`,
     change: "Mainīt izvēli",
     changeHintArchive: "Izvēli var mainīt, kamēr PDF nav nosūtīts.",
     changeHintRefund: "Izvēli var mainīt, kamēr atmaksa nav veikta.",
-    closedArchive: "Izsoļu arhīvs jau nosūtīts uz Jūsu e-pastu.",
+    closedArchive: "Izsoļu arhīvs jau nosūtīts uz tavu e-pastu.",
     closedRefund: "Atmaksa jau veikta.",
-    pickOne: "Izvēlieties vienu no variantiem.",
+    pickOne: "Izvēlies vienu no variantiem.",
     auctions: (n) => lvCount(n, "izsole", "izsoles"),
     photos: (n) => lvCount(n, "bilde", "bildes"),
     refundFallback: "Samaksāto summu",
@@ -797,7 +795,6 @@ export const AUCTION_ARCHIVE_COPY: Record<AppLocale, AuctionArchiveCopy> = {
     optRefund: () => "Refund",
     optRefundHint: "to the card you paid with",
     confirm: "Confirm",
-    contacts: "Questions",
     invalidTitle: "This link is no longer valid",
     invalidBody: "Write to info@provin.lv or call +371 29 502 039 - we will help.",
     thanksArchiveTitle: "Thank you - choice received",
@@ -822,7 +819,6 @@ export const AUCTION_ARCHIVE_COPY: Record<AppLocale, AuctionArchiveCopy> = {
     optRefund: () => "Geld zurück",
     optRefundHint: "auf die Karte, mit der Sie bezahlt haben",
     confirm: "Bestätigen",
-    contacts: "Fragen",
     invalidTitle: "Dieser Link ist nicht mehr gültig",
     invalidBody: "Schreiben Sie an info@provin.lv oder rufen Sie +371 29 502 039 an.",
     thanksArchiveTitle: "Danke - Auswahl erhalten",
@@ -847,7 +843,6 @@ export const AUCTION_ARCHIVE_COPY: Record<AppLocale, AuctionArchiveCopy> = {
     optRefund: () => "Вернуть деньги",
     optRefundHint: "на карту, которой вы платили",
     confirm: "Подтвердить",
-    contacts: "Вопросы",
     invalidTitle: "Ссылка больше не действительна",
     invalidBody: "Напишите на info@provin.lv или позвоните +371 29 502 039 - поможем.",
     thanksArchiveTitle: "Спасибо - выбор получен",

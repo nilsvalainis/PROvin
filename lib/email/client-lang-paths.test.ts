@@ -64,7 +64,7 @@ describe("upsell", () => {
 
   it("lapas teksti tulkoti, bez «eksperts», īsā defise", () => {
     expect(upsellPageCopy("lv").pay("60,00 €")).toBe("Apmaksāt 60,00 €");
-    expect(upsellPageCopy("xx").title2).toBe("Papildināt esošo pasūtījumu");
+    expect(upsellPageCopy("xx").title2).toBe("Papildini savu pasūtījumu");
     for (const l of FOREIGN) {
       const c = upsellPageCopy(l);
       const all = Object.values(c)

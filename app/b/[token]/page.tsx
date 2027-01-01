@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { LegalReveal, companyLegalLine } from "@/components/LegalReveal";
+import { companyLegalLine } from "@/components/LegalReveal";
 import { BusinessLinkForm } from "@/components/business-link/BusinessLinkForm";
 import { BusinessPartnerLinkPage } from "@/components/business-link/BusinessPartnerLinkPage";
 import { getB2bPartnerById } from "@/lib/b2b-partner-store";
 import { hasBusinessPartnerCookie } from "@/lib/business-partner-cookie";
 import { recordBusinessPogaEvent } from "@/lib/business-poga-stats-store";
 import { ClientLinkNeutralPage } from "@/components/client-link/ClientLinkNeutralPage";
+import { ClientPageShell } from "@/components/client-pages/ClientPageShell";
 import {
   BUSINESS_LINK_AMOUNT_CENTS,
   businessLinkPublicView,
@@ -28,21 +29,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false, noimageindex: true } },
 };
 
-function LegalFooter() {
-  return (
-    <div className="mx-auto max-w-[420px] px-4 pb-10">
-      <LegalReveal line={companyLegalLine(getCompanyLegal())} tone="light" align="center" />
-    </div>
-  );
-}
+export const viewport: Viewport = { themeColor: "#030304", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 function Unavailable() {
-  return (
-    <>
-      <ClientLinkNeutralPage />
-      <LegalFooter />
-    </>
-  );
+  return <ClientLinkNeutralPage legalLine={companyLegalLine(getCompanyLegal())} />;
 }
 
 export default async function BusinessLinkPage({ params }: { params: Promise<{ token: string }> }) {
@@ -85,9 +75,8 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
   }
 
   return (
-    <>
+    <ClientPageShell lang="lv" wide legalLine={companyLegalLine(getCompanyLegal())}>
       <BusinessLinkForm token={token} view={businessLinkPublicView(record)} />
-      <LegalFooter />
-    </>
+    </ClientPageShell>
   );
 }

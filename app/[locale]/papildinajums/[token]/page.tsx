@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ClientPageContactActions, ClientPageShell, ClientPageTitle } from "@/components/client-pages/ClientPageShell";
+import styles from "@/components/client-pages/client-pages.module.css";
 import { OrderUpsellPayButton } from "@/components/OrderUpsellPayButton";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { formatEurFromCents, isOfferExpired, isUpsellToken } from "@/lib/order-upsell";
@@ -35,14 +37,13 @@ export default async function OrderUpsellPage({
   const found = await readUpsellByToken(token);
   if (found.state === "missing") notFound();
 
-  const shell = "mx-auto max-w-lg px-4 py-16 text-[#1d1d1f]";
-
   if (found.state === "replaced") {
     return (
-      <main className={shell}>
-        <h1 className="text-2xl font-semibold">{c.replacedTitle}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">{c.replacedBody}</p>
-      </main>
+      <ClientPageShell lang={lang} embedded>
+        <ClientPageTitle text={c.replacedTitle} />
+        <p className={styles.lead}>{c.replacedBody}</p>
+        <ClientPageContactActions lang={lang} />
+      </ClientPageShell>
     );
   }
 
@@ -54,69 +55,53 @@ export default async function OrderUpsellPage({
   const returnedFromCheckout = !paid && sp.paid === "1";
   const expired = found.offer.status === "open" && isOfferExpired(found.offer.expiresAt);
 
-  if (paid) {
+  if (paid || returnedFromCheckout) {
     return (
-      <main className={shell}>
-        <h1 className="text-2xl font-semibold">{c.paidTitle}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
-          {c.paidBody}
-          {vin ? ` VIN ${vin}.` : ""}
-        </p>
-      </main>
-    );
-  }
-
-  if (returnedFromCheckout) {
-    return (
-      <main className={shell}>
-        <h1 className="text-2xl font-semibold">{c.processingTitle}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
-          {c.processingBody}
-          {vin ? ` VIN ${vin}.` : ""}
-        </p>
-      </main>
+      <ClientPageShell lang={lang} embedded>
+        <ClientPageTitle text={paid ? c.paidTitle : c.processingTitle} />
+        {vin ? <p className={styles.car}>VIN {vin}</p> : null}
+        <p className={styles.lead}>{paid ? c.paidBody : c.processingBody}</p>
+      </ClientPageShell>
     );
   }
 
   if (expired) {
     return (
-      <main className={shell}>
-        <h1 className="text-2xl font-semibold">{c.expiredTitle}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
+      <ClientPageShell lang={lang} embedded>
+        <ClientPageTitle text={c.expiredTitle} />
+        <p className={styles.lead}>
           {c.expiredBody[0]}
-          <a className="text-[#0061D2] underline" href={`https://www.provin.lv/${lang}`}>
-            provin.lv
-          </a>
+          <a href={`https://www.provin.lv/${lang}`}>provin.lv</a>
           {c.expiredBody[1]}
         </p>
-      </main>
+        <ClientPageContactActions lang={lang} />
+      </ClientPageShell>
     );
   }
 
   return (
-    <main className={shell} lang={lang}>
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0061D2]">PROVIN</p>
-      <h1 className="mt-2 text-2xl font-semibold">{c.title2}</h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-neutral-600">
+    <ClientPageShell lang={lang} embedded>
+      <ClientPageTitle text={c.title2} />
+      {vin ? <p className={styles.car}>VIN {vin}</p> : null}
+      <p className={styles.lead}>
         {c.lead}
-        {vin ? ` VIN ${vin}.` : ""}
         {email ? c.confirmTo(email) : ""}
       </p>
-      <dl className="mt-6 space-y-2 text-[15px]">
-        <div className="flex justify-between gap-4">
-          <dt className="text-neutral-500">{c.alreadyPaid}</dt>
-          <dd className="font-medium">{formatEurFromCents(found.offer.priorCents)}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-neutral-500">{c.now}</dt>
-          <dd className="font-medium">{formatEurFromCents(found.offer.chargeCents)}</dd>
-        </div>
-        <div className="flex justify-between gap-4 border-t border-neutral-200 pt-2">
-          <dt>{c.total}</dt>
-          <dd className="font-semibold">{formatEurFromCents(found.offer.targetCents)}</dd>
-        </div>
-      </dl>
-      <div className="mt-8">
+      <div className={styles.card}>
+        <dl className={styles.sums}>
+          <div>
+            <dt>{c.alreadyPaid}</dt>
+            <dd>{formatEurFromCents(found.offer.priorCents)}</dd>
+          </div>
+          <div>
+            <dt>{c.total}</dt>
+            <dd>{formatEurFromCents(found.offer.targetCents)}</dd>
+          </div>
+          <div>
+            <dt>{c.now}</dt>
+            <dd>{formatEurFromCents(found.offer.chargeCents)}</dd>
+          </div>
+        </dl>
         <OrderUpsellPayButton
           token={token}
           lang={lang}
@@ -124,6 +109,6 @@ export default async function OrderUpsellPage({
           requireDealerConsent={found.offer.kind === "mini_to_dealer"}
         />
       </div>
-    </main>
+    </ClientPageShell>
   );
 }

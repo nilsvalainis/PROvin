@@ -3,7 +3,7 @@
  * the public form pauses. Paid checkout is unaffected.
  */
 
-export const LISTING_PEEK_QUEUE_LIMIT_DEFAULT = 10;
+export const LISTING_PEEK_QUEUE_LIMIT_DEFAULT = 5;
 
 export type ListingPeekQueueStatus = "new" | "in_progress" | "completed" | "rejected";
 
@@ -38,7 +38,7 @@ export function oldestOpenListingPeekAt(
   return best?.iso ?? null;
 }
 
-/** `LISTING_PEEK_QUEUE_LIMIT` env; default 10. Invalid / missing → default. */
+/** `LISTING_PEEK_QUEUE_LIMIT` env; noklusēti 5 (Nils 01.01.2027, agrāk 10). Invalid / missing → default. */
 export function getListingPeekQueueLimit(
   envValue: string | undefined = process.env.LISTING_PEEK_QUEUE_LIMIT,
 ): number {
