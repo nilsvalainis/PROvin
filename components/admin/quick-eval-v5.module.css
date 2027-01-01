@@ -581,6 +581,15 @@ button.c {
   text-align: right;
   overflow-wrap: anywhere;
 }
+.row > span.badge:last-child {
+  flex: none;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+.row:has(> .badge) > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .seen {
   margin-top: 8px;
 }
