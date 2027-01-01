@@ -80,6 +80,15 @@ export type VinScanListing = {
   photoUrl?: string;
 };
 
+/** Google (precīzs VIN) organisks rezultāts. Neuzticams ārējs teksts: rāda tikai kā tekstu, saite tikai http/https. */
+export type VinScanWebHit = {
+  title: string;
+  domain: string;
+  url: string;
+  snippet: string;
+  date?: string;
+};
+
 export type VinScanFlags = {
   wanted?: boolean;
   stolen?: boolean;
@@ -117,6 +126,8 @@ export type VinScanIndicator = {
   incidents?: VinScanIncident[];
   auctions?: VinScanAuction[];
   listings?: VinScanListing[];
+  /** Google (precīzs VIN) trāpījumi; netiek likti AI kontekstā / PDF. */
+  webHits?: VinScanWebHit[];
   jojFacts?: JojCcVinFacts;
   /** Kad šī rinda skenēta (ISO). Nav - momentuzņēmuma `scannedAt`. */
   scannedAt?: string;
@@ -140,6 +151,7 @@ export type VinScanParse = {
   incidents?: VinScanIncident[];
   auctions?: VinScanAuction[];
   listings?: VinScanListing[];
+  webHits?: VinScanWebHit[];
   jojFacts?: JojCcVinFacts;
 };
 
@@ -194,6 +206,7 @@ export function buildVinScanIndicator(
     incidents: parsed.incidents,
     auctions: parsed.auctions,
     listings: parsed.listings,
+    ...(parsed.webHits ? { webHits: parsed.webHits } : {}),
     jojFacts: parsed.jojFacts,
   };
 }

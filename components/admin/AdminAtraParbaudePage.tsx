@@ -29,6 +29,7 @@ import {
   ATRA_SPECKR_ID,
   ATRA_TITLE,
   atraFreeGroups,
+  atraDefaultSourceIds,
   atraFreeSourceIds,
   atraHistoryToCsv,
   atraOneautoSelected,
@@ -126,9 +127,9 @@ export function AdminAtraParbaudePage({
   const [listingDraft, setListingDraft] = useState("");
   const [foreign, setForeign] = useState<VinScanPlates>(() => emptyVinScanPlates());
   const [foreignOpen, setForeignOpen] = useState(false);
-  const freeAll = useMemo(() => atraFreeSourceIds(thecarapiEnabled), [thecarapiEnabled]);
-  const groups = useMemo(() => atraFreeGroups(thecarapiEnabled), [thecarapiEnabled]);
-  const [freeOn, setFreeOn] = useState<string[]>(freeAll);
+  const freeAll = useMemo(() => atraFreeSourceIds(thecarapiEnabled, isAdmin), [thecarapiEnabled, isAdmin]);
+  const groups = useMemo(() => atraFreeGroups(thecarapiEnabled, isAdmin), [thecarapiEnabled, isAdmin]);
+  const [freeOn, setFreeOn] = useState<string[]>(() => atraDefaultSourceIds(freeAll));
   const [paidOn, setPaidOn] = useState<AtraPaidId[]>([]);
   const [template, setTemplate] = useState<DealerCheckTemplateId>(dealer?.initialRecord?.template ?? DEALER_CHECK_DEFAULT_TEMPLATE);
   const [scanNonce, setScanNonce] = useState(() => (autoScan && startVin ? 1 : 0));
@@ -594,7 +595,7 @@ export function AdminAtraParbaudePage({
           groups={groups}
           selected={freeOn}
           onToggle={(id) => setFreeOn((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))}
-          onAll={(on) => setFreeOn(on ? [...freeAll] : [])}
+          onAll={(on) => setFreeOn(on ? atraDefaultSourceIds(freeAll) : [])}
         />
         {isAdmin ? (
           <AdminAtraPaidSources

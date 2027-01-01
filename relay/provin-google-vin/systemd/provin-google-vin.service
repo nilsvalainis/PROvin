@@ -1,0 +1,27 @@
+[Unit]
+Description=PROVIN Google precizs VIN relay (Serper, stingra uzskaite), 127.0.0.1:8795
+After=network.target
+
+[Service]
+Type=simple
+User=provin-google-vin
+Group=provin-google-vin
+WorkingDirectory=/opt/provin-google-vin
+EnvironmentFile=/etc/provin-google-vin.env
+ExecStart=/usr/bin/python3 /opt/provin-google-vin/server.py
+Restart=always
+RestartSec=5
+# Vaicajuma rindas (ar VIN) netiek logotas; atslegu serviss nekad nedruka.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=provin-google-vin
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/provin-google-vin
+MemoryMax=150M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

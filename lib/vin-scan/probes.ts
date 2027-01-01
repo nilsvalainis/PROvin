@@ -370,6 +370,9 @@ const PROBES: Record<VinScanSourceId, (ctx: VinScanContext) => Promise<VinScanIn
   ca_cpic: (ctx) => probeLinkOnly("ca_cpic", ctx),
   ca_ibc: (ctx) => probeLinkOnly("ca_ibc", ctx),
   autoistorija_lt: probeAutoistorija,
+  // Google (Serper) netiek izsaukts no šejienes: kredīti. Īstā zonde ir google-vin-probe.ts, ko sauc tikai admina maršruts.
+  google_vin: (ctx) =>
+    buildVinScanIndicator("google_vin", ctx.vin, { status: "skipped", summary: "tikai admina VIN SCAN" }, ctx.plates),
 };
 
 export function vinScanProbeFor(id: string): ((ctx: VinScanContext) => Promise<VinScanIndicator> | VinScanIndicator) | null {

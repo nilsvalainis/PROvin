@@ -26,10 +26,12 @@ export const VIN_SCAN_PAID_SOURCE_IDS = [
   "joj_copart_iaai",
   "thecarapi_eu",
   "speckr",
+  // Serper kredīti (2400 vienreizēji): nekad bezmaksas/auto sarakstos.
+  "google_vin",
 ] as const;
 
 /** JoJ $0.50 un TheCarApi (tikai manuāli, ja karogs ieslēgts). Nekad auto/quick-eval. */
-export const VIN_SCAN_METERED_SOURCE_IDS = ["joj_copart_iaai", "thecarapi_eu"] as const;
+export const VIN_SCAN_METERED_SOURCE_IDS = ["joj_copart_iaai", "thecarapi_eu", "google_vin"] as const;
 
 const PAID = new Set<string>([...VIN_SCAN_PAID_SOURCE_IDS, ...VIN_SCAN_REMOVED_IDS]);
 const METERED = new Set<string>(VIN_SCAN_METERED_SOURCE_IDS);

@@ -52,22 +52,29 @@ const GROUPS: ReadonlyArray<{ id: AtraFreeGroupId; label: string; ids: readonly 
   {
     id: "izsoles",
     label: "Izsoles un foto",
-    ids: ["thecarapi_eu", "bid_cars", "bidfax", "poctra", "plc_auction", "stat_vin", "checkcar_vin", "carfax_eu", "autodna_precheck", "autoistorija_lt"],
+    ids: ["thecarapi_eu", "google_vin", "bid_cars", "bidfax", "poctra", "plc_auction", "stat_vin", "checkcar_vin", "carfax_eu", "autodna_precheck", "autoistorija_lt"],
   },
   { id: "citi", label: "Atsaukumi, drošība, citi", ids: [] },
 ];
 
 /** Bezmaksas avoti (un TheCarApi, ja paketē ieslēgts). Noklusējumā visi ieslēgti. */
-export function atraFreeSourceIds(thecarapiEnabled: boolean): VinScanSourceId[] {
+export function atraFreeSourceIds(thecarapiEnabled: boolean, googleEnabled = false): VinScanSourceId[] {
   const ids = freeVinScanSourceIds();
+  // Google (Serper) kredīti: tikai adminam un tikai ar skaidru ķeksi (noklusējumā izslēgts, sk. `atraDefaultSourceIds`).
+  if (googleEnabled && !ids.includes("google_vin")) ids.push("google_vin");
   if (thecarapiEnabled && !vinScanSourceDisabled("thecarapi_eu") && !ids.includes("thecarapi_eu")) ids.push("thecarapi_eu");
   return ids;
 }
 
 export type AtraFreeGroup = { id: AtraFreeGroupId; label: string; items: VinScanCatalogItem[] };
 
-export function atraFreeGroups(thecarapiEnabled: boolean): AtraFreeGroup[] {
-  const allowed = new Set<string>(atraFreeSourceIds(thecarapiEnabled));
+/** Noklusējumā ieslēgtie avoti: visi, izņemot Google (1 no 2400 kredītiem uz katru jaunu VIN - ieslēdz ar roku). */
+export function atraDefaultSourceIds(ids: readonly string[]): string[] {
+  return ids.filter((id) => id !== "google_vin");
+}
+
+export function atraFreeGroups(thecarapiEnabled: boolean, googleEnabled = false): AtraFreeGroup[] {
+  const allowed = new Set<string>(atraFreeSourceIds(thecarapiEnabled, googleEnabled));
   const used = new Set<string>();
   const out: AtraFreeGroup[] = GROUPS.map((g) => {
     const items = VIN_SCAN_CATALOG.filter((item) => g.ids.includes(item.id) && allowed.has(item.id));

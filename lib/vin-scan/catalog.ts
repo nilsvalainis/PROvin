@@ -69,6 +69,8 @@ export const VIN_SCAN_SOURCE_IDS = [
   "ca_cpic",
   "ca_ibc",
   "autoistorija_lt",
+  // 01.01.2027: Google precīzs VIN (Serper, 2400 vienreizēji). TIKAI admina VIN SCAN, skat. google-vin.ts.
+  "google_vin",
 ] as const;
 
 export type VinScanSourceId = (typeof VIN_SCAN_SOURCE_IDS)[number];
@@ -644,6 +646,15 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     needs: ["vin"],
     openUrl: (vin) => autoistorijaPreviewUrl(vin),
   },
+  {
+    id: "google_vin",
+    label: "Google (precīzs VIN)",
+    country: "Web",
+    category: "izsoles",
+    hint: "Meklē internetā pēdiņās liktu VIN (Serper): sludinājumi, izsoles. Tikai admina VIN SCAN, 2400 meklējumu kopā",
+    needs: ["vin"],
+    openUrl: (vin) => `https://www.google.com/search?q=${encodeURIComponent(`"${vin}"`)}`,
+  },
 ];
 
 export function vinScanCatalogItem(id: VinScanSourceId): VinScanCatalogItem {
@@ -739,6 +750,8 @@ export function vinScanPipelineSourceIds(): VinScanSourceId[] {
   const allowThecarapi = thecarapiVinScanEnabled();
   return VIN_SCAN_SOURCE_IDS.filter((id) => {
     if (id === "joj_copart_iaai") return false;
+    // Google (Serper) kredīti: nekad automātiskajā skenēšanā, ātrajos vērtējumos, canary vai cron.
+    if (id === "google_vin") return false;
     if (id === "thecarapi_eu" && !allowThecarapi) return false;
     if (vinScanSourceLinkOnly(id)) return false;
     return !vinScanSourceDisabled(id);

@@ -21,6 +21,7 @@ import { isPlausibleListingUrl, isValidVin, normalizeVin } from "@/lib/order-fie
 import { VIN_SCAN_CATALOG, resolveVinScanOpenUrl, vinScanSourceLinkOnly } from "@/lib/vin-scan/catalog";
 import { vinScanLinkOnlyRowVisible, vinScanManualLinks } from "@/lib/vin-scan/manual-links";
 import { freeVinScanSourceIds } from "@/lib/vin-scan/free-sources";
+import { GOOGLE_VIN_SOURCE_ID, sanitizeWebHits } from "@/lib/vin-scan/google-vin";
 import { vinScanScanPhases } from "@/lib/vin-scan/progressive";
 import type { VinScanSourceId } from "@/lib/vin-scan/catalog";
 import { applyFinlandLink } from "@/lib/vin-scan/finland-link";
@@ -77,6 +78,7 @@ type ScanRow = {
   incidents?: VinScanIndicator["incidents"];
   auctions?: VinScanIndicator["auctions"];
   listings?: VinScanIndicator["listings"];
+  webHits?: VinScanIndicator["webHits"];
 };
 
 /** Viena `/api/admin/vin-scan` pieprasījuma griesti klientā (servera `maxDuration` 300 s + rezerve). */
@@ -99,6 +101,7 @@ export type VinScanPanelSnapshotRow = {
   incidents?: ScanRow["incidents"];
   auctions?: ScanRow["auctions"];
   listings?: ScanRow["listings"];
+  webHits?: ScanRow["webHits"];
 };
 
 export type VinScanPanelSnapshot = {
@@ -250,6 +253,7 @@ function rowsFromIndicators(
       incidents?: unknown;
       auctions?: unknown;
       listings?: unknown;
+      webHits?: unknown;
     };
     next[item.id] = {
       id: item.id,
@@ -305,6 +309,8 @@ function rowsFromIndicators(
         if (!date && !price && !odometer && !photoUrl) return null;
         return { date, price, odometer, photoUrl: photoUrl || undefined };
       }),
+      // Google (precīzs VIN): neuzticams ārējs teksts - pārtīram arī klientā (http/https, garumi).
+      ...(Array.isArray(rec.webHits) ? { webHits: sanitizeWebHits(rec.webHits) } : {}),
     };
   }
   return next;
@@ -496,7 +502,10 @@ export function AdminVinScanPanel({
   const rows = tiles.map((item) => displayById[item.id]).filter((row): row is ScanRow => Boolean(row));
   const facts = rows.length > 0 ? buildVinScanFacts(rows, clean) : null;
   const countLine = rows.length > 0 ? formatVinScanCountLine(vinScanCountBreakdown(rows)) : "";
-  const unknownIds = tiles.filter((item) => displayById[item.id]?.status === "unknown").map((item) => item.id);
+  // Google (Serper) netiek atkārtots masveidā: katrs mēģinājums tērē kredītu.
+  const unknownIds = tiles
+    .filter((item) => item.id !== GOOGLE_VIN_SOURCE_ID && displayById[item.id]?.status === "unknown")
+    .map((item) => item.id);
   const canRetry = !busy && unknownIds.length > 0;
   const nordicLinks = useMemo(() => {
     if (!valid) return [];
@@ -556,7 +565,9 @@ export function AdminVinScanPanel({
     setScannedAt(new Date().toISOString());
     try {
       // Ar VIN: vispirms ātrie avoti (rezultāti redzami pēc dažām sekundēm), tad lēnie. Viens pēc otra, ne paralēli.
-      const picked = sourceIds ? (sourceIds.filter((id) => id !== "joj_copart_iaai") as VinScanSourceId[]) : null;
+      const picked = sourceIds
+        ? (sourceIds.filter((id) => id !== "joj_copart_iaai" && id !== GOOGLE_VIN_SOURCE_ID) as VinScanSourceId[])
+        : null;
       const phases = valid ? vinScanScanPhases(picked ?? undefined) : null;
       let ok = true;
       if (phases && phases.fast.length > 0 && phases.slow.length > 0) {
@@ -570,6 +581,8 @@ export function AdminVinScanPanel({
       // Maksas avoti (JoJ) - tikai ar ķeksi un VIN, nekad ar force (kešs 12 h pasargā no atkārtotas maksas).
       const paid = valid && paidSourceIds?.length ? [...paidSourceIds] : [];
       if (ok && paid.length) await scanServer({ sources: paid, paidSources: paid });
+      // Google (Serper, 2400 vienreizēji): tikai ar ķeksi, tikai admina lapā (sourceIds), atsevišķs pieprasījums, bez force.
+      if (ok && valid && sourceIds?.includes(GOOGLE_VIN_SOURCE_ID)) await scanServer({ sources: [GOOGLE_VIN_SOURCE_ID] });
     } catch {
       setError("Servera skenēšana neizdevās");
     } finally {
@@ -591,11 +604,14 @@ export function AdminVinScanPanel({
   }
 
   async function retryIds(ids: string[]) {
-    if (!canScan || busy || !ids.length) return;
+    // Google (Serper) tikai viens atsevišķs klikšķis uz savas rindas; masveida «Mēģināt vēlreiz» to izlaiž.
+    const googleOnly = ids.length === 1 && ids[0] === GOOGLE_VIN_SOURCE_ID;
+    const list = googleOnly ? ids : ids.filter((id) => id !== GOOGLE_VIN_SOURCE_ID);
+    if (!canScan || busy || !list.length) return;
     setBusy(true);
     setError("");
     try {
-      await scanServer({ force: true, sources: ids });
+      await scanServer(googleOnly ? { sources: list } : { force: true, sources: list });
     } catch {
       setError("Servera skenēšana neizdevās");
     } finally {
@@ -716,6 +732,7 @@ export function AdminVinScanPanel({
           incidents: row?.incidents,
           auctions: row?.auctions,
           listings: row?.listings,
+          webHits: row?.webHits,
         };
       }),
     });

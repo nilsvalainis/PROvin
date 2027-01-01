@@ -9,7 +9,7 @@ import { buildAtraFacts, type AtraFactRow, type AtraFacts } from "@/lib/atra-par
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { EcsddAutoStatus } from "@/lib/ecsdd-auto-types";
 import type { LtabAutoStatus } from "@/lib/ltab-auto-types";
-import type { VinScanBrowserCheck } from "@/lib/vin-scan/types";
+import type { VinScanBrowserCheck, VinScanWebHit } from "@/lib/vin-scan/types";
 import { buildVinScanResultCard } from "@/lib/vin-scan/result-fields";
 import { formatVinScanScannedAt } from "@/lib/vin-scan/summary";
 import {
@@ -38,6 +38,8 @@ export type VinScanV4Row = AtraFactRow & {
   note?: string;
   /** Viena klikšķa pārlūka pārbaudes rezultāts. */
   browserCheck?: VinScanBrowserCheck;
+  /** Google (precīzs VIN) trāpījumi. */
+  webHits?: VinScanWebHit[];
 };
 
 export type VinScanV4SmartId = {
@@ -341,6 +343,25 @@ function KvList({ rows }: { rows: readonly (readonly [string, string | undefined
 
 /* ---------------- Avota rinda ---------------- */
 
+/** Google (precīzs VIN) trāpījumi: neuzticams ārējs teksts, tikai kā teksts; saite tikai http/https. */
+export function WebHitList({ hits }: { hits: readonly VinScanWebHit[] }) {
+  const safe = hits.filter((h) => /^https?:\/\//i.test(h.url));
+  if (!safe.length) return null;
+  return (
+    <ul className="grid gap-2.5" data-v4-web-hits>
+      {safe.map((h) => (
+        <li key={h.url} className="min-w-0 text-[13px] [overflow-wrap:anywhere]">
+          <a href={h.url} target="_blank" rel="noopener noreferrer" className="font-medium text-[#0061d2]">
+            {h.title}
+          </a>
+          <div className={`text-[12px] ${MUTE}`}>{[h.domain, h.date].filter(Boolean).join(" · ")}</div>
+          {h.snippet ? <p className="text-[12.5px] text-[#424245]">{h.snippet}</p> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }) {
   const card = buildVinScanResultCard({ ...row, openUrl: row.openUrl ?? "", mileage: row.mileage?.map((m) => ({ ...m, source: m.source ?? "" })) } as Parameters<
     typeof buildVinScanResultCard
@@ -381,6 +402,11 @@ function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }
         {!auctions.length && card?.photoUrl ? (
           <LegacyBody>
             <AuctionPhotos urls={[card.photoUrl]} total={card.photoCount} date="" />
+          </LegacyBody>
+        ) : null}
+        {row.webHits?.length ? (
+          <LegacyBody>
+            <WebHitList hits={row.webHits} />
           </LegacyBody>
         ) : null}
         {detail ? <div className={`${iosStyles.quote} whitespace-pre-line`}>{detail}</div> : null}
@@ -428,6 +454,7 @@ function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }
         </div>
       ))}
       {!auctions.length && card?.photoUrl ? <AuctionPhotos urls={[card.photoUrl]} total={card.photoCount} date="" /> : null}
+      {row.webHits?.length ? <WebHitList hits={row.webHits} /> : null}
       {detail ? <p className="whitespace-pre-line break-words text-[12.5px] text-[#424245]">{detail}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         {row.openUrl ? (

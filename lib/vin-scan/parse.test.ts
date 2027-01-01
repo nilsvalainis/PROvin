@@ -59,8 +59,8 @@ describe("vin scan catalog", () => {
     expect(VIN_SCAN_SOURCE_IDS).not.toContain("auchistory");
     expect(VIN_SCAN_SOURCE_IDS).toContain("joj_copart_iaai");
     expect(VIN_SCAN_SOURCE_IDS).toContain("thecarapi_eu");
-    expect(VIN_SCAN_SOURCE_IDS).toHaveLength(48);
-    expect(VIN_SCAN_CATALOG).toHaveLength(48);
+    expect(VIN_SCAN_SOURCE_IDS).toHaveLength(49);
+    expect(VIN_SCAN_CATALOG).toHaveLength(49);
     expect(VIN_SCAN_CATALOG.find((s) => s.id === "traficom")?.needs).toEqual(["vin"]);
     expect(traficomVehicleInfoUrl("WBA5R1C0XLFH42873")).toBe(
       "https://www.traficom.fi/fi/autoilijat/ajoneuvon-osto-ja-myynti/tarkista-ajoneuvon-tiedot",
@@ -99,7 +99,7 @@ describe("vin scan catalog", () => {
     });
     expect(vinScanPipelineSourceIds()).toEqual(
       VIN_SCAN_SOURCE_IDS.filter(
-        (id) => id !== "joj_copart_iaai" && id !== "thecarapi_eu" && id !== "vegvesen" && !vinScanSourceLinkOnly(id),
+        (id) => id !== "joj_copart_iaai" && id !== "thecarapi_eu" && id !== "vegvesen" && id !== "google_vin" && !vinScanSourceLinkOnly(id),
       ),
     );
     expect(vinScanPipelineSourceIds()).not.toContain("thecarapi_eu");

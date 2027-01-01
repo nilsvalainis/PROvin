@@ -24,6 +24,7 @@ function thecarapi(on: boolean) {
  */
 function allowedExclusion(id: string, thecarapiOn: boolean): string | null {
   if (id === "joj_copart_iaai") return "maksas (~0,50 $), tikai ar ķeksi «Ātrajā pārbaudē»";
+  if (id === "google_vin") return "01.01.2027: Serper kredīti (2400 vienreizēji), tikai admina «Ātrā pārbaude» ar ķeksi";
   if (id === "thecarapi_eu" && !thecarapiOn) return "TheCarApi karogs izslēgts";
   if (vinScanSourceDisabled(id)) return "avots izslēgts katalogā";
   if (vinScanSourceLinkOnly(id)) return "26.11 audits: 0 trāpījumu / CapSolver bez rezultāta - tikai saite";
