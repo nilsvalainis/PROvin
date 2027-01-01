@@ -115,7 +115,7 @@ const SIDE_PREFIX_RULES: readonly { re: RegExp; tail: string }[] = [
 
 /** „… transportlīdzeklim / transportlīdzeklī / (transportlīdzeklim) / pie automašīnas” - lieks. */
 const VEHICLE_FILLER_RE =
-  /\s*\(?(?:pie\s+)?(?:transportlīdzek(?:lim|lī|ļa)|automašīn(?:ai|ā|as))\)?(?=\s*[.,;:)]?\s*$)/iu;
+  /\s*\(?(?:(?:pie\s+)?(?:transportlīdzek(?:lim|lī|ļa)|automašīn(?:ai|ā))|(?<!ās\s+)(?:pie\s+)?automašīnas)\)?(?=\s*[.,;:)]?\s*$)/iu;
 
 /** Kods rindas sākumā: burti+cipari (≥ 5 zīmes, vismaz 3 cipari), aiz tā komats vai atstarpe. */
 const LEADING_CODE_RE = /^(?=[A-Z0-9]*\d[A-Z0-9]*\d[A-Z0-9]*\d)[A-Z0-9]{5,12}(?:,\s*|\s+)(?=\p{L})/u;

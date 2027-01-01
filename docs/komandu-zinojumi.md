@@ -445,3 +445,4 @@ Ziņai: Andris. **Auto1 dokumentu dublikāti Autoparkā** (Nils 28.10): ~27 no 5
 2027-01-01 18:20 | Galvenais | Ziņai: visiem. Ieviesta #2029: ātro vērtējumu lapa pēc maketa v5 (kartītes pa avotiem, automātisks komentārs no signāliem), commit 5dac5b5d7.
 2027-01-01 19:50 | Galvenais | Ziņai: visiem. #2032 un #2033 ieviesti: ātrā vērtējuma komentārs rodas automātiski un piemin šī auto mājienus (ilgi pārdošanā, maz nobraukuma ierakstu, ārvalstis).
 2027-01-01 19:50 | Galvenais | Ziņai: visiem. #2031: ražotāja atsaukumi izņemti visur; «Google (precīzs VIN)» pēc noklusējuma IESLĒGTS (labo agrāko 17:10 ierakstu).
+2027-01-02 01:05 | Galvenais | Ziņai: visi. #2034/#2035 IRISS Autoparka cilne «Mājaslapa» (sasaiste ar dzintarzemeauto.lv, esošā auto teksts un krāsa paliek) produkcijā. #2036 dīlera dati: kārtas skaitļi, zobsiksnas maiņa, eļļas spiediena devējs nav eļļas maiņa, GM kampaņu kodi.
