@@ -14,8 +14,9 @@ import {
   type QuickEvalProblemLine,
   type QuickEvalSignal,
   quickEvalHasInspectionData,
+  QUICK_EVAL_COMMENT_VERSION,
 } from "@/lib/quick-eval-summary";
-import { buildQuickEvalV4View, quickEvalMileageReadings, quickEvalVehicleName, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
+import { buildQuickEvalV4View, prettyVehicleTitle, quickEvalMileageReadings, quickEvalVehicleName, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
 import { buildVinScanV4Layout, vinScanV4Notice } from "@/lib/vin-scan/v4-view";
 
 /** Ātro vērtējumu saraksta un lapas skats no saglabātajiem datiem (tīra loģika, bez tīkla). */
@@ -96,7 +97,7 @@ export function quickEvalBasics(args: {
   const ownName = quickEvalVehicleName({ csdd: blocks?.csdd, rows: doc?.vinScan?.indicators ?? [], listingUrl });
   const name = ownName.from && ownName.from !== "make" ? ownName : v4;
   return {
-    title: name.title || hostOf(listingUrl) || "Auto",
+    title: prettyVehicleTitle(name.title) || hostOf(listingUrl) || "Auto",
     year: fact("Izlaiduma gads") || name.year || v4.year,
     vin,
     plate: plateVin.length === 17 ? "" : plateVin,
@@ -195,6 +196,11 @@ const SHORT_TITLE: Record<string, string> = {
   mileage_drop: "Nobraukums nesakrīt",
   ltab_claims: "Negadījums",
   model_problems: "Modeļa vājās vietas",
+  foreign_history: "Ievests no ārvalstīm",
+  mileage_sparse: "Maz nobraukuma rādījumu",
+  long_on_sale: "Ilgi pārdošanā",
+  archive_material: "Arhīvā ir agrāki materiāli",
+  no_lv_registry: "Nav Latvijas reģistra datu",
 };
 
 const km = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
@@ -392,6 +398,8 @@ export function quickEvalCommentTask(args: {
   // Cits laiks nekā automātikas zīmei: tekstu labojis vai ģenerējis operators.
   if (!mark || mark.at !== text.at) return "no";
   if (!mark.csdd && quickEvalHasCsdd(basics)) return "due";
+  // Vecāka automātikas versija (vispārīgs teksts): nesūtītu, cilvēka neaiztiktu tekstu uzraksta no jauna vienreiz.
+  if ((mark.v ?? 1) < QUICK_EVAL_COMMENT_VERSION) return "due";
   return text.source === "template" && args.hasAi && mark.tries < COMMENT_MAX_TRIES && age > COMMENT_AI_RETRY_MS ? "due" : "no";
 }
 

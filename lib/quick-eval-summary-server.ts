@@ -31,6 +31,7 @@ import { dropBrandLevelSafetyGateFlags } from "@/lib/quick-eval-auto-core";
 import { withoutRecallFlags } from "@/lib/quick-eval-compact";
 import { quickEvalBasics, quickEvalCommentTask, quickEvalHasCsdd } from "@/lib/quick-eval-view";
 import { quickEvalVehicleName, ssListingMakeModel } from "@/lib/quick-eval-v4";
+import { quickEvalContextFacts } from "@/lib/quick-eval-context";
 import { readQuickEval, updateQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
   QUICK_EVAL_PROBLEM_NODE_LABEL,
@@ -49,6 +50,9 @@ import {
   problemsFromKnowledge,
   problemsMissing,
   problemsNeedAi,
+  ensureRequiredSignals,
+  QUICK_EVAL_COMMENT_VERSION,
+  signalsForAiPrompt,
   strictAutoComment,
   type QuickEvalListingSpecs,
   type QuickEvalOffer,
@@ -264,12 +268,13 @@ function phraseBank(lib: ListingPeekLibrary): string {
 }
 
 const COMMENT_SYSTEM = `Tu raksti PROVIN.LV īsu komentāru klientam par auto sludinājumu (ātrais vērtējums), latviski.
-- Mērķis: dot SIGNĀLUS un vispārēju komentāru, neko tieši nepasakot, lai klients būtu motivēts pasūtīt padziļinātu pārbaudi.
+- Mērķis: dot SIGNĀLUS un mājienus par TO KONKRĒTO auto, neko tieši nepasakot, lai klients būtu motivēts pasūtīt padziļinātu pārbaudi.
+- Raksti par dotajiem konkrētā auto signāliem (2-3 svarīgākie, dotajā secībā), katru pārfrāzē savā teikumā. Modeļa vājās vietas drīkst pieminēt TIKAI kā pēdējo teikumu un tikai ja tas ir dots; nekad tās neliec pirmajā vietā.
 - 2-4 teikumi, viena rindkopa, bez uzrunas («Sveiki» jau ir e-pastā), bez saraksta, bez markdown.
-- AIZLIEGTS: konkrēti km, datumi, gadi, summas, cenas, avotu vai datubāzu nosaukumi, portālu nosaukumi, «pirkt / nepirkt» verdikts vai ieteikums nepirkt, vārds «eksperts».
-- Raksti netieši: «nobraukuma vēsturē ir neatbilstības», «vēsturē ir ieraksti, kas prasa uzmanību», «šim modelim ir zināmas tehniskas nianses».
-- Tikai galvenais: nekādu dzinēja vai ātrumkārbas skaidrojumu, mezglu uzskaitījuma vai apkopes padomu. Kopā ne vairāk kā 500 zīmes.
-- Nelieto vārdu «saime» (raksti «paaudze» vai «dzinējs»), «kaite», «injektori».
+- AIZLIEGTS: km, datumi, gadi, dienu skaits, summas, cenas, procenti, jebkādi skaitļi; valstu un pilsētu nosaukumi; avotu, datubāzu vai portālu nosaukumi; «pirkt / nepirkt» verdikts; vārds «eksperts»; ražotāja atsaukumi.
+- Neapgalvo krāpšanu vai nobraukuma korekciju. «Noņemts no uzskaites» nav «eksportēts». Par cenas kritumu nerunā, tikai «vērts pajautāt pārdevējam, kāpēc auto tik ilgi ir pārdošanā».
+- Neapgalvo, ka kaut kā trūkst, ja tas vienkārši nav ielasīts; raksti «publiski pieejamā informācija ir nepilnīga».
+- Nelieto vispārīgu «šim modelim ir zināmi tehniskie riski» kā galveno domu. Nelieto vārdu «saime», «kaite», «injektori». Nekādu dzinēja vai ātrumkārbas skaidrojumu, apkopes padomu. Kopā ne vairāk kā 500 zīmes.
 - Drīksti izmantot esošās PROVIN sagataves vārds vārdā. Piedāvājuma teikumu NERAKSTI - to pievieno sistēma.
 - Tikai īsā defise «-». Atbildi tikai ar JSON: {"comment": "..."}.`;
 
@@ -283,14 +288,16 @@ export async function autoQuickEvalComment(peekId: string, now = Date.now()): Pr
   const listingUrl = canonicalizeListingUrl(peek.listingUrl);
   const b = quickEvalBasics({ peek, doc, listingUrl, now });
   if (quickEvalCommentTask({ peek, doc, basics: b, library: await loadLibrary(), hasAi: hasAnyAdminAiProviderKey(), now }) !== "due") return "skipped";
-  const mark = { at: new Date(now).toISOString(), csdd: quickEvalHasCsdd(b), tries: (doc.summary?.commentAuto?.tries ?? 0) + 1 };
+  const mark = { at: new Date(now).toISOString(), csdd: quickEvalHasCsdd(b), tries: (doc.summary?.commentAuto?.tries ?? 0) + 1, v: QUICK_EVAL_COMMENT_VERSION };
+  // Jauna versija ir jauns uzdevums - mēģinājumus skaita no sākuma.
+  if ((doc.summary?.commentAuto?.v ?? 1) < QUICK_EVAL_COMMENT_VERSION) mark.tries = 1;
   // Jauni CSDD dati ir jauns uzdevums - mēģinājumus skaita no sākuma.
   if (mark.csdd && doc.summary?.commentAuto?.csdd === false) mark.tries = 1;
   await updateQuickEval(peekId, (d) => ({ ...d, summary: { ...d.summary, commentAuto: mark } }));
   const points = distinctMileagePoints(b.points);
   const problems = doc.summary?.problems?.lines ?? [];
   const ltab = buildQuickEvalLtabView({ mark: doc.ltab?.mark ?? null, rows: b.input?.blocks.ltab.rows ?? [], certificateClaims: b.input?.blocks.ltab.certificate?.claims ?? [] });
-  const auto = buildAutoSignals({ drops: detectMileageDrops(points), ltab, flags: withoutRecallFlags(dropBrandLevelSafetyGateFlags(doc.auto?.flags ?? [], b.v4.rows)), problems, noReadings: points.length === 0 });
+  const auto = buildAutoSignals({ drops: detectMileageDrops(points), ltab, flags: withoutRecallFlags(dropBrandLevelSafetyGateFlags(doc.auto?.flags ?? [], b.v4.rows)), problems, noReadings: points.length === 0, context: quickEvalContextFacts({ rows: b.v4.rows, points, tirgus: doc.sourceBlocks.tirgus, ccVinCount: doc.ccVin?.count ?? null, hasCsdd: Boolean(b.v4.csdd) }) });
   await generateQuickEvalClientComment(peekId, {
     vehicle: quickEvalVehicleFacts(doc, listingUrl).makeModel,
     signals: mergeSignals(auto, doc.summary?.signals),
@@ -327,9 +334,10 @@ export async function sweepQuickEvalComments(now = Date.now(), max = 2): Promise
 /** AI melnraksts no atzīmētajiem signāliem; izeja iziet cauri aizsargam, tad pievieno piedāvājumu. */
 export async function generateQuickEvalClientComment(
   peekId: string,
-  input: { /** Marka un modelis - tas pats nosaukums, ko rāda galvene. */ vehicle?: string; signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: `replaces` - kuru tekstu drīkst aizstāt; kamēr AI raksta, operators varēja sākt savu. */ auto?: { at: string; csdd: boolean; tries: number; replaces?: string } },
+  input: { /** Marka un modelis - tas pats nosaukums, ko rāda galvene. */ vehicle?: string; signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: `replaces` - kuru tekstu drīkst aizstāt; kamēr AI raksta, operators varēja sākt savu. */ auto?: { at: string; csdd: boolean; tries: number; v?: number; replaces?: string } },
 ): Promise<{ text: string; source: "ai" | "template" }> {
   const on = input.signals.filter((x) => x.checked);
+  const hints = signalsForAiPrompt(input.signals);
   const lib = await loadLibrary();
   let text = "";
   let source: "ai" | "template" = "template";
@@ -337,11 +345,11 @@ export async function generateQuickEvalClientComment(
     try {
       const userPrompt = [
         ...(input.vehicle ? [`Auto (iekšēji, tekstā nemin): ${input.vehicle}`] : []),
-        "Atzīmētie signāli (iekšēji; klientam tikai netieši, bez skaitļiem un avotiem):",
-        ...(on.length ? on.map((x) => `- ${x.title}${x.text ? ` (${x.text})` : ""}`) : ["- nav būtisku signālu"]),
+        "Konkrētā auto signāli (dotajā secībā; klientam tikai netieši, bez skaitļiem, valstīm un avotiem):",
+        ...(hints.specific.length ? hints.specific.map((x) => `- ${x}`) : ["- nav būtisku signālu"]),
         "",
-        input.problems.length
-          ? `Modeļa tehniskie mezgli ar zināmām kaitēm: ${[...new Set(input.problems.map((p) => QUICK_EVAL_PROBLEM_NODE_LABEL[p.node].toLowerCase()))].join(", ")}`
+        hints.technical && input.problems.length
+          ? `Pēdējam teikumam (nav obligāti, tikai īsi): modelim ir zināmas nianses - ${[...new Set(input.problems.map((p) => QUICK_EVAL_PROBLEM_NODE_LABEL[p.node].toLowerCase()))].join(", ")}`
           : "",
         "",
         "Esošās PROVIN sagataves:",
@@ -356,7 +364,10 @@ export async function generateQuickEvalClientComment(
         candidate = String(raw);
       }
       text = strictAutoComment(candidate, libraryApprovedTexts(lib));
-      if (text) source = "ai";
+      if (text) {
+        source = "ai";
+        text = ensureRequiredSignals(text, input.signals);
+      }
     } catch (err) {
       console.warn(LOG, "ai comment failed", err instanceof Error ? err.message.slice(0, 160) : "unknown");
     }
@@ -367,7 +378,7 @@ export async function generateQuickEvalClientComment(
     const now = d.summary?.comment;
     if (auto && now && now.at !== auto.replaces && answerHasOwnText(now.text, lib)) return d;
     const at = new Date().toISOString();
-    return { ...d, summary: { ...d.summary, offer: input.offer, comment: { text, at, source }, ...(auto ? { commentAuto: { at, csdd: auto.csdd, tries: auto.tries } } : {}) } };
+    return { ...d, summary: { ...d.summary, offer: input.offer, comment: { text, at, source }, ...(auto ? { commentAuto: { at, csdd: auto.csdd, tries: auto.tries, v: QUICK_EVAL_COMMENT_VERSION } } : {}) } };
   });
   return { text, source };
 }
