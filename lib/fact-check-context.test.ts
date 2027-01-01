@@ -41,7 +41,7 @@ const BMW_OIL_FIELD = [
   "Eļļas maiņu regularitāte un intervāli",
   "Oficiālā dīlera datos fiksētas 8 dzinēja eļļas maiņas. Intervāli starp tām ir no 29 660 līdz 38 620 km un 10-17 mēneši. Seši no septiņiem intervāliem pārsniedz ražotāja 30 000 km robežu, lielākie no tiem: no 2012. gada jūnija līdz 2013. gada augustam fiksēts 38 620 km intervāls (14 mēneši).",
   "",
-  `${OIL_NOT_SKIPPED_NOTE.lv} ${oilGenericRecordsNote("lv", ["24.10.2012", "04.04.2014"], 2)}`,
+  `${OIL_NOT_SKIPPED_NOTE.lv} ${oilGenericRecordsNote("lv", ["24.10.2012", "04.04.2014"])}`,
   "",
   "Pēdējais eļļas servisa ieraksts",
   "Pēdējā dzinēja eļļas maiņa dīlera reģistrā veikta 2018. gada 22. janvārī ar nobraukumu 263 166 km.",
@@ -66,8 +66,8 @@ describe("BMW gadījums: obligātā piebilde nav pretruna", () => {
   it("visas 3 piebildes visās valodās ir izlaižamas", () => {
     for (const lang of ["lv", "en", "ru", "de"] as const) {
       expect(isOilRequiredNoteSentence(OIL_NOT_SKIPPED_NOTE[lang])).toBe(true);
-      expect(isOilRequiredNoteSentence(oilGenericRecordsNote(lang, ["24.10.2012"], 1))).toBe(true);
-      expect(isOilRequiredNoteSentence(oilGenericRecordsNote(lang, ["24.10.2012", "04.04.2014"], 2))).toBe(true);
+      expect(isOilRequiredNoteSentence(oilGenericRecordsNote(lang, ["24.10.2012"]))).toBe(true);
+      expect(isOilRequiredNoteSentence(oilGenericRecordsNote(lang, ["24.10.2012", "04.04.2014"]))).toBe(true);
       expect(isOilRequiredNoteSentence(oilPossibleChangeNote(lang, ["24.10.2012"], 1))).toBe(true);
     }
   });
@@ -192,7 +192,7 @@ describe("dīlera lauki bez ieteikumiem (#1118)", () => {
   it.each([
     "Manufacturer recommended interval: 30,000 km / 24 months.",
     OIL_NOT_SKIPPED_NOTE.en,
-    oilGenericRecordsNote("en", ["24.10.2012"], 1),
+    oilGenericRecordsNote("en", ["24.10.2012"]),
     OIL_NOT_SKIPPED_NOTE.de,
     OIL_NOT_SKIPPED_NOTE.ru,
   ])("fakts / piebilde nav ieteikums: %s", (s) => {

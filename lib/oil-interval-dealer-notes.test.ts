@@ -82,8 +82,8 @@ function eightChangesBlock(notes: string): AutoRecordsBlockState {
 const EIGHT_NOTES =
   "Ražotāja intervāls: 30 000 km / 24 mēn. (M57 D30).<br><br><strong>Eļļas maiņu regularitāte</strong><br>Fiksētas 8 dzinēja eļļas maiņas. Nobraukuma soļi ir 25 000-60 000 km. Intervāls starp 10.01.2008 un 10.03.2011 ir 60 000 km un 38 mēneši, kas pārsniedz ražotāja intervālu.<br><br>Arī soļi 2011-2013 un 2014-2016 pārsniedz ražotāja intervālu.<br><br><strong>Pēdējā fiksētā eļļas maiņa</strong><br>10.06.2018, 265 000 km.";
 
-const NOTES_PARA = (lang: OilNoteLang, dates: string[], periods: number) =>
-  `${OIL_NOT_SKIPPED_NOTE[lang]} ${oilGenericRecordsNote(lang, dates, periods)}`;
+const NOTES_PARA = (lang: OilNoteLang, dates: string[]) =>
+  `${OIL_NOT_SKIPPED_NOTE[lang]} ${oilGenericRecordsNote(lang, dates)}`;
 
 describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () => {
   it("BMW pasūtījums: pārsniegtais intervāls ar 3 vispārīgiem ierakstiem", () => {
@@ -115,7 +115,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     );
     // Pēc pēdējās rindkopas par pārsniegumu, pirms „Pēdējā fiksētā eļļas maiņa”.
     expect(out).toContain(
-      `2014-2016 pārsniedz ražotāja intervālu. ${NOTES_PARA("lv", ["24.10.2012", "04.04.2014"], 2)}<br><br><strong>Pēdējā`,
+      `2014-2016 pārsniedz ražotāja intervālu. ${NOTES_PARA("lv", ["24.10.2012", "04.04.2014"])}<br><br><strong>Pēdējā`,
     );
     expect(out).not.toMatch(/(?<!\p{L})(?:sol(?:is|a|im|i|ī)|soļ(?:i|u|iem|us|os))(?!\p{L})/iu);
     expect(oilIntervalNotesWithRequiredNotes(block, out, "lv")).toBe(out);
@@ -242,7 +242,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
       { fromDate: "02.02.2011", toDate: "02.02.2015", genericDates: ["13.02.2013"] },
     ];
     const out = ensureOilIntervalNotes(text, iv, lang);
-    expect(out).toBe(`${text} ${NOTES_PARA(lang, ["27.02.2007", "13.02.2013"], 2)}`);
+    expect(out).toBe(`${text} ${NOTES_PARA(lang, ["27.02.2007", "13.02.2013"])}`);
     expect(out).not.toContain("27.02.2007");
     expect(ensureOilIntervalNotes(out, iv, lang)).toBe(out);
   });
@@ -258,7 +258,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     );
     for (const l of ["en", "ru", "de"] as const) {
       expect(OIL_NOT_SKIPPED_NOTE[l]).not.toMatch(/\bstep|шаг|Schritt/i);
-      expect(oilGenericRecordsNote(l, ["1.1.2010", "1.1.2011"], 2)).not.toMatch(/\bstep|шаг|Schritt/i);
+      expect(oilGenericRecordsNote(l, ["1.1.2010", "1.1.2011"])).not.toMatch(/\bstep|шаг|Schritt/i);
     }
   });
 
