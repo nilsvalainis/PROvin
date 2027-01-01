@@ -1992,7 +1992,7 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     const autoRecords = {
       ...createDefaultSourceBlocks().auto_records,
       oilChangeIntervalNotes:
-        "Fiksētas 3 eļļas maiņas. Intervāli 18 000-22 000 km pret ražotāja 15 000 km.",
+        "Fiksētas 3 eļļas maiņas. Intervāli starp tām ir 18 000-22 000 km. Tas pārsniedz ražotāja 15 000 km intervālu.",
       comments: "",
     };
     const doc = buildClientReportDocumentHtml({
@@ -2007,6 +2007,8 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     });
     expect(doc).toContain("Eļļas maiņas intervāli");
     expect(doc).toContain("18 000-22 000 km");
+    // LAW 01.01.2027: nepierādīts ražotāja intervāls klienta PDF nenonāk.
+    expect(doc).not.toContain("pārsniedz ražotāja 15 000 km");
   });
 
   it("builds an oil-interval table from dealer service works", () => {

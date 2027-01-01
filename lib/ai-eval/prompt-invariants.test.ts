@@ -395,7 +395,7 @@ describe("PROVIN AI prompt invariants", () => {
   it("oil-change interval math lives only in the dealer field", () => {
     expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/Eļļas maiņas intervāli/);
     expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/manufacturer interval|ražotāja/i);
-    expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/10 000 km/);
+    expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/LAW, Nils 01\.01\.2027/);
     expect(HYBRID_COMMENT_RULES).toMatch(/Eļļas maiņas intervāli/);
     const prompts = readRepo("lib/admin-ai-prompts.ts");
     expect(prompts).toMatch(
@@ -403,7 +403,6 @@ describe("PROVIN AI prompt invariants", () => {
     );
     expect(prompts).toMatch(/aiAutoRecordsOilIntervalSystemPrompt/);
     expect(prompts).toMatch(/ACTIVE FIELD: OFICIĀLĀ DĪLERA DATI — Eļļas maiņas intervāli/);
-    expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/Ražotāja intervāls/);
     expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/not a claim the oil was skipped/);
     expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/never a guessed 24 months|1 year|1 gads/);
     expect(readRepo("lib/admin-ai-source-comment.ts")).toMatch(/oilChangeIntervalNotes/);
