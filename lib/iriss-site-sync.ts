@@ -24,7 +24,17 @@ import {
 const PHOTOS_PER_CALL = 4;
 const TIMEOUT_MS = 25_000;
 
-const secret = () => (process.env.DZA_SYNC_SECRET ?? "").trim();
+/**
+ * Savienojuma noslēpums. Ja `DZA_SYNC_SECRET` nav, produkcijā to atvasina no releja atslēgas (vienvirziena,
+ * pati atslēga mājaslapas serverī nenonāk). Mainot releja atslēgu, jāatjauno arī fails mājaslapas pusē.
+ */
+export function siteSyncSecret(env: Record<string, string | undefined> = process.env): string {
+  const own = (env.DZA_SYNC_SECRET ?? "").trim();
+  if (own) return own;
+  const relay = (env.IRISS_LISTINGS_RELAY_TOKEN ?? "").trim();
+  return env.VERCEL_ENV === "production" && relay.length >= 16 ? createHmac("sha256", relay).update("iriss-site-sync-v1", "utf8").digest("hex") : "";
+}
+const secret = () => siteSyncSecret();
 export const siteSyncConfigured = () => secret().length >= 32;
 
 const sha = (v: unknown) => createHash("sha256").update(typeof v === "string" ? v : JSON.stringify(v)).digest("hex");

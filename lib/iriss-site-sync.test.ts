@@ -27,7 +27,7 @@ vi.mock("@/lib/dropbox-client", () => ({
   }),
 }));
 
-import { queueSiteSync, removeCarFromSite, signSiteRequest, syncCarToSite, unlinkCarFromSite } from "@/lib/iriss-site-sync";
+import { queueSiteSync, removeCarFromSite, signSiteRequest, siteSyncSecret, syncCarToSite, unlinkCarFromSite } from "@/lib/iriss-site-sync";
 
 const KEY = "0123456789abcdef0123456789abcdef";
 type Call = Record<string, unknown> & { action: string };
@@ -213,5 +213,17 @@ describe("sūtīšana uz mājaslapu", () => {
     site.fail.unpublish = { status: 500, error: "db" };
     setWeb({ sync: { siteId: 5 } as V2Web["sync"] });
     expect(await removeCarFromSite("ap-1")).toBe(false);
+  });
+});
+
+describe("siteSyncSecret", () => {
+  const relay = "releja-atslega-testam-0001";
+  it("savs noslēpums vispirms; citādi atvasina tikai produkcijā un releja atslēgu neatklāj", () => {
+    expect(siteSyncSecret({ DZA_SYNC_SECRET: KEY, IRISS_LISTINGS_RELAY_TOKEN: relay, VERCEL_ENV: "production" })).toBe(KEY);
+    const d = siteSyncSecret({ IRISS_LISTINGS_RELAY_TOKEN: relay, VERCEL_ENV: "production" });
+    expect(d).toMatch(/^[a-f0-9]{64}$/);
+    expect(d).not.toContain(relay);
+    expect(siteSyncSecret({ IRISS_LISTINGS_RELAY_TOKEN: relay, VERCEL_ENV: "preview" })).toBe("");
+    expect(siteSyncSecret({ VERCEL_ENV: "production" })).toBe("");
   });
 });
