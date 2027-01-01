@@ -96,10 +96,10 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `Mums pieejamajos dīlera datos no ${from} līdz ${to} dzinēja eļļas maiņa nav norādīta.`
         : `Mums pieejamajos dīlera datos ir viens ieraksts - ${from}, un tajā dzinēja eļļas maiņa nav norādīta.`,
-    one: (at) => `Mums pieejamajos dīlera datos ir precīzi identificējama viena dzinēja eļļas maiņa: ${at}. Ar vienu maiņu intervālu aprēķināt nevar.`,
-    listed: (n, list) => `Mums pieejamajos dīlera datos ir precīzi identificējamas ${LV_COUNT[n]} dzinēja eļļas maiņas: ${list}.`,
+    one: (at) => `Mums pieejamajos dīlera datos skaidri norādīta viena dzinēja eļļas maiņa: ${at}. Ar vienu maiņu intervālu aprēķināt nevar.`,
+    listed: (n, list) => `Mums pieejamajos dīlera datos skaidri norādītas ${LV_COUNT[n]} dzinēja eļļas maiņas: ${list}.`,
     summary: (n, from, to) =>
-      `Mums pieejamajos dīlera datos ir precīzi ${lvSingular(n) ? "identificējama" : "identificējamas"} ${LV_COUNT[n] ?? n} dzinēja eļļas ${lvSingular(n) ? "maiņa" : "maiņas"} - pirmā ${from}, pēdējā ${to}.`,
+      `Mums pieejamajos dīlera datos skaidri ${lvSingular(n) ? "norādīta" : "norādītas"} ${LV_COUNT[n] ?? n} dzinēja eļļas ${lvSingular(n) ? "maiņa" : "maiņas"} - pirmā ${from}, pēdējā ${to}.`,
     between: (what) => `Starp tām ir ${what}.`,
     betweenOk: (what, byKm) => `Starp tām ir ${what}, kas ${byKm ? "pēc nobraukuma " : ""}iekļaujas ražotāja noteiktajā intervālā.`,
     betweenNear: (what) => `Starp tām ir ${what}, kas praktiski atbilst ražotāja noteiktajam intervālam.`,
@@ -130,9 +130,9 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `From ${from} to ${to}, no oil change is recorded in the dealer data.`
         : `The official dealer data contains one record - ${from}, and no oil change is recorded in the dealer data.`,
-    one: (at) => `One engine oil change can be precisely identified in the dealer data available to us: ${at}. An interval cannot be calculated from a single change.`,
-    listed: (n, list) => `In the dealer data available to us, ${EN_COUNT[n]} engine oil changes can be precisely identified: ${list}.`,
-    summary: (n, from, to) => `In the dealer data available to us, ${n} engine oil changes can be precisely identified - the first on ${from}, the last on ${to}.`,
+    one: (at) => `One engine oil change is clearly recorded in the dealer data available to us: ${at}. An interval cannot be calculated from a single change.`,
+    listed: (n, list) => `In the dealer data available to us, ${EN_COUNT[n]} engine oil changes are clearly recorded: ${list}.`,
+    summary: (n, from, to) => `In the dealer data available to us, ${n} engine oil changes are clearly recorded - the first on ${from}, the last on ${to}.`,
     between: (what) => `There are ${what} between them.`,
     betweenOk: (what, byKm) => `There are ${what} between them, which is within the manufacturer interval${byKm ? " by mileage" : ""}.`,
     betweenNear: (what) => `There are ${what} between them, which practically matches the manufacturer interval.`,
@@ -163,10 +163,10 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `С ${from} до ${to} замена масла за это время в данных дилера не указана.`
         : `В данных официального дилера одна запись - ${from}; замена масла за это время в данных дилера не указана.`,
-    one: (at) => `В доступных нам данных дилера точно определяется одна замена моторного масла: ${at}. По одной замене интервал рассчитать нельзя.`,
-    listed: (n, list) => `В доступных нам данных дилера точно определяются ${RU_COUNT[n]} замены моторного масла: ${list}.`,
+    one: (at) => `В доступных нам данных дилера четко указана одна замена моторного масла: ${at}. По одной замене интервал рассчитать нельзя.`,
+    listed: (n, list) => `В доступных нам данных дилера четко указаны ${RU_COUNT[n]} замены моторного масла: ${list}.`,
     summary: (n, from, to) =>
-      `В доступных нам данных дилера точно ${n % 10 === 1 && n % 100 !== 11 ? "определяется" : "определяются"} ${n} ${ruForm(n, "замена", "замены", "замен")} моторного масла - первая ${from}, последняя ${to}.`,
+      `В доступных нам данных дилера четко ${ruForm(n, "указана", "указаны", "указано")} ${n} ${ruForm(n, "замена", "замены", "замен")} моторного масла - первая ${from}, последняя ${to}.`,
     between: (what) => `Между ними ${what}.`,
     betweenOk: (what, byKm) => `Между ними ${what}, что ${byKm ? "по пробегу " : ""}укладывается в интервал производителя.`,
     betweenNear: (what) => `Между ними ${what}, что практически соответствует интервалу производителя.`,
@@ -197,9 +197,9 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `Vom ${from} bis zum ${to}: in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`
         : `Die Daten des offiziellen Händlers enthalten einen Eintrag - ${from}; in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`,
-    one: (at) => `In den uns verfügbaren Händlerdaten ist ein Motorölwechsel eindeutig erkennbar: ${at}. Aus einem einzelnen Wechsel lässt sich kein Intervall berechnen.`,
-    listed: (n, list) => `In den uns verfügbaren Händlerdaten sind ${DE_COUNT[n]} Motorölwechsel eindeutig erkennbar: ${list}.`,
-    summary: (n, from, to) => `In den uns verfügbaren Händlerdaten sind ${n} Motorölwechsel eindeutig erkennbar - der erste am ${from}, der letzte am ${to}.`,
+    one: (at) => `In den uns verfügbaren Händlerdaten ist ein Motorölwechsel eindeutig vermerkt: ${at}. Aus einem einzelnen Wechsel lässt sich kein Intervall berechnen.`,
+    listed: (n, list) => `In den uns verfügbaren Händlerdaten sind ${DE_COUNT[n]} Motorölwechsel eindeutig vermerkt: ${list}.`,
+    summary: (n, from, to) => `In den uns verfügbaren Händlerdaten sind ${n} Motorölwechsel eindeutig vermerkt - der erste am ${from}, der letzte am ${to}.`,
     between: (what) => `Dazwischen liegen ${what}.`,
     betweenOk: (what, byKm) => `Dazwischen liegen ${what}, das liegt ${byKm ? "nach Kilometern " : ""}im Herstellerintervall.`,
     betweenNear: (what) => `Dazwischen liegen ${what}, das entspricht praktisch dem Herstellerintervall.`,

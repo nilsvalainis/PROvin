@@ -72,10 +72,10 @@ const SAMPLE = block([
 const EXPECTED_LV = `Ražotāja intervāls: 30 000 km / 24 mēn. (N47 D20 D, CBS)
 
 Eļļas maiņu regularitāte
-Mums pieejamajos dīlera datos ir precīzi identificējamas divas dzinēja eļļas maiņas: 23.12.2015 (25 448 km) un 13.02.2017 (50 056 km). Starp tām ir 24 608 km un 14 mēneši, kas iekļaujas ražotāja noteiktajā intervālā.
+Mums pieejamajos dīlera datos skaidri norādītas divas dzinēja eļļas maiņas: 23.12.2015 (25 448 km) un 13.02.2017 (50 056 km). Starp tām ir 24 608 km un 14 mēneši, kas iekļaujas ražotāja noteiktajā intervālā.
 
 Periods pēc pēdējās fiksētās eļļas maiņas
-No 13.02.2017 līdz pēdējam dīlera ierakstam 07.12.2025 (238 500 km) nobraukti 188 444 km, un eļļas maiņa šajā laikā dīlera datos vairs nav norādīta. ${OIL_NOT_SKIPPED_NOTE.lv} Turklāt šajā periodā ir 9 dīlera ieraksti bez darbu saraksta, un pēc tiem nevar ne apstiprināt, ne izslēgt eļļas maiņu.`;
+No 13.02.2017 līdz pēdējam dīlera ierakstam 07.12.2025 (238 500 km) nobraukti 188 444 km, un eļļas maiņa šajā laikā dīlera datos vairs nav norādīta. ${OIL_NOT_SKIPPED_NOTE.lv} Turklāt šajā periodā ir 9 dīlera ieraksti bez darbu saraksta, un pēc tiem mēs nevaram droši apliecināt eļļas maiņu.`;
 
 /** Vecā teksta struktūra (AI + koda piebilde + vēl viens AI virsraksts). */
 const OLD_TEXT = `Ražotāja intervāls: 30 000 km / 24 mēn. (N47 D20 D, CBS)
@@ -132,11 +132,11 @@ describe("eļļas komentārs no koda šablona", () => {
 
   const CASES: [string, AutoRecordsBlockState, RegExp[], RegExp[]][] = [
     ["0 maiņu, garš periods", block([row("10.01.2018", "20000", "Apkope"), row("10.01.2021", "90000", "Apkope")]), [/no 10\.01\.2018 \(20 000 km\) līdz 10\.01\.2021 \(90 000 km\) dzinēja eļļas maiņa nav norādīta\. Tas nenozīmē/, /2 ieraksti bez darbu saraksta \(10\.01\.2018, 10\.01\.2021\)/], [/pārsniedz/]],
-    ["1 maiņa, viss kārtībā", block([...oils(1, 0, 0), row("10.06.2015", "30000", "Apkope")]), [/precīzi identificējama viena dzinēja eļļas maiņa: 10\.01\.2015 \(20 000 km\)\. Ar vienu maiņu intervālu aprēķināt nevar\./], [/Tas nenozīmē/, /Periods pēc/]],
+    ["1 maiņa, viss kārtībā", block([...oils(1, 0, 0), row("10.06.2015", "30000", "Apkope")]), [/skaidri norādīta viena dzinēja eļļas maiņa: 10\.01\.2015 \(20 000 km\)\. Ar vienu maiņu intervālu aprēķināt nevar\./], [/Tas nenozīmē/, /Periods pēc/]],
     ["1 maiņa, pēc tās pārsniegts", block([...oils(1, 0, 0), row("10.06.2020", "130000", "Bremžu diski")]), [/nobraukti 110 000 km.*vairs nav norādīta\. Tas nenozīmē/], [/bez darbu saraksta/]],
     ["2 maiņas, viss kārtībā", block(oils(2, 25_000, 12)), [/Starp tām ir 25 000 km un 12 mēneši, kas iekļaujas/], [/Tas nenozīmē/]],
-    ["2 maiņas, pārsniegts vidū", block([...oils(2, 82_952, 48), row("10.01.2017", "60000", "Apkope")]), [/82 952 km un 48 mēneši, kas pārsniedz ražotāja noteikto intervālu\. (?:Pēc [\d.]+ ierakstu mums pieejamajos datos nav\. )?Tas nenozīmē/, /viens ieraksts bez darbu saraksta \(10\.01\.2017\), un pēc tā nevar/], [/Periods pēc/]],
-    ["8 maiņas, viss kārtībā", block(oils(8, 25_000, 12)), [/precīzi identificējamas astoņas dzinēja eļļas maiņas - pirmā 10\.01\.2015 \(20 000 km\), pēdējā 10\.01\.2022 \(195 000 km\)/, /Visi intervāli starp eļļas maiņām iekļaujas/], [/Tas nenozīmē/]],
+    ["2 maiņas, pārsniegts vidū", block([...oils(2, 82_952, 48), row("10.01.2017", "60000", "Apkope")]), [/82 952 km un 48 mēneši, kas pārsniedz ražotāja noteikto intervālu\. (?:Pēc [\d.]+ ierakstu mums pieejamajos datos nav\. )?Tas nenozīmē/, /viens ieraksts bez darbu saraksta \(10\.01\.2017\), un pēc tā mēs nevaram/], [/Periods pēc/]],
+    ["8 maiņas, viss kārtībā", block(oils(8, 25_000, 12)), [/skaidri norādītas astoņas dzinēja eļļas maiņas - pirmā 10\.01\.2015 \(20 000 km\), pēdējā 10\.01\.2022 \(195 000 km\)/, /Visi intervāli starp eļļas maiņām iekļaujas/], [/Tas nenozīmē/]],
     ["8 maiņas, viena beigās pārsniegta", block([...oils(7, 25_000, 12), row("10.01.2025", "260000", OIL)]), [/pārsniedz viens no tiem: no 10\.01\.2021 \(170 000 km\) līdz 10\.01\.2025 \(260 000 km\) - 90 000 km un 48 mēneši\. Tas nenozīmē/], [/Visi intervāli/]],
     ["intervāls pielaides robežās (30 405 km)", block(oils(2, 30_405, 17)), [/30 405 km un 17 mēneši, kas praktiski atbilst/], [/pārsniedz/, /Tas nenozīmē/]],
     ["iespējama maiņa (filtra korpuss)", block([...oils(1, 0, 0), row("10.01.2018", "70000", "Eļļas filtra korpuss"), row("10.01.2020", "120000", "Bremžu diski")]), [/eļļas filtra korpusa maiņa \(10\.01\.2018\) - iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts/], []],

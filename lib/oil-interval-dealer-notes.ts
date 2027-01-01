@@ -5,7 +5,7 @@
  *    „Datu iztrūkums”), komentārā VIENMĒR jābūt teikumam, ka tas nenozīmē, ka eļļas maiņa nav
  *    veikta - tā var būt veikta neatkarīgā servisā.
  * 2. Ja pārsniegtajā periodā ir dīlera apmeklējumi bez darbu saraksta („Apkope”, „Serviss”, „Apmeklējums”),
- *    pievieno VIENU teikumu ar VIENU skaitli (unikāli datumi), ka pēc tiem eļļas maiņu nevar ne apstiprināt, ne izslēgt.
+ *    pievieno VIENU teikumu ar VIENU skaitli (unikāli datumi), ka pēc tiem eļļas maiņu nevaram droši apliecināt.
  * 3. 29.12 (Nils): viena doma tekstā ir tikai vienreiz - `dedupeOilThoughts`.
  *
  * Teikumus pievieno tieši pēc rindkopas par pārsniegumu (vai sadaļas „Eļļas maiņu regularitāte”
@@ -284,16 +284,16 @@ export function oilGenericRecordsNote(lang: OilNoteLang, dates: readonly string[
   const dl = listed ? ` (${dates.join(", ")})` : "";
   const many = periodCount > 1;
   const one = n === 1;
-  // 01.01.2027 (Nils): pēc šādiem ierakstiem eļļas maiņu nevar ne apgalvot, ne noliegt. Ja datumi nosaukti, periodu nepiemin.
+  // 01.01.2027 (Nils): pēc šādiem ierakstiem eļļas maiņu nevaram droši apliecināt (Nila formulējums, ar «mēs»). Ja datumi nosaukti, periodu nepiemin.
   switch (lang) {
     case "en":
-      return `In addition, ${listed ? "" : `in ${many ? "these periods" : "this period"} `}there ${one ? "is one dealer record" : `are ${n} dealer records`} without a list of work${dl}, and ${one ? "it" : "they"} can neither confirm nor rule out an oil change.`;
+      return `In addition, ${listed ? "" : `in ${many ? "these periods" : "this period"} `}there ${one ? "is one dealer record" : `are ${n} dealer records`} without a list of work${dl}, and we cannot reliably confirm an oil change from ${one ? "it" : "them"}.`;
     case "ru":
-      return `Кроме того, ${listed ? "в данных дилера" : many ? "за эти периоды" : "за этот период"} есть ${one ? "одна запись" : `${n} ${ruForm(n, "запись", "записи", "записей")}`} без перечня работ${dl}, и по ${one ? "ней" : "ним"} нельзя ни подтвердить, ни исключить замену масла.`;
+      return `Кроме того, ${listed ? "в данных дилера" : many ? "за эти периоды" : "за этот период"} есть ${one ? "одна запись" : `${n} ${ruForm(n, "запись", "записи", "записей")}`} без перечня работ${dl}, и по ${one ? "ней" : "ним"} мы не можем с уверенностью подтвердить замену масла.`;
     case "de":
-      return `Außerdem gibt es ${listed ? "" : `in ${many ? "diesen Zeiträumen" : "diesem Zeitraum"} `}${one ? "einen Händlereintrag" : `${n} Händlereinträge`} ohne Arbeitsliste${dl}, ${one ? "der einen Ölwechsel weder bestätigt noch ausschließt" : "die einen Ölwechsel weder bestätigen noch ausschließen"}.`;
+      return `Außerdem gibt es ${listed ? "" : `in ${many ? "diesen Zeiträumen" : "diesem Zeitraum"} `}${one ? "einen Händlereintrag" : `${n} Händlereinträge`} ohne Arbeitsliste${dl}, anhand ${one ? "dessen" : "derer"} wir einen Ölwechsel nicht sicher bestätigen können.`;
     default:
-      return `Turklāt ${listed ? "dīlera datos" : many ? "šajos periodos" : "šajā periodā"} ir ${one ? "viens ieraksts" : `${n} ${listed ? "" : "dīlera "}${lvSingular(n) ? "ieraksts" : "ieraksti"}`} bez darbu saraksta${dl}, un pēc ${one ? "tā" : "tiem"} nevar ne apstiprināt, ne izslēgt eļļas maiņu.`;
+      return `Turklāt ${listed ? "dīlera datos" : many ? "šajos periodos" : "šajā periodā"} ir ${one ? "viens ieraksts" : `${n} ${listed ? "" : "dīlera "}${lvSingular(n) ? "ieraksts" : "ieraksti"}`} bez darbu saraksta${dl}, un pēc ${one ? "tā" : "tiem"} mēs nevaram droši apliecināt eļļas maiņu.`;
   }
 }
 
@@ -1017,7 +1017,7 @@ export function dedupeOilThoughts(text: string, keep = ""): string {
     }
   }
   if (b.length > 1) {
-    const stay = b.find(manual) ?? b.find((s) => GENERIC_PRESENT_RE.test(s.text) && /(?:ne\s+izslēgt|nor\s+rule\s+out|ни\s+исключить|noch\s+ausschließ|varēja\s+būt\s+mainīta|may\s+have\s+been\s+changed|могли\s+заменить|gewechselt\s+worden)/iu.test(s.text)) ?? b[0]!;
+    const stay = b.find(manual) ?? b.find((s) => GENERIC_PRESENT_RE.test(s.text) && /(?:droši\s+apliecināt|cannot\s+reliably\s+confirm|не\s+можем\s+с\s+уверенностью|nicht\s+sicher\s+bestätigen|varēja\s+būt\s+mainīta|may\s+have\s+been\s+changed|могли\s+заменить|gewechselt\s+worden)/iu.test(s.text)) ?? b[0]!;
     for (const s of b) {
       if (s === stay || manual(s) || drop.has(s)) continue;
       const rest = plainForCheck(text).replace(s.text, " ").replace(/(\d)[\s\u00a0](?=\d{3}(?!\d))/g, "$1");
