@@ -10,7 +10,7 @@ import { buildDealerCodeFactsForPrompt } from "@/lib/dealer-code-facts-prompt";
 import { ensureDealerCommentCodeFacts } from "@/lib/dealer-comment-code-facts";
 import { buildDealerQualityGateInput, evaluateDealerQualityGate } from "@/lib/dealer-quality-gate";
 import { buildEngineOilFactsLines } from "@/lib/engine-oil-prompt-list";
-import { buildOilCommentFromFacts, oilCommentOemKnownInCode } from "@/lib/oil-comment-template";
+import { buildOilCommentFromFacts, oilNotesForPdf } from "@/lib/oil-comment-template";
 import { oilExceededIntervalsForBlock, oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
 import {
   dedupeOilThoughts,
@@ -38,6 +38,7 @@ const count = (hay: string, needle: string) => hay.split(needle).length - 1;
 function block(serviceWorks: AutoRecordsBlockState["serviceWorks"], info: Partial<ReturnType<typeof emptyOutvinVehicleInfo>> = {}): AutoRecordsBlockState {
   return {
     ...emptyAutoRecordsBlock(),
+    oilIntervalChart: { rows: [], oemKm: 30_000, oemMonths: 24, highlightOverOem: true, useSavedRows: false },
     serviceWorks,
     outvinReport: {
       ...emptyOutvinDealerReport(),
@@ -155,23 +156,23 @@ describe("eļļas komentārs no koda šablona", () => {
     expect(t).not.toContain("pārsniedz");
   });
 
-  it("ražotāja intervāls nav droši zināms (06.12 LAW): bez «pārsniedz», garš posms nosaukts kā fakts ar atrunu", () => {
-    const petrol = { model: "BMW 530i", fuel: "Petrol", engineCode: "N52 B30 A" };
-    const b = block([...oils(2, 25_000, 12), row("10.01.2020", "150000", "Apkope")], petrol);
-    expect(oilCommentOemKnownInCode(b)).toBe(false);
-    const t = buildOilCommentFromFacts(b, { lang: "lv", nowMs: NOW })!;
-    expect(t.startsWith("Ražotāja intervāls: nav droši zināms.")).toBe(true);
-    expect(t).not.toMatch(/pārsniedz|ražotāja noteikt/);
-    expect(t).toMatch(/nobraukti 105 000 km.*vairs nav norādīta\. (?:Pēc [\d.]+ ierakstu mums pieejamajos datos nav\. )?Tas nenozīmē/);
-    assertSound(b, t, "lv");
-    // Ja intervāls ir zināms citādi (AI pirmā rinda) - tikai skaitlis no tās, teksts tāpat no koda.
-    const known = buildOilCommentFromFacts(b, { lang: "lv", nowMs: NOW, oemFallback: { km: 25_000, kmMin: null, months: 24 } })!;
-    expect(known).toContain("Ražotāja intervāls: 25 000 km / 24 mēn. (N52 B30 A, CBS)");
-    expect(known).toContain("iekļaujas ražotāja noteiktajā intervālā");
-    // VW komerctransports: skaitli nelieto arī tad, ja to iedod AI.
-    const van = block(oils(2, 25_000, 12), { model: "VW Crafter", vinCode: "WV1ZZZ2E0A6000001", engineCode: "" });
-    expect(oilCommentOemKnownInCode(van)).toBe(true);
-    expect(buildOilCommentFromFacts(van, { oemFallback: { km: 30_000, kmMin: null, months: 24 } })).toContain("nav droši zināms");
+  it("ražotāja intervāls nav pierādīts (LAW 01.01.2027): nav rindas, nav vērtējuma; garš posms - fakts ar atrunu", () => {
+    const b = { ...block([...oils(2, 25_000, 12), row("10.01.2020", "150000", "Apkope")]), oilIntervalChart: undefined };
+    for (const lang of LANGS) {
+      const t = buildOilCommentFromFacts(b, { lang, nowMs: NOW })!;
+      expect(t).not.toMatch(/ražotāj|manufacturer|производител|Hersteller/iu);
+      assertSound(b, t, lang);
+    }
+    expect(buildOilCommentFromFacts(b, { lang: "lv", nowMs: NOW })!).toMatch(/nobraukti 105 000 km.*vairs nav norādīta\. (?:Pēc [\d.]+ ierakstu mums pieejamajos datos nav\. )?Tas nenozīmē/);
+  });
+
+  it("PDF: vecs teksts, no kura pēc likuma nekas nepaliek -> koda fakti; saturīgs teksts paliek", () => {
+    const b = { ...block(oils(2, 25_000, 12)), oilIntervalChart: undefined };
+    const empty = oilNotesForPdf(b, "Ražotāja intervāls: 30 000 km / 24 mēn.<br><br>Visi intervāli iekļaujas ražotāja noteiktajā.", "lv", { nowMs: NOW });
+    expect(empty).toContain("norādītas divas dzinēja eļļas maiņas");
+    expect(empty).not.toContain("azotāja");
+    const kept = oilNotesForPdf(b, "Ražotāja intervāls: 30 000 km / 24 mēn.<br><br>Pēdējā maiņa fiksēta 10.01.2016 pie 45 000 km.", "lv", {});
+    expect(kept).toBe("Pēdējā maiņa fiksēta 10.01.2016 pie 45 000 km.");
   });
 
   it("admina norma, ražotāja plānotās apkopes (Mercedes A/B), elektroauto un tukši dati", () => {

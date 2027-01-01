@@ -14,6 +14,7 @@ import { lawSentencesOf } from "@/lib/law-text-guards";
 import { splitIntoSentences } from "@/lib/lv-sentences";
 import { odometerCorrectionKms, odometerCorrectionProvisional } from "@/lib/odometer-correction-estimate";
 import { OIL_NOT_SKIPPED_NOTE, findLooseNotSkippedSentence, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
+import { trimOemJudgementClauses } from "@/lib/oil-unproven-oem";
 import { SAFETY_GATE_TAG } from "@/lib/vin-scan-evidence";
 import { checkSummaryShape, summaryParagraphs } from "@/lib/summary-shape";
 import { splitRiskSections, wordPrefixSet, prefixes } from "@/lib/tech-risk-text-postprocess";
@@ -80,8 +81,10 @@ export function findOemOilIntervalClaims(text: string): string[] {
 
 /** `keep` - ar roku rakstīts teksts: tā teikumus kods nemaina (par tiem brīdina pārbaude pirms PDF). */
 export function stripOemOilIntervalClaims(text: string, keep = ""): string {
-  // Teikumā ar gadskaitli ir vēl cits fakts (kad mainīta eļļa) - to kods neizmet, par to tikai brīdina.
-  return dropSentences(text, (s) => isOemOilIntervalClaim(s) && !/(?:19|20)\d{2}/.test(s) && !keep.includes(s));
+  // Teikumā ar gadskaitli ir vēl cits fakts (kad mainīta eļļa) - to neizmet, tikai nogriež vērtējumu «…, kas pārsniedz ražotāja …».
+  const claims = findOemOilIntervalClaims(text).filter((c) => !keep.includes(c));
+  const trimmed = claims.reduce((t, c) => t.replace(c, () => trimOemJudgementClauses(c)), text);
+  return dropSentences(trimmed, (s) => isOemOilIntervalClaim(s) && !/(?:19|20)\d{2}/.test(s) && !keep.includes(s));
 }
 
 /** Pārsniegums tieši eļļas / apkopes intervālam («nobraukums pārsniedz 300 000 km» nav šis likums). */

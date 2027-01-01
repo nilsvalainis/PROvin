@@ -372,7 +372,7 @@ export function dealerCommentLanguageDirective(lang: DealerCommentOutputLang): s
   if (lang === "lv") {
     return `OUTPUT LANGUAGE: Latvian. ${brand} ${dashes}`;
   }
-  return `OUTPUT LANGUAGE: write the entire comment in ${names[lang]}. Keep the oil-interval first sentence in the exact Latvian machine format "Ražotāja intervāls: X XXX km / Y mēn." (or "nav droši zināms") so PDF colouring still works; all other sentences in ${names[lang]}. ${brand} ${dashes}`;
+  return `OUTPUT LANGUAGE: write the entire comment in ${names[lang]}. If (and only if) the oil fact sheet states a proven manufacturer interval, keep that first line in the exact Latvian machine format "Ražotāja intervāls: X XXX km / Y mēn."; all other sentences in ${names[lang]}. ${brand} ${dashes}`;
 }
 
 export function dealerDataRetryButtonLabel(job: DealerDataJob | null): string {

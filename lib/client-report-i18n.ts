@@ -422,6 +422,7 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "vidējais laiks": { en: "average time", ru: "среднее время" },
   Intervāls: { en: "Interval", ru: "Интервал" },
   Periods: { en: "Period", ru: "Период" },
+  "Intervāla grafiks": { en: "Interval chart", ru: "График интервала" },
   "Pret ražotāja intervālu": { en: "Against manufacturer interval", ru: "К интервалу производителя" },
   "dīlera datos atbilst intervālam": {
     en: "of dealer records are within the interval",
@@ -920,6 +921,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "vidējais laiks": "durchschnittliche Zeit",
   Intervāls: "Intervall",
   Periods: "Zeitraum",
+  "Intervāla grafiks": "Intervallgrafik",
   "Pret ražotāja intervālu": "Gegen Herstellerintervall",
   "dīlera datos atbilst intervālam": "der Händlerdaten liegen im Intervall",
   "dīlera datos virs intervāla": "der Händlerdaten über dem Intervall",

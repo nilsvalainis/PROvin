@@ -18,7 +18,7 @@ import { buildDealerCodeFactsForPrompt } from "@/lib/dealer-code-facts-prompt";
 import { buildEngineOilFactsLines } from "@/lib/engine-oil-prompt-list";
 import { parseEquipmentOilInterval } from "@/lib/oem-oil-interval";
 import {
-  applyDefaultOemLine,
+  applyProvenOemLine,
   buildOilIntervalSeriesForBlock,
   oilIntervalNotesWithRequiredNotes,
   oilOemUnknownForBlock,
@@ -78,17 +78,17 @@ describe("1. eļļas intervāls no komplektācijas", () => {
     b.oilChangeIntervalNotes = "Ražotāja intervāls: 30 000 km / 24 mēn. Eļļa mainīta reizi.";
     expect(resolveOilIntervalOemWithSource(b)).toEqual({ oem: { km: 25_000, kmMin: null, months: 24 }, source: "equipment" });
     expect(buildOilIntervalSeriesForBlock(b).points.some((p) => p.tone === "stretch")).toBe(true);
-    expect(applyDefaultOemLine(b, b.oilChangeIntervalNotes)).toContain("Ražotāja intervāls: 25 000 km / 24 mēn.");
+    expect(applyProvenOemLine(b, b.oilChangeIntervalNotes)).toContain("Ražotāja intervāls: 25 000 km / 24 mēn.");
     expect(oilIntervalNotesWithRequiredNotes(b, b.oilChangeIntervalNotes, "lv")).toMatch(/25 000 km \/ 24 mēn[\s\S]*nenozīmē/);
     const facts = buildEngineOilFactsLines(mergeSourceBlocksWithDefaults({ auto_records: b }))!.join("\n");
     expect(facts).toContain("25 000 km / 24 mēn.");
     expect(facts).not.toContain("30 000 km");
   });
 
-  it("admina norma uzvar; bez opcijas paliek noklusējums; pretrunīga opcija - nav droši zināms", () => {
+  it("admina norma uzvar; bez opcijas vai ar pretrunīgu opciju - nav pierādīts", () => {
     const eq = [{ code: "S08KB", description: "Oil service interval - 24 months/25,000 km" }];
     expect(resolveOilIntervalOemWithSource(bmwBlock(eq, 15_000))?.source).toBe("admin");
-    expect(resolveOilIntervalOemWithSource(bmwBlock([{ code: "S402A", description: "Panorama roof" }]))?.oem.km).toBe(30_000);
+    expect(resolveOilIntervalOemWithSource(bmwBlock([{ code: "S402A", description: "Panorama roof" }]))).toBeNull();
     const two = bmwBlock([...eq, { code: "S08KA", description: "Oil service interval 24 months / 30.000 km" }]);
     expect(resolveOilIntervalOemWithSource(two)).toBeNull();
     expect(oilOemUnknownForBlock(two)).toBe(true);

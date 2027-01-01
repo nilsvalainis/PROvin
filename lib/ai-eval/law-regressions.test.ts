@@ -64,10 +64,6 @@ import { INTERMEDIARY_REPLACEMENT_SENTENCE } from "@/lib/intermediary-import-gua
 import { stripRiskSectionAbsenceAndInspection } from "@/lib/dealer-wording-guard";
 import { ensureOilIntervalNotes, oilNotSkippedNotePresent } from "@/lib/oil-interval-dealer-notes";
 import {
-  defaultOemOilIntervalForVehicle,
-  oemOilIntervalUncertainForVehicle,
-} from "@/lib/oem-oil-interval";
-import {
   ODOMETER_CORRECTION_MAX_GAP_MONTHS,
   ODOMETER_CORRECTION_MIN_GAP_MONTHS,
   odometerCorrectionGapCapped,
@@ -132,7 +128,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-31.0");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2027-01-01.0");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -357,9 +353,9 @@ describe("noņemts no uzskaites nav izvests (09.12)", () => {
 });
 
 describe("eļļas intervāls: piebilde (26.11) + OEM tikai, ja droši (06.12)", () => {
-  it("eļļas lauks: «nav droši zināms» un piebildi pievieno kods", () => {
+  it("eļļas lauks: nepierādītu intervālu nemin (LAW 01.01.2027), piebildi pievieno kods", () => {
     const oil = aiAutoRecordsOilIntervalSystemPrompt();
-    expect(oil).toContain("„Ražotāja intervāls: nav droši zināms”");
+    expect(oil).toContain("do NOT mention a manufacturer interval at all");
     expect(oil).toContain("see EĻĻAS INTERVĀLS");
     expect(AI_OIL_INTERVAL_DISCLAIMER_RULES).toContain("nenozīmē, ka eļļas maiņa nav veikta");
   });
@@ -371,15 +367,6 @@ describe("eļļas intervāls: piebilde (26.11) + OEM tikai, ja droši (06.12)", 
     expect(count(out, "Tas nenozīmē, ka eļļas maiņa nav veikta")).toBe(1);
     const again = ensureOilIntervalNotes(out, [{ fromDate: "12.03.2019", toDate: "20.06.2021", genericDates: [] }], "lv");
     expect(count(again, "Tas nenozīmē, ka eļļas maiņa nav veikta")).toBe(1);
-  });
-
-  it("VW Crafter (WV1): OEM noklusējuma nav, intervāls «nav droši zināms»; vieglajam VAG LongLife paliek", () => {
-    const crafter = { vin: "WV1ZZZSYZL9000001", descriptions: ["Volkswagen Crafter 2.0 TDI"], fuel: ["Diesel"] };
-    expect(defaultOemOilIntervalForVehicle(crafter)).toBeNull();
-    expect(oemOilIntervalUncertainForVehicle(crafter)).toBe(true);
-    const golf = { vin: "WVWZZZAUZHW000001", descriptions: ["Volkswagen Golf 2.0 TDI"], fuel: ["Diesel"] };
-    expect(oemOilIntervalUncertainForVehicle(golf)).toBe(false);
-    expect(defaultOemOilIntervalForVehicle(golf)?.km).toBe(30_000);
   });
 });
 
