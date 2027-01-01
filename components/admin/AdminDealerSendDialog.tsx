@@ -54,6 +54,7 @@ import { AdminDealerShadowFeedback } from "@/components/admin/AdminDealerShadowG
 import type { DealerReviewScore } from "@/lib/dealer-review-score";
 import { AdminDealerReviewIndicator } from "@/components/admin/AdminDealerReviewCard";
 import { AdminClientLangSegments } from "@/components/admin/AdminClientLangControl";
+import { fetchCtrAutoAttachFiles } from "@/lib/ctr-order-files-client";
 import { AdminDealerSendExtraFiles, type DealerExtraItem } from "@/components/admin/AdminDealerSendExtraFiles";
 import { dealerExtraFilesError } from "@/lib/dealer-send-extra-files";
 import {
@@ -297,6 +298,23 @@ export function AdminDealerSendDialog({
     setSignalsInText(!signalsAlreadySentNote);
     void loadAdminMessageTemplatesDoc().then((d) => d && setDoc(d));
   }, [open, defaultSituation, signalsAlreadySentNote]);
+
+  // 01.01.2027 (Nils, RS5): saņemtās servisa grāmatas izdrukas jau pievienotas; katru var noņemt. B2B - nē.
+  const [ctrFilesErr, setCtrFilesErr] = useState(false);
+  useEffect(() => {
+    if (!open || b2b) return;
+    const ac = new AbortController();
+    setCtrFilesErr(false);
+    fetchCtrAutoAttachFiles(sessionId, ac.signal)
+      .then((files) => {
+        if (ac.signal.aborted || files.length === 0) return;
+        setExtraItems((cur) => [...cur, ...files.map((file, i) => ({ id: `ctr${i}-${file.name}`, file, previewUrl: null }))]);
+      })
+      .catch(() => {
+        if (!ac.signal.aborted) setCtrFilesErr(true);
+      });
+    return () => ac.abort();
+  }, [open, b2b, sessionId]);
 
   useEffect(() => {
     if (!open || !b2cRefundRoute) return;
@@ -1070,7 +1088,12 @@ export function AdminDealerSendDialog({
       ) : null}
 
       {ready && channel === "email" && bridge ? (
-        <AdminDealerSendExtraFiles items={extraItems} onChange={setExtraItems} disabled={busy !== null} />
+        <>
+          <AdminDealerSendExtraFiles items={extraItems} onChange={setExtraItems} disabled={busy !== null} />
+          {ctrFilesErr ? (
+            <p className="amx-tx--red text-[11.5px] text-rose-700 max-md:text-[13px]">Dīlera izdruku PDF neizdevās pievienot.</p>
+          ) : null}
+        </>
       ) : null}
 
       {archReady ? (

@@ -27,6 +27,7 @@ import {
   nextCtrOrderRecord,
   normalizeCtrOrderRecord,
   ctrPendingDue,
+  ctrRowsNotCovered,
   normalizeCtrPending,
   normalizeCtrStats,
   type CtrDocumentChunk,
@@ -379,9 +380,11 @@ export async function finalizeCtrIngest(fin: CtrFinalize, opts: { nowMs?: number
   const marks = parseB2bWalletOrderMarks(draft?.orderEdits?.notes ?? "");
   const job = await readDealerDataJob(sessionId).catch(() => null);
   const keepSource = job?.skipTranslate ?? marks?.product === "dealer_raw";
-  let serviceWorks = workRows;
-  if (!keepSource && workRows.length) {
-    const tr = await ensureDealerServiceWorksLatvian({ serviceWorks: workRows }).catch(() => null);
+  // Pasūtījumā jau esošos ierakstus (cits dīlera avots) netulko un nedublē - citādi viens darbs rādītos divos tulkojumos.
+  const newRows = ctrRowsNotCovered(blocks0.auto_records.serviceWorks ?? [], workRows);
+  let serviceWorks = newRows;
+  if (!keepSource && newRows.length) {
+    const tr = await ensureDealerServiceWorksLatvian({ serviceWorks: newRows }).catch(() => null);
     if (tr?.serviceWorks?.length) serviceWorks = tr.serviceWorks.map((r) => ({ ...r }));
   }
 
@@ -418,7 +421,7 @@ export async function finalizeCtrIngest(fin: CtrFinalize, opts: { nowMs?: number
 
   // AI komentāri (tikai tukšie lauki) - tas pats dīlera ceļš ar visiem filtriem; tad darba statuss «datu nav» -> «Ielasīts».
   let ai = false;
-  if (result === "data" && serviceWorks.length > 0) {
+  if (result === "data" && workRows.length > 0) {
     const notes = await generateDealerNotesForExternalData(sessionId, fin.vin).catch((e: unknown) => {
       console.warn(`${LOG} AI notes failed`, e instanceof Error ? e.message.slice(0, 120) : "unknown");
       return null;
@@ -433,7 +436,7 @@ export async function finalizeCtrIngest(fin: CtrFinalize, opts: { nowMs?: number
     ctrOrderId: fin.ctrOrderId,
     orderNumber: fin.orderNumber,
     docCount: fin.documents.length,
-    serviceRows: serviceWorks.length,
+    serviceRows: workRows.length,
     mileageRows: historyRows.length,
     formats: [...new Set(combined.docs.map((d) => d.format))],
   });
@@ -453,13 +456,13 @@ export async function finalizeCtrIngest(fin: CtrFinalize, opts: { nowMs?: number
   await push(
     result === "data" ? `CheckThisReg dati ievadīti - ${fin.vin}` : `CheckThisReg PDF - jāapstrādā ar roku`,
     result === "data"
-      ? `${serviceWorks.length} servisa ieraksti, ${historyRows.length} nobraukuma rindas${ai ? ", AI komentāri sagatavoti" : ""}. Pārbaudi pirms sūtīšanas.`
+      ? `${workRows.length} servisa ieraksti, ${historyRows.length} nobraukuma rindas${ai ? ", AI komentāri sagatavoti" : ""}. Pārbaudi pirms sūtīšanas.`
       : `${fin.vin}: ${fin.documents.length} PDF saņemti, formāts nav atpazīts. PDF pasūtījumā, teksts RAW laukā.`,
     adminPath,
     `ctr-${sessionId}`,
   );
-  console.info(`${LOG} attached`, { sessionId: sessionId.slice(-8), result, rows: serviceWorks.length, ai });
-  return { status: "attached", sessionId, result, serviceRows: serviceWorks.length, mileageRows: historyRows.length, ai };
+  console.info(`${LOG} attached`, { sessionId: sessionId.slice(-8), result, rows: workRows.length, ai });
+  return { status: "attached", sessionId, result, serviceRows: workRows.length, mileageRows: historyRows.length, ai };
 }
 
 /** Gaidošie: vai pasūtījums ar šo VIN nu ir? Darbinieks izsauc katrā gājienā; katru ierakstu mēģina ne biežāk kā reizi stundā. */

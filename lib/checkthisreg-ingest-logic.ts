@@ -227,6 +227,17 @@ export function mergeCtrSpec(
   return { ...base, vehicleInfo, equipment: eq };
 }
 
+/** Ienākošās vizītes, kas pasūtījuma dīlera tabulā vēl nav (vai pievieno tai jaunus darbus). */
+export function ctrRowsNotCovered<T extends CtrAutoRecordsPatch["serviceWorks"][number]>(
+  existing: AutoRecordsBlockState["serviceWorks"],
+  incoming: readonly T[],
+): T[] {
+  const have = (existing ?? []).filter(autoRecordsServiceWorkRowHasData);
+  if (have.length === 0) return [...incoming];
+  const before = JSON.stringify(have);
+  return incoming.filter((row) => JSON.stringify(mergeAutoRecordsServiceWorkRows(have, [row])) !== before);
+}
+
 export function applyCtrToAutoRecords(ar: AutoRecordsBlockState, patch: CtrAutoRecordsPatch): AutoRecordsBlockState {
   let works = (ar.serviceWorks ?? []).filter(autoRecordsServiceWorkRowHasData);
   works = mergeAutoRecordsServiceWorkRows(works, patch.serviceWorks);
