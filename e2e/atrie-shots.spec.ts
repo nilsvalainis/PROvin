@@ -96,3 +96,53 @@ for (const size of SIZES) {
     });
   });
 }
+
+/** Izkārtojumu nosaka satura platums: pie jebkura loga un sānjoslas nekas nepārklājas un nav saspiests. */
+test.describe("izkārtojums pa platumiem", () => {
+  test.use({ storageState: ADMIN_STATE });
+  test.beforeEach(async () => {
+    await fake.reset();
+    await fake.seedPaidSession(quickEvalOrder());
+    seedQuickEvals();
+    await new Promise((r) => setTimeout(r, 3100));
+    fs.mkdirSync(OUT, { recursive: true });
+  });
+  for (const collapsed of [false, true]) {
+    test(`700-1440 px, sānjosla ${collapsed ? "sakļauta" : "atvērta"}`, async ({ page }) => {
+      await page.addInitScript((on) => window.localStorage.setItem("admin-sidebar-collapsed", on ? "1" : "0"), collapsed);
+      await page.goto(`/admin/atras-vertesanas/${QE.ready}`);
+      for (const width of [700, 768, 834, 1024, 1180, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(500);
+        if (!collapsed || width === 1024) await page.screenshot({ path: path.join(OUT, `30-platums-${width}${collapsed ? "-saklauta" : ""}.png`), fullPage: true });
+        const bad = await page.evaluate(() => {
+          const out: string[] = [];
+          const box = (e: Element) => e.getBoundingClientRect();
+          const seen = (e: Element) => box(e).width > 0 && box(e).height > 0;
+          const name = (e: Element) => (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 30);
+          const answer = document.querySelector('section[aria-label="Atbilde"]')!;
+          const app = answer.closest("[data-ios-keep]")!;
+          const min = (e: Element, w: number) => box(e).width < w && out.push(`šaurs ${Math.round(box(e).width)}: ${name(e)}`);
+          min(app.querySelector("h1")!, 180);
+          min(answer, 380);
+          app.querySelectorAll("[data-qe-card]").forEach((c) => min(c, 140));
+          app.querySelectorAll('[data-qe-card="problemas"] > span').forEach((r) => min(r, 250));
+          const controls = [...app.querySelectorAll("a, button:not([data-qe-card]), [role=tab]")].filter(seen);
+          controls.forEach((a, i) => {
+            if (a.scrollWidth > a.clientWidth + 1) out.push(`nogriezts: ${name(a)}`);
+            for (const b of controls.slice(i + 1)) {
+              const [p, q] = [box(a), box(b)];
+              if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`pārklājas: ${name(a)} / ${name(b)}`);
+            }
+          });
+          // Nekas neiziet ārpus savas kartītes (teikumu josla telefona skatā ritinās pati).
+          const edge = box(answer).right;
+          for (const e of answer.querySelectorAll("button, textarea, [role=tablist]")) if (seen(e) && !e.closest('[aria-label="Teikumi"]') && box(e).right > edge + 1) out.push(`ārpus kartītes: ${name(e)}`);
+          if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push("sāniska ritināšana");
+          return out;
+        });
+        expect(bad, `${width} px`).toEqual([]);
+      }
+    });
+  }
+});

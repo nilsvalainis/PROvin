@@ -116,7 +116,7 @@ describe("ātro vērtējumu automātika", () => {
     expect(problems).toHaveBeenCalledTimes(1);
   });
 
-  it("komentāru ģenerē vienreiz pēc avotiem; bez CSDD savienojuma - nē", async () => {
+  it("komentāru ģenerē vienreiz pēc avotiem; arī tad, kad CSDD neatbild", async () => {
     const comment = vi.fn(async () => null);
     await runQuickEvalAuto(PEEK_ID, { deps: { ...deps, comment, fetchCsdd: vi.fn() } });
     expect(comment).toHaveBeenCalledExactlyOnceWith(PEEK_ID);
@@ -126,7 +126,7 @@ describe("ātro vērtējumu automātika", () => {
     state.peek = { ...state.peek!, vin: "AB1234" };
     const r = await runQuickEvalAuto(PEEK_ID, { deps: { ...deps, comment, fetchCsdd: vi.fn().mockResolvedValue({ found: false, message: "CSDD relejs neatbildēja" }) } });
     expect(r.ok).toBe(false);
-    expect(comment).not.toHaveBeenCalled();
+    expect(comment).toHaveBeenCalledOnce();
   });
 
   it("«Atkārtot» palaiž vēlreiz (cita slēdzenes atslēga)", async () => {

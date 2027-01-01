@@ -11,7 +11,7 @@ import { countryLabelToIso2 } from "@/lib/country-names-lv";
 import { SOURCE_BLOCK_EXTERNAL_URL } from "@/lib/admin-source-blocks";
 import { registryCardFacts, tirgusCardFacts } from "@/lib/quick-eval-cards";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
-import type { QuickEvalMileageReading } from "@/lib/quick-eval-summary";
+import { listingSlugMakeModel, type QuickEvalMileageReading } from "@/lib/quick-eval-summary";
 
 /** Minimālais v4 rindas veids (sakrīt ar `VinScanV4Row` laukiem, ko lieto kopsavilkums). */
 export type QuickEvalV4Row = {
@@ -182,6 +182,8 @@ export type QuickEvalV4View = {
   /** «Renault Laguna» no CSDD / avotiem / sludinājuma saites; tukšs, ja nekur nav. */
   title: string;
   year: string;
+  /** Zināms modelis, ne tikai marka. */
+  named: boolean;
 };
 
 /** Ātrā vērtējuma bloki + kopīgais VIN SCAN -> v4 rindas, CSDD un virsraksts. */
@@ -255,34 +257,66 @@ export function buildQuickEvalV4View(input: QuickEvalV4Input): QuickEvalV4View {
     scanCsdd?.status !== "found" &&
     ((part != null && CSDD_NOT_LV_PARTS.has(part)) || scanCsdd?.status === "none" || scanCsdd?.status === "skipped");
 
-  const vehicle = pickTitle(csdd, rows, input.listingUrl);
-  return { rows, csdd, csddNotLv, absorbed, title: vehicle.title, year: vehicle.year };
+  const vehicle = quickEvalVehicleName({ csdd: blocks?.csdd, rows, listingUrl: input.listingUrl });
+  return { rows, csdd, csddNotLv, absorbed, title: vehicle.title, year: vehicle.year, named: vehicle.from !== "" && vehicle.from !== "make" };
 }
 
-const TITLE_RANK = ["csdd", "tjekbil", "rdw", "vegvesen", "carinfo", "cz_rsv", "dvsa_mot", "carfax_eu", "esyn", "biluppgifter", "plc_auction"];
+const TITLE_RANK = ["csdd", "tjekbil", "rdw", "vegvesen", "carinfo", "cz_rsv", "dvsa_mot", "esyn", "biluppgifter", "plc_auction"];
 
-function pickTitle(csdd: CsddTechData | null, rows: readonly QuickEvalV4Row[], listingUrl: string): { title: string; year: string } {
-  const year =
-    s(csdd?.year) ||
-    rows.map((r) => (r.status === "found" ? s(r.vehicle?.year) : "")).find(Boolean) ||
-    "";
-  if (csdd && (s(csdd.make) || s(csdd.model))) return { title: [s(csdd.make), s(csdd.model)].filter(Boolean).join(" "), year };
-  const found = rows.filter((r) => r.status === "found" && (s(r.vehicle?.make) || s(r.vehicle?.model)));
+export type QuickEvalVehicleName = {
+  title: string;
+  year: string;
+  /** No kurienes nosaukums; `make` - zināma tikai marka, tukšs - nekas. */
+  from: "csdd" | "listing" | "sources" | "carfax" | "make" | "";
+};
+type NameRow = Pick<QuickEvalV4Row, "id" | "status" | "summary" | "vehicle">;
+
+const isCarfax = (id: string) => id.startsWith("carfax");
+const fold = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+/** Balsojumam: modeļa pirmais vārds bez zīmēm («OCTAVIA COMBI» = «Octavia»); «Citigo-e» ir cits auto. */
+const modelKey = (r: NameRow) => fold(s(r.vehicle?.model)).split(/[\s/,(]+/)[0]!.replace(/[^a-z0-9]/g, "");
+
+/**
+ * Viens auto nosaukums sarakstam, galvenei, vājajām vietām un AI ievadei: CSDD -> sludinājums -> vairākums starp avotiem.
+ * CARFAX priekšskats modeli mēdz rādīt nepareizi (VIN prefikss, ne šis auto), tāpēc to ņem tikai, ja nekā cita nav.
+ */
+export function quickEvalVehicleName(input: { csdd?: WorkspaceSourceBlocks["csdd"] | null; rows: readonly NameRow[]; listingUrl: string | null | undefined }): QuickEvalVehicleName {
+  const reg = input.csdd?.registry?.data;
+  const found = input.rows.filter((r) => r.status === "found" && r.id !== "vin_decode");
   const ranked = [...found].sort((a, b) => rank(a.id) - rank(b.id));
-  const withModel = ranked.find((r) => r.id !== "vin_decode" && s(r.vehicle?.make) && s(r.vehicle?.model));
-  if (withModel) return { title: `${s(withModel.vehicle!.make)} ${s(withModel.vehicle!.model)}`, year };
-  const ss = ssListingMakeModel(listingUrl);
-  if (ss) return { title: [ss.make, ss.model].filter(Boolean).join(" "), year };
-  const any = ranked.find((r) => s(r.vehicle?.make));
-  if (any) return { title: [s(any.vehicle!.make), s(any.vehicle!.model)].filter(Boolean).join(" "), year };
-  const wmi = rows.find((r) => r.id === "vin_decode" && r.status === "found");
+  const full = ranked.filter((r) => s(r.vehicle?.make) && s(r.vehicle?.model));
+  const name = (r: NameRow) => [s(r.vehicle?.make), s(r.vehicle?.model)].filter(Boolean).join(" ");
+  const yearOf = (rows: readonly NameRow[]) => rows.map((r) => s(r.vehicle?.year)).find(Boolean) ?? "";
+  const own = ranked.filter((r) => !isCarfax(r.id));
+  const year = s(reg?.year) || s(input.csdd?.modelYear) || yearOf(own) || yearOf(ranked) || yearOf(input.rows.filter((r) => r.status === "found"));
+
+  const csdd = (reg ? [s(reg.make), s(reg.model)].filter(Boolean).join(" ") : "") || s(input.csdd?.makeModel) || full.filter((r) => r.id === "csdd").map(name)[0];
+  if (csdd) return { title: csdd, year, from: "csdd" };
+  const ss = ssListingMakeModel(input.listingUrl);
+  const listing = ss?.model ? `${ss.make} ${ss.model}` : listingSlugMakeModel(input.listingUrl);
+  if (listing) return { title: listing, year, from: "listing" };
+  const votes = new Map<string, NameRow[]>();
+  for (const r of full) if (!isCarfax(r.id)) votes.set(modelKey(r), [...(votes.get(modelKey(r)) ?? []), r]);
+  // Vienāds balsu skaits: paliek augstāk `TITLE_RANK` stāvošais avots (`full` jau sakārtots, sort ir stabils).
+  const win = [...votes.values()].sort((a, b) => b.length - a.length)[0];
+  if (win) return { title: name(win[0]!), year: s(reg?.year) || s(input.csdd?.modelYear) || yearOf(win) || year, from: "sources" };
+  const carfax = full[0];
+  if (carfax) return { title: name(carfax), year, from: "carfax" };
+  const any = own.find((r) => s(r.vehicle?.make));
+  if (ss || any) return { title: ss?.make ?? name(any!), year, from: "make" };
+  const wmi = input.rows.find((r) => r.id === "vin_decode" && r.status === "found");
   const wmiMake = s(wmi?.summary.split("·")[0]);
-  return { title: wmiMake && !/ražot|nav/i.test(wmiMake) ? wmiMake : "", year };
+  const title = wmiMake && !/ražot|nav/i.test(wmiMake) ? wmiMake : "";
+  return { title, year, from: title ? "make" : "" };
 }
 
 function rank(id: string): number {
   const i = TITLE_RANK.indexOf(id);
-  return i < 0 ? TITLE_RANK.length + (id === "vin_decode" ? 1 : 0) : i;
+  return i < 0 ? TITLE_RANK.length : i;
 }
 
 
