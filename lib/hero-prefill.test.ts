@@ -16,4 +16,9 @@ describe("VIN nodošana no bezmaksas pārbaudes", () => {
     expect(href).toBe("/lv?listing=https%3A%2F%2Fwww.ss.lv%2Fmsg%2F1.html&vin=AB1234#bezmaksas-novertejums");
     expect(freeEvalPrefillHref("/lv", { listingUrl: "" })).toBe("/lv#bezmaksas-novertejums");
   });
+
+  it("dīlera dati un vēl neievadīts VIN: saite maina tikai paketi", () => {
+    expect(heroPrefillHref("/lv", { vin: "TMBJG7NE1J0123456", plan: "dealer" })).toBe("/lv?vin=TMBJG7NE1J0123456&plan=dealer#home-hero");
+    expect(heroPrefillHref("/lv", { vin: "", plan: "audits" })).toBe("/lv?plan=audits#home-hero");
+  });
 });

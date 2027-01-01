@@ -1,9 +1,10 @@
 "use client";
 
 import { EmailTypoHint } from "@/components/EmailTypoHint";
-import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
+import { FreeEvalUrgent } from "@/components/home/FreeEvalUrgent";
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { track } from "@vercel/analytics";
 import { useLocale, useTranslations } from "next-intl";
 import tp5Styles from "@/components/test-pricing-5/test-pricing-5.module.css";
@@ -23,6 +24,9 @@ import { HEARD_ABOUT_OPTION_VALUES, isHeardAboutValue } from "@/lib/stripe-sessi
 import { trackMetaLead } from "@/lib/meta-pixel";
 import { localizedEmailInputProps } from "@/lib/email-input-validity";
 
+const TITLE = "text-[21px] font-bold leading-[1.2] tracking-[-0.025em] text-zinc-50";
+const LEAD = "mt-2.5 text-[14.5px] leading-normal text-zinc-300 text-pretty";
+
 function safeTrack(event: string, data?: Record<string, string | number | boolean>) {
   try {
     track(event, data);
@@ -31,22 +35,27 @@ function safeTrack(event: string, data?: Record<string, string | number | boolea
   }
 }
 
-export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: boolean }) {
+/**
+ * Bezmaksas sludinājuma vērtējuma forma. Vienmēr pieņem pieteikumus; rindas laikā brīdina par ilgāku gaidīšanu un
+ * piedāvā auditu vai dīlera datus. `initial` - tikai testiem.
+ */
+export function HomeRiskAuditGuide({ initial }: { initial?: { queue?: boolean; expanded?: boolean; success?: boolean; vin?: string; listingUrl?: string } } = {}) {
   const t = useTranslations("RiskAuditGuide");
   const locale = useLocale();
   const emailNative = localizedEmailInputProps(locale, t("errors.email"));
   const baseId = useId();
   const reduceMotion = useReducedMotion();
-  const [paused, setPaused] = useState(queuePaused);
-  const [expanded, setExpanded] = useState(false);
-  const [listingUrl, setListingUrl] = useState("");
-  const [vin, setVin] = useState("");
+  const [queue, setQueue] = useState(initial?.queue ?? false);
+  const [expanded, setExpanded] = useState(initial?.expanded ?? false);
+  const [listingUrl, setListingUrl] = useState(initial?.listingUrl ?? "");
+  const [vin, setVin] = useState(initial?.vin ?? "");
   const [heardAbout, setHeardAbout] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [rateLimited, setRateLimited] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState(initial?.success ?? false);
+  const card = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
 
   const listingTrim = listingUrl.trim();
@@ -54,9 +63,23 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
   const listingTouchedInvalid = listingTrim.length > 0 && !listingOk;
   const orderHref = homeHeroCheckoutHref("audits");
 
+  // Sākumlapa ir statiska: vai ir rinda, pajautā, kad klients formu atver.
   useEffect(() => {
-    setPaused(queuePaused);
-  }, [queuePaused]);
+    if (!expanded) return;
+    let live = true;
+    fetch("/api/listing-peek")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { queue?: boolean } | null) => live && d && setQueue(d.queue === true))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [expanded]);
+
+  // Pēc nosūtīšanas forma pazūd un lapa saraujas - telefonā «Paldies» paliktu virs ekrāna.
+  useEffect(() => {
+    if (success) card.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }, [success, reduceMotion]);
 
   useEffect(() => {
     try {
@@ -67,8 +90,8 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
     } catch {
       /* private mode */
     }
-    safeTrack("risk_guide_view", queuePaused ? { paused: true } : undefined);
-  }, [queuePaused]);
+    safeTrack("risk_guide_view");
+  }, []);
 
   // Sākumlapas kartīte "Iesūti sludinājumu": ieliek saiti un atver formu (pārējie lauki paliek klientam).
   useEffect(() => {
@@ -76,7 +99,6 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
       const detail = (event as CustomEvent<FreeEvalPrefillDetail>).detail;
       if (detail?.listingUrl) setListingUrl(detail.listingUrl);
       if (detail?.vin) setVin(detail.vin);
-      if (paused) return;
       setExpanded(true);
       setFormError(null);
       setRateLimited(false);
@@ -84,13 +106,13 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
     }
     window.addEventListener(FREE_EVAL_PREFILL_EVENT, onPrefill);
     return () => window.removeEventListener(FREE_EVAL_PREFILL_EVENT, onPrefill);
-  }, [paused]);
+  }, []);
 
   // Sākumlapā bloks ir paslēpts, līdz to atver kartīte vai saite ar #bezmaksas-novertejums.
   useEffect(() => {
     function fromHash() {
       const h = window.location.hash.replace(/^#/, "");
-      if (paused || (h !== FREE_EVAL_SECTION_ID && h !== FREE_EVAL_SECTION_ID_LEGACY)) return;
+      if (h !== FREE_EVAL_SECTION_ID && h !== FREE_EVAL_SECTION_ID_LEGACY) return;
       // No /vin-dekoders: `?listing=` un `?vin=` priekšaizpilda formu.
       const q = new URLSearchParams(window.location.search);
       const l = q.get("listing")?.slice(0, 500);
@@ -102,11 +124,10 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
     fromHash();
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
-  }, [paused]);
+  }, []);
 
   function submitFree(e: FormEvent) {
     e.preventDefault();
-    if (paused) return;
     setFormError(null);
     setRateLimited(false);
 
@@ -155,15 +176,8 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
             heardAbout,
           }),
         });
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        const data = (await res.json().catch(() => null)) as { error?: string; queue?: boolean } | null;
 
-        if (res.status === 503 && data?.error === "queue_paused") {
-          safeTrack("risk_guide_queue_paused");
-          setPaused(true);
-          setExpanded(false);
-          setFormError(null);
-          return;
-        }
         if (res.status === 429) {
           safeTrack("risk_guide_rate_limited");
           if (data?.error === "contact_rate_limited" || data?.error === "email_rate_limited") {
@@ -184,14 +198,12 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
           else if (data?.error === "invalid_heard") setFormError(t("errors.heard"));
           else if (data?.error === "invalid_email") setFormError(t("errors.email"));
           else if (data?.error === "invalid_phone") setFormError(t("errors.phone"));
-          else if (data?.error === "queue_paused") {
-            setPaused(true);
-            setExpanded(false);
-          } else setFormError(t("errors.generic"));
+          else setFormError(t("errors.generic"));
           return;
         }
 
-        safeTrack("risk_guide_free_success");
+        safeTrack("risk_guide_free_success", { queue: data?.queue === true });
+        setQueue(data?.queue === true);
         setSuccess(true);
         setFormError(null);
         setRateLimited(false);
@@ -201,7 +213,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
     });
   }
 
-  if (!paused && !expanded && !success) {
+  if (!expanded && !success) {
     // Tikai enkurs: atvēršanas poga ir sākumlapas kartītē «Iesūtīt sludinājumu».
     return (
       <div id={FREE_EVAL_SECTION_ID} className="scroll-mt-[calc(4.75rem+env(safe-area-inset-top,0px))]">
@@ -226,59 +238,11 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
       />
 
       <div className="mx-auto w-full max-w-[80rem] px-[max(1rem,env(safe-area-inset-left,0px))] py-16 pr-[max(1rem,env(safe-area-inset-right,0px))] sm:py-20 lg:px-8 lg:py-24">
-        <div className="mx-auto w-full max-w-2xl">
-            <div className="text-center">
-              <h2
-                id={`${baseId}-heading`}
-                className="text-balance text-[1.55rem] font-semibold tracking-tight text-white sm:text-[1.85rem] lg:text-[2rem]"
-              >
-                {t("title")}
-              </h2>
-              {paused ? (
-                <div className="mx-auto mt-3 max-w-lg">
-                  <p className="text-[14px] leading-relaxed text-white/50 sm:text-[15px]">
-                    {t("pausedBody")}
-                  </p>
-                  <p className="mt-3 text-[14px] leading-relaxed text-white/45 sm:text-[15px]">
-                    {t("pausedSoftCta")}
-                  </p>
-                  <div className="mt-7 flex justify-center">
-                    <Link
-                      href={orderHref}
-                      rel={publicAnchorRel(orderHref)}
-                      onClick={() => safeTrack("risk_guide_paused_order_clicked")}
-                      className="group inline-flex min-h-[48px] items-center gap-3 rounded-full border border-white/[0.14] bg-white/[0.03] px-5 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/75 transition hover:border-white/30 hover:bg-white/[0.06] hover:text-white"
-                    >
-                      {t("pausedOrderCta")}
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 text-white/50 transition group-hover:border-white/30 group-hover:text-white/80">
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                      </span>
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <p className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-white/50 sm:text-[15px]">
-                  {t("subtitle")}
-                </p>
-              )}
-            </div>
-
-
-            <AnimatePresence initial={false}>
-              {!paused && (expanded || success) && (
-                <motion.div
-                  key="peek-panel"
-                  initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
-                  transition={
-                    reduceMotion
-                      ? { duration: 0 }
-                      : { height: { duration: 0.42, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.28 } }
-                  }
-                  className="overflow-hidden"
-                >
-                  <div className="mt-7 border-t border-white/[0.08] pt-7">
+        <div
+          ref={card}
+          className="mx-auto w-full max-w-[460px] scroll-mt-24 rounded-[22px] border border-white/[0.12] bg-white/[0.03] p-5 text-left sm:p-7"
+          data-free-eval={success ? "success" : "form"}
+        >
                     <AnimatePresence mode="wait" initial={false}>
                       {success ? (
                         <motion.div
@@ -287,18 +251,14 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                           animate={{ opacity: 1, y: 0 }}
                           exit={reduceMotion ? undefined : { opacity: 0 }}
                           transition={{ duration: reduceMotion ? 0 : 0.25 }}
-                          role="status"
-                          className="flex flex-col items-center text-center"
                         >
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/[0.04]">
-                            <Check className="h-4 w-4 text-white/75" strokeWidth={2} aria-hidden />
+                          <div role="status">
+                            <h2 id={`${baseId}-heading`} className={TITLE}>
+                              {t("success.title")}
+                            </h2>
+                            <p className={LEAD}>{t(queue ? "success.queueBody" : "success.body")}</p>
                           </div>
-                          <h3 className="mt-4 text-[1.2rem] font-semibold tracking-tight text-white sm:text-[1.35rem]">
-                            {t("success.title")}
-                          </h3>
-                          <p className="mt-2 max-w-md text-[14px] leading-relaxed text-white/50 sm:text-[15px]">
-                            {t("success.body")}
-                          </p>
+                          <FreeEvalUrgent vin={sanitizeVinInput(vin)} listingUrl={listingTrim} onChoose={(plan) => safeTrack("risk_guide_urgent_clicked", { plan, from: "success", queue })} />
                         </motion.div>
                       ) : (
                         <motion.form
@@ -308,16 +268,21 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                           animate={{ opacity: 1, y: 0 }}
                           exit={reduceMotion ? undefined : { opacity: 0 }}
                           transition={{ duration: reduceMotion ? 0 : 0.22 }}
-                          className="mx-auto max-w-md"
                         >
-                          <div className={tp5Styles.inlineFields}>
+                          <h2 id={`${baseId}-heading`} className={TITLE}>
+                            {t("title")}
+                          </h2>
+                          <p className={LEAD} data-free-eval-queue={queue || undefined}>
+                            {t(queue ? "queueNotice" : "subtitle")}
+                          </p>
+                          <div className={`${tp5Styles.inlineFields} !mt-4`}>
                             <input
                               id={`${baseId}-listing`}
                               type="url"
                               inputMode="url"
                               autoComplete="url"
                               required
-                              placeholder={t("form.listingPlaceholder")}
+                              placeholder={t("form.listingLabel")}
                               aria-label={t("form.listingLabel")}
                               value={listingUrl}
                               onChange={(e) => setListingUrl(e.target.value)}
@@ -337,7 +302,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                               autoComplete="off"
                               spellCheck={false}
                               required
-                              placeholder={t("form.vinPlaceholder")}
+                              placeholder={t("form.vinLabel")}
                               aria-label={t("form.vinLabel")}
                               value={vin}
                               onChange={(e) => setVin(sanitizeVinInput(e.target.value))}
@@ -345,7 +310,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                                 e.preventDefault();
                                 setVin(sanitizeVinInput(e.clipboardData.getData("text")));
                               }}
-                              className={`${tp5Styles.inlineInput} uppercase`}
+                              className={`${tp5Styles.inlineInput} uppercase placeholder:normal-case`}
                             />
                             <input
                               id={`${baseId}-email`}
@@ -353,7 +318,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                               autoComplete="email"
                               required
                               lang={emailNative.lang}
-                              placeholder={t("form.emailPlaceholder")}
+                              placeholder={t("form.emailLabel")}
                               aria-label={t("form.emailLabel")}
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
@@ -367,7 +332,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                               autoComplete="tel"
                               inputMode="tel"
                               required
-                              placeholder={t("form.phonePlaceholder")}
+                              placeholder={t("form.phoneLabel")}
                               aria-label={t("form.phoneLabel")}
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
@@ -381,7 +346,7 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                               onChange={(e) => setHeardAbout(e.target.value)}
                               className={tp5Styles.inlineInput}
                             >
-                              <option value="">{t("form.heardPlaceholder")}</option>
+                              <option value="">{t("form.heardLabel")}</option>
                               {HEARD_ABOUT_OPTION_VALUES.map((value) => (
                                 <option key={value} value={value}>
                                   {t(`form.heard.${value}`)}
@@ -413,24 +378,20 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                             <button
                               type="submit"
                               disabled={pending}
-                              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-5 text-[12px] font-semibold uppercase tracking-[0.1em] text-white/90 transition hover:border-white/35 hover:bg-white/[0.08] hover:text-white disabled:cursor-wait disabled:opacity-50"
+                              className="flex min-h-[50px] w-full items-center justify-center rounded-full bg-zinc-100 px-5 text-[15.5px] font-semibold text-zinc-950 transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-50"
                             >
                               {pending ? t("form.submitting") : t("form.submit")}
-                              {!pending ? (
-                                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60" strokeWidth={2} aria-hidden />
-                              ) : null}
                             </button>
-                            <p className="mt-3 text-center text-[12px] leading-relaxed text-white/35">
+                            <p className="mt-3 text-center text-[12.5px] leading-relaxed text-zinc-400">
                               {t("form.disclaimer")}
                             </p>
                           </div>
+                          {queue ? (
+                            <FreeEvalUrgent vin={sanitizeVinInput(vin)} listingUrl={listingOk ? listingTrim : ""} onChoose={(plan) => safeTrack("risk_guide_urgent_clicked", { plan, from: "form", queue })} />
+                          ) : null}
                         </motion.form>
                       )}
                     </AnimatePresence>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
         </div>
       </div>
       </section>

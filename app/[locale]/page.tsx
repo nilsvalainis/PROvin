@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { isAppLocale } from "@/i18n/locales";
@@ -10,7 +9,7 @@ import { HomeDealerStory } from "@/components/home/v6/HomeDealerStory";
 import { HomeFreeCheckV6 } from "@/components/home/v6/HomeFreeCheckV6";
 import { HomePromisesV6 } from "@/components/home/v6/HomePromisesV6";
 import { HomeReviewsV6 } from "@/components/home/v6/HomeReviewsV6";
-import { HomeRiskAuditGuideSection } from "@/components/home/HomeRiskAuditGuideSection";
+import { HomeRiskAuditGuide } from "@/components/home/HomeRiskAuditGuide";
 import { HomeVinSeoSection } from "@/components/home/HomeVinSeoSection";
 import type { VinDecoderLabels } from "@/components/vin-decoder/VinDecoderTool";
 import { homePath } from "@/lib/paths";
@@ -71,9 +70,7 @@ export default async function HomePage({ params }: Props) {
           <HomePromisesV6 />
           <HomeReviewsV6 />
           <HomeVinSeoSection />
-          <Suspense fallback={null}>
-            <HomeRiskAuditGuideSection />
-          </Suspense>
+          <HomeRiskAuditGuide />
           <HomeFaqSection />
 
           <section className="demo-design-dir__section bg-transparent pb-0">

@@ -5,8 +5,8 @@
 export const HERO_PREFILL_EVENT = "provin:hero-prefill";
 export const HERO_SECTION_ID = "home-hero";
 
-export type HeroPrefillPlan = "audits" | "mini";
-export type HeroPrefillDetail = { vin: string; listingUrl?: string; plan?: HeroPrefillPlan };
+export type HeroPrefillPlan = "audits" | "mini" | "dealer";
+export type HeroPrefillDetail = { /** Tukšs, ja klients to vēl nav ievadījis - tad maina tikai paketi. */ vin: string; listingUrl?: string; plan?: HeroPrefillPlan };
 
 /** Ieliek VIN / numurzīmi HERO formā un uzritina uz to. Atgriež `false`, ja HERO šajā lapā nav. */
 export function requestHeroPrefill(detail: HeroPrefillDetail): boolean {
@@ -21,7 +21,7 @@ export function requestHeroPrefill(detail: HeroPrefillDetail): boolean {
 
 /** Saite uz sākumlapas HERO ar priekšaizpildi (no citas lapas, piem. /vin-dekoders). */
 export function heroPrefillHref(home: string, detail: HeroPrefillDetail): string {
-  const q = new URLSearchParams({ vin: detail.vin });
+  const q = new URLSearchParams(detail.vin ? { vin: detail.vin } : {});
   if (detail.plan) q.set("plan", detail.plan);
   return `${home}?${q.toString()}#${HERO_SECTION_ID}`;
 }
