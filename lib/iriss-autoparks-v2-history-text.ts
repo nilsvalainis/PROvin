@@ -51,6 +51,16 @@ const FIELD_LV: Record<string, string> = {
   "service.notes": "Servisa piezīmes",
   "service.diag": "CSDD diagnostika",
   "service.numberCheck": "Numuru akts",
+  "web.show": "Mājaslapa · rādīt",
+  "web.bodyType": "Mājaslapa · virsbūves tips",
+  "web.colorLabel": "Mājaslapa · krāsas apzīmējums",
+  "web.actionPriceEur": "Mājaslapa · akcijas cena",
+  "web.vatIncluded": "Mājaslapa · PVN iekļauts",
+  "web.warranty": "Mājaslapa · garantija",
+  "web.tradeIn": "Mājaslapa · Trade-In",
+  "web.descriptionLv": "Mājaslapa · apraksts",
+  "web.photoIds": "Mājaslapa · bildes",
+  "web.sync": "Mājaslapa",
 };
 
 /**

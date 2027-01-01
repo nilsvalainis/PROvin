@@ -12,6 +12,7 @@ import {
 } from "@/lib/iriss-autoparks-store";
 import { evaluateCabinetAccess } from "@/lib/iriss-logistics-cabinet-access";
 import { listCabinetAccessRules, listLiveCabinetDocuments } from "@/lib/iriss-logistics-cabinet-store";
+import { removeCarFromSite } from "@/lib/iriss-site-sync";
 import { irissLogisticsScopeHeader, logisticsCabinetAccessQuery, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 
 export const runtime = "nodejs";
@@ -110,7 +111,9 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const denied = logisticsCabinetWriteForbidden(gate.actor);
   if (denied) return denied;
   const { id } = await ctx.params;
+  // Ja auto ir mājaslapā - vispirms noņem to tur; neizdevās - dzēš tik un tā, bet pasaka.
+  const offSite = await removeCarFromSite(id).catch(() => false);
   const ok = await deleteAutoparksCar(id);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
-  return NextResponse.json({ ok: true }, { headers: irissLogisticsScopeHeader() });
+  return NextResponse.json({ ok: true, ...(offSite ? {} : { siteLeft: true }) }, { headers: irissLogisticsScopeHeader() });
 }

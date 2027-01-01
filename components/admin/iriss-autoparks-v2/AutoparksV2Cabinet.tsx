@@ -369,6 +369,8 @@ export function DeleteCarButton({ carId, title }: { carId: string; title: string
       setErr("Neizdevās dzēst auto.");
       return;
     }
+    const data = (await res.json().catch(() => null)) as { siteLeft?: boolean } | null;
+    if (data?.siteLeft) window.alert("Auto izdzēsts no Autoparka, bet dzintarzemeauto.lv tas vēl redzams. Noņem to mājaslapas adminā.");
     router.push(BASE);
     router.refresh();
   }

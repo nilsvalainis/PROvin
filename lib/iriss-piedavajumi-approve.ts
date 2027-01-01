@@ -137,6 +137,7 @@ export async function reserveAutoparksCarForApprovedOffer(
   try {
     const { reserveAutoparksCarAfterOffer } = await import("@/lib/iriss-autoparks-v2-store");
     outcome = irissOfferCarOutcomeOf(await reserveAutoparksCarAfterOffer(carId, { id: "pd", name: notify.label }));
+    await (await import("@/lib/iriss-site-sync")).queueSiteSync(carId);
   } catch (e) {
     console.error("[iriss-offer-car] reserve autoparks", e instanceof Error ? e.message : e);
     outcome = "error";
@@ -207,7 +208,10 @@ export async function runIrissPdCancelEffects(
     try {
       const { releaseAutoparksCarAfterOfferCancel } = await import("@/lib/iriss-autoparks-v2-store");
       const res = await releaseAutoparksCarAfterOfferCancel(carId, { id: "pd", name: `Piedāvājums ${irissPdNumberLabel(rec.number)}` });
-      if (res.ok) note("Autoparka auto atgriezts «Pārdošanā»");
+      if (res.ok) {
+        note("Autoparka auto atgriezts «Pārdošanā»");
+        await (await import("@/lib/iriss-site-sync")).queueSiteSync(carId);
+      }
       else if (res.reason === "not_reserved" || res.reason === "conflict") note("Autoparka auto atgriezts netika - statuss jau mainīts ar roku");
     } catch (e) {
       console.error("[iriss-piedavajumi] cancel autoparks", e instanceof Error ? e.message : e);

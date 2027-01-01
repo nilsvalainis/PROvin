@@ -14,11 +14,11 @@ const NONE: AutoparksV2Perms = {
   vesture: false,
 };
 
-const ALL_PANES = { iegade: 1, serviss: 1, izdevumi: 1, cenu_lapa: 1 };
+const ALL_PANES = { iegade: 1, serviss: 1, izdevumi: 1, cenu_lapa: 1, majaslapa: 1 };
 
 describe("allowedTabs (Nils 27.10: CSDD Pamatdatos, bez Izdevumiem)", () => {
-  it("ar Pamatdatu tiesību - viena cilne Pamatdati (CSDD reģistrs tajā)", () => {
-    expect(allowedTabs({ ...NONE, pamatdati: true }, ALL_PANES)).toEqual(["pamatdati"]);
+  it("ar Pamatdatu tiesību - Pamatdati (CSDD reģistrs tajā) un Mājaslapa", () => {
+    expect(allowedTabs({ ...NONE, pamatdati: true }, ALL_PANES)).toEqual(["pamatdati", "majaslapa"]);
     expect(allowedTabs({ ...NONE, pamatdati: true }, {})).toEqual(["pamatdati"]);
   });
 
@@ -38,7 +38,7 @@ describe("allowedTabs (Nils 27.10: CSDD Pamatdatos, bez Izdevumiem)", () => {
       pasizmaksa: true,
       vesture: true,
     };
-    expect(allowedTabs(admin, ALL_PANES)).toEqual(["pamatdati", "iegade", "serviss", "cenu_lapa"]);
+    expect(allowedTabs(admin, ALL_PANES)).toEqual(["pamatdati", "iegade", "serviss", "cenu_lapa", "majaslapa"]);
   });
 });
 

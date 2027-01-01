@@ -222,7 +222,44 @@ export type AutoparksCarV2 = {
     /** «Dati lapai» rindu redzamība (Nils 20.11): atslēga -> rādīt/slēpt; nav atslēgas = noklusējums. */
     rowVisibility?: Record<string, boolean>;
   };
+  /** Cilne «Mājaslapa»: vecajos ierakstos lauka nav (auto mājaslapā netiek sūtīts). */
+  web?: V2Web;
 };
+
+/** Pēdējais, kas nosūtīts uz mājaslapu (salīdzināšanai, lai nemainīto nesūta). */
+export type V2WebSync = {
+  /** Auto numurs mājaslapā; 0 = vēl nav sasaistīts. */
+  siteId: number;
+  slug: string;
+  /** Auto mājaslapā izveidots no Autoparka (nevis sasaistīts jau esošs). */
+  created: boolean;
+  contentHash: string;
+  stateHash: string;
+  photosHash: string;
+  sentKeys: string[];
+  /** Apraksts, kāds tas bija mājaslapā sasaistes brīdī (kamēr nav mainīts, to nesūta). */
+  descBase: string;
+  sitePhotos: number;
+  at: string;
+  error: string;
+};
+
+export type V2Web = {
+  show: boolean;
+  bodyType: string;
+  colorLabel: string;
+  actionPriceEur: number | null;
+  /** null = pēc PVN režīma Dokumentos. */
+  vatIncluded: boolean | null;
+  warranty: boolean | null;
+  tradeIn: boolean | null;
+  descriptionLv: string;
+  /** Izvēlētās bildes secībā (pirmā - titulbilde); null = izvēle nav veikta. */
+  photoIds: string[] | null;
+  sync: V2WebSync | null;
+};
+
+export const V2_WEB_MAX_PHOTOS = 40;
 
 export const V2_PRICE_SHEET_STATES = ["normal", "soon", "reserved"] as const;
 export type V2PriceSheetState = (typeof V2_PRICE_SHEET_STATES)[number];
@@ -425,6 +462,46 @@ function normalizeSources(raw: unknown): Record<string, V2Source> {
   return out;
 }
 
+export function emptyV2Web(): V2Web {
+  return { show: false, bodyType: "", colorLabel: "", actionPriceEur: null, vatIncluded: null, warranty: null, tradeIn: null, descriptionLv: "", photoIds: null, sync: null };
+}
+
+function normalizeV2WebSync(raw: unknown): V2WebSync | null {
+  if (!isObj(raw)) return null;
+  const n = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : 0);
+  return {
+    siteId: n(raw.siteId),
+    slug: str(raw.slug, 200),
+    created: raw.created === true,
+    contentHash: str(raw.contentHash, 64),
+    stateHash: str(raw.stateHash, 64),
+    photosHash: str(raw.photosHash, 64),
+    sentKeys: strList(raw.sentKeys, 40),
+    descBase: multiline(raw.descBase, 8000),
+    sitePhotos: n(raw.sitePhotos),
+    at: str(raw.at, 40),
+    error: str(raw.error, 60),
+  };
+}
+
+export function normalizeV2Web(raw: unknown): V2Web | undefined {
+  if (!isObj(raw)) return undefined;
+  const flag = (v: unknown) => (typeof v === "boolean" ? v : null);
+  const price = v2Num(raw.actionPriceEur);
+  return {
+    show: raw.show === true,
+    bodyType: str(raw.bodyType, 20),
+    colorLabel: str(raw.colorLabel, 80),
+    actionPriceEur: price != null && price > 0 ? price : null,
+    vatIncluded: flag(raw.vatIncluded),
+    warranty: flag(raw.warranty),
+    tradeIn: flag(raw.tradeIn),
+    descriptionLv: multiline(raw.descriptionLv, 8000),
+    photoIds: Array.isArray(raw.photoIds) ? [...new Set(raw.photoIds.map((x) => str(x, 120)).filter(Boolean))].slice(0, V2_WEB_MAX_PHOTOS) : null,
+    sync: normalizeV2WebSync(raw.sync),
+  };
+}
+
 export function normalizeCarV2(raw: unknown): AutoparksCarV2 {
   const base = emptyCarV2();
   if (!isObj(raw)) return base;
@@ -436,6 +513,7 @@ export function normalizeCarV2(raw: unknown): AutoparksCarV2 {
   const photo = isObj(raw.mainPhoto) ? raw.mainPhoto : null;
   const fields = isObj(raw.fields) ? raw.fields : {};
   const ps = isObj(raw.priceSheet) ? raw.priceSheet : {};
+  const web = normalizeV2Web(raw.web);
   const mode = typeof vat.mode === "string" && (V2_VAT_MODES as readonly string[]).includes(vat.mode) ? (vat.mode as V2VatMode) : "";
   return {
     fields: {
@@ -505,6 +583,7 @@ export function normalizeCarV2(raw: unknown): AutoparksCarV2 {
       showPlannedPrice: typeof ps.showPlannedPrice === "boolean" ? ps.showPlannedPrice : null,
       rowVisibility: normalizeRowVisibility(ps.rowVisibility),
     },
+    ...(web ? { web } : {}),
   };
 }
 
