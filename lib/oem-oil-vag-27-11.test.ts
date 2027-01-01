@@ -6,7 +6,7 @@ describe("VAG LongLife OEM noklusējums", () => {
   it("Passat B8 2.0 TDI (WVW, 2022, dīzelis) -> 30 000 km / 24 mēn.", () => {
     expect(defaultOemOilIntervalForVehicle({ vin: "WVWZZZ3CZNE054721", fuel: ["diesel"], engineCodes: ["DTSA"] })).toEqual({
       km: 30_000,
-      kmMin: null,
+      kmMin: 15_000,
       months: 24,
     });
   });

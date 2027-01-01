@@ -55,6 +55,7 @@ function formatKmInput(n: number | null): string {
 const OEM_SOURCE_SHORT_LV: Record<Exclude<OilOemSource, "admin">, string> = {
   oe_schedule: "dīlera servisa plāns",
   equipment: "komplektācija",
+  dealer_flexible: "no dīlera ierakstiem (mainīgs)",
   oil_field_text: "eļļas komentārs",
   code_default: "noklusējums pēc markas",
 };

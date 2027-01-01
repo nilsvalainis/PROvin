@@ -470,7 +470,7 @@ describe("runDealerDataJob paid idempotency", () => {
       .map((call) => call[1]?.workspace?.sourceBlocks?.auto_records?.oilChangeIntervalNotes)
       .filter((v): v is string => typeof v === "string" && v.length > 0);
     expect(written.length).toBeGreaterThan(0);
-    expect(written.some((v) => v.includes("neatkarīgā servisā"))).toBe(true);
+    expect(written.some((v) => v.includes("starptautiskajā sistēmā"))).toBe(true);
   });
 
   it("pārraksta dīzeļa komentāru, kad VIN Lookup ieliek benzīnu", async () => {

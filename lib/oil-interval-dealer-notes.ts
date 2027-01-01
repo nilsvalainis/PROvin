@@ -32,14 +32,19 @@ import {
 export type OilNoteLang = "lv" | "en" | "ru" | "de";
 
 export const OIL_NOT_SKIPPED_NOTE: Record<OilNoteLang, string> = {
-  lv: "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.",
-  en: "This does not mean the oil change was not done - it may have been done at an independent workshop that does not enter data into the official dealer system.",
-  ru: "Это не означает, что замена масла не проводилась - её могли выполнить в независимом сервисе, который не вносит данные в официальную дилерскую систему.",
-  de: "Das bedeutet nicht, dass kein Ölwechsel durchgeführt wurde - er kann in einer freien Werkstatt erfolgt sein, die keine Daten in das offizielle Händlersystem einträgt.",
+  lv: "Tas nenozīmē, ka eļļas maiņa nav veikta - apkope, iespējams, nav ievadīta starptautiskajā sistēmā, no kuras iegūstam datus.",
+  en: "This does not mean the oil change was not done - the service may not have been entered in the international system we get the data from.",
+  ru: "Это не означает, что замена масла не проводилась - обслуживание могли не внести в международную систему, из которой мы получаем данные.",
+  de: "Das bedeutet nicht, dass kein Ölwechsel durchgeführt wurde - die Wartung wurde möglicherweise nicht in das internationale System eingetragen, aus dem wir die Daten beziehen.",
 };
 
 /** #1286 formulējums (26.11) - atpazīst un aizvieto, lai pēc pārģenerēšanas nekas nedublējas. */
 const OIL_NOT_SKIPPED_NOTE_V1: readonly string[] = [
+  // 26.11.2026 - 01.01.2027 redakcija (Nils 01.01: «starptautiska sistema no kuras mes iegustam datus»).
+  "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.",
+  "This does not mean the oil change was not done - it may have been done at an independent workshop that does not enter data into the official dealer system.",
+  "Это не означает, что замена масла не проводилась - её могли выполнить в независимом сервисе, который не вносит данные в официальную дилерскую систему.",
+  "Das bedeutet nicht, dass kein Ölwechsel durchgeführt wurde - er kann in einer freien Werkstatt erfolgt sein, die keine Daten in das offizielle Händlersystem einträgt.",
   "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus dīlera sistēmai nenodod.",
   "This does not mean the oil change was not done - it may have been done at an independent workshop that does not pass data to the dealer system.",
   "Это не означает, что замена масла не проводилась - она могла быть выполнена в независимом сервисе, который не передаёт данные в дилерскую систему.",
@@ -119,13 +124,13 @@ export function oilNoRecordsSinceNote(lang: OilNoteLang, lastDate: string): stri
   const d = formatNoteDate(lastDate);
   switch (lang) {
     case "en":
-      return `There are no records in the official dealer system after the last dealer record (${d}) - services and oil changes during this time may have been done at an independent workshop that does not enter data into the dealer system.`;
+      return `There are no records in the official dealer system after the last dealer record (${d}) - services and oil changes during this time may have been done but not entered in the international system we get the data from.`;
     case "ru":
-      return `После последней записи дилера (${d}) в официальной дилерской системе записей нет - обслуживание и замены масла за это время могли выполняться в независимом сервисе, который не вносит данные в дилерскую систему.`;
+      return `После последней записи дилера (${d}) в доступных нам данных записей нет - обслуживание и замены масла за это время могли проводиться, но не быть внесены в международную систему, из которой мы получаем данные.`;
     case "de":
-      return `Nach dem letzten Händlereintrag (${d}) gibt es im offiziellen Händlersystem keine Einträge - Wartungen und Ölwechsel in dieser Zeit können in einer freien Werkstatt erfolgt sein, die keine Daten in das Händlersystem einträgt.`;
+      return `Nach dem letzten Händlereintrag (${d}) gibt es in den uns verfügbaren Daten keine Einträge - Wartungen und Ölwechsel in dieser Zeit können erfolgt, aber nicht in das internationale System eingetragen worden sein, aus dem wir die Daten beziehen.`;
     default:
-      return `Pēc pēdējā dīlera ieraksta (${d}) oficiālajā dīlera sistēmā ierakstu nav - apkopes un eļļas maiņas šajā laikā var būt veiktas neatkarīgā servisā, kas datus dīlera sistēmā neievada.`;
+      return `Pēc pēdējā dīlera ieraksta (${d}) mums pieejamajos datos ierakstu nav - apkopes un eļļas maiņas šajā laikā, iespējams, ir veiktas, bet nav ievadītas starptautiskajā sistēmā, no kuras iegūstam datus.`;
   }
 }
 
@@ -373,7 +378,7 @@ const NOT_SKIPPED_PRESENT_RE = [
 ];
 /** Tajā pašā teikumā jābūt arī neatkarīgajam servisam - citādi piebilde nav pilna (Nils 26.11). */
 const INDEPENDENT_SERVICE_RE =
-  /neatkarīg|citā\s+servis|cit(?:ur|os)\s+servis|ārpus\s+(?:oficiālā\s+)?dīler|independent|elsewhere|outside\s+(?:the\s+)?(?:official\s+)?dealer|независим|друг(?:ом|ой)\s+(?:сервис|мастерск)|вне\s+дилер|freien\s+Werkstatt|unabhängig|anderswo|außerhalb/iu;
+  /starptautiskaj\p{L}*\s+sistēm|international\s+system|международн\p{L}*\s+систем|internationale\s+System|neatkarīg|citā\s+servis|cit(?:ur|os)\s+servis|ārpus\s+(?:oficiālā\s+)?dīler|independent|elsewhere|outside\s+(?:the\s+)?(?:official\s+)?dealer|независим|друг(?:ом|ой)\s+(?:сервис|мастерск)|вне\s+дилер|freien\s+Werkstatt|unabhängig|anderswo|außerhalb/iu;
 
 const GENERIC_PRESENT_RE =
   /bez\s+darbu\s+sarakst\p{L}*|without\s+a\s+list\s+of\s+work|без\s+перечня\s+работ|ohne\s+Arbeitsliste|bez\s+detalizēt\p{L}*\s+darb\p{L}*\s+aprakst\p{L}*|without\s+(?:a\s+)?detailed\s+(?:description\s+of\s+work|work\s+description)|без\s+(?:подробного|детального)\s+описания\s+работ|ohne\s+(?:detaillierte|genaue)\s+Arbeitsbeschreibung/iu;

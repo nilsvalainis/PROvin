@@ -138,9 +138,30 @@ export type OemVehicleHints = {
  * nav droši zināms» -> bez piebildes). Tikai modeļu gadi no 2010 (VIN 10. zīme burts) - vecajiem PD dīzeļiem
  * LongLife bija līdz 50 000 km, tos neminam. Fiksētais serviss (15 000 km / 12 mēn.) ir stingrāks, tāpēc
  * 30 000 / 24 ir droša augšējā robeža: solis virs tās pārsniedz jebkuru VAG plānu.
+ * 01.01.2027 (Nils, RS5 DECA: «neticu, ka RS audi benzinam ir 30k intervals»): 30 000 km nav fiksēts intervāls, tikai
+ * mainīgā režīma augšējā robeža - rādām «mainīgs: 15 000 līdz 30 000 km / 24 mēn.».
  * 06.12: tikai vieglajiem auto - VW komerctransportam (WV1/WV2/WV3, Crafter u.c.) noklusējuma nav.
  */
-export const VAG_LONGLIFE_OIL_INTERVAL: OemOilInterval = { km: 30_000, kmMin: null, months: 24 };
+export const VAG_LONGLIFE_OIL_INTERVAL: OemOilInterval = { km: 30_000, kmMin: 15_000, months: 24 };
+/** VAG fiksētais režīms (QI1-QI4 / «Oil change (fixed)»). */
+export const VAG_FIXED_OIL_INTERVAL: OemOilInterval = { km: 15_000, kmMin: null, months: 12 };
+/** Audi Sport / quattro GmbH (RS, R8): bez dīlera ieraksta par režīmu intervāls nav droši zināms (01.01.2027). */
+const AUDI_SPORT_RE = /(?:^|[^\p{L}\p{N}])(?:RS\s?[3-7]|RS\s?Q[38]|TT\s?RS|R8)(?:[^\p{L}\p{N}]|$)/iu;
+
+export type VagOilRegime = "flexible" | "fixed";
+
+/** VAG vieglais auto (bez komerctransporta) pēc VIN vai apraksta. */
+export function vagPassengerVehicle(h: Pick<OemVehicleHints, "vin" | "descriptions">): boolean {
+  const v = (h.vin ?? "").trim().toUpperCase();
+  const descs = (h.descriptions ?? []).map((d) => (d ?? "").trim()).filter(Boolean);
+  return (VAG_WMI_RE.test(v) || descs.some((d) => VAG_MAKE_RE.test(d))) && !vagCommercialVehicle(h);
+}
+
+/** Režīms no dzinēja eļļas maiņas ieraksta: «Inspection with Oil change (flexible)» / «(fixed)» (arī tulkots). */
+export function vagOilRegimeFromWorks(works: readonly string[]): VagOilRegime | null {
+  if (works.some((w) => /\((?:flexib|elast[īi]g|main[īi]g|variabel|гибк)[^)]*\)/iu.test(w))) return "flexible";
+  return works.some((w) => /\((?:fixed|fiks[ēe]t|fest|фикс)[^)]*\)/iu.test(w)) ? "fixed" : null;
+}
 const VAG_WMI_RE = /^(?:WVW|WVG|WAU|WA1|WUA|TRU|TMB|VSS)/i;
 const VAG_MAKE_RE = /(?:^|[^\p{L}])(?:Volkswagen|VW|Audi|[ŠS]koda|SEAT|Cupra)(?:[^\p{L}]|$)/iu;
 /** VIN 10. zīme - modeļa gads; burti A-Y (bez I, O, Q, U, Z) = 2010-2030 (vecāki gadi ar burtiem PROVIN nav aktuāli). */
@@ -182,6 +203,7 @@ function vagLongLifeDefault(vin: string, descs: readonly string[], fuels: readon
   if (v.length !== 17 || !VIN_YEAR_2010_PLUS_RE.test(v.charAt(9))) return null;
   if (fuels.some((f) => /electric|elektr|hybrid|hibr|e-?tron|gte|plug/i.test(f))) return null;
   if (!fuels.some((f) => ICE_FUEL_RE.test(f))) return null;
+  if (/^WUA/.test(v) || descs.some((d) => AUDI_SPORT_RE.test(d))) return null;
   return { ...VAG_LONGLIFE_OIL_INTERVAL };
 }
 
