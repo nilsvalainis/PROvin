@@ -140,8 +140,8 @@ import {
 import {
   buildOilIntervalSeriesForBlock,
   oilBlockIsBev,
-  oilIntervalNotesWithRequiredNotes,
 } from "@/lib/oil-change-interval-chart";
+import { oilNotesForPdf } from "@/lib/oil-comment-template";
 import { oilChangeIntervalPdfBlockCss } from "@/lib/oil-change-interval-pdf-styles";
 import {
   buildCsddBlokiPdfParts,
@@ -2725,7 +2725,7 @@ function buildAutoRecordsAvotuSubsection(
     engineCodes: [bevHints?.engineCode],
     models: [makeModel],
   });
-  const oilChangeIntervalNotes = oilIntervalNotesWithRequiredNotes(
+  const oilChangeIntervalNotes = oilNotesForPdf(
     fb,
     (b.oilChangeIntervalNotes ?? "").trim(),
     lang,

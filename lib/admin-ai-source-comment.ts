@@ -4,12 +4,11 @@ import { applySourceCommentFactGuards } from "@/lib/source-comment-fact-guards";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { findSellerHistoryAsks, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
-import { OEM_UNKNOWN_CAPTION_LV, oilBlockIsBev, oilIntervalNotesWithRequiredNotes, replaceOemOilCaption } from "@/lib/oil-change-interval-chart";
-import { buildOilCommentFromFacts, oilCommentOemKnownInCode } from "@/lib/oil-comment-template";
+import { oilBlockIsBev, oilIntervalNotesWithRequiredNotes, oilOemUnknownForBlock } from "@/lib/oil-change-interval-chart";
+import { buildOilCommentFromFacts } from "@/lib/oil-comment-template";
 import { detectOilNoteLang } from "@/lib/oil-interval-dealer-notes";
-import { formatOemOilCaption, parseOemOilIntervalFromText } from "@/lib/oem-oil-interval";
-import { oemOilVehicle } from "@/lib/oem-oil-lookup";
-import { resolveOemOilIntervalFromWeb } from "@/lib/oem-oil-lookup-store";
+import { OIL_OEM_UNPROVEN_RULE, stripUnprovenOemFromOilText } from "@/lib/oil-unproven-oem";
+import { stripOemOilIntervalClaims } from "@/lib/law-order-guards";
 import { ensureDealerCommentCodeFacts } from "@/lib/dealer-comment-code-facts";
 import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dropDealerRecommendationSentences } from "@/lib/dealer-comments-review-core";
@@ -211,7 +210,7 @@ async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<st
 
   // 29.12 (Nils: «Nav pirmā reize!!!» - viena doma trīs reizes, trīs dažādi skaitļi): eļļas komentāru veido kods no faktiem.
   // AI paliek tikai: ar roku labota teksta slīpēšanai, operatora norādēm, elektroauto un auditam bez dīlera ierakstiem;
-  // ja kods nezina ražotāja intervālu, to meklē Eiropas avotos (Nils 29.12, 3B); neatrod - «nav droši zināms».
+  // Nils 01.01.2027: ražotāja intervāls tikai no pierādīta avota (`resolveOilIntervalOemWithSource`); AI to nemeklē un neraksta.
   const oilTemplateOpts = {
     lang: input.outputLang === "source" ? null : (input.outputLang ?? "lv"),
     bev: isBev,
@@ -223,36 +222,14 @@ async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<st
   const useOilTemplate =
     oilTemplate != null &&
     (input.manualBasePlain?.trim() ? sameText(input.manualBasePlain, oilTemplate) : !input.operatorNotes?.trim());
-  const oemKnownInCode = oilCommentOemKnownInCode(input.sourceBlocks.auto_records);
-  if (useOilTemplate && oemKnownInCode) return oilTemplate;
-  // Ar roku ierakstīts vai operatora nosaukts intervāls ir pārāks par meklēšanu.
-  const oemGivenByHand = [input.manualBasePlain, input.operatorNotes].some((s) => parseOemOilIntervalFromText(s ?? "") != null);
-  const oemNeedsLookup =
-    !isBev &&
-    !oemKnownInCode &&
-    !oemGivenByHand &&
-    (isOilInterval || (targetField === "comments" && isOfficialDealerBlock(input.blockKey) && Boolean(input.includeOilIntervalSummary)));
-  const oemFromWeb = oemNeedsLookup
-    ? await resolveOemOilIntervalFromWeb(
-        oemOilVehicle({
-          makeModel: bevFingerprint?.makeModel,
-          engineCode: powertrainIdentity.engineCode || bevFingerprint?.engineCode,
-          year: bevFingerprint?.year,
-          fuel: powertrainIdentity.fuelRaw || bevFingerprint?.fuelType,
-          displacementCm3: bevFingerprint?.engineDisplacementCm3,
-        }),
-      )
-    : null;
-  if (useOilTemplate) {
-    return buildOilCommentFromFacts(input.sourceBlocks.auto_records, { ...oilTemplateOpts, oemFallback: oemFromWeb }) ?? oilTemplate;
-  }
-  const oemCaptionForText = oemNeedsLookup ? (oemFromWeb ? formatOemOilCaption(oemFromWeb) : OEM_UNKNOWN_CAPTION_LV) : null;
-  const oemPromptLine = oemCaptionForText
-    ? `\n\nPĀRBAUDĪTS RAŽOTĀJA INTERVĀLS (pārāks par visu iepriekšējo): „${oemCaptionForText}” Raksti tieši šo rindu${
-        oemFromWeb ? " un salīdzini tikai ar šo intervālu" : "; citu skaitli nenosauc un neraksti, ka intervāls ir pārsniegts vai ievērots"
-      }.`
-    : "";
-  const withOemCaption = (text: string) => (oemCaptionForText ? replaceOemOilCaption(text, oemCaptionForText) : text);
+  if (useOilTemplate) return oilTemplate;
+  const oemProven = !isBev && !oilOemUnknownForBlock(input.sourceBlocks.auto_records);
+  /** Nav pierādīts -> ražotāja rindu un vērtējumus pret to no AI teksta izņem kods, ne prompta lūgums. */
+  const dropUnprovenOem = (text: string) => {
+    if (isBev || oemProven) return text;
+    if (isOilInterval) return stripUnprovenOemFromOilText(text);
+    return isOfficialDealerBlock(input.blockKey) ? stripOemOilIntervalClaims(text) : text;
+  };
 
   const portfolioContext = isolateDealer
     ? ""
@@ -298,10 +275,13 @@ async function generateSourceCommentRaw(input: AiSourceCommentInput): Promise<st
     isOfficialDealerBlock(input.blockKey) && targetField === "serviceHistoryNotes";
   const isDealerComments = isOfficialDealerBlock(input.blockKey) && targetField === "comments";
   const includeOilIntervalRole = isDealerComments && Boolean(input.includeOilIntervalSummary) && !isBev;
+  const oilRoleOemRule = oemProven
+    ? "Pirmā rinda: „Ražotāja intervāls: X XXX km / Y mēn.” - TIEŠI skaitlis no eļļas faktu lapas."
+    : OIL_OEM_UNPROVEN_RULE;
   const oilRoleHint = includeOilIntervalRole
     ? isolateDealer
-      ? `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā; nākamā rinda sākas ar „Ražotāja intervāls:”), kur izskaidro eļļas maiņas biežumu un novirzi no ražotāja intervāla. Pirmā teikuma formāts: „Ražotāja intervāls: X XXX km / Y mēn.” šim motora kodam (vai „nav droši zināms”). Rēķini TIKAI no eļļas faktu lapas („Dzinēja eļļas maiņas no koda”) - tā pati, ko PDF tabula; tur «pēc ražotāja apkopes programmas» rindas IR eļļas maiņas. Citus avotus ignorē. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
-      : `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā; nākamā rinda sākas ar „Ražotāja intervāls:”), kur izskaidro eļļas maiņas biežumu un novirzi no ražotāja intervāla. Pirmā teikuma formāts: „Ražotāja intervāls: X XXX km / Y mēn.” šim motora kodam (vai „nav droši zināms”). Maiņu skaitu, intervālus un ražotāja intervālu ņem no eļļas faktu lapas („Dzinēja eļļas maiņas no koda”) - tā pati, ko PDF tabula; tur «pēc ražotāja apkopes programmas» rindas IR eļļas maiņas. Kontekstam drīkst izmantot AutoDNA/CarVertical/RAW un nobraukuma profilu. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
+      ? `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā), kur ar faktiem apraksti eļļas maiņas. ${oilRoleOemRule} Rēķini TIKAI no eļļas faktu lapas („Dzinēja eļļas maiņas no koda”) - tā pati, ko PDF tabula; tur «pēc ražotāja apkopes programmas» rindas IR eļļas maiņas. Citus avotus ignorē. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
+      : `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā), kur ar faktiem apraksti eļļas maiņas. ${oilRoleOemRule} Maiņu skaitu, intervālus un ražotāja intervālu ņem no eļļas faktu lapas („Dzinēja eļļas maiņas no koda”) - tā pati, ko PDF tabula; tur «pēc ražotāja apkopes programmas» rindas IR eļļas maiņas. Kontekstam drīkst izmantot AutoDNA/CarVertical/RAW un nobraukuma profilu. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
     : "";
 
   const isolateBanner = isolateDealer ? `${DEALER_ISOLATED_COMMENT_DIRECTIVE}\n\n` : "";
@@ -338,23 +318,31 @@ Uzdevums: ĪSI un PRECĪZI izrēķini un izanalizē ŠĪ auto eļļas maiņas in
             ? "TIKAI no oficiālā dīlera servisa tabulas (citi avoti šajā produktā nav)."
             : "no VISIEM iegūtajiem datiem (dīlera servisa tabula, AutoDNA/CarVertical/RAW servisa teksti, nobraukuma līkne, motorstundu / pilsētas-šosejas profils, ražotāja intervāls no konteksta vai agregātu pakas)."
         }
-PIRMĀ teikuma formāts (obligāti, lai PDF krāsotu pret OEM; „mēn.” ar punktu):
-Ražotāja intervāls: [km] km / [mēneši] mēn. ([motora kods])
-Ja eļļas faktu lapā ir rinda „Ražotāja intervāls: …” vai OneAuto OE Service Schedule norma - pirmajā rindā raksti TIEŠI to skaitli (OneAuto grafikam priekšroka, ja tas atšķiras no iepriekšējā teksta normas). „fiksēts” / „Longlife” / „CBS” drīkst rakstīt TIKAI, ja tas ir dīlera datos vai agregātu pakā ŠIM motora kodam. „Ražotāja intervāls: nav droši zināms” - TIKAI, ja faktu lapā normas nav un ražotāja plānu šim dzinēja kodam / markai nevar noteikt. NEIZDOMĀ 15 000 km pēc noklusējuma.
-PDF virs šī teksta jau drukā tabulu ar KATRU eļļas maiņu (datums, km, intervāls km, mēneši, josla pret ražotāja intervālu) un kopsavilkuma kartītes (skaits, vidējais km, vidējais laiks). Tabulas rindas NEPĀRRAKSTI: nekādu „26 435 km (9 mēn.), 25 005 km (8 mēn.) …” uzskaitījumu un nekādu visu datumu saraksta.
+${
+          oemProven
+            ? "PIRMĀ rinda (obligāti): Ražotāja intervāls: [km] km / [mēneši] mēn. ([motora kods]) - TIEŠI skaitlis no eļļas faktu lapas; citu nenosauc."
+            : OIL_OEM_UNPROVEN_RULE
+        }
+PDF virs šī teksta jau drukā tabulu ar KATRU eļļas maiņu (datums, km, intervāls km, mēneši, josla) un kopsavilkuma kartītes (skaits, vidējais km, vidējais laiks). Tabulas rindas NEPĀRRAKSTI: nekādu „26 435 km (9 mēn.), 25 005 km (8 mēn.) …” uzskaitījumu un nekādu visu datumu saraksta.
 Jāatbild tālāk (tikai secinājumi):
-- kopējā aina: intervālu starp eļļas maiņām diapazons (piem. „Intervāli starp tām ir no 29 660 līdz 38 620 km un 10-17 mēneši.”) un vai tas atbilst ražotāja intervālam. Ražotāja intervālu (km / mēn.) tekstā NEATKĀRTO - tas jau ir pirmajā rindā un PDF tabulā;
-- kuri intervāli ir garāki par ražotāja intervālu un par cik (nosauc ne vairāk kā 1-2 lielākos ar datumiem);
+- kopējā aina: intervālu starp eļļas maiņām diapazons (piem. „Intervāli starp tām ir no 29 660 līdz 38 620 km un 10-17 mēneši.”)${
+          oemProven
+            ? " un vai tas atbilst ražotāja intervālam. Ražotāja intervālu (km / mēn.) tekstā NEATKĀRTO - tas jau ir pirmajā rindā un PDF tabulā;\n- kuri intervāli ir garāki par ražotāja intervālu un par cik (nosauc ne vairāk kā 1-2 lielākos ar datumiem);"
+            : ";"
+        }
 - pēdējā eļļas maiņa dīlera datos (datums, km) - kā fakts, bez vērtējuma. NERAKSTI «kopš tās pagājuši N mēneši» / «līdz šodienai pagājuši» (laiks kopš pēdējā ieraksta jau ir PDF kartītē);
-- PERIODS PĒC PĒDĒJĀS EĻĻAS MAIŅAS: ja no pēdējās fiksētās eļļas maiņas līdz pēdējam dīlera ierakstam nobraukts vairāk km vai pagājis vairāk mēnešu nekā ražotāja intervāls, rindkopā par pēdējo ierakstu to nosauc skaidri kā pārsniegumu ar skaitļiem (piem. „No 06.05.2021 (78 095 km) līdz pēdējam dīlera ierakstam 15.07.2026 (197 857 km) nobraukti 119 762 km un pagājuši 62 mēneši - tas pārsniedz ražotāja intervālu.”). Teikums „visi intervāli iekļaujas / neviens nepārsniedz” attiecas TIKAI uz intervāliem starp eļļas maiņām - ja periods pēc pēdējās maiņas ir pārsniegts, raksti „visi intervāli starp eļļas maiņām iekļaujas…”, nevis vispārīgi „neviens nepārsniedz”.
-PDF krāsas (zaļa = dīlera intervāls iekļaujas OEM, neitrāls pelēks = dīlera datos garāks, svītrojums = datu iztrūkums) rēķina kods no pirmās rindas. Neraksti krāsu vārdus. Garāks intervāls NAV apgalvojums, ka eļļa nav mainīta.
+${
+          oemProven
+            ? `- PERIODS PĒC PĒDĒJĀS EĻĻAS MAIŅAS: ja no pēdējās fiksētās eļļas maiņas līdz pēdējam dīlera ierakstam nobraukts vairāk km vai pagājis vairāk mēnešu nekā ražotāja intervāls, rindkopā par pēdējo ierakstu to nosauc skaidri kā pārsniegumu ar skaitļiem (piem. „No 06.05.2021 (78 095 km) līdz pēdējam dīlera ierakstam 15.07.2026 (197 857 km) nobraukti 119 762 km un pagājuši 62 mēneši - tas pārsniedz ražotāja intervālu.”). Teikums „visi intervāli iekļaujas / neviens nepārsniedz” attiecas TIKAI uz intervāliem starp eļļas maiņām - ja periods pēc pēdējās maiņas ir pārsniegts, raksti „visi intervāli starp eļļas maiņām iekļaujas…”, nevis vispārīgi „neviens nepārsniedz”.`
+            : "- PERIODS PĒC PĒDĒJĀS EĻĻAS MAIŅAS: ja tas ir garš, nosauc tikai faktu (no kura datuma un km līdz kuram, cik km un mēnešu) un ka eļļas maiņa šajā laikā dīlera datos nav norādīta. Bez vērtējuma."
+        }
 Ja eļļas maiņu ierakstu nav vai to ir par maz - tā arī saki; NEIZDOMĀ apkopes.
-Ja oficiālajā dīlerī ir periods bez ierakstiem, kas garāks par ražotāja intervālu, vai dīlera intervāls datos ir garāks par OEM: tas ir fakta iztrūkums datos, ne pierādījums, ka eļļa nav mainīta. Piebildi, ka apkope varēja netikt ievadīta starptautiskajā sistēmā, un piebildi par ierakstiem bez darbu apraksta pievieno kods - pats to neraksti. To NESAUC par pirkuma risku, NEAPGALVO, ka intervāls ir pārkāpts, un NEDOD ieteikumus (rēķinu prasīšana, pilsētas intervāli u.tml.).
+Garš periods bez ierakstiem ir fakta iztrūkums datos, ne pierādījums, ka eļļa nav mainīta. Piebildi, ka apkope varēja netikt ievadīta starptautiskajā sistēmā, un piebildi par ierakstiem bez darbu apraksta pievieno kods - pats to neraksti. To NESAUC par pirkuma risku, NEAPGALVO, ka intervāls ir pārkāpts, un NEDOD ieteikumus (rēķinu prasīšana, pilsētas intervāli u.tml.).
 ${DEALER_FACTS_ONLY_DIRECTIVE}
 Neiekļauj remonta/apkopes EUR. Neatkārto pilnu nobraukuma eseju un neatkārto „Servisa vēsture” žurnālu vārds vārdā — šeit ir TIKAI intervālu analīze.
 Lielos mezglus, kārbas eļļu, remontus, kampaņas un citus darbus šeit NERAKSTI (nekādas rindkopas „Lielo mezglu apkopes”) - tie pieder atsevišķajam laukam „Komentāri”.
 VĀRDI: raksti „intervāls / intervāli starp eļļas maiņām”, NEKAD „solis”, „soļi”, „soļu diapazons”, „nobraukuma solis” (EN „interval(s) between oil changes”, ne „step”; RU „интервал(ы) между заменами масла”, ne „шаг”; DE „Intervall(e) zwischen den Ölwechseln”, ne „Schritt”).
-Garums: 2–3 īsas rindkopas. Bez virsraksta pirms pirmās rindas: teksts sākas tieši ar „Ražotāja intervāls:”. Pārējām rindkopām virsraksts savā rindā, tad rindkopa. Bez *, **.${
+Garums: 2–3 īsas rindkopas. Bez virsraksta pirms pirmās rindas: ${oemProven ? "teksts sākas tieši ar „Ražotāja intervāls:”" : "teksts sākas ar virsrakstu „Eļļas maiņu regularitāte”"}. Pārējām rindkopām virsraksts savā rindā, tad rindkopa. Bez *, **.${
           input.highlightMajorAssemblies ? `\n\n${DEALER_MAJOR_ASSEMBLIES_DIRECTIVE}` : ""
         }${input.outputLang ? `\n\n${dealerCommentLanguageDirective(input.outputLang)}` : ""}`,
         {
@@ -462,7 +450,7 @@ ${
             unlimitedLength: isDealerComments,
             includeOilIntervalRole,
           }),
-    userPrompt: `${userPrompt}${oemPromptLine}`,
+    userPrompt,
     qualityField: isDealerComments ? "source_dealer" : "source",
     temperature: 0.25,
   });
@@ -479,7 +467,7 @@ ${
     // («Ieteicams pieprasīt pārdevējam apkopju dokumentus…») - ✨ / FLASH MAX / dīlera pārbaude gāja bez filtra.
     return oilIntervalNotesWithRequiredNotes(
       input.sourceBlocks.auto_records,
-      softenDealer(dropDealerRecommendationSentences(dropAwd(withOemCaption(generated)))),
+      softenDealer(dropDealerRecommendationSentences(dropAwd(dropUnprovenOem(generated)))),
       lang,
       isBev
         ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode }
@@ -490,11 +478,11 @@ ${
   if (isServiceHistory) return dropAwd(generated);
   // 27.11: dīlera „Komentāri” - tikai fakti (#1118), deterministiski arī ārpus dīlera ielases darba.
   const factsOnly = (text: string) => softenDealer(isDealerComments ? dropDealerRecommendationSentences(text) : text);
-  const cleaned = factsOnly(dropAwd(keepSourceCommentAfterExpansionStrip(withOemCaption(generated))));
+  const cleaned = factsOnly(dropAwd(keepSourceCommentAfterExpansionStrip(dropUnprovenOem(generated))));
   if (!commentContradictsPowertrain(cleaned, powertrainIdentity)) return cleaned;
-  const retryPrompt = `${userPrompt}${oemPromptLine}\n\n${powertrainBlock}\nVALIDATOR: iepriekšējā izeja runāja pretī ielādētajai degvielai vai dzinēja kodam. Pārraksti bez pretrunas.`;
+  const retryPrompt = `${userPrompt}\n\n${powertrainBlock}\nVALIDATOR: iepriekšējā izeja runāja pretī ielādētajai degvielai vai dzinēja kodam. Pārraksti bez pretrunas.`;
   const retried = keepSourceCommentAfterExpansionStrip(
-    withOemCaption(await adminGenerateExpertText({
+    dropUnprovenOem(await adminGenerateExpertText({
       modelTier: input.modelTier,
       systemInstruction: aiSourceCommentSystemPrompt(blockLabel, {
         unlimitedLength: isDealerComments,

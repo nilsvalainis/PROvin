@@ -329,5 +329,8 @@
  * - 2026-12-31.0 - Audi A3 (FlashMax pret nosūtīto): risku rindkopu beigas, klātienes sīkumi, pirmais īpašnieks-dīleris citā
  *   valstī kā iespēja, bojājumi «nav» divās rindkopās, portrets tikai fakti; tirdzniecības reģistra auto - bez atļaujas
  *   termiņa un OCTA kopsavilkumā; locījumi «dzinēju iedarbināt aukstu» un labs DPF mērījums - kodā.
+ * - 2027-01-01.0 - Ražotāja eļļas intervāls TIKAI no pierādīta avota par šo auto (admins, ražotāja plāns šim VIN, rūpnīcas
+ *   kods). Citādi to nepiemin vispār un nevērtē - tikai fakti un grafiks. Markas / dzinēja noklusējumi un AI meklēšana
+ *   izņemta; AI un vecos tekstus attīra kods (lib/oil-unproven-oem.ts).
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-31.0";
+export const PROVIN_AI_PROMPT_VERSION = "2027-01-01.0";

@@ -161,7 +161,11 @@ describe("4-5) prompti", () => {
   it("eļļas prompts: neatkārto ražotāja intervālu, bez «kopš tās pagājuši N mēneši»", async () => {
     captured.length = 0;
     const sb = mergeSourceBlocksWithDefaults({
-      auto_records: { ...emptyAutoRecordsBlock(), serviceWorks: X3_NORMAL },
+      auto_records: {
+        ...emptyAutoRecordsBlock(),
+        serviceWorks: X3_NORMAL,
+        oilIntervalChart: { rows: [], oemKm: 30_000, oemMonths: 24, highlightOverOem: true, useSavedRows: false },
+      },
     } as never);
     await generateSourceCommentWithAi({
       sessionId: "test",

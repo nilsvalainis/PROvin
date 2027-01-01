@@ -134,6 +134,7 @@ const TERMS: Record<string, Tr> = {
   "Stāvoklis": t("Condition", "Состояние", "Zustand"),
   "Kluču biezums": t("Pad thickness", "Толщина колодок", "Belagstärke"),
   "Pārdevēja vērtējums": t("Seller's rating", "Оценка продавца", "Verkäuferbewertung"),
+  "Intervāla grafiks": t("Interval chart", "График интервала", "Intervallgrafik"),
   "Pret ražotāja intervālu": t("Against manufacturer interval", "К интервалу производителя", "Im Vergleich zum Herstellerintervall"),
   "Motora pārsegs": t("Bonnet", "Капот", "Motorhaube"),
   "Priekšējais buferis": t("Front bumper", "Передний бампер", "Stoßstange vorne"),

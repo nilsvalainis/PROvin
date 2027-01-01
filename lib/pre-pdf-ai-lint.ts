@@ -231,7 +231,7 @@ export function checkOrderLawLint(
     if (order.oilOemUnknown && SYNTHESIS_LABELS.has(f.label)) {
       const hit = findOemOilIntervalClaims(text)[0];
       if (hit) {
-        push(f.label, "law_oil_oem_unknown", "ražotāja eļļas intervāls šim auto «nav droši zināms» - skaitli un pārsniegumu neraksta (Nils 06.12).", hit);
+        push(f.label, "law_oil_oem_unknown", "ražotāja eļļas intervāls šim auto nav pierādīts - to nepiemin un pret to nevērtē (Nils 01.01.2027).", hit);
       }
     }
     if (order.intermediary) {

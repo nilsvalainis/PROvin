@@ -1,8 +1,7 @@
-/** 04.12 (Nils): «aizmugures piedziņa», Toyota/Lexus eļļas noklusējums, PDF simbolu lint. */
+/** 04.12 (Nils): «aizmugures piedziņa», PDF simbolu lint. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { translateDealerVehicleValue } from "@/lib/dealer-vehicle-value-i18n";
-import { defaultOemOilIntervalForVehicle, TOYOTA_LEXUS_OIL_INTERVAL } from "@/lib/oem-oil-interval";
 import { normalizeReportPdfGlyphs, pdfUnsupportedGlyphs } from "@/lib/report-pdf-glyphs";
 import { buildTechnicalInspectionHistoryTableHtml } from "@/lib/csdd-inspection-history-html";
 import { repairRawCcVinDamageDescription } from "@/lib/cc-vin-damage-text";
@@ -13,24 +12,6 @@ describe("aizmugures piedziņa (LV)", () => {
     expect(translateDealerVehicleValue("drive", "aizmugurpiedziņa", "lv")).toBe("aizmugures piedziņa");
     expect(translateDealerVehicleValue("drive", "Front-Wheel Drive", "lv")).toBe("priekšpiedziņa");
     expect(translateDealerVehicleValue("transmission", "Auto trans for rear-wheel drive", "lv")).not.toMatch(/aizmugurpiedziņ/);
-  });
-});
-
-describe("Toyota / Lexus eļļas ražotāja noklusējums 15 000 km / 12 mēn.", () => {
-  it("pēc VIN WMI un pēc markas apraksta", () => {
-    expect(defaultOemOilIntervalForVehicle({ vin: "JTDKB20U093000001", fuel: ["petrol"] })).toEqual(TOYOTA_LEXUS_OIL_INTERVAL);
-    expect(defaultOemOilIntervalForVehicle({ vin: "XXXXXXXXXXXXXXXXX", descriptions: ["Lexus RX 450h"], fuel: ["hybrid"] })).toEqual({
-      km: 15_000,
-      kmMin: null,
-      months: 12,
-    });
-    expect(defaultOemOilIntervalForVehicle({ vin: "SB1ZS3JE20E000001", descriptions: ["Toyota Auris"] })?.km).toBe(15_000);
-  });
-  it("elektroauto - nekā; citas markas nemainās", () => {
-    expect(defaultOemOilIntervalForVehicle({ vin: "JTMABAAA000000001", descriptions: ["Toyota bZ4X"], fuel: ["electric"] })).toBeNull();
-    expect(defaultOemOilIntervalForVehicle({ vin: "JTDKB20U093000001", fuel: ["electric"] })).toBeNull();
-    expect(defaultOemOilIntervalForVehicle({ vin: "WBA5R1C0XLFH42873", fuel: ["diesel"] })?.km).toBe(30_000);
-    expect(defaultOemOilIntervalForVehicle({ vin: "VF1RFB00X56789012", fuel: ["diesel"] })).toBeNull();
   });
 });
 

@@ -3,24 +3,23 @@
  *
  * Līdz šim tekstu rakstīja AI, bet kods tam pielika piebildes: viena doma bija trīs reizes un par vienu faktu bija trīs
  * dažādi skaitļi (12, 9 un 10). Visi šī lauka fakti ir aprēķināmi, tāpēc tekstu veido šablons (LV / EN / RU / DE):
- *  1) «Ražotāja intervāls: …» (tikai, ja droši zināms);
+ *  1) «Ražotāja intervāls: …» - TIKAI, ja pierādīts šim auto (Nils 01.01.2027); citādi rindas nav un teksts neko nevērtē;
  *  2) eļļas maiņu regularitāte - skaits, datumi, starpības, kur pārsniegts;
  *  3) periods pēc pēdējās maiņas - tikai, ja būtisks: VIENA atruna un VIENS teikums ar VIENU apmeklējumu skaitu.
  * Dublikāts vai otrs skaitlis nav iespējams pēc uzbūves. Tīrs fails, bez AI.
  */
+import { aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
 import type { AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { formatOemOilCaption, oilIntervalKmTolerance, type OemOilInterval } from "@/lib/oem-oil-interval";
 import {
   buildOilIntervalSeriesForBlock,
   dealerOilIntervalSourceRows,
-  OEM_UNKNOWN_CAPTION_LV,
   oilBlockIsBev,
   oilExceededIntervalsForBlock,
   oilGenericDatesBeforeFirstChange,
-  oilOemUnknownForBlock,
+  oilIntervalNotesWithRequiredNotes,
   oilTailSpanForBlock,
-  resolveOilIntervalOemWithSource,
 } from "@/lib/oil-change-interval-chart";
 import {
   OIL_DEALER_GAP_KM,
@@ -40,7 +39,6 @@ import {
   ruForm,
   type OilNoteLang,
 } from "@/lib/oil-interval-dealer-notes";
-
 
 type Words = {
   regularity: string;
@@ -201,20 +199,12 @@ const WORDS: Record<OilNoteLang, Words> = {
 export type OilCommentOptions = {
   /** `null` / nav dots - valoda no dīlera darbu teksta (RAW produkts). */
   lang?: OilNoteLang | null;
-  /** Ražotāja intervāls, ja kods to nezina, bet tas ir zināms citādi (divu modeļu meklēšana Eiropas avotos, `oem-oil-lookup.ts`). */
-  oemFallback?: OemOilInterval | null;
   engineCode?: string | null;
   bev?: boolean;
   nowMs?: number;
 };
 
-/** Vai pirmajai rindai kods jau zina ražotāja intervālu (vai droši zina, ka tas nav zināms) - tad AI nevajag. */
-export function oilCommentOemKnownInCode(block: AutoRecordsBlockState): boolean {
-  return oilOemUnknownForBlock(block) || resolveOilIntervalOemWithSource(block) != null;
-}
-
-function oemCaption(oem: OemOilInterval | null, code: string, cbs: boolean): string {
-  if (!oem) return OEM_UNKNOWN_CAPTION_LV;
+function oemCaption(oem: OemOilInterval, code: string, cbs: boolean): string {
   const cap = formatOemOilCaption(oem);
   const extra = [code.trim(), cbs ? "CBS" : ""].filter(Boolean).join(", ");
   return extra ? `${cap.replace(/km\.$/, "km")} (${extra})` : cap;
@@ -231,15 +221,13 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
   const lang = opts.lang ?? detectOilNoteLang(rows.map((r) => r.works).join("\n"));
   const w = WORDS[lang];
 
-  const known = oilOemUnknownForBlock(source) ? null : (resolveOilIntervalOemWithSource(source)?.oem ?? opts.oemFallback ?? null);
-  const code = opts.engineCode ?? source.outvinReport?.vehicleInfo?.engineCode ?? "";
-  const vin = source.outvinReport?.vehicleInfo?.vinCode || source.oneautoIngest?.lastFetchedVin || "";
-  const caption = oemCaption(known, code, /^(?:WBA|WBS|WBX|WBY|WMW)/i.test(vin));
-  // Turpmāk visi aprēķini ir ar tieši to intervālu, kas ir pirmajā rindā (tāpat to nolasīs PDF tabula un vārti).
-  const block: AutoRecordsBlockState = { ...source, oilChangeIntervalNotes: caption };
+  const block = source;
   const series = buildOilIntervalSeriesForBlock({ ...block, ...(block.oilIntervalChart ? { oilIntervalChart: { ...block.oilIntervalChart, highlightOverOem: true } } : {}) });
   const oem = series.oem;
-  const intervals = oilExceededIntervalsForBlock(block, { oemText: caption, claimText: "", nowMs: opts.nowMs });
+  const code = opts.engineCode ?? source.outvinReport?.vehicleInfo?.engineCode ?? "";
+  const vin = source.outvinReport?.vehicleInfo?.vinCode || source.oneautoIngest?.lastFetchedVin || "";
+  const caption = oem ? oemCaption(oem, code, /^(?:WBA|WBS|WBX|WBY|WMW)/i.test(vin)) : "";
+  const intervals = oilExceededIntervalsForBlock(block, { claimText: "", nowMs: opts.nowMs });
   const tail = oilTailSpanForBlock(block);
 
   const at = (date: string, km: number | null): string => {
@@ -337,7 +325,7 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
   if (before || after) body.push(w.missing(before, after, pts.length === 1));
   if (first && !tailMatters && (before || after || over.length > 0)) body.push(...notes);
 
-  const paragraphs = [caption, `${w.regularity}\n${body.join(" ")}`];
+  const paragraphs = [...(caption ? [caption] : []), `${w.regularity}\n${body.join(" ")}`];
   if (first && tail && tailMatters) {
     const kmIsReason = tail.km != null && (oem == null || tail.km > oem.km);
     const months = kmIsReason ? null : tail.months;
@@ -353,4 +341,23 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
   // Atruna jau ir - otrreiz «var būt veiktas neatkarīgā servisā» neraksta.
   if (since && !text.includes(OIL_NOT_SKIPPED_NOTE[lang])) return `${text} ${oilNoRecordsSinceNote(lang, since.fromDate)}`;
   return text;
+}
+
+/**
+ * Eļļas lauka teksts PDF vajadzībām. Saglabātam (vecam) tekstam, no kura nepierādīts ražotāja intervāls izņemts un pāri
+ * nav palicis nekas saturīgs, lieto koda faktu tekstu - klients nepaliek ar tabulu bez paskaidrojuma.
+ */
+export function oilNotesForPdf(
+  block: AutoRecordsBlockState,
+  text: string,
+  lang?: OilNoteLang | null,
+  opts: { bev?: boolean; engineCode?: string | null; nowMs?: number } = {},
+): string {
+  const out = oilIntervalNotesWithRequiredNotes(block, text, lang, opts);
+  if (!text.trim() || opts.bev || out === text) return out;
+  const plain = out.replace(/<[^>]+>/g, " ").trim();
+  // Saturīgs = vismaz viens pilns teikums ar skaitli (datums, km vai skaits).
+  if (/\d[^.!?]*[.!?]/.test(plain)) return out;
+  const facts = buildOilCommentFromFacts(block, { ...opts, lang: lang ?? detectOilNoteLang(text) });
+  return facts ? aiExpertSourceCommentToRichHtml(facts) : out;
 }

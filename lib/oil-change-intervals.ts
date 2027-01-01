@@ -826,9 +826,8 @@ function coverPercents(series: OilChangeIntervalSeries): {
 }
 
 function oemRefHtml(oem: OemOilInterval | null): string {
-  if (!oem) {
-    return `<div class="pdf-oil-int__ref">Ražotāja intervāls nav droši zināms. Ievērošanu nevērtējam. Joslas rāda tikai, cik kilometru dīlera dati apliecina.</div>`;
-  }
+  // Nils 01.01.2027: nepierādītu intervālu nepieminam vispār - paliek fakti un grafiks.
+  if (!oem) return "";
   const cap = formatOemOilCaption(oem);
   const extra =
     oem.kmMin != null && oem.kmMin < oem.km
@@ -974,7 +973,7 @@ export function buildOilChangeIntervalPdfHtml(
     ${coverageHtml(series)}
     ${oemRefHtml(series.oem)}
     <table class="pdf-oil-int__table">
-      <thead><tr><th>Datums</th><th>Nobraukums</th><th>Intervāls</th><th>Periods</th><th>Pret ražotāja intervālu</th></tr></thead>
+      <thead><tr><th>Datums</th><th>Nobraukums</th><th>Intervāls</th><th>Periods</th><th>${series.oem ? "Pret ražotāja intervālu" : "Intervāla grafiks"}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     ${possibleNote}
