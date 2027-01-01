@@ -2,6 +2,7 @@
 # PROVIN Google precizs VIN relejs: uzstadisana uz Hetzner. Palaist ka root no izpakosanas mapes.
 # Neaiztiek citus servisus un Caddy. Env failu neaiztiek, ja jau eksiste. Uzskaites datubazi (skaititajus) NEdzes.
 set -euo pipefail
+export PATH="$PATH:/usr/sbin:/sbin"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd /
 APP_DIR=/opt/provin-google-vin

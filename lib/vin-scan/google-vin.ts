@@ -44,6 +44,7 @@ export const GOOGLE_VIN_BLOCKED_DOMAINS: readonly string[] = [
   "vinaudit.com",
   "vinlookup.io",
   "vinpit.com",
+  "vininspect.com",
   "vin-info.com",
   "cebia.cz",
   "cebia.sk",
