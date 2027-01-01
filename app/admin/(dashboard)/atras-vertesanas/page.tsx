@@ -8,7 +8,7 @@ import { listingPeekReminderDue } from "@/lib/listing-peek-reminder";
 import { listListingPeeks, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 import { readQuickEval } from "@/lib/quick-eval-store";
-import { quickEvalBasics, quickEvalDraft, quickEvalListRow, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { quickEvalBasics, quickEvalDraft, quickEvalListRow, quickEvalWaitingSummary, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +75,8 @@ export default async function AdminListingPeeksPage({
       listingUrl,
       exported: exports.length > 0,
       remind: listingPeekReminderDue(peek, { bought: exports.length > 0 }, now),
-      hasDraft: Boolean(quickEvalDraft(peek, doc?.summary?.comment)),
+      // Automātiski ģenerētais teksts nav operatora iesākts melnraksts.
+      hasDraft: quickEvalDraft(peek, doc?.summary?.comment)?.source === "manual",
       bought: exports.map((x) => product.get(x.sessionId)).find(Boolean) ?? null,
       now,
     });
@@ -89,5 +90,5 @@ export default async function AdminListingPeeksPage({
         }
       : null;
 
-  return <AdminQuickEvalList rows={rows} total={found.length} tab={tab} query={q} counts={counts} conversion={conversion} />;
+  return <AdminQuickEvalList rows={rows} total={found.length} tab={tab} query={q} counts={counts} waiting={quickEvalWaitingSummary(entries.filter((e) => inTab(e, "pending")), now)} conversion={conversion} />;
 }

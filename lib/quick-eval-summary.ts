@@ -381,11 +381,13 @@ export type QuickEvalMileagePoint = {
   source: string;
   /** Datums kā avotā (rādīšanai). */
   date: string;
+  /** Valsts ISO2, kur rādījums fiksēts (sludinājumam nav). */
+  country?: string;
 };
 
 export type QuickEvalMileageDrop = { from: QuickEvalMileagePoint; to: QuickEvalMileagePoint; km: number };
 
-export type QuickEvalMileageReading = { date: string; odometer: string; source: string; /** Ja `date` nav lasāms - ņem šo (piem. avota skenēšanas datums). */ fallbackDate?: string };
+export type QuickEvalMileageReading = { date: string; odometer: string; source: string; /** Ja `date` nav lasāms - ņem šo (piem. avota skenēšanas datums). */ fallbackDate?: string; country?: string };
 
 /** «2021-10-05», «05.10.2021», «2021.10.05», «10/2021», «10.2021», «2021» -> ms (UTC). */
 export function parseLooseDateMs(raw: string): number | null {
@@ -434,9 +436,17 @@ export function buildQuickEvalMileagePoints(readings: readonly QuickEvalMileageR
     const key = `${new Date(t).toISOString().slice(0, 10)}|${km}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: (r.date.trim() || (r.fallbackDate ?? "").trim()) });
+    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: (r.date.trim() || (r.fallbackDate ?? "").trim()), ...(r.country ? { country: r.country } : {}) });
   }
   return out.sort((a, b) => a.t - b.t || a.km - b.km);
+}
+
+/**
+ * Tikai atšķirīgie rādījumi: sludinājums to pašu km atkārto katrā cenas maiņā, tāpēc tā atkārtojumu izmet,
+ * ja tāds pats km jau ir agrāk (no jebkura avota). Apskates, servisu un izsoles neaiztiek.
+ */
+export function distinctMileagePoints(points: readonly QuickEvalMileagePoint[]): QuickEvalMileagePoint[] {
+  return points.filter((p, i) => p.kind !== "listing" || !points.slice(0, i).some((e) => e.km === p.km));
 }
 
 /**

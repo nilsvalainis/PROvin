@@ -740,6 +740,7 @@ export function AdminVinScanV4({
   forecastYear: forecastYearProp = null,
   view = "full",
   ios: iosProp,
+  hideRecalls = false,
 }: {
   vin: string;
   plate?: string;
@@ -749,6 +750,8 @@ export function AdminVinScanV4({
   rows: readonly VinScanV4Row[];
   busy: boolean;
   scannedAt: string;
+  /** Ātrais vērtējums: atsaukumus nerāda (arī «nav atrasts» ne). */
+  hideRecalls?: boolean;
   /** CSDD API (1. solis). */
   csdd?: CsddTechData | null;
   csddMessage?: string;
@@ -926,7 +929,7 @@ export function AdminVinScanV4({
       ) : (
         nf("Izsoles")
       )}
-      {facts?.recalls.count ? (
+      {hideRecalls ? null : facts?.recalls.count ? (
         <Fact k="Atsaukumi" v={`${facts.recalls.count} atrasti`} s={facts.recalls.items.slice(0, 2).join(" · ")} risk />
       ) : (
         nf("Atsaukumi")
