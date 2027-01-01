@@ -371,7 +371,7 @@ export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
   admin: "admina iestatīts eļļas tabulā",
   oe_schedule: "dīlera servisa plāns šim VIN (OneAuto OE Service Schedule)",
   equipment: "auto komplektācijas opcija ar eļļas intervālu (dīlera aprīkojuma saraksts)",
-  dealer_flexible: "dīlera eļļas maiņu ieraksti ar mainīgo režīmu «(flexible)» (VAG: 15 000 līdz 30 000 km / 24 mēn.)",
+  dealer_flexible: "dīlera eļļas maiņu ieraksti ar mainīgo režīmu «(flexible)» (VAG: 15 000 km / 12 mēn. vai mainīgais līdz 30 000 km / 24 mēn.)",
   oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
   code_default:
     "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG vieglie LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
@@ -679,7 +679,7 @@ export function applyDefaultOemLine(block: AutoRecordsBlockState, text: string):
 export const OEM_UNKNOWN_CAPTION_LV = "Ražotāja intervāls: nav droši zināms.";
 /** Pirmā rinda ar skaitli: «Ražotāja intervāls: 30 000 km / 24 mēn.», «… mainīgs: 15 000 līdz 30 000 km.». */
 const OEM_CAPTION_ANY_RE =
-  /Ražotāja intervāls(?:\s+mainīgs)?:\s*[\d\s\u00a0]+(?:\s*(?:-|līdz)\s*[\d\s\u00a0]+)?\s*km(?:\s*(?:\/|,|un|vai)\s*\d+\s*mēn\.?)?\.?/i;
+  /Ražotāja intervāls(?:\s+mainīgs)?:\s*[\d\s\u00a0]+(?:\s*(?:-|līdz)\s*[\d\s\u00a0]+)?\s*km(?:\s*(?:\/|,|un|vai)\s*\d+\s*mēn\.?)?(?:\s*vai mainīgais līdz\s*[\d\s ]+km\s*\/\s*\d+\s*mēn\.?)?\.?/i;
 
 /** Pirmo rindu «Ražotāja intervāls: …» (skaitlis vai «nav droši zināms») aizvieto ar pārbaudīto. */
 export function replaceOemOilCaption(text: string, caption: string): string {

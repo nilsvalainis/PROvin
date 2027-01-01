@@ -392,6 +392,7 @@ const TERMS: Record<string, Tr> = {
   "Mehāniskās daļas": t("Mechanical parts", "Механические части", "Mechanische Teile"),
 
   // Eļļas maiņas intervāli
+  "vai mainīgais līdz": t("or flexible up to", "или гибкий до", "oder flexibel bis"),
   "Ražotāja intervāls": t("Manufacturer interval", "Интервал производителя", "Herstellerintervall"),
   Sākums: t("Start", "Начало", "Beginn"),
   "Datu iztrūkums": t("Data gap", "Пробел в данных", "Datenlücke"),
