@@ -224,6 +224,17 @@ export function quickEvalWaiting(createdAt: string, now: number): string {
   return h < 72 ? `${h} h` : `${Math.floor(h / 24)} d`;
 }
 
+/** Saraksta augša: cik klientu gaida un cik ilgi gaida vecākais neatbildētais. */
+export function quickEvalWaitingSummary(open: readonly Pick<ListingPeekEntry, "createdAt">[], now: number): string {
+  const times = open.map((e) => Date.parse(e.createdAt)).filter(Number.isFinite);
+  const late = times.filter((t) => now - t >= 24 * 3600_000).length;
+  return [
+    `${open.length} gaida atbildi`,
+    ...(times.length ? [`visilgāk ${quickEvalWaiting(new Date(Math.min(...times)).toISOString(), now)}`] : []),
+    ...(late ? [`ilgāk par 24 h: ${late}`] : []),
+  ].join(" · ");
+}
+
 const BOUGHT: Record<string, string> = {
   "PROVIN AUDITS": "Nopirka AUDITU",
   "PROVIN MINI": "Nopirka MINI",
@@ -333,12 +344,12 @@ export function quickEvalStepsDone(status: QuickEvalAutoStatus | null | undefine
 export function quickEvalDraft(
   peek: Pick<ListingPeekEntry, "commentSentAt" | "commentDraft" | "commentDraftAt">,
   stored: { text: string; source: string; at: string } | null | undefined,
-): { text: string; source: "ai" | "manual" } | null {
+): { text: string; source: "ai" | "manual"; at: string } | null {
   const sentAt = Date.parse(peek.commentSentAt ?? "");
   const own = stored && stored.source !== "template" && stored.text.trim() ? stored : null;
   if (own && Number.isFinite(sentAt) && Date.parse(own.at) <= sentAt) return null;
   const draft = peek.commentDraft?.trim() ? peek.commentDraft : "";
   const draftNewer = draft && (!own || Date.parse(peek.commentDraftAt ?? "") > Date.parse(own.at));
-  if (draftNewer) return { text: peek.commentDraft!, source: "manual" };
-  return own ? { text: own.text, source: own.source === "ai" ? "ai" : "manual" } : null;
+  if (draftNewer) return { text: peek.commentDraft!, source: "manual", at: peek.commentDraftAt ?? "" };
+  return own ? { text: own.text, source: own.source === "ai" ? "ai" : "manual", at: own.at } : null;
 }

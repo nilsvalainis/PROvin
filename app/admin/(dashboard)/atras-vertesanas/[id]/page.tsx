@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { AdminQuickEvalCheckcarSection, quickEvalHasCheckcarImport } from "@/components/admin/AdminQuickEvalCheckcarSection";
+import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
 import type { QuickEvalMoreData } from "@/components/admin/AdminQuickEvalMore";
 import { AdminQuickEvalPage, type QuickEvalOfferOption, type QuickEvalPageProps } from "@/components/admin/AdminQuickEvalPage";
 import type { VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
@@ -20,6 +21,7 @@ import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/l
 import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
 import { dropBrandLevelSafetyGateFlags, quickEvalRelayRef, type QuickEvalAutoStatus } from "@/lib/quick-eval-auto-core";
 import { csddCardFacts, type CardFact } from "@/lib/quick-eval-cards";
+import { buildCompactCards, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls } from "@/lib/quick-eval-compact";
 import { listQuickEvalExportCandidates } from "@/lib/quick-eval-service";
 import { readQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
@@ -27,6 +29,7 @@ import {
   buildQuickEvalIdentTiles,
   buildQuickEvalLtabView,
   detectMileageDrops,
+  distinctMileagePoints,
   emptySignalsState,
   listingSpecsNeedRefresh,
   toDdMmYyyy,
@@ -78,8 +81,10 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
   const summary = doc?.summary;
   const autoStatus = doc?.auto ?? null;
   // ES Safety Gate markas līmeņa brīdinājums nav šī auto karogs.
-  const flags = dropBrandLevelSafetyGateFlags(autoStatus?.flags ?? [], b.v4.rows);
-  const drops = detectMileageDrops(b.points);
+  const flags = withoutRecallFlags(dropBrandLevelSafetyGateFlags(autoStatus?.flags ?? [], b.v4.rows));
+  const rows = withoutRecalls(b.v4.rows);
+  const points = distinctMileagePoints(b.points);
+  const drops = detectMileageDrops(points);
   const ltab = buildQuickEvalLtabView({
     mark: doc?.ltab?.mark ?? (ltabAuto?.state === "claims" ? "claims" : ltabAuto?.state === "no_claims" ? "clean" : null),
     rows: blocks?.ltab.rows ?? [],
@@ -96,7 +101,7 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
   const waiting = queue.filter((e) => e.id !== peek!.id);
   const nav = await neighbours(queue, peek.id, now);
   const vehicle = doc ? quickEvalVehicleFacts(doc, listingUrl) : null;
-  const sources = quickEvalSources(b.cards, b.v4.rows);
+  const sources = quickEvalSources(b.cards, rows);
   const csddFacts: CardFact[] = blocks ? csddCardFacts(blocks.csdd, peek.vin ?? "", now) : [];
   const problems = summary?.problems ?? null;
 
@@ -136,6 +141,7 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     auto: autoStatus ? { steps: autoStatus.steps, error: autoStatus.error, cacheHit: autoStatus.cacheHit } : null,
     autoLabel: AUTO_LABEL[b.autoView],
     canRetryAuto: b.autoView === "error" || b.autoView === "none",
+    forecast: b.vin ? <AdminDealerForecastRow variant="ios" make={b.title} year={b.year || null} vin={b.vin} /> : null,
     exports: (doc?.exports ?? []).map(({ sessionId, at, mode }) => ({ sessionId, at, mode })),
     log: eventLog(peek, doc),
     // Abi skenē visus pasūtījumus - lapa tos negaida.
@@ -161,8 +167,9 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     state: b.state,
     sourcesPending: b.cards.some((c) => c.tone === "pending"),
     steps: { done: quickEvalStepsDone(autoStatus), total: QUICK_EVAL_STEPS.length },
-    failedSources: sources.empty.filter((x) => x.tone === "bad").length,
-    points: b.points,
+    csddFailed: b.state !== "loading" && quickEvalCsddFailed(sources.data, sources.empty),
+    cards: buildCompactCards({ sources, csdd: docView?.sourceBlocks.csdd ?? null, tirgus: blocks?.tirgus ?? null, ltab, loading: b.state === "loading" }),
+    points,
     hasInspections: b.hasInspections,
     drops,
     ltab,
@@ -179,7 +186,7 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     nav: { ...nav, nextWaitingId: waiting[0]?.id ?? null },
     bought,
     more,
-    scan: { rows: b.v4.rows as unknown as VinScanV4Row[], csdd: b.v4.csdd, csddNotLv: b.v4.csddNotLv, title: b.title, year: b.year, at: vinScan?.at ?? "" },
+    scan: { rows: rows as unknown as VinScanV4Row[], csdd: b.v4.csdd, csddNotLv: b.v4.csddNotLv, title: b.title, year: b.year, at: vinScan?.at ?? "" },
   };
   return <AdminQuickEvalPage key={peek.id} {...props} />;
 }

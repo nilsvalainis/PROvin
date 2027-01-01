@@ -45,11 +45,13 @@ export type QuickEvalMoreData = {
   canRetryAuto: boolean;
   exports: Array<{ sessionId: string; at: string; mode: string }>;
   log: Array<{ at: string; text: string; href?: string }>;
+  /** Dīlera datu prognoze šim auto (lapā «Auto dati»). */
+  forecast: ReactNode;
   candidates: Promise<QuickEvalCandidateView[]>;
   vinHistory: Promise<VinHistoryEntry[]>;
 };
 
-export type QuickEvalPanelId = "auto-dati" | "problemas" | "klients" | "foto" | "pasutijums" | "vesture" | "izsolu-foto" | "tuksie";
+type QuickEvalPanelId = "izsolu-foto" | "tuksie";
 export type QuickEvalSheetId = "auto-dati" | "problemas" | "klients" | "foto" | "pasutijums" | "vesture" | "automatika" | "izsolu-foto" | "tuksie" | `avots:${string}`;
 
 const DOT: Record<CardTone, IosTone> = { ok: "ok", warn: "warn", bad: "err", none: "muted", pending: "muted" };
@@ -135,17 +137,14 @@ function copiedText(r: Record<string, unknown>): string {
 
 const nothing = () => {};
 
-/** Šie avoti laukā «recalls» glabā priekšskata pazīmes, nevis atsaukumus; tās pašas ir arī `detail` tekstā. */
-const NOT_RECALLS = new Set(["autodna_precheck", "wmi"]);
-
 /** Avotā ir kas vairāk par nobraukumu (tas jau ir lapas augšā) un kopsavilkuma rindu. */
 function hasFindings({ row, facts }: QuickEvalSourceItem): boolean {
   if (!row || facts.length) return false;
-  return Boolean(row.auctions?.length || row.incidents?.length || row.inspections?.length || row.recalls?.length || row.listings?.length || row.media?.photoUrl || row.detail?.trim());
+  return Boolean(row.auctions?.length || row.incidents?.length || row.inspections?.length || row.listings?.length || row.media?.photoUrl || row.detail?.trim());
 }
 
 /** Vienas lapas bloks: tas pats saturs un darbības, kas lapā no apakšas, tikai uz vietas. */
-export function QuickEvalPanel({ d, id, show }: { d: QuickEvalMoreData; id: QuickEvalPanelId; show: (text: string) => void }) {
+function QuickEvalPanel({ d, id, show }: { d: QuickEvalMoreData; id: QuickEvalPanelId; show: (text: string) => void }) {
   return (
     <SheetInline>
       <QuickEvalSheets d={d} id={id} onClose={nothing} show={show} />
@@ -168,7 +167,7 @@ export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreDa
   const total = d.sources.data.length + d.sources.empty.length;
   return (
     <section aria-label="Avoti">
-      <Gh end={total ? `${d.sources.data.length} no ${total}` : undefined}>Avoti</Gh>
+      <Gh end={total ? `${d.sources.data.length} no ${total}` : undefined}>Ar datiem</Gh>
       <div className={q.masonry}>
         {d.sources.data.map((x) => (
           <Grp key={x.key}>
@@ -177,7 +176,7 @@ export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreDa
             {x.more ? <p className={q.factsMore}>{x.more}</p> : null}
             {hasFindings(x) ? (
               <div className={q.detail}>
-                <VinScanV4SourceDetail row={{ ...x.row, summary: "", mileage: [], openUrl: "", ...(NOT_RECALLS.has(x.row?.id ?? "") ? { recalls: [] } : {}) } as unknown as VinScanV4Row} />
+                <VinScanV4SourceDetail row={{ ...x.row, summary: "", mileage: [], openUrl: "" } as unknown as VinScanV4Row} />
               </div>
             ) : null}
           </Grp>
@@ -421,6 +420,7 @@ function CarSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () => v
           ...d.csddFacts.filter((f) => !have.has(f.label) && f.label !== "Izlaiduma gads").map((f) => ({ label: f.label, value: f.value, tone: f.tone })),
         ]}
       />
+      {d.forecast}
     </Sheet>
   );
 }

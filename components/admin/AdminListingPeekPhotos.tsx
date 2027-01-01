@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Grp, Row } from "@/components/admin/ios/ui";
 import { LISTING_PEEK_MAX_PHOTOS, type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
 import q from "./quick-eval.module.css";
+import v from "./quick-eval-v5.module.css";
 
 const ERROR_LABEL: Record<string, string> = {
   file_too_large: "Foto ir par lielu.",
@@ -22,10 +23,15 @@ export function AdminListingPeekPhotos({
   peekId,
   photos: initialPhotos,
   onCount,
+  compact,
+  onOpen,
 }: {
   peekId: string;
   photos: ListingPeekPhotoRef[];
   onCount?: (n: number) => void;
+  /** Atbildes kartītē: sīktēli un viena poga vienā rindā; sīktēls atver pilno foto lapu. */
+  compact?: boolean;
+  onOpen?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dropDepth = useRef(0);
@@ -116,41 +122,76 @@ export function AdminListingPeekPhotos({
   const full = photos.length >= LISTING_PEEK_MAX_PHOTOS;
   const locked = busy || full;
 
+  const input = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept="image/*,.heic,.heif"
+      multiple
+      disabled={locked}
+      className="sr-only"
+      tabIndex={-1}
+      aria-label="Pievienot fotogrāfijas klientam"
+      onChange={(e) => void uploadFiles(e.target.files)}
+    />
+  );
+  const dropZone = {
+    onDragEnter: (e: DragEvent) => {
+      e.preventDefault();
+      dropDepth.current += 1;
+      if (!locked) setDropActive(true);
+    },
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = locked ? "none" : "copy";
+    },
+    onDragLeave: (e: DragEvent) => {
+      e.preventDefault();
+      dropDepth.current = Math.max(0, dropDepth.current - 1);
+      if (dropDepth.current === 0) setDropActive(false);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      dropDepth.current = 0;
+      setDropActive(false);
+      if (!locked) void uploadFiles(e.dataTransfer.files);
+    },
+  };
+
+  if (compact)
+    return (
+      <div className={v.foto} data-qe="foto-klientam" data-drop={dropActive ? "" : undefined} {...dropZone}>
+        {input}
+        {photos.length ? (
+          <span className={v.thumbs}>
+            {photos.map((photo, i) => (
+              <span key={photo.id}>
+                <button type="button" aria-label={`Atvērt foto ${i + 1}`} onClick={onOpen}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photoSrc(peekId, photo.id)} alt="" />
+                </button>
+                <button type="button" className={v.thumbX} aria-label={`Noņemt foto ${i + 1}`} disabled={busy} onClick={() => void removePhoto(photo.id)}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </span>
+        ) : null}
+        <button type="button" className={v.fotoAdd} disabled={locked} onClick={() => inputRef.current?.click()}>
+          {busy ? "Saglabā…" : "Foto klientam"} <span>{`${photos.length}/${LISTING_PEEK_MAX_PHOTOS}`}</span>
+        </button>
+        {error ? (
+          <p className={v.fotoErr} role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+
   return (
     <Grp className={dropActive ? q.dropOn : undefined}>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*,.heic,.heif"
-        multiple
-        disabled={locked}
-        className="sr-only"
-        tabIndex={-1}
-        aria-label="Pievienot fotogrāfijas klientam"
-        onChange={(e) => void uploadFiles(e.target.files)}
-      />
-      <div
-        onDragEnter={(e) => {
-          e.preventDefault();
-          dropDepth.current += 1;
-          if (!locked) setDropActive(true);
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = locked ? "none" : "copy";
-        }}
-        onDragLeave={(e) => {
-          e.preventDefault();
-          dropDepth.current = Math.max(0, dropDepth.current - 1);
-          if (dropDepth.current === 0) setDropActive(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          dropDepth.current = 0;
-          setDropActive(false);
-          if (!locked) void uploadFiles(e.dataTransfer.files);
-        }}
-      >
+      {input}
+      <div {...dropZone}>
         {photos.length ? (
           <div className={q.photos}>
             {photos.map((photo, i) => (

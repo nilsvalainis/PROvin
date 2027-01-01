@@ -33,6 +33,7 @@ export function AdminQuickEvalList({
   tab: serverTab,
   query,
   counts,
+  waiting,
   conversion,
 }: {
   rows: readonly QuickEvalListRow[];
@@ -41,6 +42,8 @@ export function AdminQuickEvalList({
   tab: QuickEvalTab;
   query: string;
   counts: Record<QuickEvalTab, number>;
+  /** «5 gaida atbildi · visilgāk 31 h». */
+  waiting: string;
   conversion: { value: string; sub: string } | null;
 }) {
   const router = useRouter();
@@ -116,7 +119,7 @@ export function AdminQuickEvalList({
       <div className={q.deskTabs}>
         <AdminOrdersViewSwitch fastActive />
       </div>
-      <LargeTitle sub={`${counts.pending} gaida atbildi`} end={<IconBtn icon="more" label="Vairāk" onClick={() => setMore(true)} />}>
+      <LargeTitle sub={waiting} end={<IconBtn icon="more" label="Vairāk" onClick={() => setMore(true)} />}>
         Ātrie
       </LargeTitle>
       <div className={q.phone}>

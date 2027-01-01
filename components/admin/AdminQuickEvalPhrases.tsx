@@ -36,18 +36,21 @@ const API = "/api/admin/message-templates";
 export function QuickEvalPhrases({
   library,
   text,
+  initialTopic,
   onToggle,
   onChanged,
   onClose,
 }: {
   library: ListingPeekLibrary;
   text: string;
+  /** Tēma, ko atvēra no atbildes kartītes. */
+  initialTopic?: ListingPeekTopicId;
   onToggle: (sentence: string) => void;
   /** Šablons saglabāts - lapai jāpārlasa bibliotēka. */
   onChanged: () => void;
   onClose: () => void;
 }) {
-  const [topic, setTopic] = useState<ListingPeekTopicId>(library.topics[0]!.id);
+  const [topic, setTopic] = useState<ListingPeekTopicId>(initialTopic ?? library.topics[0]!.id);
   const [query, setQuery] = useState("");
   const [edit, setEdit] = useState<Edit | null>(null);
   const [busy, setBusy] = useState(false);
@@ -128,9 +131,9 @@ export function QuickEvalPhrases({
   }
 
   return (
-    <Sheet key="saraksts" open title="Teikumi" onClose={onClose} footer={inline ? undefined : <Btn onClick={onClose}>Gatavs</Btn>}>
+    <Sheet key="saraksts" open title="Teikumi" left={inline ? "Aizvērt" : undefined} onClose={onClose} footer={inline ? undefined : <Btn onClick={onClose}>Gatavs</Btn>}>
       <SearchBox value={query} onChange={setQuery} placeholder="Meklēt teikumu" />
-      {searching ? null : (
+      {searching || (inline && initialTopic) ? null : (
         <Chips
           label="Tēma"
           value={topic}
