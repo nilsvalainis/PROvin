@@ -134,7 +134,7 @@ const ENGINE_OIL_FILTER_RE =
  * Pēc fold: bez garumzīmēm, ö->o, „oel”->„ol”.
  */
 const NOT_OIL_CHANGE_CLAUSE_RE =
-  /(?:motorol|motoroil|\bol|\boil|ellas?|motorellas?)[\s-]*(?:stand|level|limen\p{L}*|niveau)(?:\s+\p{L}+){0,2}\s+(?:pruf\p{L}*|kontroll\p{L}*|check\p{L}*|parbaud\p{L}*|gepruft)|olstand\p{L}*\s+(?:pruf\p{L}*|kontroll\p{L}*|gepruft)|(?:pruf\p{L}*|check\p{L}*|parbaud\p{L}*)\s+(?:\p{L}+\s+){0,2}(?:olstand|oil\s+level|ellas\s+limen\p{L}*)|(?:motorol|motoroil|\bol|\boil|ellas?|motorellas?)[\s-]*(?:verlust|leck\p{L}*|leak\p{L}*|undicht\p{L}*|noplud\p{L}*|suc(?:e|es|i)\b)|olverlust|olleck\p{L}*|olundicht\p{L}*|(?:\bol|\boil|ellas?)[\s-]*(?:druck|pressure|spiedien\p{L}*)[\s-]*(?:sensor\p{L}*|schalter|geber|switch|sender|devej\p{L}*)|oldruck(?:sensor|schalter|geber)\p{L}*/u;
+  /(?:motorol|motoroil|\bol|\boil|ellas?|motorellas?)[\s-]*(?:stand|level|limen\p{L}*|niveau)(?:\s+\p{L}+){0,2}\s+(?:pruf\p{L}*|kontroll\p{L}*|check\p{L}*|parbaud\p{L}*|gepruft)|olstand\p{L}*\s+(?:pruf\p{L}*|kontroll\p{L}*|gepruft)|(?:pruf\p{L}*|check\p{L}*|parbaud\p{L}*)\s+(?:\p{L}+\s+){0,2}(?:olstand|oil\s+level|ellas\s+limen\p{L}*)|(?:motorol|motoroil|\bol|\boil|ellas?|motorellas?)[\s-]*(?:verlust|leck\p{L}*|leak\p{L}*|undicht\p{L}*|noplud\p{L}*|suc(?:e|es|i)\b)|olverlust|olleck\p{L}*|olundicht\p{L}*|(?:motorol|motoroil|\bol|\boil|motorellas?|ellas?)[\s-]*(?:druck|pressure|spiedien\p{L}*)[\s-]*(?:sensor\p{L}*|schalter|geber|switch|sender|devej\p{L}*)|oldruck(?:sensor|schalter|geber)\p{L}*|(?:sensor|schalter|geber)\s+(?:motor)?oldruck/u;
 
 /** Pati klauzula tomēr fiksē maiņu („Ölwechsel, Ölstand geprüft”) - tad to neizmet. */
 const EXPLICIT_OIL_CHANGE_RE =
@@ -363,10 +363,21 @@ function engineOilClauses(folded: string): string {
     .trim();
 }
 
+/**
+ * Ne-maiņas darbu izmet pa rindām PIRMS saplacināšanas: citādi blakus rindas «Bremsflüssigkeitswechsel» vārds «wechsel»
+ * padarīja «Sensor Motoröldruck ersetzen» par eļļas maiņu (Opel, 02.01.2027).
+ */
+function dropNotOilChangeLines(works: string): string {
+  return (works ?? "")
+    .split(/\r?\n/)
+    .filter((line) => dropNotOilChangeClauses(foldOilWorkText(line)).trim() || !line.trim())
+    .join("\n");
+}
+
 /** Vai rinda fiksē dzinēja eļļas maiņu (ne kārbu / tiltu / ATF atsevišķi, ne tikai eļļas filtra korpusu). */
 export function isEngineOilChangeWork(works: string): boolean {
   if (OIL_BEV_SCHEDULE_NOTE_RE.test(works ?? "")) return false;
-  const folded = foldOilWorkText(works);
+  const folded = foldOilWorkText(dropNotOilChangeLines(works));
   if (!folded) return false;
   OIL_FILTER_HOUSING_RE.lastIndex = 0;
   return engineOilSignalInFolded(engineOilClauses(folded).replace(OIL_FILTER_HOUSING_RE, " "));
