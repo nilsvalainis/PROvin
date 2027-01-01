@@ -273,7 +273,7 @@ describe("resolveOrderWorkspaceHydration", () => {
           },
           risks: [],
           damage_interpretation: [],
-          recalls: [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }],
+          ...({ recalls: [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }] } as object),
           strengths: [],
           unknowns: [],
         },
