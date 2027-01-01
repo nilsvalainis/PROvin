@@ -276,24 +276,20 @@ export function oilPossibleChangeNote(lang: OilNoteLang, dates: readonly string[
  * 29.12 (Nils: «skaidrojums nesaprotams», «te kaut kas ir nogājis greizi»): saprotams teikums ar vienu skaitli -
  * cik apmeklējumu (unikālu datumu); datumus nosauc tikai, ja to ir maz. Agrākos formulējumus («bez detalizēta darbu
  * apraksta … teorētiski var liecināt») atpazīst un aizstāj.
- * `periodCount` - cik pārsniegto periodu ir ar šādiem apmeklējumiem (1 -> «šajā periodā»).
  */
-export function oilGenericRecordsNote(lang: OilNoteLang, dates: readonly string[], periodCount = 1): string {
+export function oilGenericRecordsNote(lang: OilNoteLang, dates: readonly string[]): string {
   const n = dates.length;
-  const listed = n <= OIL_GENERIC_DATES_MAX;
-  const dl = listed ? ` (${dates.join(", ")})` : "";
-  const many = periodCount > 1;
   const one = n === 1;
-  // 01.01.2027 (Nils): pēc šādiem ierakstiem eļļas maiņu nevaram droši apliecināt (Nila formulējums, ar «mēs»). Ja datumi nosaukti, periodu nepiemin.
+  // 01.01.2027 (Nils): pēc šādiem ierakstiem eļļas maiņu nevaram droši apliecināt; datumus nedublē - tie ir vēstures tabulā.
   switch (lang) {
     case "en":
-      return `In addition, ${listed ? "" : `in ${many ? "these periods" : "this period"} `}there ${one ? "is one dealer record" : `are ${n} dealer records`} without a list of work${dl}, and we cannot reliably confirm an oil change from ${one ? "it" : "them"}.`;
+      return `The dealer data also ${one ? "contains one record" : `contains ${n} records`} without a list of work: the oil may have been changed then as well, but we cannot reliably confirm it.`;
     case "ru":
-      return `Кроме того, ${listed ? "в данных дилера" : many ? "за эти периоды" : "за этот период"} есть ${one ? "одна запись" : `${n} ${ruForm(n, "запись", "записи", "записей")}`} без перечня работ${dl}, и по ${one ? "ней" : "ним"} мы не можем с уверенностью подтвердить замену масла.`;
+      return `В данных дилера есть также ${one ? "одна запись" : `${n} ${ruForm(n, "запись", "записи", "записей")}`} без перечня работ: масло могли заменить и тогда, но с уверенностью подтвердить это мы не можем.`;
     case "de":
-      return `Außerdem gibt es ${listed ? "" : `in ${many ? "diesen Zeiträumen" : "diesem Zeitraum"} `}${one ? "einen Händlereintrag" : `${n} Händlereinträge`} ohne Arbeitsliste${dl}, anhand ${one ? "dessen" : "derer"} wir einen Ölwechsel nicht sicher bestätigen können.`;
+      return `Außerdem gibt es ${one ? "einen Händlereintrag" : `${n} Händlereinträge`} ohne Arbeitsliste: das Öl kann auch dabei gewechselt worden sein, sicher bestätigen können wir es aber nicht.`;
     default:
-      return `Turklāt ${listed ? "dīlera datos" : many ? "šajos periodos" : "šajā periodā"} ir ${one ? "viens ieraksts" : `${n} ${listed ? "" : "dīlera "}${lvSingular(n) ? "ieraksts" : "ieraksti"}`} bez darbu saraksta${dl}, un pēc ${one ? "tā" : "tiem"} mēs nevaram droši apliecināt eļļas maiņu.`;
+      return `Dīlera datos ir arī ${one ? "viens ieraksts" : `${n} ${lvSingular(n) ? "ieraksts" : "ieraksti"}`} bez darbu saraksta: eļļa varēja būt mainīta arī tad, bet droši apliecināt to mēs nevaram.`;
   }
 }
 
@@ -649,7 +645,7 @@ const SINCE_LAST_RE =
 
 /** Periods bez fiksētas eļļas maiņas, nosaukts neitrāli (koda šablons `oil-comment-template` un Nila etalons). */
 const OIL_PERIOD_STATED_RE =
-  /eļļas\s+maiņa\s+šajā\s+laikā\s+(?:\p{L}+\s+){0,3}?nav\s+norādīt|no\s+(?:further\s+)?oil\s+change\s+is\s+recorded\s+in\s+the\s+dealer\s+data|замена\s+масла\s+за\s+это\s+время\s+в\s+данных\s+дилера\s+(?:больше\s+)?не\s+указана|in\s+den\s+Händlerdaten\s+ist\s+in\s+dieser\s+Zeit\s+kein\s+(?:weiterer\s+)?Ölwechsel\s+vermerkt|eļļas\s+maiņa\s+nav\s+norādīta/iu;
+  /eļļas\s+maiņa\s+šajā\s+laikā\s+(?:\p{L}+\s+){0,3}?nav\s+norādīt|no\s+(?:further\s+)?oil\s+change\s+is\s+recorded\s+in\s+the\s+dealer\s+data|замена\s+масла\s+за\s+это\s+время\s+в\s+данных\s+дилера\s+(?:больше\s+)?не\s+указана|in\s+den\s+Händlerdaten\s+ist\s+in\s+dieser\s+Zeit\s+kein\s+(?:weiterer\s+)?Ölwechsel\s+vermerkt|eļļas\s+maiņa\s+nav\s+norādīta|eļļas\s+maiņu\s+ierakstu\s+mums\s+nav/iu;
 
 /** Rindkopu sākumi (0 un katra atdalītāja beigas). */
 function paragraphStarts(text: string): number[] {
@@ -778,7 +774,7 @@ function insertOilIntervalNotes(original: string, intervals: readonly OilExceede
   const withGeneric = intervals.filter((iv) => iv.genericDates.length > 0);
   if (withGeneric.length > 0 && !oilGenericRecordsNotePresent(src)) {
     const dates = [...new Set(withGeneric.flatMap((iv) => iv.genericDates))];
-    sentences.push(oilGenericRecordsNote(lang, dates, withGeneric.length));
+    sentences.push(oilGenericRecordsNote(lang, dates));
   }
   const withPossible = intervals.filter((iv) => (iv.possibleDates?.length ?? 0) > 0);
   if (withPossible.length > 0 && !oilPossibleChangeNotePresent(src)) {
@@ -1079,6 +1075,6 @@ function oilNotesSettled(text: string, intervals: readonly OilExceededInterval[]
 
 /** Koda šablona teikums par nobraukumu līdz pirmajai redzamajai eļļas maiņai. */
 const OIL_LEAD_STATED_RE =
-  /līdz\s+pirmajai\s+redzamajai\s+eļļas\s+maiņai|before\s+the\s+first\s+visible\s+oil\s+change|до\s+первой\s+видимой\s+замены|bis\s+zum\s+ersten\s+sichtbaren\s+Ölwechsel/iu;
+  /pirms\s+(?:pirmās|tās)[^\n.]{0,60}eļļas\s+maiņu\s+ierakstu\s+mums\s+nav|before\s+(?:the\s+first|it)[^\n.]{0,60}no\s+oil\s+change|до\s+(?:первой|неё)[^\n.]{0,60}замена\s+масла|(?:vor\s+dem\s+ersten|davor)[^\n.]{0,90}kein\s+Ölwechsel/iu;
 const NO_RECORDS_FIRST_RE = new RegExp(NO_RECORDS_SINCE_SENTENCE_RE.source, "iu");
 const OIL_NOT_SKIPPED_CURRENT: readonly string[] = Object.values(OIL_NOT_SKIPPED_NOTE);
