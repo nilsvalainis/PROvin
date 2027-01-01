@@ -20,6 +20,7 @@ import { canonicalizeListingUrl, isValidVin, normalizeVin } from "@/lib/order-fi
 import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
 import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
 import { dropBrandLevelSafetyGateFlags, quickEvalRelayRef, type QuickEvalAutoStatus } from "@/lib/quick-eval-auto-core";
+import { quickEvalContextFacts } from "@/lib/quick-eval-context";
 import { csddCardFacts, type CardFact } from "@/lib/quick-eval-cards";
 import { buildCompactCards, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls } from "@/lib/quick-eval-compact";
 import { listQuickEvalExportCandidates } from "@/lib/quick-eval-service";
@@ -184,7 +185,7 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     drops,
     ltab,
     countries: countrySegments(docView, b.v4.rows),
-    autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0 }),
+    autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0, context: quickEvalContextFacts({ rows: b.v4.rows, points, tirgus: blocks?.tirgus ?? null, ccVinCount: doc?.ccVin?.count ?? null, hasCsdd: Boolean(b.v4.csdd) }) }),
     signalsState: summary?.signals ?? emptySignalsState(),
     draft: quickEvalDraft(peek, stored, library),
     offer: summary?.offer ?? "audits",

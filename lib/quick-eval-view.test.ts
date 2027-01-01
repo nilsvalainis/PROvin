@@ -43,7 +43,7 @@ describe("ātrā vērtējuma stāvoklis", () => {
   });
 
   it("nosaukums no sludinājuma saites, kamēr reģistru nav", () => {
-    expect(basics(null).title).toBe("Skoda Octavia");
+    expect(basics(null).title).toBe("Škoda Octavia");
   });
 });
 
@@ -158,20 +158,20 @@ describe("auto nosaukums", () => {
   const title = (listingUrl: string, ...rows: VinScanIndicator[]) => basics(doc({ vinScan: scan(...rows) }), peek({ listingUrl })).title;
 
   it("sludinājums uzvar CARFAX priekšskatu", () => {
-    expect(title(url, v("carfax_eu", "SKODA", "Citigo-e"))).toBe("Skoda Octavia");
+    expect(title(url, v("carfax_eu", "SKODA", "Citigo-e"))).toBe("Škoda Octavia");
   });
   it("bez sludinājuma modeļa - vairākums; CARFAX nebalso un der tikai viens pats", () => {
     const rows = [v("carfax_eu", "SKODA", "Citigo-e"), v("tjekbil", "SKODA", "Citigo"), v("rdw", "SKODA", "OCTAVIA COMBI", "2017"), v("autoistorija_lt" as never, "Skoda", "Octavia")];
-    expect(title("https://example.test/1", ...rows)).toBe("SKODA OCTAVIA COMBI");
-    expect(title("https://example.test/1", rows[0]!)).toBe("SKODA Citigo-e");
+    expect(title("https://example.test/1", ...rows)).toBe("Škoda Octavia Combi");
+    expect(title("https://example.test/1", rows[0]!)).toBe("Škoda Citigo-e");
   });
   it("CSDD uzvar visus", () => {
     const d = doc({ vinScan: scan(v("carfax_eu", "SKODA", "Citigo-e")), sourceBlocks: mergeSourceBlocksWithDefaults({ csdd: { makeModel: "SKODA SUPERB" } } as never) });
-    expect(basics(d, peek({ listingUrl: url })).title).toBe("SKODA SUPERB");
+    expect(basics(d, peek({ listingUrl: url })).title).toBe("Škoda Superb");
   });
   it("kopīgā VIN SCAN keša modelis nosaukumu nemaina: saraksts to keša neredz", () => {
     const d = doc({ vinScan: scan(v("tjekbil", "SKODA", "Octavia")) });
     const p = peek({ listingUrl: "" });
-    expect(quickEvalBasics({ peek: p, doc: d, listingUrl: "", now: NOW, vinScan: scan(v("csdd", "SKODA", "Fabia")) as never }).title).toBe("SKODA Octavia");
+    expect(quickEvalBasics({ peek: p, doc: d, listingUrl: "", now: NOW, vinScan: scan(v("csdd", "SKODA", "Fabia")) as never }).title).toBe("Škoda Octavia");
   });
 });
