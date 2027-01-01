@@ -542,6 +542,13 @@ function zoneLabel(raw: string): string {
   return /^\d{1,3}$/.test(t) ? `Zona ${t}` : translateZone(t);
 }
 
+/** Dziļuma / krāsas piebildes pie bojājuma bez atkārtojumiem («dziļš, dziļš, līdz gruntij» -> «dziļš, līdz gruntij»). */
+function addDescPart(desc: string, add: string): string {
+  const have = desc ? desc.split(", ") : [];
+  const fresh = add.split(", ").filter((x) => x && !have.some((h) => h.toLowerCase() === x.toLowerCase()));
+  return [...have, ...fresh].join(", ");
+}
+
 function parseDamage(value: unknown, inheritedZone: string, openlane = false): DamageDraft | null {
   const d: DamageDraft = {
     zone: inheritedZone,
@@ -593,7 +600,7 @@ function parseDamage(value: unknown, inheritedZone: string, openlane = false): D
           d.rawPart = (fam?.rest ?? "").split(".").pop() ?? "";
         }
       } else if (family === "type") d.baseType = d.baseType || text;
-      else if (family === "description") desc = desc ? `${desc}, ${text}` : text;
+      else if (family === "description") desc = addDescPart(desc, text);
       else if (family === "size") d.size = d.size || text;
       else if (family === "quantity") {
         d.quantity = d.quantity || text;
@@ -641,7 +648,7 @@ function parseDamage(value: unknown, inheritedZone: string, openlane = false): D
         continue;
       }
       const t = (typeof str === "string" ? translateDamageDescription(str) : "") || formatScalar(key, str).toLowerCase();
-      if (t) desc = desc ? `${desc}, ${t}` : t;
+      if (t) desc = addDescPart(desc, t);
     } else if (/^(size|length|dimension|sizecategory)$/.test(nk)) {
       d.size = d.size || formatScalar(key, str);
     } else if (/^(quantity|count|qty|amount)$/.test(nk)) {

@@ -15,6 +15,7 @@ import { buildAuctionArchiveSummary, formatIsoDayLv, formatKm } from "@/lib/auct
 import { auctionArchiveLotFacts, type ArchiveKv, type ArchiveLotFacts } from "@/lib/auction-archive-facts";
 import {
   auctionArchiveDescriptionItems,
+  auctionDamageKindText,
   auctionLotInspectionBlocksHtml,
   auctionLotPaintBlockHtml,
   auctionLotRecordKey,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/auction-lot-cards-html";
 import { auctionCardCount, auctionCardText, auctionDamagesHaveAmounts, auctionPriceDisclaimer, clientAuctionPlatformLabel, type AuctionPriceDisclaimerOpts, translateAuctionKvLabel, translateAuctionKvValue } from "@/lib/auction-lot-cards-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
+import { AUTO1_QUICK_HIGHLIGHT_PART_LV } from "@/lib/thecarapi-i18n-lv";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { auctionRecordsLookLikeVan, currentVehicleIsVan, withVehicleSilhouette } from "@/lib/van-top-svg";
@@ -76,6 +78,9 @@ const TEXT: Record<string, Tr> = {
     "Оценочная стоимость - оценка портала, не цена покупки.",
     "Schätzwert - Schätzung des Portals, kein Kaufpreis.",
   ),
+  "izsole vēl turpinās": tr("auction still running", "аукцион ещё идёт", "Auktion läuft noch"),
+  beidzas: tr("ends", "завершается", "endet"),
+  "Virsbūves stāvoklis": tr("Body condition", "Состояние кузова", "Karosseriezustand"),
   "Pārdošanas un izsoļu vēsture": tr("Sales and auction history", "История продаж и аукционов", "Verkaufs- und Auktionshistorie"),
   "Transportlīdzekļa dati": tr("Vehicle data", "Данные автомобиля", "Fahrzeugdaten"),
 };
@@ -165,6 +170,16 @@ function daysBetween(fromIso: string, toIso: string): number {
   return Number.isFinite(a) && Number.isFinite(b) ? Math.round(Math.abs(b - a) / 86_400_000) : 0;
 }
 
+/** Šodiena (YYYY-MM-DD, UTC) - izsoles beigu datums nākotnē nav nobraukuma nolasīšanas datums. */
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Datums rādīšanai: nākotnes datumu (izsole vēl nav beigusies) nerāda kā nolasīšanas / notikuma datumu. */
+function pastDayLv(iso: string): string {
+  return iso && iso <= todayIso() ? formatIsoDayLv(iso) : "";
+}
+
 function lowerFirst(s: string): string {
   return s.length > 1 && /\p{Ll}/u.test(s.charAt(1)) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 }
@@ -195,6 +210,8 @@ export function cleanAuctionDamages(list: readonly ThecarapiPdfDamage[]): Thecar
   for (const d of list) {
     const note = d.notes.replace(/^text:\s*/i, "").trim();
     const notesOnly = !d.zone.trim() && !d.part.trim() && !d.type.trim();
+    // AUTO1 «bojājums atzīmēts bildē» bez vietas, izmēra un apraksta klientam nesaka neko (29.12: tukša 14. rinda).
+    if (!d.zone.trim() && !d.part.trim() && d.type.trim() === AUTO1_QUICK_HIGHLIGHT_PART_LV && !d.size.trim() && !d.notes.trim() && !d.repair.trim()) continue;
     if (notesOnly && note && types.has(note.toLowerCase())) continue;
     const clean = { ...d, notes: /^text:/i.test(d.notes) ? note : d.notes };
     const key = damageKey(clean);
@@ -238,7 +255,7 @@ type PlaceRow = { n: number; label: string; panel: DamagePanelId | null; kinds: 
 
 function damageKindText(d: ThecarapiPdfDamage, lang: ClientReportLang): string {
   const q = Number.parseInt(d.quantity, 10);
-  return [d.type ? damageTerm(d.type, lang) : "", d.size, q > 1 ? `${q}×` : "", d.repair, d.notes].filter(Boolean).join(" · ");
+  return auctionDamageKindText(d, (x) => damageTerm(x, lang), q > 1 ? `${q}×` : "");
 }
 
 /** Saraksts grupēts pa vietām: «Zona 3 - šķemba, iespiedums». */
@@ -254,7 +271,7 @@ export function auctionDamagePlaceRows(list: readonly ThecarapiPdfDamage[], lang
       byLabel.set(label, row);
       rows.push(row);
     }
-    const kind = lowerFirst(damageKindText(d, lang));
+    const kind = damageKindText(d, lang);
     if (kind && !row.kinds.includes(kind)) row.kinds.push(kind);
   }
   return rows;
@@ -312,7 +329,7 @@ function damageBlockHtml(list: readonly ThecarapiPdfDamage[], label: string, lan
   const items = rows
     .map(
       (r) =>
-        `<li><span class="ah-dmg__num">${r.n}</span><span class="ah-dmg__place">${esc(r.label)}</span><span class="ah-dmg__kind">${esc(r.kinds.join(", "))}</span></li>`,
+        `<li><span class="ah-dmg__num">${r.n}</span><span class="ah-dmg__place">${esc(r.label)}</span><span class="ah-dmg__kind">${r.kinds.map((k) => `<span>${esc(k)}</span>`).join("")}</span></li>`,
     )
     .join("");
   return `<div class="ah-block"><p class="ah-lbl">${esc(label)}</p><div class="ah-dmg${svg ? "" : " ah-dmg--list"}">${svg}<ul>${items}</ul></div></div>`;
@@ -349,9 +366,11 @@ const HIDDEN_KEYS = new Set([
   "Auto atrašanās vieta",
 ]);
 
+const BODY_STATE_KEY = "Virsbūves stāvoklis (izsoles vērtējums)";
+
 const SHORT_LABEL: Record<string, string> = {
   "Pārdevēja atrašanās vieta": "Pārdevējs",
-  "Virsbūves stāvoklis (izsoles vērtējums)": "Virsbūve",
+  [BODY_STATE_KEY]: "Virsbūves stāvoklis",
   "Servisa vēsture izsolē": "Servisa vēsture",
   "Portāla aplēstā vērtība (nav pirkšanas cena)": "Aplēstā vērtība",
   "Portāla publiskā cena": "Publiskā cena",
@@ -470,13 +489,16 @@ function factTilesHtml(lots: readonly Lot[], groups: readonly AuctionLotGroup[],
   if (kms.length) {
     const last = [...lots].reverse().find((l) => l.km != null)!;
     const allSame = kms.length === n && new Set(kms).size === 1;
-    const note = allSame ? (n > 1 ? sameInAll(n, lang) : formatIsoDayLv(last.date)) : formatIsoDayLv(last.date);
+    const note = allSame ? (n > 1 ? sameInAll(n, lang) : pastDayLv(last.date)) : pastDayLv(last.date);
     tiles.push(tile("odo", T("Nobraukums", lang), formatKm(last.km), note));
   }
 
   const sold = lots.find((l) => l.status === "Pārdots");
-  const span = dated.length > 1 ? spanText(daysBetween(dated[0]!.date, dated[dated.length - 1]!.date), lang) : dated[0] ? formatIsoDayLv(dated[0].date) : "";
-  const saleNote = sold ? `${T("pārdots", lang)} ${formatIsoDayLv(sold.date)}`.trim() : T("pārdošana nav redzama", lang);
+  const today = todayIso();
+  const running = dated.some((l) => l.date > today) && !sold;
+  const single = dated[0] ? (dated[0].date > today ? `${T("beidzas", lang)} ${formatIsoDayLv(dated[0].date)}` : formatIsoDayLv(dated[0].date)) : "";
+  const span = dated.length > 1 ? spanText(daysBetween(dated[0]!.date, dated[dated.length - 1]!.date), lang) : single;
+  const saleNote = sold ? `${T("pārdots", lang)} ${formatIsoDayLv(sold.date)}`.trim() : running ? T("izsole vēl turpinās", lang) : T("pārdošana nav redzama", lang);
   tiles.push(tile("repeat", T("Izsoles", lang), times(n, lang), [span, saleNote].filter(Boolean).join(", ")));
 
   if (showPrices) {
@@ -490,10 +512,11 @@ function factTilesHtml(lots: readonly Lot[], groups: readonly AuctionLotGroup[],
     }
   }
 
+  // Skaits = bojāto vietu skaits (tas pats, kas numurētajā sarakstā zem kartītes), nevis atsevišķu avota ierakstu skaits (29.12: 24 pret 14).
   const perPlatform = new Map<string, Set<string>>();
   for (const g of groups) {
     const set = perPlatform.get(g.platform) ?? new Set<string>();
-    for (const d of g.lots[0]!.damages) set.add(damageKey(d));
+    for (const r of auctionDamagePlaceRows(g.lots[0]!.damages, lang)) set.add(r.label.toLowerCase());
     perPlatform.set(g.platform, set);
   }
   const total = [...perPlatform.values()].reduce((s, x) => s + x.size, 0);
@@ -510,7 +533,9 @@ function factTilesHtml(lots: readonly Lot[], groups: readonly AuctionLotGroup[],
 /* ---------- Kartītes ---------- */
 
 function factRows(l: Lot, hideDamageFlag: boolean): ArchiveKv[] {
-  return [...l.facts.sale, ...l.facts.condition].filter((r) => !HIDDEN_KEYS.has(r.k) && !(hideDamageFlag && r.k === "Bojājumi izsoles datos"));
+  // «Virsbūves stāvoklis: Normāls» blakus numurētam bojājumu sarakstam ir pretruna (29.12) - tad rāda tikai bojājumus.
+  const contradicts = (r: ArchiveKv) => hideDamageFlag && r.k === BODY_STATE_KEY && /^(Normāls|Labs)$/.test(r.v);
+  return [...l.facts.sale, ...l.facts.condition].filter((r) => !HIDDEN_KEYS.has(r.k) && !(hideDamageFlag && r.k === "Bojājumi izsoles datos") && !contradicts(r));
 }
 
 function placeMeta(l: Lot): string {
@@ -680,7 +705,8 @@ function singleCardHtml(l: Lot, showPrices: boolean, lang: ClientReportLang, tra
   for (const r of factRows(l, l.damages.length > 0)) cells.push({ k: labelText(r.k, lang), v: valueText(r.v, lang), red: Boolean(r.alert), gray: !r.alert && (Boolean(r.missing) || /^nav norādīt/i.test(r.v)) });
   if (textual) cells.push({ k: T("Bojājumi", lang), v: damageKindText(l.damages[0]!, lang) });
   const meta = [formatIsoDayLv(l.date), valueText(placeMeta(l), lang)].filter(Boolean).join(" · ");
-  const status = l.status === "Izsole" ? "" : statusText(l.status, lang);
+  const running = Boolean(l.date) && l.date > todayIso() && l.status !== "Pārdots";
+  const status = running ? T("izsole vēl turpinās", lang) : l.status === "Izsole" ? "" : statusText(l.status, lang);
   return `<section class="ah-card"><div class="ah-plat"><span class="ah-plat__name">${esc(l.platform)}</span><span class="ah-plat__meta">${esc(meta)}</span><span class="ah-grow"></span>${
     status ? `<span class="ah-pill">${esc(lowerFirst(status))}</span>` : ""
   }</div>${strip(cells)}${textual ? "" : damageBlockHtml(l.damages, T("Bojājumi", lang), lang)}${extrasHtml([l], lang, translations)}</section>`;
@@ -887,11 +913,12 @@ export const AUCTION_HISTORY_CSS = `
 .ah-dmg--list{grid-template-columns:minmax(0,1fr)}
 .ah-dmg__svg{display:block;width:100%;height:auto}
 .ah-dmg ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.ah-dmg li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--pdf-line-soft)}
+.ah-dmg li{display:grid;grid-template-columns:30px minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;padding:8px 0;border-bottom:1px solid var(--pdf-line-soft)}
 .ah-dmg li:last-child{border-bottom:0}
 .ah-dmg__num{width:26px;height:20px;border-radius:6px;background:#334155;color:#fff;font:700 10px/20px Inter,sans-serif;text-align:center;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ah-dmg__place{font:650 12px/1.3 Inter,sans-serif;color:#0f172a}
-.ah-dmg__kind{font:500 11px/1.3 Inter,sans-serif;color:#475569;text-align:right}
+.ah-dmg__place{font:650 12px/1.3 Inter,sans-serif;color:#0f172a;overflow-wrap:anywhere;min-width:0}
+.ah-dmg__kind{display:flex;flex-direction:column;gap:2px;font:500 11px/1.3 Inter,sans-serif;color:#475569;text-align:right;overflow-wrap:anywhere;min-width:0}
+.ah-dmg__kind span{display:block}
 .ah-desc{font:500 var(--pdf-fs-table)/1.5 Inter,sans-serif;color:#0f172a;margin:0 0 4px!important}
 .ah-gallery .pdf-sec-head--brand{margin:4px 0 10px;padding-bottom:8px}
 .ah-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}

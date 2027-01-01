@@ -71,7 +71,7 @@ describe("bojājumu vietas", () => {
 
   it("saraksts grupēts pa vietām: «Motora pārsegs - akmens šķemba, iespiedums»", () => {
     const rows = auctionDamagePlaceRows([dmg("Priekša", "Motora pārsegs", "Akmens šķemba"), dmg("Priekša", "Motora pārsegs", "Iespiedums"), dmg("Jumts", "", "Iespiedums")]);
-    expect(rows.map((r) => `${r.n} ${r.label}: ${r.kinds.join(", ")}`)).toEqual(["1 Motora pārsegs: akmens šķemba, iespiedums", "2 Jumts: iespiedums"]);
+    expect(rows.map((r) => `${r.n} ${r.label}: ${r.kinds.join(", ")}`)).toEqual(["1 Motora pārsegs: Akmens šķemba, Iespiedums", "2 Jumts: Iespiedums"]);
   });
 });
 

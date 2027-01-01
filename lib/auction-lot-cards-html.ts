@@ -32,7 +32,7 @@ import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDam
 import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
-import { auto1QuickHighlightKind, isI18nKey, isUntranslatedSlug, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
+import { auto1QuickHighlightKind, isDamageVocabularyKey, isI18nKey, isUntranslatedSlug, splitDamageType, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
 import { auto1TestDriveRows, auto1TestDriveTitle } from "@/lib/auto1-test-drive";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
@@ -128,6 +128,21 @@ function damageTermText(text: string, lang: ClientReportLang): string {
   return translateOpenlaneDamageText(text, lang) ?? translateAuctionTerms(text, lang);
 }
 
+/**
+ * Bojājuma apraksts vienotā formā «Veids, dziļums · izmērs · skaits» (29.12: «Akmens šķemba krāsa nav bojāta · Lte 3mm · 3×»).
+ * `term` - termina tulkojums klienta valodā, `pieces` - jau gatavs skaits («3×») vai tukšs.
+ */
+export function auctionDamageKindText(
+  d: Pick<ThecarapiPdfDamage, "type" | "size" | "repair" | "notes">,
+  term: (text: string) => string,
+  pieces: string,
+): string {
+  const { head, rest } = splitDamageType(d.type);
+  const kind = [head && term(head), rest && term(rest)].filter(Boolean).join(", ");
+  const first = [kind, d.size, pieces, d.repair, d.notes].filter(Boolean).join(" · ");
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
 /** Bojājumu bloks izsoles kartītē: shēma (6/12) + saraksts (6/12). Bez bojājumiem un atzīmēm - tukšs. */
 export function auctionArchiveDamageBlockHtml(
   damages: readonly ThecarapiPdfDamage[],
@@ -161,7 +176,7 @@ export function auctionArchiveDamageBlockHtml(
     ...damages.map(
       (d) =>
         `<li><b>${esc([damageZoneText(d.zone, lang), damageTermText(d.part, lang)].filter(Boolean).join(", ") || auctionCardText("Virsbūve", lang))}</b><span>${esc(
-          [damageTermText(d.type, lang), d.size, Number.parseInt(d.quantity, 10) > 1 ? auctionCardPieces(d.quantity, lang) : "", d.repair, d.notes].filter(Boolean).join(" · "),
+          auctionDamageKindText(d, (x) => damageTermText(x, lang), Number.parseInt(d.quantity, 10) > 1 ? auctionCardPieces(d.quantity, lang) : ""),
         )}</span></li>`,
     ),
     ...marks.map(
@@ -240,9 +255,11 @@ export function auctionArchiveDescriptionItems(r: ThecarapiAdminRecord): Auction
     // AUTO1 «damage-type-quick-highlight-description» u.c. netulkotas atslēgas nav apraksts (01.12).
     if (auto1QuickHighlightKind(raw) || isUntranslatedSlug(raw)) continue;
     const fromKey = isI18nKey(raw);
+    // `global.damages-v3.description.*` («Dziļš», «Krāsa bojāta», «Null») ir bojājumu vārdnīca, nevis izsoles apraksts (29.12).
+    if (fromKey && isDamageVocabularyKey(raw)) continue;
     // Nekad nerāda pašu atslēgu (`global.damages-v3.description.depth.deep-to-primer`) - tikai tās tulkojumu.
     const v = fromKey ? thecarapiFreeText(raw) : raw;
-    if (!v || (!fromKey && v.length < 12) || v.length > 2000 || /^https?:\/\//.test(v) || !/\p{L}{3}/u.test(v)) continue;
+    if (!v || /^(null|none|undefined|n\/a|nan)$/i.test(v) || (!fromKey && v.length < 12) || v.length > 2000 || /^https?:\/\//.test(v) || !/\p{L}{3}/u.test(v)) continue;
     const k = v.toLowerCase();
     if (seen.has(k)) continue;
     seen.add(k);
