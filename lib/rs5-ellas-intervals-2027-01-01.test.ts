@@ -1,8 +1,8 @@
 /** Nils 01.01.2027 (Audi RS5 DECA): 30 000 km nav fiksēts intervāls; robi datos vienmēr ar atrunu par starptautisko sistēmu. */
 import { describe, expect, it } from "vitest";
 import { emptyAutoRecordsBlock } from "@/lib/admin-source-blocks";
-import { defaultOemOilIntervalForVehicle } from "@/lib/oem-oil-interval";
-import { oilIntervalNotesWithRequiredNotes, resolveOilIntervalOemWithSource } from "@/lib/oil-change-interval-chart";
+import { defaultOemOilIntervalForVehicle, parseOemOilIntervalFromText } from "@/lib/oem-oil-interval";
+import { applyDefaultOemLine, oilIntervalNotesWithRequiredNotes, resolveOilIntervalOemWithSource } from "@/lib/oil-change-interval-chart";
 import { buildOilCommentFromFacts } from "@/lib/oil-comment-template";
 import { findMisplacedOilNotSkippedNote, findOilThoughtProblem, OIL_NOT_SKIPPED_NOTE } from "@/lib/oil-interval-dealer-notes";
 
@@ -31,9 +31,16 @@ describe("RS5 eļļas intervāls", () => {
     expect(resolveOilIntervalOemWithSource(rs5(""))).toBeNull();
     expect(defaultOemOilIntervalForVehicle({ vin: "WVWZZZ3CZNE054721", fuel: ["Diesel"] })).toEqual({ km: 30_000, kmMin: 15_000, months: 24 });
   });
+  it("vecā rinda «mainīgs: 15 000 līdz 30 000 km / 24 mēn.» izvadē pati kļūst par abiem režīmiem, otrreiz nemainās", () => {
+    const old = "Ražotāja intervāls mainīgs: 15 000 līdz 30 000 km / 24 mēn. (DECA)<br><br>Teksts.";
+    const out = applyDefaultOemLine(rs5(), old);
+    expect(out).toBe("Ražotāja intervāls: 15 000 km / 12 mēn. vai mainīgais līdz 30 000 km / 24 mēn. (DECA)<br><br>Teksts.");
+    expect(applyDefaultOemLine(rs5(), out)).toBe(out);
+    expect(parseOemOilIntervalFromText(out)).toEqual({ km: 30_000, kmMin: 15_000, months: 24 });
+  });
   it.each(["lv", "en", "ru", "de"] as const)("%s: nosauc robu pirms pirmās maiņas, periodu bez datiem un vienu atrunu", (lang) => {
     const t = buildOilCommentFromFacts(rs5(), { lang, nowMs: NOW })!;
-    expect(t).toContain("mainīgs: 15 000 līdz 30 000 km / 24 mēn.");
+    expect(t).toContain("Ražotāja intervāls: 15 000 km / 12 mēn. vai mainīgais līdz 30 000 km / 24 mēn. (DECA)");
     // Īsi: datumi un km ir tabulā, tekstā tie neatkārtojas.
     expect(t).not.toMatch(/\d\d\.\d\d\.\d{4}|72 132|106 717|127 491/);
     expect(t.length).toBeLessThan(720);

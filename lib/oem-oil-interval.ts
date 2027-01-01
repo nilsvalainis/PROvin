@@ -21,6 +21,9 @@ export type OilRatioTone = "ok" | "warn" | "stretch" | "neutral";
 
 const OEM_LINE_RE =
   /Ražotāja intervāls(?:\s+mainīgs)?:\s*([\d\s\u00a0]+)(?:\s*(?:-|līdz)\s*([\d\s\u00a0]+))?\s*km(?:\s*(?:\/|,|un|vai)\s*(\d+)\s*mēn)?/i;
+/** VAG divi režīmi vienā rindā: «15 000 km / 12 mēn. vai mainīgais līdz 30 000 km / 24 mēn.» (Nils 01.01.2027). */
+const OEM_TWO_REGIMES_RE =
+  /Ražotāja intervāls:\s*([\d\s\u00a0]+)\s*km\s*\/\s*12\s*mēn\.?\s*vai mainīgais līdz\s*([\d\s\u00a0]+)\s*km\s*\/\s*(\d+)\s*mēn/i;
 const OEM_UNKNOWN_RE = /Ražotāja intervāls:\s*nav\b/i;
 
 function parseKmToken(raw: string | undefined): number | null {
@@ -40,6 +43,12 @@ function parseMonthsToken(raw: string | undefined): number | null {
 export function parseOemOilIntervalFromText(raw: string): OemOilInterval | null {
   const t = raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   if (!t || OEM_UNKNOWN_RE.test(t)) return null;
+  const two = t.match(OEM_TWO_REGIMES_RE);
+  if (two) {
+    const kmMin = parseKmToken(two[1]);
+    const km = parseKmToken(two[2]);
+    if (kmMin != null && km != null && kmMin < km) return { km, kmMin, months: parseMonthsToken(two[3]) };
+  }
   const m = t.match(OEM_LINE_RE);
   if (!m) return null;
   const first = parseKmToken(m[1]);
@@ -80,6 +89,11 @@ function groupDigits(n: number): string {
 
 export function formatOemOilCaption(oem: OemOilInterval): string {
   const max = groupDigits(oem.km);
+  const vag = VAG_LONGLIFE_OIL_INTERVAL;
+  // 15 000 km pieder 12 mēnešiem, nevis 24: katram režīmam savi km un mēneši.
+  if (oem.km === vag.km && oem.kmMin === vag.kmMin && oem.months === vag.months) {
+    return `Ražotāja intervāls: ${groupDigits(VAG_FIXED_OIL_INTERVAL.km)} km / ${VAG_FIXED_OIL_INTERVAL.months} mēn. vai mainīgais līdz ${max} km / ${vag.months} mēn.`;
+  }
   if (oem.kmMin != null && oem.kmMin < oem.km) {
     const range = `Ražotāja intervāls mainīgs: ${groupDigits(oem.kmMin)} līdz ${max} km`;
     return oem.months != null ? `${range} / ${oem.months} mēn.` : `${range}.`;
@@ -139,7 +153,7 @@ export type OemVehicleHints = {
  * LongLife bija līdz 50 000 km, tos neminam. Fiksētais serviss (15 000 km / 12 mēn.) ir stingrāks, tāpēc
  * 30 000 / 24 ir droša augšējā robeža: solis virs tās pārsniedz jebkuru VAG plānu.
  * 01.01.2027 (Nils, RS5 DECA: «neticu, ka RS audi benzinam ir 30k intervals»): 30 000 km nav fiksēts intervāls, tikai
- * mainīgā režīma augšējā robeža - rādām «mainīgs: 15 000 līdz 30 000 km / 24 mēn.».
+ * mainīgā režīma augšējā robeža - rādām abus režīmus: «15 000 km / 12 mēn. vai mainīgais līdz 30 000 km / 24 mēn.».
  * 06.12: tikai vieglajiem auto - VW komerctransportam (WV1/WV2/WV3, Crafter u.c.) noklusējuma nav.
  */
 export const VAG_LONGLIFE_OIL_INTERVAL: OemOilInterval = { km: 30_000, kmMin: 15_000, months: 24 };
