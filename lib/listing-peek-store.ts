@@ -20,8 +20,7 @@ import {
 } from "@/lib/listing-peek-photos";
 import {
   countOpenListingPeeks,
-  getListingPeekQueueLimit,
-  isListingPeekQueuePaused,
+  isListingPeekQueueBusy,
 } from "@/lib/listing-peek-queue";
 
 import { LISTING_PEEK_DRAFT_BY_MAX, LISTING_PEEK_DRAFT_MAX_LEN } from "@/lib/listing-peek-draft";
@@ -269,10 +268,11 @@ async function updateEntry(
 }
 
 export type CreateListingPeekResult =
-  | { ok: true; entry: ListingPeekEntry }
+  /** `queue`: citi pieteikumi jau gaida, atbilde var pienākt pēc vairākām dienām. */
+  | { ok: true; entry: ListingPeekEntry; queue: boolean }
   | {
       ok: false;
-      reason: "contact_rate_limited" | "queue_paused";
+      reason: "contact_rate_limited";
       retryAfterSec: number;
     };
 
@@ -303,11 +303,12 @@ export async function createListingPeek(input: {
 
   return updateDoc<CreateListingPeekResult>((doc) => {
     // Raksts izdevās, bet atbilde pazuda un Blob klients to atkārtoja: ieraksts jau ir, nevis «limits».
-    if (doc.entries.some((e) => e.id === entry.id)) return { result: { ok: true, entry } };
+    const queue = isListingPeekQueueBusy(doc.entries.filter((e) => e.id !== entry.id), now);
+    if (doc.entries.some((e) => e.id === entry.id)) return { result: { ok: true, entry, queue } };
     const refusal = refuseListingPeek(doc.entries, { email, phoneKey, exempt, now });
     if (refusal) return { result: refusal };
     return {
-      result: { ok: true, entry },
+      result: { ok: true, entry, queue },
       next: { ...doc, updatedAt: entry.createdAt, entries: [entry, ...doc.entries].slice(0, MAX_ENTRIES) },
     };
   });
@@ -317,16 +318,6 @@ function refuseListingPeek(
   entries: readonly ListingPeekEntry[],
   { email, phoneKey, exempt, now }: { email: string; phoneKey: string; exempt: boolean; now: number },
 ): Extract<CreateListingPeekResult, { ok: false }> | null {
-  const openCount = countOpenListingPeeks(entries);
-  const queueLimit = getListingPeekQueueLimit();
-  if (isListingPeekQueuePaused(openCount, queueLimit)) {
-    return {
-      ok: false,
-      reason: "queue_paused",
-      retryAfterSec: 3600,
-    };
-  }
-
   if (!exempt) {
     const lastForEmail = entries
       .filter((e) => e.email === email)
@@ -372,30 +363,15 @@ export async function listListingPeeks(limit = 100): Promise<ListingPeekEntry[]>
     .slice(0, Math.max(1, Math.min(limit, MAX_ENTRIES)));
 }
 
-/** Snapshot for public homepage pause UI (and API). */
 /** Admin žetoni / saraksts — kopīgs kešs (~3 s), lai polling un lapas ielāde nedublētu Blob GET. */
 export async function readListingPeekDocForAdminRead(): Promise<ListingPeekDoc> {
   return readDocCached();
 }
 
-export async function getListingPeekQueueSnapshot(): Promise<{
-  openCount: number;
-  limit: number;
-  paused: boolean;
-}> {
-  const doc = await readDocCached();
-  const openCount = countOpenListingPeeks(doc.entries);
-  const limit = getListingPeekQueueLimit();
-  return {
-    openCount,
-    limit,
-    paused: isListingPeekQueuePaused(openCount, limit),
-  };
-}
-
-export async function isListingPeekPublicQueuePaused(): Promise<boolean> {
-  const snap = await getListingPeekQueueSnapshot();
-  return snap.paused;
+/** Neatbildēto skaits adminam un «rindas» pazīme publiskajai formai (skaitli klientam nerāda). */
+export async function getListingPeekQueueSnapshot(): Promise<{ openCount: number; busy: boolean }> {
+  const { entries } = await readDocCached();
+  return { openCount: countOpenListingPeeks(entries), busy: isListingPeekQueueBusy(entries) };
 }
 
 export async function getListingPeekById(id: string): Promise<ListingPeekEntry | null> {

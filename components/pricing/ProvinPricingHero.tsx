@@ -275,10 +275,10 @@ export function ProvinPricingHero({
     function onPrefill(event: Event) {
       const detail = (event as CustomEvent<HeroPrefillDetail>).detail;
       const value = publicOrderVinFromQuery(detail?.vin);
-      if (!value) return;
+      if (!value && !detail?.plan) return;
       setErrors({});
       setGlobalError(null);
-      setVin(value);
+      if (value) setVin(value);
       if (detail.listingUrl) setListingUrl(detail.listingUrl);
       if (detail.plan) {
         userChose.current = true;
@@ -286,6 +286,7 @@ export function ProvinPricingHero({
       }
       setPicked(true);
       // Notīra un ieliek no jauna, lai animācija atkārtojas arī ar to pašu VIN.
+      if (!value) return;
       setPrefilledVin("");
       window.requestAnimationFrame(() => setPrefilledVin(value));
     }

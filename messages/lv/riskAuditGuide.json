@@ -2,17 +2,12 @@
   "RiskAuditGuide": {
     "title": "Pārbaudi sludinājumu bez maksas",
     "subtitle": "Iesūti mums sludinājuma linku un saņem īsu komentāru, vai šo auto ir vērts pārbaudīt tālāk.",
+    "queueNotice": "Katru sludinājumu izskatām paši. Šobrīd ir rinda, tāpēc atbilde var pienākt pēc vairākām dienām. Iesūti saiti - vērtējumu saņemsi e-pastā.",
     "triggerCta": "Iesūtīt sludinājumu",
-    "pausedBody": "Šobrīd bezmaksas sludinājumu vērtējumi īslaicīgi nav pieejami. Tā kā katru saiti skatām manuāli, ir izveidojusies neliela rinda. Lūdzu, mēģini vēlāk vai rīt.",
-    "pausedSoftCta": "Ja vajag atbildi ātrāk, pasūti PROVIN AUDITS vai dīlera datus - tie darbojas kā ierasts.",
-    "pausedOrderCta": "Pasūtīt auditu",
     "form": {
       "listingLabel": "Sludinājuma saite",
-      "listingPlaceholder": "https://www.ss.com/msg/lv/… vai Mobile.de",
       "vinLabel": "VIN kods",
-      "vinPlaceholder": "Ievadi VIN kodu",
-      "heardLabel": "Kur uzzinājāt par mums?",
-      "heardPlaceholder": "Izvēlies",
+      "heardLabel": "Kur uzzināji par mums?",
       "heard": {
         "tiktok": "TikTok",
         "instagram": "Instagram",
@@ -22,21 +17,28 @@
         "other": "Cits"
       },
       "emailLabel": "Tavs e-pasts",
-      "emailPlaceholder": "janis@inbox.lv",
       "phoneLabel": "Tālrunis",
-      "phonePlaceholder": "+371 …",
       "submit": "Saņemt novērtējumu",
       "submitting": "Sūta…",
       "disclaimer": "* Neietver risku analīzi, konsultāciju un auto vēstures pārbaudi datubāzēs."
     },
+    "urgent": {
+      "title": "Steidzami?",
+      "body": "Ja lēmums jāpieņem tuvākajās dienās, pasūti pārbaudi ar noteiktu izpildes termiņu.",
+      "audit": "PROVIN audits · 99,99 €",
+      "auditNote": "Visu pieejamo datu analīze 24-72 h laikā",
+      "dealer": "Dīlera dati · 24,99 €",
+      "dealerNote": "Oficiālie servisa ieraksti 24 h laikā. Ja datu nav, atmaksājam 100 %."
+    },
     "success": {
       "title": "Paldies! Saite ir saņemta.",
-      "body": "Nosūtīsim īsu komentāru e-pastā."
+      "body": "Nosūtīsim īsu komentāru e-pastā.",
+      "queueBody": "Vērtējumu nosūtīsim e-pastā. Šobrīd ir rinda, tāpēc tas var pienākt pēc vairākām dienām."
     },
     "errors": {
       "listing": "Ielīmē derīgu saiti uz konkrētu sludinājumu.",
       "vin": "Ievadi derīgu VIN kodu vai valsts numurzīmi (3-6 zīmes).",
-      "vinLength": "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru",
+      "vinLength": "VIN jābūt 17 zīmēm, pārbaudi VIN numuru.",
       "vinLetters": "VIN kodā nav burtu I, O un Q.",
       "vinCheckDigit": "Kontrolcipars (9. zīme) neatbilst ISO 3779. Eiropas auto tas ir normāli, pasūtīt var.",
       "heard": "Norādi, kur uzzināji par mums.",
@@ -45,7 +47,6 @@
       "rateLimited": "Bezmaksas novērtējums jau ir pieprasīts. Nosūtīsim atbildi e-pastā vai pasūti PROVIN AUDITS.",
       "rateLimitedCta": "Pasūtīt PROVIN AUDITS",
       "ipRateLimited": "No šīs ierīces / tīkla šodien jau iesniegti vairāki pieprasījumi. Mēģini rīt vai pasūti auditu.",
-      "queuePaused": "Šobrīd bezmaksas vērtējumi īslaicīgi nav pieejami. Mēģini vēlāk vai rīt, vai pasūti auditu.",
       "generic": "Neizdevās iesniegt. Mēģini vēlreiz."
     }
   }

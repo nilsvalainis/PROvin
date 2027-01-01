@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  LISTING_PEEK_QUEUE_LIMIT_DEFAULT,
   countOpenListingPeeks,
-  getListingPeekQueueLimit,
-  isListingPeekQueuePaused,
+  isListingPeekQueueBusy,
   isOpenListingPeekWork,
 } from "@/lib/listing-peek-queue";
 
@@ -27,14 +25,18 @@ describe("listing-peek-queue", () => {
     ).toBe(3);
   });
 
-  it("defaults queue limit to 5 and pauses at the threshold", () => {
-    expect(getListingPeekQueueLimit(undefined)).toBe(LISTING_PEEK_QUEUE_LIMIT_DEFAULT);
-    expect(getListingPeekQueueLimit("")).toBe(5);
-    expect(getListingPeekQueueLimit("8")).toBe(8);
-    expect(getListingPeekQueueLimit("0")).toBe(5);
-    expect(getListingPeekQueueLimit("abc")).toBe(5);
-    expect(isListingPeekQueuePaused(4)).toBe(false);
-    expect(isListingPeekQueuePaused(5)).toBe(true);
-    expect(isListingPeekQueuePaused(11, 10)).toBe(true);
+  const now = Date.parse("2027-01-01T12:00:00Z");
+  const open = (hours: number, status = "new") => ({ status, createdAt: new Date(now - hours * 3600_000).toISOString() });
+
+  it("brīdina no 3 neatbildētiem; 2 svaigi vēl nav rinda", () => {
+    expect(isListingPeekQueueBusy([], now)).toBe(false);
+    expect(isListingPeekQueueBusy([open(1), open(2, "in_progress")], now)).toBe(false);
+    expect(isListingPeekQueueBusy([open(1), open(2), open(3, "in_progress")], now)).toBe(true);
+  });
+
+  it("brīdina arī tad, ja viens gaida ilgāk par 24 h; atbildētie neskaitās", () => {
+    expect(isListingPeekQueueBusy([open(24)], now)).toBe(false);
+    expect(isListingPeekQueueBusy([open(24.1)], now)).toBe(true);
+    expect(isListingPeekQueueBusy([open(90, "completed"), open(90, "rejected"), open(1)], now)).toBe(false);
   });
 });
