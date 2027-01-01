@@ -31,6 +31,7 @@ import {
   detectOilNoteLang,
   formatKmInt,
   formatNoteDate,
+  isGenericDealerRecordWork,
   lvSingular,
   OIL_NOT_SKIPPED_NOTE,
   oilGenericRecordsNote,
@@ -95,10 +96,10 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `Mums pieejamajos dīlera datos no ${from} līdz ${to} dzinēja eļļas maiņa nav norādīta.`
         : `Mums pieejamajos dīlera datos ir viens ieraksts - ${from}, un tajā dzinēja eļļas maiņa nav norādīta.`,
-    one: (at) => `Mums pieejamie dīlera dati uzrāda vienu dzinēja eļļas maiņu: ${at}. Ar vienu maiņu intervālu aprēķināt nevar.`,
-    listed: (n, list) => `Mums pieejamie dīlera dati uzrāda ${LV_COUNT[n]} dzinēja eļļas maiņas: ${list}.`,
+    one: (at) => `Mums pieejamajos dīlera datos ir precīzi identificējama viena dzinēja eļļas maiņa: ${at}. Ar vienu maiņu intervālu aprēķināt nevar.`,
+    listed: (n, list) => `Mums pieejamajos dīlera datos ir precīzi identificējamas ${LV_COUNT[n]} dzinēja eļļas maiņas: ${list}.`,
     summary: (n, from, to) =>
-      `Mums pieejamie dīlera dati uzrāda ${LV_COUNT[n] ?? n} dzinēja eļļas ${lvSingular(n) ? "maiņu" : "maiņas"} - pirmā ${from}, pēdējā ${to}.`,
+      `Mums pieejamajos dīlera datos ir precīzi ${lvSingular(n) ? "identificējama" : "identificējamas"} ${LV_COUNT[n] ?? n} dzinēja eļļas ${lvSingular(n) ? "maiņa" : "maiņas"} - pirmā ${from}, pēdējā ${to}.`,
     between: (what) => `Starp tām ir ${what}.`,
     betweenOk: (what, byKm) => `Starp tām ir ${what}, kas ${byKm ? "pēc nobraukuma " : ""}iekļaujas ražotāja noteiktajā intervālā.`,
     betweenNear: (what) => `Starp tām ir ${what}, kas praktiski atbilst ražotāja noteiktajam intervālam.`,
@@ -129,9 +130,9 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `From ${from} to ${to}, no oil change is recorded in the dealer data.`
         : `The official dealer data contains one record - ${from}, and no oil change is recorded in the dealer data.`,
-    one: (at) => `The dealer data available to us shows one engine oil change: ${at}. An interval cannot be calculated from a single change.`,
-    listed: (n, list) => `The dealer data available to us shows ${EN_COUNT[n]} engine oil changes: ${list}.`,
-    summary: (n, from, to) => `The dealer data available to us shows ${n} engine oil changes - the first on ${from}, the last on ${to}.`,
+    one: (at) => `One engine oil change can be precisely identified in the dealer data available to us: ${at}. An interval cannot be calculated from a single change.`,
+    listed: (n, list) => `In the dealer data available to us, ${EN_COUNT[n]} engine oil changes can be precisely identified: ${list}.`,
+    summary: (n, from, to) => `In the dealer data available to us, ${n} engine oil changes can be precisely identified - the first on ${from}, the last on ${to}.`,
     between: (what) => `There are ${what} between them.`,
     betweenOk: (what, byKm) => `There are ${what} between them, which is within the manufacturer interval${byKm ? " by mileage" : ""}.`,
     betweenNear: (what) => `There are ${what} between them, which practically matches the manufacturer interval.`,
@@ -162,10 +163,10 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `С ${from} до ${to} замена масла за это время в данных дилера не указана.`
         : `В данных официального дилера одна запись - ${from}; замена масла за это время в данных дилера не указана.`,
-    one: (at) => `В доступных нам данных дилера одна замена моторного масла: ${at}. По одной замене интервал рассчитать нельзя.`,
-    listed: (n, list) => `В доступных нам данных дилера ${RU_COUNT[n]} замены моторного масла: ${list}.`,
+    one: (at) => `В доступных нам данных дилера точно определяется одна замена моторного масла: ${at}. По одной замене интервал рассчитать нельзя.`,
+    listed: (n, list) => `В доступных нам данных дилера точно определяются ${RU_COUNT[n]} замены моторного масла: ${list}.`,
     summary: (n, from, to) =>
-      `В доступных нам данных дилера ${n} ${ruForm(n, "замена", "замены", "замен")} моторного масла - первая ${from}, последняя ${to}.`,
+      `В доступных нам данных дилера точно ${n % 10 === 1 && n % 100 !== 11 ? "определяется" : "определяются"} ${n} ${ruForm(n, "замена", "замены", "замен")} моторного масла - первая ${from}, последняя ${to}.`,
     between: (what) => `Между ними ${what}.`,
     betweenOk: (what, byKm) => `Между ними ${what}, что ${byKm ? "по пробегу " : ""}укладывается в интервал производителя.`,
     betweenNear: (what) => `Между ними ${what}, что практически соответствует интервалу производителя.`,
@@ -196,9 +197,9 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `Vom ${from} bis zum ${to}: in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`
         : `Die Daten des offiziellen Händlers enthalten einen Eintrag - ${from}; in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`,
-    one: (at) => `Die uns verfügbaren Händlerdaten zeigen einen Motorölwechsel: ${at}. Aus einem einzelnen Wechsel lässt sich kein Intervall berechnen.`,
-    listed: (n, list) => `Die uns verfügbaren Händlerdaten zeigen ${DE_COUNT[n]} Motorölwechsel: ${list}.`,
-    summary: (n, from, to) => `Die uns verfügbaren Händlerdaten zeigen ${n} Motorölwechsel - der erste am ${from}, der letzte am ${to}.`,
+    one: (at) => `In den uns verfügbaren Händlerdaten ist ein Motorölwechsel eindeutig erkennbar: ${at}. Aus einem einzelnen Wechsel lässt sich kein Intervall berechnen.`,
+    listed: (n, list) => `In den uns verfügbaren Händlerdaten sind ${DE_COUNT[n]} Motorölwechsel eindeutig erkennbar: ${list}.`,
+    summary: (n, from, to) => `In den uns verfügbaren Händlerdaten sind ${n} Motorölwechsel eindeutig erkennbar - der erste am ${from}, der letzte am ${to}.`,
     between: (what) => `Dazwischen liegen ${what}.`,
     betweenOk: (what, byKm) => `Dazwischen liegen ${what}, das liegt ${byKm ? "nach Kilometern " : ""}im Herstellerintervall.`,
     betweenNear: (what) => `Dazwischen liegen ${what}, das entspricht praktisch dem Herstellerintervall.`,
@@ -287,12 +288,18 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
   const tailLong = oem == null && tail != null && ((tail.km ?? 0) > OIL_DEALER_GAP_KM || (tail.months ?? 0) > OIL_DEALER_GAP_MONTHS);
   const tailMatters = tail != null && (tailExceeded || tailLong);
 
+  // 01.01.2027 (Nils, RS5): robs PIRMS pirmās redzamās eļļas maiņas (72 132 km) ir tāds pats iztrūkums kā starp maiņām.
+  const firstKm = pts[0]?.km ?? null;
+  const leadLimit = oem ? oem.km + oilIntervalKmTolerance(oem.km) : OIL_DEALER_GAP_KM;
+  const leadKm = firstKm != null && firstKm > leadLimit ? firstKm : null;
+
   // --- Viena atruna un viens apmeklējumu skaits visam laukam ---
   const periods = [
     ...intervals.filter((iv) => !iv.noRecordsSince).map((iv) => iv.genericDates),
     ...(tailLong && tail ? [tail.genericDates] : []),
+    leadKm != null ? rows.filter((r) => (parseDotOrIsoDateToMs(r.date) || 0) < (parseDotOrIsoDateToMs(pts[0]!.date) || 0) && isGenericDealerRecordWork(r.works)).map((r) => r.date.trim()) : [],
   ].filter((d) => d.length > 0);
-  const visitDates = [...new Set(periods.flat())].map((d) => formatNoteDate(d));
+  const visitDates = [...new Set(periods.flat())].sort((a, b) => (parseDotOrIsoDateToMs(a) || 0) - (parseDotOrIsoDateToMs(b) || 0)).map((d) => formatNoteDate(d));
   const tailFromMs = tail ? parseDotOrIsoDateToMs(tail.fromDate) || 0 : 0;
   const possibleDates = [
     ...new Set([
@@ -306,10 +313,6 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
     possibleDates.length > 0 ? oilPossibleChangeNote(lang, possibleDates.map(formatNoteDate), 1) : "",
   ].filter(Boolean);
 
-  // 01.01.2027 (Nils, RS5): robs PIRMS pirmās redzamās eļļas maiņas (72 132 km) ir tāds pats iztrūkums kā starp maiņām.
-  const firstKm = pts[0]?.km ?? null;
-  const leadLimit = oem ? oem.km + oilIntervalKmTolerance(oem.km) : OIL_DEALER_GAP_KM;
-  const leadKm = firstKm != null && firstKm > leadLimit ? firstKm : null;
   const since = intervals.find((iv) => iv.noRecordsSince);
   const sinceSentence = since ? [w.since(formatNoteDate(since.fromDate))] : [];
 
