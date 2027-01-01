@@ -19,6 +19,8 @@ import type { VinScanIndicator } from "@/lib/vin-scan/types";
 import { vinScanSourceHealthOutcomes } from "@/lib/vin-scan/source-health-outcomes";
 import { vinScanPlateStaleSourceIds } from "@/lib/vin-scan/plate-cache";
 import { runSharedVinScan } from "@/lib/vin-scan/shared-scan";
+import { GOOGLE_VIN_SOURCE_ID } from "@/lib/vin-scan/google-vin";
+import { runGoogleVinSource } from "@/lib/vin-scan/google-vin-probe";
 import {
   listVinScanHistory,
   readVinScanSnapshot,
@@ -155,6 +157,16 @@ export async function POST(req: Request) {
       indicators: applyFinlandLinkToIndicators(applied.snapshot.indicators, plates),
       cached: false,
     });
+  }
+
+  // Google (precīzs VIN, Serper): TIKAI admins, TIKAI atsevišķs pieprasījums ar derīgu VIN. Nekad kopā ar citiem avotiem,
+  // nekad momentuzņēmumā (Ātrie vērtējumi / pasūtījumi / AI to neredz). Atkārtots VIN 30 d nāk no releja keša bez maksas.
+  const requestedSources = Array.isArray(body.sources) ? body.sources.filter((v): v is string => typeof v === "string") : [];
+  if (requestedSources.includes(GOOGLE_VIN_SOURCE_ID)) {
+    if (gate.actor?.kind !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (!isValidVin(vin) || requestedSources.length !== 1) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+    const row = await runGoogleVinSource(vin);
+    return NextResponse.json({ ok: true, vin, scannedAt: new Date().toISOString(), indicators: [row], cached: false });
   }
 
   const force = body.force === true;

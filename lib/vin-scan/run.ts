@@ -92,6 +92,8 @@ async function readHealthBestEffort(read: () => Promise<SourceHealthDoc>): Promi
 /** Visi avoti paralēli. Viena zonde, kas krīt, kļūst par unknown un neaptur pārējās. */
 function isRunnableVinScanSourceId(id: string, allowPaid: readonly string[] = []): id is VinScanSourceId {
   if (!isVinScanSourceId(id)) return false;
+  // Google (Serper) kredīti: nekad caur runVinScan (publisks, B2B, ātrie vērtējumi, canary, cron). Tikai admina maršruts.
+  if (id === "google_vin") return false;
   // Tikai saite (26.11 audits): arī skaidrs `sources` saraksts tos neizsauc - nekādas CapSolver maksas.
   if (vinScanSourceLinkOnly(id)) return false;
   if ((VIN_SCAN_OPT_IN_PAID_IDS as readonly string[]).includes(id)) return allowPaid.includes(id);

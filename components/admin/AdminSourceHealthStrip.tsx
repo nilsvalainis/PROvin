@@ -117,7 +117,7 @@ export function AdminSourceHealthStrip({ doc, items }: { doc: SourceHealthDoc; i
 }
 
 /** Kompakta rinda lapas apakšā: „Avotu stāvoklis · N / M OK ›”; pieskāriens izvērš pilno joslu. */
-export function AdminSourceHealthCompact({ doc, items }: { doc: SourceHealthDoc; items: SourceHealthItem[] }) {
+export function AdminSourceHealthCompact({ doc, items, extra }: { doc: SourceHealthDoc; items: SourceHealthItem[]; extra?: string }) {
   const [open, setOpen] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
   useEffect(() => setNowMs(Date.now()), []);
@@ -158,6 +158,11 @@ export function AdminSourceHealthCompact({ doc, items }: { doc: SourceHealthDoc;
         className="flex w-full items-center justify-between py-1 text-left"
       >
         <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#86868b]">Avotu stāvoklis</span>
+        {extra ? (
+          <span className="ml-3 mr-auto text-[11px] tabular-nums text-[#86868b]" data-google-counter>
+            {extra}
+          </span>
+        ) : null}
         <span className="text-[11px] tabular-nums" style={{ color: error ? "#DC2626" : "#86868b" }}>
           {countLine} {open ? "▾" : "›"}
         </span>

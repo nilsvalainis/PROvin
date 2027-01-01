@@ -7,6 +7,8 @@ import { readSourceHealth } from "@/lib/source-health-store";
 import { VIN_SCAN_CATALOG } from "@/lib/vin-scan/catalog";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { thecarapiVinScanEnabled } from "@/lib/vin-scan/thecarapi-flags";
+import { GOOGLE_VIN_SOURCE_ID, googleVinCounterLabel } from "@/lib/vin-scan/google-vin";
+import { fetchGoogleVinStatus } from "@/lib/vin-scan/google-vin-probe";
 import { ATRA_TITLE, type AtraSearchParams } from "@/lib/atra-parbaude";
 import { currentDealerCheckCreatorId } from "@/lib/dealer-check-actor";
 import {
@@ -55,7 +57,7 @@ export default async function AdminVinScanPage({ searchParams }: { searchParams?
         footer={
           // Straumēts: lapa neatgaida Blob nolasīšanu pirms pirmā zīmējuma.
           <Suspense fallback={<p className="text-[11px] text-[#86868b]">Avotu stāvoklis…</p>}>
-            <SourceHealthSection />
+            <SourceHealthSection isAdmin={isAdmin} />
           </Suspense>
         }
       />
@@ -96,8 +98,14 @@ async function loadDealerInitial(sp: AtraSearchParams | undefined): Promise<Atra
   };
 }
 
-async function SourceHealthSection() {
+async function SourceHealthSection({ isAdmin }: { isAdmin: boolean }) {
   const health = await readSourceHealth();
-  const items: SourceHealthItem[] = VIN_SCAN_CATALOG.filter((c) => !c.disabled).map((c) => ({ id: c.id, label: c.label }));
-  return <AdminSourceHealthCompact doc={health} items={items} />;
+  // Google (Serper) nav avotu veselības sarakstā: tā rinda nekad neiet caur automātisko skenēšanu, tikai skaitītājs.
+  const items: SourceHealthItem[] = VIN_SCAN_CATALOG.filter((c) => !c.disabled && c.id !== GOOGLE_VIN_SOURCE_ID).map((c) => ({
+    id: c.id,
+    label: c.label,
+  }));
+  // Skaitītājs «Google: N no 2400» (tikai lasa releja uzskaiti, Serper netiek saukts). Bez pieslēguma - nekas netiek rādīts.
+  const google = isAdmin ? await fetchGoogleVinStatus() : null;
+  return <AdminSourceHealthCompact doc={health} items={items} extra={google ? googleVinCounterLabel(google) : undefined} />;
 }
