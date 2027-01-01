@@ -116,7 +116,7 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
     const text = await generateSourceCommentWithAi(base);
     expect(captured).toHaveLength(0);
     expect(text).toContain("Ražotāja intervāls: 15 000 km / 12 mēn. (2AD-FTV)");
-    expect(text).toContain("Mums pieejamie dīlera dati uzrāda četras dzinēja eļļas maiņas");
+    expect(text).toContain("Mums pieejamajos dīlera datos skaidri norādītas četras dzinēja eļļas maiņas");
     expect(text.match(/Tas nenozīmē, ka eļļas maiņa nav veikta/g)).toHaveLength(1);
     // FLASH MAX pār koda tekstu: tas pats teksts, bez AI; pār Nila labotu - slīpē AI ar viņa tekstu kā bāzi.
     expect(await generateSourceCommentWithAi({ ...base, manualBasePlain: text, operatorNotes: "auto" })).toBe(text);

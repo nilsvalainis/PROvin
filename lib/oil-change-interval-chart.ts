@@ -500,6 +500,17 @@ function oilTailSpan(
   };
 }
 
+/** Ieraksti bez darbu saraksta PIRMS pirmās redzamās eļļas maiņas (unikāli datumi) - 01.01.2027, RS5. */
+export function oilGenericDatesBeforeFirstChange(block: AutoRecordsBlockState): string[] {
+  const first = buildOilChangeIntervalSeries(chartRowsToServiceWorks(resolveOilIntervalChartRows(block))).points[0];
+  const firstMs = first ? parseDotOrIsoDateToMs(first.date) || 0 : 0;
+  const before = dealerOilIntervalSourceRows(block).filter((r) => {
+    const ms = parseDotOrIsoDateToMs(r.date) || 0;
+    return ms > 0 && ms < firstMs && isGenericDealerRecordWork(r.works);
+  });
+  return [...new Set(before.map((r) => r.date.trim()))];
+}
+
 /** Tas pats periods dīlera blokam (koda šablonam un AI faktu lapām - viens skaitlis visur). */
 export function oilTailSpanForBlock(block: AutoRecordsBlockState): OilTailSpan | null {
   return oilTailSpan(

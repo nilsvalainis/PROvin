@@ -34,8 +34,13 @@ describe("RS5 eļļas intervāls", () => {
   it.each(["lv", "en", "ru", "de"] as const)("%s: nosauc robu pirms pirmās maiņas, periodu bez datiem un vienu atrunu", (lang) => {
     const t = buildOilCommentFromFacts(rs5(), { lang, nowMs: NOW })!;
     expect(t).toContain("mainīgs: 15 000 līdz 30 000 km / 24 mēn.");
-    expect(t.match(/72 132/g)!.length).toBeGreaterThan(1);
+    // Īsi: datumi un km ir tabulā, tekstā tie neatkārtojas.
+    expect(t).not.toMatch(/\d\d\.\d\d\.\d{4}|72 132|106 717|127 491/);
+    expect(t.length).toBeLessThan(720);
     expect(t).toContain("34 585");
+    // «Workshop remark» 28 021 km: eļļas maiņu nevaram droši apliecināt.
+    expect(t).toMatch(/viens ieraksts|one record|одна запись|einen Händlereintrag/);
+    expect(t).toMatch(/skaidri norādītas trīs|three engine oil changes are clearly|четко указаны три|drei Motorölwechsel eindeutig/);
     expect(t.split(OIL_NOT_SKIPPED_NOTE[lang])).toHaveLength(2);
     expect(findOilThoughtProblem(t)).toBeNull();
     expect(findMisplacedOilNotSkippedNote(t)).toBeNull();

@@ -30,7 +30,7 @@ import {
 } from "@/lib/dealer-shadow-types";
 import { oneautoWorksNeedLvTranslation } from "@/lib/dealer-works-language";
 import type { OneautoServiceEvent } from "@/lib/oneauto-catalog";
-import { buildOilIntervalSeriesForBlock, oilExceededIntervalsForBlock, oilTailSpanForBlock } from "@/lib/oil-change-interval-chart";
+import { buildOilIntervalSeriesForBlock, oilExceededIntervalsForBlock, oilGenericDatesBeforeFirstChange, oilTailSpanForBlock } from "@/lib/oil-change-interval-chart";
 import { findOilThoughtProblem, oilGenericVisitDates, scanOilThoughts } from "@/lib/oil-interval-dealer-notes";
 import { printableDealerServiceWorks } from "@/lib/pdf-dealer-service-visits";
 import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
@@ -674,6 +674,7 @@ export function buildDealerQualityGateInput(args: {
   const series = buildOilIntervalSeriesForBlock(ar, { nowMs });
   const tail = oilTailSpanForBlock(ar);
   // Ražotāja intervāls nav zināms: šablons skaita posmu bez maiņas + periodu pēc pēdējās maiņas kopā.
+  const leadVisits = oilGenericDatesBeforeFirstChange(ar).length;
   const periodVisits = new Set([...oilGenericVisitDates(oilExceededIntervalsForBlock(ar)), ...(tail?.genericDates ?? [])]).size;
   const facts = rows.length > 0 ? extractDealerFactsFromServiceWorks(rows, rawEvents) : null;
   const summary = rows.length > 0 ? buildDealerVisitSummary(rows, facts, null, nowMs) : null;
@@ -696,7 +697,11 @@ export function buildDealerQualityGateInput(args: {
       longestGapKm: summary?.longestGap?.km ?? null,
       longestGapMonths: summary?.longestGap?.months ?? null,
       monthsSinceLast: summary?.monthsSinceLast ?? null,
-      visitsWithoutList: [...new Set([oilGenericVisitDates(oilExceededIntervalsForBlock(ar)).length, tail?.genericDates.length ?? 0, periodVisits])].filter((n) => n > 0),
+      visitsWithoutList: [
+        ...new Set(
+          [oilGenericVisitDates(oilExceededIntervalsForBlock(ar)).length, tail?.genericDates.length ?? 0, periodVisits].flatMap((n) => [n, n + leadVisits]),
+        ),
+      ].filter((n) => n > 0),
     },
     drivetrain: extractVehicleDrivetrain(blocks),
     powertrainContradiction: Boolean(comments) && commentContradictsPowertrain(comments, identity),
