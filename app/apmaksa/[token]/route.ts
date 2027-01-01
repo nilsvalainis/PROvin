@@ -4,6 +4,8 @@ import { paidIdentitiesForUnpaidFilter } from "@/lib/admin-unpaid-orders";
 import { findUnpaidReminderRecord, listUnpaidReminderRecords } from "@/lib/admin-unpaid-reminder-store";
 import { isSafeUnpaidPaymentToken, unpaidPaymentLinkMessages, unpaidReminderOrderUrl } from "@/lib/admin-unpaid-payment-link";
 import { hashClientLinkToken } from "@/lib/client-link-crypto";
+import { clientLinkCopy } from "@/lib/client-link-i18n";
+import { clientStaticPageResponse } from "@/lib/client-static-page";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { getPublicSiteOrigin } from "@/lib/site-url";
@@ -13,37 +15,31 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ token: string }> };
 
-function plain(status: number, text: string): NextResponse {
-  return new NextResponse(text, {
-    status,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "private, no-store",
-      "X-Robots-Tag": "noindex, nofollow",
-    },
-  });
+/** Kļūdas lapa klienta valodā provin.lv dizainā. */
+function page(status: number, title: string, lang?: string | null, withHelp = true): NextResponse {
+  return clientStaticPageResponse(status, { lang, title, body: withHelp ? clientLinkCopy(lang).invalidBody : undefined });
 }
 
 export async function GET(req: Request, ctx: Ctx) {
   const ip = getClientIpFromRequest(req);
   const rl = await checkRateLimit(`apmaksa:${ip}`, 40, 10 * 60 * 1000);
   if (!rl.ok) {
-    return plain(429, "Pārāk daudz pieprasījumu. Mēģiniet vēlāk.");
+    return page(429, unpaidPaymentLinkMessages("lv").rateLimited, "lv", false);
   }
   const { token: raw } = await ctx.params;
   const token = (raw ?? "").trim();
   if (!isSafeUnpaidPaymentToken(token)) {
-    return plain(404, "Saite nav derīga.");
+    return page(404, clientLinkCopy("lv").invalidTitle, "lv");
   }
   const hash = hashClientLinkToken(token);
   const records = await listUnpaidReminderRecords();
   const rec = findUnpaidReminderRecord(records, { tokenHash: hash });
   if (!rec || rec.hidden) {
-    return plain(404, "Saite nav derīga.");
+    return page(404, clientLinkCopy("lv").invalidTitle, "lv");
   }
   const msg = unpaidPaymentLinkMessages(rec.lang);
   if (rec.expiresAt && Date.parse(rec.expiresAt) < Date.now()) {
-    return plain(410, msg.expired);
+    return page(410, msg.expired, rec.lang);
   }
 
   const paid = await paidIdentitiesForUnpaidFilter().catch(() => []);
@@ -62,7 +58,7 @@ export async function GET(req: Request, ctx: Ctx) {
       paid,
     )
   ) {
-    return plain(410, msg.paid);
+    return page(410, msg.paid, rec.lang, false);
   }
 
   const orderUrl = unpaidReminderOrderUrl(rec.vin, getPublicSiteOrigin(), rec.lang);

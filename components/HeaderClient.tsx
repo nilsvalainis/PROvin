@@ -135,7 +135,7 @@ export function HeaderClient() {
   /**
    * Gaišais headeris paliek tikai iekšējām / vecajām plūsmām; visas publiskās lapas (arī 404) ir tumšas.
    */
-  const isLightHeaderRoute = ["/pasutit", "/papildinajums", "/view", "/demo", "/dev"].some(
+  const isLightHeaderRoute = ["/pasutit", "/view", "/demo", "/dev"].some(
     (prefix) => normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`),
   );
   const isDarkHeaderSurface = isAzvinDemo || isProvinSelectPieteikums || !isLightHeaderRoute;

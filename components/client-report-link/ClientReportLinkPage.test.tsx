@@ -1,5 +1,9 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderRaw } from "react-dom/server";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/** Virsraksta pēdējais vārds ir akcentā (`<i>`): teksta pārbaudēm akcentu noņem. */
+const renderToStaticMarkup = (el: ReactElement) => renderRaw(el).replace(/<\/?i>/g, "");
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "1.2.3.4" }) }));

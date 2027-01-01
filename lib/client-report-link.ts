@@ -217,8 +217,6 @@ export type ClientReportLinkCopy = {
   download: string;
   invalidTitle: string;
   invalidBody: string;
-  contacts: string;
-  offerEyebrow: string;
   offerTitle: string;
   offerLead: string;
   offerPaid: string;
@@ -226,7 +224,6 @@ export type ClientReportLinkCopy = {
   offerTotal: string;
   offerCta: (price: string) => string;
   offerValidUntil: (date: string) => string;
-  offerSameOrder: string;
 };
 
 export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = {
@@ -236,17 +233,14 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     open: "Atvērt PDF",
     download: "Lejupielādēt PDF",
     invalidTitle: "Saite vairs nav derīga",
-    invalidBody: "Rakstiet info@provin.lv - nosūtīsim atskaiti vēlreiz.",
-    contacts: "Jautājumi",
-    offerEyebrow: "Piedāvājums šim auto",
-    offerTitle: "Papildiniet līdz pilnam PROVIN AUDITAM",
+    invalidBody: "Uzraksti vai piezvani mums - nosūtīsim atskaiti vēlreiz.",
+    offerTitle: "Papildini līdz pilnam PROVIN auditam",
     offerLead: "Negadījumi, nobraukums, izsoļu arhīvi un risku analīze - tajā pašā pasūtījumā.",
     offerPaid: "Jau samaksāts (dīlera dati)",
     offerCharge: "Piemaksa",
     offerTotal: "Kopā PROVIN AUDITS",
     offerCta: (p) => `Pasūtīt pilno auditu par ${p}`,
     offerValidUntil: (d) => `Saite derīga līdz ${d}`,
-    offerSameOrder: "dati paliek tajā pašā pasūtījumā",
   },
   en: {
     title: "PROVIN report",
@@ -254,9 +248,7 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     open: "Open PDF",
     download: "Download PDF",
     invalidTitle: "This link is no longer valid",
-    invalidBody: "Write to info@provin.lv and we will send the report again.",
-    contacts: "Questions",
-    offerEyebrow: "Offer for this car",
+    invalidBody: "Write or call us and we will send the report again.",
     offerTitle: "Upgrade to the full PROVIN AUDIT",
     offerLead: "Accidents, mileage, auction archives and risk analysis - in the same order.",
     offerPaid: "Already paid (dealer data)",
@@ -264,7 +256,6 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     offerTotal: "Total PROVIN AUDITS",
     offerCta: (p) => `Order the full audit for ${p}`,
     offerValidUntil: (d) => `Link valid until ${d}`,
-    offerSameOrder: "data stays in the same order",
   },
   de: {
     title: "PROVIN Bericht",
@@ -272,9 +263,7 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     open: "PDF öffnen",
     download: "PDF herunterladen",
     invalidTitle: "Dieser Link ist nicht mehr gültig",
-    invalidBody: "Schreiben Sie an info@provin.lv - wir senden den Bericht erneut.",
-    contacts: "Fragen",
-    offerEyebrow: "Angebot für dieses Auto",
+    invalidBody: "Schreiben Sie uns oder rufen Sie an - wir senden den Bericht erneut.",
     offerTitle: "Zum vollständigen PROVIN AUDIT erweitern",
     offerLead: "Unfälle, Kilometerstand, Auktionsarchive und Risikoanalyse - in derselben Bestellung.",
     offerPaid: "Bereits bezahlt (Händlerdaten)",
@@ -282,7 +271,6 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     offerTotal: "Gesamt PROVIN AUDITS",
     offerCta: (p) => `Vollständiges Audit für ${p} bestellen`,
     offerValidUntil: (d) => `Link gültig bis ${d}`,
-    offerSameOrder: "Daten bleiben in derselben Bestellung",
   },
   ru: {
     title: "Отчёт PROVIN",
@@ -290,9 +278,7 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     open: "Открыть PDF",
     download: "Скачать PDF",
     invalidTitle: "Ссылка больше не действительна",
-    invalidBody: "Напишите на info@provin.lv - мы отправим отчёт ещё раз.",
-    contacts: "Вопросы",
-    offerEyebrow: "Предложение для этого авто",
+    invalidBody: "Напишите или позвоните нам - отправим отчёт ещё раз.",
     offerTitle: "Дополните до полного PROVIN AUDITS",
     offerLead: "ДТП, пробег, архивы аукционов и анализ рисков - в том же заказе.",
     offerPaid: "Уже оплачено (данные дилера)",
@@ -300,7 +286,6 @@ export const CLIENT_REPORT_LINK_COPY: Record<AppLocale, ClientReportLinkCopy> = 
     offerTotal: "Итого PROVIN AUDITS",
     offerCta: (p) => `Заказать полный аудит за ${p}`,
     offerValidUntil: (d) => `Ссылка действительна до ${d}`,
-    offerSameOrder: "данные остаются в том же заказе",
   },
 };
 

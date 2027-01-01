@@ -1,6 +1,10 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderRaw } from "react-dom/server";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuctionArchiveOfferDoc } from "@/lib/auction-archive-offer";
+
+/** Virsraksta pēdējais vārds ir akcentā (`<i>`): teksta pārbaudēm akcentu noņem. */
+const renderToStaticMarkup = (el: ReactElement) => renderRaw(el).replace(/<\/?i>/g, "");
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "1.2.3.4" }) }));
@@ -79,7 +83,7 @@ describe("izvēles lapa (SSR)", () => {
   it("forma ar divām opcijām un «Apstiprināt» (POST), bez personas datiem", async () => {
     find.mockResolvedValue({ sessionId: "cs_test_1", doc: doc() });
     const out = await html();
-    expect(out).toContain("Izvēlieties, kā turpināt");
+    expect(out).toContain("Izvēlies, kā turpināt");
     expect(out).toContain(`action="/api/izvele/${TOKEN}"`);
     expect(out).toContain('method="post"');
     expect(out).toContain("Bez piemaksas · 2 izsoles · 84 bildes");

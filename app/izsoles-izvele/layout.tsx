@@ -6,7 +6,7 @@ import "@/app/globals.css";
 export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
-  themeColor: "#f2f3f5",
+  themeColor: "#030304",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -18,11 +18,11 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-/** Izsoļu arhīva izvēles lapa: savs gaišs apvalks (bez vietnes galvenes, sīkdatņu loga, analītikas). */
+/** Izsoļu arhīva izvēles lapa: savs apvalks (bez vietnes galvenes, sīkdatņu loga, analītikas). */
 export default function AuctionArchiveChoiceRootLayout({ children }: { children: ReactNode }) {
   return (
     <RootHtml lang="lv">
-      <div className="min-h-dvh bg-[#f2f3f5] font-sans text-[#16181d]">{children}</div>
+      <div className="min-h-dvh bg-black font-sans text-[#f4f4f5]">{children}</div>
     </RootHtml>
   );
 }

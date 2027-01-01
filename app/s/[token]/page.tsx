@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
-import { LegalReveal, companyLegalLine } from "@/components/LegalReveal";
+import type { Metadata, Viewport } from "next";
+import { companyLegalLine } from "@/components/LegalReveal";
 import { headers } from "next/headers";
 import { ClientLinkForm } from "@/components/client-link/ClientLinkForm";
 import { ClientLinkNeutralPage } from "@/components/client-link/ClientLinkNeutralPage";
+import { ClientPageShell } from "@/components/client-pages/ClientPageShell";
 import { hashClientLinkToken } from "@/lib/client-link-crypto";
 import {
   clientLinkPublicView,
@@ -22,12 +23,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false, noimageindex: true } },
 };
 
-function ClientLegalFooter() {
-  return (
-    <div className="mx-auto max-w-[420px] px-4 pb-10">
-      <LegalReveal line={companyLegalLine(getCompanyLegal())} tone="light" align="center" />
-    </div>
-  );
+export const viewport: Viewport = { themeColor: "#030304", width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+function Unavailable({ lang }: { lang?: string | null }) {
+  return <ClientLinkNeutralPage lang={lang} legalLine={companyLegalLine(getCompanyLegal())} />;
 }
 
 export default async function ClientSecureLinkPage({ params }: { params: Promise<{ token: string }> }) {
@@ -38,47 +37,27 @@ export default async function ClientSecureLinkPage({ params }: { params: Promise
   const ip = getClientIpFromHeaders(headerList);
   const ipRl = await checkRateLimit(`client-link-get:${ip}`, 40, 10 * 60 * 1000);
   if (!ipRl.ok) {
-    return (
-      <>
-        <ClientLinkNeutralPage />
-        <ClientLegalFooter />
-      </>
-    );
+    return <Unavailable />;
   }
 
   if (!isSafeClientLinkToken(token)) {
-    return (
-      <>
-        <ClientLinkNeutralPage />
-        <ClientLegalFooter />
-      </>
-    );
+    return <Unavailable />;
   }
 
   const hashRl = await checkRateLimit(`client-link-hash:${hashClientLinkToken(token).slice(0, 16)}`, 40, 10 * 60 * 1000);
   if (!hashRl.ok) {
-    return (
-      <>
-        <ClientLinkNeutralPage />
-        <ClientLegalFooter />
-      </>
-    );
+    return <Unavailable />;
   }
 
   const record = await readClientLinkByToken(token);
   if (!record || !isClientLinkUsable(record)) {
-    return (
-      <>
-        <ClientLinkNeutralPage lang={record?.lang ?? null} />
-        <ClientLegalFooter />
-      </>
-    );
+    return <Unavailable lang={record?.lang ?? null} />;
   }
 
+  const view = clientLinkPublicView(record);
   return (
-    <>
-      <ClientLinkForm token={token} view={clientLinkPublicView(record)} />
-      <ClientLegalFooter />
-    </>
+    <ClientPageShell lang={view.lang} wide legalLine={companyLegalLine(getCompanyLegal())}>
+      <ClientLinkForm token={token} view={view} />
+    </ClientPageShell>
   );
 }

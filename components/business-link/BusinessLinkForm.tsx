@@ -3,6 +3,9 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { ClientPageTitle } from "@/components/client-pages/ClientPageShell";
+import styles from "@/components/client-pages/client-pages.module.css";
+import { clientProductPitch } from "@/lib/client-page-copy";
 import { formatClientLinkAmount, formatClientLinkExpiryLong } from "@/lib/client-link";
 import type { BusinessLinkPublicView } from "@/lib/business-link";
 import {
@@ -13,12 +16,6 @@ import {
   sanitizeVinInput,
 } from "@/lib/order-field-validation";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
-
-const inputClass =
-  "mt-1.5 min-h-12 w-full rounded-xl border border-[#e5e5ea] bg-[#f5f5f7] px-4 text-[16px] text-[#1d1d1f] outline-none placeholder:text-[#aeaeb2] focus:border-[#1d1d1f] focus:bg-white";
-const labelClass = "text-[14px] font-semibold text-[#1d1d1f]";
-const sectionClass = "mt-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]";
-const sectionTitle = "text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8e8e93]";
 
 const fieldError: Record<string, string> = {
   email: "Lauks nav aizpildīts pareizi.",
@@ -49,11 +46,12 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const sample = clientProductPitch("business", view.productName, "lv");
   const until = formatClientLinkExpiryLong(view.expiresAt);
   const amount = formatClientLinkAmount(view.amountCents);
   const vinHint = useMemo(() => {
     const n = normalizeVin(vin);
-    return `17 zīmes · ${Math.min(n.length, 17)}/17`;
+    return `${Math.min(n.length, 17)}/17`;
   }, [vin]);
 
   async function onSubmit(e: FormEvent) {
@@ -100,146 +98,154 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
   }
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className="mx-auto w-full max-w-[420px] px-4 pb-10 pt-2">
-      <header className="mb-8 flex items-center justify-between px-1">
-        <p className="text-[17px] font-bold tracking-tight text-[#1d1d1f]">PROVIN</p>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#aeaeb2]">PROVIN BUSINESS</p>
-      </header>
-
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#1d1d1f]">{view.productName}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#6e6e73]">
-        Ievadiet savus datus un auto informāciju. Pasūtījums tiks izveidots pēc apmaksas.
-      </p>
-
-      <section className={`${sectionClass} mt-6`}>
-        <p className={sectionTitle}>Jūsu dati</p>
-        <label className="mt-3 block">
-          <span className={labelClass}>E-pasts</span>
-          <input
-            className={inputClass}
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder="epasts@piemers.lv"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="mt-3 block">
-          <span className={labelClass}>VIN kods</span>
-          <input
-            className={`${inputClass} uppercase`}
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="WBA..."
-            value={vin}
-            readOnly={vinLocked}
-            aria-readonly={vinLocked}
-            onChange={(e) => {
-              if (!vinLocked) setVin(sanitizeVinInput(e.target.value));
-            }}
-            onPaste={(e) => {
-              e.preventDefault();
-              if (!vinLocked) setVin(sanitizeVinInput(e.clipboardData.getData("text")));
-            }}
-          />
-          <span className="mt-1 block text-[12px] text-[#aeaeb2]">
-            {vinLocked ? "Saite ir piesaistīta šim auto" : vinHint}
-          </span>
-        </label>
-        <label className="mt-3 block">
-          <span className={labelClass}>Sludinājuma saite (neobligāti)</span>
-          <input
-            className={inputClass}
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            placeholder="https://..."
-            value={listingUrl}
-            onChange={(e) => setListingUrl(e.target.value)}
-          />
-        </label>
-        <label className="mt-3 block">
-          <span className={labelClass}>Tālrunis (neobligāti)</span>
-          <input
-            className={inputClass}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="+371 ..."
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </label>
-      </section>
-
-      <section className={sectionClass}>
-        <p className={sectionTitle}>Rēķina rekvizīti (neobligāti)</p>
-        <label className="mt-3 block">
-          <span className={labelClass}>Uzņēmums</span>
-          <input className={inputClass} autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        </label>
-        <label className="mt-3 block">
-          <span className={labelClass}>Reģ. nr.</span>
-          <input className={inputClass} autoComplete="off" value={companyReg} onChange={(e) => setCompanyReg(e.target.value)} />
-        </label>
-        <label className="mt-3 block">
-          <span className={labelClass}>Juridiskā adrese</span>
-          <input className={inputClass} autoComplete="street-address" value={companyAddress} onChange={(e) => setCompanyAddress(e.target.value)} />
-        </label>
-      </section>
-
-      <section className={sectionClass}>
-        <p className={sectionTitle}>Apmaksa</p>
-        <div className="mt-3 flex items-start justify-between gap-3 text-[15px] text-[#1d1d1f]">
-          <span>{view.productName}</span>
-          <span>{amount}</span>
+    <form onSubmit={(e) => void onSubmit(e)} className={`${styles.split} ${styles.splitTop}`}>
+      <div>
+        <ClientPageTitle text={view.productName} />
+        <p className={styles.rating}>
+          <i aria-hidden>★</i> <b>5,0</b> Google
+        </p>
+      </div>
+      <div>
+        <div className={styles.card}>
+          <div className={styles.product}>
+            <b>{view.productName}</b>
+            <span className={styles.price}>
+              <span className={styles.srOnly}>Kopā apmaksai </span>
+              {amount}
+            </span>
+          </div>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              E-pasts
+            </span>
+            <input
+              className={styles.input}
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder="epasts@piemers.lv"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              VIN kods
+              <span className={styles.hint}>{vinLocked ? "Saite ir piesaistīta šim auto" : vinHint}</span>
+            </span>
+            <input
+              className={`${styles.input} ${styles.upper}`}
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="WVWZZZ3CZJE123456"
+              value={vin}
+              readOnly={vinLocked}
+              onChange={(e) => {
+                if (!vinLocked) setVin(sanitizeVinInput(e.target.value));
+              }}
+              onPaste={(e) => {
+                e.preventDefault();
+                if (!vinLocked) setVin(sanitizeVinInput(e.clipboardData.getData("text")));
+              }}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              Sludinājuma saite (neobligāti)
+            </span>
+            <input
+              className={styles.input}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              placeholder="https://..."
+              value={listingUrl}
+              onChange={(e) => setListingUrl(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              Tālrunis (neobligāti)
+            </span>
+            <input
+              className={styles.input}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="+371 ..."
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          <p className={styles.groupTitle}>Rēķina rekvizīti (neobligāti)</p>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              Uzņēmums
+            </span>
+            <input
+              className={styles.input}
+              autoComplete="organization"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              Reģ. nr.
+            </span>
+            <input
+              className={styles.input}
+              autoComplete="off"
+              value={companyReg}
+              onChange={(e) => setCompanyReg(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>
+              Juridiskā adrese
+            </span>
+            <input
+              className={styles.input}
+              autoComplete="street-address"
+              value={companyAddress}
+              onChange={(e) => setCompanyAddress(e.target.value)}
+            />
+          </label>
+          <label className={styles.consent}>
+            <input type="checkbox" className={styles.box} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>
+              Apstiprinu, ka esmu iepazinies ar{" "}
+              <Link href="/lv/lietosanas-noteikumi" target="_blank">
+                Lietošanas noteikumiem
+              </Link>{" "}
+              un{" "}
+              <Link href="/lv/privatuma-politika" target="_blank">
+                Privātuma politiku
+              </Link>
+              , pilnvaroju PROVIN iegūt transportlīdzekļa datus manā vārdā, piekrītu digitālā pakalpojuma tūlītējai izpildei un apzinos, ka zaudēju atteikuma tiesības, kad izpilde ir sākusies.
+            </span>
+          </label>
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" disabled={loading} className={styles.cta}>
+            {loading ? "Sagatavo…" : `Maksāt ${amount}`}
+          </button>
+          <p className={styles.secure}>
+            <Lock aria-hidden />
+            Droša apmaksa ar Stripe
+          </p>
+          {sample ? (
+            <a className={styles.link} href={sample.sampleHref} target="_blank" rel="noopener">
+              {sample.sampleLabel} (PDF)
+            </a>
+          ) : null}
         </div>
-        <div className="mt-3 flex items-center justify-between border-t border-[#f2f2f7] pt-3 text-[16px] font-bold text-[#1d1d1f]">
-          <span>Kopā apmaksai</span>
-          <span>{amount}</span>
-        </div>
-      </section>
-
-      <label className="mt-4 flex items-start gap-2.5 px-0.5 text-[12px] leading-snug text-[#6e6e73]">
-        <input
-          type="checkbox"
-          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#d2d2d7]"
-          checked={consent}
-          onChange={(e) => setConsent(e.target.checked)}
-        />
-        <span>
-          Apstiprinu, ka esmu iepazinies ar{" "}
-          <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank">
-            Lietošanas noteikumiem
-          </Link>{" "}
-          un{" "}
-          <Link href="/lv/privatuma-politika" className="underline" target="_blank">
-            Privātuma politiku
-          </Link>
-          , pilnvaroju PROVIN iegūt transportlīdzekļa datus manā vārdā, piekrītu digitālā pakalpojuma tūlītējai izpildei un apzinos, ka zaudēju atteikuma tiesības, kad izpilde ir sākusies.
-        </span>
-      </label>
-
-      {error ? <p className="mt-3 text-[13px] font-medium text-red-600">{error}</p> : null}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="mt-5 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#22c55e] text-[17px] font-bold text-white shadow-sm transition hover:bg-[#16a34a] disabled:opacity-60"
-      >
-        {loading ? "Sagatavo…" : `Maksāt ${amount}`}
-      </button>
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#aeaeb2]">
-        <Lock className="h-3.5 w-3.5" aria-hidden />
-        Droša apmaksa ar Stripe
-      </p>
-      <p className="mt-8 text-center text-[12px] leading-relaxed text-[#aeaeb2]">
-        Saite ir personīga un vienreizēja un derīga līdz {until}.
-        <br />
-        Pēc apmaksas tā vairs nebūs aktīva.
-      </p>
+        <p className={styles.fine}>Personīga, vienreizēja saite. Derīga līdz {until}.</p>
+      </div>
     </form>
   );
 }

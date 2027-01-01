@@ -151,19 +151,17 @@ const HARDCODED_LV_BASELINE: Record<string, number> = {
   "components/HeaderClient.tsx": 1, // valodas nosaukums «Latviešu» (pašnosaukums)
   "components/LegalReveal.tsx": 1, // ?
   "components/b2b/B2bPartnerPricingCard.tsx": 2, // ?
-  "components/business-link/BusinessLinkForm.tsx": 29, // TODO klienta valoda
+  "components/business-link/BusinessLinkForm.tsx": 25, // TODO klienta valoda
   "components/business-link/BusinessPartnerLinkPage.tsx": 34, // TODO klienta valoda
   "components/shared/SharedOrderCriteriaForm.tsx": 31, // tikai B2B demo admina forma
   "app/[locale]/blogs/[slug]/page.tsx": 1, // ?
   "app/[locale]/pasutit/page.tsx": 1, // ?
-  "app/api/atskaite/[token]/route.ts": 1, // TODO klienta valoda
   "app/api/blog-views/route.ts": 1, // GET kļūda izstrādātājam
   "app/api/checkout/route.ts": 1, // GET kļūda izstrādātājam
   "app/api/checkout/test-pricing/route.ts": 8, // testa cenu lapa (nav publiska)
   "app/api/listing-peek/route.ts": 2, // žurnāls serverim
   "app/api/operator-order/route.ts": 6, // operatora forma, nevis klients
   "app/api/sample-report-click/route.ts": 1, // GET kļūda izstrādātājam
-  "app/apmaksa/[token]/route.ts": 3, // TODO klienta valoda
   "app/b/slegta/page.tsx": 2, // TODO klienta valoda
 };
 

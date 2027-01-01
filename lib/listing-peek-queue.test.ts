@@ -27,14 +27,14 @@ describe("listing-peek-queue", () => {
     ).toBe(3);
   });
 
-  it("defaults queue limit to 10 and pauses at the threshold", () => {
+  it("defaults queue limit to 5 and pauses at the threshold", () => {
     expect(getListingPeekQueueLimit(undefined)).toBe(LISTING_PEEK_QUEUE_LIMIT_DEFAULT);
-    expect(getListingPeekQueueLimit("")).toBe(10);
+    expect(getListingPeekQueueLimit("")).toBe(5);
     expect(getListingPeekQueueLimit("8")).toBe(8);
-    expect(getListingPeekQueueLimit("0")).toBe(10);
-    expect(getListingPeekQueueLimit("abc")).toBe(10);
-    expect(isListingPeekQueuePaused(9, 10)).toBe(false);
-    expect(isListingPeekQueuePaused(10, 10)).toBe(true);
+    expect(getListingPeekQueueLimit("0")).toBe(5);
+    expect(getListingPeekQueueLimit("abc")).toBe(5);
+    expect(isListingPeekQueuePaused(4)).toBe(false);
+    expect(isListingPeekQueuePaused(5)).toBe(true);
     expect(isListingPeekQueuePaused(11, 10)).toBe(true);
   });
 });
