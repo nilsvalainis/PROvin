@@ -2,17 +2,12 @@
   "RiskAuditGuide": {
     "title": "Inserat kostenlos prüfen lassen",
     "subtitle": "Senden Sie uns den Link zum Inserat und erhalten Sie einen kurzen Kommentar, ob sich eine weitere Prüfung lohnt.",
+    "queueNotice": "Wir sehen uns jedes Inserat selbst an. Zurzeit gibt es eine Warteschlange, daher kann die Antwort mehrere Tage dauern. Senden Sie uns den Link - die Einschätzung erhalten Sie per E-Mail.",
     "triggerCta": "Inserat senden",
-    "pausedBody": "Kostenlose Inseratseinschätzungen sind vorübergehend nicht verfügbar. Da wir jeden Link manuell prüfen, hat sich eine kleine Warteschlange gebildet. Bitte versuchen Sie es später oder morgen erneut.",
-    "pausedSoftCta": "Sie brauchen schneller eine Antwort? Bestellen Sie PROVIN AUDITS oder Händlerdaten, beide laufen wie gewohnt.",
-    "pausedOrderCta": "Audit bestellen",
     "form": {
       "listingLabel": "Link zum Inserat",
-      "listingPlaceholder": "https://www.ss.com/msg/lv/… oder Mobile.de",
       "vinLabel": "VIN",
-      "vinPlaceholder": "VIN eingeben",
       "heardLabel": "Wie haben Sie von uns erfahren?",
-      "heardPlaceholder": "Bitte wählen",
       "heard": {
         "tiktok": "TikTok",
         "instagram": "Instagram",
@@ -22,16 +17,23 @@
         "other": "Sonstiges"
       },
       "emailLabel": "Ihre E-Mail",
-      "emailPlaceholder": "max@beispiel.de",
       "phoneLabel": "Telefon",
-      "phonePlaceholder": "+371 …",
       "submit": "Einschätzung anfordern",
       "submitting": "Wird gesendet…",
       "disclaimer": "* Ohne Risikoanalyse, ohne Beratung und ohne Abfrage der Fahrzeughistorie in Datenbanken."
     },
+    "urgent": {
+      "title": "Eilig?",
+      "body": "Wenn Sie sich in den nächsten Tagen entscheiden müssen, bestellen Sie eine Prüfung mit fester Bearbeitungszeit.",
+      "audit": "PROVIN Audit · 99,99 €",
+      "auditNote": "Analyse aller verfügbaren Daten in 24-72 Std.",
+      "dealer": "Händlerdaten · 24,99 €",
+      "dealerNote": "Offizielle Serviceeinträge innerhalb von 24 Std. Ohne Daten erstatten wir 100 %."
+    },
     "success": {
       "title": "Danke! Wir haben den Link erhalten.",
-      "body": "Einen kurzen Kommentar senden wir per E-Mail."
+      "body": "Einen kurzen Kommentar senden wir per E-Mail.",
+      "queueBody": "Die Einschätzung senden wir Ihnen per E-Mail. Zurzeit gibt es eine Warteschlange, daher kann es mehrere Tage dauern."
     },
     "errors": {
       "listing": "Bitte fügen Sie einen gültigen Link zu einem konkreten Inserat ein.",
@@ -45,7 +47,6 @@
       "rateLimited": "Eine kostenlose Einschätzung wurde bereits angefordert. Wir antworten per E-Mail. Alternativ können Sie PROVIN AUDITS bestellen.",
       "rateLimitedCta": "PROVIN AUDITS bestellen",
       "ipRateLimited": "Von diesem Gerät oder Netzwerk wurden heute bereits mehrere Anfragen gesendet. Versuchen Sie es morgen erneut oder bestellen Sie ein Audit.",
-      "queuePaused": "Kostenlose Einschätzungen sind vorübergehend nicht verfügbar. Versuchen Sie es später oder morgen erneut, oder bestellen Sie ein Audit.",
       "generic": "Senden fehlgeschlagen. Bitte versuchen Sie es erneut."
     }
   }

@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   create: vi.fn(),
+  snapshot: vi.fn(),
   email: vi.fn(async (_: Record<string, unknown>) => undefined),
   push: vi.fn(async () => ({ sent: 0, removed: 0 })),
 }));
 vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: () => undefined }));
-vi.mock("@/lib/listing-peek-store", () => ({ createListingPeek: h.create, isListingPeekRateLimitExempt: () => false }));
+vi.mock("@/lib/listing-peek-store", () => ({ createListingPeek: h.create, getListingPeekQueueSnapshot: h.snapshot, isListingPeekRateLimitExempt: () => false }));
 vi.mock("@/lib/email/send-transactional", () => ({ isSmtpConfigured: () => true, sendListingPeekLeadEmail: h.email }));
 vi.mock("@/lib/notify", () => ({ getAdminOrderNotifyEmail: () => "admin@example.test" }));
 vi.mock("@/lib/admin-push", () => ({ sendAdminPush: h.push }));
@@ -14,7 +15,7 @@ vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: async () => ({ ok: true }) 
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => null }));
 vi.mock("@/lib/quick-eval-auto", () => ({ runQuickEvalAuto: async () => ({}) }));
 
-import { POST } from "@/app/api/listing-peek/route";
+import { GET, POST } from "@/app/api/listing-peek/route";
 
 const LEAD = {
   email: "klients@example.test",
@@ -41,10 +42,21 @@ describe("ātrā vērtējuma pieteikums", () => {
   });
 
   it("push kļūda neaptur e-pastu un atbildi", async () => {
-    h.create.mockResolvedValueOnce({ ok: true, entry: { id: "p1", ...LEAD } });
+    h.create.mockResolvedValueOnce({ ok: true, entry: { id: "p1", ...LEAD }, queue: true });
     h.push.mockRejectedValueOnce(new Error("push"));
     const res = await post();
-    expect(await res.json()).toEqual({ ok: true, id: "p1" });
+    expect(await res.json()).toEqual({ ok: true, id: "p1", queue: true });
     expect(h.email).toHaveBeenCalledTimes(1);
+  });
+
+  it("rinda: publiski tikai jā/nē bez skaita; krātuves kļūda formu neietekmē", async () => {
+    h.snapshot.mockResolvedValueOnce({ openCount: 7, busy: true });
+    const res = await GET();
+    expect(await res.json()).toEqual({ queue: true });
+    h.snapshot.mockRejectedValueOnce(new Error("blob"));
+    const down = await GET();
+    expect(down.status).toBe(200);
+    expect(down.headers.get("Cache-Control")).toBe("no-store");
+    expect(await down.json()).toEqual({ queue: false });
   });
 });

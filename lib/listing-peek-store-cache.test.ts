@@ -15,7 +15,7 @@ vi.mock("@/lib/json-doc-cas", () => ({
   },
 }));
 
-import { getListingPeekById, updateListingPeekStatus } from "@/lib/listing-peek-store";
+import { createListingPeek, getListingPeekById, getListingPeekQueueSnapshot, updateListingPeekStatus } from "@/lib/listing-peek-store";
 
 describe("pieteikumu lasīšanas kešs", () => {
   it("lasīšana, kas sākta pirms statusa maiņas, veco statusu kešā neatstāj", async () => {
@@ -28,5 +28,22 @@ describe("pieteikumu lasīšanas kešs", () => {
     h.gate = null;
     await early;
     expect((await getListingPeekById("a"))?.status).toBe("in_progress");
+  });
+});
+
+describe("bezmaksas forma vienmēr atvērta", () => {
+  const entry = (i: number) => ({ id: `q${i}`, email: `k${i}@example.test`, phone: "", listingUrl: "https://www.ss.lv/x", createdAt: new Date(Date.now() - 3600_000).toISOString(), status: "new", source: "listing_peek" });
+  const input = { email: "jauns@example.test", phone: "+37120000099", listingUrl: "https://www.ss.lv/msg/lv/transport/cars/audi/a4/abcde.html", vin: "WVWZZZ1JZ3W386752", heardAbout: "google" };
+
+  it("pieteikumu pieņem arī pie 30 neatbildētiem un pasaka, ka ir rinda", async () => {
+    h.doc = { version: 1, updatedAt: "", entries: Array.from({ length: 30 }, (_, i) => entry(i)) };
+    const r = await createListingPeek(input);
+    expect(r).toMatchObject({ ok: true, queue: true });
+    expect(await getListingPeekQueueSnapshot()).toEqual({ openCount: 31, busy: true });
+  });
+
+  it("paša pieteikums rindā neskaitās", async () => {
+    h.doc = { version: 1, updatedAt: "", entries: [entry(1), entry(2)] };
+    expect(await createListingPeek(input)).toMatchObject({ ok: true, queue: false });
   });
 });

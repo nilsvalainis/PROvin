@@ -1,9 +1,12 @@
 /**
- * Free listing-peek backlog gate: when open (pending) peeks hit the limit,
- * the public form pauses. Paid checkout is unaffected.
+ * Bezmaksas sludinājumu vērtējumu rinda. Forma vienmēr ir atvērta (Nils 01.01.2027): garas rindas laikā klientu tikai
+ * brīdinām par ilgāku gaidīšanu un blakus piedāvājam auditu un dīlera datus.
  */
 
-export const LISTING_PEEK_QUEUE_LIMIT_DEFAULT = 5;
+/** Tik neatbildētu pieteikumu jau ir rinda. */
+export const LISTING_PEEK_QUEUE_BUSY_COUNT = 3;
+/** Vai arī vecākais gaida ilgāk par šo. */
+export const LISTING_PEEK_QUEUE_BUSY_AGE_MS = 24 * 60 * 60 * 1000;
 
 export type ListingPeekQueueStatus = "new" | "in_progress" | "completed" | "rejected";
 
@@ -38,20 +41,12 @@ export function oldestOpenListingPeekAt(
   return best?.iso ?? null;
 }
 
-/** `LISTING_PEEK_QUEUE_LIMIT` env; noklusēti 5 (Nils 01.01.2027, agrāk 10). Invalid / missing → default. */
-export function getListingPeekQueueLimit(
-  envValue: string | undefined = process.env.LISTING_PEEK_QUEUE_LIMIT,
-): number {
-  const raw = typeof envValue === "string" ? envValue.trim() : "";
-  if (!raw) return LISTING_PEEK_QUEUE_LIMIT_DEFAULT;
-  const n = Number.parseInt(raw, 10);
-  if (!Number.isFinite(n) || n < 1) return LISTING_PEEK_QUEUE_LIMIT_DEFAULT;
-  return Math.min(n, 500);
-}
-
-export function isListingPeekQueuePaused(
-  openCount: number,
-  limit: number = getListingPeekQueueLimit(),
+/** Vai klientu brīdināt, ka atbilde var pienākt pēc vairākām dienām. */
+export function isListingPeekQueueBusy(
+  entries: ReadonlyArray<{ status: ListingPeekQueueStatus | string; createdAt?: string }>,
+  now: number = Date.now(),
 ): boolean {
-  return openCount >= limit;
+  if (countOpenListingPeeks(entries) >= LISTING_PEEK_QUEUE_BUSY_COUNT) return true;
+  const oldest = oldestOpenListingPeekAt(entries);
+  return oldest !== null && now - Date.parse(oldest) > LISTING_PEEK_QUEUE_BUSY_AGE_MS;
 }

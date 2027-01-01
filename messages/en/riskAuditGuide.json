@@ -2,17 +2,12 @@
   "RiskAuditGuide": {
     "title": "Check the listing for free",
     "subtitle": "Send us a link to the listing and get a short comment on whether the car is worth checking further.",
+    "queueNotice": "We review every listing ourselves. There is a queue right now, so a reply may take several days. Send us the link and you'll get the review by email.",
     "triggerCta": "Submit a listing",
-    "pausedBody": "Free listing reviews are temporarily unavailable. Because we check every link by hand, a short queue has built up. Please try again later or tomorrow.",
-    "pausedSoftCta": "Need an answer sooner? Order PROVIN AUDITS or dealer data - they are running as usual.",
-    "pausedOrderCta": "Order an audit",
     "form": {
       "listingLabel": "Listing link",
-      "listingPlaceholder": "https://www.ss.com/msg/lv/… or Mobile.de",
       "vinLabel": "VIN",
-      "vinPlaceholder": "Enter the VIN",
       "heardLabel": "How did you hear about us?",
-      "heardPlaceholder": "Select",
       "heard": {
         "tiktok": "TikTok",
         "instagram": "Instagram",
@@ -22,16 +17,23 @@
         "other": "Other"
       },
       "emailLabel": "Your email",
-      "emailPlaceholder": "you@email.com",
       "phoneLabel": "Phone",
-      "phonePlaceholder": "+371 …",
       "submit": "Get a review",
       "submitting": "Sending…",
       "disclaimer": "* Does not include risk analysis, a consultation or vehicle history checks in databases."
     },
+    "urgent": {
+      "title": "Urgent?",
+      "body": "If you need to decide in the next few days, order a check with a set turnaround time.",
+      "audit": "PROVIN audit · €99.99",
+      "auditNote": "Analysis of all available data in 24-72 h",
+      "dealer": "Dealer data · €24.99",
+      "dealerNote": "Official service records within 24 h. 100% refund if there is no data."
+    },
     "success": {
       "title": "Thanks! We've received the link.",
-      "body": "We'll send a short comment by email."
+      "body": "We'll send a short comment by email.",
+      "queueBody": "We'll email you the review. There is a queue right now, so it may take several days."
     },
     "errors": {
       "listing": "Paste a valid link to a specific listing.",
@@ -45,7 +47,6 @@
       "rateLimited": "A free review has already been requested. We will reply by email, or you can order PROVIN AUDITS.",
       "rateLimitedCta": "Order PROVIN AUDITS",
       "ipRateLimited": "Several requests have already been sent from this device or network today. Try again tomorrow or order an audit.",
-      "queuePaused": "Free reviews are temporarily unavailable. Please try later or tomorrow, or order an audit.",
       "generic": "Could not submit. Please try again."
     }
   }

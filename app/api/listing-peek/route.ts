@@ -7,7 +7,7 @@ import { canonicalizeListingUrl, getVinOrPlateErrorKind, isPlausibleListingUrl, 
 import { heardAboutDisplayLabel, isHeardAboutValue } from "@/lib/stripe-session";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { createListingPeek, isListingPeekRateLimitExempt } from "@/lib/listing-peek-store";
+import { createListingPeek, getListingPeekQueueSnapshot, isListingPeekRateLimitExempt } from "@/lib/listing-peek-store";
 import { getAdminSession } from "@/lib/admin-auth";
 import { runQuickEvalAuto } from "@/lib/quick-eval-auto";
 
@@ -64,6 +64,20 @@ async function notifyLead(lead: {
     });
   } catch (e) {
     console.error("[listing-peek] notify email failed:", e);
+  }
+}
+
+/**
+ * Vai šobrīd ir rinda. Sākumlapa ir statiska, tāpēc forma to pajautā, kad klients to atver. Skaitļus neatklāj;
+ * ja krātuve neatbild, forma strādā bez brīdinājuma.
+ */
+export async function GET() {
+  try {
+    const { busy } = await getListingPeekQueueSnapshot();
+    return NextResponse.json({ queue: busy }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } });
+  } catch (err) {
+    console.error("[listing-peek] queue read failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ queue: false }, { headers: { "Cache-Control": "no-store" } });
   }
 }
 
@@ -130,12 +144,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "store_failed" }, { status: 503 });
   }
   if (!created.ok) {
-    if (created.reason === "queue_paused") {
-      return NextResponse.json(
-        { error: "queue_paused", retryAfterSec: created.retryAfterSec },
-        { status: 503, headers: { "Retry-After": String(created.retryAfterSec) } },
-      );
-    }
     return rateLimitedJson(created.retryAfterSec, "contact_rate_limited");
   }
 
@@ -154,5 +162,5 @@ export async function POST(req: Request) {
     (err) => console.error("[listing-peek] push failed:", err),
   );
 
-  return NextResponse.json({ ok: true, id: created.entry.id });
+  return NextResponse.json({ ok: true, id: created.entry.id, queue: created.queue });
 }
