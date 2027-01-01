@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
@@ -446,9 +447,9 @@ function Evaluation(p: QuickEvalPageProps) {
         <div data-ios-keep="">
           <div className={v.app}>
             <div className={v.hd}>
-              <a href="/admin/atras-vertesanas" className={cx("admin-nav-link", v.back)} aria-label="Atpakaļ: Ātrie" onClick={(e) => (e.preventDefault(), router.push("/admin/atras-vertesanas"))}>
+              <Link href="/admin/atras-vertesanas" prefetch={false} className={cx("admin-nav-link", v.back)} aria-label="Atpakaļ: Ātrie">
                 <span className={s.backChv} aria-hidden />
-              </a>
+              </Link>
               <div className={v.car}>
                 <h1>{p.car.title}</h1>
                 <p>{[p.car.year, p.car.vin, p.car.plate].filter(Boolean).join(" · ") || "VIN nav norādīts"}</p>
