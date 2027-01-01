@@ -139,9 +139,9 @@ export function QuickEvalMileageTable({ points, drops, onAll }: { points: readon
 }
 
 /** Kartīte zem atbildes: nosaukums un rindas; visa kartīte atver pilno lapu. */
-export function QuickEvalLowCard({ id, title, right, rows, onOpen }: { id: string; title: string; right?: string; rows: ReadonlyArray<{ k: string; v: string; bad?: boolean }>; onOpen: () => void }) {
+export function QuickEvalLowCard({ id, title, right, rows, text, onOpen }: { id: string; title: string; right?: string; rows: ReadonlyArray<{ k: string; v: string; bad?: boolean }>; /** Vērtības ir teikumi: līdzina pa kreisi un kartīte ir platāka. */ text?: boolean; onOpen: () => void }) {
   return (
-    <button type="button" className={cx(v.c, v.lowCard)} data-qe-card={id} onClick={onOpen}>
+    <button type="button" className={cx(v.c, v.lowCard, text && v.text)} data-qe-card={id} onClick={onOpen}>
       <Head title={title} right={right} />
       {rows.map((r, i) => (
         <span key={i} className={v.row}>

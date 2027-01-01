@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { emptyQuickEvalDoc, type QuickEvalDoc } from "@/lib/quick-eval-store";
+import { LISTING_PEEK_COMMENT_CLOSERS } from "@/lib/listing-peek-comment-presets";
+import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
 import type { ListingPeekEntry } from "@/lib/listing-peek-store";
+import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 import { quickEvalBasics, quickEvalDraft, quickEvalListRow, quickEvalSignalRow, quickEvalSources, quickEvalWaiting, quickEvalWaitingSummary, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 
@@ -111,20 +114,27 @@ describe("signāla rinda", () => {
 });
 
 describe("quickEvalDraft", () => {
+  const lib = buildListingPeekLibrary(null);
   const base = { commentSentAt: undefined, commentDraft: undefined, commentDraftAt: undefined };
   it("vecais summary.comment (summary_save) paliek redzams, ja commentDraft nav", () => {
-    expect(quickEvalDraft(base, { text: "Sveiki, rokas teksts", source: "manual", at: "2026-12-20T10:00:00Z" })).toEqual({ text: "Sveiki, rokas teksts", source: "manual", at: "2026-12-20T10:00:00Z" });
+    expect(quickEvalDraft(base, { text: "Sveiki, rokas teksts", source: "manual", at: "2026-12-20T10:00:00Z" }, lib)).toEqual({ text: "Sveiki, rokas teksts", source: "manual", at: "2026-12-20T10:00:00Z" });
   });
   it("šablona sākumteksts nav melnraksts", () => {
-    expect(quickEvalDraft(base, { text: "šablons", source: "template", at: "2026-12-20T10:00:00Z" })).toBeNull();
+    expect(quickEvalDraft(base, { text: "šablons", source: "template", at: "2026-12-20T10:00:00Z" }, lib)).toBeNull();
   });
   it("jaunākais uzvar: asistenta melnraksts pret lapas saglabāto", () => {
     const stored = { text: "lapas", source: "manual", at: "2026-12-20T10:00:00Z" };
-    expect(quickEvalDraft({ ...base, commentDraft: "asistenta", commentDraftAt: "2026-12-21T10:00:00Z" }, stored)?.text).toBe("asistenta");
-    expect(quickEvalDraft({ ...base, commentDraft: "asistenta", commentDraftAt: "2026-12-19T10:00:00Z" }, stored)?.text).toBe("lapas");
+    expect(quickEvalDraft({ ...base, commentDraft: "asistenta", commentDraftAt: "2026-12-21T10:00:00Z" }, stored, lib)?.text).toBe("asistenta");
+    expect(quickEvalDraft({ ...base, commentDraft: "asistenta", commentDraftAt: "2026-12-19T10:00:00Z" }, stored, lib)?.text).toBe("lapas");
+  });
+  it("tikai piedāvājuma rindkopa nav melnraksts - ne lapas, ne asistenta", () => {
+    for (const text of LISTING_PEEK_COMMENT_CLOSERS) {
+      expect(quickEvalDraft(base, { text, source: "manual", at: "2026-12-20T10:00:00Z" }, lib)).toBeNull();
+      expect(quickEvalDraft({ ...base, commentDraft: text, commentDraftAt: "2026-12-21T10:00:00Z" }, null, lib)).toBeNull();
+    }
   });
   it("nosūtītu tekstu neņem", () => {
-    expect(quickEvalDraft({ ...base, commentSentAt: "2026-12-22T10:00:00Z" }, { text: "veca", source: "manual", at: "2026-12-20T10:00:00Z" })).toBeNull();
+    expect(quickEvalDraft({ ...base, commentSentAt: "2026-12-22T10:00:00Z" }, { text: "veca", source: "manual", at: "2026-12-20T10:00:00Z" }, lib)).toBeNull();
   });
 });
 
@@ -139,5 +149,29 @@ describe("quickEvalListRow: pabeigts bez atbildes", () => {
       now: NOW,
     });
     expect(row.sub).toContain("Dublikāts");
+  });
+});
+
+describe("auto nosaukums", () => {
+  const url = "https://ss.lv/msg/lv/transport/cars/skoda/octavia/paraugs.html";
+  const v = (id: VinScanIndicator["id"], make: string, model: string, year = "") => ind({ id, vehicle: { make, model, year } as never });
+  const title = (listingUrl: string, ...rows: VinScanIndicator[]) => basics(doc({ vinScan: scan(...rows) }), peek({ listingUrl })).title;
+
+  it("sludinājums uzvar CARFAX priekšskatu", () => {
+    expect(title(url, v("carfax_eu", "SKODA", "Citigo-e"))).toBe("Skoda Octavia");
+  });
+  it("bez sludinājuma modeļa - vairākums; CARFAX nebalso un der tikai viens pats", () => {
+    const rows = [v("carfax_eu", "SKODA", "Citigo-e"), v("tjekbil", "SKODA", "Citigo"), v("rdw", "SKODA", "OCTAVIA COMBI", "2017"), v("autoistorija_lt" as never, "Skoda", "Octavia")];
+    expect(title("https://example.test/1", ...rows)).toBe("SKODA OCTAVIA COMBI");
+    expect(title("https://example.test/1", rows[0]!)).toBe("SKODA Citigo-e");
+  });
+  it("CSDD uzvar visus", () => {
+    const d = doc({ vinScan: scan(v("carfax_eu", "SKODA", "Citigo-e")), sourceBlocks: mergeSourceBlocksWithDefaults({ csdd: { makeModel: "SKODA SUPERB" } } as never) });
+    expect(basics(d, peek({ listingUrl: url })).title).toBe("SKODA SUPERB");
+  });
+  it("kopīgā VIN SCAN keša modelis nosaukumu nemaina: saraksts to keša neredz", () => {
+    const d = doc({ vinScan: scan(v("tjekbil", "SKODA", "Octavia")) });
+    const p = peek({ listingUrl: "" });
+    expect(quickEvalBasics({ peek: p, doc: d, listingUrl: "", now: NOW, vinScan: scan(v("csdd", "SKODA", "Fabia")) as never }).title).toBe("SKODA Octavia");
   });
 });

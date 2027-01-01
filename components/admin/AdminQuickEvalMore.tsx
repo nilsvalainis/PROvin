@@ -17,7 +17,7 @@ import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
 import type { QuickEvalAutoStatus, QuickEvalAutoStepState } from "@/lib/quick-eval-auto-core";
 import { fmtLv, type CardFact, type CardTone } from "@/lib/quick-eval-cards";
 import type { QuickEvalCandidateView } from "@/lib/quick-eval-service";
-import { QUICK_EVAL_MISSING_LABEL, QUICK_EVAL_PROBLEM_NODE_LABEL, type QuickEvalIdentTile, type QuickEvalProblemsState } from "@/lib/quick-eval-summary";
+import { QUICK_EVAL_MISSING_LABEL, QUICK_EVAL_PROBLEM_NODE_LABEL, problemsTitle, type QuickEvalIdentTile, type QuickEvalProblemsState } from "@/lib/quick-eval-summary";
 import { QUICK_EVAL_STEPS, type QuickEvalSourceItem } from "@/lib/quick-eval-view";
 import { quickEvalNordicSearchLinks } from "@/lib/quick-eval-vin-scan";
 import type { VinHistoryEntry } from "@/lib/vin-history";
@@ -431,7 +431,7 @@ function ProblemsSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: ()
   return (
     <Sheet
       open
-      title="Modeļa vājās vietas"
+      title={problemsTitle(p)}
       onClose={onClose}
       footer={
         <Btn sec disabled={Boolean(job.busy)} onClick={() => void job.run("gen", d.peekId, { action: "summary_problems" }, "Vājās vietas atjaunotas")}>

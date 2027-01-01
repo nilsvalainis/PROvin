@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
-import { buildCompactCards, layoutCompactCards, mileageTableRows, type CardArea, type CompactCard, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls } from "@/lib/quick-eval-compact";
+import { buildCompactCards, layoutCompactCards, mileageTableRows, type CardArea, type CompactCard, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls, withoutSourceName } from "@/lib/quick-eval-compact";
+import { firstFilledLine } from "@/lib/quick-eval-cards";
 import { buildQuickEvalLtabView, detectMileageDrops, distinctMileagePoints, type QuickEvalMileagePoint } from "@/lib/quick-eval-summary";
 import { quickEvalBasics, quickEvalSources } from "@/lib/quick-eval-view";
 
@@ -123,5 +124,19 @@ describe("kartīšu izkārtojums", () => {
     const at = layoutCompactCards(mk({ csdd: 1, auction: 1, listing: 1, small: 3 }));
     expect(Math.max(...Object.values(at).map((x) => x.desk.row))).toBe(2);
     expect(at.small2!.phone.cols).toBe(6);
+  });
+});
+
+describe("kartītes bez trokšņa", () => {
+  it.each([
+    ["AutoDNA priekšskatījums: 70 ieraksti · vēsture 19", "AutoDNA (priekšskatījums)", "70 ieraksti · vēsture 19"],
+    ["autoistorija.lt priekšskatījums: 9+ ieraksti · bildes", "autoistorija.lt", "9+ ieraksti · bildes"],
+    ["1 ieraksts CARFAX priekšskatījumā (EU 1)", "CARFAX.eu", "1 ieraksts (EU 1)"],
+    ["Atrasts · 6 ieraksti", "CARFAX.eu", "Atrasts · 6 ieraksti"],
+    ["Volvo V60, 2018", "Volvo serviss", "Volvo V60, 2018"],
+  ])("%s", (text, title, want) => expect(withoutSourceName(text, title)).toBe(want));
+  it("tukšu reģistra lauku nerāda", () => {
+    expect(firstFilledLine("ātruma ierobežojums: -")).toBe("");
+    expect(firstFilledLine("ātruma ierobežojums: -\nTaksometrs: jā · Līzings: -")).toBe("Taksometrs: jā");
   });
 });

@@ -25,6 +25,8 @@ import {
   quickEvalForbiddenWords,
   sanitizeQuickEvalClientComment,
   shortenProblemText,
+  parseProblemsState,
+  problemsTitle,
   listingSpecsFromOptions,
   toDdMmYyyy,
 } from "@/lib/quick-eval-summary";
@@ -325,5 +327,17 @@ describe("«Nianses»: apskates teikums tikai ar apskašu datiem", () => {
     expect(without).toContain("zināmas nianses");
     expect(quickEvalHasInspectionData([{ kind: "listing" }], { technicalInspectionHistory: [] })).toBe(false);
     expect(quickEvalHasInspectionData([{ kind: "inspection" }])).toBe(true);
+  });
+});
+
+describe("vājo vietu rindas", () => {
+  const state = (text: string, extra: object = {}) => parseProblemsState({ at: "2026-12-31T10:00:00Z", missing: [], lines: [{ node: "gearbox", text, source: "ai" }], ...extra })!;
+  it.each([["Iespējams: zF 8HP automātam nodilst sajūgi.", "ZF 8HP automātam nodilst sajūgi."], ["Iespējams: mMS ekrāns iestrēgst.", "MMS ekrāns iestrēgst."], ["Iespējams: dSG (DQ250) raustās.", "DSG (DQ250) raustās."], ["iespējams: turbīnas sietiņš.", "Turbīnas sietiņš."], ["ZF kārba raustās.", "ZF kārba raustās."]])("saglabātu rindu salabo: %s", (raw, want) => {
+    expect(state(raw).lines[0]!.text).toBe(want);
+  });
+  it("minējumu pasaka virsrakstā vienreiz", () => {
+    expect(problemsTitle(state("ZF kārba raustās."))).toBe("Iespējamās vājās vietas");
+    expect(problemsTitle(state("ZF kārba raustās.", { engineCode: "CGLC" }))).toBe("Modeļa vājās vietas");
+    expect(problemsTitle(null)).toBe("Modeļa vājās vietas");
   });
 });

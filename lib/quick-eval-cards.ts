@@ -213,10 +213,22 @@ export function registryCardFacts(b: VinRegistryBlockState): CardFact[] {
     const first = liens[0]!.replace(/^[^:]*:\s*/, "");
     facts.push({ label: "Ķīla / parāds", value: liens.length > 1 ? `${liens.length} · ${first}` : first, tone: "bad" });
   }
-  if (s(b.ownersSummary)) facts.push({ label: "Īpašnieki", value: s(b.ownersSummary).split("\n")[0]!.slice(0, 90) });
-  if (s(b.statusRecords)) facts.push({ label: "Statusi", value: s(b.statusRecords).split("\n")[0]!.slice(0, 90), tone: "warn" });
-  if (s(b.autoNotes)) facts.push({ label: "Piezīmes", value: s(b.autoNotes).split("\n")[0]!.slice(0, 90), tone: "warn" });
+  const owners = firstFilledLine(b.ownersSummary);
+  const status = firstFilledLine(b.statusRecords);
+  const notes = firstFilledLine(b.autoNotes);
+  if (owners) facts.push({ label: "Īpašnieki", value: owners });
+  if (status) facts.push({ label: "Statusi", value: status, tone: "warn" });
+  if (notes) facts.push({ label: "Piezīmes", value: notes, tone: "warn" });
   return facts;
+}
+
+/** Pirmā rinda ar vērtību; «ātruma ierobežojums: -» ir tukšs reģistra lauks, ne dati. */
+export function firstFilledLine(text: unknown): string {
+  for (const line of s(text).split("\n")) {
+    const kept = line.split(" · ").map((p) => p.trim()).filter((p) => p && !/^(?:[^:]*:)?\s*[-–—]*$/.test(p));
+    if (kept.length) return kept.join(" · ").slice(0, 90);
+  }
+  return "";
 }
 
 function filled<T extends object>(rows: T[] | undefined): T[] {

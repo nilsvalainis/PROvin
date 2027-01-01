@@ -1,4 +1,11 @@
 /* Ātrais vērtējums, makets v5 (01.01.2027). Krāsas no ios/tokens.css, tāpēc strādā arī tumšais režīms. */
+/*
+ * Izkārtojumu nosaka satura platums, ne logs: sānjosla paņem 72-230 px. Zem 640 px - telefona skats
+ * (tas pats slieksnis ir PHONE_MAX, AdminQuickEvalPage.tsx), 640-879 px - viena darba kolonna.
+ */
+.fit {
+  container: qe / inline-size;
+}
 .app {
   --qe-blue: #1a6fd4;
   --qe-redbg: color-mix(in srgb, var(--ios-red) 9%, var(--ios-card));
@@ -30,6 +37,7 @@
   background: var(--ios-card);
 }
 .car {
+  flex: 1;
   min-width: 0;
 }
 .car h1 {
@@ -47,6 +55,7 @@
   overflow-wrap: anywhere;
 }
 .hdR {
+  flex: none;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -323,6 +332,9 @@ button.c {
 .ans:has(textarea:focus-visible) {
   box-shadow: 0 0 0 1.5px var(--ios-chv);
 }
+.issue button {
+  margin-left: auto;
+}
 .issue {
   display: flex;
   align-items: center;
@@ -555,7 +567,7 @@ button.c {
 /* vājās vietas, klients, avoti */
 .low {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   margin-top: 8px;
   align-items: start;
@@ -590,6 +602,15 @@ button.c {
   flex: 0 1 auto;
   min-width: 0;
 }
+.text .row {
+  justify-content: flex-start;
+}
+.text .row > span:first-child:not(:last-child) {
+  width: 74px;
+}
+.text .row > span:last-child {
+  text-align: left;
+}
 .seen {
   margin-top: 8px;
 }
@@ -600,7 +621,7 @@ button.c {
   display: none !important;
 }
 
-@media (max-width: 1180px) {
+@container qe (max-width: 879.98px) {
   .cards {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -617,15 +638,34 @@ button.c {
     margin: 2px 0 0;
   }
 }
-@media (min-width: 821px) and (max-width: 1180px) {
-  .work {
-    grid-template-columns: 270px minmax(0, 1fr);
+/* Atbilde līdzās tabulai, bet šaurāka: vājās vietas pilnā platumā, zem tām klients un avoti. */
+@container qe (max-width: 1039.98px) {
+  .low {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .text {
+    grid-column: 1 / -1;
+  }
+  .send [role="tab"] small {
+    display: block;
+    margin: 0;
   }
   .tools {
     flex-wrap: wrap;
   }
 }
-@media (max-width: 820px) {
+@container qe (min-width: 640px) and (max-width: 879.98px) {
+  .mail {
+    display: none !important;
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main {
+    order: -1;
+  }
+}
+@container qe (max-width: 639.98px) {
   .desk {
     display: none !important;
   }
@@ -725,13 +765,8 @@ button.c {
   .lowCard {
     padding: 10px 12px !important;
   }
-  /* iOS palielina lapu, ja lauka fonts ir mazāks par 16 px */
-  .grow::after,
-  .ans.ans .grow textarea {
-    font-size: 16px !important;
-  }
   .tools {
-    flex-direction: column-reverse;
+    flex-flow: column-reverse nowrap;
     align-items: stretch;
     gap: 8px;
     padding: 8px 0;
@@ -796,5 +831,12 @@ button.c {
   }
   .all {
     min-height: 44px;
+  }
+}
+/* iOS palielina lapu, ja lauka fonts ir mazāks par 16 px */
+@media (pointer: coarse) {
+  .grow::after,
+  .ans.ans .grow textarea {
+    font-size: 16px !important;
   }
 }

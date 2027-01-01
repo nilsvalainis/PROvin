@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { LISTING_PEEK_COMMENT_CLOSER } from "../../lib/listing-peek-comment-presets";
 import { paidAuditSession } from "./fixtures";
 
 /** Izdomāti ātrie vērtējumi e2e serverim: raksta tieši lokālajā krātuvē (.data/), ko stack.mjs pēc testiem izdzēš. */
@@ -62,7 +63,7 @@ export function seedQuickEvals(now = Date.now()) {
     doc(QE.removed, "WVWPARAUGS0000002", { sourceBlocks: { csdd: csdd("Volkswagen Golf", "ZZ-0002", "2015") }, seed, summary: { listingRemoved: true, offer: "none", listingSpecs: { specs: {}, triedAt: iso(now) } } }),
     doc(QE.empty, "YV1PARAUGS0000003", { seed: none, vinScan: { at: ago(9), indicators: [row("vegvesen", "Norvēģija", { status: "timeout", summary: "" })] }, auto: auto("error", { ...allOk, vin_scan: { state: "error" } }, { error: "VIN SCAN neatbildēja" }), summary: { listingSpecs: { specs: {}, triedAt: iso(now) } } }),
     doc(QE.loading, "WBAPARAUGS0000004", { auto: auto("running", { plate_vin: { state: "ok" }, free_sources: { state: "ok" }, vin_scan: { state: "running" } }), summary: { listingSpecs: { specs: {}, triedAt: iso(now) } } }),
-    doc(QE.plain, "WF0PARAUGS0000005", { sourceBlocks: { csdd: csdd("Ford Focus", "ZZ-0005", "2019") }, seed, vinScan: simple([["2022-03-20", "41500"], ["2024-03-18", "68900"], ["2026-03-16", "93200"]]), auto: auto("ready", allOk), summary: { listingSpecs: { specs: {}, triedAt: iso(now) } } }),
+    doc(QE.plain, "WF0PARAUGS0000005", { sourceBlocks: { csdd: csdd("Ford Focus", "ZZ-0005", "2019") }, seed, vinScan: simple([["2022-03-20", "41500"], ["2024-03-18", "68900"], ["2026-03-16", "93200"]]), auto: auto("ready", allOk), summary: { comment: { text: LISTING_PEEK_COMMENT_CLOSER, source: "manual", at: ago(0.5) }, listingSpecs: { specs: {}, triedAt: iso(now) } } }),
     doc(QE.sent, "WAUPARAUGS0000006", { sourceBlocks: { csdd: csdd("Audi A4", "ZZ-0006", "2016") }, seed, vinScan: simple([["2022-04-11", "118300"], ["2024-04-09", "151700"]]), auto: auto("ready", allOk) }),
     doc(QE.bought, "SB1PARAUGS0000007", { sourceBlocks: { csdd: csdd("Toyota Avensis", "ZZ-0007", "2014") }, seed, vinScan: simple([["2020-05-02", "131900"], ["2023-04-30", "172400"]]), auto: auto("ready", allOk), exports: [{ sessionId: QE_ORDER, at: ago(2), mode: "auto", copied: ["csdd"], conflicts: [] }] }),
     doc(QE.draft, "WDDPARAUGS0000009", { sourceBlocks: { csdd: csdd("Mercedes C200", "ZZ-0009", "2016") }, seed, vinScan: simple([["2022-02-11", "88300"], ["2024-02-09", "121700"]]), auto: auto("ready", allOk), summary: { listingSpecs: { specs: {}, triedAt: iso(now) } } }),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { answerBody, composeAnswer, insertAnswerSentence, removeAnswerSentence } from "@/lib/listing-peek-answer";
-import { LISTING_PEEK_COMMENT_CLOSER, LISTING_PEEK_COMMENT_CLOSERS } from "@/lib/listing-peek-comment-presets";
+import { answerBody, answerHasOwnText, composeAnswer, insertAnswerSentence, removeAnswerSentence } from "@/lib/listing-peek-answer";
+import { LISTING_PEEK_COMMENT_CLOSERS } from "@/lib/listing-peek-comment-presets";
 import { buildListingPeekLibrary, libraryPhraseText } from "@/lib/listing-peek-library";
 import { applyQuickEvalOffer } from "@/lib/quick-eval-summary";
 
@@ -12,7 +12,12 @@ describe("atbilde un piedāvājums", () => {
     for (const offer of ["audits", "dealer", "none"] as const) {
       expect(composeAnswer("Mans teksts.", offer, lib)).toBe(applyQuickEvalOffer("Mans teksts.", offer));
     }
-    expect(composeAnswer("", "audits", lib)).toBe(LISTING_PEEK_COMMENT_CLOSER);
+  });
+
+  it("bez pašas atbildes vēstules nav: piedāvājumu vienu pašu nesaglabā un nesūta", () => {
+    for (const offer of ["audits", "dealer", "none"] as const) expect(composeAnswer("  ", offer, lib)).toBe("");
+    for (const only of [...LISTING_PEEK_COMMENT_CLOSERS, libraryPhraseText(lib, "recommendation-dilera-dati"), " \n"]) expect(answerHasOwnText(only, lib)).toBe(false);
+    expect(answerHasOwnText(`Mans teksts.\n\n${LISTING_PEEK_COMMENT_CLOSERS[0]}`, lib)).toBe(true);
   });
 
   it("piedāvājums neparādās divreiz, arī ja teikums jau ielikts no «Teikumi»", () => {

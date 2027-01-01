@@ -9,8 +9,15 @@ import type { QuickEvalOffer } from "@/lib/quick-eval-summary";
 export function composeAnswer(body: string, offer: QuickEvalOffer, lib: ListingPeekLibrary): string {
   const text = body.replace(/\r/g, "").trim();
   const add = libraryOfferSentence(lib, offer);
-  if (!add || text.includes(add)) return text;
-  return text ? `${text}\n\n${add}` : add;
+  // Piedāvājums bez pašas atbildes nav vēstule: to nedrīkst ne saglabāt kā melnrakstu, ne nosūtīt.
+  if (!text || !add || text.includes(add)) return text;
+  return `${text}\n\n${add}`;
+}
+
+/** Vai tekstā bez standarta piedāvājuma rindkopām (jebkuras izvēles, arī agrāko) vispār kaut kas paliek. */
+export function answerHasOwnText(stored: string, lib: ListingPeekLibrary): boolean {
+  const standard = [lib.closer, ...LISTING_PEEK_COMMENT_CLOSERS, libraryOfferSentence(lib, "dealer")].filter(Boolean);
+  return Boolean(standard.reduce((text, t) => text.replace(t, ""), stored.replace(/\r/g, "")).trim());
 }
 
 /** Saglabātā vēstule -> atbildes lauks: noņem beigu piedāvājumu (arī agrākos noslēgumus). */

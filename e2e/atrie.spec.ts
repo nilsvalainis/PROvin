@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect, fake, mailText, ADMIN_STATE } from "./support/fixtures";
 import { LISTING_PEEK_COMMENT_CLOSER, listingPeekPhraseById } from "../lib/listing-peek-comment-presets";
@@ -40,6 +42,10 @@ test("saraksts: grupas, čipi, meklēšana un noraidīšana ar atsaukšanu", asy
   await expect(group).toHaveCount(5);
   await expect(group.first()).toContainText("Škoda Octavia");
   await expect(page.locator('[data-qe-group="Dati ielasās"] li')).toHaveCount(1);
+
+  // Saglabāta tikai piedāvājuma rindkopa: melnraksta nav.
+  await expect(page.locator(`[data-qe-row="${QE.plain}"]`)).not.toContainText("Melnraksts");
+  await expect(page.locator(`[data-qe-row="${QE.draft}"]`)).toContainText("Melnraksts");
 
   await page.getByRole("button", { name: "Darbības: Ford Focus" }).click();
   await row(page, "noraidit").click();
@@ -100,7 +106,7 @@ test("rakstīts, kamēr ģenerē: teksts paliek", async ({ page }) => {
     await route.fulfill({ json: { ok: true, text: "Ģenerēts teksts klientam.", source: "ai" } });
   });
   await page.goto(url(QE.plain));
-  await btn(page, "Ģenerēt no jauna").click();
+  await btn(page, "Ģenerēt").click();
   await answer(page).fill("Rakstu pats, kamēr gaidu.");
   await expect(page.locator("[data-qe-toast]")).toContainText("Tavs teksts paliek");
   await expect(answer(page)).toHaveValue("Rakstu pats, kamēr gaidu.");
@@ -108,9 +114,18 @@ test("rakstīts, kamēr ģenerē: teksts paliek", async ({ page }) => {
   await expect(answer(page)).toHaveValue("Ģenerēts teksts klientam.");
 });
 
+test("melnraksts tikai ar piedāvājuma tekstu: lauks nav tukšs, komentārs top pats un klientam nekas nav nosūtīts", async ({ page }) => {
+  await page.goto(url(QE.plain));
+  expect((await answer(page).inputValue()).length).toBeGreaterThan(40);
+  await expect(btn(page, "Sūtīt")).toBeEnabled();
+  await expect
+    .poll(() => (JSON.parse(fs.readFileSync(path.join(__dirname, "..", ".data", "quick-evals", `${QE.plain}.json`), "utf8")) as { summary: { commentAuto?: { at: string }; comment: { at: string; text: string } } }).summary, { timeout: 15_000 })
+    .toMatchObject({ commentAuto: { csdd: true }, comment: { source: expect.stringMatching(/ai|template/) } });
+  expect(await fake.mails()).toHaveLength(0);
+});
+
 test("«Teikumi»: ielikt kursora vietā, izņemt, meklēt, pielikt savu, labot un dzēst", async ({ page }) => {
   await page.goto(url(QE.empty)); // arī tad, kad datu nav
-  await btn(page, "Rakstīt pašam").click();
   await answer(page).fill("Pirmais. Otrais.");
   await answer(page).evaluate((el: HTMLTextAreaElement) => {
     el.focus();
@@ -206,18 +221,17 @@ test("WhatsApp: tas pats teksts, atzīmē tikai pēc operatora klikšķa", async
 test("stāvokļi: ielasās, nav datu, izņemts, nosūtīts, nopirka", async ({ page }) => {
   await page.goto(url(QE.loading));
   await expect(row(page, "ielasa")).toContainText("2 no 8");
-  await expect(btn(page, "Ģenerēt no jauna")).toBeDisabled();
+  await expect(btn(page, "Ģenerēt")).toBeDisabled();
   await expect(btn(page, "Sūtīt")).toBeDisabled();
   await expect(btn(page, "Bojājumi")).toBeEnabled();
 
   await page.goto(url(QE.empty));
   await expect(page.getByText("Nobraukuma rādījumu nav")).toBeVisible();
   await expect(row(page, "meginat")).toBeVisible();
-  // CSDD neatbildēja: komentāra nav, bet rakstīt un sūtīt var.
-  await expect(page.locator('[data-qe="csdd-nav"]')).toContainText("Komentārs nav ģenerēts - trūkst CSDD datu");
-  await btn(page, "Rakstīt pašam").click();
+  // CSDD neatbildēja: komentārs no pārējā tāpat jau ir, blakus tikai brīdinājums.
+  await expect(answer(page)).not.toHaveValue("");
   await answer(page).fill("Par šo auto datu ir maz.");
-  await expect(page.getByText("Trūkst CSDD datu", { exact: true })).toBeVisible();
+  await expect(page.getByText("Trūkst CSDD datu")).toBeVisible();
   await expect(btn(page, "Sūtīt")).toBeEnabled();
   await more(page, "signali");
   await expect(page.locator('[data-qe-signal="no_data"]')).toBeVisible();

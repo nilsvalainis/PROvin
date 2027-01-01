@@ -157,7 +157,7 @@ function countryCard(x: QuickEvalSourceItem): CompactCard {
       ...(insp.length ? [{ k: "Apskates", v: [String(insp.length), s(insp[0]!.result) ? `pēdējā ${s(insp[0]!.result).toLowerCase()}` : ""].filter(Boolean).join(" · ") }] : []),
       ...(r?.incidents?.length ? [{ k: "Negadījumi", v: String(r.incidents.length), bad: true }] : []),
     ];
-    if (lines.length < 2 && x.sub) lines.push({ v: clip(x.sub, 90) });
+    if (lines.length < 2 && x.sub) lines.push({ v: clip(withoutSourceName(x.sub, x.title), 90) });
   }
   return { key: x.key, kind: "country", tone: lines.some((l) => l.bad) ? "bad" : x.tone, title: x.title, right, lines };
 }
@@ -169,6 +169,19 @@ function ltabCard(x: QuickEvalSourceItem | undefined, ltab: QuickEvalLtabView): 
       ? { v: [n ? plural(n, "zaudējums", "zaudējumi") : "Ir zaudējumi", ltab.events[n - 1]?.date ?? ""].filter(Boolean).join(" · "), strong: true }
       : { v: ltab.claims === false ? "Nav zaudējumu" : "Nav pārbaudīts" };
   return { key: "ltab", kind: "small", tone: ltab.claims === true ? "bad" : ltab.claims === false ? "ok" : "none", title: "LTAB", right: dayMonth(x?.at ?? null), lines: [line] };
+}
+
+/** Kartītes virsraksts jau nosauc avotu: «AutoDNA priekšskatījums: 70 ieraksti» -> «70 ieraksti». */
+export function withoutSourceName(text: string, title: string): string {
+  const name = title.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  const first = name.split(/[.,\s]/)[0]!.replace(/[^\p{L}\p{N}]/gu, "");
+  if (!first) return text;
+  const source = `${first}(?:[.]\\p{L}{2,3})?`;
+  const out = text
+    .replace(new RegExp(`^${source}(?:\\s+(?:bezmaksas\\s+)?priekšskatījums)?\\s*[:·]\\s+`, "iu"), "")
+    .replace(new RegExp(`\\s+${source}\\s+priekšskatījumā`, "iu"), "")
+    .trim();
+  return out ? out.charAt(0).toUpperCase() + out.slice(1) : text;
 }
 
 /** Avotu kartītes maketa secībā; «VIN dekodēšana» nav dati par šo auto. */
@@ -190,7 +203,7 @@ export function buildCompactCards(input: {
     if (x.key === "listing") listing.push(listingCard(x, input.tirgus));
     else if (x.row?.auctions?.length) auctions.push(auctionCard(x));
     else if (vinScanV4BlockOf(x.key) === "arvalstu") countries.push(countryCard(x));
-    else small.push({ key: x.key, kind: "small", tone: x.tone, title: x.title, right: "", lines: [{ v: clip(x.sub, 90) }] });
+    else small.push({ key: x.key, kind: "small", tone: x.tone, title: x.title, right: "", lines: [{ v: clip(withoutSourceName(x.sub, x.title), 90) }] });
   }
   auctions.sort((a, b) => (parseDateLoose(b.right) ?? 0) - (parseDateLoose(a.right) ?? 0));
   const without = empty.filter((x) => x.key !== "ltab" && x.key !== "csdd");

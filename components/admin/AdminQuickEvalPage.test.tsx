@@ -19,6 +19,8 @@ const base = {
   sourcesPending: false,
   steps: { done: 5, total: 8 },
   csddFailed: false,
+  noBasis: false,
+  commentPending: false,
   cards: [{ key: "csdd", kind: "csdd", tone: "ok", title: "CSDD reģistrs", right: "31.12.", lines: [{ k: "Krāsa", v: "Melna" }] }],
   points,
   hasInspections: true,
@@ -63,13 +65,29 @@ describe("ātrā vērtējuma lapa (makets v5)", () => {
     expect(off(button(h, "Sūtīt"))).toBe(false);
   });
 
-  it("CSDD neizdevās: paziņojums un «Atjaunot avotu ielasi», rakstīt pašam var", () => {
+  it("CSDD neizdevās: teksts no pārējā tāpat ir, brīdinājums un «Atjaunot avotu ielasi» blakus", () => {
     const h = html({ csddFailed: true, draft: null });
-    expect(h).toContain("Komentārs nav ģenerēts - trūkst CSDD datu");
+    expect(h).toContain("<textarea");
+    expect(h).toContain("No signāliem");
+    expect(h).toContain("Trūkst CSDD datu");
+    expect(h).toContain("Atjaunot avotu ielasi");
+    expect(off(button(h, "Ģenerēt"))).toBe(false);
+    expect(off(button(h, "Sūtīt"))).toBe(false);
+  });
+
+  it("nav ne avotu, ne modeļa: skaidrs stāvoklis ar pogām", () => {
+    const h = html({ noBasis: true, csddFailed: true, draft: null, points: [], drops: [] });
+    expect(h).toContain("Komentāram nav datu");
     expect(h).toContain("Atjaunot avotu ielasi");
     expect(button(h, "Rakstīt pašam")).not.toBe("");
     expect(h).not.toContain("<textarea");
-    expect(off(button(h, "Ģenerēt no jauna"))).toBe(true);
+  });
+
+  it("grafiks tikai no diviem rādījumiem; viens paliek tabulā", () => {
+    expect(html()).toContain("Nobraukuma grafiks");
+    const h = html({ points: points.slice(0, 1), drops: [] });
+    expect(h).not.toContain("Nobraukuma grafiks");
+    expect(h).toContain("118 900 km");
   });
 
   it("ielasa: soļi lauka vietā, teikumi un «Rakstīt pašam» pieejami", () => {

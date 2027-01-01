@@ -62,7 +62,7 @@ export type QuickEvalAutoDeps = {
   retryDelaysMs: readonly number[];
   /** Kopsavilkuma «Modeļa galvenās problēmas» (zināšanu bāze + lēts AI trūkstošajam) - vienreiz jaunam vērtējumam. */
   problems: (peekId: string) => Promise<unknown>;
-  /** Komentārs klientam, kad avoti ielasīti (bez CSDD - nē); esošu tekstu neaiztiek. */
+  /** Komentārs klientam, kad avoti ielasīti (arī bez CSDD); esošu tekstu neaiztiek. */
   comment: (peekId: string) => Promise<unknown>;
 };
 
@@ -398,7 +398,8 @@ async function runLocked(
     await deps.problems(peek.id).catch((err) => console.warn(LOG, "problems failed", err instanceof Error ? err.message : "unknown"));
   }
   // 9) Komentārs pats, kad viss ielasīts (Nils 01.01.2027); operators to tikai pārlasa un nosūta.
-  if (!fatal && deadlineAt - deps.now() > 30_000) {
+  // CSDD kļūda to neaptur: raksta no tā, kas ir; kad CSDD atnāk, neaiztiktu tekstu uzraksta no jauna.
+  if (deadlineAt - deps.now() > 30_000) {
     await deps.comment(peek.id).catch((err) => console.warn(LOG, "comment failed", err instanceof Error ? err.message : "unknown"));
   }
   return { ok: !fatal, ...(fatal ? { reason: "csdd_unreachable" } : {}), vin, cacheHit, flags: flags.length, recommendations: recommendations.length };
