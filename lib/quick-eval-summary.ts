@@ -844,7 +844,7 @@ export function draftCommentBody(
   let body = "";
   for (const x of top) body = joinListingPeekSentences(body, x.text);
   // Kopā ne vairāk kā 4 teikumi: ja konkrētie ir 3, modeļa rindā paliek tikai pirmais teikums.
-  const tech = top.length >= 3 ? techText.replace(/(?<=\.)\s.*$/s, "") : techText;
+  const tech = top.length >= 3 ? techText.replace(/(?<=\.)\s[\s\S]*$/, "") : techText;
   if (tech) body = body ? `${body} ${tech}` : tech;
   if (!body) {
     body = joinListingPeekSentences(body, textOf("incidents-japeta"));
