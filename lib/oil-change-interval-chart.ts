@@ -23,6 +23,11 @@ import {
   oilIntervalKmTolerance,
   parseOemOilIntervalFromText,
   type OemOilInterval,
+  VAG_FIXED_OIL_INTERVAL,
+  VAG_LONGLIFE_OIL_INTERVAL,
+  vagOilRegimeFromWorks,
+  vagPassengerVehicle,
+  type VagOilRegime,
 } from "@/lib/oem-oil-interval";
 import { tagServiceScheduleOilRowsForBlock } from "@/lib/service-term-meanings";
 import { oneautoScheduleOilNorm, oneautoServiceScheduleFromResults } from "@/lib/oneauto-service-schedule";
@@ -233,7 +238,15 @@ function vehicleHintsForBlock(block: AutoRecordsBlockState): OemVehicleHints {
 }
 
 export function defaultOemOilIntervalForBlock(block: AutoRecordsBlockState): OemOilInterval | null {
+  // VAG: dīlera ieraksts «Oil change (fixed)» ir konkrētāks par vispārējo diapazonu.
+  if (vagOilRegimeForBlock(block) === "fixed") return { ...VAG_FIXED_OIL_INTERVAL };
   return defaultOemOilIntervalForVehicle(vehicleHintsForBlock(block));
+}
+
+/** VAG vieglajam auto - apkopes režīms, ko dīleris norādījis pie dzinēja eļļas maiņām (01.01.2027, RS5). */
+function vagOilRegimeForBlock(block: AutoRecordsBlockState): VagOilRegime | null {
+  if (!vagPassengerVehicle(vehicleHintsForBlock(block))) return null;
+  return vagOilRegimeFromWorks(collectEngineOilChangeRows(dealerOilIntervalSourceRows(block)).map((r) => r.works ?? ""));
 }
 
 /**
@@ -260,11 +273,16 @@ function equipmentOilIntervalForBlock(block: AutoRecordsBlockState): EquipmentOi
  */
 function vehicleOwnOilInterval(
   block: AutoRecordsBlockState,
-): { oem: OemOilInterval; source: "oe_schedule" | "equipment" } | null {
+): { oem: OemOilInterval; source: "oe_schedule" | "equipment" | "dealer_flexible" } | null {
   const schedule = oeScheduleOilIntervalForBlock(block);
   if (schedule) return { oem: schedule, source: "oe_schedule" };
   const equipment = equipmentOilIntervalForBlock(block);
-  return equipment?.status === "known" ? { oem: equipment.oem, source: "equipment" } : null;
+  if (equipment?.status === "known") return { oem: equipment.oem, source: "equipment" };
+  // 01.01.2027 (RS5): dīleris pie eļļas maiņas norādījis «(flexible)» - tad «30 000 km» nav fiksēts intervāls.
+  if (equipment == null && vagOilRegimeForBlock(block) === "flexible") {
+    return { oem: { ...VAG_LONGLIFE_OIL_INTERVAL }, source: "dealer_flexible" };
+  }
+  return null;
 }
 
 /**
@@ -347,12 +365,13 @@ export function resolveOilIntervalOem(block: AutoRecordsBlockState): OemOilInter
  * Kur ņemts ražotāja intervāls, ko lieto PDF eļļas tabula (04.12: tas pats autoram un faktu pārbaudei).
  * Secība (06.12, 26.12): admin -> dīlera servisa plāns (OneAuto) -> komplektācijas opcija -> eļļas lauka teksts -> koda noklusējums.
  */
-export type OilOemSource = "admin" | "oe_schedule" | "equipment" | "oil_field_text" | "code_default";
+export type OilOemSource = "admin" | "oe_schedule" | "equipment" | "dealer_flexible" | "oil_field_text" | "code_default";
 
 export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
   admin: "admina iestatīts eļļas tabulā",
   oe_schedule: "dīlera servisa plāns šim VIN (OneAuto OE Service Schedule)",
   equipment: "auto komplektācijas opcija ar eļļas intervālu (dīlera aprīkojuma saraksts)",
+  dealer_flexible: "dīlera eļļas maiņu ieraksti ar mainīgo režīmu «(flexible)» (VAG: 15 000 līdz 30 000 km / 24 mēn.)",
   oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
   code_default:
     "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG vieglie LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",

@@ -257,7 +257,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     expect(oilGenericRecordsNote("ru", ["24.10.2012", "04.04.2014"], 2)).toContain("за эти периоды есть 2 визита к дилеру без перечня работ");
     expect(oilGenericRecordsNote("de", ["24.10.2012"], 1)).toContain("Außerdem gibt es in diesem Zeitraum einen Händlerbesuch ohne Arbeitsliste");
     expect(OIL_NOT_SKIPPED_NOTE.lv).toBe(
-      "Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā, kas datus oficiālajā dīlera sistēmā neievada.",
+      "Tas nenozīmē, ka eļļas maiņa nav veikta - apkope, iespējams, nav ievadīta starptautiskajā sistēmā, no kuras iegūstam datus.",
     );
     for (const l of ["en", "ru", "de"] as const) {
       expect(OIL_NOT_SKIPPED_NOTE[l]).not.toMatch(/\bstep|шаг|Schritt/i);
@@ -577,8 +577,8 @@ describe("01.12 A1: garš periods bez dīlera ierakstiem līdz šodienai (N52 B3
 
   it("pēc pēdējā ieraksta > 24 mēn. -> piebilde par apkopēm ārpus oficiālā servisa (vienreiz), bez „Tas nenozīmē…”", () => {
     const out = oilIntervalNotesWithRequiredNotes(n52Block(), TEXT, "lv", { nowMs: NOW });
-    expect(count(out, "Pēc pēdējā dīlera ieraksta (05.02.2016) oficiālajā dīlera sistēmā ierakstu nav")).toBe(1);
-    expect(out).toContain("neatkarīgā servisā");
+    expect(count(out, "Pēc pēdējā dīlera ieraksta (05.02.2016) mums pieejamajos datos ierakstu nav")).toBe(1);
+    expect(out).toContain("starptautiskajā sistēmā");
     expect(out).not.toContain(OIL_NOT_SKIPPED_NOTE.lv);
     // Atkārtota apstrāde nedublē.
     expect(oilIntervalNotesWithRequiredNotes(n52Block(), out, "lv", { nowMs: NOW })).toBe(out);

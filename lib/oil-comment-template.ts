@@ -10,7 +10,7 @@
  */
 import type { AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
-import { formatOemOilCaption, type OemOilInterval } from "@/lib/oem-oil-interval";
+import { formatOemOilCaption, oilIntervalKmTolerance, type OemOilInterval } from "@/lib/oem-oil-interval";
 import {
   buildOilIntervalSeriesForBlock,
   dealerOilIntervalSourceRows,
@@ -68,6 +68,10 @@ type Words = {
   overMany: (k: number, longest: string) => string;
   step: (from: string, to: string, what: string) => string;
   gap: (from: string, to: string, what: string) => string;
+  /** Nobraukums līdz pirmajai redzamajai eļļas maiņai ir lielāks par intervālu (01.01.2027). */
+  lead: (km: string) => string;
+  /** Pēc pēdējā dīlera ieraksta datu vairs nav (pirms kopīgās atrunas). */
+  since: (date: string) => string;
   flexible: string;
   schedule: (all: boolean) => string;
   tail: (from: string, to: string, km: string | null, months: string | null) => string;
@@ -89,12 +93,12 @@ const WORDS: Record<OilNoteLang, Words> = {
       `Intervāli starp tām ir ${[km ? `no ${km.replace("|", " līdz ")} km` : "", m ? `no ${m[0]} līdz ${m[1]} ${lvSingular(m[1]) ? "mēnesim" : "mēnešiem"}` : ""].filter(Boolean).join(" un ")}.`,
     none: (from, to) =>
       to
-        ? `Oficiālā dīlera datos no ${from} līdz ${to} dzinēja eļļas maiņa nav norādīta.`
-        : `Oficiālā dīlera datos ir viens ieraksts - ${from}, un tajā dzinēja eļļas maiņa nav norādīta.`,
-    one: (at) => `Oficiālā dīlera datos ir viena dzinēja eļļas maiņa: ${at}. Ar vienu maiņu intervālu aprēķināt nevar.`,
-    listed: (n, list) => `Oficiālā dīlera datos ir ${LV_COUNT[n]} dzinēja eļļas maiņas: ${list}.`,
+        ? `Mums pieejamajos dīlera datos no ${from} līdz ${to} dzinēja eļļas maiņa nav norādīta.`
+        : `Mums pieejamajos dīlera datos ir viens ieraksts - ${from}, un tajā dzinēja eļļas maiņa nav norādīta.`,
+    one: (at) => `Mums pieejamie dīlera dati uzrāda vienu dzinēja eļļas maiņu: ${at}. Ar vienu maiņu intervālu aprēķināt nevar.`,
+    listed: (n, list) => `Mums pieejamie dīlera dati uzrāda ${LV_COUNT[n]} dzinēja eļļas maiņas: ${list}.`,
     summary: (n, from, to) =>
-      `Oficiālā dīlera datos ir ${LV_COUNT[n] ?? n} dzinēja eļļas ${lvSingular(n) ? "maiņa" : "maiņas"} - pirmā ${from}, pēdējā ${to}.`,
+      `Mums pieejamie dīlera dati uzrāda ${LV_COUNT[n] ?? n} dzinēja eļļas ${lvSingular(n) ? "maiņu" : "maiņas"} - pirmā ${from}, pēdējā ${to}.`,
     between: (what) => `Starp tām ir ${what}.`,
     betweenOk: (what, byKm) => `Starp tām ir ${what}, kas ${byKm ? "pēc nobraukuma " : ""}iekļaujas ražotāja noteiktajā intervālā.`,
     betweenNear: (what) => `Starp tām ir ${what}, kas praktiski atbilst ražotāja noteiktajam intervālam.`,
@@ -105,6 +109,8 @@ const WORDS: Record<OilNoteLang, Words> = {
     overMany: (k, longest) => `Ražotāja noteikto intervālu pārsniedz ${k} no tiem, visvairāk - ${longest}.`,
     step: (from, to, what) => `no ${from} līdz ${to} - ${what}`,
     gap: (from, to, what) => `No ${from} līdz ${to} ir ${what}, un eļļas maiņa šajā laikā dīlera datos nav norādīta.`,
+    lead: (km) => `Līdz pirmajai redzamajai eļļas maiņai nobraukti ${km} km, un eļļas maiņa šajā laikā mums pieejamajos datos nav norādīta.`,
+    since: (d) => `Pēc ${d} ierakstu mums pieejamajos datos nav.`,
     flexible: "Automašīnai ir mainīgs apkopes intervāls, tāpēc laiks starp maiņām ir orientējošs.",
     schedule: (all) =>
       `${all ? "Šīs maiņas ir" : "Daļa šo maiņu ir"} ražotāja plānotās apkopes, kas pēc ražotāja programmas ietver motoreļļas un eļļas filtra maiņu.`,
@@ -123,9 +129,9 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `From ${from} to ${to}, no oil change is recorded in the dealer data.`
         : `The official dealer data contains one record - ${from}, and no oil change is recorded in the dealer data.`,
-    one: (at) => `The official dealer data shows one engine oil change: ${at}. An interval cannot be calculated from a single change.`,
-    listed: (n, list) => `The official dealer data shows ${EN_COUNT[n]} engine oil changes: ${list}.`,
-    summary: (n, from, to) => `The official dealer data shows ${n} engine oil changes - the first on ${from}, the last on ${to}.`,
+    one: (at) => `The dealer data available to us shows one engine oil change: ${at}. An interval cannot be calculated from a single change.`,
+    listed: (n, list) => `The dealer data available to us shows ${EN_COUNT[n]} engine oil changes: ${list}.`,
+    summary: (n, from, to) => `The dealer data available to us shows ${n} engine oil changes - the first on ${from}, the last on ${to}.`,
     between: (what) => `There are ${what} between them.`,
     betweenOk: (what, byKm) => `There are ${what} between them, which is within the manufacturer interval${byKm ? " by mileage" : ""}.`,
     betweenNear: (what) => `There are ${what} between them, which practically matches the manufacturer interval.`,
@@ -136,6 +142,8 @@ const WORDS: Record<OilNoteLang, Words> = {
     overMany: (k, longest) => `${k} of them exceed the manufacturer interval, the longest being ${longest}.`,
     step: (from, to, what) => `from ${from} to ${to} - ${what}`,
     gap: (from, to, what) => `From ${from} to ${to} there are ${what}, and no oil change is recorded in the dealer data for this time.`,
+    lead: (km) => `${km} km were driven before the first visible oil change, and no oil change is recorded in the dealer data for this time.`,
+    since: (d) => `The data available to us contains no records after ${d}.`,
     flexible: "The car has a variable service interval, so the time between changes is indicative.",
     schedule: (all) =>
       `${all ? "These changes are" : "Some of these changes are"} scheduled manufacturer services, which include an engine oil and oil filter change under the manufacturer programme.`,
@@ -154,10 +162,10 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `С ${from} до ${to} замена масла за это время в данных дилера не указана.`
         : `В данных официального дилера одна запись - ${from}; замена масла за это время в данных дилера не указана.`,
-    one: (at) => `В данных официального дилера одна замена моторного масла: ${at}. По одной замене интервал рассчитать нельзя.`,
-    listed: (n, list) => `В данных официального дилера ${RU_COUNT[n]} замены моторного масла: ${list}.`,
+    one: (at) => `В доступных нам данных дилера одна замена моторного масла: ${at}. По одной замене интервал рассчитать нельзя.`,
+    listed: (n, list) => `В доступных нам данных дилера ${RU_COUNT[n]} замены моторного масла: ${list}.`,
     summary: (n, from, to) =>
-      `В данных официального дилера ${n} ${ruForm(n, "замена", "замены", "замен")} моторного масла - первая ${from}, последняя ${to}.`,
+      `В доступных нам данных дилера ${n} ${ruForm(n, "замена", "замены", "замен")} моторного масла - первая ${from}, последняя ${to}.`,
     between: (what) => `Между ними ${what}.`,
     betweenOk: (what, byKm) => `Между ними ${what}, что ${byKm ? "по пробегу " : ""}укладывается в интервал производителя.`,
     betweenNear: (what) => `Между ними ${what}, что практически соответствует интервалу производителя.`,
@@ -168,6 +176,8 @@ const WORDS: Record<OilNoteLang, Words> = {
     overMany: (k, longest) => `Число интервалов, которые превышают интервал производителя: ${k}; самый длинный - ${longest}.`,
     step: (from, to, what) => `с ${from} до ${to} - ${what}`,
     gap: (from, to, what) => `С ${from} до ${to} - ${what}, и замена масла за это время в данных дилера не указана.`,
+    lead: (km) => `До первой видимой замены масла пройдено ${km} км, и замена масла за это время в данных дилера не указана.`,
+    since: (d) => `После ${d} записей в доступных нам данных нет.`,
     flexible: "У автомобиля изменяемый интервал обслуживания, поэтому время между заменами ориентировочное.",
     schedule: (all) =>
       `${all ? "Эти замены -" : "Часть этих замен -"} плановые обслуживания производителя, которые по его программе включают замену моторного масла и масляного фильтра.`,
@@ -186,9 +196,9 @@ const WORDS: Record<OilNoteLang, Words> = {
       to
         ? `Vom ${from} bis zum ${to}: in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`
         : `Die Daten des offiziellen Händlers enthalten einen Eintrag - ${from}; in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`,
-    one: (at) => `Die Daten des offiziellen Händlers zeigen einen Motorölwechsel: ${at}. Aus einem einzelnen Wechsel lässt sich kein Intervall berechnen.`,
-    listed: (n, list) => `Die Daten des offiziellen Händlers zeigen ${DE_COUNT[n]} Motorölwechsel: ${list}.`,
-    summary: (n, from, to) => `Die Daten des offiziellen Händlers zeigen ${n} Motorölwechsel - der erste am ${from}, der letzte am ${to}.`,
+    one: (at) => `Die uns verfügbaren Händlerdaten zeigen einen Motorölwechsel: ${at}. Aus einem einzelnen Wechsel lässt sich kein Intervall berechnen.`,
+    listed: (n, list) => `Die uns verfügbaren Händlerdaten zeigen ${DE_COUNT[n]} Motorölwechsel: ${list}.`,
+    summary: (n, from, to) => `Die uns verfügbaren Händlerdaten zeigen ${n} Motorölwechsel - der erste am ${from}, der letzte am ${to}.`,
     between: (what) => `Dazwischen liegen ${what}.`,
     betweenOk: (what, byKm) => `Dazwischen liegen ${what}, das liegt ${byKm ? "nach Kilometern " : ""}im Herstellerintervall.`,
     betweenNear: (what) => `Dazwischen liegen ${what}, das entspricht praktisch dem Herstellerintervall.`,
@@ -199,6 +209,8 @@ const WORDS: Record<OilNoteLang, Words> = {
     overMany: (k, longest) => `${k} davon überschreiten das Herstellerintervall, das längste: ${longest}.`,
     step: (from, to, what) => `vom ${from} bis zum ${to} - ${what}`,
     gap: (from, to, what) => `Vom ${from} bis zum ${to} sind es ${what}, in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`,
+    lead: (km) => `Bis zum ersten sichtbaren Ölwechsel wurden ${km} km gefahren, in den Händlerdaten ist in dieser Zeit kein Ölwechsel vermerkt.`,
+    since: (d) => `Nach dem ${d} enthalten die uns verfügbaren Daten keine Einträge.`,
     flexible: "Das Fahrzeug hat ein variables Serviceintervall, daher ist die Zeit zwischen den Wechseln nur ein Richtwert.",
     schedule: (all) =>
       `${all ? "Diese Wechsel sind" : "Ein Teil dieser Wechsel sind"} planmäßige Herstellerwartungen, die laut Herstellerprogramm einen Motoröl- und Ölfilterwechsel enthalten.`,
@@ -294,6 +306,13 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
     possibleDates.length > 0 ? oilPossibleChangeNote(lang, possibleDates.map(formatNoteDate), 1) : "",
   ].filter(Boolean);
 
+  // 01.01.2027 (Nils, RS5): robs PIRMS pirmās redzamās eļļas maiņas (72 132 km) ir tāds pats iztrūkums kā starp maiņām.
+  const firstKm = pts[0]?.km ?? null;
+  const leadLimit = oem ? oem.km + oilIntervalKmTolerance(oem.km) : OIL_DEALER_GAP_KM;
+  const leadKm = firstKm != null && firstKm > leadLimit ? firstKm : null;
+  const since = intervals.find((iv) => iv.noRecordsSince);
+  const sinceSentence = since ? [w.since(formatNoteDate(since.fromDate))] : [];
+
   // --- Regularitāte ---
   const body: string[] = [];
   const first = pts[0];
@@ -342,8 +361,9 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
     if (oem == null) {
       for (const s of over.slice(-1)) body.push(w.gap(at(s.prev.date, s.prev.km), at(s.p.date, s.p.km), size(s.p.intervalKm, s.p.intervalMonths)));
     }
-    if (over.length > 0 && !tailMatters) body.push(...notes);
   }
+  if (first && leadKm != null) body.push(w.lead(formatKmInt(leadKm)));
+  if (first && (leadKm != null || over.length > 0) && !tailMatters) body.push(...sinceSentence, ...notes);
 
   const paragraphs = [caption, `${w.regularity}\n${body.join(" ")}`];
   if (first && tail && tailMatters) {
@@ -355,10 +375,9 @@ export function buildOilCommentFromFacts(source: AutoRecordsBlockState, opts: Oi
       tail.km != null ? formatKmInt(tail.km) : null,
       months != null && months > 0 ? w.months(months) : null,
     );
-    paragraphs.push(`${w.afterLast}\n${[sentence, ...notes].join(" ")}`);
+    paragraphs.push(`${w.afterLast}\n${[sentence, ...sinceSentence, ...notes].join(" ")}`);
   }
   const text = paragraphs.join("\n\n");
-  const since = intervals.find((iv) => iv.noRecordsSince);
   // Atruna jau ir - otrreiz «var būt veiktas neatkarīgā servisā» neraksta.
   if (since && !text.includes(OIL_NOT_SKIPPED_NOTE[lang])) return `${text} ${oilNoRecordsSinceNote(lang, since.fromDate)}`;
   return text;

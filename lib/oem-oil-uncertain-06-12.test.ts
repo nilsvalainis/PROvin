@@ -135,7 +135,7 @@ describe("06.12: OEM eļļas intervāls tikai, ja drošs", () => {
     const b = blockOf({ vin: VW_CAR_VIN, model: "Golf", fuel: "diesel" });
     const res = resolveOilIntervalOemWithSource(b);
     expect(res?.source).toBe("code_default");
-    expect(res?.oem).toEqual({ km: 30_000, kmMin: null, months: 24 });
+    expect(res?.oem).toEqual({ km: 30_000, kmMin: 15_000, months: 24 });
     expect(oilOemUnknownForBlock(b)).toBe(false);
     expect(anyStretch(b)).toBe(true);
   });
