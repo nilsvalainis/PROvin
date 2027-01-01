@@ -18,6 +18,7 @@ import {
   listingPeekPhraseById,
 } from "@/lib/listing-peek-comment-presets";
 import { QUICK_EVAL_SOURCE_NAME_RE, type QuickEvalRedFlag } from "@/lib/quick-eval-auto-core";
+import { quickEvalContextSignals, type QuickEvalContextFacts } from "@/lib/quick-eval-context";
 
 // ── Konstantes ─────────────────────────────────────────────────────────
 
@@ -529,7 +530,7 @@ export function buildQuickEvalLtabView(input: {
 
 // ── Signāli e-pastam ──────────────────────────────────────────────────
 
-export type QuickEvalSignalSource = "mileage" | "ltab" | "flag" | "problems" | "nodata" | "manual";
+export type QuickEvalSignalSource = "mileage" | "ltab" | "flag" | "problems" | "nodata" | "manual" | "context";
 
 export type QuickEvalSignal = {
   id: string;
@@ -542,6 +543,8 @@ export type QuickEvalSignal = {
   checked: boolean;
   /** Labots ar roku. */
   edited?: boolean;
+  /** Konteksta signāls: teikums klientam (bez skaitļiem, valstīm, avotiem). */
+  sentence?: string;
 };
 
 export type QuickEvalManualSignal = { id: string; title: string; text: string; checked: boolean };
@@ -576,6 +579,8 @@ export function buildAutoSignals(input: {
   problems: readonly QuickEvalProblemLine[];
   /** Avoti ir ielasīti, bet neviena rādījuma nav. */
   noReadings?: boolean;
+  /** Konkrētā auto konteksts (nobraukuma rādījumu skaits, ievests, ilgi pārdošanā, arhīvs, reģistrs). */
+  context?: QuickEvalContextFacts | null;
 }): Omit<QuickEvalSignal, "checked">[] {
   const out: Omit<QuickEvalSignal, "checked">[] = [];
   if (input.drops.length) {
@@ -608,6 +613,11 @@ export function buildAutoSignals(input: {
   if (main.length) {
     const nodes = [...new Set(main.map((p) => (p.node === "engine" ? "dzinēja" : "kārbas")))].join(" un ");
     out.push({ id: "model_problems", title: `Modelim zināmas ${nodes} problēmas`, text: main.map((p) => p.text).join(" "), source: "problems", tag: "Zināšanas" });
+  }
+  for (const c of input.context ? quickEvalContextSignals(input.context) : []) {
+    // Ja nobraukums jau nesakrīt vai nav rādījumu, «maz rādījumu» to nedublē.
+    if (c.id === "mileage_sparse" && (input.drops.length || input.noReadings)) continue;
+    out.push({ id: c.id, title: c.title, text: c.text, source: "context", tag: "Konteksts", sentence: c.sentence });
   }
   if (input.noReadings) out.push({ id: "no_data", title: "Maz datu", text: "0 rādījumu", source: "nodata", tag: "Dati" });
   return out;
@@ -787,7 +797,7 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
 
 /** Skaitļi vārdiem pie vēstures lietām («divi negadījumi») un avoti, kurus kopīgais saraksts nepazīst. */
 const AUTO_DETAIL_RE =
-  /\d|(?<!\p{L})(?:vien|div|trīs|trij|četr|piec|seš|septiņ|astoņ|deviņ|desmit)\p{L}*\s+(?:\p{L}+\s+)?(?:ierakst|negadījum|gadījum|izsol|apskat|sludinājum|īpašniek|rādījum|zaudējum|valst)|autoistorij|stat\.vin|auchistory|poctra|rdw|lkf|vegvesen|traficom|nummerplade|finnik|outvin|nicb|car-?pass|safety gate/iu;
+  /\d|(?<!\p{L})(?:vien|div|trīs|trij|četr|piec|seš|septiņ|astoņ|deviņ|desmit)\p{L}*\s+(?:\p{L}+\s+)?(?:ierakst|negadījum|gadījum|izsol|apskat|sludinājum|īpašniek|rādījum|zaudējum|valst)|procent|%|igaunij|igauņ|latvij|lietuv|vācij|vācu|zviedrij|somij|polij|beļģij|nīderland|holand|francij|itālij|spānij|dānij|norvēģij|čehij|austrij|šveic|lielbritānij|anglij|krievij|ukrain|krāpš|krāpnie|viltot|viltoj|korekcij|manipul|eksportēt|eksportēj|izvests|izvesta|atsaukum|autoistorij|stat\.vin|auchistory|poctra|rdw|lkf|vegvesen|traficom|nummerplade|finnik|outvin|nicb|car-?pass|safety gate/iu;
 const AUTO_COMMENT_MAX = 500;
 const AUTO_COMMENT_MIN = 40;
 
@@ -819,16 +829,50 @@ export function draftCommentBody(
   opts: { inspections?: boolean } = {},
 ): string {
   const on = signals.filter((s) => s.checked);
-  const phraseIds: string[] = [];
   const hay = (s: QuickEvalSignal) => `${s.title} ${s.text}`;
-  if (on.some((s) => s.source === "mileage" || /nobraukum|odometr/i.test(hay(s)))) phraseIds.push("odometer-kritisks");
-  if (on.some((s) => s.source === "ltab" || /negadījum|bojāj|zaudējum/i.test(hay(s)))) phraseIds.push("incidents-pazimes");
-  if (on.some((s) => s.source === "problems" || /kārb|dzinēj|motor/i.test(hay(s)))) phraseIds.push("technical-nianses");
-  if (on.some((s) => s.source === "nodata")) phraseIds.push("odometer-ierobezoti");
-  if (!phraseIds.length) phraseIds.push("incidents-japeta", "technical-merens");
+  const technical = on.some((s) => s.source === "problems" || /kārb|dzinēj|motor/i.test(hay(s)));
+  const techText = technical ? (opts.inspections === false ? withoutInspectionClaim(textOf("technical-nianses")) : textOf("technical-nianses")) : "";
+  // Konkrētā auto signāli pirmie (svarīgākie 2-3), modeļa vājās vietas tikai pēdējais teikums.
+  const specific: Array<{ rank: number; text: string }> = [];
+  if (on.some((s) => s.source === "mileage" || /nobraukum|odometr/i.test(hay(s)) && s.source !== "context")) specific.push({ rank: 0, text: textOf("odometer-kritisks") });
+  if (on.some((s) => s.source === "ltab" || /negadījum|bojāj|zaudējum/i.test(hay(s)) && s.source !== "context")) specific.push({ rank: 1, text: textOf("incidents-pazimes") });
+  for (const s of on) if (s.source === "context" && s.sentence) specific.push({ rank: CONTEXT_RANK[s.id] ?? 9, text: s.sentence });
+  if (on.some((s) => s.source === "nodata")) specific.push({ rank: 10, text: textOf("odometer-ierobezoti") });
+  const sorted = specific.sort((p, q) => p.rank - q.rank);
+  const top = sorted.slice(0, 3);
+  // Obligātie mājieni (maz rādījumu, ilgi pārdošanā) nekad neizkrīt.
+  for (const x of sorted.slice(3)) if (x.rank === CONTEXT_RANK.mileage_sparse || x.rank === CONTEXT_RANK.long_on_sale) top.push(x);
   let body = "";
-  for (const id of phraseIds) body = joinListingPeekSentences(body, id === "technical-nianses" && opts.inspections === false ? withoutInspectionClaim(textOf(id)) : textOf(id));
+  for (const x of top) body = joinListingPeekSentences(body, x.text);
+  // Kopā ne vairāk kā 4 teikumi: ja konkrētie ir 3, modeļa rindā paliek tikai pirmais teikums.
+  const tech = top.length >= 3 ? techText.replace(/(?<=\.)\s[\s\S]*$/, "") : techText;
+  if (tech) body = body ? `${body} ${tech}` : tech;
+  if (!body) {
+    body = joinListingPeekSentences(body, textOf("incidents-japeta"));
+    body = joinListingPeekSentences(body, textOf("technical-merens"));
+  }
   return body;
+}
+
+/** Konteksta signālu secība komentārā (mazāks = svarīgāks). */
+const CONTEXT_RANK: Record<string, number> = { mileage_sparse: 3, long_on_sale: 4, foreign_history: 5, archive_material: 6, no_lv_registry: 7 };
+
+/**
+ * AI uzvednes signāli: tikai klientam drošas frāzes (bez skaitļiem, valstīm, avotiem), svarīgākie 2-3 pirmie;
+ * modeļa vājās vietas atsevišķi - tikai pēdējam teikumam.
+ */
+export function signalsForAiPrompt(signals: readonly QuickEvalSignal[]): { specific: string[]; technical: boolean } {
+  const on = signals.filter((s) => s.checked);
+  const ranked: Array<{ rank: number; text: string }> = [];
+  for (const s of on) {
+    if (s.source === "mileage") ranked.push({ rank: 0, text: "nobraukuma ieraksti vēsturē nesakrīt" });
+    else if (s.source === "ltab") ranked.push({ rank: 1, text: "apdrošināšanas vēsturē ir pazīmes, kas prasa uzmanību" });
+    else if (s.source === "flag") ranked.push({ rank: 2, text: "vēsturē ir ieraksts, kas prasa uzmanību" });
+    else if (s.source === "context" && s.sentence) ranked.push({ rank: CONTEXT_RANK[s.id] ?? 9, text: s.sentence.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase()) });
+    else if (s.source === "nodata") ranked.push({ rank: 10, text: "publiski pieejamā informācija par nobraukumu ir nepilnīga" });
+    else if (s.source === "manual" && s.title.trim()) ranked.push({ rank: 2, text: s.title.trim() });
+  }
+  return { specific: ranked.sort((a, b) => a.rank - b.rank).slice(0, 3).map((r) => r.text), technical: on.some((s) => s.source === "problems") };
 }
 
 /** «Tehniskās apskates vēsturē ir pazīmes...» drīkst teikt tikai, ja apskašu dati ir (30.12): bez tiem šo teikumu izmet. */
@@ -844,7 +888,30 @@ export function quickEvalHasInspectionData(points: readonly { kind: string }[], 
 // ── Viss kopsavilkuma stāvoklis dokumentā ─────────────────────────────
 
 /** `csdd` - vai rakstot jau bija CSDD dati: ja tie pienāk vēlāk, neaiztiktu tekstu uzraksta no jauna. */
-export type QuickEvalCommentAuto = { at: string; csdd: boolean; tries: number };
+/** Automātiskā teksta versija: mainot loģiku, nesūtītos automātikas tekstus vienreiz pārraksta no jauna (2 = konkrētā auto signāli). */
+export const QUICK_EVAL_COMMENT_VERSION = 2;
+
+export type QuickEvalCommentAuto = { at: string; csdd: boolean; tries: number; v?: number };
+
+const REQUIRED_HINT: Record<string, RegExp> = {
+  long_on_sale: /(?:ilg|vēl)\p{L}*[^.]*pārdošanā|pārdošanā[^.]*(?:ilg|vēl)/iu,
+  mileage_sparse: /nobraukum\p{L}*[^.]*(?:nepilnīg|pārtraukum|izsekot|rādījum)|rādījum\p{L}*[^.]*(?:pārtraukum|nepilnīg)/iu,
+};
+
+/**
+ * Pēc AI: ja datos ir «ilgi pārdošanā / cena kritusi» vai «maz nobraukuma rādījumu / liels pārtraukums», komentārā OBLIGĀTI
+ * jābūt mājienam. Ja AI to izlaidis, pievieno drošo frāzi (aiz pirmā teikuma).
+ */
+export function ensureRequiredSignals(text: string, signals: readonly QuickEvalSignal[]): string {
+  let out = text;
+  for (const s of signals) {
+    if (!s.checked || s.source !== "context" || !s.sentence || !REQUIRED_HINT[s.id]) continue;
+    if (REQUIRED_HINT[s.id]!.test(out)) continue;
+    const parts = splitSentences(out);
+    out = parts.length ? [parts[0], s.sentence, ...parts.slice(1)].join(" ") : s.sentence;
+  }
+  return out;
+}
 
 export type QuickEvalSummaryState = {
   problems?: QuickEvalProblemsState;
@@ -898,7 +965,7 @@ export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState 
       : null;
   const ca = o.commentAuto as Record<string, unknown> | undefined;
   return {
-    ...(ca && typeof ca.at === "string" ? { commentAuto: { at: ca.at, csdd: ca.csdd === true, tries: Number(ca.tries) || 1 } } : {}),
+    ...(ca && typeof ca.at === "string" ? { commentAuto: { at: ca.at, csdd: ca.csdd === true, tries: Number(ca.tries) || 1, ...(Number.isFinite(Number(ca.v)) && Number(ca.v) > 0 ? { v: Number(ca.v) } : {}) } } : {}),
     ...(problems ? { problems } : {}),
     ...(engineCodeManual ? { engineCodeManual } : {}),
     ...(o.signals ? { signals: parseSignalsState(o.signals) } : {}),

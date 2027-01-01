@@ -59,6 +59,16 @@ function titleCase(slug: string): string {
   return t.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 }
 
+/** Tikai rādīšanai: «AUDI S8» -> «Audi S8», «Skoda» -> «Škoda». Īsi vārdi (BMW, GTI, S8) un jauktie (RAV4) paliek. */
+export function prettyVehicleTitle(title: string): string {
+  const word = (w: string) => {
+    if (/^skoda$/i.test(w)) return "Škoda";
+    if (w.length > 3 && !/^(TFSI|TDCI|CDTI|CRDI|GTDI|TGDI|VTEC)$/.test(w) && /^[A-ZĀČĒĢĪĶĻŅŠŪŽ]+$/.test(w)) return w.charAt(0) + w.slice(1).toLowerCase();
+    return w;
+  };
+  return title.replace(/[\p{L}]+/gu, word);
+}
+
 /** ss.com / ss.lv sludinājuma saite -> marka un modelis no ceļa (…/transport/cars/renault/laguna/xxx.html). */
 export function ssListingMakeModel(url: string | null | undefined): { make: string; model: string } | null {
   const m = /\/transport\/cars\/([a-z0-9-]+)\/([a-z0-9-]+)\/[^/]+\.html/i.exec(s(url));
