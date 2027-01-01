@@ -623,7 +623,7 @@ describe("runDealerDataJob paid idempotency", () => {
         display: { equipment: [], powertrain: [], serviceTimeline: [] },
       });
     generateSourceCommentWithAi.mockImplementation(async (opts: { targetField: string }) =>
-      opts.targetField === "comments" ? "Dzinējs remontēts 2020. gadā." : "Ražotāja intervāls: 15 000 km / 12 mēn.",
+      opts.targetField === "comments" ? "Dzinējs remontēts 2020. gadā." : "Ražotāja intervāls: 15 000 km / 12 mēn.\n\nPēdējā eļļas maiņa fiksēta 10.05.2020 pie 90 000 km.",
     );
     reviewDealerCommentsWithOpus.mockImplementationOnce(async (args) => ({
       texts: Object.fromEntries(
@@ -642,7 +642,8 @@ describe("runDealerDataJob paid idempotency", () => {
     expect(written.comments).toContain("2024. gadā");
     // 17.12: lielo mezglu automātiskais treknraksts atcelts (treknraksts tikai virsrakstu rindās).
     expect(written.comments).not.toContain("<strong>Dzinējs</strong>");
-    expect(written.oilChangeIntervalNotes).toContain("Ražotāja intervāls");
+    expect(written.oilChangeIntervalNotes).toContain("fiksēta 10.05.2020");
+    expect(written.oilChangeIntervalNotes).not.toContain("Ražotāja intervāls");
   });
 
   it("viens komentārs neizdodas -> failed ai_generation_failed (atkārtos tikai trūkstošo)", async () => {

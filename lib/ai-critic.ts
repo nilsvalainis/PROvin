@@ -254,7 +254,7 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         add({
           fieldId: field.id,
           kind: "nepamatots",
-          reason: "Ražotāja eļļas intervāls šim auto «nav droši zināms» - skaitli un pārsniegumu neraksta (Nils 06.12).",
+          reason: "Ražotāja eļļas intervāls šim auto nav pierādīts - to nepiemin un pret to nevērtē (Nils 01.01.2027).",
           find: s,
           replace: "",
         });

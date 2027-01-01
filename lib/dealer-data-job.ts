@@ -55,7 +55,7 @@ import { runDealerShadowGate } from "@/lib/dealer-shadow-gate-run";
 import { reviewDealerCommentsWithOpus } from "@/lib/dealer-comments-review";
 import { ensureDealerCommentCodeFacts } from "@/lib/dealer-comment-code-facts";
 import { detectOilNoteLang } from "@/lib/oil-interval-dealer-notes";
-import { oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
+import { oilNotesForPdf } from "@/lib/oil-comment-template";
 import {
   dealerCommentPlainCleanup,
   dropDealerCommentsDuplicatingOil,
@@ -307,7 +307,7 @@ async function generateDealerNotes(
     const oilLang = commentLang === "source" ? null : commentLang;
     texts = {
       ...texts,
-      oilChangeIntervalNotes: oilIntervalNotesWithRequiredNotes(
+      oilChangeIntervalNotes: oilNotesForPdf(
         blocks.auto_records,
         texts.oilChangeIntervalNotes,
         oilLang,

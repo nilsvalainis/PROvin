@@ -54,10 +54,7 @@ function formatKmInput(n: number | null): string {
 /** Īss avots, kad admina normas nav (06.12: skaidrs stāvoklis «nav droši zināms»). */
 const OEM_SOURCE_SHORT_LV: Record<Exclude<OilOemSource, "admin">, string> = {
   oe_schedule: "dīlera servisa plāns",
-  equipment: "komplektācija",
-  dealer_flexible: "no dīlera ierakstiem (mainīgs)",
-  oil_field_text: "eļļas komentārs",
-  code_default: "noklusējums pēc markas",
+  equipment: "rūpnīcas kods",
 };
 
 function ensureChart(block: AutoRecordsBlockState): OilIntervalChartState {
@@ -194,7 +191,7 @@ export function AdminOilChangeIntervalEditor({
               <p className="mt-1 text-[10px] text-slate-600" data-testid="oil-oem-effective">
                 {effectiveOem && effectiveOem.source !== "admin"
                   ? `Lieto: ${formatOemOilCaption(effectiveOem.oem).replace(/^Ražotāja intervāls(?: mainīgs)?:\s*/, "").replace(/ km\.$/, " km")} (${OEM_SOURCE_SHORT_LV[effectiveOem.source]})`
-                  : "Nav droši zināms - pārsniegumi netiek vērtēti"}
+                  : "Nav pierādīts - atskaitē nerāda"}
               </p>
             ) : null}
             {scheduleOilNorm ? (

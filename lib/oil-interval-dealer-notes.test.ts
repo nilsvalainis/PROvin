@@ -25,15 +25,15 @@ import { formatOilStepRangeFactLine, formatOilStepRangeShortLv, buildOilChangeIn
  * 3 dzinēja eļļas maiņas, otrais solis 82 952 km / 48 mēn. (Datu iztrūkums), starp tām
  * trīs „Apkope” ieraksti bez darbu saraksta.
  */
+/** Pierādīta norma (admina lauks): likums 01.01.2027 «pārsniedz» atļauj tikai ar to. */
+const NORM = { rows: [], oemKm: 30_000, oemMonths: 24, highlightOverOem: true, useSavedRows: false };
 function bmwBlock(notes: string): AutoRecordsBlockState {
   const row = (date: string, odometer: string, works: string) => ({ date, odometer, location: "", works });
   return {
     ...emptyAutoRecordsBlock(),
+    oilIntervalChart: NORM,
     oilChangeIntervalNotes: notes,
     serviceWorks: [
-      row("07.04.2017", "253161", "Stūres rata centrālā uzlika"),
-      row("30.01.2015", "192284", "Apkope"),
-      row("26.09.2014", "188120", "Apkope"),
       row("02.02.2011", "134643", "Eļļas separators / Motoreļļa SAE 5W-30 Longlife-04 / Eļļas filtra komplekts"),
       row("16.07.2010", "122451", "Apkope"),
       row("30.05.2008", "89930", "Labais miglas lukturis"),
@@ -63,6 +63,7 @@ function eightChangesBlock(notes: string): AutoRecordsBlockState {
   const oil = "Motoreļļa SAE 5W-30 Longlife-04 / Eļļas filtra komplekts";
   return {
     ...emptyAutoRecordsBlock(),
+    oilIntervalChart: NORM,
     oilChangeIntervalNotes: notes,
     serviceWorks: [
       row("10.01.2006", "20000", oil),
@@ -196,6 +197,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
   it("bez pārsnieguma -> nav piebildes", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
+      oilIntervalChart: NORM,
       serviceWorks: [
         { date: "10.01.2020", odometer: "10000", location: "", works: "Motoreļļa 5W-30, eļļas filtrs" },
         { date: "15.06.2020", odometer: "15000", location: "", works: "Apkope" },
@@ -210,6 +212,7 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
   it("pārsniegums bez vispārīgiem ierakstiem -> tikai 1. piebilde, tieši aiz pārsnieguma teikuma (vienkāršs teksts)", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
+      oilIntervalChart: NORM,
       serviceWorks: [
         { date: "10.01.2018", odometer: "10000", location: "", works: "Motoreļļa 5W-30" },
         { date: "10.06.2020", odometer: "45000", location: "", works: "Motoreļļa 5W-30" },
@@ -313,6 +316,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
   it("(1) teksts saka «minimāli pārsniedz» 30 405 pret 30 000 km - piebilde ir, lai gan pielaide to slēptu", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
+      oilIntervalChart: NORM,
       serviceWorks: [
         row("15.11.2019", "163810", OIL),
         row("27.04.2020", "174056", "Apkope"),
@@ -336,7 +340,8 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
   });
 
   it("(1) teksts apgalvo pārsniegumu, bet kods eļļas rindas neatpazīst - 1. piebilde tomēr", () => {
-    const block: AutoRecordsBlockState = { ...emptyAutoRecordsBlock(), serviceWorks: [row("10.01.2020", "50000", "Bremžu kluči")] };
+    const block: AutoRecordsBlockState = { ...emptyAutoRecordsBlock(),
+    oilIntervalChart: { ...NORM, oemKm: 15_000, oemMonths: 12 }, serviceWorks: [row("10.01.2020", "50000", "Bremžu kluči")] };
     const text = "Ražotāja intervāls: 15 000 km / 12 mēn.\n\nIntervāls starp apkopēm pārsniedz ražotāja intervālu.";
     expect(oilIntervalNotesWithRequiredNotes(block, text, "lv")).toBe(`${text} ${OIL_NOT_SKIPPED_NOTE.lv}`);
   });
@@ -356,7 +361,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
     expect(oilTextClaimsExceeded("Das Intervall überschreitet nicht.")).toBe(true); // DE noliegums aiz darbības vārda - konservatīvi «jā» (piebilde nekaitē)
   });
 
-  it("(2) BMW dīzelis, AI «nav droši zināms» -> paliek «nav droši zināms» (Nils 13.12), bez 30 000 km noklusējuma", () => {
+  it("(2) BMW dīzelis, AI «nav droši zināms» -> ražotāja rindas nav vispār (LAW 01.01.2027), fakti paliek", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
       outvinReport: {
@@ -373,15 +378,9 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
       "Ražotāja intervāls: nav droši zināms.<br><br><strong>Eļļas maiņu vēsture</strong><br>Vienīgais aprēķināmais intervāls starp eļļas maiņām ir 52 592 km (39 mēneši).";
     expect(resolveOilIntervalOem({ ...block, oilChangeIntervalNotes: text })).toBeNull();
     const out = oilIntervalNotesWithRequiredNotes(block, text, "lv");
-    expect(out.startsWith("Ražotāja intervāls: nav droši zināms.")).toBe(true);
-    expect(out).not.toContain("30 000 km / 24 mēn.");
-    // Benzīna BMW - noklusējuma nav, teksts nemainās.
-    const petrol = {
-      ...block,
-      outvinReport: { ...block.outvinReport!, vehicleInfo: { ...block.outvinReport!.vehicleInfo, fuel: "PETROL" } },
-    };
-    expect(resolveOilIntervalOem(petrol)).toBeNull();
-    expect(oilIntervalNotesWithRequiredNotes(petrol, text, "lv")).toBe(text);
+    expect(out).not.toMatch(/ražotāj|30 000/iu);
+    expect(out).toContain("52 592 km (39 mēneši)");
+    expect(oilIntervalNotesWithRequiredNotes(block, out, "lv")).toBe(out);
   });
 
   it("(3) «SERVICE MAJOR» / «Lielā apkope» bez detaļām ir vispārīgs ieraksts", () => {
@@ -394,6 +393,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
   it("(3)+(4) Toyota: tikai «Apkope / Lielā apkope», eļļas maiņu nav, periods > OEM -> abas piebildes ar visiem datumiem", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
+      oilIntervalChart: { ...NORM, oemKm: 15_000, oemMonths: 12 },
       serviceWorks: [
         row("07.05.2018", "151384", "Apkope. / Lielā apkope"),
         row("22.02.2017", "114427", "Apkope. / Lielā apkope"),
@@ -415,6 +415,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
   it("(4) periods pēc pēdējās eļļas maiņas līdz pēdējam dīlera ierakstam > OEM -> piebildes", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
+      oilIntervalChart: NORM,
       serviceWorks: [
         row("24.01.2014", "78331", "Eļļas filtra komplekts / Motoreļļa 5W-30"),
         row("08.04.2015", "93348", "Motoreļļa Castrol Magnatec 5W-30"),
@@ -454,6 +455,7 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
   ];
   const block = (notes: string): AutoRecordsBlockState => ({
     ...emptyAutoRecordsBlock(),
+    oilIntervalChart: NORM,
     oilChangeIntervalNotes: notes,
     serviceWorks: [
       row("06.09.2018", "25000", OIL),
@@ -559,6 +561,7 @@ describe("01.12 A1: garš periods bez dīlera ierakstiem līdz šodienai (N52 B3
   const row = (date: string, odometer: string, works: string) => ({ date, odometer, location: "", works });
   const n52Block = (): AutoRecordsBlockState => ({
     ...emptyAutoRecordsBlock(),
+    oilIntervalChart: NORM,
     outvinReport: {
       ...emptyOutvinDealerReport(),
       vehicleInfo: { ...emptyOutvinVehicleInfo(), model: "BMW", modelSeries: "530i", fuel: "PETROL", engineCode: "N52B30A" },
@@ -570,7 +573,7 @@ describe("01.12 A1: garš periods bez dīlera ierakstiem līdz šodienai (N52 B3
     ],
   });
   const TEXT =
-    "Ražotāja intervāls: 25 000-30 000 km / 24 mēn. (N52 B30 A, CBS).<br><br><strong>Eļļas maiņu regularitāte</strong><br>Visi intervāli starp eļļas maiņām iekļaujas ražotāja intervālā.<br><br><strong>Pēdējais fiksētais ieraksts</strong><br>Pēdējā eļļas maiņa fiksēta 05.02.2016 pie 112 400 km.";
+    "Ražotāja intervāls: 30 000 km / 24 mēn. (N52 B30 A, CBS).<br><br><strong>Eļļas maiņu regularitāte</strong><br>Visi intervāli starp eļļas maiņām iekļaujas ražotāja intervālā.<br><br><strong>Pēdējais fiksētais ieraksts</strong><br>Pēdējā eļļas maiņa fiksēta 05.02.2016 pie 112 400 km.";
 
   it("pēc pēdējā ieraksta > 24 mēn. -> piebilde par apkopēm ārpus oficiālā servisa (vienreiz), bez „Tas nenozīmē…”", () => {
     const out = oilIntervalNotesWithRequiredNotes(n52Block(), TEXT, "lv", { nowMs: NOW });

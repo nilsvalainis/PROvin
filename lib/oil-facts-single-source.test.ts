@@ -3,16 +3,15 @@
  * eļļas komentāra autors, kanoniskā faktu lapa (FLASH MAX gala pārbaude, «Pārbaude» / «Fakti», AI labojums)
  * un PDF tabula lieto VIENU eļļas faktu lapu. Viltoti VIN (repo publisks).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const searched: string[] = [];
-let webAnswers: [string, string] = ["{}", "{}"];
 const captured: { system: string; user: string }[] = [];
 vi.mock("@/lib/admin-ai-dispatch", async (orig) => ({
   ...(await orig<object>()),
-  adminGenerateRawTextWithWebSearch: async (o: { userPrompt: string; modelTier?: string }) => {
+  adminGenerateRawTextWithWebSearch: async (o: { userPrompt: string }) => {
     searched.push(o.userPrompt);
-    return webAnswers[o.modelTier === "gemini-flash" ? 0 : 1];
+    return "{}";
   },
   adminGenerateExpertText: async (o: { systemInstruction: string; userPrompt: string }) => {
     captured.push({ system: o.systemInstruction, user: o.userPrompt });
@@ -40,7 +39,7 @@ const OLD_WRONG_OIL_TEXT =
   "Ražotāja intervāls: nav droši zināms. Oficiālā dīlera pieejamajos datos nav fiksēta neviena konkrēta dzinēja eļļas maiņa, jo servisa vēsturē ieraksti reģistrēti tikai ar vispārīgu apzīmējumu „Mazā apkope”.";
 
 /** Nila 04.12 gadījums: Toyota dīzelis, 4× «Mazā apkope» + 1 «Remonts». */
-function toyotaBlocks(oilNotes = ""): WorkspaceSourceBlocks {
+function toyotaBlocks(oilNotes = "", proven = false): WorkspaceSourceBlocks {
   const b = emptyAutoRecordsBlock();
   b.outvinReport = {
     ...(b.outvinReport as object),
@@ -54,6 +53,7 @@ function toyotaBlocks(oilNotes = ""): WorkspaceSourceBlocks {
     { date: "23.02.2016", odometer: "24136", location: "Toyota", works: "Mazā apkope" },
   ];
   b.oilChangeIntervalNotes = oilNotes;
+  if (proven) b.oilIntervalChart = { rows: [], oemKm: 15_000, oemMonths: 12, highlightOverOem: true, useSavedRows: false };
   return mergeSourceBlocksWithDefaults({ auto_records: b } as never);
 }
 
@@ -91,7 +91,7 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
   });
 
   it.each([false, true])("autora prompts (izolēts=%s) satur TO PAŠU eļļas bloku kā faktu lapa", async (isolate) => {
-    const sb = toyotaBlocks("Ražotāja intervāls: 15 000 km / 12 mēn. (2AD-FTV).");
+    const sb = toyotaBlocks("Ražotāja intervāls: 15 000 km / 12 mēn. (2AD-FTV).", true);
     const author = oilBlock(await authorPrompt(sb, isolate));
     const reviewer = oilBlock(buildCanonicalFacts({ sourceBlocks: sb }).sheet);
     expect(author).not.toBe("");
@@ -101,18 +101,18 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
     expect((author.match(/^E\d+:/gm) ?? []).length).toBe(4);
   });
 
-  it("autors neredz savu veco kļūdaino eļļas tekstu; Toyota ražotāja intervāls - koda noklusējums 15 000 km / 12 mēn.", async () => {
+  it("autors neredz savu veco kļūdaino eļļas tekstu; Toyota bez pierādījuma - ražotāja skaitļa nav", async () => {
     const sb = toyotaBlocks(OLD_WRONG_OIL_TEXT);
     const user = await authorPrompt(sb, false);
     expect(user).not.toContain("nav fiksēta neviena konkrēta dzinēja eļļas maiņa");
-    expect(oilBlock(user)).not.toContain("Ražotāja intervāls kodā nav zināms");
-    expect(oilBlock(user)).toMatch(/15\s?000 km/);
+    expect(oilBlock(user)).not.toMatch(/15\s?000 km/);
+    expect(user).toContain("NEMIN VISPĀR");
     expect(oilBlock(user)).toBe(oilBlock(buildCanonicalFacts({ sourceBlocks: sb }).sheet));
   });
 
   it("29.12: bez operatora norādēm tekstu veido kods - AI netiek saukts; ar roku labotu tekstu šablons nepārraksta", async () => {
     captured.length = 0;
-    const base = { sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: toyotaBlocks() } as const;
+    const base = { sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: toyotaBlocks("", true) } as const;
     const text = await generateSourceCommentWithAi(base);
     expect(captured).toHaveLength(0);
     expect(text).toContain("Ražotāja intervāls: 15 000 km / 12 mēn. (2AD-FTV)");
@@ -125,60 +125,18 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
     expect(captured).toHaveLength(1);
   });
 
-  describe("29.12 (3B): kods ražotāja intervālu nezina - divu modeļu meklēšana Eiropas avotos", () => {
-    const answer = (km: number | null, months: number | null = 12, sources = [{ title: "Manual", url: "https://example.eu/manual" }]) =>
-      JSON.stringify({ km, km_min: null, months, sources });
-    const volvo = () => {
-      const sb = toyotaBlocks();
-      sb.auto_records.outvinReport!.vehicleInfo = { ...sb.auto_records.outvinReport!.vehicleInfo, model: "Volvo XC60", vinCode: "YV1TEST0000000001", engineCode: "D4204T5", fuel: "Diesel" };
-      sb.auto_records.serviceWorks = [
-        { date: "04.09.2020", odometer: "40000", location: "", works: "Motoreļļa" },
-        { date: "04.09.2021", odometer: "52000", location: "", works: "Motoreļļa" },
-      ];
-      sb.csdd.makeModel = "Volvo XC60";
-      sb.csdd.firstRegistration = "04.09.2018";
-      return sb;
-    };
-    // Bez keša: katrs gadījums meklē no jauna un neko neraksta diskā.
-    beforeEach(() => void vi.stubEnv("ADMIN_ORDER_DRAFT_DIR", "off"));
-    afterEach(() => void vi.unstubAllEnvs());
-    const run = async (answers: [string, string], extra: object = {}) => {
-      captured.length = 0;
-      searched.length = 0;
-      webAnswers = answers;
-      return generateSourceCommentWithAi({ sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: volvo(), ...extra });
-    };
-
-    it("abi atrod vienu un to pašu ar avotu - skaitlis komentārā, VIN ārā neaiziet", async () => {
-      const text = await run([answer(30_000), answer(30_000)]);
-      expect(text).toContain("Ražotāja intervāls: 30 000 km / 12 mēn. (D4204T5)");
-      expect(searched).toHaveLength(2);
-      expect(searched[0]).toContain("D4204T5");
-      expect(searched.join()).not.toContain("YV1TEST0000000001");
-      expect(captured).toHaveLength(0);
-    });
-
-    it("nesakrīt, nav avota vai nav atrasts - «nav droši zināms», nevis viena modeļa skaitlis", async () => {
-      for (const pair of [
-        [answer(30_000), answer(20_000)],
-        [answer(30_000), answer(30_000, 12, [])],
-        [answer(30_000), answer(null)],
-        ["nav json", answer(30_000)],
-      ] as [string, string][]) {
-        const text = await run(pair);
-        expect(text).toContain("Ražotāja intervāls: nav droši zināms.");
-        expect(text).not.toMatch(/Ražotāja intervāls: \d/);
-      }
-    });
-
-    it("AI slīpē roku tekstu bez intervāla - AI izdomāts skaitlis tiek aizvietots; Nila skaitlis paliek un nemeklē", async () => {
-      const text = await run([answer(null), answer(null)], { manualBasePlain: "Nila teksts par eļļu.", operatorNotes: "auto" });
-      expect(captured[0]!.user).toContain("PĀRBAUDĪTS RAŽOTĀJA INTERVĀLS");
-      expect(text).toContain("Ražotāja intervāls: nav droši zināms.");
-      expect(text).not.toContain("15 000 km / 12 mēn.");
-      await run([answer(30_000), answer(30_000)], { manualBasePlain: "Ražotāja intervāls: 15 000 km / 12 mēn.\n\nTeksts.", operatorNotes: "auto" });
-      expect(searched).toHaveLength(0);
-    });
+  it("LAW 01.01.2027: bez pierādījuma skaitli nemeklē; šablons un AI slīpējums ražotāja intervālu nenosauc", async () => {
+    captured.length = 0;
+    searched.length = 0;
+    const base = { sessionId: "test", blockKey: "auto_records", targetField: "oilChangeIntervalNotes", sourceBlocks: toyotaBlocks() } as const;
+    const text = await generateSourceCommentWithAi(base);
+    expect(text).toContain("norādītas četras dzinēja eļļas maiņas");
+    expect(text).not.toMatch(/ražotāja (?:noteikt|interv)|pārsniedz|iekļaujas/iu);
+    // AI (viltots) atbild ar izdomātu skaitli - kods to izņem.
+    const polished = await generateSourceCommentWithAi({ ...base, manualBasePlain: "Nila teksts par eļļu.", operatorNotes: "auto" });
+    expect(captured).toHaveLength(1);
+    expect(polished).not.toContain("15 000 km");
+    expect(searched).toHaveLength(0);
   });
 
   it("sistēmas prompts: plānotā apkope ir izņēmums no «kategorijas nosaukums nav darbs»", async () => {
@@ -189,7 +147,7 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
 });
 
 describe("faktu pārbaude - konteksts, aprēķini, īstas kļūdas", () => {
-  const sb = toyotaBlocks("Ražotāja intervāls: 15 000 km / 12 mēn.");
+  const sb = toyotaBlocks("Ražotāja intervāls: 15 000 km / 12 mēn.", true);
   const facts = buildCanonicalFacts({ sourceBlocks: sb });
 
   it("teikums par vienu ierakstu nav visu maiņu noliegums", () => {

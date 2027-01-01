@@ -1,3 +1,4 @@
+import { OIL_OEM_UNPROVEN_RULE } from "@/lib/oil-unproven-oem";
 import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dealerServiceWorksFromSources } from "@/lib/admin-ai-dealer-facts";
@@ -99,7 +100,7 @@ export function buildEngineOilFactsLines(
     lines.push(`${formatOemOilCaption(oemRes.oem)} Avots: ${OIL_OEM_SOURCE_LABEL_LV[oemRes.source]}. To pašu skaitli lieto PDF tabula.`);
   } else {
     lines.push(
-      "Ražotāja intervāls: nav droši zināms (nav admina normas, dīlera servisa plāna vai droša koda noklusējuma). Pirmā rinda TIEŠI «Ražotāja intervāls: nav droši zināms.» - NEraksti km / mēn. normu un NEraksti, ka solis «pārsniedz» ražotāja intervālu.",
+      `Ražotāja intervāls: nav droši zināms (iekšēja atzīme, klienta tekstā to nerakstīt). ${OIL_OEM_UNPROVEN_RULE}`,
     );
   }
   if (scheduleNorm && oemRes?.source !== "oe_schedule") {
@@ -153,7 +154,7 @@ export function buildEngineOilFactsLines(
       .map((r) => ({ r, ms: dateMs(r.date) }))
       .filter((x) => x.ms > lastMs)
       .sort((a, b) => b.ms - a.ms)[0];
-    if (lastDealer && oemRes) {
+    if (lastDealer) {
       const lastKm = Number(last.odometer.replace(/\D/g, "")) || null;
       const dealerKm = Number(lastDealer.r.odometer.replace(/\D/g, "")) || null;
       const dKm = lastKm != null && dealerKm != null && dealerKm > lastKm ? dealerKm - lastKm : null;
