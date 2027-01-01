@@ -33,8 +33,8 @@ header{max-width:1120px;display:flex;justify-content:space-between;align-items:c
 h1{margin:0;font-weight:800;font-size:clamp(32px,8vw,46px);line-height:1.05;letter-spacing:-.04em}
 p{margin:14px 0 0;color:#a1a1aa;line-height:1.5}
 .c{margin-top:26px;padding:20px;border-radius:24px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(10,12,16,.92)}
-.b{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:99px;font-weight:650;border:1px solid rgba(255,255,255,.22)}
-.b+.b{margin-top:10px}.p{background:linear-gradient(180deg,#1a6fd4,#1459ad);border-color:rgba(255,255,255,.12)}
+.b{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:99px;font-size:16px;font-weight:600;border:1px solid rgba(255,255,255,.22)}
+.b+.b{margin-top:10px}.p{font-weight:700;background:linear-gradient(180deg,#1a6fd4,#1459ad);border-color:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>

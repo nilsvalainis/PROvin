@@ -325,12 +325,10 @@
   border-radius: 999px;
   background: linear-gradient(180deg, #1a6fd4 0%, #1459ad 100%);
   color: #fff;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.04em;
   text-align: center;
-  text-transform: uppercase;
   cursor: pointer;
   transition: filter 0.2s;
 }
@@ -353,7 +351,7 @@
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
   color: #fff;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   text-align: center;
 }

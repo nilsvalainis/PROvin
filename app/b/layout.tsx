@@ -6,7 +6,7 @@ import "@/app/globals.css";
 export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
-  themeColor: "#f5f5f7",
+  themeColor: "#030304",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function BusinessLinkRootLayout({ children }: { children: ReactNode }) {
   return (
     <RootHtml lang="lv">
-      <div className="min-h-dvh bg-[#f5f5f7] text-[#1d1d1f]">{children}</div>
+      <div className="min-h-dvh bg-black font-sans text-[#f4f4f5]">{children}</div>
     </RootHtml>
   );
 }
