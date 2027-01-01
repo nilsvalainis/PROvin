@@ -50,6 +50,8 @@ import {
   problemsFromKnowledge,
   problemsMissing,
   problemsNeedAi,
+  ensureRequiredSignals,
+  QUICK_EVAL_COMMENT_VERSION,
   signalsForAiPrompt,
   strictAutoComment,
   type QuickEvalListingSpecs,
@@ -286,7 +288,9 @@ export async function autoQuickEvalComment(peekId: string, now = Date.now()): Pr
   const listingUrl = canonicalizeListingUrl(peek.listingUrl);
   const b = quickEvalBasics({ peek, doc, listingUrl, now });
   if (quickEvalCommentTask({ peek, doc, basics: b, library: await loadLibrary(), hasAi: hasAnyAdminAiProviderKey(), now }) !== "due") return "skipped";
-  const mark = { at: new Date(now).toISOString(), csdd: quickEvalHasCsdd(b), tries: (doc.summary?.commentAuto?.tries ?? 0) + 1 };
+  const mark = { at: new Date(now).toISOString(), csdd: quickEvalHasCsdd(b), tries: (doc.summary?.commentAuto?.tries ?? 0) + 1, v: QUICK_EVAL_COMMENT_VERSION };
+  // Jauna versija ir jauns uzdevums - mēģinājumus skaita no sākuma.
+  if ((doc.summary?.commentAuto?.v ?? 1) < QUICK_EVAL_COMMENT_VERSION) mark.tries = 1;
   // Jauni CSDD dati ir jauns uzdevums - mēģinājumus skaita no sākuma.
   if (mark.csdd && doc.summary?.commentAuto?.csdd === false) mark.tries = 1;
   await updateQuickEval(peekId, (d) => ({ ...d, summary: { ...d.summary, commentAuto: mark } }));
@@ -330,7 +334,7 @@ export async function sweepQuickEvalComments(now = Date.now(), max = 2): Promise
 /** AI melnraksts no atzīmētajiem signāliem; izeja iziet cauri aizsargam, tad pievieno piedāvājumu. */
 export async function generateQuickEvalClientComment(
   peekId: string,
-  input: { /** Marka un modelis - tas pats nosaukums, ko rāda galvene. */ vehicle?: string; signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: `replaces` - kuru tekstu drīkst aizstāt; kamēr AI raksta, operators varēja sākt savu. */ auto?: { at: string; csdd: boolean; tries: number; replaces?: string } },
+  input: { /** Marka un modelis - tas pats nosaukums, ko rāda galvene. */ vehicle?: string; signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: `replaces` - kuru tekstu drīkst aizstāt; kamēr AI raksta, operators varēja sākt savu. */ auto?: { at: string; csdd: boolean; tries: number; v?: number; replaces?: string } },
 ): Promise<{ text: string; source: "ai" | "template" }> {
   const on = input.signals.filter((x) => x.checked);
   const hints = signalsForAiPrompt(input.signals);
@@ -360,7 +364,10 @@ export async function generateQuickEvalClientComment(
         candidate = String(raw);
       }
       text = strictAutoComment(candidate, libraryApprovedTexts(lib));
-      if (text) source = "ai";
+      if (text) {
+        source = "ai";
+        text = ensureRequiredSignals(text, input.signals);
+      }
     } catch (err) {
       console.warn(LOG, "ai comment failed", err instanceof Error ? err.message.slice(0, 160) : "unknown");
     }
@@ -371,7 +378,7 @@ export async function generateQuickEvalClientComment(
     const now = d.summary?.comment;
     if (auto && now && now.at !== auto.replaces && answerHasOwnText(now.text, lib)) return d;
     const at = new Date().toISOString();
-    return { ...d, summary: { ...d.summary, offer: input.offer, comment: { text, at, source }, ...(auto ? { commentAuto: { at, csdd: auto.csdd, tries: auto.tries } } : {}) } };
+    return { ...d, summary: { ...d.summary, offer: input.offer, comment: { text, at, source }, ...(auto ? { commentAuto: { at, csdd: auto.csdd, tries: auto.tries, v: QUICK_EVAL_COMMENT_VERSION } } : {}) } };
   });
   return { text, source };
 }

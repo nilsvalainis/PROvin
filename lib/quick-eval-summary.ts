@@ -837,7 +837,10 @@ export function draftCommentBody(
   if (on.some((s) => s.source === "ltab" || /negadījum|bojāj|zaudējum/i.test(hay(s)) && s.source !== "context")) specific.push({ rank: 1, text: textOf("incidents-pazimes") });
   for (const s of on) if (s.source === "context" && s.sentence) specific.push({ rank: CONTEXT_RANK[s.id] ?? 9, text: s.sentence });
   if (on.some((s) => s.source === "nodata")) specific.push({ rank: 10, text: textOf("odometer-ierobezoti") });
-  const top = specific.sort((p, q) => p.rank - q.rank).slice(0, 3);
+  const sorted = specific.sort((p, q) => p.rank - q.rank);
+  const top = sorted.slice(0, 3);
+  // Obligātie mājieni (maz rādījumu, ilgi pārdošanā) nekad neizkrīt.
+  for (const x of sorted.slice(3)) if (x.rank === CONTEXT_RANK.mileage_sparse || x.rank === CONTEXT_RANK.long_on_sale) top.push(x);
   let body = "";
   for (const x of top) body = joinListingPeekSentences(body, x.text);
   // Kopā ne vairāk kā 4 teikumi: ja konkrētie ir 3, modeļa rindā paliek tikai pirmais teikums.
@@ -851,7 +854,7 @@ export function draftCommentBody(
 }
 
 /** Konteksta signālu secība komentārā (mazāks = svarīgāks). */
-const CONTEXT_RANK: Record<string, number> = { foreign_history: 3, mileage_sparse: 4, archive_material: 5, long_on_sale: 6, no_lv_registry: 7 };
+const CONTEXT_RANK: Record<string, number> = { mileage_sparse: 3, long_on_sale: 4, foreign_history: 5, archive_material: 6, no_lv_registry: 7 };
 
 /**
  * AI uzvednes signāli: tikai klientam drošas frāzes (bez skaitļiem, valstīm, avotiem), svarīgākie 2-3 pirmie;
@@ -884,7 +887,30 @@ export function quickEvalHasInspectionData(points: readonly { kind: string }[], 
 // ── Viss kopsavilkuma stāvoklis dokumentā ─────────────────────────────
 
 /** `csdd` - vai rakstot jau bija CSDD dati: ja tie pienāk vēlāk, neaiztiktu tekstu uzraksta no jauna. */
-export type QuickEvalCommentAuto = { at: string; csdd: boolean; tries: number };
+/** Automātiskā teksta versija: mainot loģiku, nesūtītos automātikas tekstus vienreiz pārraksta no jauna (2 = konkrētā auto signāli). */
+export const QUICK_EVAL_COMMENT_VERSION = 2;
+
+export type QuickEvalCommentAuto = { at: string; csdd: boolean; tries: number; v?: number };
+
+const REQUIRED_HINT: Record<string, RegExp> = {
+  long_on_sale: /pārdošanā|pārdevēj/i,
+  mileage_sparse: /nobraukum\p{L}*[^.]*(?:nepilnīg|pārtraukum|izsekot|rādījum)|rādījum\p{L}*[^.]*(?:pārtraukum|nepilnīg)/iu,
+};
+
+/**
+ * Pēc AI: ja datos ir «ilgi pārdošanā / cena kritusi» vai «maz nobraukuma rādījumu / liels pārtraukums», komentārā OBLIGĀTI
+ * jābūt mājienam. Ja AI to izlaidis, pievieno drošo frāzi (aiz pirmā teikuma).
+ */
+export function ensureRequiredSignals(text: string, signals: readonly QuickEvalSignal[]): string {
+  let out = text;
+  for (const s of signals) {
+    if (!s.checked || s.source !== "context" || !s.sentence || !REQUIRED_HINT[s.id]) continue;
+    if (REQUIRED_HINT[s.id]!.test(out)) continue;
+    const parts = splitSentences(out);
+    out = parts.length ? [parts[0], s.sentence, ...parts.slice(1)].join(" ") : s.sentence;
+  }
+  return out;
+}
 
 export type QuickEvalSummaryState = {
   problems?: QuickEvalProblemsState;
@@ -938,7 +964,7 @@ export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState 
       : null;
   const ca = o.commentAuto as Record<string, unknown> | undefined;
   return {
-    ...(ca && typeof ca.at === "string" ? { commentAuto: { at: ca.at, csdd: ca.csdd === true, tries: Number(ca.tries) || 1 } } : {}),
+    ...(ca && typeof ca.at === "string" ? { commentAuto: { at: ca.at, csdd: ca.csdd === true, tries: Number(ca.tries) || 1, ...(Number.isFinite(Number(ca.v)) && Number(ca.v) > 0 ? { v: Number(ca.v) } : {}) } } : {}),
     ...(problems ? { problems } : {}),
     ...(engineCodeManual ? { engineCodeManual } : {}),
     ...(o.signals ? { signals: parseSignalsState(o.signals) } : {}),

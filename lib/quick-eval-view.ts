@@ -14,6 +14,7 @@ import {
   type QuickEvalProblemLine,
   type QuickEvalSignal,
   quickEvalHasInspectionData,
+  QUICK_EVAL_COMMENT_VERSION,
 } from "@/lib/quick-eval-summary";
 import { buildQuickEvalV4View, prettyVehicleTitle, quickEvalMileageReadings, quickEvalVehicleName, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
 import { buildVinScanV4Layout, vinScanV4Notice } from "@/lib/vin-scan/v4-view";
@@ -397,6 +398,8 @@ export function quickEvalCommentTask(args: {
   // Cits laiks nekā automātikas zīmei: tekstu labojis vai ģenerējis operators.
   if (!mark || mark.at !== text.at) return "no";
   if (!mark.csdd && quickEvalHasCsdd(basics)) return "due";
+  // Vecāka automātikas versija (vispārīgs teksts): nesūtītu, cilvēka neaiztiktu tekstu uzraksta no jauna vienreiz.
+  if ((mark.v ?? 1) < QUICK_EVAL_COMMENT_VERSION) return "due";
   return text.source === "template" && args.hasAi && mark.tries < COMMENT_MAX_TRIES && age > COMMENT_AI_RETRY_MS ? "due" : "no";
 }
 

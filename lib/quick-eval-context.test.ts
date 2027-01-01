@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { quickEvalContextFacts } from "@/lib/quick-eval-context";
 import {
+  QUICK_EVAL_COMMENT_VERSION,
+  ensureRequiredSignals,
   buildAutoSignals,
   buildQuickEvalLtabView,
   buildQuickEvalMileagePoints,
@@ -14,6 +16,8 @@ import {
   strictAutoComment,
   type QuickEvalProblemLine,
 } from "@/lib/quick-eval-summary";
+import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
+import { quickEvalCommentTask } from "@/lib/quick-eval-view";
 import { prettyVehicleTitle, type QuickEvalV4Row } from "@/lib/quick-eval-v4";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 
@@ -113,5 +117,36 @@ describe("konteksta signāli no ielasītajiem datiem", () => {
     expect(prettyVehicleTitle("Skoda Octavia")).toBe("Škoda Octavia");
     expect(prettyVehicleTitle("BMW X5 XDRIVE")).toBe("BMW X5 Xdrive");
     expect(prettyVehicleTitle("VW GOLF GTI")).toBe("VW Golf GTI");
+  });
+});
+
+describe("obligātie mājieni un versija", () => {
+  const ai = "Auto vēsturē ir vietas, kuras vērts pārbaudīt dziļāk, lai pirkums būtu pārdomāts.";
+  it("AI teksts bez «ilgi pārdošanā» un «maz rādījumu» mājiena tiek papildināts", () => {
+    const out = ensureRequiredSignals(ai, signalsOf(factsB));
+    expect(out).toContain("kāpēc auto tik ilgi ir pārdošanā");
+    expect(out).toMatch(/nobraukum/);
+    expect(out).not.toMatch(BAD);
+    // otrā reize neko nepievieno
+    expect(ensureRequiredSignals(out, signalsOf(factsB))).toBe(out);
+  });
+  it("rezerves tekstā abi obligātie ir arī tad, ja citi signāli ir pirmie", () => {
+    const sigs = signalsOf(factsA).concat([{ id: "mileage_drop", title: "", text: "", source: "mileage", tag: "", checked: true }, { id: "ltab_claims", title: "", text: "", source: "ltab", tag: "", checked: true }]);
+    const body = draftCommentBody(sigs, undefined, { inspections: false });
+    expect(body).toContain("nobraukuma attīstību");
+    expect(body).toContain("tik ilgi ir pārdošanā");
+  });
+  it("vecāka automātikas versija nesūtītam, neaiztiktam tekstam -> due; jaunā -> no", () => {
+    const lib = buildListingPeekLibrary(null);
+    const mk = (v?: number) => quickEvalCommentTask({
+      peek: { status: "new", commentSentAt: undefined, commentDraft: undefined, commentDraftAt: undefined } as never,
+      doc: { summary: { comment: { text: "Kāds automātisks teksts par auto, kas nav bibliotēkas frāze.", at: "2027-01-01T10:00:00.000Z", source: "ai" }, commentAuto: { at: "2027-01-01T10:00:00.000Z", csdd: true, tries: 1, ...(v ? { v } : {}) } } } as never,
+      basics: { state: "ready", hasBasis: true, cards: [{ id: "csdd", facts: [{}] }] } as never,
+      library: lib,
+      hasAi: false,
+      now: Date.parse("2027-01-02T10:00:00Z"),
+    });
+    expect(mk()).toBe("due");
+    expect(mk(QUICK_EVAL_COMMENT_VERSION)).toBe("no");
   });
 });
