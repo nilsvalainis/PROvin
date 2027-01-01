@@ -39,6 +39,59 @@ describe("ražotāja atsaukumi tekstos (Nils 01.01.2027)", () => {
     expect(syn("Garantija un atsaukumi\nGarantija beigusies 2020. gadā.")).toBe("Garantija\nGarantija beigusies 2020. gadā.");
   });
 
+  it("uzskaitījums ar zādzību / negadījumu faktu: izņem tikai atsaukumus, teikums pilns (īstu atskaišu piemēri)", () => {
+    const cases: [string, string][] = [
+      ["Ierakstu par zādzību vai ražotāja atsaukumiem datubāzē nav.", "Ierakstu par zādzību datubāzē nav."],
+      ["Zādzību, ķīlu un ražotāja atsaukumu ierakstu nav.", "Zādzību un ķīlu ierakstu nav."],
+      ["Zagto transportlīdzekļu reģistros un atsaukumu datubāzēs ieraksti nav konstatēti.", "Zagto transportlīdzekļu reģistros ieraksti nav konstatēti."],
+      ["Pārbaudītajās 14 zagtu automašīnu datubāzēs un ražotāja atsaukumu reģistrā ierakstu nav.", "Pārbaudītajās 14 zagtu automašīnu datubāzēs ierakstu nav."],
+      ["Pārbaudot 14 zagto transportlīdzekļu reģistrus un atsaukumu datubāzes, ieraksti nav atrasti.", "Pārbaudot 14 zagto transportlīdzekļu reģistrus, ieraksti nav atrasti."],
+      ["Ieraksti par ceļu satiksmes negadījumiem vai ražotāja atsaukumiem šajā avotā nav reģistrēti.", "Ieraksti par ceļu satiksmes negadījumiem šajā avotā nav reģistrēti."],
+      ["Apskates izietas 2023. gada 26. oktobrī (157 822 km) un 2025. gadā; zādzību un atsaukumu reģistros ierakstu nav.", "Apskates izietas 2023. gada 26. oktobrī (157 822 km) un 2025. gadā; zādzību reģistros ierakstu nav."],
+      ["Citi apdrošināšanas zaudējumu ieraksti, zādzības atzīmes vai ražotāja atsaukumu kampaņas autoDNA datubāzē nav fiksētas.", "Citi apdrošināšanas zaudējumu ieraksti vai zādzības atzīmes autoDNA datubāzē nav fiksētas."],
+      ["Zādzību reģistros 14 pārbaudītajās valstīs, kā arī ieķīlājumu un atsaukumu sarakstos ieraksti nav atrasti.", "Zādzību reģistros 14 pārbaudītajās valstīs, kā arī ieķīlājumu sarakstos ieraksti nav atrasti."],
+      ["14 pārbaudītajos reģistros nav fiksēts zādzības statuss, un nav fiksētas ražotāja atsaukumu kampaņas.", "14 pārbaudītajos reģistros nav fiksēts zādzības statuss."],
+      ["Papildus fiksēta noņemšana no uzskaites 2026. gadā, savukārt reģistros zādzību vai atsaukumu ieraksti nav konstatēti.", "Papildus fiksēta noņemšana no uzskaites 2026. gadā, savukārt reģistros zādzību ieraksti nav konstatēti."],
+    ];
+    for (const [bad, good] of cases) {
+      expect(src(bad)).toBe(good);
+      expect(syn(bad)).toBe(good);
+      expect(src(good)).toBe(good);
+    }
+  });
+
+  it("ja droši pārveidot nevar, reģistra fakts paliek nemainīts un par to ir brīdinājums", () => {
+    const t = "Fiksētais nelielais incidents un reģistrētais drošības atsaukums ir uzskatāmi par sekundāriem.";
+    expect(src(t)).toBe(t);
+    expect(findRecallSentences(t, "third_party")).toEqual([t]);
+  });
+
+  it("jaukts virsraksts tiek saīsināts, patstāvīgi fakti un nobraukums zem tā paliek", () => {
+    const km = "Šis avots nodrošina jaunāko nobraukuma fiksējumu (140 242 km, 2026. gada jūlijs).";
+    expect(src(`Nobraukuma dati un atsaukuma informācija\n${km} Atsaukumu nav.`)).toBe(`Nobraukuma dati\n${km}`);
+    expect(src(`Ražotāja atsaukumi\n\nFiksēts viens atsaukums. Nav datu, vai šis darbs ir izpildīts. ${km}`)).toBe(km);
+    const hw = "Automašīna ir aprīkota ar modernāku centrālo datoru, kam nav raksturīgas agrīno modeļu problēmas.";
+    expect(syn(`Elektronika un ražotāja atsaukums\n\n${hw} Ir viens atsaukums. Izpildes statusu ieteicams noskaidrot pie oficiālā dīlera pēc VIN.`)).toBe(`Elektronika\n\n${hw}`);
+    for (const [h, want] of [
+      ["Dokumentu pārbaude un atsaukumu statuss", "Dokumentu pārbaude"],
+      ["Elektroniskā diagnostika un atsaukumu statuss", "Elektroniskā diagnostika"],
+      ["Administratīvais statuss un atsaukumi", "Administratīvais statuss"],
+      ["Servisa dokumenti un atsaukumi", "Servisa dokumenti"],
+      ["Ražotāja atsaukums un elektronika", "Elektronika"],
+      ["EGR dzesētājs (atsaukuma kampaņa)", "EGR dzesētājs"],
+    ]) expect(syn(`${h}\nDokumenti ir pieejami.`)).toBe(`${want}\nDokumenti ir pieejami.`);
+  });
+
+  it("zem atsaukumiem krīt tikai turpinājumi; apskates padoms tajā pašā teikumā paliek", () => {
+    for (const f of ["Izpildes statusu ieteicams noskaidrot pie oficiālā dīlera pēc VIN.", "Šo darbu autorizētā servisā veic bez maksas.", "Tas nav apstiprinājums, ka visas rūpnīcas akcijas ir izpildītas."]) {
+      expect(syn(`Eļļa mainīta. Ir viens atsaukums. ${f} Siksna ir nomainīta.`)).toBe("Eļļa mainīta. Siksna ir nomainīta.");
+    }
+    expect(syn("Apskatē ieteicams pārbaudīt dzesēšanas šķidruma līmeni, meklēt nosēdumus ap kolektoru un noskaidrot atsaukumu statusu pēc VIN.")).toBe(
+      "Apskatē ieteicams pārbaudīt dzesēšanas šķidruma līmeni un meklēt nosēdumus ap kolektoru.",
+    );
+    expect(syn("Ir fiksēti divi nozīmīgi ražotāja atsaukumi, kas saistīti ar aizdedzes slēdzi.")).toBe("");
+  });
+
   it("dīlera kampaņu citās audita sadaļās neatkārto", () => {
     expect(syn("Dīlera datos 02.08.2017 (13 659 km) izpildīta kampaņa 23V-456. Eļļa mainīta 5 reizes.")).toBe("Eļļa mainīta 5 reizes.");
   });

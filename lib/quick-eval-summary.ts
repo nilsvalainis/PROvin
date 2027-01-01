@@ -7,7 +7,7 @@
  * summām, avotu nosaukumiem, bez «pirkt / nepirkt» verdikta un bez vārda «eksperts»; mudina pasūtīt AUDITU
  * vai dīlera datus.
  */
-import { RECALL_TOPIC_RE } from "@/lib/recall-text-law";
+import { RECALL_TOPIC_RE, stripRecallText } from "@/lib/recall-text-law";
 import { applyBannedVocabularyReplacements, PROVIN_BANNED_VOCABULARY } from "@/lib/provin-banned-vocabulary";
 import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
@@ -755,7 +755,7 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
   const phrases = [...approved, ...APPROVED_PHRASES];
   // AI drīkst lietot sagataves vārds vārdā: tās paliek, vērtē tikai AI pašas teikumus.
   // Vārdus, kam ir drošs aizstājējs, vispirms nomaina, lai nepazūd viss teikums.
-  const paragraphs = applyBannedVocabularyReplacements(text).replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
+  const paragraphs = stripRecallText(applyBannedVocabularyReplacements(text), "synthesis", phrases.join("\n")).replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
   const out: string[] = [];
   for (const p of paragraphs) {
     const trimmed = p.trim();
@@ -764,7 +764,7 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
       out.push(trimmed);
       continue;
     }
-    const sentences = splitSentences(trimmed).filter((s) => (quickEvalCommentIssues(s, approved).length === 0 && !RECALL_TOPIC_RE.test(s)) || phrases.some((p) => p.includes(s)));
+    const sentences = splitSentences(trimmed).filter((s) => quickEvalCommentIssues(s, approved).length === 0 || phrases.some((p) => p.includes(s)));
     if (sentences.length) out.push(sentences.join(" "));
   }
   return out.join("\n\n").trim();
