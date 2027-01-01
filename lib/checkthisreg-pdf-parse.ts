@@ -217,7 +217,8 @@ export function detectCtrDocFormat(rows: readonly CtrPdfRow[]): CtrDocFormat {
     return "bmw_vehicle_history";
   }
   if (
-    /^(Your (ŠKODA|SKODA|Volkswagen|Audi|SEAT|CUPRA)\b|.*Service History Report)/im.test(all) &&
+    // 01.01.2027: Audi izdrukā «Your» un «Audi» ir atsevišķi teksta gabali («Your | Audi»).
+    /^(Your[\s|]+(ŠKODA|SKODA|Volkswagen|Audi|SEAT|CUPRA)\b|.*Service History Report)/im.test(all) &&
     /(Individual record|Service records|Service history overview)/i.test(all)
   ) {
     return "vag_service_record";
@@ -238,7 +239,9 @@ function headerInfo(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): number {
       break;
     }
   }
-  if (vinIdx > 0) doc.vehicleLine = rows[vinIdx - 1].cells.map((c) => c.text).join(" ").slice(0, 200);
+  const above = vinIdx > 0 ? rows[vinIdx - 1].cells.map((c) => c.text).join(" ").slice(0, 200) : "";
+  // Sadaļas virsraksts nav auto nosaukums.
+  if (above && !/^vehicle data$/i.test(above.trim())) doc.vehicleLine = above;
   return vinIdx;
 }
 
@@ -597,6 +600,9 @@ const VAG_LABELS: Array<{ re: RegExp; label: string }> = [
   { re: /^Sales code$/i, label: "Pārdošanas kods" },
 ];
 
+/** Kopsavilkuma tabulas dīlera kolonna: «Dealership» (viss vienā) vai «Service Center» + atsevišķa «Address» (Audi). */
+const VAG_DEALER_COL_RE = /^(Dealership|Service Cent(er|re))$/i;
+
 function vagLabel(text: string): string | null {
   return VAG_LABELS.find((l) => l.re.test(text.trim()))?.label ?? null;
 }
@@ -619,7 +625,7 @@ function vagWork(raw: string): string {
 
 /** Dīlera adrese -> «Nosaukums, pilsēta, valsts» (bez ielas). Juridiskā atruna -> "". */
 export function vagDealerLocation(raw: string): string {
-  const t = tidyCtrText(raw.replace(/&amp;/g, "&")).replace(/,\s*,/g, ",").replace(/^,|,$/g, "").trim();
+  const t = tidyCtrText(raw.replace(/&amp;/g, "&").replace(/\bGmb H\b/g, "GmbH")).replace(/,\s*,/g, ",").replace(/^,|,$/g, "").trim();
   if (!t || /^For legal reasons/i.test(t) || t === "-") return "";
   const parts = t.split(",").map((p) => p.trim()).filter(Boolean);
   if (parts.length < 3) return t;
@@ -635,7 +641,7 @@ export function vagDealerLocation(raw: string): string {
 
 function parseVag(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
   const body = rows.filter((r) => !/^(Security code:|Page \d+ of \d+)/.test(r.cells[0]?.text ?? "") && !/Page \d+ of \d+$/.test(ctrRowText(r)));
-  const headerIdx = body.findIndex((r) => r.cells.some((c) => /^Date$/.test(c.text)) && r.cells.some((c) => /^Dealership$/i.test(c.text)));
+  const headerIdx = body.findIndex((r) => r.cells.some((c) => /^Date$/.test(c.text)) && r.cells.some((c) => VAG_DEALER_COL_RE.test(c.text)));
   const individual = body.some((r) => /^Individual record$/i.test(r.cells[0]?.text ?? ""));
 
   // Auto dati: pāri «nosaukums | vērtība» (kopsavilkumā divi pāri rindā).
@@ -671,12 +677,14 @@ function parseVag(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
       { key: "type", x: colX(/^Type of Service/i) ?? 0 },
       { key: "work", x: colX(/^(Work Performed|Additional Work)/i) ?? 0 },
       { key: "mobility", x: colX(/^Mobility Guarantee/i) ?? 0 },
-      { key: "dealer", x: colX(/^Dealership/i) ?? 0 },
+      { key: "dealer", x: colX(VAG_DEALER_COL_RE) ?? 0 },
+      { key: "address", x: colX(/^Address$/i) ?? 0 },
+      { key: "order", x: colX(/^Order Number$/i) ?? 0 },
     ].filter((c, i) => i === 0 || c.x > 0);
-    let cur: { visit: CtrVisit; dealer: string[] } | null = null;
+    let cur: { visit: CtrVisit; dealer: string[]; address: string[] } | null = null;
     const flush = () => {
       if (!cur) return;
-      cur.visit.location = vagDealerLocation(cur.dealer.join(" "));
+      cur.visit.location = vagDealerLocation([cur.dealer.join(" "), cur.address.join(" ")].filter(Boolean).join(", "));
       doc.visits.push(cur.visit);
       cur = null;
     };
@@ -689,13 +697,15 @@ function parseVag(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
         cur = {
           visit: { date, km: vagKm(a.km ?? ""), titles: type && type !== "-" ? [type] : [], notes: [], labour: [], parts: [], coverage: null, kind: "service", overview: true },
           dealer: [],
+          address: [],
         };
       }
       if (!cur) continue;
-      const c: { visit: CtrVisit; dealer: string[] } = cur;
+      const c: { visit: CtrVisit; dealer: string[]; address: string[] } = cur;
       const w = vagWork(a.work ?? "");
       if (w && !c.visit.titles.includes(w)) c.visit.titles.push(w);
       if (a.dealer) c.dealer.push(a.dealer);
+      if (a.address) c.address.push(a.address);
     }
     flush();
   }
@@ -736,7 +746,7 @@ function parseVag(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
       } else if (/^Carried out by$/i.test(label)) {
         field = "dealer";
         dealer.push(value);
-      } else if (/^(Order number|Authorised .* service partner|Mobility guarantee)$/i.test(label)) {
+      } else if (/^(Order number|Authorised .* (service partner|dealer)|Mobility guarantee)$/i.test(label)) {
         field = "other";
       } else if (r.cells.length === 1 && first.x <= (labelX || 80) + 20) {
         // Brīvs darbnīcas teksts.
@@ -1066,7 +1076,11 @@ export function ctrServiceHistoryNotes(c: CtrCombined): string {
   const spec = ctrSpecFields(c);
   const head = [c.vehicleLine, c.vin ? `VIN ${c.vin}` : ""].filter(Boolean).join(", ");
   if (head) lines.push(`Oficiālā dīlera dati: ${head}.`);
+  const info = (label: string) => c.docs.flatMap((d) => d.vehicleInfo).find((i) => i.label === label)?.value.trim() ?? "";
+  const delivered = info("Piegādes datums");
   const build = [
+    delivered ? `Piegādāts klientam ${dmyFromIso(delivered) || delivered}` : "",
+    info("Gads") ? `modeļa gads ${info("Gads")}` : "",
     spec.productionDate ? `ražots ${spec.productionDate}` : "",
     spec.firstRegistration ? `pirmā reģistrācija ${spec.firstRegistration}` : "",
     spec.warrantyStartDate ? `garantija no ${spec.warrantyStartDate}` : "",
@@ -1175,6 +1189,9 @@ export function ctrAiContext(c: CtrCombined, args: { make: string; receivedDmy: 
       out.push(`- ${dmyFromIso(v.date) || "datums nav"}${v.km != null ? `, ${fmtKm(v.km)} km` : ", nobraukums ierakstā nav"}: ${works}`);
     }
     out.push("Pozīcijās bez darbības vārda (piem. tikai detaļas nosaukums) nav rakstīts, ka detaļa nomainīta - to neapgalvot.");
+  } else if (c.unknownDocs.length) {
+    // Nenolasīts PDF nav «ierakstu nav» (RS5 01.01.2027).
+    out.push(`${c.unknownDocs.length} izdrukas automātiski nav nolasītas - par servisa ierakstu esamību vai trūkumu neko neapgalvot.`);
   } else {
     out.push("Dīlera izdrukās nav servisa vai remonta vizīšu ierakstu.");
   }

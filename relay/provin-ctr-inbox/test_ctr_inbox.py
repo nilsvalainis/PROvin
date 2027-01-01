@@ -80,12 +80,15 @@ class Guard(unittest.TestCase):
     def test_only_get_order(self):
         c.guard_ctr_url("https://checkthisreg.com/api/guest/order/token_1_ABCDEF?token=x", "GET")
         c.guard_ctr_url("https://storage.googleapis.com/checkthisreg.firebasestorage.app/orders/token_1_ABCDEF/1_2018-07-19.pdf", "GET")
+        c.guard_ctr_url("https://storage.googleapis.com/checkthisreg-reports-eu-353819040449/orders/token_1_ABCDEF/1_a.pdf", "GET")
         for url, method in [
             ("https://checkthisreg.com/api/guest/order/token_1_ABCDEF?token=x", "POST"),
             ("https://checkthisreg.com/api/guest/order/token_1_ABCDEF/refund?token=x", "GET"),
             ("https://checkthisreg.com/api/tokens/redeem", "GET"),
             ("https://checkthisreg.com/api/purchase", "GET"),
             ("https://storage.googleapis.com/other-bucket/x.pdf", "GET"),
+            ("https://storage.googleapis.com/checkthisreg-reports-eu-353819040449/other/x.pdf", "GET"),
+            ("https://storage.googleapis.com/checkthisreg-reports-eu-353819040449/orders/../x.pdf", "GET"),
             ("http://checkthisreg.com/api/guest/order/token_1_ABCDEF", "GET"),
             ("https://evil.example.com/api/guest/order/token_1_ABCDEF", "GET"),
         ]:

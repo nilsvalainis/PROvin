@@ -36,7 +36,11 @@ from email.utils import parsedate_to_datetime
 CTR_HOST = "checkthisreg.com"
 CTR_ORDER_PATH_RE = re.compile(r"^/api/guest/order/[A-Za-z0-9_-]{6,120}$")
 GCS_HOST = "storage.googleapis.com"
-GCS_PATH_PREFIX = "/checkthisreg.firebasestorage.app/orders/"
+# 01.01.2027: CheckThisReg pārcēla atskaites uz ES krātuvi. Tikai precīzas mapes, nekad viss GCS hosts.
+GCS_PATH_PREFIXES = (
+    "/checkthisreg.firebasestorage.app/orders/",
+    "/checkthisreg-reports-eu-353819040449/orders/",
+)
 GUEST_LINK_RE = re.compile(r"https://(?:www\.)?checkthisreg\.com/guest/([A-Za-z0-9_-]{6,120})\?token=([A-Za-z0-9._~%-]{8,600})")
 VIN_RE = re.compile(r"\b([A-HJ-NPR-Z0-9]{17})\b")
 CHUNK_BYTES = 2 * 1024 * 1024  # < 2,5 MB servera limits
@@ -148,7 +152,8 @@ def guard_ctr_url(url: str, method: str) -> None:
             raise PermissionError("CheckThisReg: atļauts tikai /api/guest/order/<id>")
         return
     if host == GCS_HOST:
-        if not urllib.parse.unquote(u.path).startswith(GCS_PATH_PREFIX):
+        path = urllib.parse.unquote(u.path)
+        if ".." in path or not path.startswith(GCS_PATH_PREFIXES):
             raise PermissionError("GCS: atļauta tikai checkthisreg pasūtījumu mape")
         return
     raise PermissionError(f"neatļauts hosts: {host}")
