@@ -108,4 +108,20 @@ describe("vecais saglabātais teksts PDF attīrās pats", () => {
     const t = "Šīs maiņas ir ražotāja plānotās apkopes, kas pēc ražotāja programmas ietver motoreļļas un eļļas filtra maiņu. Intervāli starp tām ir no 29 660 līdz 38 620 km. Ātrumkārbas eļļas intervāls pēc ražotāja plāna ir 60 000 km.";
     expect(stripUnprovenOemFromOilText(t)).toBe(t);
   });
+
+  it("īstu saglabātu tekstu veidi (284 atskaites): vērtējums ārā, fakts un gramatika paliek", () => {
+    const cases: [string, string][] = [
+      ["Dīlera dati uzrāda regulāras un konsekventas dzinēja eļļas maiņas Vācijā.", "Dīlera dati uzrāda dzinēja eļļas maiņas Vācijā."],
+      ["Pēdējā maiņa 01.02.2024. Kopumā eļļas maiņas ir veiktas atbilstoši nosacījumiem.", "Pēdējā maiņa 01.02.2024."],
+      ["Pēdējā maiņa 01.02.2024. Pilsētas režīmā eļļas maiņu ieteicams veikt ik pēc 8 000-10 000 km.", "Pēdējā maiņa 01.02.2024."],
+      ["Garākais posms ir 33 345 km (pārsniegums par 3 345 km).", "Garākais posms ir 33 345 km."],
+      ["Ražotāja intervāls: 15 000 km / 12 mēn.\n(1.4 TSI, fiksētais intervāls).\n\nPēdējā maiņa 01.02.2024.", "Pēdējā maiņa 01.02.2024."],
+      ["Intervālu dinamika un atbilstība\nStarp maiņām ir 20 000 km.", "Intervālu dinamika\nStarp maiņām ir 20 000 km."],
+      ["Izmantota BMW Longlife-04 motoreļļa.", "Izmantota BMW Longlife-04 motoreļļa."],
+    ];
+    for (const [from, to] of cases) {
+      expect(stripUnprovenOemFromOilText(from)).toBe(to);
+      expect(stripUnprovenOemFromOilText(to)).toBe(to);
+    }
+  });
 });

@@ -15,6 +15,7 @@ export const OIL_OEM_UNPROVEN_RULE =
 
 /** Vērtējuma palīgteikums pie fakta: «Starp tām ir 28 000 km, kas pārsniedz ražotāja noteikto intervālu» -> fakts paliek. */
 const JUDGEMENT_CLAUSE_RES: readonly RegExp[] = [
+  /,?\s*(?:\(\s*)?pārsniegums\s+(?:par|ir)\s+[\d\s ]+km\s*(?=\))\)?/giu,
   /,?\s*(?:kas|un\s+tas|tas)\s+(?:[\p{L}]+\s+){0,3}?(?:iekļaujas|atbilst|pārsniedz|neiekļaujas|neatbilst|nepārsniedz)\s+(?:[\p{L}]+\s+){0,2}?ražotāja[^.!?<;]*/giu,
   /,?\s*which\s+(?:[a-z]+\s+){0,3}?(?:is\s+within|matches|exceeds|is\s+longer\s+than|corresponds\s+to)\s+the\s+manufacturer[^.!?<;]*/giu,
   /,?\s*что\s+(?:[\p{L}]+\s+){0,4}?(?:укладывается|соответствует|превышает)[^.!?<;]*производител[^.!?<;]*/giu,
@@ -41,9 +42,23 @@ const EXCEEDS_RES: readonly RegExp[] = [
   /intervall\p{L}*[^.!?]*überschr|überschr\p{L}*[^.!?]*intervall/iu,
 ];
 
+/**
+ * Vērtējums pret normu bez vārda «intervāls» un mūsu pašu «pareizie» km (atrasts 284 īstos saglabātos tekstos 01.01.2027).
+ */
+const STANDARD_RES: readonly RegExp[] = [
+  /(?<!\p{L})ražotāj\p{L}*\s+(?:paredz|nosaka|prasa|prasīb|pieļaut|pieļauj|robež|grafik|reglament|plān(?!ot))\p{L}*|(?<!\p{L})(?:nosaka|paredz|pieļauj)\s+ražotāj\p{L}*/iu,
+  /(?<!\p{L})(?:atbilst|atbilstoš|iekļauj|iekļāv|pārsnie|nepārsnie)\p{L}*[^.!?]*(?<!\p{L})(?:robež|limit|slieksn|distanc|reglament|nosacījum|standart|sliekšņ|ierobežojum|prasīb|grafik|norm)\p{L}*/iu,
+  /(?<!\p{L})(?:limit|robež)\p{L}*[^.!?]*(?<!\p{L})(?:ne)?pārsnie\p{L}*|ražotāj\p{L}*\s+(?:maksimāl|bāzes|standart)\p{L}*|(?<!\p{L})pārsniegum\p{L}*/iu,
+  /(?<!\p{L})(?:pieļaujam|pieļauj|optimāl|atbilstošāk)\p{L}*[^.!?]*|[^.!?]*(?<!\p{L})ir\s+pieļaujam\p{L}*/iu,
+  /(?<!\p{L})(?:ieteic|ieteikt|rekomend|praktisk|griest)\p{L}*[^.!?]*\d[\d\s ]*(?:-\s?\d[\d\s ]*)?km|(?<!\p{L})lab[su]\s+rādītāj\p{L}*/iu,
+  /(?<!\p{L})(?:regulāri|savlaicīgi|laikus|laicīgi)\s+un\s|(?<!\p{L})un\s+(?:regulāri|savlaicīgi|laikus|laicīgi)(?!\p{L})|(?<!\p{L})veikt\s+(?:regulāri|savlaicīgi|laikus|laicīgi)(?!\p{L})/iu,
+];
+/** Šie vārdi ir vērtējums tikai teikumā par eļļu / apkopi / intervāliem. */
+const OIL_CONTEXT_RE = /(?<!\p{L})(?:eļļ|apkop|apkalpo|maiņ|interv|posm|veikt|mēne|limit|robež|cikl|dzinēj|assyst|ražotāj)\p{L}*/iu;
+
 /** Cits mezgls (kārbas eļļa, siksna, bremžu šķidrums) - tā intervāls nav dzinēja eļļas intervāls. */
 const OTHER_COMPONENT_RE =
-  /(?<!\p{L})(?:kārb|pārnesumkārb|ātrumkārb|dsg|haldex|sadales|reduktor|diferenciāļ|bremž|dzesē|siksn|zobsiksn|ķēd|svec|akumulator|adblue)\p{L}*|gearbox|transmission fluid|brake fluid|timing (?:belt|chain)|короб|ремн|тормозн|Getriebe|Zahnriemen|Bremsflüssigkeit/iu;
+  /(?<!\p{L})(?:kārb|pārnesumkārb|ātrumkārb|dsg|haldex|sadales\s+kārb|reduktor|diferenciāļ|bremž|dzesē|siksn|zobsiksn|svec|akumulator|adblue)\p{L}*|gearbox|transmission fluid|brake fluid|timing belt|короб|ремн|тормозн|Getriebe|Zahnriemen|Bremsflüssigkeit/iu;
 
 /** «Šīs maiņas ir ražotāja plānotās apkopes …» ir fakts par ierakstu, nevis norma. */
 const SCHEDULE_FACT_RE = /ražotāja\s+plānot\p{L}*\s+apkop|scheduled manufacturer service|плановые обслуживания производителя|planmäßige Herstellerwartung/iu;
@@ -56,6 +71,19 @@ const ABSENCE_RE =
 
 const QUALITY_ADVERB_RE = /\s+(?:regulāri|savlaicīgi|laikus|laicīgi)(?!\p{L})/giu;
 
+/** «regulāras un konsekventas eļļas maiņas» -> «eļļas maiņas». */
+const QUALITY_ADJECTIVE_RE =
+  /(?<!\p{L})(?:regulār|konsekvent)\p{L}*\s+(?:un\s+(?:regulār|konsekvent)\p{L}*\s+)?(?=(?:dzinēja|eļļas|motoreļļas|apkop\p{L}*)(?!\p{L}))/giu;
+
+/** Virsraksts sola vērtējumu, kura vairs nav. */
+const HEADING_FIXES: readonly [RegExp, string][] = [
+  [/\s+un\s+(?:to\s+)?atbilstība(?!\p{L})/giu, ""],
+  [/Intervālu\s+(?:ne)?atbilstība/giu, "Intervāli"],
+  [/\s+un\s+ražotāja\s+standarts/giu, ""],
+  [/Salīdzinājums\s+ar\s+normu\s+un\s+datu\s+pārrāvums/giu, "Datu pārrāvums"],
+  [/Regulāro\s+apkopju/gu, "Apkopju"],
+];
+
 const strip = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;| /g, " ").replace(/\s+/g, " ").trim();
 
 /** «…, kas pārsniedz ražotāja noteikto intervālu» -> paliek tikai fakts pirms komata. */
@@ -64,7 +92,11 @@ export const trimOemJudgementClauses = (text: string): string => JUDGEMENT_CLAUS
 export function isUnprovenOemOilSentence(sentence: string): boolean {
   const s = strip(sentence);
   if (!s || OTHER_COMPONENT_RE.test(s) || SCHEDULE_FACT_RE.test(s) || NOT_SKIPPED_RE.test(s)) return false;
-  return OEM_INTERVAL_RES.some((re) => re.test(s)) || EXCEEDS_RES.some((re) => re.test(s));
+  return (
+    OEM_INTERVAL_RES.some((re) => re.test(s)) ||
+    EXCEEDS_RES.some((re) => re.test(s)) ||
+    (OIL_CONTEXT_RE.test(s) && STANDARD_RES.some((re) => re.test(s)))
+  );
 }
 
 /** Teikumu robeža: pieturzīme (+ inline tagi) + atstarpe + lielais burts; «24 mēn. (DECA)» un «24 mēn. vai» nedala. */
@@ -83,25 +115,40 @@ export function stripUnprovenOemFromOilText(text: string): string {
   let changed = false;
   let lastKept = "";
   const emptied = new Set<number>();
+  /** «(B57 D30 A, CBS)» savā rindā zem izņemtās ražotāja rindas. */
+  const orphan = (i: number, part: string): boolean => {
+    if (!/^\([^()]*(?:\([^()]*\)[^()]*)*\)\.?$/.test(strip(part))) return false;
+    let j = i - 2;
+    while (j >= 0 && !strip(parts[j]!)) j -= 2;
+    return j >= 0 && emptied.has(j);
+  };
   const out = parts.map((part, i) => {
     if (i % 2 === 1 || !strip(part)) return part;
     if (isHeading(strip(part))) {
       // Virsraksts «Ražotāja intervāls».
-      if (!isUnprovenOemOilSentence(part) && !/^ražotāja\s+interv\p{L}*$/iu.test(strip(part))) return part;
+      if (!isUnprovenOemOilSentence(part) && !/^ražotāja\s+interv\p{L}*$/iu.test(strip(part)) && !orphan(i, part)) {
+        const fixed = HEADING_FIXES.reduce((t, [re, to]) => t.replace(re, to), part);
+        if (fixed !== part) changed = true;
+        return fixed;
+      }
       changed = true;
       emptied.add(i);
       return inlineTags(part);
     }
-    const cur = trimOemJudgementClauses(part).replace(QUALITY_ADVERB_RE, "");
-    const kept = cur.split(SENTENCE_SPLIT_RE).map((s) => {
+    const cur = trimOemJudgementClauses(part).replace(QUALITY_ADJECTIVE_RE, "");
+    let prevBad = false;
+    const kept = cur.split(SENTENCE_SPLIT_RE).map((sentence, si) => {
+      const s = isUnprovenOemOilSentence(sentence) ? sentence : sentence.replace(QUALITY_ADVERB_RE, "");
       const plain = strip(s);
-      const bad = isUnprovenOemOilSentence(s) || (NOT_SKIPPED_RE.test(plain) && !ABSENCE_RE.test(lastKept));
+      const loose = si === 0 ? orphan(i, s) : prevBad && /^\([^()]*\)\.?$/.test(plain);
+      const bad = loose || isUnprovenOemOilSentence(s) || (NOT_SKIPPED_RE.test(plain) && !ABSENCE_RE.test(lastKept));
+      prevBad = bad;
       if (bad) return { text: inlineTags(s), keep: false };
       if (plain) lastKept = plain;
       return { text: s, keep: true };
     });
     const next = kept.filter((k) => k.text).map((k) => k.text).join(" ").trim();
-    if (cur === part && kept.every((k) => k.keep)) return part;
+    if (next === part.trim() && kept.every((k) => k.keep)) return part;
     changed = true;
     if (!strip(next)) emptied.add(i);
     return next;
@@ -125,6 +172,7 @@ export function stripUnprovenOemFromOilText(text: string): string {
     .replace(/<(b|strong|em|i|u|span)(?:\s[^>]*)?>\s*<\/\1>/giu, "")
     .replace(/<(p|div|li)(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*\/?>)*<\/\1>/giu, "")
     .replace(/(?:<br\s*\/?>\s*){3,}/giu, "<br><br>")
+    .replace(/(?<!\.)\.\.(?!\.)/g, ".")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/^(?:\s|&nbsp;|<br\s*\/?>)+|(?:\s|&nbsp;|<br\s*\/?>)+$/giu, "");
 }

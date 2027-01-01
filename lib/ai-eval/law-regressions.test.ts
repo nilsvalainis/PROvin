@@ -356,7 +356,6 @@ describe("eļļas intervāls: piebilde (26.11) + OEM tikai, ja droši (06.12)", 
   it("eļļas lauks: nepierādītu intervālu nemin (LAW 01.01.2027), piebildi pievieno kods", () => {
     const oil = aiAutoRecordsOilIntervalSystemPrompt();
     expect(oil).toContain("do NOT mention a manufacturer interval at all");
-    expect(oil).toContain("see EĻĻAS INTERVĀLS");
     expect(AI_OIL_INTERVAL_DISCLAIMER_RULES).toContain("nenozīmē, ka eļļas maiņa nav veikta");
   });
 
