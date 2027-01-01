@@ -5292,3 +5292,98 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* Jā/Nē slēdzis lauku rindā: `.ap2-f button.v` fonu pārklāja, telefonā «Jā» bija gandrīz neredzams. */
+.ap2.ap2.ap2 .ap2-f .v.ap2-switch {
+  justify-self: end;
+  justify-content: center;
+  min-width: 72px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--iriss-ink, #1c1c1e);
+  text-align: center;
+}
+.ap2.ap2.ap2 .ap2-f .v.ap2-switch.on {
+  background: var(--iriss-graphite, #1b1c20);
+  border-color: var(--iriss-graphite, #1b1c20);
+  color: var(--iriss-on-graphite, #f3f2ef);
+}
+
+/* Cilne «Mājaslapa» (makets 01.01.2027). */
+.ap2.ap2.ap2 .mj-ta {
+  width: 100%;
+  min-height: 110px;
+  margin: 6px 0 10px;
+  padding: 10px;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+.ap2.ap2.ap2 .mj-g {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+@media (min-width: 700px) {
+  .ap2.ap2.ap2 .mj-g {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+.ap2.ap2.ap2 .mj-g .t {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #dfe3ea;
+  cursor: pointer;
+}
+.ap2.ap2.ap2 .mj-g .t img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ap2.ap2.ap2 .mj-g .t.off {
+  opacity: 0.35;
+}
+.ap2.ap2.ap2 .mj-g .t small {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(31, 36, 48, 0.89);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.ap2.ap2.ap2 .mj-sheet .ap2-opt {
+  padding: 8px 12px;
+}
+.ap2.ap2.ap2 .mj-link {
+  margin-right: 6px;
+  color: var(--focus);
+}
+.ap2.ap2.ap2 .mj-sheet .ap2-opt::before {
+  display: none;
+}
+.ap2.ap2.ap2 .mj-sheet .ap2-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+.ap2.ap2.ap2 .mj-miss {
+  color: #c62828;
+}
+.ap2.ap2.ap2 .mj-was {
+  color: var(--ink2);
+  font-weight: 500;
+}

@@ -3,6 +3,7 @@ import { autoparksV2Json, requireAutoparksV2Api } from "@/lib/iriss-autoparks-v2
 import { autoparksV2PriceSheet } from "@/lib/iriss-autoparks-v2-cenu-lapa";
 import { parseEurInput } from "@/lib/iriss-autoparks-v2-format";
 import { readAutoparksV2Car, updateCarV2 } from "@/lib/iriss-autoparks-v2-store";
+import { queueSiteSync } from "@/lib/iriss-site-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -84,5 +85,6 @@ export async function PATCH(req: Request, ctx: Ctx) {
     },
     { id: gate.actorId, name: gate.actorName },
   );
+  await queueSiteSync(id);
   return autoparksV2Json({ ok: true, cenuLapa: autoparksV2PriceSheet(found.car, v2, autoparksV2Basics(found.car, v2)) });
 }

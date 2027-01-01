@@ -13,6 +13,7 @@ import {
 } from "@/lib/iriss-autoparks-v2";
 import { autoparksV2Json, requireAutoparksV2Api } from "@/lib/iriss-autoparks-v2-access";
 import { readAutoparksV2Car, refreshAutoparksV2Tech, updateCarV2 } from "@/lib/iriss-autoparks-v2-store";
+import { queueSiteSync } from "@/lib/iriss-site-sync";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 
 export const runtime = "nodejs";
@@ -208,5 +209,6 @@ export async function PATCH(req: Request, ctx: Ctx) {
     },
     { id: gate.actorId, name: gate.actorName },
   );
+  await queueSiteSync(id);
   return autoparksV2Json({ ok: true, basics: autoparksV2Basics(found.car, v2) });
 }

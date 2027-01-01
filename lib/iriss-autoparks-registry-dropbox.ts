@@ -157,6 +157,7 @@ export async function runAutoparksRegistryPush(raw: unknown, now: Date = new Dat
     }
   }
   const result = await applyAutoparksRegistryFile(parsed.file, file);
+  await (await import("@/lib/iriss-site-sync")).queueSiteSyncAll();
   await writeImportMeta({ file, contentHash, registryDate: parsed.file.generatedAt, source: "hetzner" }, parsed.file.vehicles.length, result);
   return { ok: true, file, archived, invalidRows: parsed.skipped, vehicles: parsed.file.vehicles.length, ...result };
 }
