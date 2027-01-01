@@ -109,7 +109,7 @@ describe("parseCarfaxReportText - Zviedrija", () => {
   });
 
   it("ātrā pārbaude - visi 6 punkti kārtībā", () => {
-    expect(r.quickChecks.map((q) => q.title)).toEqual(["Mileage", "Stolen", "Identity check", "Import", "Taxi", "Recalls"]);
+    expect(r.quickChecks.map((q) => q.title)).toEqual(["Mileage", "Stolen", "Identity check", "Import", "Taxi"]);
     expect(r.quickChecks.every((q) => q.status === "ok")).toBe(true);
     expect(r.quickChecks.find((q) => q.title === "Stolen")?.textLv).toBe("Nav ziņots par zādzību");
   });

@@ -3,9 +3,9 @@ import type {
   VinScanInspection,
   VinScanListing,
   VinScanMileage,
-  VinScanRecall,
   VinScanVehicle,
 } from "@/lib/vin-scan/types";
+import { vinScanRowWithoutRecalls } from "@/lib/vin-scan/no-recalls";
 import { vinOriginCountryLabel } from "@/lib/vin-scan/vin-decode";
 import { vinScanRowManufactureCountry, vinScanRowRegistrationCountry } from "@/lib/vin-scan/row-country";
 
@@ -20,7 +20,6 @@ export type VinScanResultRow = {
   mileage?: VinScanMileage[];
   media?: { photoUrl?: string; photoCount?: number };
   flags?: {
-    recallCount?: number;
     photoCount?: number;
     wanted?: boolean;
     stolen?: boolean;
@@ -30,7 +29,6 @@ export type VinScanResultRow = {
     manufactureCountry?: string;
   };
   inspections?: VinScanInspection[];
-  recalls?: VinScanRecall[];
   incidents?: { date?: string; summary: string }[];
   auctions?: VinScanAuction[];
   listings?: VinScanListing[];
@@ -48,7 +46,8 @@ export type VinScanResultCard = {
   mileage: { date: string; odometer: string }[];
   inspections: VinScanInspection[];
   incidents: { date?: string; summary: string }[];
-  recalls: VinScanRecall[];
+  /** Priekšskata `detail` rindas, kas nav apskates (piem. AutoDNA «nosaukums · datums»). */
+  notes: string[];
   auctions: VinScanAuction[];
   listings: VinScanListing[];
   photoUrl: string;
@@ -78,34 +77,24 @@ function inspectionsFromDetail(detail: string): VinScanInspection[] {
   return out;
 }
 
-function recallsFromDetail(detail: string): VinScanRecall[] {
-  const out: VinScanRecall[] = [];
+function notesFromDetail(detail: string): string[] {
+  const out: string[] = [];
   for (const raw of detail.split("\n")) {
     const line = raw.trim();
     if (!line) continue;
     if (DATE_LINE.test(line) && /\bkm\b/i.test(line)) continue;
     const parts = line.split(/\s·\s/).map((p) => p.trim()).filter(Boolean);
-    if (parts.length < 2) continue;
-    const date = parts.find((p) => /^\d{4}-\d{2}-\d{2}/.test(p) || /^\d{1,2}\.\d{1,2}\.\d{4}/.test(p)) ?? "";
-    const title = parts.find((p) => p !== date) ?? "";
-    if (title) out.push({ title, date });
+    if (parts.length >= 2) out.push(parts.join(" · "));
   }
   return out;
 }
 
-export function buildVinScanResultCard(row: VinScanResultRow): VinScanResultCard | null {
+export function buildVinScanResultCard(rawRow: VinScanResultRow): VinScanResultCard | null {
+  const row = vinScanRowWithoutRecalls(rawRow);
+  if (!row) return null;
   const parsedInspections = (row.inspections ?? []).filter((item) => item.date || item.result || item.odometer);
   const inspections = parsedInspections.length > 0 ? parsedInspections : inspectionsFromDetail(row.detail ?? "");
-  const fromParse = (row.recalls ?? []).filter((item) => item.title);
-  const fromDetail = fromParse.length > 0 || inspections.length > 0 ? [] : recallsFromDetail(row.detail ?? "");
-  const recalls =
-    fromParse.length > 0
-      ? fromParse
-      : fromDetail.length > 0
-        ? fromDetail
-        : row.status === "found" && row.flags?.recallCount
-          ? [{ title: String(row.flags.recallCount) }]
-          : [];
+  const notes = inspections.length > 0 ? [] : notesFromDetail(row.detail ?? "");
   const incidents = (row.incidents ?? []).filter((item) => item.summary);
   const auctions = (row.auctions ?? []).filter(
     (item) => item.title || item.date || item.price || item.venue || item.photoUrl || item.photoCount,
@@ -130,7 +119,7 @@ export function buildVinScanResultCard(row: VinScanResultRow): VinScanResultCard
     mileage.length > 0 ||
     inspections.length > 0 ||
     incidents.length > 0 ||
-    recalls.length > 0 ||
+    notes.length > 0 ||
     auctions.length > 0 ||
     listings.length > 0 ||
     Boolean(photoUrl) ||
@@ -148,7 +137,7 @@ export function buildVinScanResultCard(row: VinScanResultRow): VinScanResultCard
     mileage: mileage.map((item) => ({ date: item.date, odometer: item.odometer })),
     inspections,
     incidents,
-    recalls,
+    notes,
     auctions,
     listings,
     photoUrl,

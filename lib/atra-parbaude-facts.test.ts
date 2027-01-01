@@ -166,7 +166,7 @@ describe("Ātrā pārbaude - fakti", () => {
     it("Safety Gate / atsaukumi ar «fire», «burn» nav total loss", () => {
       const f = mk([
         row({ id: "eu_safety_gate", label: "ES Safety Gate", summary: "8 markas līmeņa brīdinājumi - risk of fire, burn injuries", detail: "taxi police rental" }),
-        row({ id: "nhtsa_recalls", label: "NHTSA", summary: "Recall: fire risk, burn hazard", recalls: [{ title: "fire risk" }] }),
+        row({ id: "nhtsa_recalls", label: "NHTSA", summary: "Recall: fire risk, burn hazard" }),
         row({ id: "razotajs", label: "WMI", summary: "Mercedes-Benz, Firestone, burnished" }),
       ]);
       expect(f.flags.totalLoss).toBe(false);

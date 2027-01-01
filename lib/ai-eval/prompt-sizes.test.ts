@@ -45,6 +45,7 @@ describe("admin system prompt sizes", () => {
  * 25.12.2026: visi +~2 150 zīmes (~540 tokeni; lauku aģentam vārdu krājums ir 2x, +~4 350) - PROVIN VĀRDNĪCA un stils
  *   (Nils: kaite, tunelis u.c.; lib/provin-client-wording.ts), viens avots promptam un pēc-AI aizvietošanai.
  * 23.12.2026: visi +~115 zīmes (~30 tokeni) - «SĪKS KRITUMS» līdz 1 000 km nav korekcija (Nils).
+ * 01.01.2027: source_dealer +~50 zīmes - atsaukumi un kampaņas tikai dīlera datos par šo auto (Nils).
  * 29.12.2026: visi +~440 zīmes (~110 tokeni; kopsavilkums +~680) - starpība līdz 1 000 km nekad nav korekcija, eļļas atruna
  *   tieši aiz pārsnieguma teikuma, kopsavilkums ~1 500-2 000 bez griestiem + obligātie brīdinājumi (dīkstāves).
  * 29.12.2026 (2): visi +~390 zīmes (~100 tokeni) - vārdnīcā «ātrumkārba», «šosejas režīms», apgalvojumi tikai ar faktiem;
@@ -54,7 +55,7 @@ describe("admin system prompt sizes", () => {
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
   source_csdd: 40_100, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 46_150,
+  source_dealer: 46_200,
   technical_risks_v1: 103_050, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
   inspection: 94_650, // 17.12: AI_RISK_NO_KM_RANGE_RULES
   summary: 94_300, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa

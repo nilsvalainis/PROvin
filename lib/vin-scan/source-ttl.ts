@@ -22,7 +22,6 @@ const REGISTRY_IDS: ReadonlySet<string> = new Set([
   "carinfo",
   "rdw",
   "nummerplade",
-  "carpass",
   "biluppgifter",
   "vegvesen",
   // Austrijas §57a saraksts (relejs to pats kešo 7 d uz VIN + datums).
@@ -41,17 +40,6 @@ const AUCTION_ARCHIVE_IDS: ReadonlySet<string> = new Set([
   "autoistorija_lt",
 ]);
 
-const RECALL_IDS: ReadonlySet<string> = new Set([
-  "nhtsa_recalls",
-  "nhtsa_complaints",
-  "recall_vw",
-  "recall_bmw",
-  "recall_mercedes",
-  "recall_volvo",
-  "recall_toyota",
-  "eu_safety_gate",
-]);
-
 /** Cik ilgi rindu drīkst ņemt no keša. 0 = vienmēr skenēt vēlreiz. */
 export function vinScanRowTtlMs(id: string, status: string): number {
   if (!vinScanStatusIsCacheable(status)) return 0;
@@ -61,7 +49,6 @@ export function vinScanRowTtlMs(id: string, status: string): number {
   if (id === "autodna_precheck") return DAY_MS;
   if (REGISTRY_IDS.has(id)) return status === "found" ? 7 * DAY_MS : VIN_SCAN_NONE_ROW_TTL_MS;
   if (AUCTION_ARCHIVE_IDS.has(id)) return status === "found" ? 30 * DAY_MS : VIN_SCAN_NONE_ROW_TTL_MS;
-  if (RECALL_IDS.has(id)) return 7 * DAY_MS;
   return VIN_SCAN_DEFAULT_ROW_TTL_MS;
 }
 

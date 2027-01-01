@@ -18,6 +18,7 @@ const AdminVinScanResultCards = dynamic(
   { ssr: false },
 );
 import { isPlausibleListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { withoutVinScanRecalls } from "@/lib/vin-scan/no-recalls";
 import { VIN_SCAN_CATALOG, resolveVinScanOpenUrl, vinScanSourceLinkOnly } from "@/lib/vin-scan/catalog";
 import { vinScanLinkOnlyRowVisible, vinScanManualLinks } from "@/lib/vin-scan/manual-links";
 import { freeVinScanSourceIds } from "@/lib/vin-scan/free-sources";
@@ -74,7 +75,6 @@ type ScanRow = {
   media?: VinScanIndicator["media"];
   flags?: VinScanIndicator["flags"];
   inspections?: VinScanIndicator["inspections"];
-  recalls?: VinScanIndicator["recalls"];
   incidents?: VinScanIndicator["incidents"];
   auctions?: VinScanIndicator["auctions"];
   listings?: VinScanIndicator["listings"];
@@ -97,7 +97,6 @@ export type VinScanPanelSnapshotRow = {
   flags?: ScanRow["flags"];
   media?: ScanRow["media"];
   inspections?: ScanRow["inspections"];
-  recalls?: ScanRow["recalls"];
   incidents?: ScanRow["incidents"];
   auctions?: ScanRow["auctions"];
   listings?: ScanRow["listings"];
@@ -239,8 +238,7 @@ function rowsFromIndicators(
   listingUrl = "",
 ): Record<string, ScanRow> {
   const next: Record<string, ScanRow> = {};
-  for (const item of indicators) {
-    if (!isServerIndicator(item)) continue;
+  for (const item of withoutVinScanRecalls(indicators.filter(isServerIndicator))) {
     const meta = CATALOG.find((source) => source.id === item.id);
     const rec = item as ScanRow & {
       vehicle?: unknown;
@@ -249,7 +247,6 @@ function rowsFromIndicators(
       flags?: unknown;
       detail?: unknown;
       inspections?: unknown;
-      recalls?: unknown;
       incidents?: unknown;
       auctions?: unknown;
       listings?: unknown;
@@ -276,11 +273,6 @@ function rowsFromIndicators(
         const odometer = String(o.odometer || "");
         if (!date && !result && !odometer) return null;
         return { date, result, odometer };
-      }),
-      recalls: asObjectArray(rec.recalls, (o) => {
-        const title = String(o.title || "");
-        if (!title) return null;
-        return { title, date: String(o.date || "") };
       }),
       incidents: asObjectArray(rec.incidents, (o) => {
         const summary = String(o.summary || "");
@@ -728,7 +720,6 @@ export function AdminVinScanPanel({
           flags: row?.flags,
           media: row?.media,
           inspections: row?.inspections,
-          recalls: row?.recalls,
           incidents: row?.incidents,
           auctions: row?.auctions,
           listings: row?.listings,

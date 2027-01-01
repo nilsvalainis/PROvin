@@ -24,6 +24,7 @@ import {
   type CarVerticalDamageDetailRow,
   type CarVerticalTimelineRow,
 } from "@/lib/carvertical-pdf-parse";
+import { stripRecallText, withoutRecallNotices } from "@/lib/recall-text-law";
 import { mergeCarfaxDamageDetails, mergeCarfaxDamageTimeline, mergeCarfaxIncidentRows } from "@/lib/carfax-damage-merge";
 import {
   isVendorTimelineListingRecord,
@@ -2436,6 +2437,29 @@ function listingCountryHintsFromTimeline(
 }
 
 export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientManualVendorBlockPdf[] {
+  return buildPdfManualVendorBlocks(blocks).map(withoutVendorRecalls);
+}
+
+/** 01.01.2027 (Nils): atsaukumu rindas klientam nav (arī jau saglabātajos blokos); ar roku rakstītos komentārus neaiztiek. */
+function withoutVendorRecalls(b: ClientManualVendorBlockPdf): ClientManualVendorBlockPdf {
+  const out = { ...b };
+  for (const k of ["ownersSummary", "statusRecords", "autoNotes"] as const) {
+    const text = b[k];
+    if (!text) continue;
+    const clean = stripRecallText(text, "third_party");
+    if (clean.trim()) out[k] = clean;
+    else delete out[k];
+  }
+  if (b.vehicleHistoryTimeline) {
+    const rows = withoutRecallNotices(b.vehicleHistoryTimeline);
+    if (rows.length > 0) out.vehicleHistoryTimeline = rows;
+    else delete out.vehicleHistoryTimeline;
+  }
+  if (b.pdfAutoTimelineCandidates) out.pdfAutoTimelineCandidates = withoutRecallNotices(b.pdfAutoTimelineCandidates);
+  return out;
+}
+
+function buildPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientManualVendorBlockPdf[] {
   const out: ClientManualVendorBlockPdf[] = [];
   for (const k of LOSS_VENDOR_KEYS) {
     const b = blocks[k];

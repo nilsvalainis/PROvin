@@ -84,12 +84,13 @@ const BID_CARS: VinScanIndicator = {
 };
 
 /** Modeļa līmeņa ASV dati un vecs NICB viltus trāpījums - nav šī auto vēsture. */
-const MODEL_LEVEL_US: VinScanIndicator[] = [
+// Vecā momentuzņēmumā vēl var būt izņemtie atsaukumu avoti (01.01.2027), tāpēc tips caur `unknown`.
+const MODEL_LEVEL_US = [
   { id: "nhtsa_complaints", label: "NHTSA sūdzības", country: "US", status: "found", summary: "Tipiskās kaites: 39", detail: "", openUrl: null },
   { id: "nhtsa_recalls", label: "NHTSA atsaukumi", country: "US", status: "found", summary: "19", detail: "", openUrl: null, flags: { recallCount: 19 } },
   { id: "nicb", label: "NICB", country: "US", status: "found", summary: "NICB: iespējams zagts", detail: "", openUrl: null, flags: { stolen: true } },
   { id: "vin_decode", label: "WMI", country: "ISO", status: "found", summary: "Ražots: ASV", detail: "", openUrl: null, flags: { manufactureCountry: "US" } },
-];
+] as unknown as VinScanIndicator[];
 
 describe("signāli no visiem avotiem (ASV izsoles pasūtījuma forma)", () => {
   it("pasūtījums ar ASV izsoli: īpašs statuss, bojājumi, ASV vēsture, izsoļu foto", () => {

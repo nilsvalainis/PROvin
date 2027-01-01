@@ -12,8 +12,6 @@ import { scanChallengeReason, scanFetch, scanFetchSmart } from "@/lib/vin-scan/h
 import {
   dsbScanFromParts,
   esynVehicleSummary,
-  parseCarpassCsrf,
-  parseCarpassRecalls,
   parseCsddTechScan,
   parseDsbEntryCount,
   parseDsbSearchHtml,
@@ -32,8 +30,6 @@ import {
   probeCheckcarVin,
   probeListingHistory,
   probeNicb,
-  probeNhtsaRecalls,
-  probeOemRecall,
   probePlcAuction,
   probePoctra,
   probeRdw,
@@ -46,7 +42,6 @@ import {
   probeVinDecode,
 } from "@/lib/vin-scan/probes-extra";
 import { probeCzRsv, probeDvsaMot } from "@/lib/vin-scan/probes-cz-uk";
-import { probeEuSafetyGate } from "@/lib/vin-scan/probes-eu-recalls";
 import { probeAutodnaPrecheck } from "@/lib/vin-scan/probe-autodna-precheck";
 import { probeAutoistorija } from "@/lib/vin-scan/probe-autoistorija";
 import { isPlausibleListingUrl } from "@/lib/order-field-validation";
@@ -56,7 +51,7 @@ import { isValidScanPlate, vinScanPlateLabel, type VinScanPlates } from "@/lib/v
 import { buildVinScanIndicator, type VinScanContext, type VinScanIndicator, type VinScanParse } from "@/lib/vin-scan/types";
 import { vinScanCatalogItem } from "@/lib/vin-scan/catalog";
 import { probeKfzAt } from "@/lib/vin-scan/probe-kfz-at";
-import { probeCzPolice, probeLinkOnly, probeNhtsaComplaints } from "@/lib/vin-scan/probes-new-sources";
+import { probeCzPolice, probeLinkOnly } from "@/lib/vin-scan/probes-new-sources";
 
 function done(id: VinScanSourceId, ctx: VinScanContext, parsed: VinScanParse): VinScanIndicator {
   return buildVinScanIndicator(id, ctx.vin, parsed, ctx.plates);
@@ -232,47 +227,6 @@ export async function probeDsb(ctx: VinScanContext): Promise<VinScanIndicator> {
   }
 }
 
-export async function probeCarpass(ctx: VinScanContext): Promise<VinScanIndicator> {
-  try {
-    const page = await scanFetchSmart("https://public.car-pass.be/recalls", {
-      headers: { accept: "text/html" },
-      timeoutMs: 45_000,
-      sourceLabel: "Car-Pass",
-    });
-    const challenge = scanChallengeReason(page);
-    if (challenge) return done("carpass", ctx, { status: "unknown", summary: `Car-Pass: ${challenge}` });
-    const csrf = parseCarpassCsrf(page.text);
-    if (!csrf) {
-      const summary = page.captchaReason ? `Car-Pass: ${page.captchaReason}` : "Car-Pass neatgrieza drošības žetonu";
-      return done("carpass", ctx, { status: "unknown", summary });
-    }
-    const body = new URLSearchParams({ vin: ctx.vin, _csrf: csrf }).toString();
-    const res = await scanFetch("https://public.car-pass.be/recalls", {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/x-www-form-urlencoded",
-        "x-csrf-token": csrf,
-        origin: "https://public.car-pass.be",
-        referer: "https://public.car-pass.be/recalls",
-        ...(page.ua ? { "user-agent": page.ua } : {}),
-      },
-      body,
-      cookie: page.cookie,
-      proxyUrl: page.proxyUrl,
-    });
-    const postChallenge = scanChallengeReason(res);
-    if (postChallenge) return done("carpass", ctx, { status: "unknown", summary: `Car-Pass: ${postChallenge}` });
-    const parsed = parseCarpassRecalls(res.status, res.text);
-    if (parsed.status === "unknown" && page.captchaReason) {
-      return done("carpass", ctx, { status: "unknown", summary: `Car-Pass: ${page.captchaReason}` });
-    }
-    return done("carpass", ctx, parsed);
-  } catch (e) {
-    return failed("carpass", ctx, e);
-  }
-}
-
 export async function probeCsdd(ctx: VinScanContext): Promise<VinScanIndicator> {
   const nr1 = ctx.vin || ctx.plates.lv;
   try {
@@ -326,7 +280,6 @@ const PROBES: Record<VinScanSourceId, (ctx: VinScanContext) => Promise<VinScanIn
   tjekbil: probeTjekbil,
   esyn: probeEsyn,
   dsb: probeDsb,
-  carpass: probeCarpass,
   mnt_ee: probeMntEe,
   csdd: probeCsdd,
   listing_history: probeListingHistory,
@@ -335,13 +288,7 @@ const PROBES: Record<VinScanSourceId, (ctx: VinScanContext) => Promise<VinScanIn
   lkf_ee: probeLkfEe,
   rdw: probeRdw,
   vegvesen: probeVegvesen,
-  nhtsa_recalls: probeNhtsaRecalls,
   nicb: probeNicb,
-  recall_vw: (ctx) => probeOemRecall(ctx, "vw"),
-  recall_bmw: (ctx) => probeOemRecall(ctx, "bmw"),
-  recall_mercedes: (ctx) => probeOemRecall(ctx, "mercedes"),
-  recall_volvo: (ctx) => probeOemRecall(ctx, "volvo"),
-  recall_toyota: (ctx) => probeOemRecall(ctx, "toyota"),
   biluppgifter: probeBiluppgifter,
   regitra: probeRegitra,
   traficom: probeTraficom,
@@ -357,16 +304,8 @@ const PROBES: Record<VinScanSourceId, (ctx: VinScanContext) => Promise<VinScanIn
   poctra: probePoctra,
   cz_rsv: probeCzRsv,
   dvsa_mot: probeDvsaMot,
-  eu_safety_gate: probeEuSafetyGate,
   kfz_at: probeKfzAt,
   cz_patrani: probeCzPolice,
-  nhtsa_complaints: probeNhtsaComplaints,
-  recall_kia: (ctx) => probeLinkOnly("recall_kia", ctx),
-  recall_skoda: (ctx) => probeLinkOnly("recall_skoda", ctx),
-  recall_audi: (ctx) => probeLinkOnly("recall_audi", ctx),
-  recall_seat: (ctx) => probeLinkOnly("recall_seat", ctx),
-  recall_stellantis: (ctx) => probeLinkOnly("recall_stellantis", ctx),
-  recall_ford: (ctx) => probeLinkOnly("recall_ford", ctx),
   ca_cpic: (ctx) => probeLinkOnly("ca_cpic", ctx),
   ca_ibc: (ctx) => probeLinkOnly("ca_ibc", ctx),
   autoistorija_lt: probeAutoistorija,

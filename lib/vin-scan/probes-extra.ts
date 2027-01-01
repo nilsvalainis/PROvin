@@ -4,12 +4,7 @@ import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 import { fetchListingPriceHistory } from "@/lib/listing-price-history";
 import { vinScanParseFromListingHistory } from "@/lib/vin-scan/listing-history";
 import { browserFetchLane, type VinScanBrowserFetchId } from "@/lib/vin-scan/browser-fetch";
-import {
-  bmwRecallCheckUrl,
-  mercedesRecallCheckUrl,
-  vinScanCatalogItem,
-  vwGroupRecallCheckUrl,
-} from "@/lib/vin-scan/catalog";
+import { vinScanCatalogItem } from "@/lib/vin-scan/catalog";
 import { fetchAuctionVinLots } from "@/lib/vin-scan/auction-vin-providers";
 import { markThecarapiArchived, thecarapiArchiveInputs } from "@/lib/thecarapi-archive";
 import { storeThecarapiGallery } from "@/lib/thecarapi-photos";
@@ -19,7 +14,7 @@ import { readThecarapiVinCacheRaw, writeThecarapiVinCache } from "@/lib/vin-scan
 import { fetchThecarapiVinWithDetails } from "@/lib/vin-scan/thecarapi-api";
 import { thecarapiVinScanEnabled, THECARAPI_DISABLED_SUMMARY } from "@/lib/vin-scan/thecarapi-flags";
 import { statVinBrowserLane } from "@/lib/vin-scan/stat-vin-browser";
-import { currentVinScanDeadlineMs, scanFetch, scanFetchSmart } from "@/lib/vin-scan/http";
+import { currentVinScanDeadlineMs, scanFetch } from "@/lib/vin-scan/http";
 import { vinScanSourceTimeoutMs } from "@/lib/vin-scan/source-timeouts";
 import {
   fetchVinSourceViaRelay,
@@ -29,13 +24,8 @@ import {
 } from "@/lib/vin-scan/vinsource-relay";
 import { fetchBiluppgifterApi } from "@/lib/vin-scan/biluppgifter-api";
 import {
-  oemBrandForVin,
-  parseNhtsaRecalls,
-  parseVpicMakeModelYear,
-  parseOemRecallHtml,
   parseRdwOpenData,
   parseVegvesen,
-  type OemRecallBrand,
 } from "@/lib/vin-scan/parse-extra";
 import { parseNhtsaDecode } from "@/lib/vin-scan/parse";
 import {
@@ -95,7 +85,7 @@ async function rdwRows(dataset: string, params: Record<string, string>): Promise
 /**
  * RDW atvērtie dati pēc NL numura (VIN kolonnas datu kopās nav):
  * m9d7-ebf2 pamatdati + NAP + eksports, a34c-vvps APK defekti (apmeklējumu datumi), hx2c-gt7k defektu apraksti,
- * t49b-isb7 atsaukumu statuss + j9yg-7rg9 apraksti, 8ys7-d773 degviela/jauda. Papildu kopas ir best-effort.
+ * 8ys7-d773 degviela/jauda. Papildu kopas ir best-effort.
  */
 export async function probeRdw(ctx: VinScanContext): Promise<VinScanIndicator> {
   try {
@@ -108,33 +98,22 @@ export async function probeRdw(ctx: VinScanContext): Promise<VinScanIndicator> {
         ? (vehicle.data[0] as { kenteken?: string })
         : null;
     const vinMake = ctx.vin.length >= 11 ? decodeVinLocal(ctx.vin).make : "";
-    if (!first) return done("rdw", ctx, parseRdwOpenData({ vehicle: vehicle.data, keuring: [], recalls: [], vinMake }));
+    if (!first) return done("rdw", ctx, parseRdwOpenData({ vehicle: vehicle.data, keuring: [], vinMake }));
     const kenteken = String(first.kenteken || plate).replace(/[\s-]/g, "").toUpperCase();
-    const [keuring, recalls, fuel] = await Promise.all([
+    const [keuring, fuel] = await Promise.all([
       rdwRows("a34c-vvps", { kenteken, $limit: "200", $order: "meld_datum_door_keuringsinstantie DESC" }),
-      rdwRows("t49b-isb7", { kenteken, $limit: "50" }),
       rdwRows("8ys7-d773", { kenteken, $limit: "5" }),
     ]);
     const field = (rows: unknown[], key: string) =>
       rows.map((row) => (row && typeof row === "object" ? String((row as Record<string, unknown>)[key] ?? "") : ""));
     const defectWhere = rdwInWhere("gebrek_identificatie", field(keuring, "gebrek_identificatie"));
-    const recallWhere = rdwInWhere("referentiecode_rdw", field(recalls, "referentiecode_rdw"));
-    const [defectDefs, recallDetails] = await Promise.all([
-      defectWhere
-        ? rdwRows("hx2c-gt7k", { $where: defectWhere, $select: "gebrek_identificatie,gebrek_omschrijving", $limit: "100" })
-        : Promise.resolve([]),
-      recallWhere
-        ? rdwRows("j9yg-7rg9", {
-            $where: recallWhere,
-            $select: "referentiecode_rdw,publicatiedatum_rdw,omschrijving_defect",
-            $limit: "50",
-          })
-        : Promise.resolve([]),
-    ]);
+    const defectDefs = defectWhere
+      ? await rdwRows("hx2c-gt7k", { $where: defectWhere, $select: "gebrek_identificatie,gebrek_omschrijving", $limit: "100" })
+      : [];
     return done(
       "rdw",
       ctx,
-      parseRdwOpenData({ vehicle: vehicle.data, keuring, recalls, defectDefs, recallDetails, fuel, vinMake }),
+      parseRdwOpenData({ vehicle: vehicle.data, keuring, defectDefs, fuel, vinMake }),
     );
   } catch (e) {
     return failed("rdw", ctx, e);
@@ -171,97 +150,6 @@ export async function probeVegvesen(ctx: VinScanContext): Promise<VinScanIndicat
   }
 }
 
-async function nhtsaRecallsForVin(vin: string): Promise<VinScanParse> {
-  const decoded = await scanFetch(
-    `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(vin)}?format=json`,
-    { headers: { accept: "application/json" } },
-  );
-  const local = decodeVinLocal(vin);
-  const ids =
-    parseVpicMakeModelYear(decoded.status, decoded.text) ??
-    (local.ok && local.make && local.year ? { make: local.make, model: local.model, year: local.year } : null);
-  if (!ids) return { status: "unknown", summary: "NHTSA vPIC VIN dekodēšana neizdevās" };
-  if (!ids.model) {
-    return {
-      status: "none",
-      summary: `NHTSA atsaukumu nav (${[ids.year, ids.make].filter(Boolean).join(" ")})`.trim(),
-      vehicle: { make: ids.make, model: "", year: ids.year },
-    };
-  }
-  const rec = await scanFetch(
-    `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(ids.make)}&model=${encodeURIComponent(ids.model)}&modelYear=${encodeURIComponent(ids.year)}`,
-    { headers: { accept: "application/json" } },
-  );
-  const parsed = parseNhtsaRecalls(rec.status, rec.text);
-  if (parsed.status === "none") {
-    return {
-      ...parsed,
-      summary: `NHTSA atsaukumu nav (${ids.year} ${ids.make} ${ids.model})`.trim(),
-      vehicle: { make: ids.make, model: ids.model, year: ids.year },
-    };
-  }
-  if (parsed.status === "found") {
-    return { ...parsed, vehicle: { make: ids.make, model: ids.model, year: ids.year } };
-  }
-  return parsed;
-}
-
-/** ASV modeļa līmeņa atsaukumi / OEM lapas: operators atver saiti, tas nav šī VIN fakts. */
-export const ASV_MARKET_RECALL_LABEL = "ASV tirgus, var neattiekties";
-
-/**
- * VW UK recalls.html ir 404. GOV.UK atsaukumu lapa atbild, bet VIN rezultātu serveris nenolasa.
- * Tukša Austrālijas VIN pārbaude arī nav „atsaukumu nav” šim ES auto.
- */
-export const VW_GROUP_RECALL_BROWSER_LABEL = "Lielbritānijas GOV.UK atsaukumu pārbaude pārlūkā";
-/** volvocars.com/intl atsaukumu lapa ir JS tirgus izvēle. Serverim HTML nekad nav atsaukuma fakts. */
-export const VOLVO_RECALL_BROWSER_LABEL = "Volvo atsaukumu pārbaude pārlūkā";
-
-function isUsManufacturerRecallUrl(url: string): boolean {
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    return host === "www.bmwusa.com" || host === "bmwusa.com" || host === "www.mbusa.com" || host === "mbusa.com" || host === "www.toyota.com" || host === "toyota.com";
-  } catch {
-    return /bmwusa\.com|mbusa\.com|(?:^|\/\/)(?:www\.)?toyota\.com/i.test(url);
-  }
-}
-
-function asvMarketOperatorLink(
-  id: VinScanIndicator["id"],
-  ctx: VinScanContext,
-  url: string,
-): VinScanIndicator {
-  return done(id, ctx, {
-    status: "browser_only",
-    summary: ASV_MARKET_RECALL_LABEL,
-    openUrl: url,
-  });
-}
-
-function vwGroupRecallOperatorLink(ctx: VinScanContext, url: string): VinScanIndicator {
-  return done("recall_vw", ctx, {
-    status: "browser_only",
-    summary: VW_GROUP_RECALL_BROWSER_LABEL,
-    openUrl: url,
-  });
-}
-
-export async function probeNhtsaRecalls(ctx: VinScanContext): Promise<VinScanIndicator> {
-  // Ne-ASV VIN (ES WMI u.c.): NHTSA ir modeļa, ne VIN vaicājums. Tas nav šī auto atsaukums.
-  if (!isUsWmiVin(ctx.vin)) {
-    return asvMarketOperatorLink(
-      "nhtsa_recalls",
-      ctx,
-      `https://www.nhtsa.gov/recalls?vin=${encodeURIComponent(ctx.vin)}`,
-    );
-  }
-  try {
-    return done("nhtsa_recalls", ctx, await nhtsaRecallsForVin(ctx.vin));
-  } catch (e) {
-    return failed("nhtsa_recalls", ctx, e);
-  }
-}
-
 export async function probeVinDecode(ctx: VinScanContext): Promise<VinScanIndicator> {
   const local = decodeVinLocal(ctx.vin);
   // 26.11: Eiropas VIN gadu nedekodē no 10. zīmes - ņem no tā paša skenējuma reģistriem, ja ir.
@@ -281,74 +169,6 @@ export async function probeVinDecode(ctx: VinScanContext): Promise<VinScanIndica
   } catch {
     const registryYear = await registryYearPromise;
     return done("vin_decode", ctx, mergeVinDecodeWithVpic(local, null, { registryYear }));
-  }
-}
-
-const OEM_META: Record<OemRecallBrand, { id: VinScanIndicator["id"]; label: string; url: (vin: string) => string }> = {
-  vw: {
-    id: "recall_vw",
-    label: "VW Group",
-    url: (vin) => vwGroupRecallCheckUrl(vin),
-  },
-  bmw: {
-    id: "recall_bmw",
-    label: "BMW",
-    url: (vin) => bmwRecallCheckUrl(vin),
-  },
-  mercedes: {
-    id: "recall_mercedes",
-    label: "Mercedes",
-    url: (vin) => mercedesRecallCheckUrl(vin),
-  },
-  volvo: {
-    id: "recall_volvo",
-    label: "Volvo",
-    url: (vin) => `https://www.volvocars.com/intl/support/car/recalls?vin=${encodeURIComponent(vin)}`,
-  },
-  toyota: {
-    id: "recall_toyota",
-    label: "Toyota",
-    url: (vin) => `https://www.toyota.com/recall/?vin=${encodeURIComponent(vin)}`,
-  },
-};
-
-export async function probeOemRecall(ctx: VinScanContext, brand: OemRecallBrand): Promise<VinScanIndicator> {
-  const meta = OEM_META[brand];
-  const match = oemBrandForVin(ctx.vin);
-  if (match !== brand) {
-    return done(meta.id, ctx, { status: "skipped", summary: "Cits ražotājs" });
-  }
-  const oemUrl = meta.url(ctx.vin);
-  // Ne-ASV VIN: NHTSA modeļa vaicājumu un ASV ražotāja lapas nerāda kā atsaukuma faktu.
-  // VW Group: UK recalls.html ir 404, GOV.UK HTML nav šī VIN atsaukuma fakts.
-  if (!isUsWmiVin(ctx.vin)) {
-    if (brand === "vw") return vwGroupRecallOperatorLink(ctx, oemUrl);
-    if (brand === "volvo") {
-      return done(meta.id, ctx, { status: "browser_only", summary: VOLVO_RECALL_BROWSER_LABEL, openUrl: oemUrl });
-    }
-    if (isUsManufacturerRecallUrl(oemUrl)) {
-      return asvMarketOperatorLink(meta.id, ctx, oemUrl);
-    }
-  } else {
-    try {
-      const fromNhtsa = await nhtsaRecallsForVin(ctx.vin);
-      if (fromNhtsa.status === "found" || fromNhtsa.status === "none") {
-        return done(meta.id, ctx, {
-          ...fromNhtsa,
-          summary: fromNhtsa.status === "found" ? `${meta.label}: ${fromNhtsa.summary}` : `${meta.label}: NHTSA atsaukumu nav`,
-        });
-      }
-    } catch (e) {
-      return failed(meta.id, ctx, e);
-    }
-    if (brand === "vw") return vwGroupRecallOperatorLink(ctx, oemUrl);
-  }
-  try {
-    const page = await scanFetchSmart(oemUrl, { timeoutMs: 20_000, sourceLabel: meta.label });
-    if (page.captchaReason) return done(meta.id, ctx, { status: "unknown", summary: `${meta.label}: ${page.captchaReason}` });
-    return done(meta.id, ctx, parseOemRecallHtml(page.status, page.text, ctx.vin, meta.label));
-  } catch (e) {
-    return failed(meta.id, ctx, e);
   }
 }
 

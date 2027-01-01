@@ -16,7 +16,7 @@ const ago = (ms: number) => new Date(NOW - ms).toISOString();
 
 describe("vinScanRowTtlMs", () => {
   it("reģistri: found 7 d, none 3 d", () => {
-    for (const id of ["csdd", "mnt_ee", "lkf_ee", "tjekbil", "esyn", "dsb", "carinfo", "rdw", "nummerplade", "carpass", "biluppgifter", "vegvesen"]) {
+    for (const id of ["csdd", "mnt_ee", "lkf_ee", "tjekbil", "esyn", "dsb", "carinfo", "rdw", "nummerplade", "biluppgifter", "vegvesen"]) {
       expect(vinScanRowTtlMs(id, "found")).toBe(7 * D);
       expect(vinScanRowTtlMs(id, "none")).toBe(3 * D);
     }
@@ -29,11 +29,7 @@ describe("vinScanRowTtlMs", () => {
     }
   });
 
-  it("atsaukumi 7 d, vin_decode 30 d, sludinājumi un pārējie 12 h", () => {
-    for (const id of ["nhtsa_recalls", "recall_vw", "recall_bmw", "recall_mercedes", "recall_volvo", "recall_toyota"]) {
-      expect(vinScanRowTtlMs(id, "found")).toBe(7 * D);
-      expect(vinScanRowTtlMs(id, "none")).toBe(7 * D);
-    }
+  it("vin_decode 30 d, sludinājumi un pārējie 12 h", () => {
     expect(vinScanRowTtlMs("vin_decode", "found")).toBe(30 * D);
     expect(vinScanRowTtlMs("listing_history", "found")).toBe(12 * H);
     expect(vinScanRowTtlMs("listing_history", "none")).toBe(12 * H);

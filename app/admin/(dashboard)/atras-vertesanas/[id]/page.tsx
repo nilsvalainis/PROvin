@@ -19,10 +19,10 @@ import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store"
 import { canonicalizeListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
 import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
-import { dropBrandLevelSafetyGateFlags, quickEvalRelayRef, type QuickEvalAutoStatus } from "@/lib/quick-eval-auto-core";
+import { dropRecallFlags, quickEvalRelayRef, type QuickEvalAutoStatus } from "@/lib/quick-eval-auto-core";
 import { quickEvalContextFacts } from "@/lib/quick-eval-context";
 import { csddCardFacts, type CardFact } from "@/lib/quick-eval-cards";
-import { buildCompactCards, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls } from "@/lib/quick-eval-compact";
+import { buildCompactCards, quickEvalCsddFailed } from "@/lib/quick-eval-compact";
 import { listQuickEvalExportCandidates } from "@/lib/quick-eval-service";
 import { readQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
@@ -82,9 +82,8 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
   const blocks = doc?.sourceBlocks;
   const summary = doc?.summary;
   const autoStatus = doc?.auto ?? null;
-  // ES Safety Gate markas līmeņa brīdinājums nav šī auto karogs.
-  const flags = withoutRecallFlags(dropBrandLevelSafetyGateFlags(autoStatus?.flags ?? [], b.v4.rows));
-  const rows = withoutRecalls(b.v4.rows);
+  const flags = dropRecallFlags(autoStatus?.flags ?? []);
+  const rows = b.v4.rows;
   const points = distinctMileagePoints(b.points);
   const drops = detectMileageDrops(points);
   const ltab = buildQuickEvalLtabView({

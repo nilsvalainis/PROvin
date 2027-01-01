@@ -331,17 +331,6 @@ export function AdminAtraFactCards({
         src={facts.inspection.sources?.join(" · ") || "CSDD"}
       />
     ),
-    recalls: (span) => (
-      <Fact
-        key="recalls"
-        span={span}
-        glass={glass}
-        k="Atsaukumi"
-        v={`${facts.recalls.count} ${facts.recalls.count % 10 === 1 && facts.recalls.count % 100 !== 11 ? "ieraksts" : "ieraksti"}`}
-        s={facts.recalls.items.slice(0, 3).join(" · ") || undefined}
-        src={facts.recalls.sources.join(" · ") || undefined}
-      />
-    ),
   };
   return (
     // Tikai kartītes ar rezultātu; 12 kolonnu režģis - pēdējā rinda izstiepjas, caurumu nav.

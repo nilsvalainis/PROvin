@@ -165,10 +165,10 @@ export function textHasDpfDiagnostics(text: string): boolean {
     .some((s) => FILTER_RE.test(s) && DIAG_RE.test(s));
 }
 
-const FIXED_TAIL_RE = /^(?:bojājumu\s+tehniskās\s+sekas|ražotāja\s+atsaukum|atsaukum)/iu;
+const FIXED_TAIL_RE = /^bojājumu\s+tehniskās\s+sekas/iu;
 
 /**
- * Pēc AI: ja likums attiecas, bet DPF diagnostikas tekstā nav - sadaļa no koda (pirms atsaukumu astes). Idempotents:
+ * Pēc AI: ja likums attiecas, bet DPF diagnostikas tekstā nav - sadaļa no koda (pirms bojājumu seku astes). Idempotents:
  * ja AI to jau uzrakstījis (arī citā valodā), nekas netiek pievienots.
  */
 export function ensureDpfForeignInspectionRisk(text: string, form: DpfLawForm | null | undefined, lang?: OilNoteLang): string {

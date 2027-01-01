@@ -108,17 +108,6 @@ export function suggestFactCheckFix(flag: FactCheckFlag): FactCheckSuggestedFix 
       mode: "append",
     };
   }
-  if (flag.kind === "no_recalls_claim" || flag.kind === "recall_denied") {
-    const codes = flag.message.match(/datos ir:\s*(.+?)\.?\s*$/)?.[1];
-    return {
-      preview: dash(
-        codes
-          ? `Datos ir atsaukuma / kampaņas kodi: ${codes}.`
-          : "Datos ir atsaukuma / kampaņas kodi - jāpārbauda, vai izpildīti.",
-      ),
-      mode: "append",
-    };
-  }
   if (flag.id === "km_mismatch") {
     const latest = flag.message.match(/jaunākā \((\d[\d\s]*)\s*km\)/)?.[1];
     return {
@@ -185,7 +174,7 @@ export function factCheckActionLine(flag: FactCheckFlag): string {
       return "Labo pēc dīlera darbu skaitiem lapā.";
     case "no_recalls_claim":
     case "recall_denied":
-      return "Pievieno atsaukuma kodus no datiem.";
+      return "Izņem teikumu - ražotāja atsaukumus neraksta (kampaņa ir tikai dīlera datos).";
     case "leak_phrase":
     case "atsavinasanai":
       return "Noņem iekšējo frāzi vai pārbaudi avotu.";

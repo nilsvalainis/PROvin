@@ -44,7 +44,6 @@ describe("CARFAX ASV parsētājs", () => {
       ["Airbag Deployment", "ok"],
       ["Odometer Check", "ok"],
       ["Accident / Damage", "ok"],
-      ["Manufacturer Recall", "ok"],
       ["Damage Brands", "ok"],
       ["Odometer Brands", "ok"],
     ]);

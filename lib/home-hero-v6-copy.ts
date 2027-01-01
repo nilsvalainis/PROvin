@@ -60,7 +60,7 @@ const LV: HomeV6HeroCopy = {
   dealerLeadRest:
     "Apkopes, remonti un nobraukums no autorizēto servisu sistēmām vienā saprotamā atskaitē - kā standarta vēstures atskaite, tikai ar oficiālā dīlera datiem. Ja datu nav, atmaksājam pilnu summu.",
   guaranteeShort: "100% atmaksa, ja datu nav",
-  dealerFeatures: ["Servisa apmeklējumi ar nobraukumu", "Reģistrētās eļļas maiņas, remonti, atsaukumi"],
+  dealerFeatures: ["Servisa apmeklējumi ar nobraukumu", "Reģistrētās eļļas maiņas un remonti"],
   popularBadge: "Populārākais",
   samplePill: "Atskaites piemērs",
   includedPill: "Kas iekļauts",
@@ -131,7 +131,7 @@ const EN: HomeV6HeroCopy = {
   dealerLeadRest:
     "Maintenance, repairs and mileage from authorised service systems in one clear report - like a standard history report, but with official dealer data only. If there is no data, we refund the full amount.",
   guaranteeShort: "100% refund if there is no data",
-  dealerFeatures: ["Service visits with mileage", "Recorded oil changes, repairs, recalls"],
+  dealerFeatures: ["Service visits with mileage", "Recorded oil changes and repairs"],
   popularBadge: "Most popular",
   samplePill: "Sample report",
   includedPill: "What's included",
@@ -202,7 +202,7 @@ const RU: HomeV6HeroCopy = {
   dealerLeadRest:
     "ТО, ремонты и пробег из систем авторизованных сервисов в одном понятном отчёте - как стандартный отчёт об истории, но только с данными официального дилера. Если данных нет, вернём всю сумму.",
   guaranteeShort: "100% возврат, если данных нет",
-  dealerFeatures: ["Визиты в сервис с пробегом", "Учтённые замены масла, ремонты, отзывы"],
+  dealerFeatures: ["Визиты в сервис с пробегом", "Учтённые замены масла и ремонты"],
   popularBadge: "Популярный",
   samplePill: "Пример отчёта",
   includedPill: "Что входит",
@@ -273,7 +273,7 @@ const DE: HomeV6HeroCopy = {
   dealerLeadRest:
     "Wartungen, Reparaturen und Kilometerstände aus den Systemen autorisierter Werkstätten in einem klaren Bericht - wie ein Standard-Historienbericht, nur mit offiziellen Händlerdaten. Gibt es keine Daten, erstatten wir den vollen Betrag.",
   guaranteeShort: "100 % Erstattung, wenn keine Daten vorliegen",
-  dealerFeatures: ["Werkstattbesuche mit Kilometerstand", "Erfasste Ölwechsel, Reparaturen, Rückrufe"],
+  dealerFeatures: ["Werkstattbesuche mit Kilometerstand", "Erfasste Ölwechsel und Reparaturen"],
   popularBadge: "Am beliebtesten",
   samplePill: "Beispielbericht",
   includedPill: "Was enthalten ist",

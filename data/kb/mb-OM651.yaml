@@ -10,7 +10,7 @@ faults:
   - component: eļļas sūkņa spiediena regulēšanas vārsts
     probability: medium
     impact: high
-  - component: agrīnās Delphi sprauslas (2008-2011), aizvietotas kampaņā
+  - component: agrīnās Delphi sprauslas (2008-2011)
     probability: medium
     impact: high
   - component: sadales ķēde (aizmugurē)

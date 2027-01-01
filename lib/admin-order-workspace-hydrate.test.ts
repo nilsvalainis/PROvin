@@ -273,7 +273,7 @@ describe("resolveOrderWorkspaceHydration", () => {
           },
           risks: [],
           damage_interpretation: [],
-          recalls: [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }],
+          ...({ recalls: [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }] } as object),
           strengths: [],
           unknowns: [],
         },
@@ -286,7 +286,8 @@ describe("resolveOrderWorkspaceHydration", () => {
     expect(hydrated?.tehniskoRiskuAnalize).toBe("Ķēde");
     expect(hydrated?.sourceBlocks.autodna.comments).toBe("AutoDNA komentārs");
     expect(hydrated?.technicalRiskMap?.identification.engine.value).toBe("N47D20");
-    expect(hydrated?.technicalRiskMap?.recalls[0]?.id_or_title).toBe("nav atrasts");
+    // 01.01.2027: vecā kartē saglabātie atsaukumi nelūzt un vairs netiek lasīti.
+    expect(hydrated?.technicalRiskMap).not.toHaveProperty("recalls");
   });
 
   it("round-trips optional odometerAnomalyOverrides and omits the field on old snapshots", () => {

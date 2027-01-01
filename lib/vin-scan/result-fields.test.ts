@@ -78,8 +78,8 @@ describe("buildVinScanResultCard", () => {
   it("Nav statuss ar tukšu marku nav kartīte", () => {
     expect(
       buildVinScanResultCard({
-        id: "nhtsa_recalls",
-        label: "NHTSA atsaukumi",
+        id: "nicb",
+        label: "NICB VINCheck",
         status: "none",
         vehicle: { make: "VOLKSWAGEN", model: "", year: "1984" },
       }),
@@ -111,7 +111,7 @@ describe("buildVinScanResultCard", () => {
     ).toBeNull();
   });
 
-  it("apskates no detail nav atsaukumi", () => {
+  it("apskates no detail nav piezīmes", () => {
     const card = buildVinScanResultCard({
       id: "esyn",
       label: "esyn.dk",
@@ -119,6 +119,12 @@ describe("buildVinScanResultCard", () => {
       detail: "2026-09-15, izturēta, 198 579 km\n2026-01-28, izturēta, 188 528 km",
     });
     expect(card?.inspections).toHaveLength(2);
-    expect(card?.recalls).toEqual([]);
+    expect(card?.notes).toEqual([]);
+  });
+
+  it("priekšskata «nosaukums · datums» rindas ir piezīmes, nevis atsaukumi", () => {
+    const card = buildVinScanResultCard({ id: "autodna_precheck", label: "AutoDNA", status: "found", detail: "Foto arhīvs · 2021-03-02\nTikai teksts" });
+    expect(card?.notes).toEqual(["Foto arhīvs · 2021-03-02"]);
+    expect(JSON.stringify(card)).not.toMatch(/atsauk|recall/i);
   });
 });

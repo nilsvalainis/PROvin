@@ -85,7 +85,7 @@ describe("tjekbil fetch noildze", () => {
     expect(raw.tjekbil.dmr).toMatchObject({ basic: { koeretoejId: 123 } });
     expect(raw.tjekbil.mileagelogs).toBeNull();
     expect(raw.tjekbil.wanted).toBeNull();
-    expect(raw.tjekbil.rapex).toBeNull();
+    expect(urls.some((u) => u.includes("rapex"))).toBe(false);
     expect(raw.tjekbil.prices).toBeNull();
   });
 });

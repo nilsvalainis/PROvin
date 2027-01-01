@@ -286,7 +286,6 @@ const US_CHECKS: Array<{ title: string; titleLv: string; okRe: RegExp }> = [
   { title: "Airbag Deployment", titleLv: "Drošības spilveni", okRe: /No Issues Reported/i },
   { title: "Odometer Check", titleLv: "Odometra pārbaude", okRe: /No Issues Indicated/i },
   { title: "Accident / Damage", titleLv: "Negadījumi / bojājumi", okRe: /No Issues Reported/i },
-  { title: "Manufacturer Recall", titleLv: "Ražotāja atsaukumi", okRe: /No Recalls Reported/i },
   { title: "Damage Brands", titleLv: "Title zīmoli: bojājumi (Salvage, Junk, Rebuilt, Fire, Flood, Hail, Lemon)", okRe: /No Problem/i },
   { title: "Odometer Brands", titleLv: "Title zīmoli: odometrs (Not Actual Mileage, Exceeds Mechanical Limits)", okRe: /No Problem/i },
 ];
@@ -297,7 +296,6 @@ const OK_TEXT_LV: Record<string, string> = {
   "Airbag Deployment": "Nav ziņots par drošības spilvenu nostrādi",
   "Odometer Check": "Nav odometra attīšanas pazīmju",
   "Accident / Damage": "Nav ziņots par negadījumiem vai bojājumiem",
-  "Manufacturer Recall": "Nav ziņots par atvērtiem atsaukumiem",
   "Damage Brands": "Nav bojājumu zīmolu",
   "Odometer Brands": "Nav odometra zīmolu",
 };
@@ -310,7 +308,7 @@ function parseChecks(lines: string[], report: CarfaxReport): void {
     if (i < 0) continue;
     // Virsraksts → (skaidrojums / zīmolu saraksts) → statuss (katram īpašniekam kolonnā, salipis).
     const window = head.slice(i + 1, i + 4);
-    const statusLine = window.find((l) => /(No Issues|No Recalls|No Problem|Reported|Problem|Brand|Indicated|Recall)/i.test(l) && !/to CARFAX\.?$/i.test(l)) ?? "";
+    const statusLine = window.find((l) => /(No Issues|No Problem|Reported|Problem|Brand|Indicated)/i.test(l) && !/to CARFAX\.?$/i.test(l)) ?? "";
     const explain = window.find((l) => /CARFAX\.?$/i.test(l)) ?? "";
     // Labs tikai, ja visa rinda sastāv no „labā” statusa atkārtojumiem (viena kolonna katram īpašniekam).
     const okOnly = statusLine && statusLine.replace(new RegExp(c.okRe.source, "gi"), "").trim() === "";

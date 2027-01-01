@@ -29,7 +29,6 @@ function sampleMap(over: Partial<TechnicalRiskMap> = {}): TechnicalRiskMap {
       },
     ],
     damage_interpretation: [],
-    recalls: [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }],
     strengths: [],
     unknowns: [],
     ...over,

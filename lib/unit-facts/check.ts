@@ -283,7 +283,8 @@ export function formatApplicableUnitFactsForPrompt(
 ): string {
   const vehicleText = `${input.vehicleLabel ?? ""}\n${input.contextText ?? ""}`;
   const year = yearFrom({ text: "", ...input });
-  const hits = facts.filter((f) => f.status === "verified" && factAppliesToVehicle(f, vehicleText, year));
+  // 01.01.2027 (Nils): atsaukumu fakti paliek tikai teksta pārbaudei, AI tos nedod.
+  const hits = facts.filter((f) => f.status === "verified" && f.unitKind !== "recall" && factAppliesToVehicle(f, vehicleText, year));
   if (hits.length === 0) return "";
   const lines = hits.map((f) => `- ${f.statementLv}`);
   return `Pārbaudīti fakti (verificēti, attiecas uz šo auto; nedrīkst būt pretrunā):\n${lines.join("\n")}`;

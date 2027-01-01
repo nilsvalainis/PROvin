@@ -401,6 +401,13 @@ function parseChecks(lines: string[], out: CcVinParsedReport): void {
     i += matched.span + 1;
   }
   calibrateCheckSeverity(out);
+  // 01.01.2027 (Nils): atsaukumu lauciņu nolasa tikai kā sadaļas robežu, atskaitē to neliek.
+  out.checks = withoutCcVinRecallCheck(out.checks);
+}
+
+/** Arī jau saglabātajām atskaitēm: kopsavilkuma lauciņi bez «Ražotāja drošības atsaukumi». */
+export function withoutCcVinRecallCheck<T extends { label: string }>(checks: readonly T[]): T[] {
+  return checks.filter((c) => !/atsaukum|recall/i.test(c.label));
 }
 
 /**

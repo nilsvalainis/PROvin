@@ -161,7 +161,7 @@ describe("1) katrai riska sadaļai pamatojums: spēcīga koda kaite / sadales ta
 
   it("Golf: «Droseļvārsts un EGR sistēma» un «Dzesēšanas sistēma» ārā; bīdītāju teikums un virsraksta daļa ārā", () => {
     const out = stripUngroundedRiskSections(GOLF_RISK_K2, { codeKnownIssues: GOLF_KI, timingDrive: "belt" });
-    expect(headings(out)).toEqual(["Sadales zobsiksna", "Aizdedzes sistēma", "Bojājumu tehniskās sekas", "Ražotāja atsaukumi"]);
+    expect(headings(out)).toEqual(["Sadales zobsiksna", "Aizdedzes sistēma", "Bojājumu tehniskās sekas"]);
     expect(out).not.toMatch(/EGR|bīdītāj|Dzesēšanas/);
     expect(out).toContain("aizdedzes caursiti");
   });

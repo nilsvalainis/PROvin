@@ -377,7 +377,7 @@ export function buildDealerFactsBrief(facts: DealerFacts): string {
     "### OFICIĀLĀ DĪLERA FAKTI (OneAuto, deterministisks saraksts - NEIZDOMĀ pretējo)",
     "- Katram ierakstam ir ID. Ja risks kartē attiecas uz mezglu, kas te jau ir nomainīts vai apkopts, `already_done_evidence` raksti formā „D<n> <datums> <km>: <darbs latviski>” un riska tekstā nesaki, ka darbs jāveic.",
     "- Ja ieraksta nav, raksti «pieejamajos dīlera ierakstos nav redzams», nevis «nav veikts». Darbs var būt veikts ārpus oficiālā dīlera; to lūdz pierādīt pārdevējam.",
-    "- Kampaņas (kind=campaign) salīdzini ar atsaukumiem: ja dīleris kampaņu izpildījis, recalls ierakstā to norādi ar D<n>.",
+    "- Kampaņas (kind=campaign) ir tikai dīlera komentāra fakts: riskos, kopsavilkumā un klātienē tās neatkārto un atsaukumus nepiemin.",
     "- Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.",
     "- [nozīme: …] skaidro skopu ierakstu (servisa terminu vārdnīca). Informatīvs ieraksts NAV servisa vizīte (neskaiti vizītēs, intervālos, «pēdējā apkope»).",
   ];
@@ -414,14 +414,13 @@ export function dealerDoneComponents(facts: DealerFacts): Map<DealerComponentId,
 }
 
 export type DealerMapIssue = {
-  id: "DF1" | "DF2" | "DF3";
+  id: "DF1" | "DF3";
   message: string;
 };
 
 /**
  * Kartes pārbaude pret dīlera faktiem:
  * DF1 — risks par mezglu, kura darbs fiksēts dīlerī, bet `already_done_evidence` tukšs.
- * DF2 — recalls tikai „nav atrasts”, bet dīlera datos ir kampaņa.
  */
 export function checkMapAgainstDealerFacts(
   map: TechnicalRiskMap | null | undefined,
@@ -442,15 +441,6 @@ export function checkMapAgainstDealerFacts(
         break;
       }
     }
-  }
-  const campaigns = facts.rows.filter((r) => r.kind === "campaign");
-  const recalls = map.recalls ?? [];
-  const onlyNotFound = recalls.length === 0 || recalls.every((r) => /nav\s+atrast/i.test(r.id_or_title));
-  if (campaigns.length > 0 && onlyNotFound) {
-    issues.push({
-      id: "DF2",
-      message: `Atsaukumos tikai „nav atrasts”, bet dīlera datos ir kampaņa: ${campaigns.map((c) => `${c.id} ${c.date}`).join(", ")}.`,
-    });
   }
   return issues;
 }

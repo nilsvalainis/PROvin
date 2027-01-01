@@ -119,14 +119,14 @@ describe("2. garākais pārtraukums - pēc laika", () => {
 });
 
 describe("3. iekšējas norādes klienta PDF", () => {
-  it("tjekbil piezīmē RAPEX skaits bez «skat. RAW»; saglabātajam pasūtījumam noņem PDF izvadē", () => {
-    const mapped = mapTjekbilPayload({ dmr: {} as never, rapex: [{}, {}] });
-    expect(mapped.notes).toContain("RAPEX / atsaukumu ieraksti: 2.");
+  it("RAPEX / atsaukumu piezīmes nav (01.01.2027); saglabātajam pasūtījumam rindu noņem PDF izvadē", () => {
+    const mapped = mapTjekbilPayload({ dmr: {} as never });
+    expect(mapped.notes.join("\n")).not.toMatch(/RAPEX|atsaukum/);
     const blocks = mergeSourceBlocksWithDefaults({
-      tjekbil: { ...emptyVinRegistryBlock(), autoNotes: "RAPEX / atsaukumu ieraksti: 10 (skat. RAW)." },
+      tjekbil: { ...emptyVinRegistryBlock(), autoNotes: "RAPEX / atsaukumu ieraksti: 10 (skat. RAW).\nReģistrēta ķīla (skat. RAW)." },
     });
     const pdf = toPdfManualVendorBlocks(blocks).find((b) => b.title === "DĀNIJAS REĢISTRI");
-    expect(pdf?.autoNotes).toBe("RAPEX / atsaukumu ieraksti: 10.");
+    expect(pdf?.autoNotes).toBe("Reģistrēta ķīla.");
   });
 
   it("sargs: gatavajā HTML norādes noķer, parastu tekstu neaiztiek", () => {

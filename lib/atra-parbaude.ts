@@ -54,13 +54,13 @@ const GROUPS: ReadonlyArray<{ id: AtraFreeGroupId; label: string; ids: readonly 
     label: "Izsoles un foto",
     ids: ["thecarapi_eu", "google_vin", "bid_cars", "bidfax", "poctra", "plc_auction", "stat_vin", "checkcar_vin", "carfax_eu", "autodna_precheck", "autoistorija_lt"],
   },
-  { id: "citi", label: "Atsaukumi, drošība, citi", ids: [] },
+  { id: "citi", label: "Citi", ids: [] },
 ];
 
 /** Bezmaksas avoti (un TheCarApi, ja paketē ieslēgts). Noklusējumā visi ieslēgti. */
 export function atraFreeSourceIds(thecarapiEnabled: boolean, googleEnabled = false): VinScanSourceId[] {
   const ids = freeVinScanSourceIds();
-  // Google (Serper) kredīti: tikai adminam un tikai ar skaidru ķeksi (noklusējumā izslēgts, sk. `atraDefaultSourceIds`).
+  // Google (Serper) kredīti: tikai adminam, ar redzamu ķeksi (noklusējumā ieslēgts, sk. `atraDefaultSourceIds`).
   if (googleEnabled && !ids.includes("google_vin")) ids.push("google_vin");
   if (thecarapiEnabled && !vinScanSourceDisabled("thecarapi_eu") && !ids.includes("thecarapi_eu")) ids.push("thecarapi_eu");
   return ids;
@@ -68,9 +68,9 @@ export function atraFreeSourceIds(thecarapiEnabled: boolean, googleEnabled = fal
 
 export type AtraFreeGroup = { id: AtraFreeGroupId; label: string; items: VinScanCatalogItem[] };
 
-/** Noklusējumā ieslēgtie avoti: visi, izņemot Google (1 no 2400 kredītiem uz katru jaunu VIN - ieslēdz ar roku). */
+/** Noklusējumā ieslēgtie avoti: visi, arī Google (Nils 01.01.2027: pagaidām ieslēgts; 1 no 2400 kredītiem uz katru jaunu VIN). */
 export function atraDefaultSourceIds(ids: readonly string[]): string[] {
-  return ids.filter((id) => id !== "google_vin");
+  return [...ids];
 }
 
 export function atraFreeGroups(thecarapiEnabled: boolean, googleEnabled = false): AtraFreeGroup[] {

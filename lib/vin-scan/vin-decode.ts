@@ -364,7 +364,7 @@ export function isNordicVinOrigin(vin: string): boolean {
   return decodeVinLocal(vin).nordic;
 }
 
-/** ISO 3780 Eiropas WMI valstis (ES + EEA + GB + CH), ko NHTSA modeļa vaicājums nesaista ar šo VIN. */
+/** ISO 3780 Eiropas WMI valstis (ES + EEA + GB + CH). */
 const EU_WMI_COUNTRY = new Set([
   "AT",
   "BE",
@@ -401,14 +401,13 @@ const EU_WMI_COUNTRY = new Set([
 const NORTH_AMERICA_COUNTRIES = new Set(["US", "CA", "MX"]);
 
 /**
- * ASV tirgus VIN: ASV, Kanādā vai Meksikā ražots (WMI 1-5). NHTSA un ASV OEM atsaukumi tos meklē pēc VIN
- * (piem. 2T1 Toyota Kanādā, 3VW VW Meksikā).
+ * ASV tirgus VIN: ASV, Kanādā vai Meksikā ražots (WMI 1-5), piem. 2T1 Toyota Kanādā, 3VW VW Meksikā.
  */
 export function isUsWmiVin(vin: string): boolean {
   return NORTH_AMERICA_COUNTRIES.has(decodeVinLocal(vin).countryCode);
 }
 
-/** Eiropas WMI: NHTSA / ASV OEM lapas nav šī VIN atsaukums. */
+/** Eiropas WMI: VIN 10. zīme tur nav obligāti modeļa gads. */
 export function isEuWmiVin(vin: string): boolean {
   const d = decodeVinLocal(vin);
   if (d.countryCode) return EU_WMI_COUNTRY.has(d.countryCode);

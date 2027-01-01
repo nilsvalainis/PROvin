@@ -1,11 +1,11 @@
 /**
- * Viena skenējuma ietvaros: kad reģistru avoti (CSDD, tjekbil, RDW u.c.) atbildējuši, ES Safety Gate
- * meklē pēc to modeļa, nevis pēc NHTSA vPIC (vPIC ne-ASV auto modeli bieži sajauc: Volvo V60 -> «740 Series»).
+ * Viena skenējuma ietvaros: kad reģistru avoti (CSDD, tjekbil, RDW u.c.) atbildējuši, VIN dekodēšana
+ * ņem to gadu un modeli, nevis vPIC minējumu (vPIC ne-ASV auto modeli bieži sajauc: Volvo V60 -> «740 Series»).
  */
 import { VIN_SCAN_VEHICLE_RANK, pickVinScanVehicle, type VinScanOverviewRow } from "@/lib/vin-scan/summary";
 import type { VinScanVehicle } from "@/lib/vin-scan/types";
 
-/** Ilgāk negaida: Safety Gate meklēšana iet paralēli, avota kopējais limits ir 14 s. */
+/** Ilgāk negaida: avota kopējais limits ir 14 s. */
 export const VIN_SCAN_VEHICLE_HINT_WAIT_MS = 8_000;
 
 export type VinScanVehicleHint = {

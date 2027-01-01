@@ -23,7 +23,7 @@ import { COMMENT_LENGTH_BUDGET } from "@/lib/ai-comment-length-budget";
 import { checkAiCommentLint } from "@/lib/pre-pdf-ai-lint";
 import { normalizeMileageStagePhrase } from "@/lib/risk-km-range-guard";
 import { getParticulateMatterUiFlag, particulateInspectionRating } from "@/lib/csdd-ui-flags";
-import { postprocessTechnicalRiskText, sourceHasRecallEvidence } from "@/lib/tech-risk-text-postprocess";
+import { postprocessTechnicalRiskText } from "@/lib/tech-risk-text-postprocess";
 import { ensureVehicleNameMake, vehicleNameHasMake } from "@/lib/vehicle-display-name";
 import { dealerAccidentZoneDetail, dealerMajorAssembliesInWork, isAccidentRepairWork } from "@/lib/dealer-major-works";
 import { formatServiceWorksLines } from "@/lib/service-works-lines";
@@ -194,23 +194,16 @@ describe("6) cietās daļiņas: CSDD vērtējums 0 nav pārsniegums", () => {
   });
 });
 
-describe("7) atsaukumi tikai no avotu datiem", () => {
+describe("7) ražotāja atsaukumu riskos nav", () => {
   const text = [
     "N57 dzinējs\nSadales ķēde šajā nobraukuma posmā var izstiepties.",
     "Ražotāja atsaukumi\nKBA atsaukums 0032890700 par EGR dzesētāju. VOSA R/2019/123 attiecas uz šo modeli.",
   ].join("\n\n");
-  const recalls = [{ id_or_title: "0032890700 EGR cooler", source: "KBA", status_known: false }];
 
-  it("KBA/VOSA atsaukums, kura nav avotos, tiek izmests", () => {
-    const out = postprocessTechnicalRiskText(text, { recalls, recallEvidence: { sourceText: "CSDD: ...\nAtsaukumi: nav", dealerCampaign: false } });
+  it("KBA/VOSA atsaukums tiek izmests", () => {
+    const out = postprocessTechnicalRiskText(text);
     expect(out).not.toMatch(/KBA|VOSA|atsaukum/i);
     expect(out).toContain("Sadales ķēde");
-  });
-
-  it("dīlera kampaņa vai VIN SCAN Safety Gate ieraksts - sadaļa paliek", () => {
-    expect(postprocessTechnicalRiskText(text, { recalls, recallEvidence: { sourceText: "", dealerCampaign: true } })).toContain("KBA");
-    expect(sourceHasRecallEvidence("Safety Gate: recall A12/00345/19 - EGR cooler")).toBe(true);
-    expect(sourceHasRecallEvidence("Atsaukumi: nav")).toBe(false);
   });
 });
 

@@ -16,6 +16,7 @@ import { TP5_DEALER_COVERAGE_TIERS, type DealerCoverageTierId } from "@/lib/deal
 import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
 import type { ProvinAlertBanner } from "@/lib/provin-alert-banners";
 import { formatSourceIssueLine, type SourceIssue } from "@/lib/source-consistency";
+import { isRecallFlagText } from "@/lib/vin-scan/no-recalls";
 import { vinScanRowHasLien } from "@/lib/vin-scan/lien-flag";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 import { isManufactureCountrySource, vinScanRowRegistrationCountry } from "@/lib/vin-scan/row-country";
@@ -208,22 +209,9 @@ function pushUnique(out: QuickEvalRedFlag[], flag: QuickEvalRedFlag) {
   if (!out.some((f) => f.text === flag.text)) out.push(flag);
 }
 
-/** ES Safety Gate rinda bez modeļa sakritības (tikai markas līmeņa brīdinājumi). Saskaņots ar lib/atra-parbaude-facts.ts. */
-export function isBrandLevelSafetyGateRow(row: { id?: string; summary?: string }): boolean {
-  return row.id === "eu_safety_gate" && /markas līmeņa/i.test(row.summary ?? "");
-}
-
-/**
- * Jau saglabātie karogi (pirms labojuma): noņem «ES Safety Gate: atsaukumi N», ja Safety Gate rinda ir markas līmeņa.
- * Nesaskan ar etiķeti - izmanto rindas `label`.
- */
-export function dropBrandLevelSafetyGateFlags<F extends { text: string }>(
-  flags: readonly F[],
-  rows: readonly { id?: string; label?: string; summary?: string }[],
-): F[] {
-  const labels = rows.filter(isBrandLevelSafetyGateRow).map((r) => (r.label ?? "").trim()).filter(Boolean);
-  if (!labels.length) return [...flags];
-  return flags.filter((f) => !labels.some((l) => f.text === `${l}: atsaukumi` || f.text.startsWith(`${l}: atsaukumi `)));
+/** Agrāk saglabātie atsaukumu karogi («<avots>: atsaukumi N») vairs netiek rādīti (Nils 01.01.2027). */
+export function dropRecallFlags<F extends { text: string }>(flags: readonly F[]): F[] {
+  return flags.filter((f) => !isRecallFlagText(f.text));
 }
 
 export function buildQuickEvalRedFlags(args: {
@@ -246,13 +234,6 @@ export function buildQuickEvalRedFlags(args: {
   for (const b of args.banners) {
     if (BANNER_SKIP.has(b.kind)) continue;
     pushUnique(out, { severity: b.severity, text: b.text });
-  }
-  for (const row of args.indicators) {
-    if (row.status !== "found") continue;
-    // ES Safety Gate markas līmenī («modelis nav zināms») nav šī auto atsaukums - karogu neveido.
-    if (isBrandLevelSafetyGateRow(row)) continue;
-    const recalls = row.flags?.recallCount ?? row.recalls?.length ?? 0;
-    if (recalls > 0) pushUnique(out, { severity: "yellow", text: `${row.label}: atsaukumi ${recalls}` });
   }
   const countries = vehicleCountries(args.indicators);
   if (countries.length >= 2) pushUnique(out, { severity: "info", text: `Vēsture vairākās valstīs: ${countries.join(", ")}` });

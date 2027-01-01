@@ -6,13 +6,13 @@
  * 2) izmet apdrošināšanas / zaudējumu / remonta summas (BMW: «ar aprēķinātajiem zaudējumiem 20 000-22 500 apmērā»);
  * 3) izmet sadaļas par koda kaitēm, ko otrs modelis NEapstiprināja (karogs operatoram paliek);
  * 4) sakārto sadaļas pēc koda tipisko kaišu prioritātes (N57: ķēde pirms klaņu gultņiem);
- * 5) «Ražotāja atsaukumi» nedrīkst teikt «nav atrasta», ja kartē ir kampaņa; gramatika «šim VIN kods kampaņa».
+ * 5) Ražotāja atsaukumu nav (01.01.2027); gramatika «šim VIN kods …».
  *
  * Tīrs fails (bez servera importiem).
  */
+import { stripRecallText } from "@/lib/recall-text-law";
 import type {
   TechnicalRiskCodeKnownIssue,
-  TechnicalRiskRecall,
 } from "@/lib/admin-ai-technical-risk-map-types";
 import { orderKnownIssuesByCodePriority } from "@/lib/unit-facts/known-issue-priority";
 
@@ -168,7 +168,7 @@ function bodyMatchesIssue(body: string, issue: TechnicalRiskCodeKnownIssue): boo
   return hits.length >= 2;
 }
 
-export const FIXED_TAIL_HEADING_RE = /^(?:bojājumu\s+tehniskās\s+sekas|ražotāja\s+atsaukum|atsaukum)/iu;
+export const FIXED_TAIL_HEADING_RE = /^bojājumu\s+tehniskās\s+sekas/iu;
 
 /**
  * 17.12: sadaļas par kaitēm, ko otrs modelis NEapstiprināja (verification = rejected), ārā - arī ja virsraksts
@@ -231,20 +231,12 @@ export function orderSectionsByKnownIssues(
 }
 
 // -------------------------------------------------------------------------------------------
-// 5) Ražotāja atsaukumi
+// 5) Gramatika (ražotāja atsaukumus izmet `lib/recall-text-law.ts`)
 // -------------------------------------------------------------------------------------------
 
-const RECALL_HEADING_RE = /^(?:ražotāja\s+)?atsaukum/iu;
-const NOT_FOUND_RECALL_TITLE_RE = /^(?:nav\s+atrast|nav\s+zinām|nav\b|not\s+found|none|-|—)/iu;
-const NOT_FOUND_SENTENCE_RE = /nav\s+atrast|netika\s+atrast|nav\s+konstatēt|nav\s+reģistrēt|neuzrāda/iu;
-export const RECALL_UNCONFIRMED_SENTENCE =
-  "Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība un izpilde šim VIN nav apstiprināta. Izpildi var noskaidrot pie autorizētā pārstāvja pēc VIN.";
-
-/** «šim VIN kods kampaņa» -> «šim VIN kampaņa»; «pēc VIN kods» -> «pēc VIN». */
+/** «šim VIN kods …» -> «šim VIN …»; «pēc VIN kods» -> «pēc VIN». */
 export function fixVinGrammar(text: string): string {
-  return text
-    .replace(/\b(šim|šā|šo|pēc|ar)\s+VIN\s+kods\b/giu, "$1 VIN")
-    .replace(/\bVIN\s+kods\s+(kampaņ|atsauk)/giu, "VIN $1");
+  return text.replace(/(?<!\p{L})(šim|šā|šo|pēc|ar)\s+VIN\s+kods(?!\p{L})/giu, "$1 VIN");
 }
 
 /** Teikumi: beigu zīme + atstarpe + lielais burts («25.06.2020» nesadala). */
@@ -253,113 +245,6 @@ function splitSentences(p: string): string[] {
     .split(/(?<=[.!?…])\s+(?=[\p{Lu}„"«(])/u)
     .map((x) => x.trim())
     .filter(Boolean);
-}
-
-/**
- * 17.12: ja kartē ir īsta kampaņa (ne «nav atrasts»), sadaļa «Ražotāja atsaukumi» nedrīkst teikt «nav atrasta».
- * Teikumi ar «nav atrasta» ārā; ja nekas nepaliek - kanonisks teikums par neapstiprinātu attiecināmību.
- */
-export function reconcileRecallSection(text: string, recalls: readonly TechnicalRiskRecall[] | undefined): string {
-  const fixed = fixVinGrammar(text);
-  const real = (recalls ?? []).filter((r) => r.id_or_title.trim() && !NOT_FOUND_RECALL_TITLE_RE.test(r.id_or_title.trim()));
-  if (real.length === 0) return fixed;
-  const sections = splitRiskSections(fixed);
-  let changed = false;
-  for (const s of sections) {
-    if (!s.heading || !RECALL_HEADING_RE.test(s.heading)) continue;
-    const sentences = splitSentences(s.body.replace(/\n+/g, " "));
-    const keep = sentences.filter((x) => !NOT_FOUND_SENTENCE_RE.test(x));
-    if (keep.length === sentences.length) continue;
-    changed = true;
-    const meaningful = keep.filter((x) => !/^Izpildi\s+var\s+noskaidrot/iu.test(x));
-    const body = meaningful.length > 0 ? keep.join(" ") : RECALL_UNCONFIRMED_SENTENCE;
-    s.blocks = [`${s.heading}\n${body}`];
-    s.body = body;
-  }
-  return changed ? joinRiskSections(sections) : fixed;
-}
-
-/**
- * 17.12 (5. kārta, BMW 530d): modelis «atrada» atsaukumus ar KBA / VOSA avotiem, kuru avotu datos nav.
- * Atsaukumu sadaļa drīkst palikt tikai, ja atsaukums ir AVOTU DATOS (VIN SCAN Safety Gate / NHTSA, dīlera kampaņa)
- * vai kartē ar verificētu avotu (oficiāls URL). Citādi sadaļa un teikumi «KBA/VOSA … atsaukums» ārā.
- */
-export type RecallEvidence = {
-  /** Avotu teksts (pasūtījuma konteksts, VIN SCAN bloki). */
-  sourceText?: string;
-  /** Dīlera datos ir kampaņa (kind=campaign). */
-  dealerCampaign?: boolean;
-};
-
-const OFFICIAL_RECALL_URL_RE =
-  /https?:\/\/(?:www\.)?(?:nhtsa\.gov|ec\.europa\.eu\/safety-gate|ec\.europa\.eu\/consumers\/consumers_safety|kba\.de|gov\.uk\/check-vehicle-recall|check-vehicle-recalls\.service\.gov\.uk)/iu;
-const RECALL_WORD_RE = /atsaukum|recall|rückruf|kampaņ|campaign|safety\s+gate|rapex/iu;
-const RECALL_NEGATION_RE = /\b(?:nav|no|none|keine?|0)\b|nav\s+atrast|not\s+found|nav\s+datu/iu;
-const AUTHORITY_RE = /(?<![\p{L}\p{N}])(?:KBA|VOSA|DVSA|NHTSA|RAPEX|Safety\s+Gate)(?![\p{L}\p{N}])/u;
-
-/**
- * 29.12 (Nils; FlashMax analīze, 1. problēma: ģenerēti 13 no 15, Nils izmeta 8): atsaukumu sadaļa TIKAI, ja datos ir
- * norāde, ka atsaukums attiecas tieši uz šo auto (dīlera kampaņas ieraksts vai avota ieraksts šim VIN). Vispārīgu
- * «šim modelim ir bijuši atsaukumi» un modeļa līmeņa avotus (oficiāls URL bez attiecināmības) neraksta.
- * false = 17.12 kārtība (pietiek ar oficiālu avotu kartē).
- */
-export const RECALLS_ONLY_WHEN_VEHICLE_SPECIFIC = true;
-
-const MODEL_LEVEL_RECALL_RE = /modeļa\s+līmeņa|markas\s+līmeņa|model[-\s]level|brand[-\s]level|šim\s+modelim|modelis\s+nav\s+zināms/iu;
-
-/** Avotu tekstā ir pozitīvs atsaukuma ieraksts, kas nav modeļa / markas līmeņa brīdinājums. */
-export function sourceHasVehicleRecallEvidence(sourceText: string | undefined): boolean {
-  return (sourceText ?? "")
-    .split(/\n+/)
-    .some((l) => RECALL_WORD_RE.test(l) && !RECALL_NEGATION_RE.test(l) && !MODEL_LEVEL_RECALL_RE.test(l));
-}
-
-/** Avotu tekstā ir pozitīvs atsaukuma / kampaņas ieraksts (ne «Atsaukumi: nav»). */
-export function sourceHasRecallEvidence(sourceText: string | undefined): boolean {
-  return (sourceText ?? "")
-    .split(/\n+/)
-    .some((l) => RECALL_WORD_RE.test(l) && !RECALL_NEGATION_RE.test(l));
-}
-
-export function recallSectionAllowed(
-  recalls: readonly TechnicalRiskRecall[] | undefined,
-  evidence: RecallEvidence | undefined,
-): boolean {
-  if (!evidence) return true; // bez konteksta (vecie izsaukumi) - nemaina
-  if (evidence.dealerCampaign) return true;
-  if (RECALLS_ONLY_WHEN_VEHICLE_SPECIFIC) {
-    if (sourceHasVehicleRecallEvidence(evidence.sourceText)) return true;
-    return (recalls ?? []).some((r) => r.status_known === true && /dīler/iu.test(r.source ?? ""));
-  }
-  if (sourceHasRecallEvidence(evidence.sourceText)) return true;
-  return (recalls ?? []).some(
-    (r) => !NOT_FOUND_RECALL_TITLE_RE.test(r.id_or_title.trim()) && OFFICIAL_RECALL_URL_RE.test(r.source ?? ""),
-  );
-}
-
-/** Izmet atsaukumu sadaļu un teikumus «KBA/VOSA/NHTSA … atsaukums», ja atsaukums nav avotu datos. */
-export function stripUnverifiedRecalls(
-  text: string,
-  recalls: readonly TechnicalRiskRecall[] | undefined,
-  evidence: RecallEvidence | undefined,
-): string {
-  if (!text?.trim() || recallSectionAllowed(recalls, evidence)) return text;
-  const sections = splitRiskSections(text).filter((s) => !(s.heading && RECALL_HEADING_RE.test(s.heading)));
-  for (const s of sections) {
-    const next = s.blocks.map((b) =>
-      b
-        .split("\n")
-        .map((line) =>
-          splitSentences(line)
-            .filter((x) => !(AUTHORITY_RE.test(x) && RECALL_WORD_RE.test(x)) && !/^(?:ražotāja\s+)?atsaukum\p{L}*\s*:/iu.test(x))
-            .join(" "),
-        )
-        .filter((l) => l.trim())
-        .join("\n"),
-    );
-    s.blocks = next.filter((b) => b.trim());
-  }
-  return joinRiskSections(sections);
 }
 
 // -------------------------------------------------------------------------------------------
@@ -395,10 +280,9 @@ export function trimDpfAfterGoodMeasurement(text: string): string {
 
 export type RiskTextPostprocessContext = {
   codeKnownIssues?: readonly TechnicalRiskCodeKnownIssue[];
-  recalls?: readonly TechnicalRiskRecall[];
   engineCode?: string | null;
-  /** 17.12 (5. kārta): atsaukumu pierādījumi avotos; nav - sadaļa paliek kā bija (v1). */
-  recallEvidence?: RecallEvidence;
+  /** Operatora teksts - tā teikumus par atsaukumiem neaiztiek. */
+  keep?: string;
   /** 29.12: obligātās kontrolsaraksta sadaļas, ko noraidītas koda problēmas sargs neizmet. */
   protectHeading?: (heading: string) => boolean;
 };
@@ -410,8 +294,9 @@ export function postprocessTechnicalRiskText(text: string, ctx: RiskTextPostproc
   t = stripDamageMoneyAmounts(t);
   t = stripRejectedKnownIssueSections(t, ctx.codeKnownIssues, ctx.protectHeading);
   t = orderSectionsByKnownIssues(t, ctx.codeKnownIssues, ctx.engineCode);
-  t = reconcileRecallSection(t, ctx.recalls);
-  t = stripUnverifiedRecalls(t, ctx.recalls, ctx.recallEvidence);
+  t = fixVinGrammar(t);
+  // 01.01.2027 (Nils): ražotāja atsaukumi riskos nav nekad.
+  t = stripRecallText(t, "synthesis", ctx.keep);
   t = trimDpfAfterGoodMeasurement(t);
-  return t.trim() ? t : text;
+  return t.trim() ? t : stripRecallText(text, "synthesis", ctx.keep);
 }

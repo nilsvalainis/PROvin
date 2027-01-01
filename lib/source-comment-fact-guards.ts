@@ -8,6 +8,7 @@
  *
  * `keep` - ar roku rakstīts teksts: tā teikumus kods nemaina. Tīrs fails.
  */
+import { stripRecallText } from "@/lib/recall-text-law";
 import { stripSmallDropCorrectionClaims, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { collectUnifiedMileageRows, findSmallOdometerDropsInRows, type UnifiedMileageSourcePayload } from "@/lib/unified-mileage";
 import { mergeSourceBlocksWithDefaults, toPdfManualVendorBlocks, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -77,7 +78,9 @@ export function applySourceCommentFactGuards(
 ): string {
   if (!text?.trim()) return text;
   const keep = input.keep ?? "";
-  return fixByBlock(stripSmallDropCorrectionClaims(text, smallDropsOf(input.sourceBlocks), keep), input, keep);
+  const fixed = fixByBlock(stripSmallDropCorrectionClaims(text, smallDropsOf(input.sourceBlocks), keep), input, keep);
+  // 01.01.2027 (Nils): ražotāja atsaukumi tikai dīlera datos; citur paliek veikts servisa darbs ar datumu / km.
+  return input.blockKey === "auto_records" || input.blockKey === "oneauto" ? fixed : stripRecallText(fixed, "third_party", keep);
 }
 
 function smallDropsOf(sourceBlocks: WorkspaceSourceBlocks): SmallOdometerDrop[] {

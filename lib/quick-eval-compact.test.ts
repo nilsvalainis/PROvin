@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
-import { buildCompactCards, layoutCompactCards, mileageTableRows, type CardArea, type CompactCard, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls, withoutSourceName } from "@/lib/quick-eval-compact";
+import { buildCompactCards, layoutCompactCards, mileageTableRows, type CardArea, type CompactCard, quickEvalCsddFailed, withoutSourceName } from "@/lib/quick-eval-compact";
+import { dropRecallFlags } from "@/lib/quick-eval-auto-core";
 import { firstFilledLine } from "@/lib/quick-eval-cards";
-import { buildQuickEvalLtabView, detectMileageDrops, distinctMileagePoints, type QuickEvalMileagePoint } from "@/lib/quick-eval-summary";
+import { buildQuickEvalLtabView, detectMileageDrops, distinctMileagePoints, parseProblemsAiPayload, sanitizeQuickEvalClientComment, type QuickEvalMileagePoint } from "@/lib/quick-eval-summary";
 import { quickEvalBasics, quickEvalSources } from "@/lib/quick-eval-view";
 
 const NOW = Date.parse("2027-01-01T12:00:00Z");
@@ -28,7 +29,7 @@ function setup(o: { csdd?: Record<string, unknown> | null; part?: string; loadin
   const doc = { version: 1, peekId: "p", vin: VIN, sourceBlocks: blocks, createdAt: at, updatedAt: at, seed: { at, parts: { csdd: o.part ?? "ok", listing: "ok" } }, vinScan: { at, indicators: ROWS } } as never;
   const peek = { id: "p", email: "a@example.test", phone: "", listingUrl: "", vin: VIN, createdAt: at, status: "in_progress" } as never;
   const b = quickEvalBasics({ peek, doc, listingUrl: "", now: NOW });
-  const sources = quickEvalSources(b.cards, withoutRecalls(b.v4.rows));
+  const sources = quickEvalSources(b.cards, b.v4.rows);
   const ltab = buildQuickEvalLtabView({ mark: o.claims ? "claims" : null, rows: o.claims ? [{ csngDate: "12.05.2023" } as never] : [] });
   return { sources, cards: buildCompactCards({ sources, csdd: blocks.csdd, tirgus: blocks.tirgus, ltab, loading: o.loading ?? false }) };
 }
@@ -72,7 +73,7 @@ describe("avotu kartītes", () => {
 });
 
 it("atsaukumu karogus izmet, pārējos atstāj", () => {
-  expect(withoutRecallFlags([{ text: "Atsaukumi: 2" }, { text: "Vēsture vairākās valstīs" }])).toEqual([{ text: "Vēsture vairākās valstīs" }]);
+  expect(dropRecallFlags([{ text: "Atsaukumi: 2" }, { text: "Vēsture vairākās valstīs" }])).toEqual([{ text: "Vēsture vairākās valstīs" }]);
 });
 
 describe("nobraukuma tabula", () => {
@@ -125,6 +126,12 @@ describe("kartīšu izkārtojums", () => {
     expect(Math.max(...Object.values(at).map((x) => x.desk.row))).toBe(2);
     expect(at.small2!.phone.cols).toBe(6);
   });
+});
+
+it("ātrā vērtējuma AI izeja: atsaukumu teikumi un modeļa kaišu rindas par atsaukumiem krīt ārā", () => {
+  expect(sanitizeQuickEvalClientComment("Vēsturē ir ieraksti, kas prasa uzmanību. Šim modelim ir ražotāja atsaukumi.")).toBe("Vēsturē ir ieraksti, kas prasa uzmanību.");
+  const parsed = parseProblemsAiPayload({ lines: [{ node: "engine", text: "Ražotāja atsaukums degvielas sūknim" }, { node: "engine", text: "Zobsiksna un ūdens sūknis nolietojas" }] });
+  expect(parsed?.lines.map((l) => l.text).join()).toMatch(/^Zobsiksna[^,]*$/);
 });
 
 describe("kartītes bez trokšņa", () => {

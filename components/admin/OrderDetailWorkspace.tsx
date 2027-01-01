@@ -6308,7 +6308,7 @@ export function OrderDetailWorkspace({
                   No PDF automātiski (teksta slānis; skenētiem - OCR uz pārlūku)
                 </p>
                 <p className="text-[var(--color-provin-muted)]">
-                  Atslēgvārdi (negadījumi, atsaukumi, u.c.) un nobraukuma skaitļi. OCR pirmās līdz četrām lapām, ja teksts
+                  Atslēgvārdi (negadījumi, bojājumi u.c.) un nobraukuma skaitļi. OCR pirmās līdz četrām lapām, ja teksts
                   PDF ir īss. Salīdziniet ar oriģināļiem - tabulas atšķiras.
                 </p>
                 {mergedKmPoints.length >= 2 ? <KmMergeChart points={mergedKmPoints} /> : null}

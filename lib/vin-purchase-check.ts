@@ -14,7 +14,7 @@ import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 
 /**
  * Avoti, kur «atrasts» nozīmē ierakstu tieši šim pilnajam VIN. Šeit apzināti NAV: `dsb` un `vin_decode` (atpazīst VIN
- * sākumu), ražotāju atsaukumu lapas un Safety Gate (modelis), NICB / policijas saraksti, sludinājuma vēsture (saite).
+ * sākumu), NICB / policijas saraksti, sludinājuma vēsture (saite).
  */
 const FULL_VIN_SOURCES: ReadonlySet<string> = new Set([
   "csdd", "tjekbil", "esyn", "mnt_ee", "lkf_ee", "nummerplade", "carinfo", "rdw", "vegvesen", "biluppgifter", "traficom",

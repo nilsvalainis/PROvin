@@ -12,7 +12,7 @@ const VIN = "WAUZZZF2XKN104417";
 const row = (p: Partial<VinScanV4Row> & { id: string }): VinScanV4Row => ({ label: p.id, country: "", status: "found", summary: "", ...p });
 
 const ROWS: VinScanV4Row[] = [
-  row({ id: "eu_safety_gate", label: "ES Safety Gate", summary: "dzesēšanas sūknis", recalls: [{ title: "Dzesēšanas sūknis", date: "2022-12-01" }] }),
+  row({ id: "eu_safety_gate", label: "ES Safety Gate", summary: "dzesēšanas sūknis" }), // vecs momentuzņēmums ar izņemtu avotu
   row({ id: "thecarapi_eu", label: "EU izsoles (TheCarApi)", summary: "14.03.2024 · 151 800 km" }),
   row({ id: "carinfo", label: "car.info", summary: "SE · 2 īpašnieki", mileage: [{ date: "2023-10-11", odometer: "146 300 km", source: "car.info" }] }),
   row({ id: "autodna_precheck", label: "AutoDNA (priekšskatījums)", summary: "16 ieraksti" }),
@@ -33,7 +33,7 @@ const SMART: VinScanV4SmartId = {
 };
 
 describe("AdminVinScanV4", () => {
-  it("bloki Nila secībā: Galvenā informācija -> CSDD -> LTAB -> izsoles -> ārvalstu -> maksas -> priekšskati -> citi -> atsaukumi -> tukšie", () => {
+  it("bloki Nila secībā: Galvenā informācija -> CSDD -> LTAB -> izsoles -> ārvalstu -> maksas -> priekšskati -> citi -> tukšie; atsaukumu nav", () => {
     const html = renderHtml(
       <AdminVinScanV4
         vin={VIN}
@@ -45,11 +45,12 @@ describe("AdminVinScanV4", () => {
         paidServices={<VinScanV4PaidServices services={vinScanV4PaidServices(VIN)} />}
       />,
     );
-    const order = ["galvena", "csdd", "ltab", "izsoles", "arvalstu", "maksas", "prieksskati", "citi", "atsaukumi", "tuksi"].map((id) =>
+    const order = ["galvena", "csdd", "ltab", "izsoles", "arvalstu", "maksas", "prieksskati", "citi", "tuksi"].map((id) =>
       html.indexOf(`data-v4-block="${id}"`),
     );
     for (const i of order) expect(i).toBeGreaterThan(-1);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(html).not.toMatch(/atsaukum|Safety Gate/i);
   });
 
   it("e.csdd gaidot rāda Smart-ID kontrolkodu; LTAB rezultāts; SMS izziņa ar summu; statusā tikai-saites neskaitās", () => {
@@ -67,8 +68,8 @@ describe("AdminVinScanV4", () => {
     expect(text).toContain("Apstiprini Smart-ID telefonā");
     expect(text).toContain("Negadījumi nav reģistrēti");
     expect(text).toContain("1,50 €");
-    // 7 skaitītas (stat.vin ir saite), 5 ar datiem.
-    expect(text).toContain("Ar datiem 5 no 7");
+    // 6 skaitītas (stat.vin ir saite, atsaukumu avots izņemts), 4 ar datiem.
+    expect(text).toContain("Ar datiem 4 no 6");
     expect(text).toContain("Tukši 1");
     expect(text).toContain("kļūdas 1");
   });

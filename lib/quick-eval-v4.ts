@@ -5,6 +5,7 @@
  * ņemtu datus no VISIEM avotiem un kartītes būtu vienā sistēmā ar pasūtījumu.
  * Tīra loģika (testējama), UI tikai attēlo.
  */
+import { withoutVinScanRecalls } from "@/lib/vin-scan/no-recalls";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { VinRegistryBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
@@ -30,7 +31,6 @@ export type QuickEvalV4Row = {
   listings?: { date: string; price?: string; odometer?: string }[];
   flags?: VinScanIndicator["flags"];
   inspections?: VinScanIndicator["inspections"];
-  recalls?: VinScanIndicator["recalls"];
   auctions?: VinScanIndicator["auctions"];
 };
 
@@ -200,7 +200,8 @@ export type QuickEvalV4View = {
 export function buildQuickEvalV4View(input: QuickEvalV4Input): QuickEvalV4View {
   const blocks = input.blocks ?? null;
   const at = (part: string) => input.sourceAt[part] ?? input.seedAt ?? undefined;
-  const scan = input.vinScan?.indicators ?? [];
+  // Agrāk saglabātajos momentuzņēmumos vēl ir izņemtie atsaukumu avoti.
+  const scan = withoutVinScanRecalls(input.vinScan?.indicators ?? []);
   const absorbed = new Set<string>();
   const own = new Map<string, QuickEvalV4Row>();
 

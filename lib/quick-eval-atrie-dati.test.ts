@@ -11,7 +11,7 @@ import {
   parseQuickEvalSummaryState,
   listingSpecsFromOptions,
 } from "@/lib/quick-eval-summary";
-import { buildQuickEvalRedFlags, dropBrandLevelSafetyGateFlags, isBrandLevelSafetyGateRow } from "@/lib/quick-eval-auto-core";
+import { buildQuickEvalRedFlags, dropRecallFlags } from "@/lib/quick-eval-auto-core";
 import { buildQuickEvalV4View, quickEvalMileageReadings } from "@/lib/quick-eval-v4";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 
@@ -19,7 +19,7 @@ const LONGO = "https://longo.lv/lietoti-auto/BMW-320-2014/N188873";
 const ind = (p: Partial<VinScanIndicator> & { id: string }): VinScanIndicator =>
   ({ label: p.id, country: "", status: "found", summary: "", detail: "", openUrl: null, ...p }) as VinScanIndicator;
 
-describe("Ātrie vērtējumi: identitāte, nobraukums, Safety Gate (04.12)", () => {
+describe("Ātrie vērtējumi: identitāte, nobraukums, atsaukumi (04.12)", () => {
   it("gads un marka/modelis no longo.lv saites", () => {
     expect(listingYearFromUrl(LONGO)).toBe("2014");
     expect(listingYearFromUrl("https://www.ss.com/msg/lv/transport/cars/bmw/320/abcde.html")).toBe("");
@@ -86,22 +86,14 @@ describe("Ātrie vērtējumi: identitāte, nobraukums, Safety Gate (04.12)", () 
     expect(pts.map((p) => p.km)).toEqual([60000, 80000, 100000]);
   });
 
-  it("ES Safety Gate markas līmenī nav karogs (jaunajiem un jau saglabātajiem)", () => {
-    const sg = ind({
-      id: "eu_safety_gate",
-      label: "ES Safety Gate",
-      summary: "ES Safety Gate: 8 markas līmeņa brīdinājumi - BMW, modelis nav zināms",
-      flags: { recallCount: 8 },
-    });
-    expect(isBrandLevelSafetyGateRow(sg)).toBe(true);
-    const flags = buildQuickEvalRedFlags({ issues: [], banners: [], indicators: [sg] });
-    expect(flags.some((f) => /Safety Gate/.test(f.text))).toBe(false);
-    const stored = [{ severity: "yellow" as const, text: "ES Safety Gate: atsaukumi 8" }, { severity: "red" as const, text: "Cits" }];
-    expect(dropBrandLevelSafetyGateFlags(stored, [sg]).map((f) => f.text)).toEqual(["Cits"]);
-    // Modeļa līmenis paliek.
-    const model = ind({ id: "eu_safety_gate", label: "ES Safety Gate", summary: "3 modeļa līmeņa atsaukumi", flags: { recallCount: 3 } });
-    expect(buildQuickEvalRedFlags({ issues: [], banners: [], indicators: [model] }).some((f) => /atsaukumi 3/.test(f.text))).toBe(true);
-    expect(dropBrandLevelSafetyGateFlags(stored, [model])).toHaveLength(2);
+  it("atsaukumi nav karogs: ne no vecām rindām, ne jau saglabātie karogi (01.01.2027)", () => {
+    const rows = [
+      ind({ id: "eu_safety_gate" as never, label: "ES Safety Gate", summary: "3 modeļa līmeņa atsaukumi", flags: { recallCount: 3 } as never }),
+      ind({ id: "rdw", label: "RDW", summary: "GOLF, atvērts atsaukums", flags: { recallCount: 1 } as never }),
+    ];
+    expect(buildQuickEvalRedFlags({ issues: [], banners: [], indicators: rows })).toEqual([]);
+    const stored = [{ text: "ES Safety Gate: atsaukumi 8" }, { text: "RDW: atsaukumi 1" }, { text: "Cits" }];
+    expect(dropRecallFlags(stored).map((f) => f.text)).toEqual(["Cits"]);
   });
 
   it("sludinājuma parametru kešs: saglabājas, ne biežāk kā reizi 24 h (arī pēc neveiksmes)", () => {

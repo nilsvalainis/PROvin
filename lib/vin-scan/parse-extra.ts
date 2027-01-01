@@ -21,76 +21,6 @@ function kmLv(raw: string): string {
   return `${Math.round(n).toLocaleString("lv-LV")} km`;
 }
 
-export type OemRecallBrand = "vw" | "bmw" | "mercedes" | "volvo" | "toyota";
-
-const OEM_WMI: Record<OemRecallBrand, readonly string[]> = {
-  vw: ["WVW", "WVG", "WV1", "WV2", "WAU", "WUA", "TRU", "TMB", "VSS", "AAV", "3VW", "1VW", "WUA"],
-  bmw: ["WBA", "WBS", "WBY", "WBX", "3MW", "5UX", "5YM", "WMW"],
-  mercedes: ["WDD", "WDC", "WDF", "W1K", "W1N", "W1V", "4JG", "WD4", "8AC"],
-  volvo: ["YV1", "YV4", "LYV", "YV2", "YV3"],
-  toyota: ["JTD", "JT2", "JT3", "JT4", "JT6", "JT8", "JTE", "JTH", "JTJ", "2T1", "4T1", "5TD", "5TF", "7MU", "58A"],
-};
-
-export function oemBrandForVin(vin: string): OemRecallBrand | null {
-  const wmi = vin.trim().toUpperCase().slice(0, 3);
-  for (const brand of Object.keys(OEM_WMI) as OemRecallBrand[]) {
-    if (OEM_WMI[brand].includes(wmi)) return brand;
-  }
-  return null;
-}
-
-export function parseVpicMakeModelYear(status: number, text: string): { make: string; model: string; year: string } | null {
-  if (status !== 200) return null;
-  try {
-    const rec = asRecord(JSON.parse(text) as unknown);
-    const row = asRecord(asArray(rec.Results)[0] ?? asArray(rec.results)[0]);
-    const make = str(row.Make);
-    const model = str(row.Model);
-    const year = str(row.ModelYear);
-    if (!make) return null;
-    return { make, model, year };
-  } catch {
-    return null;
-  }
-}
-
-export function parseNhtsaRecalls(status: number, text: string): VinScanParse {
-  if (status === 404) return { status: "none", summary: "NHTSA atsaukumu nav", flags: { recallCount: 0 } };
-  /** NHTSA 400 + tukšs results ir derīgs „atsaukumu nav”, ne kļūda. */
-  if (status !== 200 && status !== 400) return { status: "unknown", summary: `NHTSA atsaukumi: HTTP ${status}` };
-  let data: unknown;
-  try {
-    data = JSON.parse(text) as unknown;
-  } catch {
-    return { status: "unknown", summary: "NHTSA atsaukumu atbilde nav JSON" };
-  }
-  const rec = asRecord(data);
-  const results = asArray(rec.results).length ? asArray(rec.results) : asArray(rec.Results);
-  const count = results.length;
-  if (count === 0) {
-    const msg = str(rec.Message) || str(rec.message);
-    if (/not found|no results|0 results/i.test(msg)) {
-      return { status: "none", summary: "NHTSA atsaukumu nav", flags: { recallCount: 0 } };
-    }
-    return { status: "none", summary: "NHTSA atsaukumu nav", flags: { recallCount: 0 } };
-  }
-  const recalls = results.map((row) => {
-    const r = asRecord(row);
-    return {
-      title: str(r.Component) || str(r.component) || str(r.NHTSACampaignNumber) || "Atsaukums",
-      date: str(r.RecallDate) || str(r.ReportReceivedDate),
-    };
-  });
-  const lines = recalls.slice(0, 8).map((row) => [row.title, row.date].filter(Boolean).join(" · "));
-  return {
-    status: "found",
-    summary: `${count} NHTSA atsaukumi`,
-    detail: lines.join("\n"),
-    flags: { recallCount: count },
-    recalls,
-  };
-}
-
 /** RDW datums: `YYYYMMDD` vai `YYYY-MM-DD[T...]` -> ISO diena; citādi null. */
 function rdwIsoDay(raw: string): string | null {
   const t = raw.trim();
@@ -134,14 +64,6 @@ function rdwJaNee(raw: unknown): boolean | null {
   return null;
 }
 
-/** Atsaukuma statuss (t49b-isb7 `code_status`) latviski. */
-function rdwRecallStatusLv(code: string, raw: string): string {
-  const c = code.trim().toUpperCase();
-  if (c === "O") return "atvērts";
-  if (c === "P") return "ražotājs ziņojis par novēršanu";
-  return raw.trim();
-}
-
 /** Marka salīdzināšanai: tikai burti, bez diakritikas; pirmais vārds. */
 function makeKey(raw: string): string {
   const t = raw
@@ -167,12 +89,8 @@ export type RdwOpenDataParts = {
   vehicle: unknown;
   /** a34c-vvps Geconstateerde gebreken (APK apmeklējumi ar defektiem). */
   keuring: unknown;
-  /** t49b-isb7 Terugroep_actie_status. */
-  recalls: unknown;
   /** hx2c-gt7k Gebreken (defektu apraksti pēc `gebrek_identificatie`). */
   defectDefs?: unknown;
-  /** j9yg-7rg9 Terugroep_actie (atsaukuma apraksts pēc `referentiecode_rdw`). */
-  recallDetails?: unknown;
   /** 8ys7-d773 Gekentekende_voertuigen_brandstof. */
   fuel?: unknown;
   /** Marka no VIN (WMI). Ja nesakrīt ar RDW marku - numurs pieder citam auto. */
@@ -237,17 +155,10 @@ export function parseRdwOpenData(parts: RdwOpenDataParts): VinScanParse {
   const lastOwnerChange = str(v.datum_tenaamstelling);
   const exported = rdwJaNee(v.export_indicator);
   const taxi = rdwJaNee(v.taxi_indicator);
-  const openRecall = rdwJaNee(v.openstaande_terugroepactie_indicator);
   const insured = rdwJaNee(v.wam_verzekerd);
   const canRegister = rdwJaNee(v.tenaamstellen_mogelijk);
   const imported = Boolean(firstAdmission && firstNl && rdwIsoDay(firstAdmission) !== rdwIsoDay(firstNl));
   const keuring = asArray(parts.keuring).map(asRecord);
-  const recalls = asArray(parts.recalls).map(asRecord);
-  const recallDefs = new Map<string, Record<string, unknown>>();
-  for (const row of asArray(parts.recallDetails).map(asRecord)) {
-    const ref = str(row.referentiecode_rdw);
-    if (ref) recallDefs.set(ref, row);
-  }
   const fuelRows = asArray(parts.fuel).map(asRecord);
   const fuelText = fuelRows
     .map((row) => {
@@ -270,7 +181,6 @@ export function parseRdwOpenData(parts: RdwOpenDataParts): VinScanParse {
     mileageRaw ? kmLv(mileageRaw) : "",
     exported ? "eksportēts" : "",
     taxi ? "taksometrs" : "",
-    openRecall ? "atvērts atsaukums" : "",
   ].filter(Boolean);
 
   const detailLines: string[] = [];
@@ -293,21 +203,6 @@ export function parseRdwOpenData(parts: RdwOpenDataParts): VinScanParse {
     const kind = /apk/i.test(visit.kind) ? "APK" : visit.kind || "Apskate";
     const defects = visit.defects.length ? `: ${visit.defects.slice(0, 4).join("; ")} (oriģināls NL)` : "";
     detailLines.push(`${kind} ${rdwDisplayDay(visit.date)} - ${defectsLv(visit.count)}${defects}`);
-  }
-  const recallRows = recalls
-    .map((row) => {
-      const ref = str(row.referentiecode_rdw) || str(row.referentiecode) || str(row.referentie);
-      const def = ref ? recallDefs.get(ref) : undefined;
-      const date = str(def?.publicatiedatum_rdw) || str(row.datum);
-      const desc = str(def?.omschrijving_defect);
-      const statusLv = rdwRecallStatusLv(str(row.code_status), str(row.status));
-      return { ref, date, desc, statusLv };
-    })
-    .filter((row) => row.ref || row.desc);
-  for (const row of recallRows.slice(0, 8)) {
-    const head = [`Atsaukums ${row.ref || ""}`.trim(), row.date ? rdwDisplayDay(row.date) : ""].filter(Boolean).join(" ");
-    const desc = row.desc ? `: ${row.desc.length > 220 ? `${row.desc.slice(0, 217)}...` : row.desc} (oriģināls NL)` : "";
-    detailLines.push(`${head}${row.statusLv ? ` [${row.statusLv}]` : ""}${desc}`);
   }
 
   /**
@@ -341,14 +236,9 @@ export function parseRdwOpenData(parts: RdwOpenDataParts): VinScanParse {
     vehicle: make || model || year ? { make, model, year } : undefined,
     mileage,
     inspections,
-    recalls: recallRows.map((row) => ({
-      title: [row.ref, row.desc].filter(Boolean).join(" - ").slice(0, 240) || "Atsaukums",
-      date: row.date ? (rdwIsoDay(row.date) ?? row.date) : "",
-    })),
     flags: {
       registrationCountry: "NL",
       napJudgement: nap || undefined,
-      recallCount: recallRows.length || undefined,
     },
   };
 }
@@ -603,26 +493,6 @@ export function parseAuctionArchive(status: number, html: string, vin: string, l
     };
   }
   return { status: "none", summary: `${label}: nav izsoles ieraksta` };
-}
-
-export function parseOemRecallHtml(status: number, html: string, vin: string, brand: string): VinScanParse {
-  if (status >= 400) return { status: "unknown", summary: `${brand} atsaukumi HTTP ${status}` };
-  const text = html.replace(/<[^>]+>/g, " ");
-  if (/no recall|(?<!\d)0\s*(?:open\s+)?recalls?|recalls?:?\s*none|nav atsauk/i.test(text)) {
-    return { status: "none", summary: `${brand}: atsaukumu nav`, flags: { recallCount: 0 } };
-  }
-  const count = /(\d+)\s*(?:open\s+|safety\s+)?recalls?/i.exec(text);
-  const n = count ? Number(count[1]) : NaN;
-  if (Number.isFinite(n) && n > 0) {
-    return { status: "found", summary: `${brand}: ${n} atsaukumi`, flags: { recallCount: n } };
-  }
-  if (/open recall|safety recall|campaign/i.test(text) && text.toUpperCase().includes(vin.toUpperCase())) {
-    return { status: "found", summary: `${brand}: ir atsaukuma ieraksts`, flags: { recallCount: 1 } };
-  }
-  if (text.toUpperCase().includes(vin.toUpperCase()) && /no open recalls|this vehicle is not affected/i.test(text)) {
-    return { status: "none", summary: `${brand}: atsaukumu nav`, flags: { recallCount: 0 } };
-  }
-  return { status: "unknown", summary: `${brand}: atsaukumu lapa nav atpazīta` };
 }
 
 export function vehicleFromParts(make: string, model: string, year: string): VinScanVehicle | undefined {

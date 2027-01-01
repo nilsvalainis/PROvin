@@ -11,7 +11,7 @@ faults:
     km_band: {apskatīt: 200000}
     probability: low
     impact: high
-  - component: EGR vārsts/dzesētājs (atsaukums agrīnajiem)
+  - component: EGR vārsts/dzesētājs (agrīnajiem)
     probability: medium
     impact: medium
   - component: AdBlue/SCR, NOx sensori (Euro 6d)

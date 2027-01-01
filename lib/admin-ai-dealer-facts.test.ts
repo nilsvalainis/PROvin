@@ -61,7 +61,6 @@ function map(over: Partial<TechnicalRiskMap> = {}): TechnicalRiskMap {
       },
     ],
     damage_interpretation: [],
-    recalls: [{ id_or_title: "nav atrasts", source: "KBA", status_known: false }],
     strengths: [],
     unknowns: [],
     ...over,
@@ -232,9 +231,9 @@ describe("extractDealerFacts", () => {
 describe("karte pret dīlera faktiem", () => {
   const f = extractDealerFacts(block());
 
-  it("DF1 un DF2", () => {
+  it("DF1; kampaņa bez atsaukumu rindas kartē nav kļūda", () => {
     const ids = checkMapAgainstDealerFacts(map(), f).map((i) => i.id);
-    expect(ids).toEqual(["DF1", "DF2"]);
+    expect(ids).toEqual(["DF1"]);
   });
 
   it("aizpilda already_done_evidence ar D ID, neko neizdzēš", () => {
@@ -243,7 +242,7 @@ describe("karte pret dīlera faktiem", () => {
     expect(m.risks[0]!.already_done_evidence).toMatch(/^D2 /);
     expect(m.risks[0]!.already_done_evidence).toMatch(/sadales ķēde/i);
     expect(m.risks[0]!.already_done_evidence).not.toMatch(/Timing chain|Steuerkette/i);
-    expect(checkMapAgainstDealerFacts(m, f).map((i) => i.id)).toEqual(["DF2"]);
+    expect(checkMapAgainstDealerFacts(m, f).map((i) => i.id)).toEqual([]);
   });
 });
 

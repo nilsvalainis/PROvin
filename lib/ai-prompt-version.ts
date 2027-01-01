@@ -332,5 +332,8 @@
  * - 2027-01-01.0 - Ražotāja eļļas intervāls TIKAI no pierādīta avota par šo auto (admins, ražotāja plāns šim VIN, rūpnīcas
  *   kods). Citādi to nepiemin vispār un nevērtē - tikai fakti un grafiks. Markas / dzinēja noklusējumi un AI meklēšana
  *   izņemta; AI un vecos tekstus attīra kods (lib/oil-unproven-oem.ts).
+ * - 2027-01-01.1 - Ražotāja atsaukumi IZŅEMTI visur (karte, riski, kopsavilkums, klātiene, avotu komentāri, faktu lapa);
+ *   paliek tikai dīlera kampaņas dīlera datos. AI tekstu attīra kods (lib/recall-text-law.ts); klātienes teikuma par
+ *   pārbaudi pie dīlera vairs nav.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2027-01-01.0";
+export const PROVIN_AI_PROMPT_VERSION = "2027-01-01.1";

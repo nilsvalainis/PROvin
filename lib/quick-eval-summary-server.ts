@@ -27,8 +27,7 @@ import {
   selectAggregateCasePacks,
 } from "@/lib/provin-aggregate-case-rules";
 import { canonicalizeListingUrl } from "@/lib/order-field-validation";
-import { dropBrandLevelSafetyGateFlags } from "@/lib/quick-eval-auto-core";
-import { withoutRecallFlags } from "@/lib/quick-eval-compact";
+import { dropRecallFlags } from "@/lib/quick-eval-auto-core";
 import { quickEvalBasics, quickEvalCommentTask, quickEvalHasCsdd } from "@/lib/quick-eval-view";
 import { quickEvalVehicleName, ssListingMakeModel } from "@/lib/quick-eval-v4";
 import { quickEvalContextFacts } from "@/lib/quick-eval-context";
@@ -297,7 +296,7 @@ export async function autoQuickEvalComment(peekId: string, now = Date.now()): Pr
   const points = distinctMileagePoints(b.points);
   const problems = doc.summary?.problems?.lines ?? [];
   const ltab = buildQuickEvalLtabView({ mark: doc.ltab?.mark ?? null, rows: b.input?.blocks.ltab.rows ?? [], certificateClaims: b.input?.blocks.ltab.certificate?.claims ?? [] });
-  const auto = buildAutoSignals({ drops: detectMileageDrops(points), ltab, flags: withoutRecallFlags(dropBrandLevelSafetyGateFlags(doc.auto?.flags ?? [], b.v4.rows)), problems, noReadings: points.length === 0, context: quickEvalContextFacts({ rows: b.v4.rows, points, tirgus: doc.sourceBlocks.tirgus, ccVinCount: doc.ccVin?.count ?? null, hasCsdd: Boolean(b.v4.csdd) }) });
+  const auto = buildAutoSignals({ drops: detectMileageDrops(points), ltab, flags: dropRecallFlags(doc.auto?.flags ?? []), problems, noReadings: points.length === 0, context: quickEvalContextFacts({ rows: b.v4.rows, points, tirgus: doc.sourceBlocks.tirgus, ccVinCount: doc.ccVin?.count ?? null, hasCsdd: Boolean(b.v4.csdd) }) });
   await generateQuickEvalClientComment(peekId, {
     vehicle: quickEvalVehicleFacts(doc, listingUrl).makeModel,
     signals: mergeSignals(auto, doc.summary?.signals),

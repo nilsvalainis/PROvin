@@ -7,6 +7,7 @@
  * summām, avotu nosaukumiem, bez «pirkt / nepirkt» verdikta un bez vārda «eksperts»; mudina pasūtīt AUDITU
  * vai dīlera datus.
  */
+import { RECALL_TOPIC_RE, stripRecallText } from "@/lib/recall-text-law";
 import { applyBannedVocabularyReplacements, PROVIN_BANNED_VOCABULARY } from "@/lib/provin-banned-vocabulary";
 import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
@@ -310,7 +311,7 @@ export function parseProblemsAiPayload(raw: unknown): { lines: QuickEvalProblemL
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
     const text = tidyProblemText(shortenProblemText(String(r.text ?? "")));
-    if (text.length < 12 || QUICK_EVAL_SOURCE_NAME_RE.test(text)) continue;
+    if (text.length < 12 || QUICK_EVAL_SOURCE_NAME_RE.test(text) || RECALL_TOPIC_RE.test(text)) continue;
     const nodeRaw = String(r.node ?? "").trim().toLowerCase();
     const node = (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(nodeRaw) ? (nodeRaw as QuickEvalProblemNode) : classifyProblemNode(text);
     lines.push({ node, text, source: "ai" });
@@ -344,7 +345,7 @@ export function parseProblemsState(raw: unknown): QuickEvalProblemsState | null 
   const lines = Array.isArray(o.lines)
     ? o.lines
         .map((l) => l as Record<string, unknown>)
-        .filter((l) => (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(String(l?.node)) && typeof l?.text === "string" && l.text.trim())
+        .filter((l) => (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(String(l?.node)) && typeof l?.text === "string" && l.text.trim() && !RECALL_TOPIC_RE.test(l.text))
         .map((l) => ({
           node: l.node as QuickEvalProblemNode,
           text: tidyProblemText(String(l.text)).slice(0, 300),
@@ -771,7 +772,7 @@ function splitSentences(text: string): string[] {
 }
 
 /**
- * AI izejas filtrs: izmet teikumus ar km / datumiem / summām / avotiem / verdiktu / aizliegtiem vārdiem.
+ * AI izejas filtrs: izmet teikumus ar km / datumiem / summām / avotiem / verdiktu / aizliegtiem vārdiem / atsaukumiem.
  * Piedāvājuma teikumi (esošie šabloni) paliek neskarti.
  */
 export function sanitizeQuickEvalClientComment(text: string, approved: readonly string[] = []): string {
@@ -779,7 +780,7 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
   const phrases = [...approved, ...APPROVED_PHRASES];
   // AI drīkst lietot sagataves vārds vārdā: tās paliek, vērtē tikai AI pašas teikumus.
   // Vārdus, kam ir drošs aizstājējs, vispirms nomaina, lai nepazūd viss teikums.
-  const paragraphs = applyBannedVocabularyReplacements(text).replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
+  const paragraphs = stripRecallText(applyBannedVocabularyReplacements(text), "synthesis", phrases.join("\n")).replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
   const out: string[] = [];
   for (const p of paragraphs) {
     const trimmed = p.trim();

@@ -24,7 +24,7 @@ type Group = { id: string; label: string };
 const GROUP_ORDER: Group[] = [
   { id: "registri", label: "Reģistri" },
   { id: "izsoles", label: "Izsoles un foto" },
-  { id: "citi", label: "Atsaukumi, drošība, citi" },
+  { id: "citi", label: "Citi" },
 ];
 
 /** Avota grupa kā «Bezmaksas avoti» ķekšos; maksas JoJ - izsolēs. */

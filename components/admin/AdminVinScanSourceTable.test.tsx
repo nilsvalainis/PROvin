@@ -37,7 +37,7 @@ describe("Ātrā pārbaude - avotu tabula (dators)", () => {
     expect(html).toContain("table-fixed");
   });
 
-  it("grupas Reģistri / Izsoles / Atsaukumi, skaitītāji, detaļas sakļautas", () => {
+  it("grupas Reģistri / Izsoles / Citi, skaitītāji, detaļas sakļautas", () => {
     expect(sourceTableGroupOf("csdd")).toBe("registri");
     expect(sourceTableGroupOf("thecarapi_eu")).toBe("izsoles");
     expect(sourceTableGroupOf("joj_copart_iaai")).toBe("izsoles");
@@ -50,7 +50,8 @@ describe("Ātrā pārbaude - avotu tabula (dators)", () => {
     const text = renderText(<AdminVinScanSourceTable items={items} details={() => <p>GARAIS TEKSTS</p>} />);
     expect(text).toContain("Reģistri");
     expect(text).toContain("Izsoles un foto");
-    expect(text).toContain("Atsaukumi, drošība, citi");
+    expect(text).toContain("Citi");
+    expect(text).not.toContain("Atsaukumi");
     expect(text).toContain("2 atrasti");
     expect(text).toContain("1 nav ierakstu");
     expect(text).toContain("▸ Detaļas");

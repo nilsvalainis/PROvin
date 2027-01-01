@@ -126,7 +126,7 @@ const TP5_UI_COPY_LV: Tp5UiCopy = {
     "Pilni oficiālo dīleru ieraksti: datumi, nobraukums, veiktie darbi un servisa vieta.",
   dealerCoverageWorkshopTitle: "Darbnīcas atzīmes",
   dealerCoverageWorkshopBody:
-    "Atsaukumi, garantijas darbi un darbnīcas piezīmes. Ja atzīme sakrīt ar apkopes grafiku, tas bieži norāda, ka apkope ir bijusi.",
+    "Garantijas darbi un darbnīcas piezīmes. Ja atzīme sakrīt ar apkopes grafiku, tas bieži norāda, ka apkope ir bijusi.",
   dealerCoverageLimitedTitle: "Ierobežots pārklājums",
   dealerCoverageLimitedBody:
     "Dati parādās tikai daļā gadījumu. Tas atkarīgs no konkrētā auto ierakstiem un ražotāja sistēmas.",
@@ -173,7 +173,7 @@ const TP5_UI_COPY_EN: Tp5UiCopy = {
     "Complete official dealer records: dates, mileage, work carried out and service location.",
   dealerCoverageWorkshopTitle: "Workshop remarks",
   dealerCoverageWorkshopBody:
-    "Recalls, warranty work, and workshop notes. Where a note lines up with the service schedule, that often indicates a service was carried out.",
+    "Warranty work and workshop notes. Where a note lines up with the service schedule, that often indicates a service was carried out.",
   dealerCoverageLimitedTitle: "Limited coverage",
   dealerCoverageLimitedBody:
     "Data is available in only some cases. Results depend on the individual vehicle and manufacturer system availability.",
@@ -220,7 +220,7 @@ const TP5_UI_COPY_DE: Tp5UiCopy = {
     "Vollständige Einträge offizieller Händler: Datum, Kilometerstand, ausgeführte Arbeiten und Servicestandort.",
   dealerCoverageWorkshopTitle: "Werkstattvermerke",
   dealerCoverageWorkshopBody:
-    "Rückrufe, Garantiearbeiten und Werkstattnotizen. Deckt sich ein Vermerk mit dem Wartungsplan, deutet das oft darauf hin, dass eine Wartung stattgefunden hat.",
+    "Garantiearbeiten und Werkstattnotizen. Deckt sich ein Vermerk mit dem Wartungsplan, deutet das oft darauf hin, dass eine Wartung stattgefunden hat.",
   dealerCoverageLimitedTitle: "Eingeschränkte Abdeckung",
   dealerCoverageLimitedBody:
     "Daten liegen nur in einem Teil der Fälle vor. Das hängt vom konkreten Fahrzeug und vom System des Herstellers ab.",
@@ -266,7 +266,7 @@ const TP5_UI_COPY_RU: Tp5UiCopy = {
     "Полные записи официальных дилеров: даты, показания одометра, выполненные работы и место обслуживания.",
   dealerCoverageWorkshopTitle: "Отметки сервиса",
   dealerCoverageWorkshopBody:
-    "Отзывные кампании, гарантийные работы и заметки сервиса. Если отметка совпадает с графиком обслуживания, это часто означает, что обслуживание было выполнено.",
+    "Гарантийные работы и заметки сервиса. Если отметка совпадает с графиком обслуживания, это часто означает, что обслуживание было выполнено.",
   dealerCoverageLimitedTitle: "Ограниченное покрытие",
   dealerCoverageLimitedBody:
     "Данные есть только в части случаев. Это зависит от конкретного автомобиля и системы производителя.",

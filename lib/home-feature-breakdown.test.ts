@@ -49,9 +49,11 @@ describe("pakalpojumi catalog", () => {
       const locDealer = getHomeFeatureBreakdownPackages(locale).find((pkg) => pkg.id === "dealer")!;
       const locCampaign = locDealer.items.find((item) => item.icon === "odometer")!;
       expect(locCampaign.description).not.toMatch(/active warranty|aktiver Garantie|действующих гарантийных|offene Rückruf/i);
-      if (locale === "en") expect(locCampaign.description).toMatch(/executed recall campaigns/i);
-      if (locale === "de") expect(locCampaign.description).toContain("durchgeführte Rückrufaktionen");
-      if (locale === "ru") expect(locCampaign.description).toContain("выполненные отзывные кампании");
+      // 01.01.2027 (Nils): vārda «atsaukumi» publiskajos tekstos nav.
+      expect(`${locDealer.goal} ${locCampaign.title} ${locCampaign.description}`).not.toMatch(/recall|rückruf|отзывн|atsaukum/i);
+      if (locale === "en") expect(locCampaign.description).toMatch(/completed dealer campaigns/i);
+      if (locale === "de") expect(locCampaign.description).toContain("durchgeführte Serviceaktionen");
+      if (locale === "ru") expect(locCampaign.description).toContain("выполненные сервисные кампании");
     }
     expect(dealer.sampleReportHref).toContain("dilera");
     for (const locale of ["lv", "en", "de", "ru"] as const) {

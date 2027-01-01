@@ -10,6 +10,7 @@ import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { DealerCheckRecord } from "@/lib/dealer-check";
 import type { AtraPotential } from "@/lib/atra-parbaude";
 import { atraPreviewPhotoSources, buildAtraPreviews, type AtraPreview } from "@/lib/atra-prieksskatijums";
+import { withoutVinScanRecalls } from "@/lib/vin-scan/no-recalls";
 import { vinScanRowHasLien } from "@/lib/vin-scan/lien-flag";
 import { vinScanSourceAppliesToVin } from "@/lib/vin-scan/wanted";
 import { isManufactureCountrySource, vinScanRowRegistrationCountry } from "@/lib/vin-scan/row-country";
@@ -40,7 +41,6 @@ export type AtraFactRow = {
     photoCount?: number;
   };
   inspections?: { date: string; result?: string; odometer?: string }[];
-  recalls?: { title: string; date?: string }[];
   incidents?: { date?: string; summary: string }[];
   auctions?: { title?: string; date?: string; price?: string; venue?: string; photoUrl?: string; photoCount?: number }[];
   listings?: { date: string; price?: string; odometer?: string; photoUrl?: string }[];
@@ -99,8 +99,6 @@ export type AtraFacts = {
   /** `found`: sludinājuma vēstures avots atgrieza ierakstu (nevis tikai ielikta saite). */
   listing: { has: boolean; found: boolean; price: string; km: number; kmDeviates: boolean; priceDeviates: boolean };
   inspection: { until: string; count: number; last: string; sources: string[] };
-  /** Atsaukumi / drošības brīdinājumi ar trāpījumu (ES Safety Gate modeļa līmenī, NHTSA, RDW, tjekbil RAPEX). */
-  recalls: { count: number; items: string[]; sources: string[] };
   flags: { totalLoss: boolean; commercial: boolean };
   /** No kā nāca karogi (konkrēts ieraksts), lai adminā redzams avots. */
   flagEvidence?: AtraFlagEvidence;
@@ -146,7 +144,7 @@ function monthsBetween(a: string, b: string): number {
 }
 
 const COUNTRY_OK = /^[A-Z]{2}$/;
-/** Total loss: tikai skaidri vēstures formulējumi (bez «fire|burn|flood» jebkur tekstā - atsaukumi tos satur). */
+/** Total loss: tikai skaidri vēstures formulējumi (bez «fire|burn|flood» jebkur tekstā). */
 const TOTAL_LOSS_RE = /total\s*loss|totalschaden|salvage|totalsk|glābšan|bojā gāj/i;
 /** Smags bojājuma tips tikai kā nosaukta bojājuma vērtība (izsoles «Primary damage: Burn», «Damage: Fire»). */
 const DAMAGE_TYPE_RE =
@@ -158,10 +156,10 @@ const COMMERCIAL_RE =
 /** Noliegums tūlīt pēc atslēgvārda («Total loss: nē»). */
 const NEGATED_AFTER_RE = /^[^.!?\n;]{0,25}?:\s*(?:no|nē|nav|none|nein|0|-|false)(?![\p{L}\p{N}])/iu;
 
-/** Rindas, kas NAV šī auto vēsture (atsaukumi, Safety Gate, WMI, CSDD tehniskie dati) - karogus no tām neņem. */
+/** Rindas, kas NAV šī auto vēsture (WMI, CSDD tehniskie dati) - karogus no tām neņem. */
 const NOT_HISTORY_ROW_RE =
-  /^(?:recall_|nhtsa|atsaukumi|eu_safety_gate|razotajs|vin_decode|csdd|esyn|nav_tads)/;
-/** Rindas ar atsaukumiem kopsavilkumā: ņem tikai strukturētos negadījumus / izsoles. */
+  /^(?:razotajs|vin_decode|csdd|esyn|nav_tads)/;
+/** Reģistri ar brīvu tekstu kopsavilkumā: ņem tikai strukturētos negadījumus / izsoles. */
 const STRUCTURED_ONLY_ROW_RE = /^(?:rdw|tjekbil|dvsa_mot|listing_history)$/;
 
 export type AtraFlagEvidence = { totalLoss: string[]; commercial: string[] };
@@ -302,7 +300,7 @@ function dealerFact(record: DealerCheckRecord | null): AtraDealerFact | null {
 
 export function buildAtraFacts(rawInput: AtraFactsInput): AtraFacts {
   // NICB (tikai ASV) ne-ASV VIN: nedrīkst ieslēgt «Meklēšanā», «total loss» vai dot stāsta punktus.
-  const input: AtraFactsInput = { ...rawInput, rows: rawInput.rows.filter((r) => vinScanSourceAppliesToVin(r.id, rawInput.vin)) };
+  const input: AtraFactsInput = { ...rawInput, rows: withoutVinScanRecalls(rawInput.rows).filter((r) => vinScanSourceAppliesToVin(r.id, rawInput.vin)) };
   const found = input.rows.filter((r) => r.status === "found");
   const mileage = mileageFact(input);
   const wanted = found.filter((r) => r.flags?.wanted || r.flags?.stolen).map((r) => r.label);
@@ -343,17 +341,6 @@ export function buildAtraFacts(rawInput: AtraFactsInput): AtraFacts {
   const inspectionSources = [
     ...new Set([...(input.csdd?.inspectionValidUntilIso ? ["CSDD"] : []), ...found.filter((r) => r.inspections?.length).map((r) => r.label)]),
   ];
-  const recallItems: string[] = [];
-  const recallSources = new Set<string>();
-  for (const r of found) {
-    // Safety Gate bez modeļa ir tikai markas līmenis - tas nav šī auto trāpījums.
-    if (r.id === "eu_safety_gate" && /markas līmeņa/i.test(r.summary)) continue;
-    for (const rc of r.recalls ?? []) {
-      if (!rc.title?.trim()) continue;
-      recallItems.push([atraLvDate(atraSortableDate(rc.date)), rc.title.trim()].filter(Boolean).join(" "));
-      recallSources.add(r.label);
-    }
-  }
   const lastInspection = [...inspections].sort((a, b) => (atraSortableDate(a.date) < atraSortableDate(b.date) ? 1 : -1))[0];
   return {
     mileage,
@@ -377,7 +364,6 @@ export function buildAtraFacts(rawInput: AtraFactsInput): AtraFacts {
       last: lastInspection ? [atraLvDate(atraSortableDate(lastInspection.date)), lastInspection.result].filter(Boolean).join(" · ") : "",
       sources: inspectionSources,
     },
-    recalls: { count: recallItems.length, items: recallItems, sources: [...recallSources] },
     flags: { totalLoss: flagEvidence.totalLoss.length > 0, commercial: flagEvidence.commercial.length > 0 },
     flagEvidence,
     previews: buildAtraPreviews(input.vin, input.rows),
@@ -394,8 +380,7 @@ export type AtraFactKey =
   | "countries"
   | "dealer"
   | "listing"
-  | "inspection"
-  | "recalls";
+  | "inspection";
 
 /**
  * Augšā tikai kartītes ar reālu rezultātu (Nils 23.11: «tukšos logus nevajag»).
@@ -411,7 +396,6 @@ export function atraVisibleFacts(f: AtraFacts): AtraFactKey[] {
   if (f.dealer) out.push("dealer");
   if (f.listing.found || f.listing.price) out.push("listing");
   if (f.inspection.until || f.inspection.count > 0) out.push("inspection");
-  if (f.recalls?.count > 0) out.push("recalls");
   return out;
 }
 

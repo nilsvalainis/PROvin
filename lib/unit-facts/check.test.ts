@@ -252,10 +252,12 @@ describe("checkAiCommentFacts", () => {
   });
 
   it("formats verified facts for prompt", () => {
-    const s = formatApplicableUnitFactsForPrompt({ contextText: "Tesla Model 3 2021" });
+    const s = formatApplicableUnitFactsForPrompt({ contextText: "Audi A6 Allroad, dzinējs CLAA 150 kW, DL501" });
     expect(s).toMatch(/^Pārbaudīti fakti/);
     expect(s).toMatch(/nedrīkst būt pretrunā/);
-    expect(s).toMatch(/Model S/);
+    // 01.01.2027 (Nils): atsaukumu faktus AI nedod - tie paliek tikai teksta pārbaudei.
+    expect(formatApplicableUnitFactsForPrompt({ contextText: "Tesla Model 3 2021" })).not.toMatch(/atsaukum|NHTSA/);
+    expect(formatApplicableUnitFactsForPrompt({ contextText: "BMW 530d N57D30" })).not.toMatch(/kampaņa/);
     expect(formatApplicableUnitFactsForPrompt({ contextText: "Opel Zafira" })).toBe("");
   });
 

@@ -60,7 +60,7 @@ const INSPECTION_RE = new RegExp(
   "iu",
 );
 
-/** Ieteikums noskaidrot pie dīlera pēc VIN (atsaukumi) nav klātienes apskate - paliek. */
+/** Ieteikums noskaidrot pie dīlera pēc VIN nav klātienes apskate - paliek. */
 const VIN_CHECK_RE = /pēc\s+VIN/u;
 
 /** «…, tāpēc …» / «…; …» - otrā daļa ir secinājums (bieži klātienes solis). */

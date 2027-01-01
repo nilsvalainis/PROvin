@@ -155,7 +155,7 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     expect(dealerRow).not.toMatch(/-\s?20\s?%/);
     const det = html.slice(html.indexOf("data-dealer-details"));
     expect(det).toContain("Servisa apmeklējumi ar nobraukumu");
-    expect(det).toContain("Reģistrētās eļļas maiņas, remonti, atsaukumi");
+    expect(det).toContain("Reģistrētās eļļas maiņas un remonti");
     expect(html.indexOf("data-dealer-details")).toBeGreaterThan(html.lastIndexOf("</button>", html.indexOf("data-dealer-details")));
     expect(det.slice(0, det.indexOf("</div>"))).not.toMatch(/AutoDNA|CarVertical|CARFAX|24 h/);
 

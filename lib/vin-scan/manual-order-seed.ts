@@ -186,7 +186,6 @@ function asFlags(v: unknown): VinScanFlags | undefined {
   const flags: VinScanFlags = {};
   if (typeof o.wanted === "boolean") flags.wanted = o.wanted;
   if (typeof o.stolen === "boolean") flags.stolen = o.stolen;
-  if (typeof o.recallCount === "number" && Number.isFinite(o.recallCount)) flags.recallCount = o.recallCount;
   if (typeof o.photoCount === "number" && Number.isFinite(o.photoCount)) flags.photoCount = o.photoCount;
   if (typeof o.registrationCountry === "string" && o.registrationCountry.trim()) {
     flags.registrationCountry = o.registrationCountry.trim();

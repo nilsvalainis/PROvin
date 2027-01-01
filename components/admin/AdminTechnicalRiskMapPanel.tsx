@@ -76,17 +76,6 @@ export function AdminTechnicalRiskMapPanel({
               />
               <span>Slēpt EUR joslas (tikai verificēta KB ar datumu; nākamā ģenerēšana)</span>
             </label>
-            <div>
-              <p className="font-semibold">Atsaukumi</p>
-              <ul className="list-disc pl-4">
-                {map.recalls.map((r, i) => (
-                  <li key={`${r.id_or_title}-${i}`}>
-                    {r.id_or_title}
-                    {r.source ? ` (${r.source})` : ""}
-                  </li>
-                ))}
-              </ul>
-            </div>
             {map.risks.length > 0 ? (
               <div>
                 <p className="font-semibold">Avoti kartē</p>

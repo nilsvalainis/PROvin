@@ -2,7 +2,6 @@ import type { CsddFormFields, TirgusFormFields } from "@/lib/admin-source-blocks
 import { iso2ToLvDisplayName } from "@/lib/country-names-lv";
 import { formatDateLv, parseDateLoose, type CardTone } from "@/lib/quick-eval-cards";
 import { parseOdometerKm, type QuickEvalLtabView, type QuickEvalMileageDrop, type QuickEvalMileagePoint } from "@/lib/quick-eval-summary";
-import type { QuickEvalV4Row } from "@/lib/quick-eval-v4";
 import type { QuickEvalSourceItem } from "@/lib/quick-eval-view";
 import { vinScanV4BlockOf } from "@/lib/vin-scan/v4-view";
 
@@ -34,21 +33,6 @@ const km = (raw: string) => {
 };
 const clip = (t: string, max: number) => (t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t);
 const plural = (n: number, one: string, many: string) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : many}`;
-
-/** Atsaukumus ātrajā vērtējumā nerāda (Nils 01.01.2027): ne avotus, ne laukus. */
-export function withoutRecalls<T extends QuickEvalV4Row>(rows: readonly T[]): T[] {
-  return rows
-    .filter((r) => vinScanV4BlockOf(r.id) !== "atsaukumi")
-    .map((r) => {
-      if (!r.recalls?.length && !r.flags?.recallCount) return r;
-      const { recallCount: _drop, ...flags } = r.flags ?? {};
-      return { ...r, recalls: [], flags };
-    });
-}
-
-export function withoutRecallFlags<F extends { text: string }>(flags: readonly F[]): F[] {
-  return flags.filter((f) => !/atsaukum/i.test(f.text));
-}
 
 /** CSDD neatbildēja (nevis «auto nav LV reģistrā»): komentāru bez tā neģenerē. */
 export function quickEvalCsddFailed(data: readonly { key: string }[], empty: readonly Pick<QuickEvalSourceItem, "key" | "tone">[]): boolean {

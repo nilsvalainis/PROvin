@@ -27,7 +27,6 @@ const MAP_JSON = JSON.stringify({
     },
   ],
   damage_interpretation: [],
-  recalls: [{ id_or_title: "nav atrasts", source: "KBA", status_known: false }],
   strengths: [],
   unknowns: [],
 });

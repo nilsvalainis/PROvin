@@ -975,7 +975,6 @@ function ScanView({ peekId, vin, scan, hasListing, show }: { peekId: string; vin
       csdd={scan.csdd}
       csddNotLv={scan.csddNotLv}
       hasListing={hasListing}
-      hideRecalls
       links={quickEvalNordicSearchLinks(vin)}
       onRetry={async () => {
         setBusy(true);

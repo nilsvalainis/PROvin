@@ -16,7 +16,7 @@ import {
   isObligatoryRiskHeading,
   type RiskGroundSignals,
 } from "@/lib/tech-risk-grounding";
-import { splitRiskSections, postprocessTechnicalRiskText, RECALLS_ONLY_WHEN_VEHICLE_SPECIFIC } from "@/lib/tech-risk-text-postprocess";
+import { splitRiskSections, postprocessTechnicalRiskText } from "@/lib/tech-risk-text-postprocess";
 import {
   formatPowertrainKnowledgeForPrompt,
   kbComponentsOf,
@@ -245,29 +245,12 @@ describe("paraugs bez dzinēja koda (2.0 dīzelis 110 kW, manuālā, 2014)", () 
   });
 });
 
-describe("ražotāja atsaukumi tikai ar attiecināmību šim auto", () => {
-  const text = join(ANCHOR, "Ražotāja atsaukumi\nŠim modelim ir bijuši atsaukumi par EGR dzesētāju.");
-  const officialModelLevel = [{ id_or_title: "EGR dzesētājs", source: "https://www.nhtsa.gov/recalls?x=1", status_known: false }];
-
-  it("konstants ieslēgts", () => {
-    expect(RECALLS_ONLY_WHEN_VEHICLE_SPECIFIC).toBe(true);
-  });
-  it("modeļa līmeņa atsaukums ar oficiālu URL - sadaļas nav", () => {
-    const out = postprocessTechnicalRiskText(text, { recalls: officialModelLevel, recallEvidence: { sourceText: "", dealerCampaign: false } });
-    expect(out).not.toMatch(/atsaukum/i);
-  });
-  it("modeļa līmeņa avota rinda - sadaļas nav", () => {
-    const out = postprocessTechnicalRiskText(text, {
-      recalls: officialModelLevel,
-      recallEvidence: { sourceText: "ES Safety Gate: 1 modeļa līmeņa brīdinājums - recall par EGR", dealerCampaign: false },
-    });
-    expect(out).not.toMatch(/atsaukum/i);
-  });
-  it("dīlera kampaņa vai avota ieraksts šim VIN - sadaļa paliek", () => {
-    expect(postprocessTechnicalRiskText(text, { recalls: officialModelLevel, recallEvidence: { sourceText: "", dealerCampaign: true } })).toMatch(/Ražotāja atsaukumi/);
-    expect(
-      postprocessTechnicalRiskText(text, { recalls: officialModelLevel, recallEvidence: { sourceText: "Ražotāja atsaukumi pēc VIN: 1 kampaņa (EGR dzesētājs)", dealerCampaign: false } }),
-    ).toMatch(/Ražotāja atsaukumi/);
+describe("ražotāja atsaukumu riskos nav (01.01.2027)", () => {
+  it("sadaļa pazūd; operatora teksts paliek", () => {
+    const text = join(ANCHOR, "Ražotāja atsaukumi\nŠim modelim ir bijuši atsaukumi par EGR dzesētāju.");
+    expect(postprocessTechnicalRiskText(text)).not.toMatch(/atsaukum/i);
+    const manual = "Atsaukumu par EGR dzesētāju pārbaudīju pats.";
+    expect(postprocessTechnicalRiskText(join(ANCHOR, `EGR dzesētājs\n${manual}`), { keep: manual })).toContain(manual);
   });
 });
 
@@ -339,7 +322,6 @@ describe("pilnā pēcapstrāde (applyTechRiskFinalGuards): DFHA paraugs", () => 
       risks: [],
       code_known_issues: [],
       damage_interpretation: [],
-      recalls: [{ id_or_title: "atsaukums", source: "https://www.nhtsa.gov/x", status_known: false }],
       strengths: [],
       unknowns: [],
     };

@@ -44,7 +44,7 @@ describe("parseFinnikReport", () => {
     expect(parsed!.statusRecords).toMatch(/Eksports: Jā/);
     expect(parsed!.statusRecords).toMatch(/TAXI: Jā/);
     expect(parsed!.statusRecords).toMatch(/Paralēlais imports: Nē/);
-    expect(parsed!.statusRecords).toMatch(/Atsaukumi: nav/);
+    expect(parsed!.statusRecords).not.toMatch(/atsaukum/i);
     expect(parsed!.ownersSummary).toMatch(/Importētājs/);
     expect(parsed!.ownersSummary).toMatch(/04\.08\.2026-šobrīd Autosalons/);
     const apk = parsed!.timeline.find((row) => row.date === "23.12.2024");
@@ -72,7 +72,7 @@ describe("parseFinnikReport", () => {
     expect(kmOf(text, "14.05.2024")).toBeUndefined();
     expect(parsed!.timeline.find((row) => row.date === "15.01.2024")?.event).toBe("Tehniskā apskate");
     expect(parsed!.timeline.find((row) => row.date === "09.05.2025")?.event).toBe("Nobraukums reģistrā");
-    expect(parsed!.statusRecords).toMatch(/Atsaukumi: 1 \(bez apraksta\)/);
+    expect(parsed!.statusRecords).not.toMatch(/atsaukum/i);
     expect(parsed!.aiContextRaw).toMatch(/029/);
     expect(parsed!.aiContextRaw).toMatch(/Sludinājumi/);
     expect(parsed!.aiContextRaw).not.toMatch(/€/);
@@ -95,7 +95,7 @@ describe("parseFinnikReport", () => {
     expect(parsed!.aiContextRaw).toMatch(/22\.9 kWh/);
     expect(parsed!.aiContextRaw).not.toMatch(/248[.,]9/);
     expect(parsed!.aiContextRaw).not.toMatch(/€/);
-    expect(parsed!.statusRecords).toMatch(/Atsaukumi: nav/);
+    expect(parsed!.statusRecords).not.toMatch(/atsaukum/i);
   });
 
   it("parses the Kodiaq scan: taxi on a diesel, clean APK, unknown validity", () => {

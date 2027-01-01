@@ -22,7 +22,7 @@ vi.mock("@/lib/captcha-solver", () => ({
 
 import { runWithVinScanDeadline, scanFetchSmart, vinScanSolverBudgetMs } from "@/lib/vin-scan/http";
 import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
-import { probeCarpass, probeNummerplade } from "@/lib/vin-scan/probes";
+import { probeNummerplade } from "@/lib/vin-scan/probes";
 import { fetchLkfHttp } from "@/lib/vin-sources/lkf-http";
 
 const VIN = "WBA5R1C0XLFH42873";
@@ -149,13 +149,6 @@ describe("zondes ar captcha lapu", () => {
     expect(row.summary).toMatch(/nummerplade\.net: .*reCAPTCHA/);
   });
 
-  it("Car-Pass: captcha lapa bez CSRF -> 0 CapSolver izsaukumu un unknown", async () => {
-    vinHttpFetch.mockResolvedValueOnce(page(RECAPTCHA_HTML));
-    const row = await probeCarpass(ctx());
-    expect(solveCaptcha).not.toHaveBeenCalled();
-    expect(row.status).toBe("unknown");
-    expect(row.summary).toMatch(/Car-Pass: .*reCAPTCHA/);
-  });
 });
 
 describe("lkf.ee CapSolver budžets", () => {
