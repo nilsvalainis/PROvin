@@ -6,6 +6,7 @@ import {
   buildSiteFields,
   SITE_FIELD_KEYS,
   siteClearKeys,
+  siteKeepValues,
   siteColor,
   siteDiffRows,
   siteFuel,
@@ -123,6 +124,13 @@ describe("sūtāmais ieraksts", () => {
     expect(buildSiteFields(car(), v2({ descriptionLv: "No lapas", sync }))).not.toHaveProperty("description_lv");
     expect(buildSiteFields(car(), v2({ descriptionLv: "No lapas!", sync })).description_lv).toBe("No lapas!");
   });
+  it("ar roku rakstīts lapas teksts un krāsa paliek, kamēr Autoparkā tos nemaina", () => {
+    const keep = siteKeepValues({ short_name: ["S-LINE / QUATTRO", "AWD / SUMMUM"], color: ["", "orange"], price: ["1", "2"] });
+    expect(keep).toEqual({ short_name: "AWD / SUMMUM" });
+    const sync = { siteId: 1, keep } as unknown as V2Web["sync"];
+    expect(buildSiteFields(car(), v2({ sync }))).not.toHaveProperty("short_name");
+    expect(buildSiteFields(car({ equipmentLine: "AWD / JAUNS" }), v2({ sync })).short_name).toBe("AWD / JAUNS");
+  });
   it("notīra tikai agrāk sūtītu akcijas cenu un krāsas apzīmējumu", () => {
     expect(siteClearKeys({}, ["new_price", "description_lv", "price"])).toEqual(["new_price"]);
     expect(siteClearKeys({ new_price: 5 }, ["new_price"])).toEqual([]);
@@ -197,9 +205,8 @@ describe("bildes un sasaiste", () => {
       descriptionLv: "Lapas apraksts",
     });
   });
-  it("atšķirības cilvēkam saprotami", () => {
+  it("atšķirības cilvēkam saprotami; krāsa, kas lapā jau ir, paliek un netiek rādīta", () => {
     expect(siteDiffRows({ price: ["15990.00", "14990"], pvn_cena: ["0", "1"], color: ["black", "blue"], plink: ["a", "b"] })).toEqual([
-      { label: "Krāsa", from: "Melna", to: "Zila" },
       { label: "Cena", from: "15 990 €", to: "14 990 €" },
       { label: "PVN iekļauts", from: "Nē", to: "Jā" },
     ]);

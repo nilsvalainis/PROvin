@@ -217,6 +217,7 @@ export function buildSiteFields(car: AutoparksCar, v2: AutoparksCarV2): SiteFiel
   const out: SiteFields = {};
   for (const k of SITE_FIELD_KEYS) {
     const v = all[k];
+    if (web.sync?.keep?.[k] !== undefined && web.sync.keep[k] === String(v)) continue;
     if (v !== null && v !== undefined && v !== "") out[k] = v;
   }
   return out;
@@ -290,12 +291,27 @@ export function adoptSiteValues(web: V2Web, cur: SiteCurrent, mode: V2VatMode): 
 export type SiteCandidate = { id: number; title: string; year: string; mileage: number; price: number; vin_match: boolean; plink: string };
 export type SiteDiffRow = { label: string; from: string; to: string };
 
+/** Ar roku rakstīti mājaslapas lauki: sasaistot esošu auto, tie paliek, ja lapā jau ir aizpildīti. */
+export const SITE_KEEP_KEYS = ["short_name", "color"] as const;
+
+export function siteKeepValues(diff: unknown): Record<string, string> {
+  if (!diff || typeof diff !== "object") return {};
+  const d = diff as Record<string, unknown>;
+  return Object.fromEntries(
+    SITE_KEEP_KEYS.flatMap((k) => {
+      const v = d[k];
+      return Array.isArray(v) && String(v[0] ?? "").trim() && String(v[1] ?? "") ? [[k, String(v[1])]] : [];
+    }),
+  );
+}
+
 export function siteDiffRows(diff: unknown): SiteDiffRow[] {
   if (!diff || typeof diff !== "object") return [];
   const d = diff as Record<string, unknown>;
+  const kept = siteKeepValues(diff);
   return SITE_FIELD_KEYS.flatMap((k) => {
     const v = d[k];
-    return Array.isArray(v) ? [{ label: SITE_FIELD_LV[k], from: siteValueLv(k, v[0]), to: siteValueLv(k, v[1]) }] : [];
+    return Array.isArray(v) && !(k in kept) ? [{ label: SITE_FIELD_LV[k], from: siteValueLv(k, v[0]), to: siteValueLv(k, v[1]) }] : [];
   });
 }
 

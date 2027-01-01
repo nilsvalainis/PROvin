@@ -239,6 +239,8 @@ export type V2WebSync = {
   sentKeys: string[];
   /** Apraksts, kāds tas bija mājaslapā sasaistes brīdī (kamēr nav mainīts, to nesūta). */
   descBase: string;
+  /** Autoparka vērtības sasaistes brīdī laukiem, kuros paliek mājaslapas teksts (kamēr Autoparkā nav mainītas, tās nesūta). */
+  keep: Record<string, string>;
   sitePhotos: number;
   at: string;
   error: string;
@@ -478,6 +480,9 @@ function normalizeV2WebSync(raw: unknown): V2WebSync | null {
     photosHash: str(raw.photosHash, 64),
     sentKeys: strList(raw.sentKeys, 40),
     descBase: multiline(raw.descBase, 8000),
+    keep: isObj(raw.keep)
+      ? Object.fromEntries(Object.entries(raw.keep).slice(0, 10).flatMap(([k, v]) => (typeof v === "string" && v ? [[k.slice(0, 40), v.slice(0, 1000)]] : [])))
+      : {},
     sitePhotos: n(raw.sitePhotos),
     at: str(raw.at, 40),
     error: str(raw.error, 60),

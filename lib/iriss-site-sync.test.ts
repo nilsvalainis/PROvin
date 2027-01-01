@@ -41,7 +41,7 @@ function reply(c: Call): [number, Record<string, unknown>] {
   const info = () => ({ ok: true, id: site.car!.id, plink: "volvo-xc60/", status: site.car!.status, photos: 7, current });
   if (c.action === "upsert") {
     if (!site.car) {
-      if (c.dza_id) return [200, { ok: true, id: c.dza_id, plink: "volvo-xc60/", status: 1, photos: 7, current, diff: { price: ["15000", "15990"] } }];
+      if (c.dza_id) return [200, { ok: true, id: c.dza_id, plink: "volvo-xc60/", status: 1, photos: 7, current, diff: { price: ["15000", "15990"], short_name: ["INDIVIDUAL / AWD / 176 600 KM", "AWD / SUMMUM"] } }];
       if (c.dry_run) return [200, { ok: true, id: 0, candidates: site.candidates }];
       if (site.candidates.length && !c.create) return [409, { ok: false, error: "ir_lidzigi" }];
       site.car = { id: 501, status: 0 };
@@ -141,7 +141,8 @@ describe("sūtīšana uz mājaslapu", () => {
     expect(actions()).toEqual(["upsert?", "link", "upsert", "status"]);
     expect(calls[2]!.fields).not.toHaveProperty("description_lv");
     expect(web()).toMatchObject({ bodyType: "sedan", warranty: true, descriptionLv: "Lapas apraksts", photoIds: null });
-    expect(web().sync).toMatchObject({ siteId: 210, created: false, sitePhotos: 7 });
+    expect(web().sync).toMatchObject({ siteId: 210, created: false, sitePhotos: 7, keep: { short_name: "AWD / SUMMUM" } });
+    expect(calls[2]!.fields).not.toHaveProperty("short_name");
   });
 
   it("statusa maiņa fonā: rezervēts - tikai atzīme, pārdots - noņem; «sold» nekad nesūta", async () => {

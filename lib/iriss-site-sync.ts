@@ -11,6 +11,7 @@ import {
   SITE_URL,
   siteClearKeys,
   siteDiffRows,
+  siteKeepValues,
   siteStateDiff,
   siteKeepsPhotos,
   sitePhotoOrder,
@@ -110,6 +111,7 @@ const emptySync = (): V2WebSync => ({
   photosHash: "",
   sentKeys: [],
   descBase: "",
+  keep: {},
   sitePhotos: 0,
   at: "",
   error: "",
@@ -206,6 +208,7 @@ export async function syncCarToSite(
               slug: link.data.plink ?? "",
               sitePhotos: link.data.photos ?? 0,
               descBase: cur?.description.trim() ?? "",
+              keep: siteKeepValues(dry.data.diff),
             },
           };
           return { result: c, write: true, history: [{ field: "web.sync", from: "", to: "Sasaistīts ar esošu auto lapā" }] };
