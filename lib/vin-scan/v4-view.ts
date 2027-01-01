@@ -5,21 +5,20 @@
  *
  * Nila bloku kārtība (26.11, stingri):
  *  1) Galvenā informācija + «Uzmanību», 2) CSDD 3 soļos, 3) LTAB, 4) izsoļu dati, 5) ārvalstu reģistri,
- *  6) maksas pakalpojumi, 7) maksas atskaišu bezmaksas priekšskatījumi, 8) viss pārējais, 9) atsaukumi beigās.
+ *  6) maksas pakalpojumi, 7) maksas atskaišu bezmaksas priekšskatījumi, 8) viss pārējais. Atsaukumi izņemti 01.01.2027.
  */
 import type { AtraFacts } from "@/lib/atra-parbaude-facts";
 import type { VinScanBrowserCheck } from "@/lib/vin-scan/types";
 import { vinScanSourceCategory, vinScanSourceLinkOnly, groupVinScanByCategory } from "@/lib/vin-scan/catalog";
 
 /** Avotu bloki, kas zīmējas no VIN SCAN rindām (CSDD, LTAB un maksas saraksts ir atsevišķi). */
-export type VinScanV4BlockId = "izsoles" | "arvalstu" | "prieksskati" | "citi" | "atsaukumi";
+export type VinScanV4BlockId = "izsoles" | "arvalstu" | "prieksskati" | "citi";
 
 export const VIN_SCAN_V4_BLOCKS: readonly { id: VinScanV4BlockId; label: string }[] = [
   { id: "izsoles", label: "Izsoļu dati" },
   { id: "arvalstu", label: "Ārvalstu reģistri" },
   { id: "prieksskati", label: "Maksas atskaišu priekšskatījumi" },
   { id: "citi", label: "Citi avoti" },
-  { id: "atsaukumi", label: "Atsaukumi" },
 ];
 
 /** Maksas atskaišu bezmaksas priekšskatījumi (7. bloks). */
@@ -54,7 +53,6 @@ export function vinScanV4BlockOf(id: string): VinScanV4BlockId | "csdd" | null {
   const category = vinScanSourceCategory(id);
   if (!category) return null;
   if (category === "izsoles") return "izsoles";
-  if (category === "atsaukumi") return "atsaukumi";
   if (category === "registri" || FOREIGN_EXTRA_IDS.has(id)) return "arvalstu";
   return "citi";
 }
@@ -179,7 +177,7 @@ export function vinScanV4Notice(row: VinScanV4RowLike): VinScanV4Notice {
     case "manual":
       return plain("pārbaudi pats");
     case "unknown":
-      // Safety Gate: marka nav starp jaunākajiem - nevar apgalvot «nav», bet tā nav kļūda.
+      // Avots atbildēja nenoteikti - nevar apgalvot «nav», bet tā nav kļūda.
       return plain("nav atrasts", "pārbaudi saitē");
     case "browser_only":
       if (/var neattiekties|attiecas tikai/i.test(text)) return plain("nav piemērojams");
@@ -264,7 +262,7 @@ export function vinScanV4StatusLine(layout: Pick<VinScanV4Layout<unknown>, "coun
 
 export type VinScanV4Flag = { text: string; source: string };
 
-/** Sarkanie karogi no faktiem (tikai augstas ticamības: km kritums, meklēšana, negadījumi, totāla bojāeja, atsaukumi). */
+/** Sarkanie karogi no faktiem (tikai augstas ticamības: km kritums, meklēšana, negadījumi, totāla bojāeja). */
 export function buildVinScanV4Attention(facts: AtraFacts | null, extra: readonly VinScanV4Flag[] = []): VinScanV4Flag[] {
   if (!facts) return [...extra];
   const out: VinScanV4Flag[] = [];
@@ -284,9 +282,6 @@ export function buildVinScanV4Attention(facts: AtraFacts | null, extra: readonly
       text: `Negadījumi / bojājumi: ${facts.incidents.count}`,
       source: facts.incidents.sources.join(" · "),
     });
-  }
-  if (facts.recalls.count) {
-    out.push({ text: `Atsaukumi: ${facts.recalls.count}`, source: facts.recalls.sources.join(" · ") });
   }
   if (facts.listing.kmDeviates) out.push({ text: "Sludinājuma km mazāks par zināmo", source: "Sludinājuma vēsture" });
   return [...out, ...extra];

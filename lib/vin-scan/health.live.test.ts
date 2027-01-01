@@ -86,22 +86,6 @@ const LIVE_SOURCES: LiveSource[] = [
       return jsonStatus(res.status, res.text, found, []);
     },
   },
-  {
-    id: "nhtsa_recalls",
-    fetch: async (vin) => {
-      const res = await httpGet(
-        `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(vin)}?format=json`,
-      );
-      if (!res.ok) return { status: "unknown", summary: `vPIC HTTP ${res.status}` };
-      try {
-        const row = (JSON.parse(res.text) as { Results?: { Make?: string }[] }).Results?.[0];
-        if (!row?.Make) return { status: "none", summary: "vPIC bez markas" };
-        return { status: "found", summary: row.Make };
-      } catch {
-        return { status: "unknown", summary: "vPIC nav JSON" };
-      }
-    },
-  },
 ];
 
 describe.skipIf(!live)("VIN SCAN live HTTP veselība", () => {

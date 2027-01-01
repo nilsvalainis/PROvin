@@ -10,6 +10,7 @@ import { get, put } from "@vercel/blob";
 
 import { ORDER_VIN_SCAN_BROWSER_IMPORT_IDS } from "@/lib/order-vin-scan";
 import { overlayVinScanBrowserImports, type VinScanBrowserImport } from "@/lib/vin-scan/browser-import-overlay";
+import { withoutVinScanRecalls } from "@/lib/vin-scan/no-recalls";
 import { vinScanIndicatorsFresh } from "@/lib/vin-scan/source-ttl";
 import type { JojNameDict } from "@/lib/vin-scan/joj-labels";
 import { thecarapiDetailPathAllowed } from "@/lib/vin-scan/parse-thecarapi";
@@ -149,7 +150,7 @@ function asSnapshot(raw: unknown): VinScanSnapshot | null {
   if (!vin) return null;
   if (typeof o.scannedAt !== "string" || !Array.isArray(o.indicators)) return null;
   const plates = o.plates && typeof o.plates === "object" ? { ...emptyVinScanPlates(), ...(o.plates as VinScanPlates) } : emptyVinScanPlates();
-  return { vin, plates, scannedAt: o.scannedAt, indicators: o.indicators as VinScanIndicator[] };
+  return { vin, plates, scannedAt: o.scannedAt, indicators: withoutVinScanRecalls(o.indicators as VinScanIndicator[]) };
 }
 
 /** Svaigs pēc katras rindas TTL (`lib/vin-scan/source-ttl.ts`), nevis viena 12 h robeža. */

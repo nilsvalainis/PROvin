@@ -29,7 +29,6 @@ export type QuickEvalV4Row = {
   listings?: { date: string; price?: string; odometer?: string }[];
   flags?: VinScanIndicator["flags"];
   inspections?: VinScanIndicator["inspections"];
-  recalls?: VinScanIndicator["recalls"];
   auctions?: VinScanIndicator["auctions"];
 };
 

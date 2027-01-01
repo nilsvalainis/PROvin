@@ -138,17 +138,10 @@ export type TechnicalRiskMapTimingDrive = {
   sources: Array<{ title: string; url: string; accessed: string }>;
 };
 
-export type TechnicalRiskRecall = {
-  id_or_title: string;
-  source: string;
-  status_known: boolean;
-};
-
 export type TechnicalRiskMap = {
   identification: TechnicalRiskIdentification;
   risks: TechnicalRiskMapItem[];
   damage_interpretation: unknown[];
-  recalls: TechnicalRiskRecall[];
   strengths: Array<{ text: string; source: string }>;
   unknowns: string[];
   /** 17.12 (C): šī koda tipiskās kaites (obligāts kartes lauks; vecām kartēm nav). */
@@ -250,36 +243,6 @@ function parseRisk(raw: unknown, index: number): TechnicalRiskMapItem | null {
   };
 }
 
-function parseRecalls(raw: unknown): TechnicalRiskRecall[] {
-  if (!Array.isArray(raw) || raw.length === 0) {
-    return [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }];
-  }
-  const out: TechnicalRiskRecall[] = [];
-  for (const item of raw) {
-    if (typeof item === "string" && item.trim()) {
-      const title = item.trim();
-      out.push({
-        id_or_title: title,
-        source: /nav atrasts/i.test(title) ? "meklēšana" : "",
-        status_known: false,
-      });
-      continue;
-    }
-    if (!item || typeof item !== "object") continue;
-    const o = item as Record<string, unknown>;
-    const title = str(o.id_or_title) || str(o.title) || str(o.id);
-    if (!title) continue;
-    out.push({
-      id_or_title: title,
-      source: str(o.source),
-      status_known: o.status_known === true,
-    });
-  }
-  return out.length > 0
-    ? out
-    : [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }];
-}
-
 function parseKnownIssues(raw: unknown): TechnicalRiskCodeKnownIssue[] {
   if (!Array.isArray(raw)) return [];
   const out: TechnicalRiskCodeKnownIssue[] = [];
@@ -370,7 +333,6 @@ export function parseTechnicalRiskMap(raw: unknown): TechnicalRiskMap | null {
     },
     risks,
     damage_interpretation: Array.isArray(o.damage_interpretation) ? o.damage_interpretation : [],
-    recalls: parseRecalls(o.recalls),
     strengths,
     unknowns,
     ...(Array.isArray(o.code_known_issues) ? { code_known_issues: parseKnownIssues(o.code_known_issues) } : {}),

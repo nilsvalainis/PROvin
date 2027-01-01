@@ -34,7 +34,6 @@ export type FinnikParsedReport = {
   exportStatus: FinnikTaxi | null;
   exportDate: string;
   parallelImport: FinnikTaxi | null;
-  recalls: string;
   apkValidUntil: string;
   apkValidUnknown: boolean;
   plateInvalid: boolean;
@@ -250,7 +249,6 @@ export function parseFinnikReport(text: string): FinnikParsedReport | null {
   let taxi: FinnikTaxi | null = null;
   let exportStatus: FinnikTaxi | null = null;
   let parallelImport: FinnikTaxi | null = null;
-  let recalls = "";
   let apkValidUntil = "";
   let apkValidUnknown = false;
   let plateInvalid = false;
@@ -272,15 +270,6 @@ export function parseFinnikReport(text: string): FinnikParsedReport | null {
     if (/^Parallel geïmporteerd$/i.test(line) && parallelImport == null) parallelImport = yn(next);
     const parallelSame = /^Parallel geïmporteerd(Ja|Nee)$/i.exec(line);
     if (parallelSame) parallelImport = yn(parallelSame[1]!);
-
-    if (/^Terugroepacties$/i.test(line) && !recalls) {
-      if (/^(geen|nee)$/i.test(next)) recalls = "nav";
-      else if (/^\d+$/.test(next)) recalls = next;
-    }
-    const recallSame = /^Terugroepacties(Geen|Nee|\d+)$/i.exec(line);
-    if (recallSame && !recalls) {
-      recalls = /^(geen|nee)$/i.test(recallSame[1]!) ? "nav" : recallSame[1]!;
-    }
 
     if (/^(APK GELDIG TOT|Vervaldatum APK)$/i.test(line)) {
       if (/^onbekend$/i.test(next)) apkValidUnknown = true;
@@ -407,8 +396,6 @@ export function parseFinnikReport(text: string): FinnikParsedReport | null {
   else if (exportStatus === "nee") statusLines.push("Eksports: Nē");
   if (parallelImport === "ja") statusLines.push("Paralēlais imports: Jā");
   if (parallelImport === "nee") statusLines.push("Paralēlais imports: Nē");
-  if (recalls === "nav") statusLines.push("Atsaukumi: nav");
-  else if (recalls) statusLines.push(`Atsaukumi: ${recalls} (bez apraksta)`);
   if (apkValidUntil) statusLines.push(`APK derīga līdz: ${apkValidUntil}`);
   else if (apkValidUnknown) statusLines.push("APK derīga līdz: nav datu");
   if (plateInvalid) statusLines.push("Numura statuss: nederīgs");
@@ -453,7 +440,6 @@ export function parseFinnikReport(text: string): FinnikParsedReport | null {
     exportStatus,
     exportDate,
     parallelImport,
-    recalls,
     apkValidUntil,
     apkValidUnknown,
     plateInvalid,

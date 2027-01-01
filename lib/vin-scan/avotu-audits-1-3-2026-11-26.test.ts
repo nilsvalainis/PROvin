@@ -24,7 +24,7 @@ function factsFor(vin: string, rows: AtraFactRow[]) {
 
 describe("1. saišu avoti (0 trāpījumu / CapSolver bez rezultāta / dublikāts)", () => {
   it("netiek palaisti automātiski: ne VIN SCAN, ne Ātrā pārbaude, ne pasūtījuma auto-scan", () => {
-    for (const id of ["nummerplade", "biluppgifter", "stat_vin", "checkcar_vin", "plc_auction", "bidfax", "poctra", "carpass", "traficom", "regitra", "recall_vw", "recall_bmw", "recall_mercedes", "recall_volvo", "recall_toyota"]) {
+    for (const id of ["nummerplade", "biluppgifter", "stat_vin", "checkcar_vin", "plc_auction", "bidfax", "poctra", "traficom", "regitra"]) {
       expect(vinScanSourceLinkOnly(id), id).toBe(true);
       expect(freeVinScanSourceIds(), id).not.toContain(id);
       expect(vinScanPipelineSourceIds(), id).not.toContain(id);
@@ -37,20 +37,18 @@ describe("1. saišu avoti (0 trāpījumu / CapSolver bez rezultāta / dublikāts
     }
   });
 
-  it("paliek kā saites «Atvērt pārlūkā»: ražotāja atsaukums tikai pēc WMI markas, nummerplade bez dublēšanas", () => {
+  it("paliek kā saites «Atvērt pārlūkā»: nummerplade bez dublēšanas, ražotāju atsaukumu saišu nav", () => {
     const links = vinScanManualLinks(VOLVO_VIN);
     const ids = links.map((l) => l.id);
     // 26.11 Nila lēmums: LT policija un AucHistory izņemti pilnībā - arī kā saites.
     expect(ids).not.toContain("auchistory");
     expect(ids).not.toContain("lt_itpr");
     expect(ids).toContain("stat_vin");
-    expect(ids).toContain("recall_volvo");
-    expect(ids).not.toContain("recall_bmw");
-    expect(ids).not.toContain("recall_vw");
+    expect(ids.filter((id) => /recall|carpass/.test(id))).toEqual([]);
     expect(links.every((l) => /^https:\/\//.test(l.href))).toBe(true);
     expect(links.some((l) => /auchistory|epolicija/.test(l.href))).toBe(false);
     expect(vinScanManualLinks("")).toEqual([]);
-    expect(VIN_SCAN_LINK_ONLY_IDS.length).toBe(23);
+    expect(VIN_SCAN_LINK_ONLY_IDS.length).toBe(11);
   });
 
   it("veca momentuzņēmuma «pārlūks» rinda neskaitās, rinda ar reāliem datiem (pārlūka imports) paliek", () => {
@@ -119,8 +117,8 @@ describe("3. vPIC modelis nav galvenais ne-ASV auto", () => {
     expect(pickVinScanVehicle([vpicRow])?.model).toBe("740 Series");
   });
 
-  it("Safety Gate gaida tā paša skenējuma reģistru modeli (CSDD), nevis vPIC", async () => {
-    const hint = createVinScanVehicleHint(["vin_decode", "csdd", "tjekbil", "eu_safety_gate"], { waitMs: 2_000 });
+  it("gaida tā paša skenējuma reģistru modeli (CSDD), nevis vPIC", async () => {
+    const hint = createVinScanVehicleHint(["vin_decode", "csdd", "tjekbil"], { waitMs: 2_000 });
     const pending = hint.wait();
     hint.report(vpicRow);
     hint.report({ id: "csdd", status: "found", vehicle: { make: "VOLVO", model: "V60", year: "2014" } });
@@ -129,7 +127,7 @@ describe("3. vPIC modelis nav galvenais ne-ASV auto", () => {
   });
 
   it("bez reģistru avotiem hint uzreiz ir null (vPIC rezerve probe pusē)", async () => {
-    const hint = createVinScanVehicleHint(["vin_decode", "eu_safety_gate"], { waitMs: 5_000 });
+    const hint = createVinScanVehicleHint(["vin_decode"], { waitMs: 5_000 });
     await expect(hint.wait()).resolves.toBeNull();
   });
 });

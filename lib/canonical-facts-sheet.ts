@@ -1,7 +1,7 @@
 /**
  * Deterministiska „KANONISKIE FAKTI” lapa ✨ promptiem (2–4k rakstzīmes).
  * Bez LLM: īpašnieki, nobraukums + forenzika, negadījumi, TA, dīleris (LV),
- * atsaukumi, sludinājums, foto kopsavilkums. Nav EUR remonta tāmes.
+ * sludinājums, foto kopsavilkums. Nav EUR remonta tāmes.
  */
 import { SMALL_ODOMETER_DROP_MAX_KM, smallOdometerDropSentenceLv, type SmallOdometerDrop } from "@/lib/odometer-small-drop";
 import { CSDD_EMISSIONS_FACTS_TITLE, csddEmissionFactLines } from "@/lib/csdd-inspection-emissions";
@@ -1291,11 +1291,12 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
     for (const row of facts.registryStatusLines.slice(0, 10)) lines.push(`- ${row}`);
   }
 
-  lines.push(
-    `Atsaukumi / kampaņu kodi datos: ${facts.recallCodes.length ? facts.recallCodes.join(", ") : "nav fiksētu kodu"}`,
-  );
+  // 01.01.2027 (Nils): ražotāja atsaukumu faktu lapā nav; dīlera kampaņa - tikai dīlera komentāram.
   if (facts.dealerCampaigns.length > 0) {
-    lines.push(`- Dīlera kampaņas: ${facts.dealerCampaigns.length}`);
+    const codes = facts.dealerCampaigns.map((r) => (r.campaignCode ?? "").toUpperCase()).filter(Boolean);
+    lines.push(
+      `Dīlera kampaņas (TIKAI dīlera komentāram, citur nepiemin): ${facts.dealerCampaigns.length}${codes.length ? ` - ${[...new Set(codes)].join(", ")}` : ""}`,
+    );
   }
 
   if (facts.listingSummary) {

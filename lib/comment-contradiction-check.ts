@@ -1272,13 +1272,11 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
     sheet.match(/(?:Bojājumi \(visi avoti[^)]*\)|Bojājumu avotu ieraksti \([^)]*\)):\s*(\d+)/)?.[1] ?? 0,
   );
   const reportIncidentCount = Number(sheet.match(/Negadījumi atskaitē \([^)]*\):\s*(\d+)/)?.[1] ?? 0);
-  const recallLine = sheet.match(/Atsaukumi \/ kampaņu kodi datos:\s*([^\n]+)/)?.[1] ?? "";
-  const recallCodes = /nav fiksētu/i.test(recallLine)
-    ? []
-    : recallLine
-        .split(",")
-        .map((s) => s.trim())
-        .filter((s) => s && !/^nav/i.test(s));
+  const recallLine = sheet.match(/Dīlera kampaņas \([^)]*\): \d+ - ([^\n]+)/)?.[1] ?? "";
+  const recallCodes = recallLine
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const maxRollbackDropKm = rollbacks.reduce((n, b) => Math.max(n, b.minDropKm), 0);
   const facts: CanonicalFacts = {
     vin: sheet.match(/VIN:\s*(\S+)/)?.[1] ?? "",

@@ -15,7 +15,6 @@ import {
   vinScanUserscriptMeetsMin,
   vinScanUserscriptMinLabel,
   vinScanUserscriptUpdateNeeded,
-  vwGroupRecallCheckUrl,
 } from "@/lib/vin-scan/catalog";
 import { VIN_SCAN_BROWSER_AUTO_CLICK_IDS } from "@/lib/vin-scan/browser-click-policy";
 import {
@@ -121,7 +120,6 @@ describe("userscript metadati pret VIN SCAN katalogu", () => {
     }
     expect(userscriptMatchesUrl(meta, "https://fu-regnr.transportstyrelsen.se/extweb/sok")).toBe(true);
     expect(userscriptMatchesUrl(meta, "https://carinfo.se/fordon/abc123")).toBe(true);
-    expect(userscriptMatchesUrl(meta, vwGroupRecallCheckUrl(VIN))).toBe(true);
     expect(userscriptMatchesUrl(meta, "https://www.vp.gov.lv/lv/mekletie-transportlidzekli")).toBe(false);
     expect(userscriptMatchesUrl(meta, "https://www.check-mot.service.gov.uk/")).toBe(false);
     expect(userscriptMatchesUrl(meta, "https://www.volkswagen.co.uk/en/owners-and-services/recalls.html")).toBe(false);
@@ -319,7 +317,7 @@ describe("userscript admin lapā: skenēšanas rinda", () => {
     for (const item of VIN_SCAN_BROWSER_CATALOG) {
       expect(scanQueueUrl(item.id), item.id).toBe(item.openUrl(vin));
     }
-    expect(VIN_SCAN_SOURCE_IDS).toHaveLength(49);
+    expect(VIN_SCAN_SOURCE_IDS).toHaveLength(34);
     expect(VIN_SCAN_SOURCE_IDS).toContain("joj_copart_iaai");
     expect(VIN_SCAN_SOURCE_IDS).toContain("thecarapi_eu");
     expect(VIN_SCAN_BROWSER_IDS).not.toContain("joj_copart_iaai");
@@ -348,11 +346,6 @@ describe("userscript admin lapā: skenēšanas rinda", () => {
       expect(VIN_SCAN_SOURCE_IDS).not.toContain(removed);
       expect(scanQueueUrl(removed), removed).toBe("");
     }
-  });
-
-  it("VW grupas atsaukumiem atver GOV.UK pārbaudi, nevis ražotāja lapu", () => {
-    expect(scanQueueUrl("recall_vw")).toBe(vwGroupRecallCheckUrl(VIN));
-    expect(new URL(scanQueueUrl("recall_vw")).hostname).toBe("www.gov.uk");
   });
 
   it("rindā saglabā VIN un avotus, lai avota cilne zina, ko pārbaudīt", () => {
@@ -426,16 +419,6 @@ describe("userscript avota lapā skenēšanas laikā", () => {
       summary: "12 ieraksti CARFAX priekšskatījumā",
     });
     expect(run.errors).toEqual([]);
-  });
-
-  it("GOV.UK atsaukumi: tikai pārlūkā, bez automātiskas nolasīšanas", () => {
-    const { result } = probeSourcePage("recall_vw", vwGroupRecallCheckUrl(VIN), "Check if a vehicle has been recalled");
-    expect(result).toMatchObject({
-      id: "recall_vw",
-      status: "browser_only",
-      summary: "Lielbritānijas GOV.UK atsaukumu pārbaude pārlūkā",
-    });
-    expect(result?.html).toBeUndefined();
   });
 
   it("checkcar.vin: no sākumlapas pāriet uz atskaites lapu ar VIN", () => {

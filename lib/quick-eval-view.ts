@@ -102,7 +102,7 @@ export function quickEvalBasics(args: {
   };
 }
 
-/** VIN dekodēšana un markas atsaukumi atbild vienmēr - tie vēl nav dati par šo auto. */
+/** VIN dekodēšana atbild vienmēr - tie vēl nav dati par šo auto. */
 const NOT_HISTORY = new Set(["vin_decode", "eu_safety_gate"]);
 
 function hostOf(url: string): string {

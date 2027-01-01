@@ -4,7 +4,7 @@
  * 1) Deterministiskie sargi (bez AI, bez maksas) - Nila likumi, kurus var pārbaudīt ar kodu:
  *    - risku sadaļā «Stiprās puses / Plusi» (TIKAI RISKS, 16.12);
  *    - avotu nosaukumi (KBA, NHTSA, Safety Gate, EUCARIS, Car-Pass, RAPEX) klienta tekstā, kuru nav avotu datos;
- *    - «nav uzrādīta zādzība / norakstīšana / atsaukumi» bez šādas pārbaudes avotu datos;
+ *    - «nav uzrādīta zādzība / norakstīšana» bez šādas pārbaudes avotu datos;
  *    - «citos avotos nav iespējams / nav pieejams» - apgalvojums par citiem avotiem, ko neviens avots nesaka;
  *    - «pajautājiet / lūdziet pārdevējam» starpnieku ķēdē (17.12);
  *    - «izvests / eksportēts», ja avotos nav eksporta (09.12);

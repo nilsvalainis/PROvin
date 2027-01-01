@@ -1081,7 +1081,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
       // Īpašnieku maiņas veido `collectForeignOwnerChangeEvents` (Latvija tikai CSDD, dedup starp avotiem).
       if (isOwnerChangeDescription(description)) continue;
       // 04.12 (Audi RS6): car.info «Model added to EU:s risk database» ir paziņojums par modeli, ne notikums ar auto -
-      // laika joslā nav (Safety Gate atsaukumi ir savā blokā) un nerada valsts maiņu.
+      // laika joslā nav un nerada valsts maiņu.
       if (carinfoEventIsModelNotice(description)) continue;
       const kind = informational
         ? classifyInformationalVendorTimelineKind(description)

@@ -14,7 +14,6 @@ import type { VinScanParse } from "@/lib/vin-scan/types";
 
 const VOLVO_VIN = "YV1FW7BCDE1234567";
 const VW_DE_VIN = "WVWZZZ3CZEE123456";
-const US_VIN = "1FTFW1ET5DFC10312";
 
 function row(id: string, label: string, country: string, parsed: VinScanParse): AtraFactRow {
   return { id, label, country, ...parsed, openUrl: parsed.openUrl ?? undefined };
@@ -64,7 +63,7 @@ describe("4. dati, kas avotos ir, bet UI tos izmeta", () => {
     expect(f.countries).toEqual(["EE"]);
   });
 
-  it("tjekbil VIN SCAN: nobraukuma žurnāls, meklēšanā un RAPEX atsaukumi", () => {
+  it("tjekbil VIN SCAN: nobraukuma žurnāls, meklēšanā; bez RAPEX atsaukumiem", () => {
     const dmr = {
       basic: { maerkeTypeNavn: "VW", modelTypeNavn: "Passat", regNr: "AB12345", koeretoejId: 9001, foersteRegistreringDato: "2015-03-01" },
     };
@@ -72,18 +71,16 @@ describe("4. dati, kas avotos ir, bet UI tos izmeta", () => {
     const parsed = tjekbilScanWithExtras(base, dmr, {
       mileagelogs: [{ mileage: 150000, mileageAt: "2020-05-01", origin: 10 }],
       wanted: [{ date: "2022-01-01" }],
-      rapex: [{ title: "Gaisa spilvens", date: "2021-02-03" }],
     });
     expect(parsed.mileage).toEqual([{ date: "2020-05-01", odometer: "150000" }]);
-    expect(parsed.flags).toMatchObject({ registrationCountry: "DK", wanted: true, recallCount: 1 });
-    expect(parsed.recalls).toEqual([{ title: "Gaisa spilvens", date: "2021-02-03" }]);
+    expect(parsed.flags).toMatchObject({ registrationCountry: "DK", wanted: true });
+    expect(JSON.stringify(parsed)).not.toMatch(/recall|rapex|atsaukum/i);
     expect(parsed.vehicle).toEqual(base.vehicle);
     const f = factsFor(VW_DE_VIN, [row("tjekbil", "tjekbil.dk", "DK", parsed)]);
     expect(f.wanted).toEqual(["tjekbil.dk"]);
-    expect(f.recalls.count).toBe(1);
-    expect(atraVisibleFacts(f)).toEqual(expect.arrayContaining(["mileage", "wanted", "recalls"]));
+    expect(atraVisibleFacts(f)).toEqual(expect.arrayContaining(["mileage", "wanted"]));
     // Nav atrasts DMR - nekas netiek pievienots.
-    expect(tjekbilScanWithExtras({ status: "none", summary: "x" }, dmr, { mileagelogs: null, wanted: null, rapex: null })).toEqual({
+    expect(tjekbilScanWithExtras({ status: "none", summary: "x" }, dmr, { mileagelogs: null, wanted: null })).toEqual({
       status: "none",
       summary: "x",
     });
@@ -129,33 +126,6 @@ describe("4. dati, kas avotos ir, bet UI tos izmeta", () => {
     const f = factsFor(VW_DE_VIN, [row("carfax_eu", "CARFAX.eu", "EU", parsed)]);
     expect(f.countries).toEqual(["DE", "LV", "NL"]);
     expect(atraVisibleFacts(f)).toContain("countries");
-  });
-
-  it("atsaukumi (ES Safety Gate modeļa līmenī, NHTSA) -> kartīte «Atsaukumi»; markas līmenis nē", () => {
-    const sg: AtraFactRow = {
-      id: "eu_safety_gate",
-      label: "ES Safety Gate",
-      country: "EU",
-      status: "found",
-      summary: "ES Safety Gate: 1 modeļa līmeņa brīdinājums - VOLVO V60 (…)",
-      recalls: [{ title: "A12/00123/24, V60, traumu risks", date: "2024-03-01" }],
-    };
-    const nhtsa: AtraFactRow = {
-      id: "nhtsa_recalls",
-      label: "NHTSA",
-      country: "US",
-      status: "found",
-      summary: "NHTSA: 1 atsaukums",
-      recalls: [{ title: "AIR BAGS", date: "2019-07-01" }],
-    };
-    const f = factsFor(US_VIN, [sg, nhtsa]);
-    expect(f.recalls.count).toBe(2);
-    expect(f.recalls.items[0]).toBe("01.03.2024 A12/00123/24, V60, traumu risks");
-    expect(f.recalls.sources).toEqual(["ES Safety Gate", "NHTSA"]);
-    expect(atraVisibleFacts(f)).toContain("recalls");
-    const brandOnly = factsFor(VOLVO_VIN, [{ ...sg, summary: "ES Safety Gate: 3 markas līmeņa brīdinājumi - VOLVO, modelis nav zināms" }]);
-    expect(brandOnly.recalls.count).toBe(0);
-    expect(atraVisibleFacts(brandOnly)).not.toContain("recalls");
   });
 
   it("CARFAX.eu dod marku/modeli (VIN SCAN auto nosaukumam, ne vPIC)", () => {

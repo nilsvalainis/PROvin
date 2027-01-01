@@ -41,13 +41,13 @@ describe("probeRdw (bez tīkla, RDW fikstūras)", () => {
     scanFetch.mockReset();
   });
 
-  it("nolasa pamatdatus, APK defektus, atsaukumus un degvielu; saite uz ovi.rdw.nl ar numuru", async () => {
+  it("nolasa pamatdatus, APK defektus un degvielu; atsaukumu kopas neprasa; saite uz ovi.rdw.nl ar numuru", async () => {
     routeRdw();
     const row = await probeRdw(ctx("GX441K"));
     expect(row.status).toBe("found");
     expect(row.summary).toContain("NAP: loģisks");
     expect(row.detail).toContain("APK 23.12.2024 - 3 defekti");
-    expect(row.detail).toContain("Atsaukums MGP260229 26.06.2026 [atvērts]");
+    expect(`${row.summary} ${row.detail}`).not.toMatch(/atsaukum/i);
     expect(row.openUrl).toBe("https://ovi.rdw.nl/?kenteken=GX441K");
     const urls = scanFetch.mock.calls.map((call) => String(call[0]));
     expect(urls[0]).toContain("m9d7-ebf2.json?kenteken=GX441K");
@@ -55,16 +55,14 @@ describe("probeRdw (bez tīkla, RDW fikstūras)", () => {
     expect(urls.some((u) => u.includes("aiee-iswj"))).toBe(false);
     const defs = decodeURIComponent((urls.find((u) => u.includes("hx2c-gt7k")) ?? "").replace(/\+/g, " "));
     expect(defs).toContain("gebrek_identificatie in('393','205','AC5')");
-    const recalls = decodeURIComponent((urls.find((u) => u.includes("j9yg-7rg9")) ?? "").replace(/\+/g, " "));
-    expect(recalls).toContain("referentiecode_rdw in('MGP240051','MGP260229')");
+    expect(urls.some((u) => /t49b-isb7|j9yg-7rg9/.test(u))).toBe(false);
   });
 
   it("papildu kopu kļūda neaptur pamatdatus", async () => {
-    routeRdw({ "a34c-vvps": { status: 500, text: "err" }, "j9yg-7rg9": { status: 503, text: "" } });
+    routeRdw({ "a34c-vvps": { status: 500, text: "err" }, "8ys7-d773": { status: 503, text: "" } });
     const row = await probeRdw(ctx("GX441K"));
     expect(row.status).toBe("found");
     expect(row.detail).not.toContain("APK 23.12.2024");
-    expect(row.detail).toContain("Atsaukums MGP260229 [atvērts]");
   });
 
   it("numurs nav reģistrā - none, papildu kopas nesauc", async () => {

@@ -118,7 +118,7 @@ describe("mergeStaleLocalWithServer (409, trīspusēji, bez pulksteņiem)", () =
     const base = emptyBody();
     const local = {
       ...base,
-      technicalRiskMap: { identification: {}, risks: [{ id: "lokāls" }], damage_interpretation: [], recalls: [], strengths: [], unknowns: [] },
+      technicalRiskMap: { identification: {}, risks: [{ id: "lokāls" }], damage_interpretation: [], strengths: [], unknowns: [] },
       odometerAnomalyOverrides: [{ id: "o1" }],
       contradictionFeedback: [{ fp: "c1" }],
       vehicleAiExtraction: { model: "lokālais" },

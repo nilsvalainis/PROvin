@@ -139,10 +139,10 @@ describe("DPF pie ārvalsts apskates - teksts", () => {
     expect(ensureDpfForeignInspectionRisk(ai, PASSAT)).toContain("diagnostika ar atgāzu pārbaudi");
   });
 
-  it("ieliek pirms atsaukumu astes", () => {
-    const withTail = `${RISKS}\n\nRažotāja atsaukumi: nav.`;
+  it("ieliek pirms bojājumu seku astes", () => {
+    const withTail = `${RISKS}\n\nBojājumu tehniskās sekas\nVirsbūve remontēta.`;
     const out = ensureDpfForeignInspectionRisk(withTail, PASSAT);
-    expect(out.indexOf("Daļiņu filtrs")).toBeLessThan(out.indexOf("Ražotāja atsaukumi"));
+    expect(out.indexOf("Daļiņu filtrs")).toBeLessThan(out.indexOf("Bojājumu tehniskās sekas"));
   });
 
   it("visās valodās: EN/RU/DE teksts un nedublēšanās", () => {

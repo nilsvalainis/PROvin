@@ -89,12 +89,11 @@ export function AdminVinScanResultCards({ rows, bare = false }: { rows: readonly
               ))}
             </ul>
           ) : null}
-          {card.recalls.length > 0 ? (
+          {card.notes.length > 0 ? (
             <ul className="mt-1.5 space-y-0.5">
-              {card.recalls.map((row, i) => (
-                <li key={`${row.title}-${i}`} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2">
-                  <span className="text-[11px] text-[var(--color-provin-muted)]">Atsaukums</span>
-                  <Cell>{[row.title, row.date].filter(Boolean).join(" · ")}</Cell>
+              {card.notes.map((note, i) => (
+                <li key={`${note}-${i}`}>
+                  <Cell>{note}</Cell>
                 </li>
               ))}
             </ul>

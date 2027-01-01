@@ -5,14 +5,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  oemBrandForVin,
   parseAuctionArchive,
   parseBiluppgifter,
   parseNicbHtml,
-  parseNhtsaRecalls,
   parseTraficom,
   parseVegvesen,
-  parseVpicMakeModelYear,
   parseRdwOpenData,
   rdwMakeMatchesVin,
   rdwNapLv,
@@ -27,48 +24,14 @@ function rdwFixture(name: string): unknown {
   return raw.body;
 }
 
-describe("OEM WMI", () => {
-  it("atpazīst marku pēc pirmajām 3 zīmēm", () => {
-    expect(oemBrandForVin("WVWZZZ7NZEV015204")).toBe("vw");
-    expect(oemBrandForVin("WBA5R1C0XLFH42873")).toBe("bmw");
-    expect(oemBrandForVin("YV1DZ31A1F2705364")).toBe("volvo");
-    expect(oemBrandForVin("TMBJH9NP9N7043581")).toBe("vw");
-    expect(oemBrandForVin("VF12RFL1H49621453")).toBeNull();
-  });
-});
-
-describe("NHTSA atsaukumi un RDW", () => {
-  it("skaita atsaukumus", () => {
-    expect(parseNhtsaRecalls(200, JSON.stringify({ results: [] })).status).toBe("none");
-    expect(parseNhtsaRecalls(400, JSON.stringify({ Count: 0, Message: "Results returned successfully", results: [] })).status).toBe(
-      "none",
-    );
-    expect(
-      parseVpicMakeModelYear(
-        200,
-        JSON.stringify({ Results: [{ Make: "VOLKSWAGEN", Model: "SHARAN", ModelYear: "2013" }] }),
-      ),
-    ).toEqual({ make: "VOLKSWAGEN", model: "SHARAN", year: "2013" });
-    expect(
-      parseVpicMakeModelYear(200, JSON.stringify({ Results: [{ Make: "VOLVO", Model: "XC60", ModelYear: "" }] })),
-    ).toEqual({ make: "VOLVO", model: "XC60", year: "" });
-    const nhtsa = parseNhtsaRecalls(200, JSON.stringify({ results: [{ Component: "AIR BAGS" }, { Component: "FUEL" }] }));
-    expect(nhtsa.summary).toContain("2");
-    expect(nhtsa.recalls).toEqual([
-      { title: "AIR BAGS", date: "" },
-      { title: "FUEL", date: "" },
-    ]);
-  });
-
+describe("RDW", () => {
   it("RDW NAP un APK", () => {
     const parsed = parseRdwOpenData({
       vehicle: [{ kenteken: "G123BB", merk: "VOLKSWAGEN", handelsbenaming: "GOLF", datum_eerste_toelating: "20120101", vervaldatum_apk: "20260101", tellerstandoordeel: "logisch", tellerstand: "145000" }],
       keuring: [],
-      recalls: [{ referentiecode: "R1" }],
     });
     expect(parsed.status).toBe("found");
     expect(parsed.summary).toContain("NAP");
-    expect(parsed.flags?.recallCount).toBe(1);
     expect(parsed.flags?.registrationCountry).toBe("NL");
   });
 
@@ -93,7 +56,6 @@ describe("NHTSA atsaukumi un RDW", () => {
     const parsed = parseRdwOpenData({
       vehicle: [{ ...rdwVehicleRow, tellerstand: "145000", jaar_laatste_registratie_tellerstand: "2024" }],
       keuring: [],
-      recalls: [],
     });
     expect(parsed.mileage).toEqual([{ date: "2024-01-01", odometer: expect.stringMatching(/^145.000 km$/) }]);
     expect(parsed.mileage?.some((m) => m.date.startsWith("2027"))).toBe(false);
@@ -103,7 +65,6 @@ describe("NHTSA atsaukumi un RDW", () => {
     const parsed = parseRdwOpenData({
       vehicle: [{ ...rdwVehicleRow, tellerstand: "145000" }],
       keuring: [],
-      recalls: [],
     });
     expect(parsed.mileage).toEqual([]);
     expect(parsed.summary).toMatch(/145.000 km/);
@@ -121,26 +82,23 @@ describe("NHTSA atsaukumi un RDW", () => {
           tellerstand: "132000",
         },
       ],
-      recalls: [],
     });
     expect(parsed.detail).toContain("12.03.2024");
     expect(parsed.detail).not.toMatch(/\b20240312\b/);
     expect(parsed.mileage).toEqual([{ date: "2024-03-12", odometer: expect.stringMatching(/^132.000 km$/) }]);
   });
 
-  it("RDW fikstūras: visi noderīgie lauki, APK defekti pa datumiem, atsaukumi ar aprakstu", () => {
+  it("RDW fikstūras: visi noderīgie lauki, APK defekti pa datumiem, bez atsaukumiem", () => {
     const parsed = parseRdwOpenData({
       vehicle: rdwFixture("m9d7-ebf2.json"),
       keuring: rdwFixture("a34c-vvps.json"),
-      recalls: rdwFixture("t49b-isb7.json"),
       defectDefs: rdwFixture("hx2c-gt7k.json"),
-      recallDetails: rdwFixture("j9yg-7rg9.json"),
       fuel: rdwFixture("8ys7-d773.json"),
       vinMake: "Volkswagen",
     });
     expect(parsed.status).toBe("found");
     expect(parsed.summary).toBe(
-      "VOLKSWAGEN ID.3 PRO 150 KW, 2020, GX441K, APK līdz 23.12.2026, NAP: loģisks, eksportēts, taksometrs, atvērts atsaukums",
+      "VOLKSWAGEN ID.3 PRO 150 KW, 2020, GX441K, APK līdz 23.12.2026, NAP: loģisks, eksportēts, taksometrs",
     );
     const detail = parsed.detail ?? "";
     expect(detail).toContain("1. reģistrācija: 04.12.2020");
@@ -154,23 +112,17 @@ describe("NHTSA atsaukumi un RDW", () => {
       "APK 23.12.2024 - 3 defekti: Ruitensproeierinstallatie werkt niet goed; Band onvoldoende profiel (oriģināls NL)",
     );
     expect(detail).toContain("APK 20.12.2023 - 1 defekts: Mechanische delen van het remsysteem vertonen slijtage");
-    expect(detail).toContain("Atsaukums MGP260229 26.06.2026 [atvērts]: De batterijmodules");
-    expect(detail).toContain("Atsaukums MGP240051 20.02.2024 [ražotājs ziņojis par novēršanu]");
+    expect(JSON.stringify(parsed)).not.toMatch(/atsaukum|recall/i);
     expect(parsed.inspections?.map((row) => row.date)).toEqual(["2024-12-23", "2023-12-20"]);
     expect(parsed.inspections?.[0]?.result).toMatch(/^3 defekti: /);
-    expect(parsed.recalls).toHaveLength(2);
-    expect(parsed.recalls?.[0]).toEqual({
-      title: "MGP240051 - Er kan een afwijking optreden in celmodules van de hoogvoltaccu.",
-      date: "2024-02-20",
-    });
     // RDW atvērtajos datos nav km - nobraukuma rindu neizdomājam.
     expect(parsed.mileage).toEqual([]);
-    expect(parsed.flags).toMatchObject({ registrationCountry: "NL", napJudgement: "loģisks", recallCount: 2 });
+    expect(parsed.flags).toMatchObject({ registrationCountry: "NL", napJudgement: "loģisks" });
     expect(parsed.vehicle).toEqual({ make: "VOLKSWAGEN", model: "ID.3 PRO 150 KW", year: "2020" });
   });
 
   it("RDW marka nesakrīt ar VIN marku - numurs pieder citam auto", () => {
-    const parsed = parseRdwOpenData({ vehicle: rdwFixture("m9d7-ebf2.json"), keuring: [], recalls: [], vinMake: "BMW" });
+    const parsed = parseRdwOpenData({ vehicle: rdwFixture("m9d7-ebf2.json"), keuring: [], vinMake: "BMW" });
     expect(parsed.status).toBe("unknown");
     expect(parsed.summary).toContain("pieder citam auto");
     expect(rdwMakeMatchesVin("MERCEDES-BENZ", "Mercedes-Benz")).toBe(true);

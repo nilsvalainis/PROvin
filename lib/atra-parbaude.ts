@@ -54,7 +54,7 @@ const GROUPS: ReadonlyArray<{ id: AtraFreeGroupId; label: string; ids: readonly 
     label: "Izsoles un foto",
     ids: ["thecarapi_eu", "google_vin", "bid_cars", "bidfax", "poctra", "plc_auction", "stat_vin", "checkcar_vin", "carfax_eu", "autodna_precheck", "autoistorija_lt"],
   },
-  { id: "citi", label: "Atsaukumi, drošība, citi", ids: [] },
+  { id: "citi", label: "Citi", ids: [] },
 ];
 
 /** Bezmaksas avoti (un TheCarApi, ja paketē ieslēgts). Noklusējumā visi ieslēgti. */

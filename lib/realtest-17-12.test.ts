@@ -7,14 +7,11 @@ import { findRiskKmRangePhrases, rewriteRiskKmRanges } from "@/lib/risk-km-range
 import { criticFieldFindings } from "@/lib/ai-critic";
 import type {
   TechnicalRiskCodeKnownIssue,
-  TechnicalRiskRecall,
 } from "@/lib/admin-ai-technical-risk-map-types";
 import {
   fixVinGrammar,
   orderSectionsByKnownIssues,
   postprocessTechnicalRiskText,
-  RECALL_UNCONFIRMED_SENTENCE,
-  reconcileRecallSection,
   splitRiskSections,
   stripDamageMoneyAmounts,
   stripRejectedKnownIssueSections,
@@ -100,7 +97,6 @@ const GOLF_KI: TechnicalRiskCodeKnownIssue[] = [
   ki("droseļvārsta mezgls", "rejected"),
   ki("ātrumkārbas primārās/sekundārās vārpstas gultnis", "rejected"),
 ];
-const GOLF_RECALLS: TechnicalRiskRecall[] = [{ id_or_title: "nav atrasts", source: "KBA/EU Safety Gate", status_known: false }];
 
 const BMW_RISK = `Klaņu un kloķvārpstas gultņu ieliktņi
 N57D30O1 dzinējam raksturīgs gultņu ieliktņu pastiprināts nodilums un pagriešanās eļļas degradācijas un slodzes ietekmē, parasti diapazonā no 200 000 līdz 300 000 km. Ar nobraukumu 283 685 km šī automašīna atrodas šajā diapazonā.
@@ -129,11 +125,6 @@ const BMW_KI: TechnicalRiskCodeKnownIssue[] = [
   ki("EGR dzesētājs", "confirmed", "N57D30O1"),
   ki("eļļas filtra korpuss", "rejected", "N57D30O1"),
 ];
-const BMW_RECALLS: TechnicalRiskRecall[] = [
-  { id_or_title: "EGR dzesētāja tehniskā kampaņa (glikola noplūde / aizdegšanās risks)", source: "Dīleris D46 / KBA", status_known: true },
-  { id_or_title: "nav atrasts", source: "EU Safety Gate", status_known: false },
-];
-
 const VIVARO_RECALL = `Ražotāja atsaukumi
 KBA un EU Safety Gate datubāzēs šim VIN kods kampaņa nav atrasta. Izpildi var noskaidrot pie autorizētā pārstāvja pēc VIN koda.
 
@@ -246,7 +237,7 @@ describe("4) sadaļu secība pēc koda kaišu prioritātes", () => {
     ]);
   });
   it("kods bez tabulas (CGGA) - kartes secība; Golf 1. sadaļa paliek «Zobsiksna»", () => {
-    const out = postprocessTechnicalRiskText(GOLF_RISK, { codeKnownIssues: GOLF_KI, recalls: GOLF_RECALLS, engineCode: "CGGA" });
+    const out = postprocessTechnicalRiskText(GOLF_RISK, { codeKnownIssues: GOLF_KI, engineCode: "CGGA" });
     expect(splitRiskSections(out)[0]!.heading).toBe("Zobsiksna");
   });
   it("N57 skriemelis (demferis) faktu blokā promptam: piesardzīgi, tikai N57 (Nils 23.12)", () => {
@@ -262,24 +253,14 @@ describe("4) sadaļu secība pēc koda kaišu prioritātes", () => {
 // 5) Ražotāja atsaukumi
 // ---------------------------------------------------------------------------------------------
 
-describe("5) atsaukumi: «nav atrasta» nav, ja kartē ir kampaņa; gramatika", () => {
-  it("BMW: kartē EGR kampaņa -> teikums «… nav atrasta» ārā, dīlera izpilde paliek", () => {
-    const out = reconcileRecallSection(BMW_RISK, BMW_RECALLS);
-    const s = splitRiskSections(out).find((x) => x.heading === "Ražotāja atsaukumi")!;
-    expect(s.body).not.toMatch(/nav atrasta/);
-    expect(s.body).toContain("atzīmēta kā izpildīta 25.06.2020");
+describe("5) ražotāja atsaukumi: sadaļas nav (01.01.2027); gramatika", () => {
+  it("BMW / Golf: sadaļa ārā, dīlera fiksētais darbs pie mezgla paliek", () => {
+    const out = postprocessTechnicalRiskText(BMW_RISK, { codeKnownIssues: BMW_KI, engineCode: "N57D30O1" });
+    expect(out).not.toMatch(/atsaukum|kampaņ|Safety Gate/i);
+    expect(out).toContain("Pēc dīlera datiem 25.06.2020 ar nobraukumu 194 181 km automašīnai jau ir veikta EGR dzesētāja");
+    expect(postprocessTechnicalRiskText(GOLF_RISK, { codeKnownIssues: GOLF_KI })).not.toMatch(/atsaukum/i);
   });
-  it("kartē kampaņa ar nezināmu statusu, teksts tikai «nav atrasta» -> kanonisks teikums", () => {
-    const recalls: TechnicalRiskRecall[] = [{ id_or_title: "Takata (Golf VI)", source: "web", status_known: false }];
-    const out = reconcileRecallSection(GOLF_RISK, recalls);
-    const s = splitRiskSections(out).find((x) => x.heading === "Ražotāja atsaukumi")!;
-    expect(s.body).toBe(RECALL_UNCONFIRMED_SENTENCE);
-  });
-  it("kartē tikai «nav atrasts» -> «nav atrasta» paliek (nav pretrunas)", () => {
-    expect(reconcileRecallSection(GOLF_RISK, GOLF_RECALLS)).toContain("atsaukuma kampaņa nav atrasta");
-  });
-  it("Vivaro gramatika: «šim VIN kods kampaņa» -> «šim VIN kampaņa»", () => {
-    expect(fixVinGrammar(VIVARO_RECALL)).toContain("datubāzēs šim VIN kampaņa nav atrasta");
+  it("Vivaro gramatika: «šim VIN kods» -> «šim VIN»", () => {
     expect(fixVinGrammar(VIVARO_RECALL)).not.toMatch(/šim VIN kods/);
   });
 });

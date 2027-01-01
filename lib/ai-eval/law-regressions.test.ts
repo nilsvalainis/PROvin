@@ -560,17 +560,17 @@ describe("22.12: likumi ar pasūtījuma aprēķiniem", () => {
     expect(run(order())).toBe(0);
   });
 
-  it("«nav zādzības / atsaukumu»: bez datiem brīdina, ar atbildējušu VIN SCAN avotu - nē; bloķēts avots nav pārbaude", () => {
-    const t = "Neizpildītu atsaukumu nav.";
+  it("«nav zādzības»: bez datiem brīdina, ar atbildējušu VIN SCAN avotu - nē; bloķēts avots nav pārbaude", () => {
+    const t = "Zādzības nav fiksētas.";
     const scan = (status: "none" | "blocked") =>
       buildLawOrderContext({
         sourceBlocks: crafterBlocks(),
         vin: null,
-        vinScan: { indicators: [{ id: "nhtsa_recalls", label: "NHTSA", country: "US", status, summary: "", detail: "", openUrl: null }] },
+        vinScan: { indicators: [{ id: "nicb", label: "NICB VINCheck", country: "US", status, summary: "", detail: "", openUrl: null }] },
       });
-    expect(lint("Kopsavilkums", t)).toContain("law_unchecked_recall");
-    expect(lint("Kopsavilkums", t, scan("blocked"))).toContain("law_unchecked_recall");
-    expect(lint("Kopsavilkums", t, scan("none"))).not.toContain("law_unchecked_recall");
+    expect(lint("Kopsavilkums", t)).toContain("law_unchecked_theft");
+    expect(lint("Kopsavilkums", t, scan("blocked"))).toContain("law_unchecked_theft");
+    expect(lint("Kopsavilkums", t, scan("none"))).not.toContain("law_unchecked_theft");
   });
 
   it("odometra korekcija: fakti no pasūtījuma, tekstā cits skaitlis -> brīdina", () => {

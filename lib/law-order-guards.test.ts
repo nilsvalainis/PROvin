@@ -97,12 +97,9 @@ describe("odometra korekcijas km = faktu lapa (03.12)", () => {
 describe("«nav» bez pārbaudes datiem", () => {
   const ids = (t: string, ev: string | null) => findUncheckedNegativeClaims(t, ev).map((x) => x.topic.id);
 
-  it("zādzība, norakstīšana, atsaukumi bez datiem - trauksme; ar datiem - nē", () => {
+  it("zādzība, norakstīšana bez datiem - trauksme; ar datiem - nē", () => {
     expect(ids("Zādzības nav fiksētas.", "CSDD: reģistrēts")).toEqual(["theft"]);
     expect(ids("Norakstīšana netika konstatēta.", "CSDD: reģistrēts")).toEqual(["write_off"]);
-    expect(ids("Neizpildītu atsaukumu nav.", "CSDD: reģistrēts")).toEqual(["recall"]);
-    expect(ids("Neizpildītu atsaukumu nav.", "- NHTSA, US, atsaukumu pārbaude: pārbaudīts, ieraksta nav")).toEqual([]);
-    expect(ids("Neizpildītu atsaukumu nav.", "Atsaukumi / kampaņu kodi datos: nav fiksētu kodu")).toEqual(["recall"]);
   });
 
   it("godīgi teikumi un citas teikuma daļas noliegums - bez trauksmes", () => {

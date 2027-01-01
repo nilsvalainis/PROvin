@@ -18,10 +18,10 @@ faults:
     km_band: {apskatīt: 150000}
     probability: medium
     impact: low
-  - component: EGR dzesētājs (atsaukuma kampaņa)
+  - component: EGR dzesētājs
     probability: medium
     impact: high
-    check: "dīlerim pēc VIN, vai kampaņa izpildīta"
+    check: "dzesēšanas šķidruma zudums, EGR dzesētāja hermētiskums"
   - component: plastmasas dzesēšanas detaļas, termostats
     age_band: "12+ gadi"
     probability: medium

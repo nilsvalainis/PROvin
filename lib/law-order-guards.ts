@@ -15,7 +15,6 @@ import { splitIntoSentences } from "@/lib/lv-sentences";
 import { odometerCorrectionKms, odometerCorrectionProvisional } from "@/lib/odometer-correction-estimate";
 import { OIL_NOT_SKIPPED_NOTE, findLooseNotSkippedSentence, oilNotSkippedNotePresent, oilTextClaimsExceeded } from "@/lib/oil-interval-dealer-notes";
 import { trimOemJudgementClauses } from "@/lib/oil-unproven-oem";
-import { SAFETY_GATE_TAG } from "@/lib/vin-scan-evidence";
 import { checkSummaryShape, summaryParagraphs } from "@/lib/summary-shape";
 import { splitRiskSections, wordPrefixSet, prefixes } from "@/lib/tech-risk-text-postprocess";
 
@@ -216,7 +215,7 @@ export function odometerCorrectionHint(facts: Pick<OdometerLawFacts, "odometerCo
 }
 
 // -------------------------------------------------------------------------------------------
-// 5. «Nav zādzības / norakstīšanas / atsaukumu» bez pārbaudes datiem
+// 5. «Nav zādzības / norakstīšanas» bez pārbaudes datiem
 // -------------------------------------------------------------------------------------------
 
 export type NegativeCheckTopic = { id: string; label: string; claim: RegExp; evidence: RegExp };
@@ -234,14 +233,8 @@ export const NEGATIVE_CHECK_TOPICS: readonly NegativeCheckTopic[] = [
     claim: /norakstīt\p{L}*|norakstīšan\p{L}*|bojāej\p{L}*|total\s*loss|pilnīg\p{L}*\s+zaudējum\p{L}*/iu,
     evidence: /norakst|total\s*loss|salvage|write.?off|junk|totalschaden|bojāej|pilnīg\p{L}*\s+zaudējum/iu,
   },
-  {
-    id: "recall",
-    label: "atsaukumi",
-    claim: /atsaukum\p{L}*/iu,
-    evidence: /atsaukum|recall|rückruf|campagne|kampaņ|kampagne|terugroep|safety\s*gate|rapex/iu,
-  },
 ];
-/** «atsaukumi netika konstatēti», «nav reģistrēta zādzība», «bez norakstīšanas». */
+/** «nav reģistrēta zādzība», «bez norakstīšanas». */
 const NEGATION_RE = /(?<!\p{L})(?:nav|netika|netiek|neuzrāda|neuzrādīj\p{L}*|bez|neviens|neviena|nekād\p{L}*)(?!\p{L})/iu;
 /** Teikums godīgi pasaka, ka PĀRBAUDES / DATU nav, vai iesaka pārbaudīt - tas nav apgalvojums, ka notikuma nav. */
 const NOT_CHECKED_RE =
@@ -252,18 +245,11 @@ export type UncheckedNegativeClaim = { topic: NegativeCheckTopic; sentence: stri
 /** `evidence` - avotu dati + VIN SCAN (bez AI komentāriem). `null` - avotu teksts nav zināms, nespriežam. */
 export function findUncheckedNegativeClaims(text: string, evidence: string | null | undefined): UncheckedNegativeClaim[] {
   if (!text || evidence == null) return [];
-  // Faktu lapas rinda «… kodi datos: nav fiksētu kodu» pati satur «Atsaukumi» - tā nav pārbaude.
-  const ev = evidence
-    .split("\n")
-    .filter((line) => !/Atsaukumi \/ kampaņu kodi datos: nav fiksētu kodu/u.test(line) && !line.includes(SAFETY_GATE_TAG))
-    .join("\n");
   const out: UncheckedNegativeClaim[] = [];
   for (const sentence of lawSentencesOf(text)) {
     if (!NEGATION_RE.test(sentence) || NOT_CHECKED_RE.test(sentence) || isHypotheticalNegationSentence(sentence)) continue;
     for (const topic of NEGATIVE_CHECK_TOPICS) {
-      if (!topic.claim.test(sentence) || topic.evidence.test(ev)) continue;
-      // «Šim modelim brīdinājumu / atsaukumu nav» - modeļa līmeņa apgalvojums, ne par šo VIN.
-      if (topic.id === "recall" && /model[iļ]\p{L}*/iu.test(sentence)) continue;
+      if (!topic.claim.test(sentence) || topic.evidence.test(evidence)) continue;
       // Noliegumam jābūt tajā pašā teikuma daļā, kur tēma («Norakstīts 2019. gadā, bet ķīlas nav» - nē).
       const clause = sentence.split(/[;:]|,\s+(?:bet|taču|tomēr|savukārt|kas|kurš|kura)\s/iu).find((c) => topic.claim.test(c)) ?? "";
       if (NEGATION_RE.test(clause)) out.push({ topic, sentence });

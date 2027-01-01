@@ -2,9 +2,11 @@
  * Nila 29.12.2026 vakara lēmumi kodā - 2. daļa: atsaukumi (1), «ātrumkārba» (4), apgalvojumi tikai ar faktiem (5),
  * ieteikumu intervālu tabula (6), PROVIN Business un «šosejas režīms» (8). Bez AI izsaukumiem; teksti izdomāti.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
+import { createDefaultSourceBlocks, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import {
   ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
   ADMIN_SUMMARY_SECTION_RISK_HEADING,
@@ -21,15 +23,13 @@ import { buildLawOrderContext } from "@/lib/law-order-context";
 import { AI_INSPECTION_GENERAL_ETALON_RULES, AI_RISK_LANGUAGE_ETALON_RULES, AI_TECH_RISK_V2_TEXT_SYSTEM } from "@/lib/admin-ai-tech-risk-v2-prompts";
 import {
   BUSINESS_SKIPPED_FLASHMAX_FIELDS,
-  RECALL_DEALER_CHECK_SENTENCE_LV,
-  ensureRecallDealerCheckSentence,
   findUnprovenCategoricalClaims,
   stripInPersonAdvice,
-  stripRecallAnalysis,
 } from "@/lib/law-29-12-guards";
 import { checkAiCommentLint, checkOrderLawLint } from "@/lib/pre-pdf-ai-lint";
 import { findProvinKbEntry } from "@/lib/provin-kb";
 import { applyClientWordingReplacements, buildClientWordingPromptRules, findClientWordingHits } from "@/lib/provin-client-wording";
+import { stripRecallText } from "@/lib/recall-text-law";
 import { applySourceCommentFactGuards } from "@/lib/source-comment-fact-guards";
 import { serviceIntervalsForOrder } from "@/lib/tech-risk-checklist-facts";
 
@@ -39,43 +39,44 @@ const lint = (label: string, text: string) => checkAiCommentLint([{ label, text 
 // 1. Atsaukumi
 // -------------------------------------------------------------------------------------------
 
-describe("1) atsaukumi: analīzes nav nekur, klātienē viens teikums", () => {
+describe("1) ražotāja atsaukumi: nekur, izņemot dīlera datus (01.01.2027)", () => {
   const RISKS = [
     "Sadales ķēde\nN47 ķēde ir dzinēja aizmugurē, un šajā nobraukumā tās stāvoklis ir svarīgs.",
     "Ražotāja atsaukumi\nŠim modelim KBA datubāzē reģistrēti 2 atsaukumi par EGR vārstu. Atsaukumi šim VIN nav atrasti.",
     "Turbokompresors\nPie šī nobraukuma var parādīties gultņu nodilums. Ieteicams pie dīlera pārbaudīt atsaukumu kampaņas.",
   ].join("\n\n");
+  const OLD_SENTENCE = "Rekomendējam pie oficiālā dīlera pēc VIN pārbaudīt, vai automašīnai nav neizpildītu atsaukumu kampaņu.";
 
   it("riski / kopsavilkums: sadaļa «Ražotāja atsaukumi» un visi atsaukumu teikumi ārā", () => {
-    const out = stripRecallAnalysis(RISKS, "synthesis");
-    expect(out).not.toMatch(/atsaukum|KBA/iu);
-    expect(out).toContain("Sadales ķēde\nN47 ķēde");
-    expect(out).toContain("Turbokompresors\nPie šī nobraukuma var parādīties gultņu nodilums.");
-    expect(stripRecallAnalysis(out, "synthesis")).toBe(out);
+    const out = stripRecallText(RISKS, "synthesis");
+    expect(out).toBe(
+      "Sadales ķēde\nN47 ķēde ir dzinēja aizmugurē, un šajā nobraukumā tās stāvoklis ir svarīgs.\n\nTurbokompresors\nPie šī nobraukuma var parādīties gultņu nodilums.",
+    );
+    expect(stripRecallText(out, "synthesis")).toBe(out);
   });
 
-  it("klātienes ieteikumi: Nila teikums vienreiz (arī, ja AI uzrakstīja savu atsaukumu ieteikumu)", () => {
-    const insp = "Motora pārbaude\nDzinēju ieteicams iedarbināt aukstu.\n\nAtsaukumi\nPārdevējam jāpajautā, vai veiktas visas ražotāja atsaukumu kampaņas.";
-    const out = ensureRecallDealerCheckSentence(insp);
-    expect(out).toBe(`Motora pārbaude\nDzinēju ieteicams iedarbināt aukstu.\n\n${RECALL_DEALER_CHECK_SENTENCE_LV}`);
-    expect(ensureRecallDealerCheckSentence(out)).toBe(out);
-    expect(out.split(RECALL_DEALER_CHECK_SENTENCE_LV)).toHaveLength(2);
-    expect(ensureRecallDealerCheckSentence("")).toBe(RECALL_DEALER_CHECK_SENTENCE_LV);
+  it("klātiene: teikumu par atsaukumu pārbaudi vairs nepievieno un tā trūkums nav brīdinājums", () => {
+    for (const file of ["lib/admin-ai-inspection.ts", "lib/admin-ai-tech-risk-v2-prompts.ts"]) {
+      expect(readFileSync(path.join(process.cwd(), file), "utf8")).not.toMatch(/neizpildītu atsaukumu kampaņu|RECALL_DEALER_CHECK/);
+    }
+    expect(stripRecallText(`Motora pārbaude\nDzinēju ieteicams iedarbināt aukstu.\n\n${OLD_SENTENCE}`, "synthesis")).toBe("Motora pārbaude\nDzinēju ieteicams iedarbināt aukstu.");
+    expect(lint(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, "Motora pārbaude.")).not.toContain("law_recall_analysis");
   });
 
-  it("avota / dīlera režīms (tikai pirms PDF brīdinājumam; ģenerēšanu neaiztiek): konkrēts ieraksts paliek, analīze ārā", () => {
-    const src =
-      "Dīlera datos 02.08.2017 (13 659 km) fiksēta ražotāja kampaņa 23V-456 (degvielas sūkņa programmatūra). Šim modelim EU Safety Gate reģistrēti 3 atsaukumi. Atsaukumi netika konstatēti.";
-    expect(stripRecallAnalysis(src, "source")).toBe("Dīlera datos 02.08.2017 (13 659 km) fiksēta ražotāja kampaņa 23V-456 (degvielas sūkņa programmatūra).");
-    // Avotu komentāru ģenerēšanas sargs nemaina tekstu (Nils 29.12: strādājošos likumus nepazaudēt).
-    expect(applySourceCommentFactGuards(src, { blockKey: "auto_records", sourceBlocks: createDefaultSourceBlocks() })).toBe(src);
+  it("avotu komentāri: dīlera komentāru neaiztiek, citā avotā paliek tikai veikts darbs ar datumu", () => {
+    const campaign = "Dīlera datos 02.08.2017 (13 659 km) izpildīta ražotāja kampaņa 23V-456 (degvielas sūkņa programmatūra). Atsaukumi izpildīti.";
+    for (const blockKey of ["auto_records", "oneauto"]) {
+      expect(applySourceCommentFactGuards(campaign, { blockKey, sourceBlocks: createDefaultSourceBlocks() })).toBe(campaign);
+    }
+    expect(
+      applySourceCommentFactGuards("02.08.2017 pie 13 659 km veikts atsaukuma remonts. Šim modelim reģistrēti 3 atsaukumi.", { blockKey: "carfax", sourceBlocks: createDefaultSourceBlocks() }),
+    ).toBe("02.08.2017 pie 13 659 km veikts atsaukuma remonts.");
   });
 
-  it("pirms PDF: atsaukumu analīze riskos - brīdinājums; Nila teikums klātienē - nav brīdinājuma", () => {
+  it("pirms PDF: atsaukumi riskos - brīdinājums; dīlera komentārā - ne", () => {
     expect(lint(ADMIN_SUMMARY_SECTION_RISK_HEADING, RISKS)).toContain("law_recall_analysis");
-    expect(lint(ADMIN_SUMMARY_SECTION_INSPECTION_HEADING, `Motora pārbaude.\n\n${RECALL_DEALER_CHECK_SENTENCE_LV}`)).not.toContain("law_recall_analysis");
-    // Google atsauksmes nav atsaukumi.
-    expect(stripRecallAnalysis("Klients atstāja atsauksmi.", "synthesis")).toBe("Klients atstāja atsauksmi.");
+    expect(lint(SOURCE_BLOCK_LABELS.auto_records, "Izpildīta ražotāja atsaukuma kampaņa 23V-456.")).not.toContain("law_recall_analysis");
+    expect(stripRecallText("Klients atstāja atsauksmi.", "synthesis")).toBe("Klients atstāja atsauksmi.");
   });
 });
 
@@ -107,14 +108,13 @@ describe("4) «ātrumkārba» visur: aizstāj ar pareizu locījumu, citātus un 
     expect(applyClientWordingReplacements("Raustīšanās 2-3 pārnesumos.")).toBe("Raustīšanās 2-3 pārnesumos.");
   });
 
-  it("Nila atsaukumu teikums un valodas etalons (zobsiksna, DMF trokšņi, gari eļļas intervāli) ir promptos", () => {
-    expect(RECALL_DEALER_CHECK_SENTENCE_LV).toBe("Rekomendējam pie oficiālā dīlera pēc VIN pārbaudīt, vai automašīnai nav neizpildītu atsaukumu kampaņu.");
+  it("Valodas etalons (zobsiksna, DMF trokšņi, gari eļļas intervāli) ir promptos", () => {
     expect(AI_RISK_LANGUAGE_ETALON_RULES).toContain("«šim dzinējam ir zobsiksna»");
     expect(AI_RISK_LANGUAGE_ETALON_RULES).toContain("«neritmiski trokšņi tukšgaitā»");
     expect(AI_RISK_LANGUAGE_ETALON_RULES).toContain("«šādi intervāli paātrina dzinēja mezglu nolietošanos»");
     expect(AI_TECH_RISK_V2_TEXT_SYSTEM).toContain(AI_RISK_LANGUAGE_ETALON_RULES);
     expect(AI_INSPECTION_GENERAL_ETALON_RULES).toContain(
-      "«Salīdziniet VIN uz virsbūves ar dokumentiem un pārbaudiet abu atslēgu darbību. Izmēriet krāsas biezumu visām virsbūves detaļām. Diagnostikā nolasiet visu bloku kļūdu atmiņu. Rekomendējam pie oficiālā dīlera pēc VIN pārbaudīt, vai automašīnai nav neizpildītu atsaukumu kampaņu.»",
+      "«Salīdziniet VIN uz virsbūves ar dokumentiem un pārbaudiet abu atslēgu darbību. Izmēriet krāsas biezumu visām virsbūves detaļām. Diagnostikā nolasiet visu bloku kļūdu atmiņu.»",
     );
   });
 

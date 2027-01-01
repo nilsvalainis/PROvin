@@ -1,7 +1,7 @@
 /**
  * Dīlera datu zināšanu bāze (Nila uzdevums 02.12.2026): pēc VIN (WMI -> marka, 10. zīme -> gads drošām
  * markām, vai CSDD gads) pasaka, no kura gada ražotājam ir labākais dīlera ierakstu pārklājums, kādi
- * ieraksti parasti ir (apkopes, remonti, garantija, atsaukumi, nobraukums) un īsu tekstu klientam.
+ * ieraksti parasti ir (apkopes, remonti, garantija, nobraukums) un īsu tekstu klientam.
  *
  * Avoti: reālā pieredze (pasūtījumi, OneAuto, auto-records, CheckThisReg, vecie auditi Dropbox) - anonīmi
  * novērojumi `data/dealer-coverage-kb-baseline.json` (VIN jaucējvērtība, marka, gads, iznākums, ierakstu
@@ -48,7 +48,7 @@ export const DEALER_KB_TYPE_LABEL_LV: Record<DealerKbType, string> = {
   maintenance: "apkopes/eļļa",
   repair: "remonti",
   warranty: "garantija",
-  recall: "atsaukumi/kampaņas",
+  recall: "kampaņas",
   mileage: "vizītes/nobraukums",
   delivery: "piegāde (PDI)",
   inspection: "tehniskā apskate",
@@ -446,7 +446,7 @@ export type DealerCoverageHint = {
   /** Līmenis šim auto (pēc gada, ja zināms). */
   level: DealerKbLevel;
   bestFromYear: number | null;
-  /** Tipiskie ierakstu tipi (klientam rādāmie: apkopes, remonti, garantija, atsaukumi, nobraukums). */
+  /** Tipiskie ierakstu tipi (klientam rādāmie: apkopes, remonti, garantija, nobraukums). */
   types: DealerKbType[];
   text: string;
   /** Teksta gadījums (testiem / adminam). */
@@ -470,7 +470,7 @@ export function dealerKbOlderVariant(c: DealerKbCell | null | undefined): Dealer
   return nonSvcRecords >= c.svc ? "mil" : "rare";
 }
 
-const SHOWN_TYPES: readonly DealerKbType[] = ["maintenance", "repair", "warranty", "recall"];
+const SHOWN_TYPES: readonly DealerKbType[] = ["maintenance", "repair", "warranty"];
 
 function typicalTypes(c: DealerKbCell | null | undefined): DealerKbType[] {
   if (!c || c.data + c.workshop === 0) return [];
@@ -480,10 +480,10 @@ function typicalTypes(c: DealerKbCell | null | undefined): DealerKbType[] {
 }
 
 const TYPE_WORD: Record<DealerKbLang, Partial<Record<DealerKbType, string>>> = {
-  lv: { maintenance: "apkopes", repair: "remonti", warranty: "garantijas remonti", recall: "atsaukumi", mileage: "nobraukums" },
-  en: { maintenance: "services", repair: "repairs", warranty: "warranty repairs", recall: "recalls", mileage: "mileage" },
-  de: { maintenance: "Wartungen", repair: "Reparaturen", warranty: "Garantiereparaturen", recall: "Rückrufe", mileage: "Kilometerstand" },
-  ru: { maintenance: "ТО", repair: "ремонты", warranty: "гарантийные ремонты", recall: "отзывные кампании", mileage: "пробег" },
+  lv: { maintenance: "apkopes", repair: "remonti", warranty: "garantijas remonti", mileage: "nobraukums" },
+  en: { maintenance: "services", repair: "repairs", warranty: "warranty repairs", mileage: "mileage" },
+  de: { maintenance: "Wartungen", repair: "Reparaturen", warranty: "Garantiereparaturen", mileage: "Kilometerstand" },
+  ru: { maintenance: "ТО", repair: "ремонты", warranty: "гарантийные ремонты", mileage: "пробег" },
 };
 const AND: Record<DealerKbLang, string> = { lv: "un", en: "and", de: "und", ru: "и" };
 
@@ -519,7 +519,7 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
         return `Šim ražotājam dīlera ieraksti parasti pieejami auto no ${h.y}. gada${t ? `: ${t}` : ""}.`;
       case "older":
         return `Šim ražotājam dīlera ieraksti parasti pieejami auto no ${h.y}. gada; vecākiem auto - ${
-          h.workshop ? "bieži tikai garantijas remonti un atsaukumi" : "bieži tikai daži ieraksti vai to nav"
+          h.workshop ? "bieži tikai garantijas darbi" : "bieži tikai daži ieraksti vai to nav"
         }.`;
       case "olderFew":
         return `Šim ražotājam dīlera ieraksti parasti pieejami auto no ${h.y}. gada; par vecākiem auto mums vēl maz pieredzes.`;
@@ -530,15 +530,15 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
       case "medium":
         return `Šim ražotājam dīlera ieraksti ir bieži, bet ne vienmēr${t ? `: ${t}` : ""}.`;
       case "mediumWorkshop":
-        return "Šim ražotājam dīlera ieraksti ir bieži, bet nereti tikai garantijas remonti un atsaukumi.";
+        return "Šim ražotājam dīlera ieraksti ir bieži, bet nereti tikai garantijas darbi.";
       case "low":
         return "Šim ražotājam dīlera ieraksti bieži nav pieejami.";
       case "workshop":
-        return "Šim ražotājam dīlera datubāzē parasti ir tikai garantijas remonti un atsaukumi, retāk apkopes.";
+        return "Šim ražotājam dīlera datubāzē parasti ir tikai garantijas darbi, retāk apkopes.";
       case "fewFull":
         return "Šim ražotājam dīlera ieraksti mēdz būt pieejami, bet mūsu pieredze vēl neliela.";
       case "fewWorkshop":
-        return "Šim ražotājam dīlera datubāzē mēdz būt galvenokārt garantijas remonti un atsaukumi.";
+        return "Šim ražotājam dīlera datubāzē mēdz būt galvenokārt garantijas darbi.";
       case "few":
         return "Par šī ražotāja dīlera ierakstiem mums vēl ir maz pieredzes.";
     }
@@ -568,7 +568,7 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
         return `For this manufacturer, dealer records are usually available for cars from ${h.y}${t ? `: ${t}` : ""}.`;
       case "older":
         return `For this manufacturer, dealer records are usually available for cars from ${h.y}; for older cars - ${
-          h.workshop ? "often only warranty repairs and recalls" : "often only a few records or none"
+          h.workshop ? "often only warranty work" : "often only a few records or none"
         }.`;
       case "olderFew":
         return `For this manufacturer, dealer records are usually available for cars from ${h.y}; we have little experience with older cars yet.`;
@@ -579,15 +579,15 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
       case "medium":
         return `For this manufacturer, dealer records are often, but not always, available${t ? `: ${t}` : ""}.`;
       case "mediumWorkshop":
-        return "For this manufacturer, dealer records are often available, but frequently only warranty repairs and recalls.";
+        return "For this manufacturer, dealer records are often available, but frequently only warranty work.";
       case "low":
         return "For this manufacturer, dealer records are often not available.";
       case "workshop":
-        return "For this manufacturer, the dealer database usually holds only warranty repairs and recalls, rarely services.";
+        return "For this manufacturer, the dealer database usually holds only warranty work, rarely services.";
       case "fewFull":
         return "For this manufacturer, dealer records can be available, but our experience is still limited.";
       case "fewWorkshop":
-        return "For this manufacturer, the dealer database tends to hold mainly warranty repairs and recalls.";
+        return "For this manufacturer, the dealer database tends to hold mainly warranty work.";
       case "few":
         return "We still have little experience with dealer records for this manufacturer.";
     }
@@ -617,7 +617,7 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
         return `Bei diesem Hersteller sind Händlereinträge meist ab Baujahr ${h.y} verfügbar${t ? `: ${t}` : ""}.`;
       case "older":
         return `Bei diesem Hersteller sind Händlereinträge meist ab Baujahr ${h.y} verfügbar; bei älteren Autos - ${
-          h.workshop ? "oft nur Garantiereparaturen und Rückrufe" : "oft nur wenige oder keine Einträge"
+          h.workshop ? "oft nur Garantiearbeiten" : "oft nur wenige oder keine Einträge"
         }.`;
       case "olderFew":
         return `Bei diesem Hersteller sind Händlereinträge meist ab Baujahr ${h.y} verfügbar; mit älteren Autos haben wir noch wenig Erfahrung.`;
@@ -628,15 +628,15 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
       case "medium":
         return `Bei diesem Hersteller sind Händlereinträge oft, aber nicht immer verfügbar${t ? `: ${t}` : ""}.`;
       case "mediumWorkshop":
-        return "Bei diesem Hersteller sind Händlereinträge oft verfügbar, aber häufig nur Garantiereparaturen und Rückrufe.";
+        return "Bei diesem Hersteller sind Händlereinträge oft verfügbar, aber häufig nur Garantiearbeiten.";
       case "low":
         return "Bei diesem Hersteller sind Händlereinträge oft nicht verfügbar.";
       case "workshop":
-        return "Bei diesem Hersteller enthält die Händlerdatenbank meist nur Garantiereparaturen und Rückrufe, selten Wartungen.";
+        return "Bei diesem Hersteller enthält die Händlerdatenbank meist nur Garantiearbeiten, selten Wartungen.";
       case "fewFull":
         return "Bei diesem Hersteller können Händlereinträge verfügbar sein, unsere Erfahrung ist aber noch gering.";
       case "fewWorkshop":
-        return "Bei diesem Hersteller enthält die Händlerdatenbank meist vor allem Garantiereparaturen und Rückrufe.";
+        return "Bei diesem Hersteller enthält die Händlerdatenbank meist vor allem Garantiearbeiten.";
       case "few":
         return "Mit Händlereinträgen dieses Herstellers haben wir noch wenig Erfahrung.";
     }
@@ -666,7 +666,7 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
         return `У этого производителя дилерские записи обычно есть для авто с ${h.y} года${t ? `: ${t}` : ""}.`;
       case "older":
         return `У этого производителя дилерские записи обычно есть для авто с ${h.y} года; для более старых - ${
-          h.workshop ? "часто только гарантийные ремонты и отзывные кампании" : "часто лишь несколько записей или их нет"
+          h.workshop ? "часто только гарантийные работы" : "часто лишь несколько записей или их нет"
         }.`;
       case "olderFew":
         return `У этого производителя дилерские записи обычно есть для авто с ${h.y} года; по более старым авто у нас пока мало опыта.`;
@@ -677,15 +677,15 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
       case "medium":
         return `У этого производителя дилерские записи бывают часто, но не всегда${t ? `: ${t}` : ""}.`;
       case "mediumWorkshop":
-        return "У этого производителя дилерские записи бывают часто, но нередко только гарантийные ремонты и отзывные кампании.";
+        return "У этого производителя дилерские записи бывают часто, но нередко только гарантийные работы.";
       case "low":
         return "У этого производителя дилерских записей часто нет.";
       case "workshop":
-        return "У этого производителя в дилерской базе обычно только гарантийные ремонты и отзывные кампании, реже ТО.";
+        return "У этого производителя в дилерской базе обычно только гарантийные работы, реже ТО.";
       case "fewFull":
         return "У этого производителя дилерские записи бывают, но нашего опыта пока мало.";
       case "fewWorkshop":
-        return "У этого производителя в дилерской базе обычно в основном гарантийные ремонты и отзывные кампании.";
+        return "У этого производителя в дилерской базе обычно в основном гарантийные работы.";
       case "few":
         return "По дилерским записям этого производителя у нас пока мало опыта.";
     }

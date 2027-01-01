@@ -372,7 +372,6 @@ function SourceDetail({ row, action }: { row: VinScanV4Row; action?: ReactNode }
   for (const m of card?.mileage ?? []) kv.push([`Nobraukums ${m.date}`, m.odometer]);
   for (const i of card?.inspections ?? []) kv.push([`Apskate ${i.date}`, [i.result, i.odometer].filter(Boolean).join(" · ")]);
   for (const i of card?.incidents ?? []) kv.push([`Negadījums${i.date ? ` ${i.date}` : ""}`, i.summary, true]);
-  for (const r of card?.recalls ?? []) kv.push([`Atsaukums${r.date ? ` ${r.date}` : ""}`, r.title]);
   for (const l of card?.listings ?? []) kv.push([`Sludinājums ${l.date}`, [l.price, l.odometer].filter(Boolean).join(" · ")]);
   if (card?.finlandLink) kv.push(["Somija", `${card.finlandLink.linked}${card.finlandLink.source ? ` · ${card.finlandLink.source}` : ""}`]);
   const detail = (row.detail ?? "").trim();
@@ -926,11 +925,6 @@ export function AdminVinScanV4({
       ) : (
         nf("Izsoles")
       )}
-      {facts?.recalls.count ? (
-        <Fact k="Atsaukumi" v={`${facts.recalls.count} atrasti`} s={facts.recalls.items.slice(0, 2).join(" · ")} risk />
-      ) : (
-        nf("Atsaukumi")
-      )}
     </>
   );
 
@@ -1404,7 +1398,7 @@ export function AdminVinScanV4({
               <Gh end={statusLine.replace(/^\D+/, "") || undefined}>Avoti ar datiem</Gh>
               <Grp>
                 <IosV4Bare.Provider value={true}>
-                  {(["izsoles", "arvalstu", "prieksskati", "citi", "atsaukumi"] as const).map(renderGroup)}
+                  {(["izsoles", "arvalstu", "prieksskati", "citi"] as const).map(renderGroup)}
                 </IosV4Bare.Provider>
               </Grp>
             </>
@@ -1486,7 +1480,6 @@ export function AdminVinScanV4({
             {renderGroup("izsoles")}
             {renderGroup("arvalstu")}
             {renderGroup("citi")}
-            {renderGroup("atsaukumi")}
             {empties}
           </div>
         </div>
@@ -1511,10 +1504,9 @@ export function AdminVinScanV4({
           {renderGroup("arvalstu")}
           {/* 6. Maksas pakalpojumi */}
           {paidServices}
-          {/* 7. Maksas atskaišu priekšskatījumi, 8. viss pārējais, 9. atsaukumi */}
+          {/* 7. Maksas atskaišu priekšskatījumi, 8. viss pārējais */}
           {renderGroup("prieksskati")}
           {renderGroup("citi")}
-          {renderGroup("atsaukumi")}
           {empties}
         </div>
       </div>

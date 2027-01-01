@@ -29,7 +29,7 @@ import { oilOemUnknownFromFacts } from "@/lib/law-order-guards";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
 import { dropRiskInspectionDuplicates } from "@/lib/risk-inspection-dedupe";
 import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
-import { ensureRecallDealerCheckSentence } from "@/lib/law-29-12-guards";
+import { stripRecallText } from "@/lib/recall-text-law";
 import { AI_INSPECTION_GENERAL_ETALON_RULES } from "@/lib/admin-ai-tech-risk-v2-prompts";
 
 /**
@@ -37,10 +37,11 @@ import { AI_INSPECTION_GENERAL_ETALON_RULES } from "@/lib/admin-ai-tech-risk-v2-
  * teikumi ārā PIRMS statiskā krāsas biezuma bloka (tas ir fiksēts teksts, to neaiztiek).
  */
 function finalizeInspectionComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
-  // 29.12 (Nils): atsaukumu analīzes nav - klātienes ieteikumos viens teikums par pārbaudi pie oficiālā dīlera (pēc VIN).
+  // 01.01.2027 (Nils): ražotāja atsaukumu klātienes ieteikumos nav.
   return applyPaintGaugeStaticBlock(
-    ensureRecallDealerCheckSentence(
+    stripRecallText(
       applyExpertFieldGuards(stripUnauthorizedEuroAmounts(normalizeProvinExpertAiComment(text)), guards),
+      "synthesis",
       guards.manualPlain ?? "",
     ),
   );

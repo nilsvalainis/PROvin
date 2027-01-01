@@ -21,7 +21,6 @@ export type VendorReportWarningKey =
   | "lien"
   | "taxi"
   | "rental"
-  | "recall"
   | "auction"
   | "import"
   | "owners"
@@ -137,7 +136,6 @@ const TEXT_RULES: TextRule[] = [
   },
   // AutoDNA «Īpašam mērķim» (taksometrs, policija, noma u.c. - veids nav norādīts); tikai ar pozitīvu statusu.
   { key: "special_use", level: "orange", label: "Īpašs mērķis", re: /ipasam merkim|ipasa merka|special purpose|special use/ },
-  { key: "recall", level: "orange", label: "Atsaukšanas kampaņas", re: /atsauksan\w* kampan|atsaukum|(?:^|[^a-z])recall/ },
 ];
 
 function firstCount(s: string): number | null {
@@ -371,7 +369,6 @@ const ORDER: VendorReportWarningKey[] = [
   "taxi",
   "rental",
   "special_use",
-  "recall",
   "auction",
   "owners",
   "import",
@@ -417,7 +414,7 @@ export function vendorReportWarnings(block: VendorAvotuBlockState, pdfText: stri
   for (const rule of TEXT_RULES) {
     const h = hits.get(rule.key);
     if (!h || out.has(rule.key)) continue;
-    put({ key: rule.key, level: rule.level, text: h.count && rule.key === "recall" ? `${rule.label}: ${h.count}` : rule.label });
+    put({ key: rule.key, level: rule.level, text: rule.label });
   }
   // Sadaļa ir, bet nav ne pozitīva, ne negatīva statusa - oranžs «Pārbaudīt», nevis sarkans fakts.
   for (const rule of TEXT_RULES) {

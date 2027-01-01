@@ -55,7 +55,8 @@ import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
-import { findInPersonAdvice, findRecallAnalysisSentences, findUnprovenCategoricalClaims } from "@/lib/law-29-12-guards";
+import { findInPersonAdvice, findUnprovenCategoricalClaims } from "@/lib/law-29-12-guards";
+import { findRecallSentences } from "@/lib/recall-text-law";
 import { SUMMARY_STANDSTILL_MAX } from "@/lib/summary-alerts";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
@@ -168,12 +169,14 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
     if (SYNTHESIS_LABELS.has(f.label)) {
       push("law_repair_eur", "EUR summa - remonta / detaļu summas atskaitē neraksta (4.2).", first(findEurAmountSentences(text)));
     }
-    // 29.12 (Nils): atsaukumu analīzes nav nekur (klātienē tikai koda teikums par pārbaudi pie oficiālā dīlera).
-    push(
-      "law_recall_analysis",
-      "atsaukumu analīze - neraksta; klātienes ieteikumos tikai koda teikums par pārbaudi pie oficiālā dīlera pēc VIN (Nils 29.12).",
-      first(findRecallAnalysisSentences(text, SYNTHESIS_LABELS.has(f.label) ? "synthesis" : "source")),
-    );
+    // 01.01.2027 (Nils): ražotāja atsaukumu nav nekur, izņemot oficiālā dīlera datus par šo auto.
+    if (!OIL_FIELD_LABELS.has(f.label) && f.label !== SOURCE_BLOCK_LABELS.oneauto) {
+      push(
+        "law_recall_analysis",
+        "ražotāja atsaukumi - neraksta; kampaņas ir tikai dīlera datos par šo auto (Nils 01.01.2027).",
+        first(findRecallSentences(text, SYNTHESIS_LABELS.has(f.label) ? "synthesis" : "third_party")),
+      );
+    }
     if (SYNTHESIS_LABELS.has(f.label)) {
       push(
         "law_unproven_claim",

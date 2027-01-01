@@ -48,11 +48,6 @@ export type VinScanInspection = {
   model?: string;
 };
 
-export type VinScanRecall = {
-  title: string;
-  date?: string;
-};
-
 export type VinScanIncident = {
   date?: string;
   summary: string;
@@ -92,7 +87,6 @@ export type VinScanWebHit = {
 export type VinScanFlags = {
   wanted?: boolean;
   stolen?: boolean;
-  recallCount?: number;
   photoCount?: number;
   registrationCountry?: string;
   /** Ražotājvalsts no WMI / VIN atšifrējuma (ISO2). Nav valsts, kur auto bijis (26.11). */
@@ -122,7 +116,6 @@ export type VinScanIndicator = {
   media?: VinScanMedia;
   flags?: VinScanFlags;
   inspections?: VinScanInspection[];
-  recalls?: VinScanRecall[];
   incidents?: VinScanIncident[];
   auctions?: VinScanAuction[];
   listings?: VinScanListing[];
@@ -147,7 +140,6 @@ export type VinScanParse = {
   flags?: VinScanFlags;
   openUrl?: string | null;
   inspections?: VinScanInspection[];
-  recalls?: VinScanRecall[];
   incidents?: VinScanIncident[];
   auctions?: VinScanAuction[];
   listings?: VinScanListing[];
@@ -163,7 +155,7 @@ export type VinScanContext = {
   firstRegDate?: string;
   /**
    * Labākais auto (marka/modelis/gads) no tā paša skenējuma reģistriem (CSDD, tjekbil u.c.), ne vPIC.
-   * ES Safety Gate to gaida paralēli meklēšanai. null - neviens reģistrs auto nenosauca.
+   * To gaida `vin_decode` (gads Eiropas VIN). null - neviens reģistrs auto nenosauca.
    */
   vehicleHint?: () => Promise<VinScanVehicle | null>;
   /**
@@ -202,7 +194,6 @@ export function buildVinScanIndicator(
     media: parsed.media,
     flags: parsed.flags,
     inspections: parsed.inspections,
-    recalls: parsed.recalls,
     incidents: parsed.incidents,
     auctions: parsed.auctions,
     listings: parsed.listings,

@@ -9,14 +9,14 @@ import {
 } from "@/lib/admin-ai-technical-risk-map-types";
 
 describe("parseTechnicalRiskMap", () => {
-  it("fills recalls with nav atrasts when missing", () => {
+  it("parses a minimal map; old saved maps with recalls do not break and do not show them", () => {
     const map = parseTechnicalRiskMap({
       identification: { engine: { value: "N47D20", confidence: "A", evidence: "dīleris" } },
       risks: [{ component: "ķēde", failure_mode: "izstiepšanās" }],
+      recalls: [{ id_or_title: "23V-456", source: "NHTSA", status_known: true }],
     });
-    expect(map?.recalls).toEqual([
-      { id_or_title: "nav atrasts", source: "meklēšana", status_known: false },
-    ]);
+    expect(map?.risks).toHaveLength(1);
+    expect(JSON.stringify(map)).not.toMatch(/recalls|23V-456/);
     expect(map?.identification.engine.confidence).toBe("A");
   });
 
@@ -26,7 +26,6 @@ describe("parseTechnicalRiskMap", () => {
 {"identification":{"engine":{"value":"B47D20","confidence":"B","evidence":"gads","candidates":["B47D20"]}},"risks":[],"recalls":[{"id_or_title":"nav atrasts","source":"KBA"}]}
 \`\`\``);
     expect(map?.identification.engine.value).toBe("B47D20");
-    expect(map?.recalls[0]?.id_or_title).toBe("nav atrasts");
   });
 
   it("accepts only verified KB cost bands and drops paid catalogs", () => {

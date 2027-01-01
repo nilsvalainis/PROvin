@@ -43,14 +43,12 @@ export const VIN_SCAN_CANARY_BATCHES: readonly VinScanCanaryBatch[] = [
       { id: "nummerplade", expect: "found" },
       { id: "carinfo", expect: "found" },
       { id: "csdd", expect: "found" },
-      { id: "eu_safety_gate", expect: "found" },
     ],
   },
   {
     vin: "WBA7J21040G829261",
-    note: "BMW 740Le (Car-Pass un CZ RSV: pietiek ar atbildi)",
+    note: "BMW 740Le (CZ RSV: pietiek ar atbildi)",
     checks: [
-      { id: "carpass", expect: "any" },
       { id: "cz_rsv", expect: "any" },
     ],
   },

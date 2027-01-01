@@ -8,16 +8,7 @@ import { kfzgutachtenSearchUrl } from "@/lib/kfzgutachten/kfzgutachten";
 import { thecarapiVinScanEnabled } from "@/lib/vin-scan/thecarapi-flags";
 import { czPoliceSearchUrl } from "@/lib/vin-scan/cz-police";
 import { autoistorijaPreviewUrl } from "@/lib/vin-scan/parse-autoistorija";
-import {
-  audiRecallCheckUrl,
-  cpicStolenVehicleUrl,
-  fordRecallCheckUrl,
-  ibcVinVerifyUrl,
-  kiaRecallCheckUrl,
-  seatRecallCheckUrl,
-  skodaRecallCheckUrl,
-  stellantisRecallCheckUrl,
-} from "@/lib/vin-scan/oem-recall-links";
+import { cpicStolenVehicleUrl, ibcVinVerifyUrl } from "@/lib/vin-scan/canada-links";
 import { type VinScanPlateKind, type VinScanPlates, emptyVinScanPlates, normalizeScanPlate } from "@/lib/vin-scan/plates";
 
 export const VIN_SCAN_SOURCE_IDS = [
@@ -25,7 +16,6 @@ export const VIN_SCAN_SOURCE_IDS = [
   "tjekbil",
   "esyn",
   "dsb",
-  "carpass",
   "mnt_ee",
   "csdd",
   "listing_history",
@@ -34,13 +24,7 @@ export const VIN_SCAN_SOURCE_IDS = [
   "lkf_ee",
   "rdw",
   "vegvesen",
-  "nhtsa_recalls",
   "nicb",
-  "recall_vw",
-  "recall_bmw",
-  "recall_mercedes",
-  "recall_volvo",
-  "recall_toyota",
   "biluppgifter",
   "regitra",
   "traficom",
@@ -56,16 +40,8 @@ export const VIN_SCAN_SOURCE_IDS = [
   "poctra",
   "cz_rsv",
   "dvsa_mot",
-  "eu_safety_gate",
   "kfz_at",
   "cz_patrani",
-  "nhtsa_complaints",
-  "recall_kia",
-  "recall_skoda",
-  "recall_audi",
-  "recall_seat",
-  "recall_stellantis",
-  "recall_ford",
   "ca_cpic",
   "ca_ibc",
   "autoistorija_lt",
@@ -111,7 +87,7 @@ export type VinScanBrowserId = (typeof VIN_SCAN_BROWSER_IDS)[number];
 export type VinScanNeed = "vin" | "listing" | VinScanPlateKind;
 
 /**
- * Avotu kategorijas (26.11, Nila secība): Reģistri → Vēsture → Izsoles → Apdrošināšana → Zādzība → Ražotājs → Atsaukumi.
+ * Avotu kategorijas (26.11, Nila secība): Reģistri → Vēsture → Izsoles → Apdrošināšana → Zādzība → Ražotājs (atsaukumi izņemti 01.01.2027, sk. no-recalls.ts).
  * Datu modelis nākamajai VIN SCAN UI pārbūvei; pašreizējais izkārtojums tās vēl nelieto.
  */
 export const VIN_SCAN_CATEGORIES = [
@@ -121,7 +97,6 @@ export const VIN_SCAN_CATEGORIES = [
   { id: "apdrosinasana", label: "Apdrošināšana" },
   { id: "zadziba", label: "Zādzība" },
   { id: "razotajs", label: "Ražotājs" },
-  { id: "atsaukumi", label: "Atsaukumi" },
 ] as const;
 
 export type VinScanCategory = (typeof VIN_SCAN_CATEGORIES)[number]["id"];
@@ -144,25 +119,6 @@ export type VinScanCatalogItem = {
 
 function vinQuery(vin: string): string {
   return encodeURIComponent(vin.trim().toUpperCase());
-}
-
-/**
- * Ne-ASV VW Group atsaukumi. Volkswagen UK vispārīgā recalls.html ir HTTP 404.
- * GOV.UK lapa atbild 200. Tā nelasa VIN kā meklēšanas lauku (reģistrācija vai marka/modelis/gads),
- * tāpēc VIN ir tikai saitē un serveris šo HTML neinterpretē kā found/none.
- */
-export function vwGroupRecallCheckUrl(vin: string): string {
-  return `https://www.gov.uk/check-vehicle-recall?vin=${vinQuery(vin)}`;
-}
-
-/** BMW USA VIN forma. Agrākā bmwusa.com/recall.html ir 404, bmw.com/en/footer/recall.html pāradresē uz tirgus sākumlapu bez VIN. */
-export function bmwRecallCheckUrl(vin: string): string {
-  return `https://www.bmwusa.com/safety-and-emission-recalls.html?vin=${vinQuery(vin)}`;
-}
-
-/** Mercedes-Benz USA atsaukumu lapa. mercedes-benz.com/en/innovation/product-innovation/recalls/ ir 404. */
-export function mercedesRecallCheckUrl(vin: string): string {
-  return `https://www.mbusa.com/en/recall?vin=${vinQuery(vin)}`;
 }
 
 function plateQ(raw: string): string {
@@ -224,15 +180,6 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     hint: "Servisa ierakstu skaits. Pilns pārskats ir maksas",
     needs: ["vin"],
     openUrl: (vin) => `https://app.digitalservicebog.dk/search?vin=${vinQuery(vin)}&country=eu`,
-  },
-  {
-    id: "carpass",
-    label: "Car-Pass",
-    country: "BE",
-    category: "atsaukumi",
-    hint: "Beļģijas atsaukumi",
-    needs: ["vin"],
-    openUrl: (vin) => `https://public.car-pass.be/recalls?vin=${vinQuery(vin)}`,
   },
   {
     id: "mnt_ee",
@@ -300,7 +247,7 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     label: "RDW",
     country: "NL",
     category: "registri",
-    hint: "Nīderlandes atvērtie dati: APK defekti, NAP, eksports, atsaukumi. Vajag NL numuru (ņem arī no citiem avotiem)",
+    hint: "Nīderlandes atvērtie dati: APK defekti, NAP, eksports. Vajag NL numuru (ņem arī no citiem avotiem)",
     needs: ["nl"],
     openUrl: (vin, plates) => {
       void vin;
@@ -321,15 +268,6 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
       `https://www.vegvesen.no/kjoretoy/kjop-og-salg/kjoretoyopplysninger/?understellsnummer=${vinQuery(vin)}`,
   },
   {
-    id: "nhtsa_recalls",
-    label: "NHTSA atsaukumi",
-    country: "US",
-    category: "atsaukumi",
-    hint: "NHTSA recalls API pēc VIN",
-    needs: ["vin"],
-    openUrl: (vin) => `https://www.nhtsa.gov/recalls?vin=${vinQuery(vin)}`,
-  },
-  {
     id: "nicb",
     label: "NICB VINCheck",
     country: "US",
@@ -337,51 +275,6 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     hint: "ASV zagto un total loss pārbaude",
     needs: ["vin"],
     openUrl: (vin) => `https://www.nicb.org/vincheck?vin=${vinQuery(vin)}`,
-  },
-  {
-    id: "recall_vw",
-    label: "VW Group atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Volkswagen, Audi, Škoda, SEAT, Cupra. Ne-ASV VIN: GOV.UK pārbaude pārlūkā",
-    needs: ["vin"],
-    openUrl: (vin) => vwGroupRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_bmw",
-    label: "BMW atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "BMW / MINI atsaukumu pārbaude",
-    needs: ["vin"],
-    openUrl: (vin) => bmwRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_mercedes",
-    label: "Mercedes atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Mercedes-Benz atsaukumu pārbaude",
-    needs: ["vin"],
-    openUrl: (vin) => mercedesRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_volvo",
-    label: "Volvo atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Volvo atsaukumu pārbaude",
-    needs: ["vin"],
-    openUrl: (vin) => `https://www.volvocars.com/intl/support/car/recalls?vin=${vinQuery(vin)}`,
-  },
-  {
-    id: "recall_toyota",
-    label: "Toyota atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Toyota / Lexus atsaukumu pārbaude",
-    needs: ["vin"],
-    openUrl: (vin) => `https://www.toyota.com/recall/?vin=${vinQuery(vin)}`,
   },
   {
     id: "biluppgifter",
@@ -524,19 +417,6 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     },
   },
   {
-    id: "eu_safety_gate",
-    label: "ES Safety Gate",
-    country: "EU",
-    category: "atsaukumi",
-    hint: "ES brīdinājumi par bīstamiem auto (bij. RAPEX) pēc markas un modeļa. Modeļa līmenis, var neattiekties uz šo auto",
-    needs: ["vin"],
-    // Safety Gate nemeklē pēc VIN: saite atver meklēšanas lapu, marku ievada operators.
-    openUrl: (vin) => {
-      void vin;
-      return "https://ec.europa.eu/safety-gate-alerts/screen/search?resetSearch=true";
-    },
-  },
-  {
     id: "kfz_at",
     label: "Austrija · §57a apskates (kfzgutachten.at)",
     country: "AT",
@@ -554,70 +434,6 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     hint: "Čehijas policijas zagto auto meklēšana (Pátrání po vozidlech) pēc VIN",
     needs: ["vin"],
     openUrl: (vin) => czPoliceSearchUrl(vin),
-  },
-  {
-    id: "nhtsa_complaints",
-    label: "NHTSA sūdzības",
-    country: "US",
-    category: "razotajs",
-    hint: "Tipiskās kaites / sūdzības: ASV īpašnieku sūdzības pēc markas, modeļa un gada (ASV auto vai ja modelis sakrīt)",
-    needs: ["vin"],
-    // Publiskā NHTSA meklēšana pēc VIN; pēc vaicājuma rinda saņem modeļa lapu ar sūdzībām.
-    openUrl: (vin) => `https://www.nhtsa.gov/recalls?vin=${vinQuery(vin)}`,
-  },
-  {
-    id: "recall_kia",
-    label: "Kia atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Kia Europe atsaukumu pārbaude pārlūkā (VIN ievada lapā)",
-    needs: ["vin"],
-    openUrl: (vin) => kiaRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_skoda",
-    label: "Škoda atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Škoda atsaukumu kampaņu pārbaude (Latvija) pārlūkā",
-    needs: ["vin"],
-    openUrl: (vin) => skodaRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_audi",
-    label: "Audi atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Audi UK drošības spilvenu atsaukuma pārbaude pārlūkā; pārējie - VW Group (GOV.UK)",
-    needs: ["vin"],
-    openUrl: (vin) => audiRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_seat",
-    label: "SEAT atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "SEAT / Cupra UK drošības spilvenu atsaukuma pārbaude pārlūkā; pārējie - VW Group (GOV.UK)",
-    needs: ["vin"],
-    openUrl: (vin) => seatRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_stellantis",
-    label: "Stellantis atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Peugeot, Citroën/DS, Opel/Vauxhall, Fiat, Alfa Romeo, Jeep: atsaukumu pārbaude pārlūkā. Rezultāti var nebūt pilni",
-    needs: ["vin"],
-    openUrl: (vin) => stellantisRecallCheckUrl(vin),
-  },
-  {
-    id: "recall_ford",
-    label: "Ford atsaukumi",
-    country: "OEM",
-    category: "atsaukumi",
-    hint: "Ford atsaukumu pārbaude pārlūkā (Eiropas VIN - Ford UK, ASV VIN - ford.com)",
-    needs: ["vin"],
-    openUrl: (vin) => fordRecallCheckUrl(vin),
   },
   {
     id: "ca_cpic",
@@ -716,22 +532,10 @@ export const VIN_SCAN_LINK_ONLY_IDS = [
   "plc_auction",
   "bidfax",
   "poctra",
-  "recall_vw",
-  "recall_bmw",
-  "recall_mercedes",
-  "recall_volvo",
-  "recall_toyota",
-  "carpass",
   "traficom",
   "regitra",
-  // 26.11 jaunie: ražotāju atsaukumi tikai attiecīgajai markai; CPIC/IBC noteikumi aizliedz
+  // CPIC/IBC noteikumi aizliedz
   // komerciālu pārpublicēšanu / prasa personīgu piekrišanu - tikai saite Ziemeļamerikas VIN.
-  "recall_kia",
-  "recall_skoda",
-  "recall_audi",
-  "recall_seat",
-  "recall_stellantis",
-  "recall_ford",
   "ca_cpic",
   "ca_ibc",
 ] as const satisfies readonly VinScanSourceId[];

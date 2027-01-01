@@ -185,37 +185,6 @@ export function dsbScanFromParts(search: { vehicle: string; country: string }, c
   return { status: "none", summary: `Modelis pēc VIN sākuma (${where}), pilnu VIN neapstiprina; servisa ierakstu nav` };
 }
 
-export function parseCarpassCsrf(html: string): string | null {
-  const m = /name="_csrf"\s+content="([^"]+)"/i.exec(html) ?? /content="([^"]+)"\s+name="_csrf"/i.exec(html);
-  return m?.[1]?.trim() || null;
-}
-
-export function parseCarpassRecalls(status: number, text: string): VinScanParse {
-  if (status === 403 || status === 429) return { status: "unknown", summary: `Car-Pass atbildēja ar HTTP ${status}` };
-  let data: unknown;
-  try {
-    data = JSON.parse(text) as unknown;
-  } catch {
-    return { status: "unknown", summary: status === 200 ? "Car-Pass atbilde nav JSON" : `Car-Pass atbildēja ar HTTP ${status}` };
-  }
-  const rec = asRecord(data);
-  const result = str(rec.result);
-  const success = rec.success === true;
-  const recalls = Array.isArray(rec.recalls) ? rec.recalls.length : Array.isArray(rec.data) ? rec.data.length : null;
-  if (!success && /unknown|onbekend|inconnu|unbekannt|sconosciut/i.test(result)) {
-    return { status: "none", summary: "Nav Beļģijas Car-Pass reģistrā" };
-  }
-  if (recalls != null && recalls > 0) {
-    return { status: "found", summary: `${recalls} atsaukumi`, detail: result };
-  }
-  if (success) {
-    return { status: "none", summary: result ? `Atsaukumu nav. ${result}` : "Atsaukumu nav", detail: result };
-  }
-  // success:false ar citu tekstu ir kļūda (CSRF, sesija, limits), nevis „atsaukumu nav”.
-  if (result) return { status: "unknown", summary: `Car-Pass: ${result.slice(0, 160)}` };
-  return { status: "unknown", summary: "Car-Pass neatgrieza rezultātu" };
-}
-
 export function parseNummerpladeProbe(
   status: number,
   text: string,

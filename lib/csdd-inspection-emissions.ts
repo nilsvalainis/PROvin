@@ -204,7 +204,7 @@ export function particulateRiskTextLv(f: ParticulateRiskFact): string {
 }
 
 const PARTICULATE_TOPIC_RE = /daļiņu\s+filtr|(?<!\p{L})DPF(?!\p{L})|ciet\p{L}*\s+daļiņ/iu;
-const FIXED_TAIL_RE = /^(?:bojājumu\s+tehniskās\s+sekas|ražotāja\s+atsaukum|atsaukum)/iu;
+const FIXED_TAIL_RE = /^bojājumu\s+tehniskās\s+sekas/iu;
 
 /** Pēc AI: ja CSDD fiksēja daļiņu pārsniegumu, bet risku tekstā par to nav ne vārda - sadaļa no koda. */
 export function ensureParticulateRiskSection(text: string, form: CsddEmissionsForm): string {

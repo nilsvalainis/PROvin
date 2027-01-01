@@ -71,8 +71,6 @@ const ACCIDENT_HINTS: { re: RegExp; label: string }[] = [
   { re: /\bmileage\s*rollback\b/i, label: "Mileage rollback" },
   { re: /\bodometer\s*(fraud|tamper)/i, label: "Odometer tampering" },
   { re: /\bmanipul[āa]cij/i, label: "Manipulācija (tekstā)" },
-  { re: /\br[ūu]pn[īi]cas\s*atsauk/i, label: "Rūpnīcas atsaukums" },
-  { re: /\brecall\b/i, label: "Recall" },
 ];
 
 const KM_WITH_DATE_RE =

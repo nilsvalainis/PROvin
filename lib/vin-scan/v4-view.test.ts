@@ -19,8 +19,8 @@ const VIN = "WAUZZZF2XKN104417";
 const r = (id: string, status: string, summary = "") => ({ id, label: id, country: "", status, summary });
 
 describe("VIN SCAN v4 - Nila bloku kārtība", () => {
-  it("bloki: izsoles -> ārvalstu reģistri -> priekšskatījumi -> pārējais -> atsaukumi (beigās)", () => {
-    expect(VIN_SCAN_V4_BLOCKS.map((b) => b.id)).toEqual(["izsoles", "arvalstu", "prieksskati", "citi", "atsaukumi"]);
+  it("bloki: izsoles -> ārvalstu reģistri -> priekšskatījumi -> pārējais; atsaukumu bloka nav", () => {
+    expect(VIN_SCAN_V4_BLOCKS.map((b) => b.id)).toEqual(["izsoles", "arvalstu", "prieksskati", "citi"]);
   });
 
   it("avoti nonāk pareizajā blokā", () => {
@@ -36,7 +36,7 @@ describe("VIN SCAN v4 - Nila bloku kārtība", () => {
     expect(vinScanV4BlockOf("lkf_ee")).toBe("arvalstu");
     expect(vinScanV4BlockOf("vin_decode")).toBe("citi");
     expect(vinScanV4BlockOf("nicb")).toBe("citi");
-    expect(vinScanV4BlockOf("eu_safety_gate")).toBe("atsaukumi");
+    expect(vinScanV4BlockOf("eu_safety_gate")).toBeNull();
     expect(vinScanV4BlockOf("lt_itpr")).toBeNull();
   });
 
@@ -55,18 +55,18 @@ describe("VIN SCAN v4 - Nila bloku kārtība", () => {
       r("esyn", "checking"),
       r("lt_itpr", "found"),
     ]);
-    expect(layout.groups.map((g) => g.id)).toEqual(["izsoles", "arvalstu", "citi", "atsaukumi"]);
+    expect(layout.groups.map((g) => g.id)).toEqual(["izsoles", "arvalstu", "citi"]);
     expect(layout.csdd?.id).toBe("csdd");
     expect(layout.empty.map((x) => x.id)).toEqual(["mnt_ee"]);
     expect(layout.errors.map((x) => x.id)).toEqual(["dsb", "bid_cars"]);
     expect(layout.links.map((x) => x.id)).toEqual(["stat_vin", "bidfax"]);
     expect(layout.pending.map((x) => x.id)).toEqual(["esyn"]);
-    // 12 rindas - 2 saites - 1 izņemts avots = 9 skaitītas; 5 ar datiem; 8 pabeigtas.
-    expect(layout.counted).toBe(9);
-    expect(layout.withData).toBe(5);
-    expect(layout.done).toBe(8);
-    expect(vinScanV4StatusLine(layout, true)).toBe("Lasa 8 no 9");
-    expect(vinScanV4StatusLine(layout, false)).toBe("Ar datiem 5 no 9");
+    // 12 rindas - 2 saites - 2 izņemti avoti = 8 skaitītas; 4 ar datiem; 7 pabeigtas.
+    expect(layout.counted).toBe(8);
+    expect(layout.withData).toBe(4);
+    expect(layout.done).toBe(7);
+    expect(vinScanV4StatusLine(layout, true)).toBe("Lasa 7 no 8");
+    expect(vinScanV4StatusLine(layout, false)).toBe("Ar datiem 4 no 8");
   });
 
   it("tikai-saites avots ar reāliem datiem (pārlūka imports) parādās blokā", () => {
@@ -78,7 +78,7 @@ describe("VIN SCAN v4 - Nila bloku kārtība", () => {
 });
 
 describe("VIN SCAN v4 - «Uzmanību»", () => {
-  it("km kritums, negadījumi un atsaukumi ir sarkanie karogi ar avotu", () => {
+  it("km kritums un negadījumi ir sarkanie karogi ar avotu", () => {
     const facts = buildAtraFacts({
       vin: VIN,
       plate: "",
@@ -149,13 +149,13 @@ describe("VIN SCAN v4 - saliktais saraksts (26.11, Nila ekrānuzņēmums S 320 C
     expect(n.detail).not.toMatch(/from browser|relejs/);
   });
 
-  it("NHTSA ASV tirgus un Safety Gate «nav starp jaunākajiem» nav kļūdas", () => {
-    const nhtsa = r("nhtsa_recalls", "browser_only", "ASV tirgus, var neattiekties");
-    const sg = r("eu_safety_gate", "unknown", "ES Safety Gate: Mercedes-Benz nav starp 100 jaunākajiem no 174 rezultātiem, pārbaudi saitē");
-    expect(vinScanV4Kind(nhtsa)).toBe("empty");
-    expect(vinScanV4Kind(sg)).toBe("empty");
-    expect(vinScanV4Notice(nhtsa)).toMatchObject({ status: "nav piemērojams", error: false });
-    expect(vinScanV4Notice(sg)).toMatchObject({ status: "nav atrasts", detail: "pārbaudi saitē", error: false });
+  it("«var neattiekties» un «nav starp jaunākajiem» nav kļūdas", () => {
+    const us = r("nicb", "browser_only", "ASV tirgus, var neattiekties");
+    const many = r("dsb", "unknown", "nav starp 100 jaunākajiem no 174 rezultātiem, pārbaudi saitē");
+    expect(vinScanV4Kind(us)).toBe("empty");
+    expect(vinScanV4Kind(many)).toBe("empty");
+    expect(vinScanV4Notice(us)).toMatchObject({ status: "nav piemērojams", error: false });
+    expect(vinScanV4Notice(many)).toMatchObject({ status: "nav atrasts", detail: "pārbaudi saitē", error: false });
   });
 
   it("teksts netiek dublēts: kreisajā nosaukums, labajā īss statuss", () => {
@@ -178,7 +178,7 @@ describe("VIN SCAN v4 - saliktais saraksts (26.11, Nila ekrānuzņēmums S 320 C
       r("bid_cars", "browser_only", "bid.cars: no pārlūka (from browser) · relejs: lapa bez šī VIN"),
     ]);
     expect(layout.errors.map((x) => x.id)).toEqual(["carfax_eu", "dsb", "mnt_ee", "cz_rsv"]);
-    expect(layout.empty.map((x) => x.id)).toEqual(["nhtsa_recalls", "eu_safety_gate", "kfz_at", "bid_cars"]);
+    expect(layout.empty.map((x) => x.id)).toEqual(["kfz_at", "bid_cars"]);
   });
 
   it("īsais teksts noņem avota prefiksu un garumu ierobežo", () => {

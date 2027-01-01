@@ -633,7 +633,6 @@ export function buildTjekbilNotes(
   inspections: TjekbilInspection[],
   wanted: unknown[],
   specialUse: string[],
-  rapex: unknown,
 ): string[] {
   const notes: string[] = [];
 
@@ -665,11 +664,6 @@ export function buildTjekbilNotes(
   if (Array.isArray(wanted) && wanted.length > 0) notes.push("Ieraksts meklēto transportlīdzekļu vēsturē.");
   if (dmr.extended?.general?.blockedStatus === true) notes.push("Reģistrā bloķēts.");
 
-  const rapexItems = asArray(rapex);
-  if (rapexItems.length > 0) {
-    notes.push(`RAPEX / atsaukumu ieraksti: ${rapexItems.length}.`);
-  }
-
   return notes;
 }
 
@@ -677,7 +671,6 @@ export function mapTjekbilPayload(input: {
   dmr: TjekbilDmrResponse;
   mileagelogs?: TjekbilMileageLog[] | null;
   wanted?: unknown[] | null;
-  rapex?: unknown;
 }): TjekbilMapped {
   const { dmr } = input;
   const basic = dmr.basic ?? {};
@@ -685,7 +678,7 @@ export function mapTjekbilPayload(input: {
   const mileage = buildTjekbilMileage(input.mileagelogs ?? [], inspections);
   const incidents = buildTjekbilIncidents(dmr, inspections);
   const { text: statusRecords, specialUse } = buildTjekbilStatusRecords(dmr);
-  const notes = buildTjekbilNotes(mileage, dmr, inspections, input.wanted ?? [], specialUse, input.rapex);
+  const notes = buildTjekbilNotes(mileage, dmr, inspections, input.wanted ?? [], specialUse);
 
   const vehicle = [str(basic.maerkeTypeNavn), str(basic.modelTypeNavn), str(basic.variantTypeNavn)]
     .filter(Boolean)

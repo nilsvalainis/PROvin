@@ -86,9 +86,9 @@ describe("vendorReportWarnings - kategorijas", () => {
       "Īpašnieku skaits: 4",
     ].join("\n");
     const k = keys(b, text);
-    expect(k).toEqual(expect.arrayContaining(["total_loss", "theft", "mileage", "taxi", "lien", "recall", "owners"]));
+    expect(k).toEqual(expect.arrayContaining(["total_loss", "theft", "mileage", "taxi", "lien", "owners"]));
     const w = vendorReportWarnings(b, text);
-    expect(w.find((x) => x.key === "recall")?.text).toBe("Atsaukšanas kampaņas: 2");
+    expect(w.map((x) => x.text).join("\n")).not.toMatch(/atsau/i);
     // Sarkanie pirms oranžajiem.
     const firstOrange = w.findIndex((x) => x.level === "orange");
     expect(w.slice(firstOrange).every((x) => x.level === "orange")).toBe(true);

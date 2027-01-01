@@ -327,7 +327,7 @@ const DEALER_EN: HomeFeatureBreakdownPackage = {
   title: "DEALER DATA",
   buttonText: "ORDER DEALER DATA €24.99",
   goal:
-    "Official dealer service history and manufacturer database analysis for vehicles. The check focuses on authorised service records, chronological mileage, completed maintenance and executed recall campaigns, providing maximum transparency into the car's real operating history.",
+    "Official dealer service history and manufacturer database analysis for vehicles. The check focuses on authorised service records, chronological mileage, completed maintenance and completed dealer campaigns, providing maximum transparency into the car's real operating history.",
   items: [
     {
       title: "Official service history",
@@ -338,7 +338,7 @@ const DEALER_EN: HomeFeatureBreakdownPackage = {
     {
       title: "Odometer & campaign check",
       description:
-        "Chronological mileage tracking in the manufacturer system, plus executed recall campaigns recorded in the official dealer service history.",
+        "Chronological mileage tracking in the manufacturer system, plus completed dealer campaigns recorded in the official dealer service history.",
       icon: "odometer",
     },
     {
@@ -582,7 +582,7 @@ const DEALER_DE: HomeFeatureBreakdownPackage = {
   title: "HÄNDLERDATEN",
   buttonText: "HÄNDLERDATEN BESTELLEN 24,99 €",
   goal:
-    "Analyse der offiziellen Händler-Servicehistorie und der Herstellerdatenbanken. Die Prüfung konzentriert sich auf autorisierte Serviceeinträge, den chronologischen Kilometerstand, durchgeführte Wartungen und durchgeführte Rückrufaktionen und macht die reale Nutzung des Autos nachvollziehbar.",
+    "Analyse der offiziellen Händler-Servicehistorie und der Herstellerdatenbanken. Die Prüfung konzentriert sich auf autorisierte Serviceeinträge, den chronologischen Kilometerstand, durchgeführte Wartungen und durchgeführte Serviceaktionen und macht die reale Nutzung des Autos nachvollziehbar.",
   items: [
     {
       title: "Offizielle Servicehistorie",
@@ -590,9 +590,9 @@ const DEALER_DE: HomeFeatureBreakdownPackage = {
       icon: "international",
     },
     {
-      title: "Kilometerstand und Rückrufaktionen",
+      title: "Kilometerstand und Serviceaktionen",
       description:
-        "Chronologische Laufleistung im Herstellersystem sowie durchgeführte Rückrufaktionen aus der offiziellen Händler-Servicehistorie.",
+        "Chronologische Laufleistung im Herstellersystem sowie durchgeführte Serviceaktionen aus der offiziellen Händler-Servicehistorie.",
       icon: "odometer",
     },
     {
@@ -779,7 +779,7 @@ const DEALER_RU: HomeFeatureBreakdownPackage = {
   title: "ДАННЫЕ ДИЛЕРА",
   buttonText: "ЗАКАЗАТЬ ДАННЫЕ ДИЛЕРА 24,99 €",
   goal:
-    "Анализ официальной дилерской сервисной истории и баз производителя. Проверка охватывает записи авторизованных сервисов, хронологию пробега, выполненные обслуживания и выполненные отзывные кампании и показывает, как автомобиль реально эксплуатировали.",
+    "Анализ официальной дилерской сервисной истории и баз производителя. Проверка охватывает записи авторизованных сервисов, хронологию пробега, выполненные обслуживания и выполненные сервисные кампании и показывает, как автомобиль реально эксплуатировали.",
   items: [
     {
       title: "Официальная сервисная история",
@@ -787,9 +787,9 @@ const DEALER_RU: HomeFeatureBreakdownPackage = {
       icon: "international",
     },
     {
-      title: "Одометр и отзывные кампании",
+      title: "Одометр и сервисные кампании",
       description:
-        "Хронология пробега в системе производителя и выполненные отзывные кампании из официальной дилерской сервисной истории.",
+        "Хронология пробега в системе производителя и выполненные сервисные кампании из официальной дилерской сервисной истории.",
       icon: "odometer",
     },
     {

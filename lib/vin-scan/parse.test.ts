@@ -20,8 +20,6 @@ import {
   dsbScanFromParts,
   esynVehicleSummary,
   formatCsddPlateLookup,
-  parseCarpassCsrf,
-  parseCarpassRecalls,
   parseCsddTechScan,
   parseDsbEntryCount,
   parseDsbSearchHtml,
@@ -52,15 +50,15 @@ describe("vin scan catalog", () => {
     expect(VIN_SCAN_SOURCE_IDS).toContain("carinfo");
     expect(VIN_SCAN_SOURCE_IDS).toContain("lkf_ee");
     expect(VIN_SCAN_SOURCE_IDS).toContain("rdw");
-    expect(VIN_SCAN_SOURCE_IDS).toContain("nhtsa_recalls");
+    expect(VIN_SCAN_SOURCE_IDS).not.toContain("nhtsa_recalls");
     expect(VIN_SCAN_SOURCE_IDS).toContain("bidfax");
     expect(VIN_SCAN_SOURCE_IDS).toContain("listing_history");
     expect(VIN_SCAN_SOURCE_IDS).not.toContain("lt_itpr");
     expect(VIN_SCAN_SOURCE_IDS).not.toContain("auchistory");
     expect(VIN_SCAN_SOURCE_IDS).toContain("joj_copart_iaai");
     expect(VIN_SCAN_SOURCE_IDS).toContain("thecarapi_eu");
-    expect(VIN_SCAN_SOURCE_IDS).toHaveLength(49);
-    expect(VIN_SCAN_CATALOG).toHaveLength(49);
+    expect(VIN_SCAN_SOURCE_IDS).toHaveLength(34);
+    expect(VIN_SCAN_CATALOG).toHaveLength(34);
     expect(VIN_SCAN_CATALOG.find((s) => s.id === "traficom")?.needs).toEqual(["vin"]);
     expect(traficomVehicleInfoUrl("WBA5R1C0XLFH42873")).toBe(
       "https://www.traficom.fi/fi/autoilijat/ajoneuvon-osto-ja-myynti/tarkista-ajoneuvon-tiedot",
@@ -112,7 +110,7 @@ describe("vin scan catalog", () => {
 
   it("katram servera avotam ir VIN meklēšanas URL", () => {
     const vin = "WBA5R1C0XLFH42873";
-    const formOnly = new Set(["traficom", "regitra", "rdw", "dvsa_mot", "eu_safety_gate"]);
+    const formOnly = new Set(["traficom", "regitra", "rdw", "dvsa_mot"]);
     for (const item of VIN_SCAN_CATALOG) {
       const url = item.openUrl(vin);
       expect(url).toMatch(/^https:\/\//);
@@ -251,19 +249,6 @@ describe("digital servicebook", () => {
       summary: expect.stringContaining("servisa ierakstu nav"),
     });
     expect(parseDsbEntryCount("To view the 2 entries we found")).toBe(2);
-  });
-});
-
-describe("car-pass", () => {
-  it("nolasa csrf un neatpazītu VIN", () => {
-    expect(parseCarpassCsrf('<meta name="_csrf" content="abc+def"/>')).toBe("abc+def");
-    expect(parseCarpassRecalls(200, JSON.stringify({ result: "Vehicle unknown", success: false })).status).toBe("none");
-  });
-
-  it("atsaukumu saraksts ir atradums", () => {
-    const parsed = parseCarpassRecalls(200, JSON.stringify({ result: "ok", success: true, recalls: [{ id: 1 }, { id: 2 }] }));
-    expect(parsed.status).toBe("found");
-    expect(parsed.summary).toContain("2");
   });
 });
 
@@ -417,7 +402,6 @@ describe("vinScanSourceTimeoutMs", () => {
   });
 
   it("captcha un lēnie avoti paliek savos limitos", () => {
-    expect(vinScanSourceTimeoutMs("carpass")).toBe(90_000);
     expect(vinScanSourceTimeoutMs("lkf_ee")).toBe(90_000);
     expect(vinScanSourceTimeoutMs("regitra")).toBe(45_000);
   });

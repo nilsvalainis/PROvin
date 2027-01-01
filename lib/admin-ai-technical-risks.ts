@@ -19,7 +19,7 @@ import { ensureDpfForeignInspectionRisk } from "@/lib/dpf-foreign-inspection-law
 import { lintTechRiskChecklist, techRiskChecklistPromptBlock, type TechRiskChecklistItem } from "@/lib/tech-risk-checklist";
 import { buildTechRiskChecklistForOrder, serviceIntervalsForOrder } from "@/lib/tech-risk-checklist-facts";
 import { applyServiceIntervalGuards, serviceIntervalsPromptBlock, type ServiceIntervalEntry } from "@/lib/kb-service-intervals";
-import { stripRecallAnalysis } from "@/lib/law-29-12-guards";
+import { stripRecallText } from "@/lib/recall-text-law";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { ADMIN_TECHNICAL_RISKS_LABEL } from "@/lib/admin-workspace-field-labels";
 import {
@@ -282,6 +282,7 @@ async function generateV1(input: AiOrderContextInput): Promise<TechnicalRiskAnal
       undefined,
       dealerFactsV1,
       signalsV1,
+      input.manualBasePlain ?? "",
     );
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
@@ -541,7 +542,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
               facts: dealerFacts,
             }),
           ]),
-        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts, groundSignals);
+        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts, groundSignals, input.manualBasePlain ?? "");
       }
     }
     return applyTechRiskFinalGuards({
@@ -555,7 +556,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
           facts: dealerFacts,
         }),
       ]),
-    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts, groundSignals);
+    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts, groundSignals, input.manualBasePlain ?? "");
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
@@ -702,18 +703,15 @@ export function applyTechRiskFinalGuards(
   dealerFacts?: Pick<DealerFacts, "rows"> | null,
   /** 29.12 (Nils): pamatojuma datu signāli - sargs patur pamatotās sadaļas, izmet tikai pretrunīgo, ar iemeslu karogos. */
   signals?: RiskGroundSignals | null,
+  /** Operatora teksts - tā teikumus par atsaukumiem neizmet. */
+  manualPlain = "",
 ): TechnicalRiskAnalysisResult {
-  // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda kaites, secība, atsaukumu pretruna - kodā.
+  // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda kaites, secība, atsaukumi - kodā.
   const map = result.technicalRiskMap ?? null;
   let pre = postprocessTechnicalRiskText(result.text, {
     codeKnownIssues: map?.code_known_issues,
-    recalls: map?.recalls,
     engineCode: timingCtx?.engineCode || map?.code_known_issues?.[0]?.code || null,
-    // 17.12 (5. kārta): atsaukumi tikai no avotu datiem / dīlera kampaņas / verificēta avota (v2 kartei).
-    // 29.12: atsaukumi tikai ar attiecināmību šim auto - arī v1 (ja ir dīlera dati / signāli).
-    ...(map || dealerFacts || signals
-      ? { recallEvidence: { sourceText, dealerCampaign: Boolean(dealerFacts?.rows.some((r) => r.kind === "campaign")) } }
-      : {}),
+    keep: manualPlain,
     protectHeading: signals ? (h: string) => isObligatoryRiskHeading(h, signals) : undefined,
   });
   let groundFlags: string[] = [];
@@ -766,8 +764,8 @@ export async function generateTechnicalRiskAnalysisWithAi(
       keep: input.manualBasePlain ?? "",
     });
     const manual = input.manualBasePlain ?? "";
-    // 29.12 (Nils): atsaukumu analīzi riskos neraksta; intervālu skaitļi tikai no tabulas / KB, ieteikums pēc servisa fakta.
-    const noRecalls = stripRecallAnalysis(noSmallDrop, "synthesis", manual) || noSmallDrop;
+    // 01.01.2027 (Nils): ražotāja atsaukumus riskos neraksta; intervālu skaitļi tikai no tabulas / KB, ieteikums pēc servisa fakta.
+    const noRecalls = stripRecallText(noSmallDrop, "synthesis", manual);
     const withIntervals = applyServiceIntervalGuards(noRecalls, serviceIntervalsSafe(input, {}), manual);
     const withOilNote = dedupeOilThoughts(ensureOilNotSkippedNote(withIntervals, manual), manual);
     // 23.12 (BMW 530d): CSDD fiksēts cieto daļiņu pārsniegums - daļiņu filtrs risku sadaļā obligāti (ar roku labotam laukam - tikai brīdinājums).

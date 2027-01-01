@@ -8,6 +8,7 @@
  * Šis fails ir kopīgs serverim un pārlūkam (bez server-only importiem).
  */
 
+import { RECALL_TOPIC_RE } from "@/lib/recall-text-law";
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { stripNegatedCountryMentions } from "@/lib/admin-ai-winter-salt-rust";
 import { findPurchaseVerdictHits, textHasPurchaseVerdict } from "@/lib/provin-banned-vocabulary";
@@ -138,7 +139,7 @@ FIND (only real problems, most important first):
 5. "verdikts" - a purchase decision in any field: telling the client to buy or not to buy, "we (do not) recommend purchasing", the words "slēdziens" / "verdikts". PROVIN gives recommendations (what to check in a service / in person); the client makes the decision. Replace with a neutral recommendation sentence built only from the facts already in that field. NOT a verdict (Nils 07.12 / 17.12): the summary's FIRST sentence is a code-generated conclusion of what the data shows («Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti…», «Datos būtiski trūkumi netika konstatēti…», «Datos ir punkti, kas jāpārbauda…», «Datos fiksēts nobraukuma samazinājums…») - never report it.
 6. "valoda" - clear Latvian grammar errors, wrong terms that change meaning, and every word from the PROVIN VĀRDNĪCA below (that list is not a style preference - report it with the listed replacement). Do not report other style preferences.
 
-PROTECTED SENTENCES (17.12): sentences listed under "PROTECTED SENTENCES" in the user prompt were inserted by code from deterministic tables (conclusion, the one next step from the country document table, mileage rate sentence, timing drive sentence, odometer anomaly text, recall / dealer record sentences). NEVER report them, never put them in "find", never rewrite or delete them. Do not mark the country document table facts (e.g. Germany has no central mileage register - HU inspection reports and the service book come only from the previous owner or seller; Belgium Car-Pass) as "nepamatots".
+PROTECTED SENTENCES (17.12): sentences listed under "PROTECTED SENTENCES" in the user prompt were inserted by code from deterministic tables (conclusion, the one next step from the country document table, mileage rate sentence, timing drive sentence, odometer anomaly text, dealer record sentences). NEVER report them, never put them in "find", never rewrite or delete them. Do not mark the country document table facts (e.g. Germany has no central mileage register - HU inspection reports and the service book come only from the previous owner or seller; Belgium Car-Pass) as "nepamatots".
 PROVIN RULES (17.12) - do not "fix" text towards breaking them:
 - summary: the conclusion is the FIRST paragraph; no closing «Kopsavilkums: …» line; exactly ONE next step (do not add CSDD number comparison or another country's document next to it); B2B summary has NO technical risk paragraph (do not report its absence as "risks"); no «pirms lēmuma par iegādi».
 - technical risks / inspection: no concrete typical-mileage ranges («150 000-200 000 km», «pie 120 000 km») - the wording is «šajā nobraukuma posmā var parādīties …»; no «Stiprās puses» section; no insurance / repair EUR amounts.
@@ -312,6 +313,8 @@ export function parseFlashMaxReviewResponse(
     if (/ekspert/i.test(replace) || /ekspert/i.test(reason)) continue;
     // 25.11: labojums pats nedrīkst ienest pirkuma verdiktu.
     if (textHasPurchaseVerdict(replace)) continue;
+    // 01.01.2027 (Nils): labojums nedrīkst ienest ražotāja atsaukumus (dīlera lauki - izņēmums).
+    if (replace && !/^(?:auto_records|oneauto)/.test(field.id) && RECALL_TOPIC_RE.test(replace) && !RECALL_TOPIC_RE.test(find)) continue;
     if (find && !field.text.includes(find)) continue;
     // 17.12: koda ieliktos kanoniskos teikumus (secinājums, nākamais solis, tempi, sadales piedziņa, odometrs) nemaina.
     if (find && findingTouchesProtected(find, field.text)) continue;

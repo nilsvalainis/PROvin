@@ -13,6 +13,7 @@ import {
   type VinScanInspection,
   type VinScanStatus,
 } from "@/lib/vin-scan/types";
+import { vinScanRowWithoutRecalls } from "@/lib/vin-scan/no-recalls";
 import { SWEDISH_BROWSER_SOURCE_IDS } from "@/lib/vin-scan/parse-sweden";
 import { isValuableVinScanSourceId } from "@/lib/vin-scan/free-sources";
 import { vinScanCatalogItem, type VinScanSourceId } from "@/lib/vin-scan/catalog";
@@ -187,7 +188,13 @@ function asInspection(v: unknown): VinScanInspection | null {
   };
 }
 
+/** Saglabātā rinda bez ražotāja atsaukumiem (01.01.2027); rinda no izņemta atsaukumu avota - `null`. */
 export function parseVinScanIndicator(raw: unknown): VinScanIndicator | null {
+  const row = parseStoredIndicator(raw);
+  return row ? vinScanRowWithoutRecalls(row) : null;
+}
+
+function parseStoredIndicator(raw: unknown): VinScanIndicator | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const id = typeof o.id === "string" ? o.id.trim() : "";

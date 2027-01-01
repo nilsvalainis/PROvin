@@ -79,7 +79,6 @@ export function fetchTjekbilDmrRaw(vin: string): Promise<{ status: number; text:
 export type TjekbilExtras = {
   mileagelogs: TjekbilMileageLog[] | null;
   wanted: unknown[] | null;
-  rapex: unknown;
 };
 
 function capped<T>(job: Promise<T>, ms: number, fallback: T): Promise<T> {
@@ -99,22 +98,20 @@ function capped<T>(job: Promise<T>, ms: number, fallback: T): Promise<T> {
 }
 
 /**
- * VIN SCAN: nobraukuma žurnāls, meklēto TL vēsture un RAPEX (tie paši galapunkti, ko pasūtījuma sēkla),
+ * VIN SCAN: nobraukuma žurnāls un meklēto TL vēsture (tie paši galapunkti, ko pasūtījuma sēkla),
  * bez nummerplade.net. Katra daļa nav obligāta: pēc `capMs` paliek tas, kas atnāca.
  */
 export async function fetchTjekbilExtras(dmr: TjekbilDmrResponse, capMs = 4_000): Promise<TjekbilExtras> {
   const kid = tjekbilKid(dmr);
-  if (!kid) return { mileagelogs: null, wanted: null, rapex: null };
+  if (!kid) return { mileagelogs: null, wanted: null };
   const empty = { status: 0, data: null };
-  const [mileageRes, wantedRes, rapexRes] = await Promise.all([
+  const [mileageRes, wantedRes] = await Promise.all([
     capped(getJson<TjekbilMileageLog[]>(`${BASE}/vehicles/mileagelogs?dmrId=${kid}`), capMs, empty),
     capped(getJson<unknown[]>(`${BASE}/wanted-vehicles/getwantedvehiclehistory?dmrId=${kid}`), capMs, empty),
-    capped(getJson<unknown>(`${BASE}/rapex/alerts?dmrId=${kid}`), capMs, empty),
   ]);
   return {
     mileagelogs: Array.isArray(mileageRes.data) ? mileageRes.data : null,
     wanted: Array.isArray(wantedRes.data) ? wantedRes.data : null,
-    rapex: rapexRes.data,
   };
 }
 
@@ -141,12 +138,11 @@ export async function fetchTjekbil(vin: string): Promise<VinSourceFetchResult> {
   const kid = tjekbilKid(dmr);
   const plate = tjekbilPlate(dmr);
 
-  const [mileageRes, wantedRes, rapexRes, pricesRes, nummerplade] = await Promise.all([
+  const [mileageRes, wantedRes, pricesRes, nummerplade] = await Promise.all([
     kid ? getJson<TjekbilMileageLog[]>(`${BASE}/vehicles/mileagelogs?dmrId=${kid}`) : Promise.resolve({ status: 0, data: null }),
     kid
       ? getJson<unknown[]>(`${BASE}/wanted-vehicles/getwantedvehiclehistory?dmrId=${kid}`)
       : Promise.resolve({ status: 0, data: null }),
-    kid ? getJson<unknown>(`${BASE}/rapex/alerts?dmrId=${kid}`) : Promise.resolve({ status: 0, data: null }),
     getJson<unknown>(`${BASE}/prices/history?vin=${encodeURIComponent(vin)}`),
     fetchNummerplade(vin, plate).catch(() => null),
   ]);
@@ -155,7 +151,6 @@ export async function fetchTjekbil(vin: string): Promise<VinSourceFetchResult> {
     dmr,
     mileagelogs: mileageRes.data,
     wanted: wantedRes.data,
-    rapex: rapexRes.data,
   });
 
   const tjekbil: VinSourceFetchResult = {
@@ -174,7 +169,6 @@ export async function fetchTjekbil(vin: string): Promise<VinSourceFetchResult> {
         dmr,
         mileagelogs: mileageRes.data,
         wanted: wantedRes.data,
-        rapex: rapexRes.data,
         prices: pricesRes.data,
       },
       null,

@@ -10,6 +10,7 @@
  * to pašu struktūru un izsaukt `carfaxReportToVendorRows` / `applyCarfaxReportToBlock`.
  */
 
+import { isRecallNotice } from "@/lib/recall-text-law";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import {
   CARFAX_QUICK_TITLES_LV,
@@ -415,7 +416,6 @@ const STATUS_TEXT_LV: Array<[RegExp, string, CarfaxCheckStatus]> = [
   [/private import/i, "Privāts imports", "attention"],
   [/^Not used as taxi/i, "Nav lietots kā taksometrs", "ok"],
   [/used as taxi/i, "Lietots kā taksometrs", "attention"],
-  [/no recalls/i, "Atsaukumu nav", "ok"],
   [/^No damage reported/i, "Bojājumi nav ziņoti", "ok"],
   [/Total loss reported/i, "Ziņots par pilnīgu bojāeju (total loss)", "attention"],
   [/has had a damage/i, "Ziņots par bojājumu", "attention"],
@@ -1035,7 +1035,7 @@ export function parseCarfaxReportText(text: string, opts?: { now?: Date }): Carf
   parseEquipment(lines, report);
   parseTechnical(lines, report);
   parseHistory(lines, report);
-  return report;
+  return withoutCarfaxRecalls(report);
 }
 
 /** Cik ierakstu izvilkts (atskaitei / UI paziņojumam). */
@@ -1074,6 +1074,23 @@ export function translateCarfaxHistoryLine(line: string): { eventLv: string; kin
 }
 
 const WRAP_END = /\b(?:to|from|in|the|of|and|for|with|at|by)$/i;
+
+/**
+ * 01.01.2027 (Nils): atsaukumu pārbaudes un paziņojumi klientam nav. Veikts atsaukuma remonts («Recall performed»)
+ * paliek kā servisa ieraksts, paziņojums ar odometru - kā nobraukuma rādījums (nobraukumu nezaudē).
+ */
+export function withoutCarfaxRecalls<T extends CarfaxReport>(report: T): T {
+  return {
+    ...report,
+    quickChecks: report.quickChecks.filter((q) => !/recall|atsaukum/i.test(`${q.title} ${q.titleLv}`)),
+    history: report.history.flatMap((e) => {
+      const details = e.details.filter((d) => !isRecallNotice(d));
+      if (!isRecallNotice(`${e.event} ${e.eventLv}`)) return [details.length === e.details.length ? e : { ...e, details }];
+      if (!e.odometerKm && !e.odometerMiles) return [];
+      return [{ ...e, event: "Odometer reading reported", eventLv: "Odometra rādījums", kind: "odometer" as const, details }];
+    }),
+  };
+}
 
 /**
  * Sakārto jau saglabātu CARFAX atskaiti klienta izvadei (idempotents): sadalītus teikumus apvieno,
@@ -1130,5 +1147,5 @@ export function repairCarfaxReport(report: CarfaxReport): CarfaxReport {
 
   const owners = report.owners.map((o, i) => ({ ...o, index: i + 1, country: carfaxCountryLv(o.country) || o.country }));
   const tech = (rows: CarfaxLabeledValue[]) => rows.map((r) => ({ label: r.label, value: carfaxTechValueLv(r.label, r.value) }));
-  return { ...report, history, quickChecks, owners, technical: tech(report.technical), vehicle: tech(report.vehicle) };
+  return withoutCarfaxRecalls({ ...report, history, quickChecks, owners, technical: tech(report.technical), vehicle: tech(report.vehicle) });
 }

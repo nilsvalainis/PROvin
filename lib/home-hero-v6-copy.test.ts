@@ -27,7 +27,7 @@ describe("home v6 copy", () => {
   it("dealer card D1 has exactly two short content lines in every locale (Nils 02.12)", () => {
     expect(getHomeV6HeroCopy("lv").dealerFeatures).toEqual([
       "Servisa apmeklējumi ar nobraukumu",
-      "Reģistrētās eļļas maiņas, remonti, atsaukumi",
+      "Reģistrētās eļļas maiņas un remonti",
     ]);
     for (const locale of ["lv", "en", "ru", "de"]) {
       const f = getHomeV6HeroCopy(locale).dealerFeatures;

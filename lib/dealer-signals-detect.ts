@@ -63,7 +63,7 @@ type Row = Record<string, unknown>;
 
 /**
  * VIN SCAN avoti, kuru «found» ar izsoli nozīmē šī konkrētā auto ASV izsoļu vēsturi
- * (ne modeļa līmeņa datus kā NHTSA sūdzības / atsaukumi).
+ * (ne modeļa līmeņa datus).
  */
 const US_AUCTION_SCAN_IDS = new Set<string>(["bid_cars", "bidfax", "poctra", "stat_vin", "joj_copart_iaai"]);
 
@@ -479,7 +479,7 @@ export function hasSpecialStatusSignal(
 
 /** Ārvalstu reģistru VIN SCAN avoti (04.12, A7): atradums ar datētu rādījumu / apskati = reģistra fakts. */
 const FOREIGN_REGISTRY_SCAN_IDS = new Set<string>([
-  "tjekbil", "esyn", "carpass", "mnt_ee", "nummerplade", "carinfo", "rdw", "vegvesen", "biluppgifter",
+  "tjekbil", "esyn", "mnt_ee", "nummerplade", "carinfo", "rdw", "vegvesen", "biluppgifter",
   "regitra", "traficom", "cz_rsv", "dvsa_mot", "kfz_at", "autoistorija_lt",
 ]);
 

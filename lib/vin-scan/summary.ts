@@ -165,7 +165,6 @@ export type VinScanFacts = {
   mileageLine: string;
   mileageRollback: boolean;
   wanted: string[];
-  recalls: string[];
   auctionPhotos: string[];
   registrations: string[];
 };
@@ -175,7 +174,6 @@ export function buildVinScanFacts(allRows: readonly VinScanOverviewRow[], vin?: 
   const rows = allRows.filter((row) => vinScanSourceAppliesToVin(row.id, vin));
   const mileage = collectVinScanMileage(rows);
   const wanted: string[] = [];
-  const recalls: string[] = [];
   const auctionPhotos: string[] = [];
   const countries = new Set<string>();
   for (const row of rows) {
@@ -183,8 +181,6 @@ export function buildVinScanFacts(allRows: readonly VinScanOverviewRow[], vin?: 
     if (isVinScanWantedSource(row.id) || row.flags?.wanted || row.flags?.stolen) {
       wanted.push(row.label || row.id);
     }
-    const recallN = row.flags?.recallCount ?? 0;
-    if (recallN > 0) recalls.push(`${row.label || row.id}: ${recallN}`);
     const photos = row.flags?.photoCount ?? row.media?.photoCount ?? 0;
     if (photos > 0) auctionPhotos.push(`${row.label || row.id}: ${photos} foto`);
     // 26.11: WMI ražotājvalsts nav reģistrācija.
@@ -198,7 +194,6 @@ export function buildVinScanFacts(allRows: readonly VinScanOverviewRow[], vin?: 
     mileageLine: formatVinScanMileageLine(mileage),
     mileageRollback: detectVinScanMileageRollback(mileage),
     wanted,
-    recalls,
     auctionPhotos,
     registrations: [...countries].sort(),
   };
@@ -223,7 +218,6 @@ export function formatVinScanExportText(opts: {
     `Nobraukums: ${facts.mileageLine}`,
     facts.mileageRollback ? "Nobraukuma nesakritība: vēlāks datums ar mazāku km." : "",
     facts.wanted.length ? `Meklēšanā / zagts: ${facts.wanted.join(", ")}` : "",
-    facts.recalls.length ? `Atsaukumi: ${facts.recalls.join("; ")}` : "",
     facts.auctionPhotos.length ? `Izsoles foto: ${facts.auctionPhotos.join("; ")}` : "",
     facts.registrations.length ? `Reģistrācijas: ${facts.registrations.join(", ")}` : "",
     "",

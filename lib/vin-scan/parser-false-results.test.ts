@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { classifyBrowserProbe } from "@/lib/vin-scan/browser-classify";
-import { parseCarpassRecalls } from "@/lib/vin-scan/parse";
-import { parseNicbHtml, parseOemRecallHtml } from "@/lib/vin-scan/parse-extra";
+import { parseNicbHtml } from "@/lib/vin-scan/parse-extra";
 
 const VIN = "5UXCR6C05L9B00001";
 
@@ -56,37 +55,5 @@ reported as stolen but not recovered, or has been reported as a salvage vehicle 
       status: "found",
       flags: { stolen: true },
     });
-  });
-});
-
-describe("OEM atsaukumi: 10 nav 0", () => {
-  it.each([
-    ["10 recalls found", "found", 10],
-    ["20 open recalls", "found", 20],
-    ["1 recall", "found", 1],
-  ] as const)("%s", (text, status, n) => {
-    const r = parseOemRecallHtml(200, `<p>${VIN}</p><p>${text}</p>`, VIN, "BMW");
-    expect(r.status).toBe(status);
-    expect(r.flags?.recallCount).toBe(n);
-  });
-  it.each(["0 recalls", "0 open recalls", "No recalls for this vehicle"])("%s ir none", (text) => {
-    expect(parseOemRecallHtml(200, `<p>${text}</p>`, VIN, "BMW").status).toBe("none");
-  });
-  it("HTTP kļūda nav none", () => {
-    expect(parseOemRecallHtml(503, "", VIN, "BMW").status).toBe("unknown");
-  });
-});
-
-describe("Car-Pass: kļūdas teksts nav „atsaukumu nav”", () => {
-  it("success:false ar kļūdu ir unknown", () => {
-    const r = parseCarpassRecalls(200, JSON.stringify({ success: false, result: "Invalid CSRF token" }));
-    expect(r.status).toBe("unknown");
-    expect(r.summary).toMatch(/CSRF/);
-  });
-  it("nezināms VIN joprojām ir none", () => {
-    expect(parseCarpassRecalls(200, JSON.stringify({ success: false, result: "Vehicle unknown" })).status).toBe("none");
-  });
-  it("success:true bez atsaukumiem ir none", () => {
-    expect(parseCarpassRecalls(200, JSON.stringify({ success: true, result: "" })).status).toBe("none");
   });
 });

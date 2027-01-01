@@ -11,7 +11,7 @@ faults:
     km_band: {apskatīt: 200000, paaugstināts: 280000}
     probability: medium
     impact: high
-  - component: EGR dzesētājs (atsaukuma kampaņa)
+  - component: EGR dzesētājs
     probability: medium
     impact: high
   - component: turbokompresors / N57X trīs turbo regulēšana

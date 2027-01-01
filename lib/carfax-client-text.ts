@@ -311,7 +311,6 @@ export const CARFAX_CLIENT_TERMS: Record<string, Tr> = {
   "Reģistrācija apturēta": t("Registration suspended", "Регистрация приостановлена", "Zulassung ausgesetzt"),
   "Ziņots pirmais īpašnieks": t("First owner reported", "Сообщено о первом владельце", "Erster Halter gemeldet"),
   "Īpašnieka maiņa": t("Change of owner", "Смена владельца", "Halterwechsel"),
-  "Ražotāja atsaukums": t("Manufacturer recall", "Отзывная кампания производителя", "Herstellerrückruf"),
   "Atrasts pēc zādzības": t("Recovered after theft", "Найден после угона", "Nach Diebstahl wiedergefunden"),
   "Veiktas pārbūves": t("Modifications made", "Выполнены модификации", "Umbauten durchgeführt"),
   "Mainīta krāsa": t("Colour changed", "Изменён цвет", "Farbe geändert"),

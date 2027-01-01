@@ -16,6 +16,6 @@ faults:
     impact: high
   - component: EGR, DPF
     probability: medium
-  - component: dīzeļa skandāla programmatūras atjauninājums (kampaņa 23R7)
+  - component: dīzeļa skandāla programmatūras atjauninājums
     check: "pēc VIN dīlerim, vai izpildīts; pēc tā biežāk EGR/DPF sūdzības"
 next_100k_focus: [zobsiksna+sūknis, DPF, EGR]

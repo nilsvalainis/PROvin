@@ -22,7 +22,7 @@ Do not pad thin data to look complete.`;
 
 export const AI_THIN_DATA_NO_PADDING_RULES = `THIN DATA: Ja avotā ir 0-2 fakti: 1 teikums ar faktu (vai „Šajā avotā ierakstu nav.”), bez skaidrojuma, bez ieteikuma, bez atsauces uz citiem avotiem.`;
 
-export const AI_FACTS_THREE_SOURCES_RULES = `FACT SOURCES (mandatory): Skaitļi, datumi, intervāli, ķēžu skaits, atsaukumu numuri, kodi un ražotāja dati tikai no: (1) šī pasūtījuma avotu datiem, (2) kanoniskās faktu lapas, (3) agregātu faktu bāzes ar statusu verified. Ja tur nav, neraksti. Atsaukuma numuru raksti tikai, ja tas ir dīlera datos vai faktu bāzē.`;
+export const AI_FACTS_THREE_SOURCES_RULES = `FACT SOURCES (mandatory): Skaitļi, datumi, intervāli, ķēžu skaits, kodi un ražotāja dati tikai no: (1) šī pasūtījuma avotu datiem, (2) kanoniskās faktu lapas, (3) agregātu faktu bāzes ar statusu verified. Ja tur nav, neraksti. Ražotāja atsaukumus neraksti; kampaņa pieder tikai dīlera komentāram, ja tā ir dīlera datos par šo auto.`;
 
 /** Nils 02.12.2026: dīlera datu trūkums = mums nav datu, nevis «dīlera datos nav». */
 export const AI_DEALER_DATA_ABSENT_RULES = `DĪLERA DATU TRŪKUMS: Ja faktu lapā „Dīlera servisa ieraksti: … nav pieejami”, dīlera datus nepiemini vispār (ne „dīlera datos nav fiksēts”, ne „dīlera datos nav”) - mums nav šo datu, tas nenozīmē, ka darba nav bijis. Drīkst: „noskaidrot pie autorizētā pārstāvja pēc VIN”. Ja dīlera ieraksti ir, bet konkrēta darba nav: „pieejamajos dīlera ierakstos nav redzams”, ne „nav veikts”.`;

@@ -372,7 +372,7 @@ export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
       const severity = r.severity === "alert" ? "alert" : "ok";
       return { label: str(r.label, 120), status: str(r.status, 120), severity } as CcVinCheckRow;
     })
-    .filter(ccVinCheckRowHasData);
+    .filter((c) => ccVinCheckRowHasData(c) && !/atsaukum|recall/i.test(c.label));
 
   const mileage = arr(o.mileage)
     .map((x) => {

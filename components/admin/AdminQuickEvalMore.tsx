@@ -135,13 +135,10 @@ function copiedText(r: Record<string, unknown>): string {
 
 const nothing = () => {};
 
-/** Šie avoti laukā «recalls» glabā priekšskata pazīmes, nevis atsaukumus; tās pašas ir arī `detail` tekstā. */
-const NOT_RECALLS = new Set(["autodna_precheck", "wmi"]);
-
 /** Avotā ir kas vairāk par nobraukumu (tas jau ir lapas augšā) un kopsavilkuma rindu. */
 function hasFindings({ row, facts }: QuickEvalSourceItem): boolean {
   if (!row || facts.length) return false;
-  return Boolean(row.auctions?.length || row.incidents?.length || row.inspections?.length || row.recalls?.length || row.listings?.length || row.media?.photoUrl || row.detail?.trim());
+  return Boolean(row.auctions?.length || row.incidents?.length || row.inspections?.length || row.listings?.length || row.media?.photoUrl || row.detail?.trim());
 }
 
 /** Vienas lapas bloks: tas pats saturs un darbības, kas lapā no apakšas, tikai uz vietas. */
@@ -177,7 +174,7 @@ export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreDa
             {x.more ? <p className={q.factsMore}>{x.more}</p> : null}
             {hasFindings(x) ? (
               <div className={q.detail}>
-                <VinScanV4SourceDetail row={{ ...x.row, summary: "", mileage: [], openUrl: "", ...(NOT_RECALLS.has(x.row?.id ?? "") ? { recalls: [] } : {}) } as unknown as VinScanV4Row} />
+                <VinScanV4SourceDetail row={{ ...x.row, summary: "", mileage: [], openUrl: "" } as unknown as VinScanV4Row} />
               </div>
             ) : null}
           </Grp>
