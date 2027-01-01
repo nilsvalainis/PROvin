@@ -26,10 +26,19 @@ import {
   formatAggregateCasePacksForAi,
   selectAggregateCasePacks,
 } from "@/lib/provin-aggregate-case-rules";
+import { canonicalizeListingUrl } from "@/lib/order-field-validation";
+import { dropRecallFlags } from "@/lib/quick-eval-auto-core";
+import { quickEvalCsddFailed } from "@/lib/quick-eval-compact";
+import { quickEvalBasics, quickEvalDraft, quickEvalSources } from "@/lib/quick-eval-view";
 import { ssListingMakeModel } from "@/lib/quick-eval-v4";
 import { readQuickEval, updateQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
   QUICK_EVAL_PROBLEM_NODE_LABEL,
+  buildAutoSignals,
+  buildQuickEvalLtabView,
+  detectMileageDrops,
+  distinctMileagePoints,
+  mergeSignals,
   draftCommentBody,
   engineCodeFromTexts,
   listingSlugMakeModel,
@@ -277,10 +286,29 @@ const COMMENT_SYSTEM = `Tu raksti PROVIN.LV īsu komentāru klientam par auto sl
 - Drīksti izmantot esošās PROVIN sagataves vārds vārdā. Piedāvājuma teikumu NERAKSTI - to pievieno sistēma.
 - Tikai īsā defise «-». Atbildi tikai ar JSON: {"comment": "..."}.`;
 
+/**
+ * Komentārs automātiski pēc avotu ielases: tikai neatbildētam vērtējumam bez sava teksta un tikai tad, ja CSDD atbildēja.
+ * Klientam neko nesūta. Bez AI atslēgas neko nesaglabā - lapa tāpat rāda tekstu no signāliem.
+ */
+export async function autoQuickEvalComment(peekId: string): Promise<"saved" | "skipped"> {
+  const [peek, doc] = await Promise.all([getListingPeekById(peekId), readQuickEval(peekId)]);
+  if (!peek || !doc || peek.commentSentAt || peek.status === "completed" || peek.status === "rejected") return "skipped";
+  if (doc.summary?.listingRemoved || quickEvalDraft(peek, doc.summary?.comment) || !hasAnyAdminAiProviderKey()) return "skipped";
+  const b = quickEvalBasics({ peek, doc, listingUrl: canonicalizeListingUrl(peek.listingUrl), now: Date.now() });
+  const sources = quickEvalSources(b.cards, b.v4.rows);
+  if (quickEvalCsddFailed(sources.data, sources.empty)) return "skipped";
+  const points = distinctMileagePoints(b.points);
+  const problems = doc.summary?.problems?.lines ?? [];
+  const ltab = buildQuickEvalLtabView({ mark: doc.ltab?.mark ?? null, rows: b.input?.blocks.ltab.rows ?? [], certificateClaims: b.input?.blocks.ltab.certificate?.claims ?? [] });
+  const auto = buildAutoSignals({ drops: detectMileageDrops(points), ltab, flags: dropRecallFlags(doc.auto?.flags ?? []), problems, noReadings: points.length === 0 });
+  await generateQuickEvalClientComment(peekId, { signals: mergeSignals(auto, doc.summary?.signals), offer: doc.summary?.offer ?? "audits", problems, hasInspections: b.hasInspections, keepManual: true });
+  return "saved";
+}
+
 /** AI melnraksts no atzīmētajiem signāliem; izeja iziet cauri aizsargam, tad pievieno piedāvājumu. */
 export async function generateQuickEvalClientComment(
   peekId: string,
-  input: { signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean },
+  input: { signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: kamēr AI raksta, operators varēja sākt savu tekstu - to nepārraksta. */ keepManual?: boolean },
 ): Promise<{ text: string; source: "ai" | "template" }> {
   const on = input.signals.filter((x) => x.checked);
   const lib = await loadLibrary();
@@ -316,7 +344,7 @@ export async function generateQuickEvalClientComment(
   text = composeAnswer(text || draftCommentBody(on, (id) => libraryPhraseText(lib, id), { inspections: input.hasInspections }), input.offer, lib);
   await updateQuickEval(peekId, (d) => ({
     ...d,
-    summary: { ...d.summary, offer: input.offer, comment: { text, at: new Date().toISOString(), source } },
+    summary: input.keepManual && d.summary?.comment?.source === "manual" ? d.summary : { ...d.summary, offer: input.offer, comment: { text, at: new Date().toISOString(), source } },
   }));
   return { text, source };
 }

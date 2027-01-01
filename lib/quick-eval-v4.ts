@@ -5,8 +5,10 @@
  * ņemtu datus no VISIEM avotiem un kartītes būtu vienā sistēmā ar pasūtījumu.
  * Tīra loģika (testējama), UI tikai attēlo.
  */
+import { withoutVinScanRecalls } from "@/lib/vin-scan/no-recalls";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { VinRegistryBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { countryLabelToIso2 } from "@/lib/country-names-lv";
 import { SOURCE_BLOCK_EXTERNAL_URL } from "@/lib/admin-source-blocks";
 import { registryCardFacts, tirgusCardFacts } from "@/lib/quick-eval-cards";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
@@ -186,7 +188,8 @@ export type QuickEvalV4View = {
 export function buildQuickEvalV4View(input: QuickEvalV4Input): QuickEvalV4View {
   const blocks = input.blocks ?? null;
   const at = (part: string) => input.sourceAt[part] ?? input.seedAt ?? undefined;
-  const scan = input.vinScan?.indicators ?? [];
+  // Agrāk saglabātajos momentuzņēmumos vēl ir izņemtie atsaukumu avoti.
+  const scan = withoutVinScanRecalls(input.vinScan?.indicators ?? []);
   const absorbed = new Set<string>();
   const own = new Map<string, QuickEvalV4Row>();
 
@@ -284,22 +287,28 @@ function rank(id: string): number {
 }
 
 
+/** Valsts kods no avota teksta («DE», «Vācija»); nezināmu izlaiž. */
+function iso2(raw: string | undefined): string {
+  const t = s(raw);
+  return !t || /^(eu|oem)$/i.test(t) ? "" : /^[A-Za-z]{2}$/.test(t) ? t.toUpperCase() : (countryLabelToIso2(t) ?? "");
+}
+
 /**
  * Visi nobraukuma rādījumi grafikam: CSDD apskates, visu v4 rindu `mileage`, apskates (`inspections`),
  * izsoles (`auctions`) un sludinājumu (`listings`) odometri. Ja rādījumam nav datuma, ņem rindas skenēšanas laiku.
  */
 export function quickEvalMileageReadings(
   rows: readonly QuickEvalV4Row[],
-  csddHistory: readonly { date: string; odometer: string }[] = [],
+  csddHistory: readonly { date: string; odometer: string; country?: string }[] = [],
 ): QuickEvalMileageReading[] {
-  const out: QuickEvalMileageReading[] = csddHistory.map((m) => ({ date: m.date, odometer: m.odometer, source: "CSDD apskate" }));
+  const out: QuickEvalMileageReading[] = csddHistory.map((m) => ({ date: m.date, odometer: m.odometer, source: "CSDD apskate", country: iso2(m.country) || "LV" }));
   for (const r of rows) {
     if (r.status !== "found") continue;
     const fb = dateOfIso(r.scannedAt);
     const src = (extra?: string) => `${r.id} ${extra ?? ""} ${r.label}`.replace(/\s+/g, " ").trim();
-    for (const m of r.mileage ?? []) out.push({ date: m.date, odometer: m.odometer, source: src(m.source), fallbackDate: fb });
-    for (const i of r.inspections ?? []) if (i.odometer) out.push({ date: i.date, odometer: i.odometer, source: src("apskate"), fallbackDate: fb });
-    for (const a of r.auctions ?? []) if (a.odometer) out.push({ date: a.date ?? "", odometer: a.odometer, source: src("izsole"), fallbackDate: fb });
+    for (const m of r.mileage ?? []) out.push({ date: m.date, odometer: m.odometer, source: src(m.source), fallbackDate: fb, country: iso2(m.country) || iso2(r.country) });
+    for (const i of r.inspections ?? []) if (i.odometer) out.push({ date: i.date, odometer: i.odometer, source: src("apskate"), fallbackDate: fb, country: iso2(r.country) });
+    for (const a of r.auctions ?? []) if (a.odometer) out.push({ date: a.date ?? "", odometer: a.odometer, source: src("izsole"), fallbackDate: fb, country: iso2(r.country) });
     for (const l of r.listings ?? []) if (l.odometer) out.push({ date: l.date, odometer: l.odometer, source: src("sludinājums"), fallbackDate: fb });
   }
   return out;

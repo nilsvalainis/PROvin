@@ -203,12 +203,13 @@ describe("Google (precīzs VIN): kredītu aizsardzība (nekad ārpus admina VIN 
     vi.unstubAllEnvs();
   });
 
-  it("Ātrās pārbaudes lapā Google redzams tikai adminam un noklusējumā nav ieslēgts", () => {
+  it("Ātrās pārbaudes lapā Google redzams tikai adminam un noklusējumā ir ieslēgts (Nils 01.01.2027)", () => {
     expect(atraFreeSourceIds(false, false)).not.toContain("google_vin");
     expect(atraFreeSourceIds(false, true)).toContain("google_vin");
     expect(atraFreeGroups(false, false).flatMap((g) => g.items.map((i) => i.id))).not.toContain("google_vin");
     expect(atraFreeGroups(false, true).flatMap((g) => g.items.map((i) => i.id))).toContain("google_vin");
-    expect(atraDefaultSourceIds(atraFreeSourceIds(true, true))).not.toContain("google_vin");
+    expect(atraDefaultSourceIds(atraFreeSourceIds(true, true))).toContain("google_vin");
+    expect(atraDefaultSourceIds(atraFreeSourceIds(true, false))).not.toContain("google_vin");
   });
 
   it("zondi importē tikai admina maršruts un admina lapas skaitītājs (publiskais, B2B, canary, cron - nē)", () => {

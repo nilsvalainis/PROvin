@@ -45,11 +45,13 @@ export type QuickEvalMoreData = {
   canRetryAuto: boolean;
   exports: Array<{ sessionId: string; at: string; mode: string }>;
   log: Array<{ at: string; text: string; href?: string }>;
+  /** Dīlera datu prognoze šim auto (lapā «Auto dati»). */
+  forecast: ReactNode;
   candidates: Promise<QuickEvalCandidateView[]>;
   vinHistory: Promise<VinHistoryEntry[]>;
 };
 
-export type QuickEvalPanelId = "auto-dati" | "problemas" | "klients" | "foto" | "pasutijums" | "vesture" | "izsolu-foto" | "tuksie";
+type QuickEvalPanelId = "izsolu-foto" | "tuksie";
 export type QuickEvalSheetId = "auto-dati" | "problemas" | "klients" | "foto" | "pasutijums" | "vesture" | "automatika" | "izsolu-foto" | "tuksie" | `avots:${string}`;
 
 const DOT: Record<CardTone, IosTone> = { ok: "ok", warn: "warn", bad: "err", none: "muted", pending: "muted" };
@@ -142,7 +144,7 @@ function hasFindings({ row, facts }: QuickEvalSourceItem): boolean {
 }
 
 /** Vienas lapas bloks: tas pats saturs un darbības, kas lapā no apakšas, tikai uz vietas. */
-export function QuickEvalPanel({ d, id, show }: { d: QuickEvalMoreData; id: QuickEvalPanelId; show: (text: string) => void }) {
+function QuickEvalPanel({ d, id, show }: { d: QuickEvalMoreData; id: QuickEvalPanelId; show: (text: string) => void }) {
   return (
     <SheetInline>
       <QuickEvalSheets d={d} id={id} onClose={nothing} show={show} />
@@ -165,7 +167,7 @@ export function QuickEvalSources({ d, open, onScan, show }: { d: QuickEvalMoreDa
   const total = d.sources.data.length + d.sources.empty.length;
   return (
     <section aria-label="Avoti">
-      <Gh end={total ? `${d.sources.data.length} no ${total}` : undefined}>Avoti</Gh>
+      <Gh end={total ? `${d.sources.data.length} no ${total}` : undefined}>Ar datiem</Gh>
       <div className={q.masonry}>
         {d.sources.data.map((x) => (
           <Grp key={x.key}>
@@ -418,6 +420,7 @@ function CarSheet({ d, onClose, show }: { d: QuickEvalMoreData; onClose: () => v
           ...d.csddFacts.filter((f) => !have.has(f.label) && f.label !== "Izlaiduma gads").map((f) => ({ label: f.label, value: f.value, tone: f.tone })),
         ]}
       />
+      {d.forecast}
     </Sheet>
   );
 }

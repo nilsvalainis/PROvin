@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   decodeVinLocal,
+  isEuWmiVin,
   isNordicVinOrigin,
   isUsWmiVin,
   mergeVinDecodeWithVpic,
@@ -40,15 +41,21 @@ describe("decodeVinLocal", () => {
       make: "Honda",
       countryCode: "US",
     });
+    expect(isEuWmiVin("WBA5R1C0XLFH42873")).toBe(true);
+    expect(isEuWmiVin("YV1DZ5251B2146640")).toBe(true);
+    expect(isEuWmiVin("WVWZZZ7NZEV015204")).toBe(true);
+    expect(isEuWmiVin("1HGCM82633A004352")).toBe(false);
     expect(isUsWmiVin("1HGCM82633A004352")).toBe(true);
     expect(isUsWmiVin("WBA5R1C0XLFH42873")).toBe(false);
   });
 
-  it("Kanādas (2...) un Meksikas (3...) VIN ir ASV tirgus", () => {
+  it("Kanādas (2...) un Meksikas (3...) VIN ir ASV tirgus, ne ES", () => {
     expect(decodeVinLocal("2T1BURHE0JC123456").countryCode).toBe("CA");
     expect(decodeVinLocal("3VWFE21C04M000001").countryCode).toBe("MX");
     expect(isUsWmiVin("2T1BURHE0JC123456")).toBe(true);
     expect(isUsWmiVin("3VWFE21C04M000001")).toBe(true);
+    expect(isEuWmiVin("2T1BURHE0JC123456")).toBe(false);
+    expect(isEuWmiVin("3VWFE21C04M000001")).toBe(false);
     expect(isUsWmiVin("JTDKN3DU0A0123456")).toBe(false);
     expect(isUsWmiVin("YV1DZ5251B2146640")).toBe(false);
   });

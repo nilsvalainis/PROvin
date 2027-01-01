@@ -1,17 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
-import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
+import { KIND, QuickEvalCards, QuickEvalLowCard, QuickEvalMileageCard, QuickEvalMileageTable, kmNum, lvDay } from "@/components/admin/AdminQuickEvalCards";
+import { AdminListingPeekPhotos } from "@/components/admin/AdminListingPeekPhotos";
 import { AdminQuickEvalMileageChart } from "@/components/admin/AdminQuickEvalMileageChart";
-import { QuickEvalPanel, QuickEvalSheets, QuickEvalSources, QuickEvalVinSeen, type QuickEvalMoreData, type QuickEvalSheetId } from "@/components/admin/AdminQuickEvalMore";
+import { QuickEvalSheets, QuickEvalSources, QuickEvalVinSeen, type QuickEvalMoreData, type QuickEvalSheetId } from "@/components/admin/AdminQuickEvalMore";
 import { QuickEvalNotes, QuickEvalPhrases } from "@/components/admin/AdminQuickEvalPhrases";
 import { QuickEvalReminder } from "@/components/admin/AdminQuickEvalReminder";
 import { QuickEvalSend } from "@/components/admin/AdminQuickEvalSend";
 import { useQuickEvalToast } from "@/components/admin/AdminQuickEvalToast";
 import { IosSub, IosSubpagesProvider, useIosSubpages } from "@/components/admin/ios/subpages";
-import { Btn, Dot, Field, Gh, Grp, Icon, IconBtn, LargeTitle, Page, Row, Segments, Sheet, SheetInline, TopRow, cx, iosStyles as s } from "@/components/admin/ios/ui";
+import { Btn, Dot, Field, Grp, Icon, IconBtn, Page, Row, Segments, Sheet, SheetInline, TopRow, cx, iosStyles as s } from "@/components/admin/ios/ui";
 import { changeQuickEvalStatus, postQuickEval, refreshAfterChange } from "@/components/admin/quick-eval-client";
 import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { parseAdminAiResponse, readGeneratedAdminAiText } from "@/lib/admin-ai-client-errors";
@@ -19,14 +21,16 @@ import { normalizeWhatsAppPhoneDigits, whatsAppChatUrl } from "@/lib/admin-whats
 import { ADMIN_RAIL_ASIDE, ADMIN_RAIL_BOX, ADMIN_RAIL_BTN } from "@/lib/admin-rail-styles";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import { answerBody, composeAnswer, insertAnswerSentence, removeAnswerSentence } from "@/lib/listing-peek-answer";
-import { LISTING_PEEK_REMOVED_TEXT } from "@/lib/listing-peek-comment-presets";
+import { LISTING_PEEK_REMOVED_TEXT, type ListingPeekTopicId } from "@/lib/listing-peek-comment-presets";
 import { libraryApprovedTexts, libraryPhraseText, type ListingPeekLibrary } from "@/lib/listing-peek-library";
 import { LISTING_PEEK_COMMENT_MIN_LEN } from "@/lib/listing-peek-send-comment-input";
 import { LISTING_PEEK_CLOSED_REASONS, LISTING_PEEK_CLOSED_REASON_LABEL as CLOSED_REASON_LABEL, type ListingPeekClosedReason } from "@/lib/listing-peek-closed-reason";
 import type { ListingPeekStatus } from "@/lib/listing-peek-store";
 import { fmtLv } from "@/lib/quick-eval-cards";
+import type { CompactCard } from "@/lib/quick-eval-compact";
 import {
   QUICK_EVAL_COMMENT_ISSUE_LABEL,
+  QUICK_EVAL_PROBLEM_NODE_LABEL,
   draftCommentBody,
   mergeSignals,
   newManualSignalId,
@@ -44,6 +48,7 @@ import {
 import { quickEvalSignalRow, quickEvalWaiting, type QuickEvalDataState } from "@/lib/quick-eval-view";
 import { quickEvalNordicSearchLinks } from "@/lib/quick-eval-vin-scan";
 import q from "./quick-eval.module.css";
+import v from "./quick-eval-v5.module.css";
 
 export type QuickEvalOfferOption = { id: QuickEvalOffer; title: string; price: string; reasons: string[] };
 
@@ -66,7 +71,9 @@ export type QuickEvalPageProps = {
   /** Avots vēl atbild, lai gan automātika beigusies - lapa pati pārlādējas. */
   sourcesPending: boolean;
   steps: { done: number; total: number };
-  failedSources: number;
+  /** CSDD neatbildēja: komentāru negatavo, piedāvā atjaunot ielasi. */
+  csddFailed: boolean;
+  cards: CompactCard[];
   points: QuickEvalMileagePoint[];
   /** Ir apskašu dati; bez tiem «tehniskās apskates vēsturē ir pazīmes» netiek ielikts. */
   hasInspections: boolean;
@@ -76,7 +83,7 @@ export type QuickEvalPageProps = {
   autoSignals: Omit<QuickEvalSignal, "checked">[];
   signalsState: QuickEvalSignalsState;
   /** Saglabātais melnraksts; `null` - teksts seko signāliem. */
-  draft: { text: string; source: "ai" | "manual" } | null;
+  draft: { text: string; source: "ai" | "manual"; at: string } | null;
   offer: QuickEvalOffer;
   offers: QuickEvalOfferOption[];
   library: ListingPeekLibrary;
@@ -92,11 +99,9 @@ export type QuickEvalPageProps = {
 };
 
 type Own = { text: string; source: "ai" | "manual" };
-type SheetId = QuickEvalSheetId | "atgadinat" | "vairak" | "teikumi" | "norades" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
+type SheetId = QuickEvalSheetId | "atgadinat" | "vairak" | "signali" | "teikumi" | "norades" | "pabeigt" | "nobraukums" | "sutit" | `signals:${string}`;
 
 const evalHref = (id: string | null) => (id ? `/admin/atras-vertesanas/${encodeURIComponent(id)}` : "/admin/atras-vertesanas");
-const kmLv = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
-const KIND = { inspection: "Apskate", service: "Serviss", auction: "Izsole", listing: "Sludinājums", other: "Rādījums" } as const;
 const SAVE_MS = 700;
 
 export function AdminQuickEvalPage(p: QuickEvalPageProps) {
@@ -108,6 +113,11 @@ export function AdminQuickEvalPage(p: QuickEvalPageProps) {
       </Page>
     </IosSubpagesProvider>
   );
+}
+
+/** Pārskats bez `data-ios-on`: veco bloku kartējums (legacy.css) pārrakstītu kartīšu, tabulas un lauka izmērus. */
+function Overview({ children }: { children: ReactNode }) {
+  return <div hidden={useIosSubpages().active !== null}>{children}</div>;
 }
 
 function Evaluation(p: QuickEvalPageProps) {
@@ -138,11 +148,24 @@ function Evaluation(p: QuickEvalPageProps) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<(() => void) | null>(null);
 
+  // Automātika komentāru pabeidz fonā: kad tas atnāk un operators vēl neko nav rakstījis, lauks to parāda.
+  const draftAt = useRef(p.draft?.at);
+  useEffect(() => {
+    if (!p.draft || p.draft.at === draftAt.current) return;
+    draftAt.current = p.draft.at;
+    const text = answerBody(p.draft.text, p.offer, lib);
+    setOwnState((cur) => cur ?? { text, source: p.draft!.source });
+  }, [p.draft, p.offer, lib]);
+
+  /** «Rakstīt pašam»: lauks atveras arī tad, kad avoti vēl ielasās vai CSDD neatbildēja. */
+  const [writing, setWriting] = useState(false);
+  const [topic, setTopic] = useState<ListingPeekTopicId | null>(null);
+
   const auto = useMemo(() => {
-    if (p.state === "loading") return "";
     if (p.state === "removed") return LISTING_PEEK_REMOVED_TEXT;
+    if (p.state === "loading" || p.csddFailed) return "";
     return draftCommentBody(signals, (id) => libraryPhraseText(lib, id), { inspections: p.hasInspections });
-  }, [p.state, p.hasInspections, signals, lib]);
+  }, [p.state, p.csddFailed, p.hasInspections, signals, lib]);
   const body = own ? own.text : auto;
   const bodyRef = useRef(body);
   bodyRef.current = body;
@@ -286,7 +309,7 @@ function Evaluation(p: QuickEvalPageProps) {
     if (!el) return;
     const fit = () => {
       el.style.height = "0";
-      el.style.height = `${el.scrollHeight}px`;
+      el.style.height = `${Math.max(118, el.scrollHeight)}px`;
     };
     fit();
     // Platums mainās arī bez loga izmēra maiņas (sakļauta izvēlne, kolonnas) - citādi teksts būtu nogriezts.
@@ -298,7 +321,7 @@ function Evaluation(p: QuickEvalPageProps) {
     });
     watch.observe(el);
     return () => watch.disconnect();
-  }, [body, sub.active, again]);
+  }, [body, sub.active, again, writing]);
   const toggleSentence = (sentence: string) => {
     if (body.includes(sentence)) {
       const text = removeAnswerSentence(body, sentence);
@@ -371,46 +394,47 @@ function Evaluation(p: QuickEvalPageProps) {
   };
   const statusText = p.bought ? p.bought.label : done ? "Atbildēts" : peek.status === "rejected" ? "Noraidīts" : `Gaida ${quickEvalWaiting(peek.createdAt, now)}`;
   const offerNow = p.offers.find((o) => o.id === offer) ?? p.offers[0]!;
-  const last = p.points[p.points.length - 1] ?? null;
   const digits = normalizeWhatsAppPhoneDigits(peek.phone);
   const finish = () => (p.peek.sent || sentNow ? void setStatus("completed", "Pabeigts") : setSheet("pabeigt"));
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: "center" });
   const copyRail = (value: string) => void copyTextToClipboard(value).then((ok) => show(ok ? `Nokopēts ${value}` : "Neizdevās nokopēt"));
+  const loading = p.state === "loading";
+  /** Komentāra vēl nav, jo nav datu: paziņojums lauka vietā, līdz operators sāk rakstīt pats. */
+  const blocked = own || writing || removed ? null : loading ? "loading" : p.csddFailed ? "csdd" : null;
+  const openTopic = (id: ListingPeekTopicId) => {
+    const same = topic === id;
+    setTopic(same ? null : id);
+    if (!same && window.matchMedia("(max-width: 820px)").matches) setSheet("teikumi");
+  };
+  const closePhrases = () => {
+    setTopic(null);
+    if (sheet === "teikumi") close();
+  };
+  const phrases = (key: string) => <QuickEvalPhrases key={key} library={lib} text={body} initialTopic={topic ?? undefined} onToggle={toggleSentence} onChanged={() => router.refresh()} onClose={closePhrases} />;
+  const write = () => {
+    setWriting(true);
+    window.setTimeout(() => area.current?.focus(), 0);
+  };
+  const src = p.more.sources;
+  const failed = src.empty.filter((x) => x.tone === "bad");
 
-  // Nopirka, vēl negaidot atbildi: atbildēt joprojām var.
-  const actions: ReactNode = p.bought && done ? (
+  const actions: ReactNode = (
     <>
-      <button type="button" className={cx(s.btn, s.sec, q.btn, q.plain)} onClick={() => router.push(evalHref(p.nav.nextWaitingId))}>
-        Nākamais
-      </button>
-      <button type="button" className={cx(s.btn, q.btn)} onClick={() => router.push(p.bought!.href)}>
-        Atvērt pasūtījumu
-      </button>
-    </>
-  ) : done ? (
-    <>
-      <button type="button" className={cx(s.btn, s.sec, q.btn, q.plain)} onClick={openAgain}>
+      <button type="button" className={v.bt} onClick={openAgain}>
         {sent ? "Sūtīt vēlreiz" : "Atbildēt"}
       </button>
-      {p.remindable && !reminded ? (
-        <button type="button" className={cx(s.btn, s.sec, q.btn, q.plain)} onClick={() => setSheet("atgadinat")} data-qe="atgadinat">
+      {p.remindable && !reminded && !p.bought ? (
+        <button type="button" className={v.bt} onClick={() => setSheet("atgadinat")} data-qe="atgadinat">
           Atgādināt
         </button>
       ) : null}
-      <button type="button" className={cx(s.btn, q.btn)} onClick={() => router.push(evalHref(p.nav.nextWaitingId))}>
+      <button type="button" className={cx(v.bt, !p.bought && v.p)} onClick={() => router.push(evalHref(p.nav.nextWaitingId))}>
         Nākamais
       </button>
-    </>
-  ) : (
-    <>
-      <button type="button" className={cx(s.btn, s.sec, q.btn, q.plain)} disabled={busy || p.state === "loading" || removed} onClick={() => replace(() => void generate())}>
-        {busy ? <span className={s.spinnerSm} style={{ margin: 0 }} aria-hidden /> : <Icon name="refresh" size={20} />}
-        Ģenerēt
-      </button>
-      <button type="button" className={cx(s.btn, q.btn)} disabled={!canSend} onClick={() => setSheet("sutit")}>
-        <Icon name="send" size={20} />
-        Sūtīt
-      </button>
+      {p.bought ? (
+        <button type="button" className={cx(v.bt, v.p)} onClick={() => router.push(p.bought!.href)}>
+          Atvērt pasūtījumu
+        </button>
+      ) : null}
     </>
   );
 
@@ -419,198 +443,229 @@ function Evaluation(p: QuickEvalPageProps) {
 
   return (
     <>
-      <IosSub sub="">
+      <Overview>
         <div data-ios-keep="">
-          <TopRow back="Ātrie" backHref="/admin/atras-vertesanas" status={statusText} end={<IconBtn icon="more" label="Vairāk" onClick={() => setSheet("vairak")} />} />
-          <LargeTitle sub={[p.car.year, p.car.vin, p.car.plate].filter(Boolean).join(" · ") || "VIN nav norādīts"}>{p.car.title}</LargeTitle>
-          <div className={cx(q.cols, q.stack)}>
-            <div className={q.col}>
-              {p.bought ? (
-                <Grp className={q.oBuy}>
-                  <Row dot="ok" tt={p.bought.product} sb={`Apmaksāts ${fmtLv(p.bought.at)}`} val={p.bought.price} chv href={p.bought.href} data="nopirkts" />
-                  <Row tt="Dati pasūtījumā" val="Pārnesti" chv onClick={() => setSheet("pasutijums")} data="dati-pasutijuma" />
-                </Grp>
-              ) : null}
-              <div className={q.oKm}>
-                {removed && !done ? (
-                  <Grp>
-                    <Row dot="warn" tt="Sludinājums izņemts" chv href={peek.listingUrl || undefined} newTab data="iznemts" />
-                    <Row tt="Atzīmēt kā pieejamu" onClick={() => void toggleRemoved()} data="pieejams" />
-                  </Grp>
-                ) : p.state === "loading" ? (
-                  <Grp>
-                    <div className={s.row} role="status" data-ios-row="ielasa">
-                      <span className={s.spinnerSm} aria-hidden />
-                      <span className={s.main}>Ielasa datus</span>
-                      <span className={s.val}>
-                        {p.steps.done} no {p.steps.total}
-                      </span>
-                    </div>
-                    <div className={q.wait} aria-hidden>
-                      <span className={q.bone} style={{ width: "46%" }} />
-                      <span className={q.bone} style={{ width: "82%" }} />
-                    </div>
-                  </Grp>
-                ) : last ? (
-                  <Grp>
-                    <button type="button" className={q.km} aria-label={`Nobraukums, visi rādījumi: ${p.points.length}`} onClick={() => setSheet("nobraukums")} data-ios-row="nobraukums">
-                      <span className={q.kmHead}>
-                        <b>{kmLv(last.km)}</b>
-                        <span>
-                          {KIND[last.kind]}, {lvDay(last)}
-                        </span>
-                      </span>
-                      <AdminQuickEvalMileageChart points={p.points} drops={p.drops} ltab={p.ltab.events} countries={p.countries} />
-                    </button>
-                    <ul className={q.readings} aria-label="Nobraukuma rādījumi">
-                      {[...p.points].reverse().map((pt, i) => (
-                        <li key={i}>
-                          {p.drops.some((d) => same(d.from, pt) || same(d.to, pt)) ? <Dot tone="err" /> : null}
-                          <b>{kmLv(pt.km)}</b>
-                          <span>
-                            {KIND[pt.kind]}, {lvDay(pt)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </Grp>
-                ) : (
-                  <Grp>
-                    <Row tt="Nobraukuma rādījumu nav" sb={p.failedSources ? `Neatbildēja avoti: ${p.failedSources}` : undefined} />
-                    <RetryRow peekId={peek.id} show={show} />
-                    {p.more.scanVin ? <Row tt="Ātrā pārbaude" chv href={`/admin/vin-scan?vin=${encodeURIComponent(p.more.scanVin)}`} data="atra-parbaude" /> : null}
-                  </Grp>
-                )}
+          <div className={v.app}>
+            <div className={v.hd}>
+              <Link href="/admin/atras-vertesanas" prefetch={false} className={cx("admin-nav-link", v.back)} aria-label="Atpakaļ: Ātrie">
+                <span className={s.backChv} aria-hidden />
+              </Link>
+              <div className={v.car}>
+                <h1>{p.car.title}</h1>
+                <p>{[p.car.year, p.car.vin, p.car.plate].filter(Boolean).join(" · ") || "VIN nav norādīts"}</p>
+                <p className={v.phone}>{statusText}</p>
               </div>
-              {p.state === "loading" || removed || done ? null : (
-                <div className={q.oSig}>
-                  <Gh
-                    end={
-                      <button type="button" className={q.ghBtn} onClick={() => setSheet("signals:")}>
-                        Pievienot
-                      </button>
-                    }
-                  >
-                    Signāli
-                  </Gh>
-                  <Grp>
-                    {signals.map((sig) => {
-                      const r = quickEvalSignalRow(sig, { drops: p.drops, ltab: p.ltab, problems: p.more.problems?.lines ?? [] });
-                      return (
-                        <div key={sig.id} className={q.sig} data-qe-signal={sig.id}>
-                          <button type="button" role="checkbox" aria-checked={sig.checked} className={q.sigOn} onClick={() => toggleSignal(sig)}>
-                            <span className={q.box} aria-hidden>
-                              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M5 12.5l4.5 4.5L19 7.5" />
-                              </svg>
-                            </span>
-                            <span className={sig.checked ? undefined : q.off}>{r.title}</span>
-                          </button>
-                          <button type="button" className={q.sigEdit} aria-label={`Labot signālu: ${r.title}`} onClick={() => setSheet(`signals:${sig.id}`)}>
-                            {r.value}
-                            <span className={s.chv} aria-hidden />
-                          </button>
-                        </div>
-                      );
-                    })}
-                    {signals.length ? null : <Row tt="Signālu nav" />}
-                  </Grp>
-                </div>
-              )}
-              <div className={q.oCar}>
-                <QuickEvalPanel d={p.more} id="problemas" show={show} />
+              <div className={v.hdR}>
+                <span className={cx(v.wait, v.desk)} data-qe="statuss">
+                  {statusText}
+                </span>
+                {peek.email ? (
+                  <button type="button" className={cx(v.pill, v.desk)} title="Kopēt e-pastu" onClick={() => copyRail(peek.email)}>
+                    {peek.email}
+                  </button>
+                ) : null}
+                {peek.listingUrl ? (
+                  <a href={peek.listingUrl} target="_blank" rel="noopener noreferrer" className={v.pill}>
+                    Sludinājums
+                  </a>
+                ) : null}
+                {digits ? (
+                  <a href={whatsAppChatUrl(digits)} target="_blank" rel="noopener noreferrer" className={cx(v.pill, v.desk)}>
+                    WhatsApp
+                  </a>
+                ) : null}
+                <IconBtn icon="more" label="Vairāk" onClick={() => setSheet("vairak")} />
               </div>
             </div>
-            <div className={q.col}>
-              {done ? (
-                <div className={q.oSent}>
-                  <Gh end={sent ? (sent.via === "whatsapp" ? "WhatsApp" : "E-pasts") : undefined}>{sent ? `Nosūtīts ${fmtLv(sent.at)}` : "Pabeigts bez atbildes"}</Gh>
-                  {sent ? (
-                    <div className={cx(s.quote, q.quote)} data-qe-sent="">
-                      {sent.text}
+            {p.bought ? (
+              <Grp className={v.notice}>
+                <Row dot="ok" tt={p.bought.product} sb={`Apmaksāts ${fmtLv(p.bought.at)}`} val={p.bought.price} chv href={p.bought.href} data="nopirkts" />
+                <Row tt="Dati pasūtījumā" val="Pārnesti" chv onClick={() => setSheet("pasutijums")} data="dati-pasutijuma" />
+              </Grp>
+            ) : null}
+            {removed && !done ? (
+              <Grp className={v.notice}>
+                <Row dot="warn" tt="Sludinājums izņemts" chv href={peek.listingUrl || undefined} newTab data="iznemts" />
+                <Row tt="Atzīmēt kā pieejamu" onClick={() => void toggleRemoved()} data="pieejams" />
+              </Grp>
+            ) : null}
+            <QuickEvalCards
+              cards={p.cards}
+              mileage={<QuickEvalMileageCard points={p.points} drops={p.drops} loading={loading} onOpen={() => setSheet("nobraukums")} />}
+              onOpen={(key) => setSheet(key === "tuksie" ? "tuksie" : `avots:${key}`)}
+            />
+            <div className={v.work}>
+              <section className={cx(v.c, v.full)} aria-label="Nobraukuma vēsture">
+                <span className={v.h}>
+                  <b>Nobraukuma vēsture</b>
+                  {p.points.length ? <span>{p.points.length % 10 === 1 && p.points.length % 100 !== 11 ? `${p.points.length} ieraksts` : `${p.points.length} atšķirīgi ieraksti`}</span> : null}
+                </span>
+                {p.points.length ? (
+                  <>
+                    <AdminQuickEvalMileageChart points={p.points} drops={p.drops} ltab={p.ltab.events} countries={p.countries} />
+                    <QuickEvalMileageTable points={p.points} drops={p.drops} onAll={() => setSheet("nobraukums")} />
+                  </>
+                ) : loading ? (
+                  <p>Ielasa…</p>
+                ) : (
+                  <>
+                    <p>Nobraukuma rādījumu nav</p>
+                    <RetryButton peekId={peek.id} show={show} label="Mēģināt vēlreiz" />
+                  </>
+                )}
+              </section>
+              <div className={v.main}>
+                {done ? (
+                  <section className={cx(v.c, v.ans)} aria-label="Atbilde">
+                    <div className={v.ansH}>
+                      <h2>{sent ? `Nosūtīts ${fmtLv(sent.at)}` : "Pabeigts bez atbildes"}</h2>
+                      {sent ? <span>{sent.via === "whatsapp" ? "WhatsApp" : "E-pasts"}</span> : null}
                     </div>
-                  ) : null}
-                </div>
-              ) : (
-                <div className={q.oAns}>
-                  <Gh
-                    end={
-                      <button type="button" className={cx(q.ghBtn, q.phoneOnly)} onClick={() => setSheet("teikumi")}>
-                        Teikumi
+                    {sent ? (
+                      <div className={v.sent} data-qe-sent="">
+                        {sent.text}
+                      </div>
+                    ) : null}
+                    <div className={v.acts}>{actions}</div>
+                  </section>
+                ) : (
+                  <section className={cx(v.c, v.ans)} aria-label="Atbilde">
+                    <div className={v.ansH}>
+                      <h2>Atbilde</h2>
+                      {p.draft?.at && own ? <span>{fmtLv(p.draft.at)}</span> : null}
+                      <button type="button" className={v.soft} disabled={busy || loading || removed || p.csddFailed} onClick={() => replace(() => void generate())}>
+                        {busy ? <span className={s.spinnerSm} style={{ margin: 0 }} aria-hidden /> : null}
+                        Ģenerēt no jauna
                       </button>
-                    }
-                  >
-                    Atbilde
-                  </Gh>
-                  <Grp className={q.answer}>
-                    <textarea
-                      ref={area}
-                      value={body}
-                      aria-label="Atbilde klientam"
-                      onChange={(e) => {
-                        caret.current = e.target.selectionStart;
-                        setOwn({ text: e.target.value, source: "manual" }, SAVE_MS);
-                      }}
-                      onSelect={keepCaret}
-                      onBlur={() => {
-                        keepCaret();
-                        void flush();
-                      }}
-                    />
+                    </div>
+                    {blocked === "loading" ? (
+                      <div className={v.box} role="status" data-ios-row="ielasa">
+                        <b>
+                          Ielasa avotus · {p.steps.done} no {p.steps.total}
+                        </b>
+                        <div className={v.bar} aria-hidden>
+                          <i style={{ width: `${Math.round((p.steps.done / Math.max(1, p.steps.total)) * 100)}%` }} />
+                        </div>
+                        <button type="button" className={v.soft} onClick={write}>
+                          Rakstīt pašam
+                        </button>
+                      </div>
+                    ) : blocked === "csdd" ? (
+                      <div className={v.box} role="status" data-qe="csdd-nav">
+                        <b>Komentārs nav ģenerēts - trūkst CSDD datu</b>
+                        <span>
+                          <RetryButton peekId={peek.id} show={show} label="Atjaunot avotu ielasi" />
+                          <button type="button" className={v.soft} onClick={write}>
+                            Rakstīt pašam
+                          </button>
+                        </span>
+                      </div>
+                    ) : (
+                      <div className={v.grow} data-text={body}>
+                        <textarea
+                          ref={area}
+                          value={body}
+                          aria-label="Atbilde klientam"
+                          onChange={(e) => {
+                            caret.current = e.target.selectionStart;
+                            setOwn({ text: e.target.value, source: "manual" }, SAVE_MS);
+                          }}
+                          onSelect={keepCaret}
+                          onBlur={() => {
+                            keepCaret();
+                            void flush();
+                          }}
+                        />
+                      </div>
+                    )}
+                    {p.csddFailed && !blocked && !removed ? (
+                      <p className={v.issue} role="status">
+                        <Dot tone="warn" />
+                        Trūkst CSDD datu
+                      </p>
+                    ) : null}
                     {issues.length ? (
-                      <p className={q.issue} role="status">
+                      <p className={v.issue} role="status">
                         <Dot tone="warn" />
                         Tekstā: {issues.map((k) => (k === "forbidden_word" ? `aizliegts vārds «${quickEvalForbiddenWords(body, approved).join("», «")}»` : QUICK_EVAL_COMMENT_ISSUE_LABEL[k])).join(", ")}
                       </p>
                     ) : null}
                     {body.trim().length > QUICK_EVAL_COMMENT_SOFT_MAX ? (
-                      <p className={q.issue} data-qe="garums">
+                      <p className={v.issue} data-qe="garums">
                         <Dot tone="warn" />
                         Garš teksts: {body.trim().length} zīmes, ieteicams līdz {QUICK_EVAL_COMMENT_SOFT_MAX}
                       </p>
                     ) : null}
-                    <div className={cx(q.line2, q.offer)} data-ios-row="piedavajums">
-                      <Segments label="Piedāvājums" value={offer} onChange={chooseOffer} items={p.offers.map((o) => ({ id: o.id, label: o.id === "none" ? "Bez" : o.title, sub: o.price || "piedāvājuma" }))} />
-                      {offerNow.reasons.length ? <p>{offerNow.reasons.join(" · ")}</p> : null}
+                    <div className={v.tools}>
+                      <div className={v.chips} role="group" aria-label="Teikumi">
+                        {lib.topics.map((t) => (
+                          <button key={t.id} type="button" className={v.soft} aria-expanded={topic === t.id} onClick={() => openTopic(t.id)}>
+                            {t.title.replace("Oficiālā dīlera dati", "Dīlera dati")}
+                          </button>
+                        ))}
+                      </div>
+                      <AdminListingPeekPhotos compact peekId={peek.id} photos={p.more.photos} onOpen={() => setSheet("foto")} onCount={(n) => n !== p.more.photos.length && router.refresh()} />
                     </div>
-                  </Grp>
+                    {topic && sheet !== "teikumi" ? (
+                      <div className={cx(v.inline, v.desk)}>
+                        <SheetInline>{phrases(`inline-${topic}`)}</SheetInline>
+                      </div>
+                    ) : null}
+                    <div className={v.send} data-ios-row="piedavajums">
+                      <Segments label="Piedāvājums" value={offer} onChange={chooseOffer} items={p.offers.map((o) => ({ id: o.id, label: o.title, sub: o.price }))} />
+                      <button type="button" className={cx(v.bt, v.p)} disabled={!canSend} onClick={() => setSheet("sutit")}>
+                        Sūtīt
+                      </button>
+                    </div>
+                  </section>
+                )}
+                <div className={v.low}>
+                  <QuickEvalLowCard
+                    id="problemas"
+                    title="Modeļa vājās vietas"
+                    rows={p.more.problems?.lines.length ? p.more.problems.lines.slice(0, 4).map((l) => ({ k: QUICK_EVAL_PROBLEM_NODE_LABEL[l.node], v: l.text })) : [{ k: loading ? "Ielasa…" : "Nav ģenerēts", v: "" }]}
+                    onOpen={() => setSheet("problemas")}
+                  />
+                  <QuickEvalLowCard
+                    id="klients"
+                    title="Klients"
+                    rows={[
+                      { k: "E-pasts", v: peek.email || "-" },
+                      { k: "Tālrunis", v: peek.phone || "-" },
+                      ...(p.more.client.heardAbout ? [{ k: "Uzzināja", v: p.more.client.heardAbout }] : []),
+                    ]}
+                    onOpen={() => setSheet("klients")}
+                  />
+                  <QuickEvalLowCard
+                    id="avoti"
+                    title="Avoti"
+                    right={`${src.data.length} no ${src.data.length + src.empty.length}`}
+                    rows={[
+                      { k: "Ar datiem", v: String(src.data.length) },
+                      // Ielasē avots bez datiem vēl nav «neatbild».
+                      ...(loading ? [] : [{ k: "Nav atrasts", v: String(src.empty.length - failed.length) }]),
+                      ...(loading ? [] : failed).slice(0, 2).map((x) => ({ k: x.title, v: "Neatbild", bad: true })),
+                      ...(!loading && failed.length > 2 ? [{ k: "Vēl neatbild", v: String(failed.length - 2), bad: true }] : []),
+                    ]}
+                    onOpen={() => sub.open("avoti")}
+                  />
                 </div>
-              )}
-              <div className={q.act}>{actions}</div>
-              {done ? null : (
-                <div className={q.deskOnly}>
-                  <SheetInline>
-                    <QuickEvalPhrases library={lib} text={body} onToggle={toggleSentence} onChanged={() => router.refresh()} onClose={close} />
-                  </SheetInline>
+                <div className={v.seen}>
+                  <QuickEvalVinSeen d={p.more} show={show} />
                 </div>
-              )}
-            </div>
-            <div className={cx(q.col, q.side)}>
-              <div className={q.oClient}>
-                <QuickEvalPanel d={p.more} id="klients" show={show} />
-                <QuickEvalVinSeen d={p.more} show={show} />
               </div>
-              <div className={q.oAuto}>
-                <QuickEvalPanel d={p.more} id="auto-dati" show={show} />
-                {p.car.vin ? <AdminDealerForecastRow variant="ios" make={p.car.title} year={p.car.year || null} vin={p.car.vin} /> : null}
-              </div>
-              <div className={q.oRest}>
-                <div id="qe-foto">
-                  <QuickEvalPanel d={p.more} id="foto" show={show} />
-                </div>
-                <QuickEvalPanel d={p.more} id="pasutijums" show={show} />
-                <div id="qe-vesture">
-                  <QuickEvalPanel d={p.more} id="vesture" show={show} />
-                </div>
-              </div>
-            </div>
-            <div className={q.oSrc}>
-              <QuickEvalSources d={p.more} open={setSheet} onScan={() => sub.open("vinscan")} show={show} />
             </div>
           </div>
-          <div className={cx("ios-t", s.barWrap, q.barWrap)} data-ios-bar="">
-            <div className={q.bar}>{actions}</div>
+        </div>
+      </Overview>
+
+      <IosSub sub="avoti" lazy>
+        <div data-ios-keep="">
+          <TopRow back={p.car.title} onBack={sub.back} />
+          <div className={s.subHead}>
+            <h1>Avoti</h1>
           </div>
+          <QuickEvalSources d={p.more} open={setSheet} onScan={() => sub.open("vinscan")} show={show} />
         </div>
       </IosSub>
 
@@ -647,10 +702,10 @@ function Evaluation(p: QuickEvalPageProps) {
               WhatsApp
             </a>
           ) : null}
-          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => jump("qe-foto")}>
+          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => setSheet("foto")}>
             Foto {p.more.photos.length || ""}
           </button>
-          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => jump("qe-vesture")}>
+          <button type="button" className={ADMIN_RAIL_BTN} onClick={() => setSheet("vesture")}>
             Vēsture
           </button>
           <button type="button" className={ADMIN_RAIL_BTN} title="Pārvērst par pasūtījumu" onClick={() => setSheet("pasutijums")}>
@@ -682,9 +737,13 @@ function Evaluation(p: QuickEvalPageProps) {
           {digits ? <Row tt="Atvērt WhatsApp" chv href={whatsAppChatUrl(digits)} newTab data="whatsapp" /> : null}
         </Grp>
         <Grp>
-          {done ? null : <Row tt="Ģenerēt ar norādēm" chv disabled={busy || !peek.listingUrl || p.state === "loading"} onClick={() => setSheet("norades")} data="norades" />}
+          {done ? null : <Row tt="Signāli" val={`${signals.filter((x) => x.checked).length} no ${signals.length}`} chv onClick={() => setSheet("signali")} data="signali" />}
+          {done ? null : <Row tt="Ģenerēt ar norādēm" chv disabled={busy || !peek.listingUrl || loading} onClick={() => setSheet("norades")} data="norades" />}
           <Row tt="Foto klientam" val={p.more.photos.length || undefined} chv onClick={() => setSheet("foto")} data="foto" />
+          <Row tt="Auto dati" sb={p.more.ident.find((t) => t.label === "Dzinēja kods")?.value || undefined} chv onClick={() => setSheet("auto-dati")} data="auto-dati" />
           <Row tt="Pārvērst par pasūtījumu" chv onClick={() => setSheet("pasutijums")} data="pasutijums" />
+          <Row tt="Vēsture" chv onClick={() => setSheet("vesture")} data="vesture" />
+          {offerNow.reasons.length ? <Row tt={`Kāpēc ${offerNow.title}`} sb={offerNow.reasons.join(" · ")} data="kapec" /> : null}
           {done ? null : <Row tt="Sludinājums izņemts" ck={removed} onClick={() => void toggleRemoved()} data="iznemts" />}
         </Grp>
         {p.nav.prev || p.nav.next ? (
@@ -706,7 +765,34 @@ function Evaluation(p: QuickEvalPageProps) {
           {peek.status === "rejected" || peek.status === "completed" ? <Row tt="Atjaunot" onClick={() => void setStatus("in_progress", "Atjaunots")} data="atjaunot" /> : null}
         </Grp>
       </Sheet>
-      {sheet === "teikumi" ? <QuickEvalPhrases library={lib} text={body} onToggle={toggleSentence} onChanged={() => router.refresh()} onClose={close} /> : null}
+      {sheet === "teikumi" ? phrases("lapa") : null}
+      <Sheet open={sheet === "signali"} title="Signāli" onClose={close}>
+        <Grp>
+          {signals.map((sig) => {
+            const r = quickEvalSignalRow(sig, { drops: p.drops, ltab: p.ltab, problems: p.more.problems?.lines ?? [] });
+            return (
+              <div key={sig.id} className={q.sig} data-qe-signal={sig.id}>
+                <button type="button" role="checkbox" aria-checked={sig.checked} className={q.sigOn} onClick={() => toggleSignal(sig)}>
+                  <span className={q.box} aria-hidden>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
+                  <span className={sig.checked ? undefined : q.off}>{r.title}</span>
+                </button>
+                <button type="button" className={q.sigEdit} aria-label={`Labot signālu: ${r.title}`} onClick={() => setSheet(`signals:${sig.id}`)}>
+                  {r.value}
+                  <span className={s.chv} aria-hidden />
+                </button>
+              </div>
+            );
+          })}
+          {signals.length ? null : <Row tt="Signālu nav" />}
+        </Grp>
+        <Grp>
+          <Row tt="Pievienot signālu" onClick={() => setSheet("signals:")} data="pievienot-signalu" />
+        </Grp>
+      </Sheet>
       {sheet === "norades" ? (
         <QuickEvalNotes
           onClose={close}
@@ -733,7 +819,7 @@ function Evaluation(p: QuickEvalPageProps) {
       <Sheet open={sheet === "nobraukums"} title="Nobraukums" onClose={close}>
         <Grp>
           {[...p.points].reverse().map((pt, i) => (
-            <Row key={i} dot={p.drops.some((d) => same(d.from, pt) || same(d.to, pt)) ? "err" : "muted"} tt={kmLv(pt.km)} sb={`${KIND[pt.kind]} · ${pt.source}`} val={lvDay(pt)} data="kv" />
+            <Row key={i} dot={p.drops.some((d) => same(d.from, pt) || same(d.to, pt)) ? "err" : "muted"} tt={`${kmNum(pt.km)} km`} sb={`${KIND[pt.kind]} · ${pt.source}`} val={lvDay(pt)} data="kv" />
           ))}
         </Grp>
       </Sheet>
@@ -774,7 +860,7 @@ function Evaluation(p: QuickEvalPageProps) {
       {signalId !== null ? (
         <SignalSheet
           sig={signals.find((x) => x.id === signalId) ?? null}
-          onClose={close}
+          onClose={() => setSheet("signali")}
           onSave={(title, text) => {
             const cur = signals.find((x) => x.id === signalId);
             saveSignals(
@@ -784,16 +870,16 @@ function Evaluation(p: QuickEvalPageProps) {
                   ? { ...signalsState, manual: signalsState.manual.map((m) => (m.id === cur.id ? { ...m, title, text } : m)) }
                   : { ...signalsState, overrides: { ...signalsState.overrides, [cur.id]: { ...signalsState.overrides[cur.id], title, text } } },
             );
-            close();
+            setSheet("signali");
           }}
           onReset={() => {
             const { [signalId]: cur, ...rest } = signalsState.overrides;
             saveSignals({ ...signalsState, overrides: typeof cur?.checked === "boolean" ? { ...rest, [signalId]: { checked: cur.checked } } : rest });
-            close();
+            setSheet("signali");
           }}
           onDelete={() => {
             saveSignals({ ...signalsState, manual: signalsState.manual.filter((m) => m.id !== signalId) });
-            close();
+            setSheet("signali");
           }}
         />
       ) : null}
@@ -826,24 +912,20 @@ const isMoreSheet = (id: SheetId | null): id is QuickEvalSheetId => Boolean(id &
 /** Pēc servera pārlādes objekti ir citi, tāpēc salīdzina pēc vērtības. */
 const same = (a: QuickEvalMileagePoint, b: QuickEvalMileagePoint) => a.t === b.t && a.km === b.km;
 
-function lvDay(p: QuickEvalMileagePoint): string {
-  const d = new Date(p.t);
-  return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
-}
-
 function CopyRow({ label, value, done }: { label: string; value: string; done: (text: string) => void }) {
   return <Row tt={`Kopēt ${label}`} val={value} data={`kopet-${label}`} onClick={() => void copyTextToClipboard(value).then((ok) => done(ok ? `Nokopēts ${value}` : "Neizdevās nokopēt"))} />;
 }
 
-/** Nav datu: vispirms atkārto visu automātiku, kas pati ielasa avotus. */
-function RetryRow({ peekId, show }: { peekId: string; show: (t: string) => void }) {
+/** Atkārto visu automātiku, kas pati ielasa avotus (un pēc tās - komentāru). */
+function RetryButton({ peekId, show, label }: { peekId: string; show: (t: string) => void; label: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
-    <Row
-      tt={busy ? "Sāk…" : "Mēģināt vēlreiz"}
+    <button
+      type="button"
+      className={v.soft}
       disabled={busy}
-      data="meginat"
+      data-ios-row="meginat"
       onClick={() => {
         setBusy(true);
         void postQuickEval(peekId, { action: "auto_retry" }).then((r) => {
@@ -855,7 +937,9 @@ function RetryRow({ peekId, show }: { peekId: string; show: (t: string) => void 
           }, 1500);
         });
       }}
-    />
+    >
+      {busy ? "Sāk…" : label}
+    </button>
   );
 }
 

@@ -74,7 +74,7 @@ for (const size of SIZES) {
     test("lapas no apakšas: Teikumi, Sūtīt, Pabeigts, Atgādināt, Avoti", async ({ page }) => {
       if (size.mobile) {
         await page.goto(page_(QE.ready));
-        await page.getByRole("button", { name: "Teikumi", exact: true }).locator("visible=true").first().click();
+        await page.getByRole("button", { name: "Bojājumi", exact: true }).locator("visible=true").first().click();
         await expect(page.getByRole("dialog", { name: "Teikumi" })).toBeVisible();
         await shot(page, "20-teikumi", false);
       }

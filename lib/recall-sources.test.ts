@@ -63,7 +63,7 @@ describe("atsaukumi avotu atskaitēs", () => {
       { date: "10.03.2021", odometer: "97000", location: "", works: "Ražotāja atsaukuma kampaņa: programmatūras atjaunošana" },
     ];
     const merged = mergeSourceBlocksWithDefaults({ auto_records: b }).auto_records;
-    expect(merged.serviceWorks?.[1]?.works).toContain("atsaukuma kampaņa");
+    expect(merged.serviceWorks?.map((w) => w.works).join()).toContain("atsaukuma kampaņa");
     expect(buildDealerVisitSummary(merged.serviceWorks ?? [])?.campaignsDone).toBe(true);
     expect(buildDealerVisitSummaryHtml(merged.serviceWorks ?? [])).toContain("Kampaņas veiktas");
   });

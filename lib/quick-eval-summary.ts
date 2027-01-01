@@ -7,6 +7,7 @@
  * summām, avotu nosaukumiem, bez «pirkt / nepirkt» verdikta un bez vārda «eksperts»; mudina pasūtīt AUDITU
  * vai dīlera datus.
  */
+import { RECALL_TOPIC_RE } from "@/lib/recall-text-law";
 import { applyBannedVocabularyReplacements, PROVIN_BANNED_VOCABULARY } from "@/lib/provin-banned-vocabulary";
 import { findClientWordingHits } from "@/lib/provin-client-wording";
 import { SMALL_ODOMETER_DROP_MAX_KM } from "@/lib/odometer-small-drop";
@@ -295,7 +296,7 @@ export function parseProblemsAiPayload(raw: unknown): { lines: QuickEvalProblemL
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
     const text = shortenProblemText(String(r.text ?? ""));
-    if (text.length < 12 || QUICK_EVAL_SOURCE_NAME_RE.test(text)) continue;
+    if (text.length < 12 || QUICK_EVAL_SOURCE_NAME_RE.test(text) || RECALL_TOPIC_RE.test(text)) continue;
     const nodeRaw = String(r.node ?? "").trim().toLowerCase();
     const node = (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(nodeRaw) ? (nodeRaw as QuickEvalProblemNode) : classifyProblemNode(text);
     lines.push({ node, text, source: "ai" });
@@ -329,7 +330,7 @@ export function parseProblemsState(raw: unknown): QuickEvalProblemsState | null 
   const lines = Array.isArray(o.lines)
     ? o.lines
         .map((l) => l as Record<string, unknown>)
-        .filter((l) => (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(String(l?.node)) && typeof l?.text === "string" && l.text.trim())
+        .filter((l) => (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(String(l?.node)) && typeof l?.text === "string" && l.text.trim() && !RECALL_TOPIC_RE.test(l.text))
         .map((l) => ({
           node: l.node as QuickEvalProblemNode,
           text: String(l.text).slice(0, 300),
@@ -381,11 +382,13 @@ export type QuickEvalMileagePoint = {
   source: string;
   /** Datums kā avotā (rādīšanai). */
   date: string;
+  /** Valsts ISO2, kur rādījums fiksēts (sludinājumam nav). */
+  country?: string;
 };
 
 export type QuickEvalMileageDrop = { from: QuickEvalMileagePoint; to: QuickEvalMileagePoint; km: number };
 
-export type QuickEvalMileageReading = { date: string; odometer: string; source: string; /** Ja `date` nav lasāms - ņem šo (piem. avota skenēšanas datums). */ fallbackDate?: string };
+export type QuickEvalMileageReading = { date: string; odometer: string; source: string; /** Ja `date` nav lasāms - ņem šo (piem. avota skenēšanas datums). */ fallbackDate?: string; country?: string };
 
 /** «2021-10-05», «05.10.2021», «2021.10.05», «10/2021», «10.2021», «2021» -> ms (UTC). */
 export function parseLooseDateMs(raw: string): number | null {
@@ -434,9 +437,17 @@ export function buildQuickEvalMileagePoints(readings: readonly QuickEvalMileageR
     const key = `${new Date(t).toISOString().slice(0, 10)}|${km}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: (r.date.trim() || (r.fallbackDate ?? "").trim()) });
+    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: (r.date.trim() || (r.fallbackDate ?? "").trim()), ...(r.country ? { country: r.country } : {}) });
   }
   return out.sort((a, b) => a.t - b.t || a.km - b.km);
+}
+
+/**
+ * Tikai atšķirīgie rādījumi: sludinājums to pašu km atkārto katrā cenas maiņā, tāpēc tā atkārtojumu izmet,
+ * ja tāds pats km jau ir agrāk (no jebkura avota). Apskates, servisu un izsoles neaiztiek.
+ */
+export function distinctMileagePoints(points: readonly QuickEvalMileagePoint[]): QuickEvalMileagePoint[] {
+  return points.filter((p, i) => p.kind !== "listing" || !points.slice(0, i).some((e) => e.km === p.km));
 }
 
 /**
@@ -736,7 +747,7 @@ function splitSentences(text: string): string[] {
 }
 
 /**
- * AI izejas filtrs: izmet teikumus ar km / datumiem / summām / avotiem / verdiktu / aizliegtiem vārdiem.
+ * AI izejas filtrs: izmet teikumus ar km / datumiem / summām / avotiem / verdiktu / aizliegtiem vārdiem / atsaukumiem.
  * Piedāvājuma teikumi (esošie šabloni) paliek neskarti.
  */
 export function sanitizeQuickEvalClientComment(text: string, approved: readonly string[] = []): string {
@@ -753,7 +764,7 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
       out.push(trimmed);
       continue;
     }
-    const sentences = splitSentences(trimmed).filter((s) => quickEvalCommentIssues(s, approved).length === 0 || phrases.some((p) => p.includes(s)));
+    const sentences = splitSentences(trimmed).filter((s) => (quickEvalCommentIssues(s, approved).length === 0 && !RECALL_TOPIC_RE.test(s)) || phrases.some((p) => p.includes(s)));
     if (sentences.length) out.push(sentences.join(" "));
   }
   return out.join("\n\n").trim();

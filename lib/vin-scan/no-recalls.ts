@@ -64,5 +64,5 @@ export function withoutVinScanRecalls<T extends RowLike>(rows: readonly T[]): T[
 
 /** Agrāk saglabātie ātrā vērtējuma karogi «<avots>: atsaukumi N». */
 export function isRecallFlagText(text: string): boolean {
-  return /:\s*atsaukumi(?:\s+\d+)?$/iu.test(text.trim());
+  return /atsaukum/iu.test(text);
 }

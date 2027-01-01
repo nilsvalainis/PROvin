@@ -62,6 +62,8 @@ export type QuickEvalAutoDeps = {
   retryDelaysMs: readonly number[];
   /** Kopsavilkuma «Modeļa galvenās problēmas» (zināšanu bāze + lēts AI trūkstošajam) - vienreiz jaunam vērtējumam. */
   problems: (peekId: string) => Promise<unknown>;
+  /** Komentārs klientam, kad avoti ielasīti (bez CSDD - nē); esošu tekstu neaiztiek. */
+  comment: (peekId: string) => Promise<unknown>;
 };
 
 const defaultDeps: QuickEvalAutoDeps = {
@@ -72,6 +74,10 @@ const defaultDeps: QuickEvalAutoDeps = {
   problems: async (peekId) => {
     const { generateQuickEvalProblems } = await import("@/lib/quick-eval-summary-server");
     return generateQuickEvalProblems(peekId, { allowAi: true });
+  },
+  comment: async (peekId) => {
+    const { autoQuickEvalComment } = await import("@/lib/quick-eval-summary-server");
+    return autoQuickEvalComment(peekId);
   },
 };
 
@@ -390,6 +396,10 @@ async function runLocked(
   const after = await readQuickEval(peek.id).catch(() => null);
   if (!after?.summary?.problems && deadlineAt - deps.now() > 30_000) {
     await deps.problems(peek.id).catch((err) => console.warn(LOG, "problems failed", err instanceof Error ? err.message : "unknown"));
+  }
+  // 9) Komentārs pats, kad viss ielasīts (Nils 01.01.2027); operators to tikai pārlasa un nosūta.
+  if (!fatal && deadlineAt - deps.now() > 30_000) {
+    await deps.comment(peek.id).catch((err) => console.warn(LOG, "comment failed", err instanceof Error ? err.message : "unknown"));
   }
   return { ok: !fatal, ...(fatal ? { reason: "csdd_unreachable" } : {}), vin, cacheHit, flags: flags.length, recommendations: recommendations.length };
 }
