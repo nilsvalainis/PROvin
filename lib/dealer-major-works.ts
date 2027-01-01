@@ -488,6 +488,9 @@ const ENGINE_UNIT_ACTION_RE = new RegExp(
 const ELECTRIC_MOTOR_RE =
   /fensterheber|wisch\p{L}*|wiper|window|(?<!\p{L})(?:seat|sitz|sedek\p{L}*|siege)|blower|geblase|lufter|ventilat\p{L}*|(?<!\p{L})fan(?!\p{L})|spiegel|mirror|spogul\p{L}*|heizung|heater|sildit\p{L}*|schiebedach|sunroof|heckklappe|tailgate|(?<!\p{L})(?:door|tur)(?!\p{L})|tiritaj\p{L}*|pacelaj\p{L}*|leve[\s-]vitre|essuie|tergicristal\p{L}*|electric|elektr\p{L}*|electrique|start\p{L}*|(?<!\p{L})(?:abs|epb|egr)(?!\p{L})|bremz\p{L}*|klapp\p{L}*/u;
 
+const ENGINE_SENSOR_RE =
+  /^\s*(?:dzineja|engine|motor\p{L}*)\s+(?:\p{L}+\s+){0,3}(?:devej\p{L}*|sensor\p{L}*|sledz\p{L}*|switch|geber|schalter)(?:\s+(?:main\p{L}*|nomain\p{L}*|replac\p{L}*|ersetz\p{L}*))?\s*$/u;
+
 function engineUnitReplaced(sentence: string): boolean {
   if (!ENGINE_NAME_RE.test(sentence) && !/motor/u.test(sentence)) return false;
   if (ELECTRIC_MOTOR_RE.test(sentence) && !/dzinej|двигател|engine/u.test(sentence)) return false;
@@ -495,6 +498,8 @@ function engineUnitReplaced(sentence: string): boolean {
     return true;
   }
   const strip = (raw: string) => stripUnitAncillaries(raw.replace(/\([^)]*\)/gu, " "));
+  // «Dzinēja eļļas spiediena devēja maiņa» ir devējs, ne dzinēja remonts (Opel, 02.01.2027).
+  if (ENGINE_SENSOR_RE.test(sentence)) return false;
   for (const raw of sentence.split(/[,;]+/u)) {
     if (skipPiece(raw) || isDealerWorkNotDone(raw)) continue;
     if (ENGINE_UNIT_ACTION_RE.test(strip(raw))) return true;

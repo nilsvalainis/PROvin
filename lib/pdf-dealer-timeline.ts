@@ -154,11 +154,15 @@ export function filterDealerPdfVisitRows(
   return rows.filter((row) => !isDealerPdfKeyReadRow(row) && !isDealerPdfEmptyMileageRow(row));
 }
 
+/** Opel / GM ražotāja kampaņas kods darba rindā: «13-R-055», «15-C-038», «13-P-058». */
+const GM_CAMPAIGN_CODE_RE = /(?<![\w-])\d{2}-[A-Z]-\d{3}(?![\w-])/;
+
 export function dealerPdfWorkLines(raw: string, opts?: { hideKeyReadLines?: boolean }): string[] {
   return raw
     .split(/\n+/)
     .map((line) => stripPartNumbersFromWorkLine(line))
-    .map((line) => line.trim())
+    // Pēc koda izņemšanas («E150048 - Starpdzesētāja …») rindas sākumā nepaliek defise.
+    .map((line) => line.trim().replace(/^[-:;,]\s+/, ""))
     .filter((line) => {
       if (!line) return false;
       if (opts?.hideKeyReadLines) {
@@ -369,7 +373,9 @@ export function buildDealerVisitSummary(
     longestGap: lg?.gap ?? null,
     longestGapInfoRecords,
     monthsSinceLast: monthsSinceLastDealerRecord(all, nowMs),
-    campaignsDone: resolvedFacts.rows.some((r) => r.kind === "campaign"),
+    // Kampaņa var būt viena no vairākiem vizītes darbiem (Opel «13-R-055» 02.01.2027) - tad vizītes veids nav «campaign».
+    campaignsDone:
+      resolvedFacts.rows.some((r) => r.kind === "campaign") || rows.some((r) => GM_CAMPAIGN_CODE_RE.test(r.works ?? "")),
     majorWorks: collectDealerMajorWorkHits(resolvedFacts, overrides),
   };
 }

@@ -33,6 +33,8 @@ STYLE
   „Präventivmaßnahme / PRAEVENTIVMASSNAHME / Vorsorgemaßnahme” = „Profilaktisks pasākums (ražotāja kampaņa)”;
   „Pneumatic spring / Air spring / Luftfeder” = „Pneimobalons” (it is NOT a shock absorber / amortizators);
   „Roadside Recovery” = „Palīdzība uz ceļa (evakuācija)”; „Customer Maintenance Plan” = „Plānotā apkope (ražotāja apkopes plāns)”;
+  „Zahnriemen - Austausch” = „Zobsiksnas maiņa” (a separate item from „Zahnriemenspanner” = „Zobsiksnas spriegotājs” and „Umlenkrolle” = „apvadrullītis”; keep all of them);
+  „7. Inspektion” = „7. kārtējā apkope” (ordinal and name stay on one line); „Scheinwerfer” = „priekšējais lukturis”; „Softwarestand” = „programmatūras versija” (not an update); „Auslassrohr Ladeluftkühler” = „starpdzesētāja (interkūlera) izplūdes caurule”; „Getriebe” = „ātrumkārba” (never „pārnesumkārba”);
   „Keilrippenriemen” = „Ķīļrievu siksna”; „Exhaust gas radiator / exhaust cooler / AGR-Kühler” = „EGR dzesētājs”; „Grundierfüller / primer / primed” = „Grunts pildviela / gruntēts” (paint material).
 - Keep one item per line exactly as in the source: never split one item at a comma inside parentheses or inside the item name (e.g. „Brake fluid DOT4, low viscosity” is ONE item: „Bremžu šķidrums DOT4, zemas viskozitātes”).
 - A part / position name without an action verb stays a name (no „nomainīts”, „pārbaudīts”).

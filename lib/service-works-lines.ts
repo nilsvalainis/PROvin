@@ -21,7 +21,25 @@ const PART_NO_RE = /\(\s*[A-Z]{0,6}\d{5,}|\(\s*\d{8,}/;
 
 const PLACEHOLDER_RE = /detaliz[ēe]ts\s+darbu\s+saraksts/i;
 
+/** «7. kārtējā apkope», «1. cilindra kvēlsvece»: pēc kārtas skaitļa vārds ir ar mazo burtu. */
+const LV_ORDINAL_WORK_RE = /^(\d{1,2}\.)\s+(kārtēj|cilindr|apkop|regulār|plānot)/iu;
+
+/**
+ * Kārtas skaitlis rindas beigās pieder nākamajai rindai (Opel, 02.01.2027): avota «7. Inspektion» bija pārlauzts kā
+ * «7.» + «Inspektion», un atskaitē palika «Bremžu šķidruma maiņa, 5.» / «Kārtējā apkope».
+ */
+const BROKEN_ORDINAL_RE =
+  /(^|\n|,\s*)(\d{1,2}\.)[ \t]*\n\s*(?=(?:\p{L}+\s+)?(?:apkop|cilindr|inspe|service|servis|zylinder|cylinder|wartung))/giu;
+
+function joinBrokenOrdinals(text: string): string {
+  return text.replace(BROKEN_ORDINAL_RE, (_m, before: string, n: string) => `${before ? "\n" : ""}${n} `);
+}
+
 function capitalizeFirstLetter(text: string): string {
+  const ordinal = text.match(LV_ORDINAL_WORK_RE);
+  if (ordinal) return `${ordinal[1]} ${ordinal[2]!.toLocaleLowerCase("lv")}${text.slice(ordinal[0].length)}`;
+  // «100 punktu pārbaude», «2 jaunu riepu montāža» - pēc skaitļa paliek mazais burts.
+  if (/^\d+\s+\p{Ll}/u.test(text)) return text;
   const i = text.search(/\p{L}/u);
   if (i < 0) return text;
   return text.slice(0, i) + text.charAt(i).toLocaleUpperCase("lv") + text.slice(i + 1);
@@ -291,6 +309,17 @@ function identicalWorkKey(line: string): string {
 }
 
 /**
+ * Mezgla detaļa vai programmatūra, kas darbu padara par citu darbu (Opel, 02.01.2027): «Zobsiksnas maiņa» pazuda pie
+ * «Zobsiksnas spriegotāja maiņa», jo vārdi ir apakškopa. Ja detaļas atšķiras, darbus neapvieno.
+ */
+const COMPONENT_STEM_RE =
+  /spriegot|rull|skriemel|sūkn|cauru|šļūten|stiprināj|devēj|sensor|relej|ventilator|vāk|korpus|blīv|skav|kronštein|balst|vadības\s+blok|gultn|amortizator|termostat|radiator|dzesētāj|programm|pults|tensioner|pulley|idler|pump|hose|pipe|relay|housing|gasket|bracket|mount|bearing|thermostat|software|spanner|umlenkroll|spannroll|pumpe|schlauch|geber|dichtung|gehäuse/giu;
+
+function componentKey(line: string): string {
+  return [...new Set((line.toLocaleLowerCase("lv").match(COMPONENT_STEM_RE) ?? []).map((c) => c.replace(/\s+/g, " ")))].sort().join("|");
+}
+
+/**
  * Apvienojot vizītes: pārklājošos darbus (pēc nozīmes) atstāj vienu reizi.
  * Identisks teksts nav vajadzīgs: „Apkope ar eļļas maiņu” un „Regulārā apkope / Eļļas maiņa” ir viens darbs.
  */
@@ -303,6 +332,7 @@ export function mergeOverlappingServiceWorkLines(lines: readonly string[]): stri
     const positioned = hasPositionQualifier(line);
     const hit = kept.findIndex((prev) => {
       if (positioned || hasPositionQualifier(prev)) return identicalWorkKey(prev) === identicalWorkKey(line);
+      if (componentKey(prev) !== componentKey(line)) return false;
       const prevFamily = serviceWorkFamily(prev);
       if (family && prevFamily) return family === prevFamily;
       if (family || prevFamily) return false;
@@ -382,7 +412,7 @@ export function dropNarrativeServiceWorkLines(lines: readonly string[]): string[
 
 export function explodeNarrativeWorkLine(line: string): string[] {
   return line
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?])(?<!(?:^|[\s,(])\d{1,2}\.)\s+/)
     .map((part) => cleanItem(part))
     .filter((part) => part && !isAutoDnaServiceIntervalLabel(part));
 }
@@ -427,7 +457,7 @@ export function preferListServiceWorkLines(
 
 /** Ielasīts darbu teksts → rindas (idempotents). API saraksts uzvar AutoDNA rindkopu. */
 export function formatServiceWorksLines(raw: string): string {
-  const text = stripWorkDecorations(raw);
+  const text = joinBrokenOrdinals(stripWorkDecorations(raw));
   if (!text) return "";
 
   const listBlocks: string[] = [];

@@ -144,3 +144,23 @@ describe("service works lines", () => {
     expect(stripPartNumbersFromWorkLine("Set oil-filter 11427508969")).toBe("Set oil-filter");
   });
 });
+
+describe("Opel 02.01.2027: kārtas skaitļi un siksnas detaļas", () => {
+  it("pārlauztu kārtas skaitli saliek kopā un nesadala atkārtoti", () => {
+    const once = formatServiceWorksLines("Bremžu šķidruma maiņa, 5.\nKārtējā apkope, pārbaude pirms ziemas sezonas");
+    expect(once).toContain("5. kārtējā apkope");
+    expect(once).toContain("Bremžu šķidruma maiņa");
+    expect(once).not.toMatch(/5\.(\n|$)/);
+    expect(formatServiceWorksLines(once)).toBe(once);
+    expect(formatServiceWorksLines("7.\nInspektion\nGlühkerzen ersetzen")).toContain("7. Inspektion");
+    expect(formatServiceWorksLines("1. Cilindra kvēlsveces maiņa")).toBe("1. cilindra kvēlsveces maiņa");
+    expect(formatServiceWorksLines("100 punktu pārbaude")).toBe("100 punktu pārbaude");
+  });
+
+  it("zobsiksnas maiņa nepazūd pie spriegotāja, programmēšana - pie ātrumkārbas eļļas", () => {
+    const belt = ["Zobsiksnas maiņa", "Zobsiksnas spriegotāja maiņa", "Zobsiksnas apvadrullīša maiņa"];
+    expect(mergeOverlappingServiceWorkLines(belt).sort()).toEqual([...belt].sort());
+    expect(mergeOverlappingServiceWorkLines(["Ātrumkārbas eļļas maiņa", "Ātrumkārbas vadības bloka programmēšana"])).toHaveLength(2);
+    expect(mergeOverlappingServiceWorkLines(["Zobsiksnas maiņa", "Zobsiksnas maiņa"])).toHaveLength(1);
+  });
+});
