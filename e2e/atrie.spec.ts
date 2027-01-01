@@ -249,6 +249,13 @@ test("kartītes un «Vairāk»: viss sasniedzams, telefona atpakaļ aizver tikai
   const top = async (l: ReturnType<typeof card>) => (await l.boundingBox())!.y;
   expect(await top(page.locator('section[aria-label="Nobraukuma vēsture"]'))).toBeLessThan(await top(card(page, "problemas")));
 
+  // Garš teksts redzams viss: lauks aug, iekšā neritina.
+  const clipped = () => answer(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(await clipped()).toBeLessThanOrEqual(0);
+  const text0 = await answer(page).inputValue();
+  await answer(page).fill(`${text0}\n\n${text0}`);
+  expect(await clipped()).toBeLessThanOrEqual(0);
+
   for (const [key, title, text] of [
     ["csdd", "CSDD reģistrs", "Ielasīt vēlreiz"],
     ["ltab", "LTAB · OCTA un zaudējumi", "Ir zaudējumi"],

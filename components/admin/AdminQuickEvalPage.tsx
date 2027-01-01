@@ -561,20 +561,22 @@ function Evaluation(p: QuickEvalPageProps) {
                         </span>
                       </div>
                     ) : (
-                      <textarea
-                        ref={area}
-                        value={body}
-                        aria-label="Atbilde klientam"
-                        onChange={(e) => {
-                          caret.current = e.target.selectionStart;
-                          setOwn({ text: e.target.value, source: "manual" }, SAVE_MS);
-                        }}
-                        onSelect={keepCaret}
-                        onBlur={() => {
-                          keepCaret();
-                          void flush();
-                        }}
-                      />
+                      <div className={v.grow} data-text={body}>
+                        <textarea
+                          ref={area}
+                          value={body}
+                          aria-label="Atbilde klientam"
+                          onChange={(e) => {
+                            caret.current = e.target.selectionStart;
+                            setOwn({ text: e.target.value, source: "manual" }, SAVE_MS);
+                          }}
+                          onSelect={keepCaret}
+                          onBlur={() => {
+                            keepCaret();
+                            void flush();
+                          }}
+                        />
+                      </div>
                     )}
                     {p.csddFailed && !blocked && !removed ? (
                       <p className={v.issue} role="status">

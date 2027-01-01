@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
-import { buildCompactCards, mileageTableRows, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls } from "@/lib/quick-eval-compact";
+import { buildCompactCards, layoutCompactCards, mileageTableRows, type CardArea, type CompactCard, quickEvalCsddFailed, withoutRecallFlags, withoutRecalls } from "@/lib/quick-eval-compact";
 import { buildQuickEvalLtabView, detectMileageDrops, distinctMileagePoints, type QuickEvalMileagePoint } from "@/lib/quick-eval-summary";
 import { quickEvalBasics, quickEvalSources } from "@/lib/quick-eval-view";
 
@@ -86,5 +86,42 @@ describe("nobraukuma tabula", () => {
     expect(rows).toHaveLength(5);
     expect(rows[0]!.point.km).toBe(71_000);
     expect(rows[4]).toMatchObject({ point: { km: 50_000 }, drop: 50_000 });
+  });
+});
+
+describe("kartīšu izkārtojums", () => {
+  const mk = (o: Partial<Record<CompactCard["kind"], number>>) => (["csdd", "auction", "listing", "country", "small"] as const).flatMap((kind) => Array.from({ length: o[kind] ?? 0 }, (_, i) => ({ key: `${kind}${i}`, kind })));
+  /** Katra režģa šūna aizņemta tieši vienreiz - nav ne caurumu, ne pārklāšanās. */
+  function full(areas: CardArea[], width: number) {
+    const used = new Map<string, number>();
+    for (const a of areas) for (let r = a.row; r < a.row + a.rows; r++) for (let c = a.col; c < a.col + a.cols; c++) used.set(`${r}:${c}`, (used.get(`${r}:${c}`) ?? 0) + 1);
+    const rows = Math.max(...areas.map((a) => a.row + a.rows - 1));
+    return used.size === rows * width && [...used.values()].every((n) => n === 1);
+  }
+
+  it("nav tukšumu un pārklāšanās nevienā avotu skaitā", () => {
+    for (let auction = 0; auction <= 4; auction++)
+      for (let listing = 0; listing <= 1; listing++)
+        for (let country = 0; country <= 6; country++)
+          for (let small = 1; small <= 9; small++) {
+            const cards = mk({ csdd: 1, auction, listing, country, small });
+            const at = layoutCompactCards(cards);
+            const name = JSON.stringify({ auction, listing, country, small });
+            expect(Object.keys(at), name).toHaveLength(cards.length + 1);
+            expect(full(Object.values(at).map((x) => x.desk), 12), `dators ${name}`).toBe(true);
+            expect(full(Object.values(at).map((x) => x.phone), 6), `telefons ${name}`).toBe(true);
+          }
+  });
+
+  it("maketa secība: CSDD, nobraukums, izsole, sludinājums; mazās vienā rindā zem tām", () => {
+    const at = layoutCompactCards(mk({ csdd: 1, auction: 1, listing: 1, country: 2, small: 4 }));
+    expect(["csdd0", "nobraukums", "auction0", "listing0"].map((k) => at[k]!.desk.col)).toEqual([1, 4, 7, 10]);
+    expect([0, 1, 2, 3].map((i) => at[`small${i}`]!.desk)).toEqual([1, 4, 7, 10].map((col) => ({ row: 3, col, rows: 1, cols: 3 })));
+  });
+
+  it("viena lieka mazā kartīte ietilpst otrajā rindā, telefonā nepāra pēdējā - pilnā platumā", () => {
+    const at = layoutCompactCards(mk({ csdd: 1, auction: 1, listing: 1, small: 3 }));
+    expect(Math.max(...Object.values(at).map((x) => x.desk.row))).toBe(2);
+    expect(at.small2!.phone.cols).toBe(6);
   });
 });

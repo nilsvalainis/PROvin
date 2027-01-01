@@ -218,3 +218,77 @@ export function mileageTableRows(points: readonly QuickEvalMileagePoint[], drops
   for (const r of all) if (keep.size < max) keep.add(r);
   return all.filter((r) => keep.has(r));
 }
+
+/** Režģa vieta: rinda, kolonna (no 1), rindu un kolonnu skaits. */
+export type CardArea = { row: number; col: number; rows: number; cols: number };
+export type CardLayout = Record<string, { desk: CardArea; phone: CardArea }>;
+type LayoutCard = Pick<CompactCard, "key" | "kind">;
+
+/** `n` kartītes vienā `width` kolonnu joslā bez atlikuma (platākās pirmās). */
+function spread(n: number, width: number): number[] {
+  return Array.from({ length: n }, (_, i) => Math.floor(width / n) + (i < width % n ? 1 : 0));
+}
+
+/**
+ * Kartīšu izkārtojums bez tukšumiem (Nils 01.01.2027): datorā 12 kolonnas, telefonā 6.
+ * CSDD un izsole ir divas rindas augstas, pārējās aizpilda vietu blakus; kas neietilpst, izstiepjas pilnās rindās zem tām.
+ * `mileageKey` - nobraukuma kartīte, kas avotu sarakstā nav.
+ */
+export function layoutCompactCards(cards: readonly LayoutCard[], mileageKey = "nobraukums"): CardLayout {
+  const out: CardLayout = {};
+  const put = (view: "desk" | "phone", key: string, row: number, col: number, rows: number, cols: number) => {
+    out[key] = { ...out[key], [view]: { row, col, rows, cols } } as CardLayout[string];
+  };
+  const fillRow = (view: "desk" | "phone", list: readonly LayoutCard[], row: number, col: number, width: number) => {
+    let at = col;
+    spread(list.length, width).forEach((w, i) => {
+      put(view, list[i]!.key, row, at, 1, w);
+      at += w;
+    });
+  };
+  const csdd = cards.filter((c) => c.kind === "csdd");
+  const auctions = cards.filter((c) => c.kind === "auction");
+  const listing = cards.filter((c) => c.kind === "listing");
+  const small = cards.filter((c) => c.kind === "small");
+  const km: LayoutCard = { key: mileageKey, kind: "listing" };
+
+  // Dators: ne vairāk kā trīs augstās, lai blakus paliek kolonna nobraukumam.
+  const tall = [...csdd, ...auctions.slice(0, 2)];
+  const rest = [km, ...listing, ...auctions.slice(2), ...cards.filter((c) => c.kind === "country"), ...small];
+  const free = 4 - tall.length;
+  if (rest.length <= free) fillRow("desk", [...tall, ...rest], 1, 1, 12);
+  else {
+    const second = rest.slice(free, free * 2);
+    let left = rest.slice(free * 2);
+    // Dažas liekas mazās kartītes vēl ietilpst otrajā rindā (katrai vismaz 2 kolonnas) - atsevišķas rindas nevajag.
+    if (left.length && [...second, ...left].every((c) => c.kind === "small") && (second.length + left.length) * 2 <= free * 3) {
+      second.push(...left);
+      left = [];
+    }
+    const asDrawn = second.length === free && tall.length === 2; // maketa secība: CSDD, nobraukums, izsole, sludinājums
+    const cols = asDrawn ? [1, 7] : tall.map((_, i) => 1 + i * 3);
+    tall.forEach((c, i) => put("desk", c.key, 1, cols[i]!, 2, 3));
+    if (asDrawn) for (const [row, list] of [[1, rest.slice(0, free)], [2, second]] as const) list.forEach((c, i) => put("desk", c.key, row, [4, 10][i]!, 1, 3));
+    else {
+      const start = 1 + tall.length * 3;
+      fillRow("desk", rest.slice(0, free), 1, start, free * 3);
+      fillRow("desk", second, 2, start, free * 3);
+    }
+    const perRow = left.every((c) => c.kind === "small") ? 6 : 4;
+    let from = 0;
+    spread(Math.ceil(left.length / perRow), left.length).forEach((n, i) => {
+      fillRow("desk", left.slice(from, from + n), 3 + i, 1, 12);
+      from += n;
+    });
+  }
+
+  // Telefons: blakus CSDD divas kartītes, izsoles pilnā platumā, pārējās pa divām; nepāra pēdējā - pilnā platumā.
+  const phone = rest.filter((c) => c.kind !== "auction");
+  const side = phone.slice(0, 2);
+  csdd.forEach((c) => put("phone", c.key, 1, 1, side.length, 3));
+  side.forEach((c, i) => put("phone", c.key, i + 1, csdd.length ? 4 : 1, 1, csdd.length ? 3 : 6));
+  let row = side.length + 1;
+  for (const c of auctions) put("phone", c.key, row++, 1, 1, 6);
+  for (let i = side.length; i < phone.length; i += 2) fillRow("phone", phone.slice(i, i + 2), row++, 1, 6);
+  return out;
+}

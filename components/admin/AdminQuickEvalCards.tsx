@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cx } from "@/components/admin/ios/ui";
 import type { CardTone } from "@/lib/quick-eval-cards";
-import { mileageTableRows, type CompactCard } from "@/lib/quick-eval-compact";
+import { layoutCompactCards, mileageTableRows, type CardArea, type CardLayout, type CompactCard } from "@/lib/quick-eval-compact";
 import type { QuickEvalMileageDrop, QuickEvalMileagePoint } from "@/lib/quick-eval-summary";
 import v from "./quick-eval-v5.module.css";
 
@@ -28,14 +28,17 @@ function Head({ tone, title, right }: { tone?: CardTone; title: string; right?: 
   );
 }
 
-const SPAN: Record<CompactCard["kind"], string | undefined> = { csdd: v.csdd, auction: v.auction, listing: v.listing, country: v.country, small: v.small };
+const area = (a: CardArea) => `${a.row} / ${a.col} / span ${a.rows} / span ${a.cols}`;
+/** Vieta režģī datorā un telefonā; kuru lieto, izvēlas CSS. */
+const place = (l: CardLayout[string] | undefined) => (l ? ({ "--desk": area(l.desk), "--phone": area(l.phone) } as CSSProperties) : undefined);
 
 /** Visas kartītes; nobraukums (`mileage`) stāv uzreiz aiz CSDD. Kartīte atver avota pilno lapu. */
 export function QuickEvalCards({ cards, mileage, onOpen }: { cards: readonly CompactCard[]; mileage: ReactNode; onOpen: (key: string) => void }) {
+  const at = layoutCompactCards(cards);
   return (
     <section className={v.cards} aria-label="Avotu kopsavilkums">
       {cards.map((c, i) => [
-        <button key={c.key} type="button" className={cx(v.c, SPAN[c.kind])} data-qe-card={c.key} onClick={() => onOpen(c.key)}>
+        <button key={c.key} type="button" className={cx(v.c, c.kind === "auction" && v.auction)} style={place(at[c.key])} data-qe-card={c.key} onClick={() => onOpen(c.key)}>
           <Head tone={c.tone} title={c.title} right={c.right} />
           <span className={v.body}>
             {c.photos?.length ? (
@@ -60,7 +63,7 @@ export function QuickEvalCards({ cards, mileage, onOpen }: { cards: readonly Com
             </span>
           </span>
         </button>,
-        i === 0 ? <div key="km" className={v.contents}>{mileage}</div> : null,
+        i === 0 ? <div key="km" className={v.slot} style={place(at.nobraukums)}>{mileage}</div> : null,
       ])}
     </section>
   );
@@ -71,7 +74,7 @@ export function QuickEvalMileageCard({ points, drops, loading, onOpen }: { point
   const worst = Math.max(0, ...drops.map((d) => d.km));
   const years = last ? [...new Set([yearOf(points[0]!), yearOf(last)])].join("-") : "";
   return (
-    <button type="button" className={cx(v.c, v.km)} data-ios-row="nobraukums" disabled={!last} aria-label={last ? `Nobraukums ${kmNum(last.km)} km, visi rādījumi: ${points.length}` : undefined} onClick={onOpen}>
+    <button type="button" className={v.c} data-ios-row="nobraukums" disabled={!last} aria-label={last ? `Nobraukums ${kmNum(last.km)} km, visi rādījumi: ${points.length}` : undefined} onClick={onOpen}>
       <Head tone={worst ? "bad" : last ? "ok" : "none"} title="Nobraukums" right={years} />
       {last ? (
         <span className={v.kmIn}>
