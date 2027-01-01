@@ -33,7 +33,12 @@ export const QUICK_EVAL_SPARSE_GAP_MONTHS = 30;
 export const QUICK_EVAL_LONG_SALE_DAYS = 60;
 export const QUICK_EVAL_PRICE_DROP_PCT = 3;
 
+/** Ārvalstu reģistri: ieraksts tajos nozīmē, ka auto tur ir bijis reģistrēts. */
+const REGISTRY_COUNTRY: Record<string, string> = { mnt_ee: "EE", lkf_ee: "EE", tjekbil: "DK", carinfo: "SE" };
+
 const ARCHIVE_ID_RE = /checkcar|auction|openlane|autobid|auto1|copart|thecarapi|carfax_archive|arhiv/i;
+
+const PREVIEW_ID_RE = /^(?:autodna_precheck|autodna_preview|autoistorija_lt)$/;
 
 function n(v: unknown): number | null {
   const x = Number.parseInt(String(v ?? "").replace(/\D+/g, ""), 10);
@@ -54,11 +59,9 @@ export function quickEvalContextFacts(input: {
   for (let i = 1; i < pts.length; i += 1) gapMonths = Math.max(gapMonths, Math.round((pts[i]!.t - pts[i - 1]!.t) / (30.44 * 86_400_000)));
 
   const foreign = new Set<string>();
-  for (const c of vehicleCountries(input.rows as unknown as VinScanIndicator[])) if (c !== "LV") foreign.add(c);
-  for (const r of input.rows) {
-    if (r.status === "found" && /^[A-Z]{2}$/.test(r.country) && r.country !== "LV" && !ARCHIVE_ID_RE.test(r.id)) foreign.add(r.country);
-  }
-  for (const r of input.rows) for (const m of r.mileage ?? []) if (m.country && /^[A-Z]{2}$/.test(m.country) && m.country !== "LV" && r.status === "found") foreign.add(m.country);
+  for (const c of vehicleCountries(input.rows as unknown as VinScanIndicator[])) if (c !== "LV" && c !== "EU") foreign.add(c);
+  // Avota mītnes valsts (VIN dekoders, izsole, sludinājumu arhīvs) nav auto reģistrācijas valsts - tikai reģistri, kas auto atrada.
+  for (const r of input.rows) if (r.status === "found" && REGISTRY_COUNTRY[r.id]) foreign.add(REGISTRY_COUNTRY[r.id]!);
 
   const t = input.tirgus;
   const listedDays = n(t?.listedForSale);
@@ -76,6 +79,13 @@ export function quickEvalContextFacts(input: {
   let archiveEntries = 0;
   for (const r of input.rows) {
     if (r.status !== "found") continue;
+    // Priekšskata rindas (AutoDNA, autoistorija.lt) skaitļus dod tekstā: «arhīva foto 13», «9+ ieraksti · bildes», «nobraukums 7».
+    if (PREVIEW_ID_RE.test(r.id)) {
+      const text = `${r.summary} ${r.detail ?? ""}`;
+      archivePhotos = Math.max(archivePhotos, n(text.match(/arhīva foto\s*:?\s*(\d+)/iu)?.[1]) ?? 0, /(?<!bez )(?<!nav )bildes/iu.test(text) ? 1 : 0);
+      archiveEntries += (n(text.match(/vēsture\s*:?\s*(\d+)/iu)?.[1]) ?? 0) + (n(text.match(/nobraukums\s*:?\s*(\d+)(?!\s?\d*\s*km)/iu)?.[1]) ?? 0);
+      continue;
+    }
     const isArchive = ARCHIVE_ID_RE.test(r.id) || (r.auctions?.length ?? 0) > 0;
     if (!isArchive) continue;
     archivePhotos = Math.max(archivePhotos, r.media?.photoCount ?? 0);

@@ -60,6 +60,21 @@ const factsB = quickEvalContextFacts({
 });
 
 describe("konteksta signāli no ielasītajiem datiem", () => {
+  it("avota mītnes valsts nav reģistrācijas valsts; priekšskata arhīvs skaitās", () => {
+    const row = (id: string, country: string, summary = ""): QuickEvalV4Row => ({ id, label: id, country, status: "found", summary, openUrl: "", mileage: [] });
+    const f = (rows: QuickEvalV4Row[]) => quickEvalContextFacts({ rows, points: [], tirgus: null, ccVinCount: null, hasCsdd: true });
+    const a = f([row("nhtsa_vpic", "US"), row("autoistorija_lt", "LT", "12+ ieraksti · nobraukums 7"), row("carfax_eu", "EU")]);
+    expect(a.foreignCountries).toEqual([]);
+    expect(a.archiveEntries).toBe(7);
+    const b = f([row("autodna_precheck", "", "70 ieraksti · vēsture 19 · arhīva foto 13")]);
+    expect([b.archivePhotos, b.archiveEntries]).toEqual([13, 19]);
+    expect(f([row("autodna_precheck", "", "27 ieraksti · vēsture 0 · arhīva foto 0")]).archivePhotos).toBe(0);
+  });
+  it("vārds «pārdevējam» bez pārdošanas ilguma neaizstāj obligāto mājienu", () => {
+    const t = ensureRequiredSignals("Pārdevējam vērts palūgt servisa dokumentus. Nobraukuma informācija ir nepilnīga.", signalsOf(factsA));
+    expect(t).toContain("pārdošanā");
+  });
+
   it("A: ievests, maz rādījumu ar pārtraukumu, arhīvs, ilgi pārdošanā", () => {
     expect(factsA.foreignCountries).toEqual(["EE"]);
     expect(factsA.readings).toBe(2);

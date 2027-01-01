@@ -893,7 +893,7 @@ export const QUICK_EVAL_COMMENT_VERSION = 2;
 export type QuickEvalCommentAuto = { at: string; csdd: boolean; tries: number; v?: number };
 
 const REQUIRED_HINT: Record<string, RegExp> = {
-  long_on_sale: /pārdošanā|pārdevēj/i,
+  long_on_sale: /(?:ilg|vēl)\p{L}*[^.]*pārdošanā|pārdošanā[^.]*(?:ilg|vēl)/iu,
   mileage_sparse: /nobraukum\p{L}*[^.]*(?:nepilnīg|pārtraukum|izsekot|rādījum)|rādījum\p{L}*[^.]*(?:pārtraukum|nepilnīg)/iu,
 };
 
