@@ -13,6 +13,9 @@ import { clearListingPeekReminderSent, getListingPeekById, markListingPeekCommen
 import { parseListingPeekSendCommentInput } from "@/lib/listing-peek-send-comment-input";
 import { quickEvalBasics } from "@/lib/quick-eval-view";
 import { canonicalizeListingUrl, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validation";
+import { answerHasOwnText } from "@/lib/listing-peek-answer";
+import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
+import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
 import { warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
 import { renderWhatsappPrefillText } from "@/lib/messages/whatsapp-prefill-server";
 import {
@@ -25,7 +28,7 @@ import {
 } from "@/lib/quick-eval-service";
 import { runQuickEvalAuto } from "@/lib/quick-eval-auto";
 import { readQuickEval, updateQuickEval } from "@/lib/quick-eval-store";
-import { generateQuickEvalClientComment, generateQuickEvalProblems, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
+import { generateQuickEvalClientComment, generateQuickEvalProblems, quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
 import {
   QUICK_EVAL_PROBLEM_NODES,
   parseQuickEvalOffer,
@@ -177,12 +180,14 @@ export async function POST(req: Request) {
     const text = typeof b.comment === "string" ? b.comment.slice(0, 6000) : undefined;
     const source = b.source === "ai" || b.source === "template" ? b.source : "manual";
     const removed = typeof b.listingRemoved === "boolean" ? b.listingRemoved : undefined;
+    // Tikai piedāvājuma rindkopa nav melnraksts (nosūta arī pirms 01.01.2027 atvērta lapa): iepriekšējo tekstu noņem, tukšu neglabā.
+    const empty = text !== undefined && !answerHasOwnText(text, buildListingPeekLibrary(await readMessageTemplatesDoc().catch(() => null)));
     const doc = await updateQuickEval(peek.id, (d) => ({
       ...d,
       summary: {
         ...d.summary,
         ...(offer ? { offer } : {}),
-        ...(text !== undefined ? { comment: { text, at: new Date().toISOString(), source } } : {}),
+        ...(text !== undefined ? { comment: empty ? undefined : { text, at: new Date().toISOString(), source } } : {}),
         ...(removed !== undefined ? { listingRemoved: removed } : {}),
       },
     }));
@@ -242,7 +247,7 @@ export async function POST(req: Request) {
     const doc = await readQuickEval(peek.id);
     const problems: QuickEvalProblemLine[] = (doc?.summary?.problems?.lines ?? []).filter((l) => QUICK_EVAL_PROBLEM_NODES.includes(l.node));
     const hasInspections = quickEvalBasics({ peek, doc, listingUrl: canonicalizeListingUrl(peek.listingUrl), now: Date.now() }).hasInspections;
-    const r = await generateQuickEvalClientComment(peek.id, { signals, offer: parseQuickEvalOffer(b.offer), problems, hasInspections });
+    const r = await generateQuickEvalClientComment(peek.id, { vehicle: doc ? quickEvalVehicleFacts(doc, canonicalizeListingUrl(peek.listingUrl)).makeModel : "", signals, offer: parseQuickEvalOffer(b.offer), problems, hasInspections });
     return NextResponse.json({ ok: true, ...r });
   }
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });

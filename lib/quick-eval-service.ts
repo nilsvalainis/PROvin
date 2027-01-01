@@ -1,5 +1,6 @@
 import "server-only";
 
+import { quickEvalVehicleName } from "@/lib/quick-eval-v4";
 import { copyQuickEvalCheckcarPhotosToOrder } from "@/lib/checkcar-import-server";
 import { computeFreeSourceSeed } from "@/lib/admin-free-source-seed";
 import { canonicalizeListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
@@ -424,7 +425,10 @@ export function quickEvalPlainContext(doc: QuickEvalDoc | null): string {
 
 export async function quickEvalAiContextForPeek(peekId: string): Promise<string> {
   if (!peekId.trim()) return "";
-  return quickEvalPlainContext(await readQuickEval(peekId).catch(() => null));
+  const [doc, peek] = await Promise.all([readQuickEval(peekId).catch(() => null), getListingPeekById(peekId).catch(() => null)]);
+  // Tas pats nosaukums, ko rāda galvene: CARFAX priekšskata modelis AI ievadē nedrīkst uzvarēt sludinājumu.
+  const { title } = quickEvalVehicleName({ csdd: doc?.sourceBlocks.csdd, rows: doc?.vinScan?.indicators ?? [], listingUrl: canonicalizeListingUrl(peek?.listingUrl ?? "") });
+  return [title ? `Auto: ${title}` : "", quickEvalPlainContext(doc)].filter(Boolean).join("\n\n");
 }
 
 export type QuickEvalBlockSummary = { key: SourceBlockKey; label: string; text: string };

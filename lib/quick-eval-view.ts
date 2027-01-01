@@ -1,5 +1,7 @@
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
+import { answerHasOwnText } from "@/lib/listing-peek-answer";
 import { LISTING_PEEK_CLOSED_REASON_LABEL } from "@/lib/listing-peek-closed-reason";
+import type { ListingPeekLibrary } from "@/lib/listing-peek-library";
 import type { ListingPeekEntry } from "@/lib/listing-peek-store";
 import { quickEvalAutoView, type QuickEvalAutoStatus, type QuickEvalAutoView } from "@/lib/quick-eval-auto-core";
 import { buildSourceCards, csddCardFacts, type CardTone, type QuickEvalCardInput, type SourceCardModel } from "@/lib/quick-eval-cards";
@@ -13,7 +15,7 @@ import {
   type QuickEvalSignal,
   quickEvalHasInspectionData,
 } from "@/lib/quick-eval-summary";
-import { buildQuickEvalV4View, quickEvalMileageReadings, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
+import { buildQuickEvalV4View, quickEvalMileageReadings, quickEvalVehicleName, type QuickEvalV4Row, type QuickEvalV4View } from "@/lib/quick-eval-v4";
 import { buildVinScanV4Layout, vinScanV4Notice } from "@/lib/vin-scan/v4-view";
 
 /** Ātro vērtējumu saraksta un lapas skats no saglabātajiem datiem (tīra loģika, bez tīkla). */
@@ -43,6 +45,8 @@ export type QuickEvalBasics = {
   hasInspections: boolean;
   autoView: QuickEvalAutoView;
   state: QuickEvalDataState;
+  /** Ir no kā rakstīt komentāru: kaut viens avots ar datiem vai vismaz zināms modelis. */
+  hasBasis: boolean;
 };
 
 export function quickEvalBasics(args: {
@@ -86,10 +90,14 @@ export function quickEvalBasics(args: {
   const plateVin = fact("Reģ. nr. · VIN").replace(/ \(VIN.*$/, "").split(" · ")[0]?.trim() ?? "";
   const autoView = quickEvalAutoView(doc?.auto ?? null, now);
   const sources = quickEvalSources(cards, v4.rows);
+  const history = sources.data.some((d) => !NOT_HISTORY.has(d.key));
   const points = buildQuickEvalMileagePoints(quickEvalMileageReadings(v4.rows, blocks?.csdd.mileageHistory ?? []));
+  // Vispirms paša vērtējuma avoti: kopīgo VIN SCAN kešu saraksts neredz, un nosaukums abās vietās nedrīkst atšķirties.
+  const ownName = quickEvalVehicleName({ csdd: blocks?.csdd, rows: doc?.vinScan?.indicators ?? [], listingUrl });
+  const name = ownName.from && ownName.from !== "make" ? ownName : v4;
   return {
-    title: fact("Marka, modelis") || v4.title || hostOf(listingUrl) || "Auto",
-    year: fact("Izlaiduma gads") || v4.year,
+    title: name.title || hostOf(listingUrl) || "Auto",
+    year: fact("Izlaiduma gads") || name.year || v4.year,
     vin,
     plate: plateVin.length === 17 ? "" : plateVin,
     input,
@@ -98,7 +106,8 @@ export function quickEvalBasics(args: {
     points,
     hasInspections: quickEvalHasInspectionData(points, blocks?.csdd),
     autoView,
-    state: doc?.summary?.listingRemoved ? "removed" : autoView === "running" ? "loading" : sources.data.some((d) => !NOT_HISTORY.has(d.key)) ? "ready" : "empty",
+    state: doc?.summary?.listingRemoved ? "removed" : autoView === "running" ? "loading" : history ? "ready" : "empty",
+    hasBasis: history || (name === ownName ? true : v4.named),
   };
 }
 
@@ -339,17 +348,53 @@ export function quickEvalStepsDone(status: QuickEvalAutoStatus | null | undefine
 
 /**
  * Nenosūtītais komentāra teksts, ko turpināt: lapas pašsaglabātais (`summary.comment`, arī vecie ieraksti ar `summary_save`)
- * vai asistenta melnraksts (`commentDraft`) - jaunākais uzvar. Šablona sākumteksts nav melnraksts. Nosūtītu tekstu neņem.
+ * vai asistenta melnraksts (`commentDraft`) - jaunākais uzvar. Šablona sākumteksts nav melnraksts, tāpat teksts, kurā
+ * ir tikai standarta piedāvājuma rindkopa (01.01.2027: saraksts rādīja «Melnraksts», bet lauks bija tukšs). Nosūtītu tekstu neņem.
  */
 export function quickEvalDraft(
   peek: Pick<ListingPeekEntry, "commentSentAt" | "commentDraft" | "commentDraftAt">,
   stored: { text: string; source: string; at: string } | null | undefined,
+  lib: ListingPeekLibrary,
 ): { text: string; source: "ai" | "manual"; at: string } | null {
   const sentAt = Date.parse(peek.commentSentAt ?? "");
-  const own = stored && stored.source !== "template" && stored.text.trim() ? stored : null;
+  const own = stored && stored.source !== "template" && answerHasOwnText(stored.text, lib) ? stored : null;
   if (own && Number.isFinite(sentAt) && Date.parse(own.at) <= sentAt) return null;
-  const draft = peek.commentDraft?.trim() ? peek.commentDraft : "";
+  const draft = peek.commentDraft && answerHasOwnText(peek.commentDraft, lib) ? peek.commentDraft : "";
   const draftNewer = draft && (!own || Date.parse(peek.commentDraftAt ?? "") > Date.parse(own.at));
   if (draftNewer) return { text: peek.commentDraft!, source: "manual", at: peek.commentDraftAt ?? "" };
   return own ? { text: own.text, source: own.source === "ai" ? "ai" : "manual", at: own.at } : null;
+}
+
+const COMMENT_IN_FLIGHT_MS = 3 * 60_000;
+const COMMENT_AI_RETRY_MS = 60 * 60_000;
+const COMMENT_MAX_TRIES = 3;
+
+/**
+ * Vai automātikai jāraksta komentārs (Nils 01.01.2027: atverot vērtējumu, tam jau jābūt - arī bez CSDD datiem).
+ * `due` - jāraksta, `running` - tikko iesākts, `no` - nevajag vai tekstam jau pieskāries cilvēks.
+ */
+export function quickEvalCommentTask(args: {
+  peek: Pick<ListingPeekEntry, "status" | "commentSentAt" | "commentDraft" | "commentDraftAt">;
+  doc: Pick<QuickEvalDoc, "summary"> | null;
+  basics: Pick<QuickEvalBasics, "state" | "hasBasis" | "cards">;
+  library: ListingPeekLibrary;
+  hasAi: boolean;
+  now: number;
+}): "due" | "running" | "no" {
+  const { peek, doc, basics, library, now } = args;
+  if (!doc || peek.commentSentAt || (peek.status !== "new" && peek.status !== "in_progress")) return "no";
+  if (basics.state === "loading" || basics.state === "removed" || !basics.hasBasis) return "no";
+  if (peek.commentDraft && answerHasOwnText(peek.commentDraft, library)) return "no";
+  const text = doc.summary?.comment;
+  const mark = doc.summary?.commentAuto;
+  const age = mark ? now - Date.parse(mark.at) : Infinity;
+  if (!text || !answerHasOwnText(text.text, library)) return !mark ? "due" : age < COMMENT_IN_FLIGHT_MS ? "running" : mark.tries < COMMENT_MAX_TRIES ? "due" : "no";
+  // Cits laiks nekā automātikas zīmei: tekstu labojis vai ģenerējis operators.
+  if (!mark || mark.at !== text.at) return "no";
+  if (!mark.csdd && quickEvalHasCsdd(basics)) return "due";
+  return text.source === "template" && args.hasAi && mark.tries < COMMENT_MAX_TRIES && age > COMMENT_AI_RETRY_MS ? "due" : "no";
+}
+
+export function quickEvalHasCsdd(basics: Pick<QuickEvalBasics, "cards">): boolean {
+  return basics.cards.some((c) => c.id === "csdd" && c.facts.length > 0);
 }

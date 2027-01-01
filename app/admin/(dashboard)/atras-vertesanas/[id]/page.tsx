@@ -35,8 +35,9 @@ import {
   toDdMmYyyy,
   type QuickEvalCountrySegment,
 } from "@/lib/quick-eval-summary";
-import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
-import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalDraft, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
+import { hasAnyAdminAiProviderKey } from "@/lib/admin-ai-dispatch";
+import { autoQuickEvalComment, quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
+import { QUICK_EVAL_STEPS, quickEvalBasics, quickEvalCommentTask, quickEvalDraft, quickEvalBoughtLabel, quickEvalSources, quickEvalStepsDone, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 import { csddWithParsedRaw } from "@/lib/quick-eval-transfer";
 import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
 import { heardAboutDisplayLabel } from "@/lib/stripe-session";
@@ -150,6 +151,13 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
 
   const bought = await boughtOrder(doc);
   const stored = summary?.comment;
+  const library = buildListingPeekLibrary(templates);
+  // Komentāra vēl nav (vērtējums no laika pirms automātikas vai tikai piedāvājuma teksts): uzraksta fonā, lapa to sagaida.
+  const comment = quickEvalCommentTask({ peek, doc, basics: b, library, hasAi: hasAnyAdminAiProviderKey(), now });
+  if (comment === "due") {
+    const peekId = peek.id;
+    after(() => autoQuickEvalComment(peekId).catch(() => undefined));
+  }
   const props: QuickEvalPageProps = {
     now,
     car: { title: b.title, year: b.year, vin: b.vin, plate: b.plate },
@@ -166,6 +174,8 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     state: b.state,
     sourcesPending: b.cards.some((c) => c.tone === "pending"),
     steps: { done: quickEvalStepsDone(autoStatus), total: QUICK_EVAL_STEPS.length },
+    noBasis: b.state !== "loading" && !b.hasBasis,
+    commentPending: comment !== "no",
     csddFailed: b.state !== "loading" && quickEvalCsddFailed(sources.data, sources.empty),
     cards: buildCompactCards({ sources, csdd: docView?.sourceBlocks.csdd ?? null, tirgus: blocks?.tirgus ?? null, ltab, loading: b.state === "loading" }),
     points,
@@ -175,10 +185,10 @@ export default async function QuickEvalDetailPage({ params, searchParams }: { pa
     countries: countrySegments(docView, b.v4.rows),
     autoSignals: buildAutoSignals({ drops, ltab, flags, problems: problems?.lines ?? [], noReadings: b.points.length === 0 }),
     signalsState: summary?.signals ?? emptySignalsState(),
-    draft: quickEvalDraft(peek, stored),
+    draft: quickEvalDraft(peek, stored, library),
     offer: summary?.offer ?? "audits",
     offers: offerOptions(autoStatus),
-    library: buildListingPeekLibrary(templates),
+    library,
     smtpOk: isSmtpConfigured(),
     remindable: listingPeekReminderDue(peek, { bought: Boolean(bought) }, now),
     openSheet: await openSheetOf(searchParams),

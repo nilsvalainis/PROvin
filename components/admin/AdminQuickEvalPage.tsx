@@ -31,6 +31,7 @@ import type { CompactCard } from "@/lib/quick-eval-compact";
 import {
   QUICK_EVAL_COMMENT_ISSUE_LABEL,
   QUICK_EVAL_PROBLEM_NODE_LABEL,
+  problemsTitle,
   draftCommentBody,
   mergeSignals,
   newManualSignalId,
@@ -73,6 +74,10 @@ export type QuickEvalPageProps = {
   steps: { done: number; total: number };
   /** CSDD neatbildēja: komentāru negatavo, piedāvā atjaunot ielasi. */
   csddFailed: boolean;
+  /** Neviena avota ar datiem un modelis nav zināms - komentāram nav no kā. */
+  noBasis: boolean;
+  /** Automātika šobrīd raksta komentāru: lapa to sagaida. */
+  commentPending: boolean;
   cards: CompactCard[];
   points: QuickEvalMileagePoint[];
   /** Ir apskašu dati; bez tiem «tehniskās apskates vēsturē ir pazīmes» netiek ielikts. */
@@ -114,6 +119,9 @@ export function AdminQuickEvalPage(p: QuickEvalPageProps) {
     </IosSubpagesProvider>
   );
 }
+
+/** Satura platums, zem kura lapa ir telefona skatā (tas pats slieksnis quick-eval-v5.module.css). */
+const PHONE_MAX = 640;
 
 /** Pārskats bez `data-ios-on`: veco bloku kartējums (legacy.css) pārrakstītu kartīšu, tabulas un lauka izmērus. */
 function Overview({ children }: { children: ReactNode }) {
@@ -163,9 +171,9 @@ function Evaluation(p: QuickEvalPageProps) {
 
   const auto = useMemo(() => {
     if (p.state === "removed") return LISTING_PEEK_REMOVED_TEXT;
-    if (p.state === "loading" || p.csddFailed) return "";
+    if (p.state === "loading" || p.noBasis) return "";
     return draftCommentBody(signals, (id) => libraryPhraseText(lib, id), { inspections: p.hasInspections });
-  }, [p.state, p.csddFailed, p.hasInspections, signals, lib]);
+  }, [p.state, p.noBasis, p.hasInspections, signals, lib]);
   const body = own ? own.text : auto;
   const bodyRef = useRef(body);
   bodyRef.current = body;
@@ -336,7 +344,7 @@ function Evaluation(p: QuickEvalPageProps) {
 
   // ── Stāvoklis un pārlāde ──
   useEffect(() => {
-    if (p.state !== "loading" && !p.sourcesPending) return;
+    if (p.state !== "loading" && !p.sourcesPending && !p.commentPending) return;
     let left = p.state === "loading" ? Infinity : 20;
     const t = window.setInterval(
       () => {
@@ -347,7 +355,7 @@ function Evaluation(p: QuickEvalPageProps) {
       p.state === "loading" ? 8_000 : 4_000,
     );
     return () => window.clearInterval(t);
-  }, [p.state, p.sourcesPending, router]);
+  }, [p.state, p.sourcesPending, p.commentPending, router]);
 
   async function setStatus(status: ListingPeekStatus, msg: string, reason?: ListingPeekClosedReason) {
     close();
@@ -399,11 +407,12 @@ function Evaluation(p: QuickEvalPageProps) {
   const copyRail = (value: string) => void copyTextToClipboard(value).then((ok) => show(ok ? `Nokopēts ${value}` : "Neizdevās nokopēt"));
   const loading = p.state === "loading";
   /** Komentāra vēl nav, jo nav datu: paziņojums lauka vietā, līdz operators sāk rakstīt pats. */
-  const blocked = own || writing || removed ? null : loading ? "loading" : p.csddFailed ? "csdd" : null;
+  const blocked = own || writing ? null : removed ? (auto.trim() ? null : "empty") : loading ? "loading" : auto.trim() ? null : "empty";
+  const fit = useRef<HTMLDivElement>(null);
   const openTopic = (id: ListingPeekTopicId) => {
     const same = topic === id;
     setTopic(same ? null : id);
-    if (!same && window.matchMedia("(max-width: 820px)").matches) setSheet("teikumi");
+    if (!same && (fit.current?.clientWidth ?? PHONE_MAX) < PHONE_MAX) setSheet("teikumi");
   };
   const closePhrases = () => {
     setTopic(null);
@@ -444,7 +453,7 @@ function Evaluation(p: QuickEvalPageProps) {
   return (
     <>
       <Overview>
-        <div data-ios-keep="">
+        <div data-ios-keep="" className={v.fit} ref={fit}>
           <div className={v.app}>
             <div className={v.hd}>
               <Link href="/admin/atras-vertesanas" prefetch={false} className={cx("admin-nav-link", v.back)} aria-label="Atpakaļ: Ātrie">
@@ -460,7 +469,7 @@ function Evaluation(p: QuickEvalPageProps) {
                   {statusText}
                 </span>
                 {peek.email ? (
-                  <button type="button" className={cx(v.pill, v.desk)} title="Kopēt e-pastu" onClick={() => copyRail(peek.email)}>
+                  <button type="button" className={cx(v.pill, v.desk, v.mail)} title="Kopēt e-pastu" onClick={() => copyRail(peek.email)}>
                     {peek.email}
                   </button>
                 ) : null}
@@ -502,7 +511,8 @@ function Evaluation(p: QuickEvalPageProps) {
                 </span>
                 {p.points.length ? (
                   <>
-                    <AdminQuickEvalMileageChart points={p.points} drops={p.drops} ltab={p.ltab.events} countries={p.countries} />
+                    {/* Ar vienu rādījumu līnijas nav - grafiks būtu tukšs laukums. */}
+                    {p.points.length > 1 ? <AdminQuickEvalMileageChart points={p.points} drops={p.drops} ltab={p.ltab.events} countries={p.countries} /> : null}
                     <QuickEvalMileageTable points={p.points} drops={p.drops} onAll={() => setSheet("nobraukums")} />
                   </>
                 ) : loading ? (
@@ -532,10 +542,10 @@ function Evaluation(p: QuickEvalPageProps) {
                   <section className={cx(v.c, v.ans)} aria-label="Atbilde">
                     <div className={v.ansH}>
                       <h2>Atbilde</h2>
-                      {p.draft?.at && own ? <span>{fmtLv(p.draft.at)}</span> : null}
-                      <button type="button" className={v.soft} disabled={busy || loading || removed || p.csddFailed} onClick={() => replace(() => void generate())}>
+                      {own ? p.draft?.at ? <span>{fmtLv(p.draft.at)}</span> : null : blocked ? null : <span data-qe="no-signaliem">No signāliem</span>}
+                      <button type="button" className={v.soft} disabled={busy || loading || removed || p.noBasis} onClick={() => replace(() => void generate())}>
                         {busy ? <span className={s.spinnerSm} style={{ margin: 0 }} aria-hidden /> : null}
-                        Ģenerēt no jauna
+                        {own ? "Ģenerēt no jauna" : "Ģenerēt"}
                       </button>
                     </div>
                     {blocked === "loading" ? (
@@ -550,11 +560,17 @@ function Evaluation(p: QuickEvalPageProps) {
                           Rakstīt pašam
                         </button>
                       </div>
-                    ) : blocked === "csdd" ? (
-                      <div className={v.box} role="status" data-qe="csdd-nav">
-                        <b>Komentārs nav ģenerēts - trūkst CSDD datu</b>
+                    ) : blocked === "empty" ? (
+                      <div className={v.box} role="status" data-qe="atbildes-nav">
+                        <b>{p.noBasis ? "Komentāram nav datu" : "Atbildes vēl nav"}</b>
                         <span>
-                          <RetryButton peekId={peek.id} show={show} label="Atjaunot avotu ielasi" />
+                          {removed ? null : p.noBasis ? (
+                            <RetryButton peekId={peek.id} show={show} label="Atjaunot avotu ielasi" />
+                          ) : (
+                            <button type="button" className={v.soft} disabled={busy} onClick={() => void generate()}>
+                              Ģenerēt
+                            </button>
+                          )}
                           <button type="button" className={v.soft} onClick={write}>
                             Rakstīt pašam
                           </button>
@@ -582,6 +598,7 @@ function Evaluation(p: QuickEvalPageProps) {
                       <p className={v.issue} role="status">
                         <Dot tone="warn" />
                         Trūkst CSDD datu
+                        <RetryButton peekId={peek.id} show={show} label="Atjaunot avotu ielasi" />
                       </p>
                     ) : null}
                     {issues.length ? (
@@ -622,7 +639,8 @@ function Evaluation(p: QuickEvalPageProps) {
                 <div className={v.low}>
                   <QuickEvalLowCard
                     id="problemas"
-                    title="Modeļa vājās vietas"
+                    title={problemsTitle(p.more.problems)}
+                    text
                     rows={p.more.problems?.lines.length ? p.more.problems.lines.slice(0, 4).map((l) => ({ k: QUICK_EVAL_PROBLEM_NODE_LABEL[l.node], v: l.text })) : [{ k: loading ? "Ielasa…" : "Nav ģenerēts", v: "" }]}
                     onOpen={() => setSheet("problemas")}
                   />

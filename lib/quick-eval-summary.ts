@@ -213,6 +213,20 @@ export function shortenProblemText(raw: string, max = QUICK_EVAL_PROBLEM_TEXT_MA
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+/**
+ * Līdz 01.01.2027 katras AI rindas sākumā lika «Iespējams:» un pirmo burtu pārvērta mazajā, tāpēc «ZF 8HP» kļuva par «zF 8HP».
+ * Saglabātajām rindām to noņem un atdod lielo burtu.
+ */
+export function tidyProblemText(raw: string): string {
+  const t = raw.trim().replace(/^iespējams\s*:\s*/i, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Bez dzinēja koda AI rindas ir minējums par visām versijām - to pasaka virsrakstā vienreiz, ne katrā rindā. */
+export function problemsTitle(p: Pick<QuickEvalProblemsState, "engineCode" | "lines"> | null | undefined): string {
+  return p && !p.engineCode && p.lines.some((l) => l.source === "ai") ? "Iespējamās vājās vietas" : "Modeļa vājās vietas";
+}
+
 export type QuickEvalKnowledgeClaim = { aggregate: string; claim: string; seenCount?: number };
 
 /** Zināšanu bāzes apgalvojumi -> problēmu rindas (max 2 katram mezglam, kopā līdz 6). */
@@ -295,7 +309,7 @@ export function parseProblemsAiPayload(raw: unknown): { lines: QuickEvalProblemL
   for (const it of arr) {
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
-    const text = shortenProblemText(String(r.text ?? ""));
+    const text = tidyProblemText(shortenProblemText(String(r.text ?? "")));
     if (text.length < 12 || QUICK_EVAL_SOURCE_NAME_RE.test(text) || RECALL_TOPIC_RE.test(text)) continue;
     const nodeRaw = String(r.node ?? "").trim().toLowerCase();
     const node = (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(nodeRaw) ? (nodeRaw as QuickEvalProblemNode) : classifyProblemNode(text);
@@ -333,7 +347,7 @@ export function parseProblemsState(raw: unknown): QuickEvalProblemsState | null 
         .filter((l) => (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(String(l?.node)) && typeof l?.text === "string" && l.text.trim() && !RECALL_TOPIC_RE.test(l.text))
         .map((l) => ({
           node: l.node as QuickEvalProblemNode,
-          text: String(l.text).slice(0, 300),
+          text: tidyProblemText(String(l.text)).slice(0, 300),
           source: (l.source === "ai" ? "ai" : "kb") as QuickEvalProblemSource,
         }))
     : [];
@@ -742,8 +756,9 @@ export function quickEvalCommentIssues(text: string, approved: readonly string[]
   return quickEvalRawCommentIssues(withoutApprovedPhrases(text, approved));
 }
 
+/** Aiz skaitļa punkta ar mazo burtu teikums turpinās («2022. gadā ...») - citādi, izmetot pirmo daļu, paliktu atlūza. */
 function splitSentences(text: string): string[] {
-  return text.replace(/\r/g, "").split(/(?<=[.!?…])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  return text.replace(/\r/g, "").split(/(?<=[!?…]|[^\d]\.)\s+|(?<=\d\.)\s+(?!\p{Ll})|\n+/u).map((s) => s.trim()).filter(Boolean);
 }
 
 /**
@@ -768,6 +783,26 @@ export function sanitizeQuickEvalClientComment(text: string, approved: readonly 
     if (sentences.length) out.push(sentences.join(" "));
   }
   return out.join("\n\n").trim();
+}
+
+/** Skaitļi vārdiem pie vēstures lietām («divi negadījumi») un avoti, kurus kopīgais saraksts nepazīst. */
+const AUTO_DETAIL_RE =
+  /\d|(?<!\p{L})(?:vien|div|trīs|trij|četr|piec|seš|septiņ|astoņ|deviņ|desmit)\p{L}*\s+(?:\p{L}+\s+)?(?:ierakst|negadījum|gadījum|izsol|apskat|sludinājum|īpašniek|rādījum|zaudējum|valst)|autoistorij|stat\.vin|auchistory|poctra|rdw|lkf|vegvesen|traficom|nummerplade|finnik|outvin|nicb|car-?pass|safety gate/iu;
+const AUTO_COMMENT_MAX = 500;
+const AUTO_COMMENT_MIN = 40;
+
+/**
+ * Automātiskais komentārs klientam: tikai signāli un mājieni (Nila likums) - to nosaka kods, ne prompts.
+ * Teikumu ar skaitli, datumu, avotu vai verdiktu izmet; ja paliek par maz, atgriež tukšu un raksta rezerves tekstu no signāliem.
+ */
+export function strictAutoComment(text: string, approved: readonly string[] = []): string {
+  const clean = splitSentences(sanitizeQuickEvalClientComment(text, approved)).filter((s) => !AUTO_DETAIL_RE.test(withoutApprovedPhrases(s, approved)));
+  let out = "";
+  for (const s of clean) {
+    if (out && out.length + s.length + 1 > AUTO_COMMENT_MAX) break;
+    out = out ? `${out} ${s}` : s;
+  }
+  return out.length >= AUTO_COMMENT_MIN ? out : "";
 }
 
 // ── Melnraksts no signāliem (bez AI, esošie šabloni) ───────────────────
@@ -808,12 +843,17 @@ export function quickEvalHasInspectionData(points: readonly { kind: string }[], 
 
 // ── Viss kopsavilkuma stāvoklis dokumentā ─────────────────────────────
 
+/** `csdd` - vai rakstot jau bija CSDD dati: ja tie pienāk vēlāk, neaiztiktu tekstu uzraksta no jauna. */
+export type QuickEvalCommentAuto = { at: string; csdd: boolean; tries: number };
+
 export type QuickEvalSummaryState = {
   problems?: QuickEvalProblemsState;
   /** Admina ievadīts dzinēja kods (uzvar avotus). */
   engineCodeManual?: string;
   signals?: QuickEvalSignalsState;
   comment?: { text: string; at: string; source: "ai" | "template" | "manual" };
+  /** Automātikas pēdējais komentārs (`at` = `comment.at`, kamēr neviens to nav mainījis) vai iesākts mēģinājums. */
+  commentAuto?: QuickEvalCommentAuto;
   offer?: QuickEvalOffer;
   /** Sludinājuma parametri (kešs identitātes joslai) + pēdējā mēģinājuma laiks (ne biežāk kā reizi 24 h). */
   listingSpecs?: { specs: QuickEvalListingSpecs; triedAt: string };
@@ -856,7 +896,9 @@ export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState 
     c && typeof c.text === "string" && typeof c.at === "string"
       ? { text: c.text.slice(0, 6000), at: c.at, source: (c.source === "ai" || c.source === "template" ? c.source : "manual") as "ai" | "template" | "manual" }
       : null;
+  const ca = o.commentAuto as Record<string, unknown> | undefined;
   return {
+    ...(ca && typeof ca.at === "string" ? { commentAuto: { at: ca.at, csdd: ca.csdd === true, tries: Number(ca.tries) || 1 } } : {}),
     ...(problems ? { problems } : {}),
     ...(engineCodeManual ? { engineCodeManual } : {}),
     ...(o.signals ? { signals: parseSignalsState(o.signals) } : {}),

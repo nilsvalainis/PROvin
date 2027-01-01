@@ -8,6 +8,8 @@ import { listingPeekReminderDue } from "@/lib/listing-peek-reminder";
 import { listListingPeeks, type ListingPeekEntry } from "@/lib/listing-peek-store";
 import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 import { readQuickEval } from "@/lib/quick-eval-store";
+import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
+import { buildListingPeekLibrary } from "@/lib/listing-peek-library";
 import { quickEvalBasics, quickEvalDraft, quickEvalListRow, quickEvalWaitingSummary, sortQuickEvalPeeks } from "@/lib/quick-eval-view";
 
 export const dynamic = "force-dynamic";
@@ -56,14 +58,16 @@ export default async function AdminListingPeeksPage({
   const counts = Object.fromEntries(TABS.map((t) => [t, entries.filter((e) => inTab(e, t)).length])) as Record<QuickEvalTab, number>;
   const found = sortQuickEvalPeeks(entries.filter((e) => inTab(e, tab) && matchesQuery(e, q)));
   const shown = found.slice(0, SHOWN);
-  const [docs, stats] = await Promise.all([
+  const [docs, stats, templates] = await Promise.all([
     Promise.all(shown.map((e) => readQuickEval(e.id).catch(() => null))),
     loadListingPeekConversionStats().catch(() => null),
+    readMessageTemplatesDoc({ fresh: true }).catch(() => null),
   ]);
   // Pasūtījumus vajag tikai, lai nosauktu nopirkto produktu.
   const exportedTo = new Set(docs.flatMap((d) => (d?.exports ?? []).map((x) => x.sessionId)));
   const paid = exportedTo.size ? await listPaidCheckoutSessions().catch(() => []) : [];
   const product = new Map(paid.filter((r) => exportedTo.has(r.id)).map((r) => [r.id, paidProductLabel({ checkoutLine: r.checkoutLine, amountTotalCents: r.amountTotal })]));
+  const library = buildListingPeekLibrary(templates);
   const now = Date.now();
   const rows = shown.map((peek, i) => {
     const doc = docs[i] ?? null;
@@ -76,7 +80,7 @@ export default async function AdminListingPeeksPage({
       exported: exports.length > 0,
       remind: listingPeekReminderDue(peek, { bought: exports.length > 0 }, now),
       // Automātiski ģenerētais teksts nav operatora iesākts melnraksts.
-      hasDraft: quickEvalDraft(peek, doc?.summary?.comment)?.source === "manual",
+      hasDraft: quickEvalDraft(peek, doc?.summary?.comment, library)?.source === "manual",
       bought: exports.map((x) => product.get(x.sessionId)).find(Boolean) ?? null,
       now,
     });

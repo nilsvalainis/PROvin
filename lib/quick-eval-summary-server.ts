@@ -15,9 +15,9 @@ import {
   formatVehicleFingerprintLabel,
   type VehicleReportFingerprint,
 } from "@/lib/admin-vehicle-report-fingerprint";
-import { composeAnswer } from "@/lib/listing-peek-answer";
+import { answerHasOwnText, composeAnswer } from "@/lib/listing-peek-answer";
 import { buildListingPeekLibrary, libraryApprovedTexts, libraryPhraseText, type ListingPeekLibrary } from "@/lib/listing-peek-library";
-import { getListingPeekById } from "@/lib/listing-peek-store";
+import { getListingPeekById, listListingPeeks } from "@/lib/listing-peek-store";
 import { formatListingAiSnapshotForAi } from "@/lib/listing-scrape";
 import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
@@ -28,9 +28,8 @@ import {
 } from "@/lib/provin-aggregate-case-rules";
 import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 import { dropRecallFlags } from "@/lib/quick-eval-auto-core";
-import { quickEvalCsddFailed } from "@/lib/quick-eval-compact";
-import { quickEvalBasics, quickEvalDraft, quickEvalSources } from "@/lib/quick-eval-view";
-import { ssListingMakeModel } from "@/lib/quick-eval-v4";
+import { quickEvalBasics, quickEvalCommentTask, quickEvalHasCsdd } from "@/lib/quick-eval-view";
+import { quickEvalVehicleName, ssListingMakeModel } from "@/lib/quick-eval-v4";
 import { readQuickEval, updateQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import {
   QUICK_EVAL_PROBLEM_NODE_LABEL,
@@ -41,7 +40,6 @@ import {
   mergeSignals,
   draftCommentBody,
   engineCodeFromTexts,
-  listingSlugMakeModel,
   listingSpecsNeedRefresh,
   listingSpecsFromOptions,
   listingYearFromUrl,
@@ -50,8 +48,7 @@ import {
   problemsFromKnowledge,
   problemsMissing,
   problemsNeedAi,
-  shortenProblemText,
-  sanitizeQuickEvalClientComment,
+  strictAutoComment,
   type QuickEvalListingSpecs,
   type QuickEvalOffer,
   type QuickEvalProblemLine,
@@ -80,15 +77,8 @@ export type QuickEvalVehicleFacts = {
 export function quickEvalVehicleFacts(doc: QuickEvalDoc, listingUrl: string): QuickEvalVehicleFacts {
   const blocks = mergeSourceBlocksWithDefaults(doc.sourceBlocks);
   const reg = blocks.csdd.registry?.data;
-  const ss = ssListingMakeModel(listingUrl);
-  const scanVeh = (doc.vinScan?.indicators ?? []).find((r) => r.status === "found" && r.vehicle?.make && r.vehicle?.model && r.id !== "vin_decode")?.vehicle;
-  const slug = listingSlugMakeModel(listingUrl);
-  const makeModel =
-    s(blocks.csdd.makeModel) ||
-    [s(reg?.make), s(reg?.model)].filter(Boolean).join(" ") ||
-    [ss?.make, ss?.model].filter(Boolean).join(" ") ||
-    [s(scanVeh?.make), s(scanVeh?.model)].filter(Boolean).join(" ") ||
-    slug;
+  const name = quickEvalVehicleName({ csdd: blocks.csdd, rows: doc.vinScan?.indicators ?? [], listingUrl });
+  const makeModel = name.from === "make" ? (ssListingMakeModel(listingUrl)?.make ?? "") : name.title;
   const filled: WorkspaceSourceBlocks = {
     ...blocks,
     csdd: {
@@ -234,11 +224,7 @@ export async function generateQuickEvalProblems(
       const raw = await adminGenerateJsonText({ modelTier: "gemini-flash", systemInstruction: PROBLEMS_SYSTEM, userPrompt, temperature: 0.2, maxTokens: 900 });
       const parsed = parseProblemsAiPayload(raw);
       if (parsed) {
-        // Dzinēja kods nezināms: AI rindas ir minējums par visām šī modeļa versijām - atzīmē kā «iespējams».
-        const ai = facts.engineCode
-          ? parsed.lines
-          : parsed.lines.map((l) => (/^iespējam/i.test(l.text) ? l : { ...l, text: shortenProblemText(`Iespējams: ${l.text.charAt(0).toLowerCase()}${l.text.slice(1)}`) }));
-        lines = mergeProblemLines(kbLines, ai);
+        lines = mergeProblemLines(kbLines, parsed.lines);
         engineCodeGuess = facts.engineCode ? "" : parsed.engineCodeGuess;
       } else error = "AI atbilde nav lasāma";
     } catch (err) {
@@ -287,28 +273,60 @@ const COMMENT_SYSTEM = `Tu raksti PROVIN.LV īsu komentāru klientam par auto sl
 - Tikai īsā defise «-». Atbildi tikai ar JSON: {"comment": "..."}.`;
 
 /**
- * Komentārs automātiski pēc avotu ielases: tikai neatbildētam vērtējumam bez sava teksta un tikai tad, ja CSDD atbildēja.
- * Klientam neko nesūta. Bez AI atslēgas neko nesaglabā - lapa tāpat rāda tekstu no signāliem.
+ * Komentārs automātiski pēc avotu ielases (arī bez CSDD): raksta no tā, kas ir. Kad rakstīt, nosaka `quickEvalCommentTask` -
+ * cilvēka tekstu nekad nepārraksta. Klientam neko nesūta. Ja AI neatbild vai nav atslēgas - teikumi no signāliem.
  */
-export async function autoQuickEvalComment(peekId: string): Promise<"saved" | "skipped"> {
+export async function autoQuickEvalComment(peekId: string, now = Date.now()): Promise<"saved" | "skipped"> {
   const [peek, doc] = await Promise.all([getListingPeekById(peekId), readQuickEval(peekId)]);
-  if (!peek || !doc || peek.commentSentAt || peek.status === "completed" || peek.status === "rejected") return "skipped";
-  if (doc.summary?.listingRemoved || quickEvalDraft(peek, doc.summary?.comment) || !hasAnyAdminAiProviderKey()) return "skipped";
-  const b = quickEvalBasics({ peek, doc, listingUrl: canonicalizeListingUrl(peek.listingUrl), now: Date.now() });
-  const sources = quickEvalSources(b.cards, b.v4.rows);
-  if (quickEvalCsddFailed(sources.data, sources.empty)) return "skipped";
+  if (!peek || !doc) return "skipped";
+  const listingUrl = canonicalizeListingUrl(peek.listingUrl);
+  const b = quickEvalBasics({ peek, doc, listingUrl, now });
+  if (quickEvalCommentTask({ peek, doc, basics: b, library: await loadLibrary(), hasAi: hasAnyAdminAiProviderKey(), now }) !== "due") return "skipped";
+  const mark = { at: new Date(now).toISOString(), csdd: quickEvalHasCsdd(b), tries: (doc.summary?.commentAuto?.tries ?? 0) + 1 };
+  // Jauni CSDD dati ir jauns uzdevums - mēģinājumus skaita no sākuma.
+  if (mark.csdd && doc.summary?.commentAuto?.csdd === false) mark.tries = 1;
+  await updateQuickEval(peekId, (d) => ({ ...d, summary: { ...d.summary, commentAuto: mark } }));
   const points = distinctMileagePoints(b.points);
   const problems = doc.summary?.problems?.lines ?? [];
   const ltab = buildQuickEvalLtabView({ mark: doc.ltab?.mark ?? null, rows: b.input?.blocks.ltab.rows ?? [], certificateClaims: b.input?.blocks.ltab.certificate?.claims ?? [] });
   const auto = buildAutoSignals({ drops: detectMileageDrops(points), ltab, flags: dropRecallFlags(doc.auto?.flags ?? []), problems, noReadings: points.length === 0 });
-  await generateQuickEvalClientComment(peekId, { signals: mergeSignals(auto, doc.summary?.signals), offer: doc.summary?.offer ?? "audits", problems, hasInspections: b.hasInspections, keepManual: true });
+  await generateQuickEvalClientComment(peekId, {
+    vehicle: quickEvalVehicleFacts(doc, listingUrl).makeModel,
+    signals: mergeSignals(auto, doc.summary?.signals),
+    offer: doc.summary?.offer ?? "audits",
+    problems,
+    hasInspections: b.hasInspections,
+    auto: { ...mark, replaces: doc.summary?.comment?.at },
+  });
   return "saved";
+}
+
+const SWEEP_MAX_AGE_MS = 14 * 24 * 60 * 60_000;
+
+/**
+ * Cron (dealer-data-sweep): gaidošajiem vērtējumiem bez komentāra to uzraksta fonā, lai tas ir jau pirms atvēršanas
+ * (arī tiem, kas ienāca pirms 01.01.2027). Lasa reizi 15 min un raksta ne vairāk kā divus vienā reizē.
+ */
+export async function sweepQuickEvalComments(now = Date.now(), max = 2): Promise<{ checked: number; saved: number }> {
+  if (new Date(now).getUTCMinutes() % 15 >= 5) return { checked: 0, saved: 0 };
+  const waiting = (await listListingPeeks(200).catch(() => []))
+    .filter((p) => (p.status === "new" || p.status === "in_progress") && !p.commentSentAt && now - Date.parse(p.createdAt) < SWEEP_MAX_AGE_MS)
+    .slice(0, 20);
+  let checked = 0;
+  let saved = 0;
+  for (const p of waiting) {
+    if (saved >= max) break;
+    checked += 1;
+    const r = await autoQuickEvalComment(p.id, now).catch((err) => (console.warn(LOG, "auto comment failed", err instanceof Error ? err.message.slice(0, 160) : "unknown"), "skipped" as const));
+    if (r === "saved") saved += 1;
+  }
+  return { checked, saved };
 }
 
 /** AI melnraksts no atzīmētajiem signāliem; izeja iziet cauri aizsargam, tad pievieno piedāvājumu. */
 export async function generateQuickEvalClientComment(
   peekId: string,
-  input: { signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: kamēr AI raksta, operators varēja sākt savu tekstu - to nepārraksta. */ keepManual?: boolean },
+  input: { /** Marka un modelis - tas pats nosaukums, ko rāda galvene. */ vehicle?: string; signals: readonly QuickEvalSignal[]; offer: QuickEvalOffer; problems: readonly QuickEvalProblemLine[]; hasInspections?: boolean; /** Automātika: `replaces` - kuru tekstu drīkst aizstāt; kamēr AI raksta, operators varēja sākt savu. */ auto?: { at: string; csdd: boolean; tries: number; replaces?: string } },
 ): Promise<{ text: string; source: "ai" | "template" }> {
   const on = input.signals.filter((x) => x.checked);
   const lib = await loadLibrary();
@@ -317,6 +335,7 @@ export async function generateQuickEvalClientComment(
   if (hasAnyAdminAiProviderKey()) {
     try {
       const userPrompt = [
+        ...(input.vehicle ? [`Auto (iekšēji, tekstā nemin): ${input.vehicle}`] : []),
         "Atzīmētie signāli (iekšēji; klientam tikai netieši, bez skaitļiem un avotiem):",
         ...(on.length ? on.map((x) => `- ${x.title}${x.text ? ` (${x.text})` : ""}`) : ["- nav būtisku signālu"]),
         "",
@@ -335,16 +354,19 @@ export async function generateQuickEvalClientComment(
       } catch {
         candidate = String(raw);
       }
-      text = sanitizeQuickEvalClientComment(candidate, libraryApprovedTexts(lib));
+      text = strictAutoComment(candidate, libraryApprovedTexts(lib));
       if (text) source = "ai";
     } catch (err) {
       console.warn(LOG, "ai comment failed", err instanceof Error ? err.message.slice(0, 160) : "unknown");
     }
   }
   text = composeAnswer(text || draftCommentBody(on, (id) => libraryPhraseText(lib, id), { inspections: input.hasInspections }), input.offer, lib);
-  await updateQuickEval(peekId, (d) => ({
-    ...d,
-    summary: input.keepManual && d.summary?.comment?.source === "manual" ? d.summary : { ...d.summary, offer: input.offer, comment: { text, at: new Date().toISOString(), source } },
-  }));
+  const auto = input.auto;
+  await updateQuickEval(peekId, (d) => {
+    const now = d.summary?.comment;
+    if (auto && now && now.at !== auto.replaces && answerHasOwnText(now.text, lib)) return d;
+    const at = new Date().toISOString();
+    return { ...d, summary: { ...d.summary, offer: input.offer, comment: { text, at, source }, ...(auto ? { commentAuto: { at, csdd: auto.csdd, tries: auto.tries } } : {}) } };
+  });
   return { text, source };
 }
