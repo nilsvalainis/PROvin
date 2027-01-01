@@ -9,7 +9,6 @@ import { emptyAutoRecordsBlock, type AutoRecordsBlockState } from "@/lib/admin-s
 import {
   applyProvenOemLine,
   buildOilIntervalSeriesForBlock,
-  oilExceededIntervalsForBlock,
   oilIntervalNotesWithRequiredNotes,
   oilOemUnknownForBlock,
   resolveOilIntervalOemWithSource,
