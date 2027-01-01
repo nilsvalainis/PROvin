@@ -238,7 +238,14 @@ async function lookup(vin, regMark) {
   const deadline = t0 + LOOKUP_TIMEOUT_MS;
   const tried = [];
   let last = null;
-  for (let i = 0; i < NATIVE_ATTEMPTS && Date.now() < deadline - 15_000; i++) {
+  // Ja 2Captcha rezerve ir pieejama, pašu mēģinājumi nedrīkst apēst tās laiku: rezervei vajag >30 s
+  // (žetons + viens mēģinājums). Lēnā dienā (mēģinājums 13-16 s) 5 pašu mēģinājumi aizņēma ~70 s un
+  // rezerve netika palaista vispār (27.12.2026). Tāpēc jaunu pašu mēģinājumu sāk tikai tad, ja pēc tā
+  // (~12 s) vēl paliek rezerves logs.
+  const fallbackReady = TWOCAPTCHA_FALLBACK && readTwoCaptchaDay().used < TWOCAPTCHA_DAILY_MAX;
+  const nativeReserveMs = fallbackReady ? 42_000 : 15_000;
+  for (let i = 0; i < NATIVE_ATTEMPTS && (i === 0 || Date.now() < deadline - nativeReserveMs); i++) {
+    // Pirmais mēģinājums notiek vienmēr; rezerves logs attiecas tikai uz atkārtojumiem.
     last = await attempt(vin, regMark, { deadline });
     tried.push(`native:${last.status}`);
     if (last.status === "captcha_rejected") {
