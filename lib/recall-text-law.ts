@@ -146,7 +146,7 @@ function cleanSentence(s: string, re: RegExp, mode: RecallTextMode): string {
     }
   }
   // «Lai gan informācija par atsaukumiem ir pozitīva, šis avots ...»: pieļāvuma posms krīt, galvenais paliek.
-  const concession = /^\s*(?:lai|kaut)\s+gan\s+([^,]*),\s+(.*)$/isu.exec(s);
+  const concession = /^\s*(?:lai|kaut)\s+gan\s+([^,]*),\s+([\s\S]*)$/iu.exec(s);
   if (concession && re.test(concession[1]!) && !re.test(concession[2]!) && !/^(?:arī|tomēr)\s/iu.test(concession[2]!) && PREDICATE_RE.test(concession[2]!)) return upperFirst(concession[2]!);
   // Droši pārveidot nevar, bet teikumā ir reģistra fakts: labāk atstāt (pirms PDF par to ir brīdinājums) nekā zaudēt.
   return holdsRegistryFact(s) ? s : "";
