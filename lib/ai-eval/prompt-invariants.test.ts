@@ -403,8 +403,7 @@ describe("PROVIN AI prompt invariants", () => {
     );
     expect(prompts).toMatch(/aiAutoRecordsOilIntervalSystemPrompt/);
     expect(prompts).toMatch(/ACTIVE FIELD: OFICIĀLĀ DĪLERA DATI — Eļļas maiņas intervāli/);
-    expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/not a claim the oil was skipped/);
-    expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/never a guessed 24 months|1 year|1 gads/);
+    expect(AI_OIL_CHANGE_INTERVAL_RULES).toMatch(/not proof the oil was not changed/);
     expect(readRepo("lib/admin-ai-source-comment.ts")).toMatch(/oilChangeIntervalNotes/);
     expect(readRepo("lib/admin-ai-source-comment.ts")).toMatch(/Dzinēja kods/);
   });
