@@ -159,6 +159,8 @@ export function polishDealerWorkLineLv(raw: string, opts: PolishDealerWorkLineOp
   // Detaļu / operāciju kodi rindas sākumā („147C0910, …”, „A000923 …”) klientam neko nesaka.
   s = s.replace(LEADING_CODE_RE, "").trim();
   s = s.replace(/\biebūvēšana\b/giu, "uzstādīšana");
+  // 02.01.2027 (Nils): «apvadrullītis» nav vārds; «Umlenkrolle» = vadrullītis. Labo arī jau saglabātās rindas.
+  s = s.replace(/(?<!\p{L})apvadrull/gu, "vadrull").replace(/(?<!\p{L})Apvadrull/gu, "Vadrull");
   s = s.replace(WHEEL_SIDE_RE, (_m, pos: string, side: string) => `${pos}ā ${side}ā riteņa`);
   // „… abās pusēs” beigās → „… (abās pusēs)”; „… nomaiņa” → „… maiņa” (vienots vārds).
   s = s.replace(/\s+(abās pusēs|vienā pusē)$/u, " ($1)");
