@@ -9,13 +9,13 @@ const row = (v: IrissKasTrauceResult, loading = false) => renderText(<IrissKasTr
 describe("Kas traucē josla", () => {
   it("rāda lielāko ieguvumu", () => {
     const rows = [{ id: "km" as const, label: "Nobraukums līdz 175 000 km", gain: 6, section: "auto" as const, field: "mileage" }];
-    expect(row(view({ rows }))).toBe("Kas traucē +6");
+    expect(row(view({ rows }))).toBe("Kas ierobežo atlasi līdz +6 auto");
   });
   it("ar par maz datu raksta to, nevis nulli", () => {
-    expect(kasTrauceValue(view({ enough: false, total: 7 }), false)).toBe("Par maz datu");
+    expect(kasTrauceValue(view({ enough: false, total: 7 }), false)).toBe("Par maz auto");
   });
   it("kad neviena izmaiņa neko nedod, tā nav nulle", () => {
-    expect(kasTrauceValue(view({}), false)).toBe("Nekas");
+    expect(kasTrauceValue(view({}), false)).toBe("Viss kārtībā");
   });
   it("kamēr auto ielādējas, to atzīmē", () => {
     expect(kasTrauceValue(view({ total: 3 }), true)).toBe("Ielādē");
