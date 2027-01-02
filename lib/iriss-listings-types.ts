@@ -208,7 +208,11 @@ export type IrissListingsLatestView = {
   /** Pēdējais automātiskais slots `YYYY-MM-DDTHH` Europe/Riga (09/13/17). Dubultpalaišanas aizsardzība slota sākumam. */
   lastAutomaticSlot?: string;
   vatHealth?: import("@/lib/iriss-listings-vat").ListingVatHealthMap;
+  /** Radariem jau nolasītās auto lapas, arī auto, kas radaram neder: to pašu lapu nelasa katrā palaišanā. */
+  radarReads?: IrissRadarRead[];
 };
+
+export type IrissRadarRead = { id: string; engineCc: number | null; emissionStandard: string; at: string };
 
 /** Unikālie meklējumi šajā ciklā: nolasīti / kopā. */
 export type IrissListingsSyncProgress = {

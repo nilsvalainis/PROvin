@@ -14,6 +14,7 @@ import {
   type IrissEngineCheck,
 } from "@/lib/iriss-listings-engine-cc";
 import { resolveListingPowerKw, shouldExcludeIrissListing, type IrissListingExcludeFields } from "@/lib/iriss-listings-exclude-rules";
+import type { IrissRadarRead } from "@/lib/iriss-listings-types";
 import { irissPowerKwMatches, parseIrissPowerKwFieldSpec, type IrissPowerKwRange } from "@/lib/iriss-power-kw-spec";
 
 export type IrissRadarSpec = {
@@ -83,6 +84,8 @@ export type IrissRadarDetail = { engineCc: number | null; emissionStandard: stri
 export type IrissRadarApplyContext = {
   /** Auto lapas nolasīšana (relejs). Nav = tikai to, kas jau zināms. */
   lookup?: (v: { id: string; platform: string; externalId: string; stockNumber?: string; detailUrl: string }) => Promise<IrissRadarDetail | null>;
+  /** Lapa jau lasīta iepriekš (arī ja tilpuma tajā nebija) - otrreiz nelasa. */
+  alreadyRead?: (id: string, platform: string) => boolean;
   /** Cik auto lapas drīkst nolasīt šajā palaišanā (kopīgs visiem radariem). */
   budget: { left: number };
   /** Vai vēl ir laiks nākamajai lapai. */
@@ -90,6 +93,23 @@ export type IrissRadarApplyContext = {
 };
 
 type ApplyVehicle = IrissRadarVehicle & { id: string; platform: string; externalId: string; stockNumber?: string; detailUrl: string };
+
+export const IRISS_RADAR_READS_KEEP_DAYS = 30;
+/** Lapa bez tilpuma: pēc tik dienām pamēģina vēlreiz. */
+export const IRISS_RADAR_EMPTY_READ_RETRY_DAYS = 3;
+const IRISS_RADAR_READS_MAX = 2000;
+
+/** Iepriekšējie + jaunie lapu nolasījumi: jaunākais uzvar, vecos un tukšos ar laiku aizmirst. */
+export function mergeIrissRadarReads(previous: readonly IrissRadarRead[], current: readonly IrissRadarRead[], nowMs: number): IrissRadarRead[] {
+  const byId = new Map<string, IrissRadarRead>();
+  for (const r of [...previous, ...current]) {
+    const ageDays = (nowMs - Date.parse(r.at)) / 86_400_000;
+    const keepDays = r.engineCc != null || r.emissionStandard ? IRISS_RADAR_READS_KEEP_DAYS : IRISS_RADAR_EMPTY_READ_RETRY_DAYS;
+    if (!(ageDays <= keepDays)) continue;
+    byId.set(r.id, r);
+  }
+  return [...byId.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, IRISS_RADAR_READS_MAX);
+}
 
 /**
  * Radara atlase vienam sarakstam. Auto lapu lasa tikai neskaidriem kandidātiem (110 kW un Euro 6 jau izmests
@@ -102,7 +122,7 @@ export async function applyIrissRadarEngine<T extends ApplyVehicle>(vehicles: re
     if (shouldExcludeIrissListing(v)) continue;
     let verdict = irissRadarVerdict(v, spec);
     if (!verdict.keep) continue;
-    const canRead = v.engineCc == null && verdict.check != null && (v.platform === "auto1" || v.platform === "openline");
+    const canRead = v.engineCc == null && verdict.check != null && (v.platform === "auto1" || v.platform === "openline") && !ctx.alreadyRead?.(v.id, v.platform);
     if (canRead && ctx.lookup && ctx.budget.left > 0 && (ctx.canContinue?.() ?? true)) {
       ctx.budget.left -= 1;
       const detail = await ctx.lookup(v).catch(() => null);

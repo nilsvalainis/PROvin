@@ -32,6 +32,7 @@ import {
   type IrissListingVehicle,
   type IrissListingVinOcrStatus,
   type IrissListingsLatestView,
+  type IrissRadarRead,
   type IrissListingsSyncCursor,
   type IrissListingsRawBundle,
   type IrissListingsSnapshot,
@@ -344,6 +345,7 @@ function normalizeLatest(raw: unknown): { view: IrissListingsLatestView; persist
   const cursor = normalizeCursor(raw.cursor);
   const lastAutomaticSlot = isIrissListingsAutomaticSlot(str(raw.lastAutomaticSlot)) ? str(raw.lastAutomaticSlot) : "";
   const excludedRemoved = kept.length !== migrated.vehicles.length;
+  const radarReads = normalizeRadarReads(raw.radarReads);
   return {
     view: {
       version: 2,
@@ -354,9 +356,19 @@ function normalizeLatest(raw: unknown): { view: IrissListingsLatestView; persist
       ...(cursor ? { cursor } : {}),
       ...(lastAutomaticSlot ? { lastAutomaticSlot } : {}),
       vatHealth: computeListingVatHealth(kept),
+      ...(radarReads.length > 0 ? { radarReads } : {}),
     },
     persistCents: migrated.changed || excludedRemoved,
   };
+}
+
+function normalizeRadarReads(v: unknown): IrissRadarRead[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x) => {
+    if (!isObj(x) || !str(x.id) || !str(x.at)) return [];
+    const cc = typeof x.engineCc === "number" && Number.isFinite(x.engineCc) && x.engineCc > 0 ? Math.round(x.engineCc) : null;
+    return [{ id: str(x.id), engineCc: cc, emissionStandard: str(x.emissionStandard), at: str(x.at) }];
+  });
 }
 
 function normalizeCursor(v: unknown): IrissListingsSyncCursor | undefined {

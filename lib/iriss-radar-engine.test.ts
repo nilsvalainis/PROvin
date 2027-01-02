@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { emptyIrissCriteria, irissCriteriaValue } from "@/lib/iriss-criteria-types";
-import { applyIrissRadarEngine, irissRadarSpecFromCriteria, type IrissRadarSpec, type IrissRadarVehicle } from "@/lib/iriss-radar-engine";
+import { applyIrissRadarEngine, irissRadarSpecFromCriteria, mergeIrissRadarReads, type IrissRadarSpec, type IrissRadarVehicle } from "@/lib/iriss-radar-engine";
 import { listingSpecCells } from "@/lib/iriss-listings-card";
 
 const A: IrissRadarSpec = { kwRanges: [[100, 100], [110, 110], [120, 120], [130, 130]], ccFrom: 1982, ccTo: 1986 };
@@ -182,5 +182,28 @@ describe("radara kritērijs un kartīte", () => {
     expect(red.find((c) => c.label === "Tilpums")).toMatchObject({ value: "nav zināms", tone: "warn" });
     expect(red.find((c) => c.label === "Jāpārbauda")).toMatchObject({ value: "110 kW", tone: "warn" });
     expect(listingSpecCells({}).some((c) => c.label === "Tilpums")).toBe(false);
+  });
+});
+
+describe("nolasīto auto lapu atmiņa", () => {
+  const now = Date.parse("2027-01-10T12:00:00Z");
+  const read = (id: string, engineCc: number | null, at: string) => ({ id, engineCc, emissionStandard: "", at });
+
+  it("jau lasītu lapu nelasa un limitu netērē", async () => {
+    const lookup = vi.fn(async () => ({ engineCc: 1969, emissionStandard: "" }));
+    const v = { ...vehicle(CARS[0]!, false), powerKw: "110", emissionStandard: "EURO5" };
+    const ctx = { lookup, budget: { left: 5 }, alreadyRead: () => true };
+    await applyIrissRadarEngine([v], A, ctx);
+    expect(lookup).not.toHaveBeenCalled();
+    expect(ctx.budget.left).toBe(5);
+  });
+
+  it("zināmu tilpumu atceras 30 dienas, tukšu nolasījumu pēc 3 dienām mēģina vēlreiz", () => {
+    const merged = mergeIrissRadarReads(
+      [read("vecs", 1984, "2026-12-01T12:00:00Z"), read("zinams", 1969, "2027-01-01T12:00:00Z"), read("tukss", null, "2027-01-05T12:00:00Z")],
+      [read("jauns", null, "2027-01-10T11:00:00Z"), read("zinams", 1984, "2027-01-10T11:30:00Z")],
+      now,
+    );
+    expect(merged.map((r) => [r.id, r.engineCc])).toEqual([["zinams", 1984], ["jauns", null]]);
   });
 });
