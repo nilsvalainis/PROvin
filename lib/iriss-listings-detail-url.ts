@@ -18,7 +18,9 @@ export type ListingDetailUrlInput = {
 export type ListingMobileOs = "ios" | "android";
 
 const AUTO1_DETAIL = "https://www.auto1.com/en/app/merchant/car/";
-const OPENLANE_DETAIL = "https://www.openlane.eu/en/car/";
+/** `/en/car/<id>` dod 404; pareizā auto lapa ir `/en/car/info?auctionId=<id>`. */
+const OPENLANE_DETAIL = "https://www.openlane.eu/en/car/info?auctionId=";
+const OPENLANE_OLD_DETAIL_RE = /^(https?:\/\/[^/]*openlane\.eu\/[a-z]{2}\/car)\/(?!info(?:[/?#]|$))([^/?#]+)\/?$/i;
 const AUTOBID_DETAIL = "https://autobid.de/en/item/";
 const ECARSTRADE_DETAIL = "https://ecarstrade.com/cars/";
 const AUTO1_STOCK_RE = /^[A-Z]{2}\d{5}$/;
@@ -68,7 +70,9 @@ export function resolveListingDetailUrl(v: ListingDetailUrlInput): string {
     const raw = key(v.stockNumber) || key(v.externalId);
     if (raw && auto1StockForUrl(raw).canonical) return listingDetailUrlBuilt(v);
   }
-  const existing = cleanHttpUrl(v.detailUrl ?? "");
+  const found = cleanHttpUrl(v.detailUrl ?? "");
+  const old = v.platform === "openline" ? found.match(OPENLANE_OLD_DETAIL_RE) : null;
+  const existing = old ? `${old[1]}/info?auctionId=${old[2]}` : found;
   if (existing && !looksLikeSearchNotDetail(v.platform, existing)) return existing;
   return listingDetailUrlBuilt(v);
 }

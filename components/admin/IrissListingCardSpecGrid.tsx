@@ -20,7 +20,7 @@ export function IrissListingCardSpecGrid({
       {specs.map((c) => (
         <div key={c.label} className="min-w-0">
           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{c.label}</div>
-          <div className="break-words text-[13px] font-semibold tabular-nums text-[var(--color-apple-text)]">{c.value}</div>
+          <div className={`break-words text-[13px] font-semibold tabular-nums ${c.tone === "warn" ? "text-red-600" : "text-[var(--color-apple-text)]"}`}>{c.value}</div>
         </div>
       ))}
     </div>

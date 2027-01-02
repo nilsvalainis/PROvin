@@ -14,6 +14,7 @@
  * Valsts filtrs vienmēr BE / NL / LU / DE (`country[]=BEL|NET|LUX|GER`).
  */
 
+import { engineCcFromCardText } from "@/lib/iriss-listings-engine-cc";
 import {
   ECARSTRADE_ALLOWED_COUNTRY_QUERY,
   listingCountryAllowed,
@@ -94,6 +95,8 @@ export type EcarstradeVehicle = {
   color?: string;
   bodyType?: string;
   priceState?: EcarstradePriceState;
+  /** «1969 cc» no kartītes. */
+  engineCc?: number;
 };
 
 /**
@@ -719,6 +722,7 @@ export function parseEcarstradeCard(html: string, data: Rec = {}): EcarstradeVeh
     fuel,
     transmission,
     powerKw: powerKwFromText(powerRaw),
+    ...(engineCcFromCardText(`${powerRaw} ${fuel}`) != null ? { engineCc: engineCcFromCardText(`${powerRaw} ${fuel}`)! } : {}),
     location,
     countryCode,
     priceState: ecarstradePriceState(html, priced),

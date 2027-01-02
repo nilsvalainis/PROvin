@@ -126,6 +126,15 @@ export type IrissListingVehicle = {
   color?: string;
   bodyType?: string;
   doorCount?: string;
+  /** Dzinēja tilpums cm3. Tikai precīzs avots: auto lapa (`detail`) vai kartīte (`card`). */
+  engineCc?: number;
+  engineCcSource?: "detail" | "card";
+  /** Nominālais tilpums litra desmitdaļās (Autobid klase «2.0» = 20). Nav precīzs cm3. */
+  engineLiters?: number;
+  /** Emisiju klase, kā avots to dod («EURO6», «Euro 6d»). */
+  emissionStandard?: string;
+  /** Radara atzīme kartītē: tilpums nav zināms / jāpārbauda 110 vai 100 kW. */
+  engineCheck?: "cc_unknown" | "check_110" | "check_100";
   isMargin?: boolean | null;
   salesVatType?: number | null;
   taxDeduction?: boolean | null;
@@ -199,7 +208,11 @@ export type IrissListingsLatestView = {
   /** Pēdējais automātiskais slots `YYYY-MM-DDTHH` Europe/Riga (09/13/17). Dubultpalaišanas aizsardzība slota sākumam. */
   lastAutomaticSlot?: string;
   vatHealth?: import("@/lib/iriss-listings-vat").ListingVatHealthMap;
+  /** Radariem jau nolasītās auto lapas, arī auto, kas radaram neder: to pašu lapu nelasa katrā palaišanā. */
+  radarReads?: IrissRadarRead[];
 };
+
+export type IrissRadarRead = { id: string; engineCc: number | null; emissionStandard: string; at: string };
 
 /** Unikālie meklējumi šajā ciklā: nolasīti / kopā. */
 export type IrissListingsSyncProgress = {

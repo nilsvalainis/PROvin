@@ -8,7 +8,7 @@ export const SEARCH_API_RE = /\/findcarv6\/search/i;
 export const CURRENT_USER_PATH = "/en/myaccount/homev6/CurrentUserDetails";
 export const LOGGED_IN_RE = new RegExp(process.env.OPENLANE_LOGGED_IN_TEXT || "(log ?out|sign out|my account|my openlane|mijn account|abmelden)", "i");
 export const LOGGED_OUT_HOST_RE = /id\.openlane\.eu|\/login\b|\/signin\b/i;
-const DETAIL_TEMPLATE = process.env.OPENLANE_DETAIL_URL_TEMPLATE || "https://www.openlane.eu/en/car/{auctionId}";
+const DETAIL_TEMPLATE = process.env.OPENLANE_DETAIL_URL_TEMPLATE || "https://www.openlane.eu/en/car/info?auctionId={auctionId}";
 const VAT_LABEL_KEYS = ["VatText", "VatLabel", "VatDescription", "VatType", "VatRegime", "VatInfo", "TaxType", "VatDisplay", "DisplayVat", "Vat", "VAT"];
 const CURRENT_USER_NAME_KEYS = ["UserName", "Username", "userName", "Name", "FullName", "Email", "email", "FirstName", "LastName", "DisplayName", "NickName", "LoginName"];
 
@@ -271,5 +271,7 @@ export function mapOpenlaneAuction(auction, anchors = [], nowMs = Date.now()) {
     color: color || undefined,
     bodyType: bodyType || undefined,
     doorCount: doorCount || undefined,
+    emissionStandard: str(auction.EffluentStandardGroupSearch || auction.EffluentStandard) || undefined,
+    engineCc: num(auction.CylinderCapacity ?? auction.EngineSize) || undefined,
   };
 }

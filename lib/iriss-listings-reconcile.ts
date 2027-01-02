@@ -91,6 +91,18 @@ export function mergeKeptListingVin(
   };
 }
 
+/** Tilpums no auto lapas nemainās: nākamais saraksta nolasījums to neizmet. */
+export function mergeKeptEngine(
+  prev: Pick<IrissListingVehicle, "engineCc" | "engineCcSource" | "emissionStandard">,
+  next: Pick<VehicleFields, "engineCc" | "engineCcSource" | "emissionStandard">,
+): Partial<Pick<IrissListingVehicle, "engineCc" | "engineCcSource" | "emissionStandard">> {
+  const keepCc = next.engineCc == null && prev.engineCc != null;
+  return {
+    ...(keepCc ? { engineCc: prev.engineCc, engineCcSource: prev.engineCcSource } : {}),
+    ...(!next.emissionStandard && prev.emissionStandard ? { emissionStandard: prev.emissionStandard } : {}),
+  };
+}
+
 function uniqSorted(values: string[]): string[] {
   return [...new Set(values.filter((v) => v.trim()))].sort((a, b) => a.localeCompare(b));
 }
@@ -174,6 +186,7 @@ export function reconcileVehicles(input: ReconcileInput): ReconcileOutput {
     out.push({
       ...fields,
       ...mergeKeptListingVin(prev, fields),
+      ...mergeKeptEngine(prev, fields),
       orderIds: uniqSorted([...orderIds, ...prev.orderIds.filter((id) => input.activeOrderIds.has(id))]),
       orderBrandModels: uniqSorted([...orderBrandModels, ...prev.orderBrandModels]),
       firstSeenAt: prev.firstSeenAt || now,

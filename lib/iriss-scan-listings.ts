@@ -33,6 +33,7 @@ export function irissScanSourceRows(rows: readonly IrissScanListRow[]) {
     listingLinkAuto1: r.listingLinkAuto1,
     listingLinkEcarstrade: r.listingLinkEcarstrade,
     listingLinksOther: r.listingLinksOther,
+    criteria: r.criteria,
   }));
 }
 

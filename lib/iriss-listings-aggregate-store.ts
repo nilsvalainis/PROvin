@@ -32,6 +32,7 @@ import {
   type IrissListingVehicle,
   type IrissListingVinOcrStatus,
   type IrissListingsLatestView,
+  type IrissRadarRead,
   type IrissListingsSyncCursor,
   type IrissListingsRawBundle,
   type IrissListingsSnapshot,
@@ -236,6 +237,14 @@ function normalizeVehicle(v: unknown): IrissListingVehicle | null {
     color: str(v.color) || undefined,
     bodyType: str(v.bodyType) || undefined,
     doorCount: str(v.doorCount) || undefined,
+    ...(typeof v.engineCc === "number" && Number.isFinite(v.engineCc) && v.engineCc > 0
+      ? { engineCc: Math.round(v.engineCc), engineCcSource: str(v.engineCcSource) === "card" ? ("card" as const) : ("detail" as const) }
+      : {}),
+    ...(typeof v.engineLiters === "number" && Number.isFinite(v.engineLiters) && v.engineLiters > 0 ? { engineLiters: Math.round(v.engineLiters) } : {}),
+    ...(str(v.emissionStandard) ? { emissionStandard: str(v.emissionStandard) } : {}),
+    ...(["cc_unknown", "check_110", "check_100"].includes(str(v.engineCheck))
+      ? { engineCheck: str(v.engineCheck) as "cc_unknown" | "check_110" | "check_100" }
+      : {}),
     isMargin: typeof v.isMargin === "boolean" ? v.isMargin : null,
     salesVatType: numOrNull(v.salesVatType),
     taxDeduction: typeof v.taxDeduction === "boolean" ? v.taxDeduction : null,
@@ -336,6 +345,7 @@ function normalizeLatest(raw: unknown): { view: IrissListingsLatestView; persist
   const cursor = normalizeCursor(raw.cursor);
   const lastAutomaticSlot = isIrissListingsAutomaticSlot(str(raw.lastAutomaticSlot)) ? str(raw.lastAutomaticSlot) : "";
   const excludedRemoved = kept.length !== migrated.vehicles.length;
+  const radarReads = normalizeRadarReads(raw.radarReads);
   return {
     view: {
       version: 2,
@@ -346,9 +356,19 @@ function normalizeLatest(raw: unknown): { view: IrissListingsLatestView; persist
       ...(cursor ? { cursor } : {}),
       ...(lastAutomaticSlot ? { lastAutomaticSlot } : {}),
       vatHealth: computeListingVatHealth(kept),
+      ...(radarReads.length > 0 ? { radarReads } : {}),
     },
     persistCents: migrated.changed || excludedRemoved,
   };
+}
+
+function normalizeRadarReads(v: unknown): IrissRadarRead[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x) => {
+    if (!isObj(x) || !str(x.id) || !str(x.at)) return [];
+    const cc = typeof x.engineCc === "number" && Number.isFinite(x.engineCc) && x.engineCc > 0 ? Math.round(x.engineCc) : null;
+    return [{ id: str(x.id), engineCc: cc, emissionStandard: str(x.emissionStandard), at: str(x.at) }];
+  });
 }
 
 function normalizeCursor(v: unknown): IrissListingsSyncCursor | undefined {

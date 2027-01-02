@@ -65,6 +65,7 @@ import type {
   IrissListingSourceStatus,
   IrissListingSyncRunSummary,
   IrissListingVehicle,
+  IrissRadarRead,
   IrissListingsLatestView,
   IrissListingsRawBundle,
   IrissListingsSyncProgress,
@@ -74,6 +75,9 @@ import { refreshIrissListingMatches } from "@/lib/iriss-listing-match-store";
 import { listIrissPasutijumi, readIrissListingMarks, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
 import { isIrissPasutijumsSearchOn, isIrissPasutijumsWorkingStatus } from "@/lib/iriss-pasutijumi-types";
 import { listingMatchesOrderMakeModel } from "@/lib/iriss-listing-order-gate";
+import { fetchIrissAuctionDetailViaRelay } from "@/lib/iriss-auction-detail-relay";
+import { engineFromRelayDetail } from "@/lib/iriss-listings-engine-cc";
+import { applyIrissRadarEngine, mergeIrissRadarReads, type IrissRadarApplyContext } from "@/lib/iriss-radar-engine";
 import { irissScanSourceRows, isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import { listIrissScan } from "@/lib/iriss-scan-store";
 
@@ -104,6 +108,65 @@ function autobidViaRelay(): boolean {
 /** eCarsTrade inventārs paliek future_api; `IRISS_LISTINGS_ECARSTRADE_VIA_RELAY=1` ņem PIRKT no releja Chrome. */
 function ecarstradeViaRelay(): boolean {
   return /^(1|true|yes)$/i.test(process.env.IRISS_LISTINGS_ECARSTRADE_VIA_RELAY ?? "");
+}
+
+/** Auto lapā nolasītais tilpums paliek: nākamā saraksta nolasījumā to pieliek atpakaļ, lai lapu nelasītu otrreiz. */
+function overlayKnownEngine(
+  vehicles: IrissFetchedVehicle[],
+  previous: readonly IrissListingVehicle[],
+  reads: readonly IrissRadarRead[],
+): IrissFetchedVehicle[] {
+  const known = new Map<string, Pick<IrissListingVehicle, "engineCc" | "engineCcSource" | "emissionStandard">>();
+  for (const r of reads) {
+    if (r.engineCc != null || r.emissionStandard) {
+      known.set(r.id, { ...(r.engineCc != null ? { engineCc: r.engineCc, engineCcSource: "detail" as const } : {}), emissionStandard: r.emissionStandard || undefined });
+    }
+  }
+  for (const p of previous) if (p.engineCc != null || (p.emissionStandard && !known.has(p.id))) known.set(p.id, p);
+  if (known.size === 0) return vehicles;
+  return vehicles.map((v) => {
+    const p = known.get(v.id);
+    if (!p) return v;
+    return {
+      ...v,
+      ...(v.engineCc == null && p.engineCc != null ? { engineCc: p.engineCc, engineCcSource: p.engineCcSource } : {}),
+      ...(!v.emissionStandard && p.emissionStandard ? { emissionStandard: p.emissionStandard } : {}),
+    };
+  });
+}
+
+/** Laiks, kas pēc auto lapu lasīšanas jāpatur saglabāšanai. */
+const RADAR_DETAIL_RESERVE_MS = 25_000;
+
+/** Radaru auto lapu nolasīšana: dienas limitu tāpat tur relejs; šeit tikai cik vienā palaišanā un vai vēl pietiek laika. */
+function radarEngineContext(deadlineMs: number, reads: readonly IrissRadarRead[]): IrissRadarApplyContext & { newReads: IrissRadarRead[] } {
+  const readIds = new Set(reads.map((r) => r.id));
+  const newReads: IrissRadarRead[] = [];
+  const stopped = new Set<string>();
+  const budget = { left: envInt("IRISS_RADAR_DETAIL_MAX_PER_RUN", 25, 0, 100) };
+  return {
+    newReads,
+    budget,
+    alreadyRead: (id, platform) => readIds.has(id) || stopped.has(platform),
+    canContinue: () => remainingListingSyncRouteMs(deadlineMs) > RADAR_DETAIL_RESERVE_MS + 30_000,
+    lookup: async (v) => {
+      const platform = v.platform === "openline" ? ("openline" as const) : ("auto1" as const);
+      const url = v.detailUrl;
+      if (!url) return null;
+      const timeoutMs = capListingJobTimeoutMs(deadlineMs, 60_000, RADAR_DETAIL_RESERVE_MS);
+      const res = await fetchIrissAuctionDetailViaRelay({ platform, key: (v.stockNumber || v.externalId || "").trim(), url }, { timeoutMs });
+      if (!res.ok && res.error !== "not_found") {
+        // Bloķēšana vai izbeigta sesija: šo izsoli vairs nemēģina; dienas limits vai aizņemts relejs: beidz pavisam.
+        stopped.add(platform);
+        if (["relay_limit", "relay_busy", "relay_auth", "relay_not_configured"].includes(res.error)) budget.left = 0;
+        return null;
+      }
+      const found = res.ok ? engineFromRelayDetail(res.detail) : { engineCc: null, emissionStandard: "" };
+      readIds.add(v.id);
+      newReads.push({ id: v.id, engineCc: found.engineCc, emissionStandard: found.emissionStandard, at: new Date().toISOString() });
+      return found;
+    },
+  };
 }
 
 type SourceFetch = {
@@ -565,6 +628,7 @@ export async function runIrissListingsDailySync(
   const second = await runBounded(etOrdered, 1, canStart, worker);
   const started = first.started + second.started;
 
+  const radarCtx = radarEngineContext(deadlineMs, mergeIrissRadarReads(previous?.radarReads ?? [], [], Date.now()));
   const fetched: IrissFetchedVehicle[] = [];
   const okSourceKeys = new Set<string>();
   const currentRuns: IrissListingSourceRun[] = [];
@@ -594,9 +658,11 @@ export async function runIrissListingsDailySync(
       if (hit.fetch.status === "ok") okSourceKeys.add(sourceKey(src.platform, src.orderId));
     }
     if (hit.fetch.status === "ok") {
-      const kept = rejectExcludedIrissListings(hit.fetch.vehicles);
+      const kept = rejectExcludedIrissListings(overlayKnownEngine(hit.fetch.vehicles, previous?.vehicles ?? [], [...(previous?.radarReads ?? []), ...radarCtx.newReads]));
       for (const src of g.orders) {
-        fetched.push(...fanOutFetchedVehicles(applyEntryFilter(kept, src).filter((v) => vehicleBelongsToSource(v, src)), [src]));
+        let list = applyEntryFilter(kept, src).filter((v) => vehicleBelongsToSource(v, src));
+        if (src.radar) list = await applyIrissRadarEngine(list, src.radar, radarCtx);
+        fetched.push(...fanOutFetchedVehicles(list, [src]));
       }
     }
     if (hit.fetch.rawPages.length > 0) raw.sources.push({ platform: g.platform, sourceUrl: g.sourceUrl, pages: hit.fetch.rawPages });
@@ -640,6 +706,7 @@ export async function runIrissListingsDailySync(
     cursor: { day: today, doneKeys },
     ...(lastAutomaticSlot ? { lastAutomaticSlot } : {}),
     vatHealth,
+    radarReads: mergeIrissRadarReads(previous?.radarReads ?? [], radarCtx.newReads, Date.now()),
   };
   logListingVatHealth(vatHealth);
 
@@ -795,6 +862,7 @@ export async function runIrissListingsOrderLinkSync(opts: {
     cursor: previous?.cursor,
     ...(previous?.lastAutomaticSlot ? { lastAutomaticSlot: previous.lastAutomaticSlot } : {}),
     vatHealth,
+    ...(previous?.radarReads ? { radarReads: previous.radarReads } : {}),
   };
 
   const write = await writeIrissListingsRun(view);
