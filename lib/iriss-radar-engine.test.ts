@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { emptyIrissCriteria, irissCriteriaValue } from "@/lib/iriss-criteria-types";
-import { applyIrissRadarEngine, irissRadarSpecFromCriteria, type IrissRadarSpec } from "@/lib/iriss-radar-engine";
+import { applyIrissRadarEngine, irissRadarSpecFromCriteria, type IrissRadarSpec, type IrissRadarVehicle } from "@/lib/iriss-radar-engine";
 import { listingSpecCells } from "@/lib/iriss-listings-card";
 
 const A: IrissRadarSpec = { kwRanges: [[100, 100], [110, 110], [120, 120], [130, 130]], ccFrom: 1982, ccTo: 1986 };
@@ -30,7 +30,8 @@ const CARS: Row[] = [
   { stock: "AT04920", title: "XC60 2.4 D5", reg: "2015-07", kw: 162, euro: "EURO6", cc: 2400, expect: "B" },
 ];
 
-const vehicle = (r: Row, withCc: boolean) => ({
+type V = IrissRadarVehicle & { id: string; platform: string; externalId: string; stockNumber?: string; detailUrl: string };
+const vehicle = (r: Row, withCc: boolean): V => ({
   id: r.stock,
   platform: "auto1",
   externalId: r.stock,
