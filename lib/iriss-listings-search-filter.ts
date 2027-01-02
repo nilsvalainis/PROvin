@@ -339,13 +339,22 @@ export function ingestFilterForOrderSource(
   };
 }
 
+/**
+ * Radara nosaukums ir brīvs teksts («Volvo 2.0D 5 cil. (radars A)»), nevis modelis: ja tajā vai saitē nav kataloga modeļa,
+ * modeli nefiltrē, citādi radars klusi izmet visus auto.
+ */
+function withoutRadarNameModel(filter: EcarstradeSearchFilter): EcarstradeSearchFilter {
+  return filter.modelName && filter.modelId == null && filter.modelIds.length === 0 ? { ...filter, modelName: "" } : filter;
+}
+
 export function applyListingEntryFilter<T extends ListingSearchVehicle>(
   vehicles: readonly T[],
   src: { platform: IrissListingPlatform | "mobile"; sourceUrl: string; orderBrandModel: string; matchBrandModel?: string; orderId?: string },
 ): T[] {
   const isOrder = src.orderId != null && !isIrissScanOrderId(src.orderId);
   const build = isOrder ? ingestFilterForOrderSource : ingestFilterForListingSource;
-  return applySearchFilterToVehicles(vehicles, build(src.platform, src.sourceUrl, src.matchBrandModel ?? src.orderBrandModel));
+  const filter = build(src.platform, src.sourceUrl, src.matchBrandModel ?? src.orderBrandModel);
+  return applySearchFilterToVehicles(vehicles, isOrder ? filter : withoutRadarNameModel(filter));
 }
 
 /** Ir kāds reāls kritērijs. Tukšs URL nedrīkst pielīmēt visu inventāru. */
