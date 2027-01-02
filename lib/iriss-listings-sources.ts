@@ -6,6 +6,7 @@ import { cleanHttpUrl, detectIrissListingPlatform } from "@/lib/iriss-listings-p
 import { enrichListingSearchUrl } from "@/lib/iriss-listings-search-filter";
 import { listingUrlWithSearchPriceBounds } from "@/lib/iriss-listings-fresh-price";
 import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
+import { parseIrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 import { irissRadarSpecFromCriteria, type IrissRadarSpec } from "@/lib/iriss-radar-engine";
 import { isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import type { IrissOrderFit } from "@/lib/iriss-order-fit";
@@ -103,6 +104,13 @@ type SourceRow = Pick<IrissPasutijumsListRow, "id" | "brandModel" | "listStatus"
   fit?: IrissOrderFit;
 };
 
+function radarPriceTo(raw: unknown): number | null {
+  const criteria = parseIrissCriteriaV1(raw);
+  const f = criteria?.filters.find((x) => x.enabled) ?? criteria?.filters[0];
+  const to = f?.budgetTo.value;
+  return typeof to === "number" && Number.isFinite(to) && to > 0 ? to : null;
+}
+
 /**
  * Avoti tikai pasūtījumiem ar ieslēgtu meklēšanu (`isIrissPasutijumsSearchOn`: slēdzis, citādi statusa noklusējums). Ņem visas Autobid / Openlane / Auto1 / eCarsTrade
  * (un „Citi”, ja hosts ir izsole) saites. Identisks URL starp pasūtījumiem paliek viena nolasīšana.
@@ -116,7 +124,10 @@ export function buildIrissListingSources(rows: SourceRow[]): IrissListingSource[
   const boundsFor = (row: SourceRow) => {
     const hit = boundsCache.get(row.id);
     if (hit) return hit;
-    const bounds = orderAuctionLinkPriceBounds({ brandModel: row.brandModel, totalBudget: row.totalBudget ?? "", criteria: row.criteria ?? null });
+    // Radara cena ir sludinājuma cena (Nils), nevis klienta budžets ar importa izmaksām.
+    const bounds = isIrissScanOrderId(row.id)
+      ? { from: null, to: radarPriceTo(row.criteria) }
+      : orderAuctionLinkPriceBounds({ brandModel: row.brandModel, totalBudget: row.totalBudget ?? "", criteria: row.criteria ?? null });
     boundsCache.set(row.id, bounds);
     return bounds;
   };
