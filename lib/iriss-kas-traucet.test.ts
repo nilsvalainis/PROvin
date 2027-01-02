@@ -78,7 +78,7 @@ describe("Kas traucē: ieguvums no vienas izmaiņas", () => {
 
   it("nenorāda kritēriju, kura nav, un nerāda nulles", () => {
     const rows = run(pool).rows;
-    expect(rows.some((r) => r.id === "kw" || r.id === "cc")).toBe(false);
+    expect(rows.some((r) => r.id === "kw" || (r.id as string) === "cc")).toBe(false);
     expect(rows.every((r) => r.gain > 0)).toBe(true);
   });
 
