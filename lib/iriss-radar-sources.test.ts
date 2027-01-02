@@ -9,7 +9,7 @@ const LINK =
 
 function radarSource(name: string, budgetTo: number | null) {
   const criteria = emptyIrissCriteria();
-  if (budgetTo != null) criteria.filters[0]!.budgetTo = irissCriteriaValue(budgetTo, "", "form");
+  if (budgetTo != null) criteria.filters[0]!.budgetTo = irissCriteriaValue(budgetTo, "form");
   const row = { id: "86541e4a-878e-4269-bcad-9f277e9cee89", brandModel: name, listingLinkAuto1: [LINK], criteria };
   return buildIrissListingSources(irissScanSourceRows([row as unknown as Parameters<typeof irissScanSourceRows>[0][number]]))[0]!;
 }
