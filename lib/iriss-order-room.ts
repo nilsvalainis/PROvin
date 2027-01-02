@@ -92,6 +92,9 @@ export type IrissOrderRoomHit = {
   location: string;
   priceHistory: IrissListingPriceChange[];
   sourceLinks?: Array<{ platform: IrissListingPlatform; url: string }>;
+  /** Dzinēja tilpums cm3 un Euro klase (tikai tad, ja avots tos devis): vajadzīgi izslēgšanas noteikumiem. */
+  engineCc?: number;
+  emissionStandard?: string;
   /** Operators pats piesaistījis šim pasūtījumam: nekad neslēpj. */
   manualLink?: boolean;
 };
@@ -283,6 +286,8 @@ export function buildIrissOrderRoomHits(
       vatRate: typeof row.vatRate === "number" ? row.vatRate : null,
       bidCount: typeof row.bidCount === "number" ? row.bidCount : null,
       change: v.change ?? "unchanged",
+      ...(typeof row.engineCc === "number" && Number.isFinite(row.engineCc) && row.engineCc > 0 ? { engineCc: row.engineCc } : {}),
+      ...(typeof row.emissionStandard === "string" && row.emissionStandard.trim() ? { emissionStandard: row.emissionStandard.trim() } : {}),
       ...(manual ? { manualLink: true } : {}),
       firstSeenAt: (v.firstSeenAt ?? "").trim(),
       lastSeenAt: typeof row.lastSeenAt === "string" ? row.lastSeenAt.trim() : "",

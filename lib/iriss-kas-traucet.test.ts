@@ -89,7 +89,7 @@ describe("Kas traucē: ieguvums no vienas izmaiņas", () => {
       ...many(6, { fuel: "petrol", title: "Volvo XC60 2.0 D4" }),
       ...many(5, { firstRegistration: "2019-03-01", title: "Volvo XC60 2.0 D4" }),
       ...many(4, { priceMinimal: 13_000, title: "Volvo XC60 2.0 D4" }),
-      ...many(3, { powerKw: "150", title: "Volvo XC60 2.0 D4" }),
+      ...many(3, { powerKw: "146", title: "Volvo XC60 2.0 D4" }),
       ...many(2, { fuel: "hybrid", title: "Volvo XC60 2.0 D4" }),
     ];
     const view = run(big);
@@ -116,19 +116,25 @@ describe("Kas traucē: radari un izslēgtie auto", () => {
   it("ja kW ir saraksts, kW izmaiņu nepiedāvā, bet pārējie kritēriji paliek", () => {
     const list = irissOrderFit({ ...FIT_INPUT, powerKw: "120, 129, 147-149" });
     expect(list.kwList.length).toBeGreaterThan(0);
-    const pool = [...many(20, { powerKw: "129" }), ...many(6, { powerKw: "150" }), ...many(4, { powerKw: "129", mileageKm: 215_000 })];
+    const pool = [...many(20, { powerKw: "129" }), ...many(6, { powerKw: "146" }), ...many(4, { powerKw: "129", mileageKm: 215_000 })];
     const rows = run(pool, list).rows;
     expect(rows.some((r) => r.id === "kw")).toBe(false);
     expect(rows.find((r) => r.id === "km")?.gain).toBe(4);
   });
 
   it("auto, ko izslēdz rejectExcludedIrissListings, neskaita ne tagad, ne klāt", () => {
-    const excluded = many(6, { title: "Volvo XC60 2.0 D4 AWD", powerKw: "110", mileageKm: 215_000 });
-    const pool = [...many(20), ...excluded, ...many(2, { mileageKm: 215_000 })];
+    // Volvo 133 kW neparādās nekur; Volvo 110 kW ar 1969 cm3 arī ne, ar 1984 cm3 paliek.
+    const excluded = [
+      ...many(3, { powerKw: "133", mileageKm: 215_000 }),
+      ...many(3, { powerKw: "110", engineCc: 1969, firstRegistration: "2016-05-01", mileageKm: 215_000 }),
+    ];
+    const kept = many(2, { powerKw: "110", engineCc: 1984, firstRegistration: "2014-05-01", mileageKm: 215_000 });
+    const pool = [...many(20), ...excluded, ...kept];
     const view = run(pool);
     expect(view.total).toBe(22);
     expect(view.rows.find((r) => r.id === "km")?.gain).toBe(2);
   });
+
 });
 
 describe("Kas traucē: godīgs datu apjoms", () => {
