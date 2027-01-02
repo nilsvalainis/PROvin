@@ -224,7 +224,8 @@ export function AutoparksV2Majaslapa({ carId }: CabinetPaneProps) {
   // «Trūkst» pēc tā, kas redzams ekrānā (arī vēl nesaglabātais).
   const missing = view.missing.filter((m) => !(m === "Virsbūves tips" && web.bodyType) && !(m === "Apraksts" && web.descriptionLv.trim()));
   if (!web.bodyType && !missing.includes("Virsbūves tips")) missing.push("Virsbūves tips");
-  if (!web.descriptionLv.trim() && !missing.includes("Apraksts")) missing.push("Apraksts");
+  // Ja lapā apraksts jau ir, tas nav «Trūkst», arī ja Autoparkā lauks vēl tukšs.
+  if (!web.descriptionLv.trim() && !view.onPage.includes("description_lv") && !missing.includes("Apraksts")) missing.push("Apraksts");
   if (photos && !keeps && !chosen.length) missing.push("Bildes");
   const badAction = web.actionPriceEur != null && view.price != null && web.actionPriceEur >= view.price;
 

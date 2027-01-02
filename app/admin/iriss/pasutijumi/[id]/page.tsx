@@ -10,7 +10,7 @@ import {
   readIrissListingsDismissed,
 } from "@/lib/iriss-listings-aggregate-store";
 import { readIrissListingsLatestViewWithMarketplace } from "@/lib/marketplace/view";
-import { emptyIrissListingsDismissed, listingIsDismissed } from "@/lib/iriss-listings-dismiss";
+import { emptyIrissListingsDismissed, listingIsDismissed, type IrissDismissReason } from "@/lib/iriss-listings-dismiss";
 import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/iriss-listing-match-store";
 import { coerceIrissDuplicatesByListing, coerceIrissHitStatusMap } from "@/lib/iriss-order-room-match-props";
 import { emptyIrissListingMarks } from "@/lib/iriss-listing-marks";
@@ -96,6 +96,11 @@ export default async function IrissPasutijumsDetailPage({
   const hiddenHitIds = new Set(roomView.hidden.map((hit) => hit.id));
   const roomHitIds = new Set(roomHits.map((hit) => hit.id));
   const dismissedHitIds = roomHits.filter((hit) => listingIsDismissed(hit, dismissedView.entries)).map((hit) => hit.id);
+  // Iemesli tikai šī pasūtījuma noraidījumiem (vecie ieraksti bez iemesla neparādās).
+  const dismissedReasons: Record<string, IrissDismissReason> = {};
+  for (const e of dismissedView.entries) {
+    if (e.id && e.reason && e.orderId === id && dismissedHitIds.includes(e.id)) dismissedReasons[e.id] = e.reason;
+  }
   return (
     <>
       {pdRows.length ? <PdOrderStrip rows={pdRows} nowMs={Date.now()} /> : null}
@@ -108,6 +113,7 @@ export default async function IrissPasutijumsDetailPage({
         roomHits={roomHits.filter((hit) => !hiddenHitIds.has(hit.id))}
         roomHitsPending={hiddenHitIds.size > 0}
         dismissedHitIds={dismissedHitIds}
+        dismissedReasons={dismissedReasons}
         favHitIds={marks.fav.filter((x) => roomHitIds.has(x))}
         notedHitIds={Object.keys(marks.notes).filter((x) => roomHitIds.has(x))}
         listingCosts={listingCosts}

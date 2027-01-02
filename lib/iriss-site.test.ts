@@ -12,6 +12,7 @@ import {
   siteFuel,
   siteGearbox,
   siteMissing,
+  sitePageKeys,
   sitePhotoOrder,
   siteState,
   siteView,
@@ -180,6 +181,28 @@ describe("redzamība un trūkstošais", () => {
     expect(siteMissing({ make: "Volvo" }, { photos: 0, description: false })).toEqual(
       ["Modelis", "Gads", "Nobraukums", "Cena", "Virsbūves tips", "Degviela", "Ātrumkārba", "Krāsa", "Apraksts", "Bildes"],
     );
+  });
+  it("kas lapā jau ir aizpildīts, nav «Trūkst»; kas nav nekur, paliek", () => {
+    const sync = (o: Record<string, unknown>) => ({ siteId: 5, sentKeys: [], descBase: "", keep: {}, pageKeys: [], ...o }) as unknown as V2Web["sync"];
+    const bare = { tech: {}, purchase: {} };
+    // Sasaistīts, Autoparkā krāsas un apraksta nav, bet lapā ir.
+    const linked = siteView(car({ color: "" }), v2({ sync: sync({ descBase: "Lapas apraksts", pageKeys: ["color", "description_lv"] }) }, bare), true);
+    expect(linked.missing).not.toContain("Krāsa");
+    expect(linked.missing).not.toContain("Apraksts");
+    expect(linked.onPage).toEqual(expect.arrayContaining(["color", "description_lv"]));
+    // Lapas paturētā krāsa (Autoparka vērtība tai pašai sakrīt ar paturēto) nekļūst par «Trūkst».
+    const kept = siteView(car(), v2({ sync: sync({ keep: { color: "blue" } }) }, bare), true);
+    expect(kept.missing).not.toContain("Krāsa");
+    // Sasaistīts, bet lapā šo lauku nav: paliek.
+    const bareLink = siteView(car({ color: "" }), v2({ sync: sync({}) }, bare), true);
+    expect(bareLink.missing).toEqual(expect.arrayContaining(["Krāsa", "Apraksts"]));
+    // Nav sasaistīts: arī ar pēdējo nosūtīto sarakstu nekas netiek pieņemts.
+    const loose = siteView(car({ color: "" }), v2({ sync: sync({ siteId: 0, descBase: "x", sentKeys: ["color"] }) }, bare), true);
+    expect(loose.missing).toEqual(expect.arrayContaining(["Krāsa", "Apraksts"]));
+  });
+  it("lapas aizpildītie lauki sasaistes brīdī: tikai ar netukšu lapas vērtību", () => {
+    expect(sitePageKeys({ color: ["blue", ""], description_lv: ["", "x"], mileage: ["1", "2"], foo: ["a", "b"] })).toEqual(["mileage", "color"].sort((a, b) => SITE_FIELD_KEYS.indexOf(a as never) - SITE_FIELD_KEYS.indexOf(b as never)));
+    expect(sitePageKeys(null)).toEqual([]);
   });
   it("skatā nav iekšējo nospiedumu un iepirkuma datu", () => {
     const text = JSON.stringify(siteView(car(), v2(), false));

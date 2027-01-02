@@ -4,6 +4,7 @@ import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSa
 import { ArrowLeft, FileDown, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ListingCostParts } from "@/lib/iriss-listings-cost";
+import type { IrissDismissReason } from "@/lib/iriss-listings-dismiss";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -317,6 +318,7 @@ async function buildAttachmentFingerprint(att: IrissOfferAttachment): Promise<st
 /** Noklusējumi ārpus komponentes: `= []` katrā renderī ir jauns masīvs, un efekts ar [roomHits] tad griežas bez gala. */
 const EMPTY_ROOM_HITS: IrissOrderRoomHit[] = [];
 const EMPTY_IDS: string[] = [];
+const EMPTY_REASONS: Record<string, IrissDismissReason> = {};
 const EMPTY_OFFER_LINKS: IrissOfferClientLinkAdminView[] = [];
 const EMPTY_HIT_STATUS: Record<string, IrissListingHitStatus> = {};
 const EMPTY_DUPLICATES: Record<string, IrissVinDuplicateLink[]> = {};
@@ -331,6 +333,7 @@ export function IrissPasutijumsEditor({
   roomHits = EMPTY_ROOM_HITS,
   roomHitsPending = false,
   dismissedHitIds = EMPTY_IDS,
+  dismissedReasons = EMPTY_REASONS,
   favHitIds = EMPTY_IDS,
   notedHitIds = EMPTY_IDS,
   listingCosts,
@@ -357,6 +360,7 @@ export function IrissPasutijumsEditor({
   /** Ir auto ārpus kritērijiem, ko lapa nesūta: ielādē fonā pēc atvēršanas. */
   roomHitsPending?: boolean;
   dismissedHitIds?: string[];
+  dismissedReasons?: Record<string, IrissDismissReason>;
   favHitIds?: string[];
   notedHitIds?: string[];
   listingCosts?: ListingCostParts;
@@ -2277,6 +2281,7 @@ export function IrissPasutijumsEditor({
           readingUrl={readingListingUrl}
           readCountByUrl={listingReadByUrl}
           dismissedHitIds={dismissedHitIds}
+          dismissedReasons={dismissedReasons}
           favHitIds={favHitIds}
           notedHitIds={notedHitIds}
           listingCosts={listingCosts}

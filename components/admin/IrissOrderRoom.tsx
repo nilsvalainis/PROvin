@@ -20,7 +20,12 @@ import { IrissGoogleContactStatusRow } from "@/components/admin/IrissGoogleConta
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { IrissLazyImage } from "@/components/admin/IrissLazyImage";
-import { irissHiddenByFitLabel, irissOrderFit, type IrissFitResult } from "@/lib/iriss-order-fit";
+import { irissHiddenByFitLabel, irissHitStatusIsManual, irissOrderFit, type IrissFitResult } from "@/lib/iriss-order-fit";
+import { IrissKasTraucet, IrissNederReason, IrissNederSuggestionRow } from "@/components/admin/IrissKasTraucet";
+import { irissKasTraucet } from "@/lib/iriss-kas-traucet";
+import type { IrissDismissReason } from "@/lib/iriss-listings-dismiss";
+import { irissNederSuggestion } from "@/lib/iriss-neder-iemesli";
+import { orderMarketplacePriceTo } from "@/lib/marketplace/query-from-order";
 import type { ListingCostParts } from "@/lib/iriss-listings-cost";
 import { IrissOrderRoomHitCard } from "@/components/admin/IrissOrderRoomHitCard";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
@@ -900,6 +905,7 @@ export function IrissOrderRoom({
   readingUrl = null,
   readCountByUrl,
   dismissedHitIds,
+  dismissedReasons,
   favHitIds,
   notedHitIds,
   listingCosts,
@@ -962,6 +968,8 @@ export function IrissOrderRoom({
   readingUrl?: string | null;
   readCountByUrl?: Record<string, string>;
   dismissedHitIds: string[];
+  /** Noraidīto auto iemesli šajā pasūtījumā (hit id -> iemesls). */
+  dismissedReasons?: Record<string, IrissDismissReason>;
   /** Serverī glabātie ☆ un auto ar piezīmi (kopīgi visām ierīcēm). */
   favHitIds?: string[];
   notedHitIds?: string[];
@@ -1048,6 +1056,9 @@ export function IrissOrderRoom({
   const [criteriaBusy, setCriteriaBusy] = useState(false);
   const [favIds, setFavIds] = useState<Set<string>>(() => new Set(stringList(favHitIds)));
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set(stringList(dismissedHitIds)));
+  const [reasons, setReasons] = useState<Record<string, IrissDismissReason>>(() => ({ ...dismissedReasons }));
+  /** Auto, kuram pēc «Nav interesanti» piedāvā iemeslu. */
+  const [reasonFor, setReasonFor] = useState<string | null>(null);
   const [roomMsg, setRoomMsg] = useState<string | null>(null);
   const [composer, setComposer] = useState("");
   // Sludinājumu platformu saites pēc noklusējuma aizvērtas (Nils 28.10).
@@ -1069,6 +1080,9 @@ export function IrissOrderRoom({
   useEffect(() => {
     setDismissed(new Set(stringList(dismissedHitIds)));
   }, [dismissedHitIds]);
+  useEffect(() => {
+    setReasons({ ...dismissedReasons });
+  }, [dismissedReasons]);
 
   useEffect(() => {
     const storage = irissListBrowserStorage();
@@ -1164,6 +1178,24 @@ export function IrissOrderRoom({
   );
   const { visible: visibleHits, bucketOf } = roomView;
   const fitSplit = roomView;
+  // «Kas traucē»: tie paši auto un tā pati atbilstības funkcija, tikai bez noraidītajiem, saglabātajiem, piedāvātajiem un ar roku atzīmētajiem.
+  const kasTrauce = useMemo(
+    () =>
+      irissKasTraucet({
+        fit: orderFit,
+        vehicles: visibleHits.filter(
+          (hit) => !hit.manualLink && !dismissed.has(hit.id) && !favIds.has(hit.id) && !noted.has(hit.id) && !offeredIds.has(hit.id) && !irissHitStatusIsManual(coerceIrissHitStatusMap(hitStatus)[hit.id]),
+        ),
+        marketplacePriceTo: orderMarketplacePriceTo,
+        nowMs: Date.now(),
+        costs: listingCosts,
+      }),
+    [dismissed, favIds, hitStatus, listingCosts, noted, offeredIds, orderFit, visibleHits],
+  );
+  const nederSuggestion = useMemo(
+    () => irissNederSuggestion(Object.entries(reasons).filter(([id]) => dismissed.has(id)).map(([id, reason]) => ({ id, at: "", orderId: rec.id, reason })), rec.id),
+    [dismissed, reasons, rec.id],
+  );
   const filteredHits = useMemo(() => {
     if (!criteriaOn) return showHidden ? [...fitSplit.shown, ...fitSplit.hidden] : fitSplit.shown;
     return [...fitSplit.shown, ...fitSplit.hidden].filter((hit) => {
@@ -1285,8 +1317,15 @@ export function IrissOrderRoom({
     }
   }
 
-  async function setHitHidden(hit: IrissOrderRoomHit, hidden: boolean) {
+  async function setHitHidden(hit: IrissOrderRoomHit, hidden: boolean, reason?: IrissDismissReason | "") {
     setRoomMsg(null);
+    if (hidden && reason === undefined) setReasonFor(hit.id);
+    if (!hidden) {
+      setReasons((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== hit.id)));
+      setReasonFor((cur) => (cur === hit.id ? null : cur));
+    } else if (reason !== undefined) {
+      setReasons((prev) => ({ ...Object.fromEntries(Object.entries(prev).filter(([id]) => id !== hit.id)), ...(reason ? { [hit.id]: reason } : {}) }));
+    }
     setDismissed((prev) => {
       const next = new Set(prev);
       if (hidden) next.add(hit.id);
@@ -1299,12 +1338,14 @@ export function IrissOrderRoom({
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: [{ id: hit.id, platform: hit.platform, externalId: hit.externalId, hidden }],
+          items: [{ id: hit.id, platform: hit.platform, externalId: hit.externalId, hidden, ...(hidden ? { orderId: rec.id } : {}), ...(reason !== undefined ? { reason } : {}) }],
         }),
       });
       if (!res.ok) throw new Error("dismiss");
     } catch {
       setDismissed(new Set(dismissedHitIds));
+      setReasons({ ...dismissedReasons });
+      setReasonFor(null);
       setRoomMsg("Sludinājuma statusu neizdevās saglabāt.");
     }
   }
@@ -1853,6 +1894,24 @@ export function IrissOrderRoom({
               Cenas filtrs
             </button>
           </div>
+          <IrissKasTraucet view={kasTrauce} loading={hiddenHitsState === "loading"} onFix={openCriteria} />
+          {nederSuggestion ? <IrissNederSuggestionRow suggestion={nederSuggestion} onFix={openCriteria} /> : null}
+          {reasonFor != null && dismissed.has(reasonFor) ? (
+            <IrissNederReason
+              current={reasons[reasonFor] ?? null}
+              onPick={(reason) => {
+                const target = safeHits.find((x) => x.id === reasonFor);
+                if (target) void setHitHidden(target, true, reason);
+                if (reason) setReasonFor(null);
+              }}
+              onUndo={() => {
+                const target = safeHits.find((x) => x.id === reasonFor);
+                if (target) void setHitHidden(target, false);
+                setReasonFor(null);
+              }}
+              onClose={() => setReasonFor(null)}
+            />
+          ) : null}
           {bucket === "new" && hiddenHitsState !== "done" && fitSplit.hidden.length === 0 ? (
             <div className="flex min-h-11 flex-wrap items-center gap-x-1 text-[13px] text-[var(--ink2)]">
               <span>{hiddenHitsState === "error" ? "Ārpus kritērijiem esošos auto neizdevās ielādēt" : "Ielādē auto ārpus kritērijiem…"}</span>
