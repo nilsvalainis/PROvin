@@ -12,6 +12,7 @@ import { checkLawLint } from "@/lib/pre-pdf-ai-lint";
 import { parseFlashMaxReviewResponse } from "@/lib/flash-max-final-review";
 import { findRiskKmRangePhrases } from "@/lib/risk-km-range-guard";
 import { serviceWorkTermLv } from "@/lib/service-work-term-lv";
+import { polishDealerWorkLineLv } from "@/lib/dealer-work-lv-polish";
 
 describe("kaite - visi locījumi aizvietoti ar «problēma»", () => {
   it.each([
@@ -178,5 +179,14 @@ describe("dīlera darbu tulkojumi (25.12)", () => {
     ["Diesel Exhaust Fluid AdBlue", "AdBlue šķidrums"],
   ])("%s", (src, out) => {
     expect(serviceWorkTermLv(src)).toBe(out);
+  });
+});
+
+describe("vadrullītis (02.01.2027)", () => {
+  it("«apvadrullītis» aizvietots komentāros un servisa darbos visos locījumos", () => {
+    expect(applyClientWordingReplacements("Nomainīta zobsiksna, spriegotājs un apvadrullītis. Apvadrullīši veseli.")).toBe(
+      "Nomainīta zobsiksna, spriegotājs un vadrullītis. Vadrullīši veseli.",
+    );
+    expect(polishDealerWorkLineLv("Zobsiksnas apvadrullīša maiņa")).toBe("Zobsiksnas vadrullīša maiņa");
   });
 });

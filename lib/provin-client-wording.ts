@@ -191,6 +191,16 @@ export const CLIENT_WORDING: readonly ClientWordingEntry[] = [
     },
   },
   {
+    // 02.01.2027 (Nils): «apvadrullīti - nav tāds vārds».
+    id: "apvadrullitis",
+    codeOnly: true,
+    bad: "apvadrullītis",
+    good: "vadrullītis",
+    kind: "burtisks tulkojums",
+    pattern: /(?<!\p{L})apvadrull\p{L}*/iu,
+    replace: (m) => keepCase(m, m.slice(2).toLowerCase()),
+  },
+  {
     // 31.12 (Nils, Audi A3): «Dzinējs jāiedarbina pilnībā atdzisušam» - locījumi nesaskan.
     id: "iedarbinat_atdzisusam",
     codeOnly: true,

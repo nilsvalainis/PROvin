@@ -158,7 +158,7 @@ describe("Opel 02.01.2027: kārtas skaitļi un siksnas detaļas", () => {
   });
 
   it("zobsiksnas maiņa nepazūd pie spriegotāja, programmēšana - pie ātrumkārbas eļļas", () => {
-    const belt = ["Zobsiksnas maiņa", "Zobsiksnas spriegotāja maiņa", "Zobsiksnas apvadrullīša maiņa"];
+    const belt = ["Zobsiksnas maiņa", "Zobsiksnas spriegotāja maiņa", "Zobsiksnas vadrullīša maiņa"];
     expect(mergeOverlappingServiceWorkLines(belt).sort()).toEqual([...belt].sort());
     expect(mergeOverlappingServiceWorkLines(["Ātrumkārbas eļļas maiņa", "Ātrumkārbas vadības bloka programmēšana"])).toHaveLength(2);
     expect(mergeOverlappingServiceWorkLines(["Zobsiksnas maiņa", "Zobsiksnas maiņa"])).toHaveLength(1);
