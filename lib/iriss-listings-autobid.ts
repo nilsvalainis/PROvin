@@ -36,6 +36,8 @@ export type AutobidVehicle = {
   color?: string;
   bodyType?: string;
   doorCount?: string;
+  /** Klase «2.0» / «2.4» (eq20), nevis cm3. */
+  engineClass?: string;
 };
 
 export type AutobidSearchPage = {
@@ -51,6 +53,7 @@ const EQ_FUEL = "eq17";
 const EQ_TRANSMISSION = "eq70";
 const EQ_LOCATION = "eq168";
 const EQ_POWER_KW = "eq19";
+const EQ_ENGINE_CLASS = "eq20";
 
 const WRAPPERS = new Set(["Reactive", "ShallowReactive", "Ref", "ShallowRef", "EmptyRef", "EmptyShallowRef", "NuxtError"]);
 
@@ -246,6 +249,7 @@ export function mapAutobidVehicle(raw: Rec): AutobidVehicle | null {
     color: pickListingColor(raw) || undefined,
     bodyType: pickListingBodyType(raw) || undefined,
     doorCount: pickListingDoorCount(raw) || undefined,
+    engineClass: equipmentValue(raw.equipments, EQ_ENGINE_CLASS) || undefined,
   };
 }
 

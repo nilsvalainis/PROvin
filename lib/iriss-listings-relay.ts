@@ -9,6 +9,7 @@
 import { parseAutobidNuxtJson } from "@/lib/iriss-listings-autobid";
 import { sanitizeAutobidNuxtPages } from "@/lib/iriss-listings-autobid-sanitize";
 import { ecarstradeHasAnyPrice, mergeEcarstradeHtmlPrices, parseEcarstradeSearchHtml, type EcarstradeVehicle } from "@/lib/iriss-listings-ecarstrade";
+import { parseEngineCc, parseEngineClassLiters } from "@/lib/iriss-listings-engine-cc";
 import { fillListingPowerKwField } from "@/lib/iriss-listings-exclude-rules";
 import { resolveListingDetailUrl } from "@/lib/iriss-listings-detail-url";
 import { applyAuto1VinHints } from "@/lib/iriss-listings-auto1-vin";
@@ -116,6 +117,18 @@ export function mapRelayStatus(status: unknown): IrissListingSourceStatus {
   }
 }
 
+/** Tilpums un Euro klase no releja items (eCarsTrade kartīte, Auto1/Openlane saraksts), ja relejs tos dod. */
+function relayEngineFields(item: Record<string, unknown>) {
+  const cc = parseEngineCc(item.engineCc);
+  const liters = cc == null ? parseEngineClassLiters(item.engineClass) ?? null : null;
+  const emission = str(item.emissionStandard);
+  return {
+    ...(cc != null ? { engineCc: cc, engineCcSource: str(item.engineCcSource) === "detail" ? ("detail" as const) : ("card" as const) } : {}),
+    ...(liters != null ? { engineLiters: liters } : {}),
+    ...(emission ? { emissionStandard: emission } : {}),
+  };
+}
+
 export function mapRelayItem(item: unknown, platform: IrissListingPlatform, orderId: string, orderBrandModel: string): IrissFetchedVehicle | null {
   if (!isObj(item)) return null;
   const externalId = str(item.externalId);
@@ -171,6 +184,7 @@ export function mapRelayItem(item: unknown, platform: IrissListingPlatform, orde
     color: pickListingColor(item) || str(item.color) || undefined,
     bodyType: pickListingBodyType(item) || str(item.bodyType) || undefined,
     doorCount: pickListingDoorCount(item) || str(item.doorCount) || undefined,
+    ...relayEngineFields(item),
     isMargin: typeof item.isMargin === "boolean" ? item.isMargin : null,
     salesVatType: numOrNull(item.salesVatType),
     taxDeduction: typeof item.taxDeduction === "boolean" ? item.taxDeduction : null,
@@ -216,6 +230,7 @@ function mapEcarstradeRelayVehicle(v: EcarstradeVehicle, orderId: string, orderB
     imageUrls: v.imageUrls,
     color: v.color || undefined,
     bodyType: v.bodyType || undefined,
+    ...(v.engineCc != null ? { engineCc: v.engineCc, engineCcSource: "card" as const } : {}),
     taxDeduction: v.taxDeduction,
     currency: "EUR",
     priceStart: v.priceStart,
@@ -351,6 +366,7 @@ function autobidVehiclesFromNuxt(nuxtPages: string[], orderId: string, orderBran
         color: v.color || undefined,
         bodyType: v.bodyType || undefined,
         doorCount: v.doorCount || undefined,
+        ...(parseEngineClassLiters(v.engineClass) != null ? { engineLiters: parseEngineClassLiters(v.engineClass)! } : {}),
         currency: "EUR",
         priceStart: v.priceStart,
         priceMinimal: v.priceMinimal,

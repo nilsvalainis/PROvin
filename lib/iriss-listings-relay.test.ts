@@ -415,7 +415,7 @@ describe("mapRelayFetchResponse", () => {
       "o1",
       "Volvo XC60",
     );
-    expect(v?.detailUrl).toBe("https://www.openlane.eu/en/car/A1");
+    expect(v?.detailUrl).toBe("https://www.openlane.eu/en/car/info?auctionId=A1");
     expect(v?.year).toBe("2021");
   });
 

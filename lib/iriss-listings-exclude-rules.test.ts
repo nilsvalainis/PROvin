@@ -12,8 +12,8 @@ import {
 } from "@/lib/iriss-listings-exclude-rules";
 
 describe("IRISS_LISTING_EXCLUDE_RULES", () => {
-  it("starts with Volvo 110, 133 and 140 kW", () => {
-    expect(IRISS_LISTING_EXCLUDE_RULES).toEqual([{ make: "volvo", powerKw: [110, 133, 140] }]);
+  it("always excludes Volvo 133, 140 and 151 kW", () => {
+    expect(IRISS_LISTING_EXCLUDE_RULES).toEqual([{ make: "volvo", powerKw: [133, 140, 151] }]);
   });
 });
 
@@ -60,17 +60,17 @@ describe("resolveListingPowerKw", () => {
 });
 
 describe("shouldExcludeIrissListing", () => {
-  it("excludes Volvo at 110, 133 and 140 kW from any source fields", () => {
-    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "V60", powerKw: "110" })).toBe(true);
+  it("excludes Volvo at 133, 140 and 151 kW from any source fields", () => {
+    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "V60", powerKw: "151" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "XC60", powerKw: "133" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "V60", powerKw: "140" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "volvo", title: "V60 D4", powerKw: "140" })).toBe(true);
   });
 
   it("tolerates ±1 kW rounding", () => {
-    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "109" })).toBe(true);
-    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "111" })).toBe(true);
-    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "108" })).toBe(false);
+    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "150" })).toBe(true);
+    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "152" })).toBe(true);
+    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "149" })).toBe(false);
     expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "132" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "134" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "Volvo", powerKw: "139" })).toBe(true);
@@ -80,7 +80,7 @@ describe("shouldExcludeIrissListing", () => {
   });
 
   it("excludes when kW is only in the title (150 PS / 181 PS / 190 hp)", () => {
-    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "V60 150 PS", powerKw: "" })).toBe(true);
+    expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "V60 205 PS", powerKw: "" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "Volvo", title: "V60 181 PS", powerKw: "" })).toBe(true);
     expect(shouldExcludeIrissListing({ manufacturer: "", title: "Volvo V60 190 hp - Diesel", powerKw: "" })).toBe(true);
   });
@@ -110,7 +110,7 @@ describe("rejectExcludedIrissListings / purge", () => {
   it("drops matching rows and reports how many were removed", () => {
     const items = [
       { id: "keep-bmw", manufacturer: "BMW", title: "320d", powerKw: "140" },
-      { id: "drop-110", manufacturer: "Volvo", title: "V60 D3", powerKw: "110" },
+      { id: "drop-110", manufacturer: "Volvo", title: "V60 D3", powerKw: "110", emissionStandard: "EURO6", firstRegistration: "2014-05-01" },
       { id: "drop-kw", manufacturer: "Volvo", title: "V60", powerKw: "140" },
       { id: "drop-ps", manufacturer: "Volvo", title: "V60 181 PS", powerKw: "" },
       { id: "keep-unknown", manufacturer: "Volvo", title: "XC60 B5", powerKw: "" },
@@ -121,5 +121,20 @@ describe("rejectExcludedIrissListings / purge", () => {
       items: [items[0], items[4], items[5]],
       removed: 3,
     });
+  });
+});
+
+describe("Volvo 110 kW", () => {
+  const base = { manufacturer: "Volvo", title: "V60 2.0 D3", powerKw: "110" };
+  it("with known displacement only 1984 stays", () => {
+    expect(shouldExcludeIrissListing({ ...base, engineCc: 1984, firstRegistration: "2014-03-01" })).toBe(false);
+    expect(shouldExcludeIrissListing({ ...base, engineCc: 1969, firstRegistration: "2014-03-01" })).toBe(true);
+  });
+  it("without displacement stays only up to 2015 and without Euro 6", () => {
+    expect(shouldExcludeIrissListing({ ...base, firstRegistration: "2015-04-01" })).toBe(false);
+    expect(shouldExcludeIrissListing({ ...base, firstRegistration: "2016-04-01" })).toBe(true);
+    expect(shouldExcludeIrissListing({ ...base, firstRegistration: "2013-04-01", emissionStandard: "EURO6" })).toBe(true);
+    expect(shouldExcludeIrissListing({ ...base, firstRegistration: "2013-04-01", emissionStandard: "EURO5" })).toBe(false);
+    expect(shouldExcludeIrissListing({ ...base, firstRegistration: "2013-04-01", title: "V60 D3 Euro 6d" })).toBe(true);
   });
 });

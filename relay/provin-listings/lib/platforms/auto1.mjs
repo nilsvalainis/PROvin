@@ -226,6 +226,8 @@ export function mapAuto1Car(car, nowMs = Date.now()) {
     bidCount: num(car.bidCount ?? car.numberOfBids),
     auctionType: str(car.auctionType),
     damageRaw: str(car.damageDescription ?? car.damageText ?? car.conditionComment ?? ""),
+    emissionStandard: str(car.emissionStandard) || undefined,
+    engineCc: num(car.ccm ?? car.cubicCapacity) || undefined,
   };
 }
 

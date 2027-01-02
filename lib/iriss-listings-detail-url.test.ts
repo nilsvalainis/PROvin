@@ -10,8 +10,11 @@ describe("resolveListingDetailUrl", () => {
         stockNumber: "OTHER",
       }),
     ).toBe("https://www.auto1.com/en/app/merchant/car/BW03512");
+    expect(resolveListingDetailUrl({ platform: "openline", detailUrl: "https://www.openlane.eu/en/car/info?auctionId=A1", auctionId: "Z" })).toBe(
+      "https://www.openlane.eu/en/car/info?auctionId=A1",
+    );
     expect(resolveListingDetailUrl({ platform: "openline", detailUrl: "https://www.openlane.eu/en/car/A1", auctionId: "Z" })).toBe(
-      "https://www.openlane.eu/en/car/A1",
+      "https://www.openlane.eu/en/car/info?auctionId=A1",
     );
     expect(resolveListingDetailUrl({ platform: "autobid", detailUrl: "https://autobid.de/en/item/volvo-xc60-3587391", externalId: "1" })).toBe(
       "https://autobid.de/en/item/volvo-xc60-3587391",
@@ -36,14 +39,14 @@ describe("resolveListingDetailUrl", () => {
   });
 
   it("builds Openlane from auctionId and Autobid from externalId", () => {
-    expect(resolveListingDetailUrl({ platform: "openline", auctionId: "A99", externalId: "car-1" })).toBe("https://www.openlane.eu/en/car/A99");
+    expect(resolveListingDetailUrl({ platform: "openline", auctionId: "A99", externalId: "car-1" })).toBe("https://www.openlane.eu/en/car/info?auctionId=A99");
     expect(
       resolveListingDetailUrl({
         platform: "openline",
         detailUrl: "https://www.openlane.eu/en/findcar?makes=volvo",
         auctionId: "A99",
       }),
-    ).toBe("https://www.openlane.eu/en/car/A99");
+    ).toBe("https://www.openlane.eu/en/car/info?auctionId=A99");
     expect(resolveListingDetailUrl({ platform: "autobid", externalId: "3587391" })).toBe("https://autobid.de/en/item/3587391");
     expect(resolveListingDetailUrl({ platform: "ecarstrade", externalId: "7672194" })).toBe("https://ecarstrade.com/cars/7672194");
     expect(
@@ -83,7 +86,7 @@ describe("resolveListingDetailUrl", () => {
     const openlane = { platform: "openline" as const, auctionId: "1234567", detailUrl: "https://www.openlane.eu/en/car/1234567" };
     expect(listingAppUrl(openlane, "ios")).toBe("buyermobile://mybids/active/auctions/1234567");
     expect(listingAppUrl(openlane, "android")).toBe(
-      "intent://mybids/active/auctions/1234567#Intent;scheme=buyermobile;package=com.carsontheweb;S.browser_fallback_url=https%3A%2F%2Fwww.openlane.eu%2Fen%2Fcar%2F1234567;end",
+      "intent://mybids/active/auctions/1234567#Intent;scheme=buyermobile;package=com.carsontheweb;S.browser_fallback_url=https%3A%2F%2Fwww.openlane.eu%2Fen%2Fcar%2Finfo%3FauctionId%3D1234567;end",
     );
     expect(listingAppUrl({ platform: "openline", auctionId: "A99" }, "ios")).toBe("");
     expect(listingAppUrl({ platform: "auto1", stockNumber: "BW03512" }, "ios")).toBe("");

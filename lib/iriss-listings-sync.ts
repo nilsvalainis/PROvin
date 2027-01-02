@@ -74,6 +74,9 @@ import { refreshIrissListingMatches } from "@/lib/iriss-listing-match-store";
 import { listIrissPasutijumi, readIrissListingMarks, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
 import { isIrissPasutijumsSearchOn, isIrissPasutijumsWorkingStatus } from "@/lib/iriss-pasutijumi-types";
 import { listingMatchesOrderMakeModel } from "@/lib/iriss-listing-order-gate";
+import { fetchIrissAuctionDetailViaRelay } from "@/lib/iriss-auction-detail-relay";
+import { engineFromRelayDetail } from "@/lib/iriss-listings-engine-cc";
+import { applyIrissRadarEngine, type IrissRadarApplyContext, type IrissRadarDetail } from "@/lib/iriss-radar-engine";
 import { irissScanSourceRows, isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import { listIrissScan } from "@/lib/iriss-scan-store";
 
@@ -104,6 +107,40 @@ function autobidViaRelay(): boolean {
 /** eCarsTrade inventārs paliek future_api; `IRISS_LISTINGS_ECARSTRADE_VIA_RELAY=1` ņem PIRKT no releja Chrome. */
 function ecarstradeViaRelay(): boolean {
   return /^(1|true|yes)$/i.test(process.env.IRISS_LISTINGS_ECARSTRADE_VIA_RELAY ?? "");
+}
+
+/** Auto lapā nolasītais tilpums paliek: nākamā saraksta nolasījumā to pieliek atpakaļ, lai lapu nelasītu otrreiz. */
+function overlayKnownEngine(vehicles: IrissFetchedVehicle[], previous: readonly IrissListingVehicle[]): IrissFetchedVehicle[] {
+  const known = new Map(previous.filter((p) => p.engineCc != null || p.emissionStandard).map((p) => [p.id, p]));
+  if (known.size === 0) return vehicles;
+  return vehicles.map((v) => {
+    const p = known.get(v.id);
+    if (!p) return v;
+    return {
+      ...v,
+      ...(v.engineCc == null && p.engineCc != null ? { engineCc: p.engineCc, engineCcSource: p.engineCcSource } : {}),
+      ...(!v.emissionStandard && p.emissionStandard ? { emissionStandard: p.emissionStandard } : {}),
+    };
+  });
+}
+
+/** Radaru auto lapu nolasīšana: dienas limitu tāpat tur relejs; šeit tikai cik vienā palaišanā un vai vēl pietiek laika. */
+function radarEngineContext(deadlineMs: number): IrissRadarApplyContext {
+  const memo = new Map<string, IrissRadarDetail | null>();
+  return {
+    budget: { left: envInt("IRISS_RADAR_DETAIL_MAX_PER_RUN", 25, 0, 100) },
+    canContinue: () => remainingListingSyncRouteMs(deadlineMs) > 45_000,
+    lookup: async (v) => {
+      if (memo.has(v.id)) return memo.get(v.id) ?? null;
+      const platform = v.platform === "openline" ? "openline" : "auto1";
+      const url = v.detailUrl;
+      if (!url) return null;
+      const res = await fetchIrissAuctionDetailViaRelay({ platform, key: (v.stockNumber || v.externalId || "").trim(), url }, { timeoutMs: 60_000 });
+      const found = res.ok ? engineFromRelayDetail(res.detail) : null;
+      memo.set(v.id, found);
+      return found;
+    },
+  };
 }
 
 type SourceFetch = {
@@ -565,6 +602,7 @@ export async function runIrissListingsDailySync(
   const second = await runBounded(etOrdered, 1, canStart, worker);
   const started = first.started + second.started;
 
+  const radarCtx = radarEngineContext(deadlineMs);
   const fetched: IrissFetchedVehicle[] = [];
   const okSourceKeys = new Set<string>();
   const currentRuns: IrissListingSourceRun[] = [];
@@ -594,9 +632,11 @@ export async function runIrissListingsDailySync(
       if (hit.fetch.status === "ok") okSourceKeys.add(sourceKey(src.platform, src.orderId));
     }
     if (hit.fetch.status === "ok") {
-      const kept = rejectExcludedIrissListings(hit.fetch.vehicles);
+      const kept = rejectExcludedIrissListings(overlayKnownEngine(hit.fetch.vehicles, previous?.vehicles ?? []));
       for (const src of g.orders) {
-        fetched.push(...fanOutFetchedVehicles(applyEntryFilter(kept, src).filter((v) => vehicleBelongsToSource(v, src)), [src]));
+        let list = applyEntryFilter(kept, src).filter((v) => vehicleBelongsToSource(v, src));
+        if (src.radar) list = await applyIrissRadarEngine(list, src.radar, radarCtx);
+        fetched.push(...fanOutFetchedVehicles(list, [src]));
       }
     }
     if (hit.fetch.rawPages.length > 0) raw.sources.push({ platform: g.platform, sourceUrl: g.sourceUrl, pages: hit.fetch.rawPages });

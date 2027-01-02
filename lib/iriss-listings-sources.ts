@@ -6,6 +6,8 @@ import { cleanHttpUrl, detectIrissListingPlatform } from "@/lib/iriss-listings-p
 import { enrichListingSearchUrl } from "@/lib/iriss-listings-search-filter";
 import { listingUrlWithSearchPriceBounds } from "@/lib/iriss-listings-fresh-price";
 import { irissOrderSearchBrandModel } from "@/lib/iriss-extra-models";
+import { irissRadarSpecFromCriteria, type IrissRadarSpec } from "@/lib/iriss-radar-engine";
+import { isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import type { IrissOrderFit } from "@/lib/iriss-order-fit";
 import { orderAuctionLinkPriceBounds, type MarketplaceOrderCriteria } from "@/lib/marketplace/query-from-order";
 import { isIrissMarketplaceListingPlatform, type IrissListingPlatform } from "@/lib/iriss-listings-types";
@@ -19,6 +21,8 @@ export type IrissListingSource = {
   matchBrandModel?: string;
   platform: IrissListingPlatform;
   sourceUrl: string;
+  /** Radars ar kW sarakstu / tilpuma diapazonu: precīzā atlase pie mums (`lib/iriss-radar-engine.ts`). */
+  radar?: IrissRadarSpec;
 };
 
 /** Tas pats meklējums neatkarīgi no parametru secības un beigu slīpsvītras. */
@@ -132,7 +136,9 @@ export function buildIrissListingSources(rows: SourceRow[]): IrissListingSource[
     const key = `${row.id}|${sourceUrl}`;
     if (seen.has(key)) return;
     seen.add(key);
+    const radar = isIrissScanOrderId(row.id) ? irissRadarSpecFromCriteria(row.criteria) : null;
     out.push({
+      ...(radar ? { radar } : {}),
       id: irissListingSourceId(row.id, sourceUrl),
       orderId: row.id,
       orderBrandModel: brand,

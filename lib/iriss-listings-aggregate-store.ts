@@ -236,6 +236,14 @@ function normalizeVehicle(v: unknown): IrissListingVehicle | null {
     color: str(v.color) || undefined,
     bodyType: str(v.bodyType) || undefined,
     doorCount: str(v.doorCount) || undefined,
+    ...(typeof v.engineCc === "number" && Number.isFinite(v.engineCc) && v.engineCc > 0
+      ? { engineCc: Math.round(v.engineCc), engineCcSource: str(v.engineCcSource) === "card" ? ("card" as const) : ("detail" as const) }
+      : {}),
+    ...(typeof v.engineLiters === "number" && Number.isFinite(v.engineLiters) && v.engineLiters > 0 ? { engineLiters: Math.round(v.engineLiters) } : {}),
+    ...(str(v.emissionStandard) ? { emissionStandard: str(v.emissionStandard) } : {}),
+    ...(["cc_unknown", "check_110", "check_100"].includes(str(v.engineCheck))
+      ? { engineCheck: str(v.engineCheck) as "cc_unknown" | "check_110" | "check_100" }
+      : {}),
     isMargin: typeof v.isMargin === "boolean" ? v.isMargin : null,
     salesVatType: numOrNull(v.salesVatType),
     taxDeduction: typeof v.taxDeduction === "boolean" ? v.taxDeduction : null,

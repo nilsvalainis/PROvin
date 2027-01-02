@@ -162,7 +162,22 @@ export function listingCountdown(endIso: string, nowMs: number | null): ListingC
   return { t, k, end };
 }
 
-export type ListingSpecCell = { label: string; value: string };
+export type ListingSpecCell = { label: string; value: string; /** `warn` = trūkstošs vai jāpārbauda (sarkans). */ tone?: "warn" };
+
+/** Tilpums: precīzs cm³, klase litros, vai sarkans «nav zināms»; 110 / 100 kW radaros papildus «Jāpārbauda». */
+export function listingEngineCells(v: {
+  engineCc?: number | null;
+  engineLiters?: number | null;
+  engineCheck?: "cc_unknown" | "check_110" | "check_100";
+}): ListingSpecCell[] {
+  const cells: ListingSpecCell[] = [];
+  if (v.engineCc != null && v.engineCc > 0) cells.push({ label: "Tilpums", value: `${v.engineCc}\u00a0cm³` });
+  else if (v.engineLiters != null && v.engineLiters > 0) cells.push({ label: "Tilpums", value: `${(v.engineLiters / 10).toFixed(1).replace(".", ",")}\u00a0l` });
+  else if (v.engineCheck) cells.push({ label: "Tilpums", value: "nav zināms", tone: "warn" });
+  if (v.engineCheck === "check_110") cells.push({ label: "Jāpārbauda", value: "110\u00a0kW", tone: "warn" });
+  if (v.engineCheck === "check_100") cells.push({ label: "Jāpārbauda", value: "100\u00a0kW", tone: "warn" });
+  return cells;
+}
 
 export function listingSpecCells(v: {
   firstRegistration?: string;
@@ -171,6 +186,9 @@ export function listingSpecCells(v: {
   transmission?: string;
   powerKw?: string;
   color?: string;
+  engineCc?: number | null;
+  engineLiters?: number | null;
+  engineCheck?: "cc_unknown" | "check_110" | "check_100";
 }): ListingSpecCell[] {
   const km =
     v.mileageKm != null && Number.isFinite(v.mileageKm)
@@ -183,6 +201,7 @@ export function listingSpecCells(v: {
     { label: "Kārba", value: lvTerm(v.transmission ?? "") },
     { label: "Jauda", value: formatListingPowerKwLabel(v.powerKw) },
     { label: "Krāsa", value: lvTerm(v.color ?? "") },
+    ...listingEngineCells(v),
   ];
   return cells.filter((c) => c.value);
 }

@@ -229,3 +229,12 @@ test("auto1PhotoIdentity / auto1PhotoOtherStock: izmēra prefiksi un «Similar c
   assert.equal(auto1PhotoOtherStock(`${base}sr-x2-SJ05832_${h}.jpg`, "sj05832"), false);
   assert.equal(auto1PhotoOtherStock("https://img-pa.auto1.com/a/1.jpg", "SJ05832"), false);
 });
+
+test("mapAuto1Car: emisiju klase un tilpums no saraksta, ja Auto1 tos dod", () => {
+  const item = mapAuto1Car({ id: 1, stockNumber: "KV43259", manufacturerName: "Volvo", kw: 110, emissionStandard: "EURO5", ccm: 1984 });
+  assert.equal(item.emissionStandard, "EURO5");
+  assert.equal(item.engineCc, 1984);
+  const bare = mapAuto1Car({ id: 2, stockNumber: "DK49224", manufacturerName: "Volvo", kw: 110 });
+  assert.equal(bare.emissionStandard, undefined);
+  assert.equal(bare.engineCc, undefined);
+});
